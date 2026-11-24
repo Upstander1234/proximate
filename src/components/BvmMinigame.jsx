@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { C, MONO } from "../theme.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import EquipmentCard from "./EquipmentCard.jsx";
 import HandoffRow from "./HandoffRow.jsx";
 
 // Bag-valve-mask ventilation, continuous. Get a mask seal, then squeeze once per
@@ -131,8 +132,9 @@ export default function BvmMinigame({ open, kind, pat, crew, interrupted, onProg
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Bag-valve-mask ventilation</div>
+        <EquipmentCard name={"bvm"} caption="Bag-valve-mask" />
         <MinigameVitalsStrip pat={pat} />
         <BagScene sealed={sealed} vol={squeezing ? vol : 0} msg={msg} />
         {interrupted && (
@@ -153,12 +155,12 @@ export default function BvmMinigame({ open, kind, pat, crew, interrupted, onProg
             <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>
               Hold to squeeze and release to give a breath. Aim for visible chest rise, about one breath every 5 to 6 seconds. Stop whenever you like.
             </div>
-            <div style={{ position: "relative", height: 16, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 5, marginBottom: 10 }}>
+            <div style={{ position: "relative", height: 16, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 10 }}>
               <div style={{ position: "absolute", left: `${VOL_LO * 100}%`, width: `${(VOL_HI - VOL_LO) * 100}%`, top: 0, bottom: 0, background: "#1B3A24" }} />
               <div style={{ width: `${vol * 100}%`, height: "100%", borderRadius: 4, background: vol >= VOL_LO && vol <= VOL_HI ? C.hr : C.amber }} />
             </div>
             <button onPointerDown={() => { setVol(0); setSqueezing(true); }} onPointerUp={release} onPointerLeave={release}
-              style={{ width: "100%", height: 90, borderRadius: 10, cursor: "pointer", fontSize: 14, letterSpacing: ".08em",
+              style={{ width: "100%", height: 90, borderRadius: 8, cursor: "pointer", fontSize: 14, letterSpacing: ".08em",
                 background: squeezing ? "#1B3A24" : "#122A18", border: `2px solid ${C.hr}`, color: C.hr }}>
               HOLD TO SQUEEZE
             </button>

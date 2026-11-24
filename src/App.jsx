@@ -12,6 +12,8 @@ import { DRUG_CATEGORIES, PROC_CATEGORIES, drugCategoryOf, procCategoryOf } from
 import { SCEN } from "./data/scenarios.js";
 import { physio, critical, arrestWarning, giveDose, roster, setActivePatient, outcomeReport } from "./physiology.js";
 import { CONDITIONS } from "./physio/conditions.js";
+import { applyAirwayAttempt, bladeStimulus } from "./physio/airwayAttempt.js";
+import { recordIvMark } from "./access.js";
 import { woundDef, woundColor, WOUND_TYPES } from "./physio/wounds.js";
 import { CLOTH_LOCK, REGION_LABEL, lockedRegions, initialExposure, initialShoes } from "./clothing.js";
 import { LIB, PROC_ACTS } from "./actions.js";
@@ -3756,8 +3758,19 @@ export default function App({onHome}={}){
     doses:count>0?(s.doses||[]).filter(d=>d.id!=="bvm"):s.doses,
     log:count>0?[...s.log,{t:s.t,kind:"obs",text:`You stop bagging after ${count} breaths.`}]:s.log}));
 
-  const resolveAccessMinigame=(outcome,detail)=>{
+  const resolveAccessMinigame=(outcome,detail,meta)=>{
     const mg=g.accessMinigame; if(!mg) return;
+    // A puncture that did not become a working line leaves a hole; a later IV
+    // below it on the same limb will leak (access.js ivLeaksDistal).
+    if(outcome===PROCEDURE_OUTCOME.FAILED&&meta&&meta.ivMark&&g.patient) recordIvMark(g.patient,meta.ivMark.limb,meta.ivMark.x);
+    // Airway attempt aftermath (gag, vomit, blood, teeth) acts on the patient
+    // once, whichever way the attempt ended; see physio/airwayAttempt.js.
+    let airwayEvents=[];
+    if(meta&&meta.reason&&g.patient&&["laryngoscopy","ett"].includes(mg.kind)&&
+      (outcome===PROCEDURE_OUTCOME.SUCCESS||outcome===PROCEDURE_OUTCOME.FAILED)){
+      airwayEvents=applyAirwayAttempt(g.patient,meta.reason,{viewGrade:meta.viewGrade});
+      if(airwayEvents.length) setG(s=>({...s,log:[...s.log,...airwayEvents.map(text=>({t:s.t,kind:"warn",text}))]}));
+    }
     if(outcome===PROCEDURE_OUTCOME.CANCELLED){
       setG(s=>({...s,accessMinigame:null,
         log:[...s.log,{t:s.t,kind:"obs",text:`${mg.action.label||"Attempt"} cancelled.`}]}));
@@ -5934,7 +5947,7 @@ export default function App({onHome}={}){
                 fatigue {p.fatigue} · morale {p.morale} · skill {p.baseSkill} · {p.yearsExp}yr exp</div>
             </div>
             <button onClick={()=>removePartner(p.id)} style={{background:"transparent",border:`1px solid ${C.line}`,
-              color:C.dim,fontFamily:MONO,fontSize:10,padding:"4px 9px",borderRadius:5,cursor:"pointer"}}>remove</button>
+              color:C.dim,fontFamily:MONO,fontSize:10,padding:"4px 9px",borderRadius:6,cursor:"pointer"}}>remove</button>
           </div>);})}
       </div>
 
@@ -6586,13 +6599,13 @@ export default function App({onHome}={}){
       <div style={{fontFamily:MONO,fontSize:11,letterSpacing:".3em",color:C.dim,display:"flex",justifyContent:"center",alignItems:"center",gap:10}}>
         AT THE STATION
         {g.learningMode==="zth"&&<button onClick={()=>setG(s=>({...s,campusMapOpen:1}))}
-          style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:10,padding:"3px 8px",borderRadius:5,cursor:"pointer",letterSpacing:"normal",fontFamily:MONO}}>
+          style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:10,padding:"3px 8px",borderRadius:6,cursor:"pointer",letterSpacing:"normal",fontFamily:MONO}}>
           🗺 map</button>}
         {/* 3D mode: this screen is the whiteboard overlay — offer a way
             back to walking around the station room instead of the flat
             list, matching every other overlay's own close affordance. */}
         {mapFor(g)?.id==="city"&&g.drivingModeEnabled!==false&&isTesterUnlocked()&&<button onClick={()=>setG(s=>({...s,stationBoardOpen:false}))}
-          style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:10,padding:"3px 8px",borderRadius:5,cursor:"pointer",letterSpacing:"normal",fontFamily:MONO}}>
+          style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:10,padding:"3px 8px",borderRadius:6,cursor:"pointer",letterSpacing:"normal",fontFamily:MONO}}>
           ← back to the floor</button>}
       </div>
       <div style={{fontSize:20,fontWeight:600,marginTop:14}}>Boots by the rig. Radio on. Waiting on the tones.</div>
@@ -7175,7 +7188,7 @@ export default function App({onHome}={}){
       return {...s,loadoutSelection:d,supplyStock:{...d.carried},truckReserve:{...d.truck},
         loadoutDraft:null,restockedThisCall:1,phase:s.loadoutReturnPhase||"kit"};});
     const cancel=()=>setG(s=>({...s,loadoutDraft:null,phase:s.loadoutReturnPhase||"kit"}));
-    const stepBtn=(dis)=>({background:dis?"transparent":C.panelHi,border:`1px solid ${C.line}`,color:dis?C.faint:C.text,borderRadius:5,
+    const stepBtn=(dis)=>({background:dis?"transparent":C.panelHi,border:`1px solid ${C.line}`,color:dis?C.faint:C.text,borderRadius:6,
       width:22,height:22,fontFamily:MONO,fontSize:13,cursor:dis?"default":"pointer",lineHeight:1,opacity:dis?.4:1});
     const Stepper=({pool,id})=>{const val=draft[pool][id]||0, locked=isLocked(id,L);
       return (<div style={{display:"flex",alignItems:"center",gap:6}}>
@@ -7474,7 +7487,7 @@ export default function App({onHome}={}){
                   {avail.slice(0,7).map(t=>{const on=g.planned[u.id]===t.id;
                     return (<button key={t.id} onClick={()=>setG(s=>({...s,planned:{...s.planned,[u.id]:on?null:t.id}}))}
                       style={{background:on?"#16241C":"transparent",border:`1px solid ${on?C.hr:C.line}`,color:on?C.hr:C.dim,
-                        fontFamily:MONO,fontSize:10,padding:"3px 7px",borderRadius:5,cursor:"pointer"}}>{t.name}</button>);})}
+                        fontFamily:MONO,fontSize:10,padding:"3px 7px",borderRadius:6,cursor:"pointer"}}>{t.name}</button>);})}
                 </div>
               </div>);})}
           </div></div>)}
@@ -10519,7 +10532,8 @@ export default function App({onHome}={}){
     {g.accessMinigame&&["laryngoscopy","ett"].includes(g.accessMinigame.kind)&&<AirwayMinigame open kind={g.accessMinigame.kind}
       pat={g.patient} assist={g.procedureAssist}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
-      onResolve={resolveAccessMinigame} onDialogue={fireMinigameDialogue}/>}
+      onResolve={resolveAccessMinigame} onDialogue={fireMinigameDialogue}
+      onStimulus={()=>{if(g.patient) bladeStimulus(g.patient);}}/>}
     {g.accessMinigame&&g.accessMinigame.kind==="cric"&&<CricMinigame open kind="cric"
       pat={g.patient} assist={g.procedureAssist}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
@@ -10722,7 +10736,7 @@ export default function App({onHome}={}){
         <div style={{height:"100%",width:`${(1-g.busy.left/g.busy.dur)*100}%`,background:C.amber,transition:"width .1s linear"}}/></div>
       <div className="flex justify-between items-center" style={{marginTop:5}}>
         <span style={{fontSize:11,color:C.faint}}>Your hands are full — but you can still ask, listen, watch the monitor, and direct your crew.</span>
-        <button onClick={cancelAction} style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:5,
+        <button onClick={cancelAction} style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:6,
           color:C.dim,fontFamily:MONO,fontSize:10,padding:"3px 9px",cursor:"pointer"}}>cancel</button></div></div>)}
 
     <div className="px-stage">
@@ -10885,7 +10899,7 @@ export default function App({onHome}={}){
                 <div className="flex justify-between items-baseline mb-2">
                   <span style={{display:"flex",alignItems:"center",gap:8}}>
                     <img src={portraitFor(c)} onError={onImgError} alt="" width={28} height={28}
-                      style={{borderRadius:5,objectFit:"cover",border:`1px solid ${C.line}`}}/>
+                      style={{borderRadius:6,objectFit:"cover",border:`1px solid ${C.line}`}}/>
                     <span style={{fontSize:14,fontWeight:600}}>{c.name}</span></span>
                   <span style={{fontFamily:MONO,fontSize:10,color:c.student?C.amber:C.faint}}>{LEVELS[c.level].name.toUpperCase()}{c.student?" · STUDENT":""}</span></div>
                 {(c.vehicle||c.crewTitle)&&<div style={{fontFamily:MONO,fontSize:9.5,color:C.dim,marginTop:-6,marginBottom:6}}>
@@ -10911,9 +10925,9 @@ export default function App({onHome}={}){
                   <span style={{fontSize:12,color:C.hr}}>Working — {busy.task}{busy.taskId==="monitor"?" ● LIVE":` (${busy.left>9000?"ongoing":Math.ceil(busy.left)+"s"})`}</span>
                   {busy.taskId==="monitor"
                     ?<button onClick={()=>stopMonitor(c.id)}
-                      style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:5,color:C.dim,fontFamily:MONO,fontSize:10,padding:"3px 8px",cursor:"pointer"}}>release</button>
+                      style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:6,color:C.dim,fontFamily:MONO,fontSize:10,padding:"3px 8px",cursor:"pointer"}}>release</button>
                     :<button onClick={()=>cancelCrew(c.id)}
-                      style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:5,color:C.dim,fontFamily:MONO,fontSize:10,padding:"3px 8px",cursor:"pointer"}}>cancel</button>}
+                      style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:6,color:C.dim,fontFamily:MONO,fontSize:10,padding:"3px 8px",cursor:"pointer"}}>cancel</button>}
                 </div>}
                 {/* Crew AI batch: a crew member is no longer locked to their
                     current task (see order() — it now cancels-and-reassigns
@@ -11080,7 +11094,7 @@ export default function App({onHome}={}){
                 {DEFIB_ENERGIES.map(j=>{const sel=g.defib?.energy===j;
                   return (<button key={j} onClick={()=>setG(s=>({...s,defib:{energy:j,charged:0}}))}
                     style={{background:sel?"#2A1418":"transparent",border:`1px solid ${sel?C.red:C.line}`,color:sel?C.red:C.dim,
-                      fontFamily:MONO,fontSize:11,padding:"5px 9px",borderRadius:5,cursor:"pointer"}}>{j} J</button>);})}
+                      fontFamily:MONO,fontSize:11,padding:"5px 9px",borderRadius:6,cursor:"pointer"}}>{j} J</button>);})}
               </div>
               <div style={{display:"flex",gap:6}}>
                 <button disabled={g.defib?.energy==null||g.defib?.charged} onClick={()=>setG(s=>({...s,defib:{...s.defib,charged:1}}))}
@@ -11103,7 +11117,7 @@ export default function App({onHome}={}){
               <div style={{fontFamily:MONO,fontSize:9,letterSpacing:".14em",color:C.dim,marginBottom:6}}>ATTACHED, TAP TO REMOVE</div>
               <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
                 {attached.map(id=>(<button key={id} disabled={!!g.busy} onClick={()=>{const act=A.find(a=>a.id===`remove_${id}`); if(act) start(act);}}
-                  style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontFamily:MONO,fontSize:10.5,padding:"5px 9px",borderRadius:5,cursor:"pointer"}}>
+                  style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontFamily:MONO,fontSize:10.5,padding:"5px 9px",borderRadius:6,cursor:"pointer"}}>
                   ✕ {DEVICES[id].name}</button>))}
               </div></div>}
           </div>);})()}

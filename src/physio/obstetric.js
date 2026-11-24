@@ -133,7 +133,14 @@ function applyPregnancyAdaptations(pat) {
   // endocrine component — estrogen/progesterone directly stimulate hepatic
   // angiotensinogen and renin, so pregnancy retains sodium beyond what
   // underfilling alone would explain.
-  pat.sodiumRetentionDrive = 1 + 0.12 * g;
+  // 0.12 -> 0.07 (2026-10-28). The defended volume is this term times the
+  // capacitance-driven part (+42% venous capacitance already gives ~5.5 L). With
+  // the old, leaky transcapillary balance the pregnant circulation drifted ~0.3 L
+  // BELOW this target, which hid that 0.12 over-defended it (TBV 6.12 L, plasma
+  // +61%, LVEDV +23%). Now that term pregnancy holds its volume, the target must
+  // itself land in the documented 5.57-5.99 L / plasma +40-50% band. 0.07 is a
+  // calibration choice for that, not a measured hormone effect.
+  pat.sodiumRetentionDrive = 1 + 0.07 * g;
   pat.plasmaVol = (preg._pre.plasmaVol ?? 0) * (1 + 0.50 * g);
   // Red cell mass expansion is erythropoietic (EPO-driven), a separate and
   // slower process that lags plasma — hence the dilutional anemia. It is a mass
@@ -150,6 +157,10 @@ function applyPregnancyAdaptations(pat) {
   const isBase0 = pat.interstitialVolBaseline ?? pat.interstitialVol;
   pat.interstitialVolBaseline = isBase0 * isExpand;
   pat.interstitialVol = pat.interstitialVol * isExpand;
+  // Term pregnancy is an adapted steady state (see metabolic.js updateFluidShifts):
+  // its lower plasma oncotic pressure is part of a balanced circulation, not a leak.
+  pat._starlingNeutral = true;
+  pat._starlingOffset = null;
   pat.isAlbuminMass = (pat.isAlbuminMass ?? 0) * isExpand;   // protein follows its compartment
 
   // --- Afterload: systemic vasodilation + low-resistance uteroplacental bed ---

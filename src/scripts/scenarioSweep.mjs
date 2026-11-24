@@ -69,7 +69,7 @@ const REQUIRED = [
   // real, live field (preeclampsia's Starling-block handle, patient.js's
   // own constructor default 0) but had never been added to this sweep —
   // acutePancreatitis makes it a second real consumer.
-  "capillaryLeak",
+  "capillaryLeak", "glycocalyxDamage", "intracellularVol", "fluidKinetics", "hemorrhageVagalSusceptibility", "cardiacSympExtra",
   // Queue item 50: per-patient baseline-variability traits, seeded once at
   // construction and wired into cardiovascular.js/metabolic.js/pk.js.
   "baroreflexGain", "metabolicRate", "painSensitivity", "vascularReactivity",
@@ -115,6 +115,8 @@ const REQUIRED = [
   // Real direct pharmacologic sedation depth (midazolam/etomidate),
   // distinct from the perfusion-based consciousness pathway.
   "sedationDepth",
+  "laryngoStimulus",
+  "teethBroken",
   // Queue item 62's remainder: ketamine's NMDA-blockade occupancy signal,
   // consumed by pk.js's pain reseed to suppress (not erase) the
   // sensitization-driven hyperalgesia/allodynia terms while on board.
@@ -309,7 +311,7 @@ const NON_NEGATIVE = [
   "epilepticDrive", "icpMassEffect", "respMuscleFatigue",
   "metabolicHeatMultiplier", "metabolicEncephalopathy", "strokeWeakness", "icp",
   "bun", "dpg", "neuromuscularBlock", "ca", "mg", "vasodilation", "intrinsicPain",
-  "capillaryLeak",
+  "capillaryLeak", "glycocalyxDamage", "intracellularVol", "fluidKinetics", "hemorrhageVagalSusceptibility", "cardiacSympExtra",
   "baroreflexGain", "metabolicRate", "painSensitivity", "vascularReactivity",
   "renalReserve", "pulmonaryReserve",
   "renalDO2", "renalO2Debt", "hepaticDO2", "hepaticO2Debt",
@@ -326,6 +328,8 @@ const NON_NEGATIVE = [
   // Real direct pharmacologic sedation depth (midazolam/etomidate),
   // distinct from the perfusion-based consciousness pathway.
   "sedationDepth",
+  "laryngoStimulus",
+  "teethBroken",
   // Queue item 62's remainder: ketamine's NMDA-blockade occupancy signal,
   // consumed by pk.js's pain reseed to suppress (not erase) the
   // sensitization-driven hyperalgesia/allodynia terms while on board.

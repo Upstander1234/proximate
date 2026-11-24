@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { C, MONO } from "../theme.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import EquipmentCard from "./EquipmentCard.jsx";
 import ChestBody from "./ChestBody.jsx";
 import { AuscultationPlayer } from "../audio/auscultationPlayer.js";
 import { chestSpec, CHEST_VIEWBOX } from "../physio/auscultation.js";
@@ -101,7 +102,7 @@ export default function AuscultationMinigame({ open, kind, mode, pat, aspirated,
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "flex-start", justifyContent: "center", overflowY: "auto", padding: "12px 0" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 18, width: "min(520px,94vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 18, width: "min(520px,94vw)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
           <div style={{ fontSize: 14, color: C.amber }}>{lungs ? "Listen to the lungs" : "Listen to the heart"}</div>
           <div style={{ display: "flex", gap: 6 }}>
@@ -110,6 +111,7 @@ export default function AuscultationMinigame({ open, kind, mode, pat, aspirated,
                 style={{ background: view === k ? "#1B2A20" : "#10151A", border: `1px solid ${view === k ? C.hr : C.line}`, color: view === k ? C.hr : C.dim, borderRadius: 6, padding: "4px 10px", fontSize: 11.5, cursor: "pointer" }}>{t}</button>))}
           </div>
         </div>
+        <EquipmentCard name={"stethoscope"} caption="Stethoscope" />
         <MinigameVitalsStrip pat={pat} />
         {interrupted && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 10 }}>
@@ -130,7 +132,7 @@ export default function AuscultationMinigame({ open, kind, mode, pat, aspirated,
         </svg>
         <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "8px 0", fontFamily: MONO, fontSize: 11, color: C.dim }}>
           <span>{placed ? "Listening" : "Stethoscope lifted"}</span>
-          <div style={{ flex: 1, height: 6, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden" }}>
+          <div style={{ flex: 1, height: 6, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 4, overflow: "hidden" }}>
             <div style={{ width: `${Math.round(level * 100)}%`, height: "100%", background: C.hr, transition: "width 120ms" }} />
           </div>
           {placed && <button onClick={() => setPlaced(null)} style={{ background: "none", border: "none", color: C.faint, cursor: "pointer", fontSize: 11, textDecoration: "underline" }}>Lift</button>}

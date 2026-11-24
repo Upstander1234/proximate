@@ -46,7 +46,7 @@ export default function TutorialCoachmark({ active, step, onNext, onSkip }) {
   const highlight = rect ? {
     position: "fixed", left: rect.left - pad, top: rect.top - pad,
     width: rect.width + pad * 2, height: rect.height + pad * 2,
-    borderRadius: 10, boxShadow: "0 0 0 9999px rgba(0,0,0,.72)",
+    borderRadius: 8, boxShadow: "0 0 0 9999px rgba(0,0,0,.72)",
     border: "2px solid #E8B84B", pointerEvents: "none", zIndex: 9998,
     transition: "left .15s ease, top .15s ease, width .15s ease, height .15s ease",
   } : {
@@ -61,18 +61,18 @@ export default function TutorialCoachmark({ active, step, onNext, onSkip }) {
   return (<>
     <div style={highlight} />
     <div style={{ ...captionStyle, zIndex: 9999, width: "min(420px, 90vw)", background: "#15120C",
-      border: "1px solid #E8B84B", borderRadius: 10, padding: "16px 18px", boxShadow: "0 8px 30px rgba(0,0,0,.5)" }}>
-      <div style={{ fontFamily: "monospace", fontSize: 10, letterSpacing: ".18em", color: "#E8B84B", marginBottom: 8 }}>
+      border: "1px solid #E8B84B", borderRadius: 8, padding: "16px 18px", boxShadow: "0 8px 30px rgba(0,0,0,.5)" }}>
+      <div style={{ fontFamily: "var(--font-mono)", fontSize: 10, letterSpacing: ".18em", color: "#E8B84B", marginBottom: 8 }}>
         TUTORIAL · {step + 1}/{TUTORIAL_STEPS.length}
       </div>
       <div style={{ fontSize: 14, color: "#EDE7DA", lineHeight: 1.55 }}>{cur.caption}</div>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 16 }}>
         <button onClick={onSkip} style={{ background: "transparent", border: "1px solid #3A3226", color: "#8A8272",
-          fontFamily: "monospace", fontSize: 11, padding: "6px 10px", borderRadius: 6, cursor: "pointer" }}>
+          fontFamily: "var(--font-mono)", fontSize: 11, padding: "6px 10px", borderRadius: 6, cursor: "pointer" }}>
           Skip tutorial
         </button>
         <button onClick={onNext} style={{ background: "#1A1510", border: "1px solid #E8B84B", color: "#E8B84B",
-          fontFamily: "monospace", fontSize: 12, padding: "7px 14px", borderRadius: 6, cursor: "pointer" }}>
+          fontFamily: "var(--font-mono)", fontSize: 12, padding: "7px 14px", borderRadius: 6, cursor: "pointer" }}>
           {step + 1 < TUTORIAL_STEPS.length ? "Next →" : "Got it"}
         </button>
       </div>

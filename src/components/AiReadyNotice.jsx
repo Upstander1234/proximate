@@ -72,7 +72,7 @@ export default function AiReadyNotice() {
   return (
     <div role="status" style={{
       position: "fixed", bottom: 16, left: "50%", transform: "translateX(-50%)", zIndex: 70,
-      background: "rgba(10,14,12,.95)", border: `1px solid ${C.hr}`, borderRadius: 10,
+      background: "rgba(10,14,12,.95)", border: `1px solid ${C.hr}`, borderRadius: 8,
       color: C.text, fontFamily: SANS, fontSize: 12.5, padding: "12px 14px",
       display: "flex", alignItems: "center", gap: 12, maxWidth: "92vw", boxShadow: "0 4px 18px rgba(0,0,0,.35)",
     }}>

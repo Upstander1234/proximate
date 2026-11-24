@@ -8,7 +8,7 @@ export default function LecturesTab({ onOpenPractice }) {
       <div>
         <div className="flex items-center gap-2">
           <h1 className="text-3xl font-bold">Lectures</h1>
-          <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-900/60 text-amber-300 border border-amber-700">
+          <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded bg-amber-900/60 text-amber-300 border border-amber-700">
             Work in progress
           </span>
         </div>

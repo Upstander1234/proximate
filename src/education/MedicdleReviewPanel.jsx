@@ -101,7 +101,7 @@ function MedicdleReviewCard({ sub, gateState, onToggleGate, note, onNote, busy, 
         <span>
           {sub.conditionName || sub.conditionKey} · submitted by {sub.submittedByName || "unknown"}
         </span>
-        <span className="px-2 py-0.5 rounded-full border border-slate-700">
+        <span className="px-2 py-0.5 rounded border border-slate-700">
           {MEDICDLE_STATUS_LABELS[sub.status] || sub.status}
         </span>
       </div>

@@ -3,6 +3,7 @@ import { C } from "../theme.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import EquipmentCard from "./EquipmentCard.jsx";
 
 // Fingerstick glucose: strip in, clean the site and let it dry, lance the side
 // of the fingertip, squeeze a good drop (too little gives an error, too hard
@@ -107,7 +108,7 @@ export default function GlucometerMinigame({ open, kind, pat, assist, interrupte
     if (step === 2) return (<>{line("3. Lance the side of the fingertip, not the pad. It hurts less and bleeds better.")}
       <button style={GO} onClick={() => setStep(3)}>Lance the side of the finger</button></>);
     if (step === 3) return (<>{line("4. Press and hold on the fingertip to squeeze a drop. Enough to fill the strip, not so hard you dilute it with tissue fluid.")}
-      <div style={{ position: "relative", height: 14, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 5, marginBottom: 8 }}>
+      <div style={{ position: "relative", height: 14, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 8 }}>
         <div style={{ position: "absolute", left: `${lo * 100}%`, width: `${(hi - lo) * 100}%`, top: 0, bottom: 0, background: "#1B3A24" }} />
         <div style={{ width: `${drop * 100}%`, height: "100%", background: drop >= lo && drop <= hi ? C.hr : C.amber, borderRadius: 4 }} />
       </div>
@@ -123,8 +124,9 @@ export default function GlucometerMinigame({ open, kind, pat, assist, interrupte
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Check blood glucose</div>
+        <EquipmentCard name={"glucometer"} caption="Glucose meter" />
         <MinigameVitalsStrip pat={pat} />
         {!flash && <Finger step={step} cleaned={cleaned} dry={dry} lanced={step >= 2} drop={step === 3 ? drop : step > 3 ? 0.55 : 0}
           squeezable={step === 3} onSqueezeDown={() => setHold(true)} onSqueezeUp={() => setHold(false)}

@@ -151,3 +151,65 @@ const GAUGE_MAX_FLOW_ML_MIN = { 14: 300, 16: 180, 18: 105, 20: 60, 22: 35, 24: 2
 export function gaugeMaxFlowMlMin(gauge) {
   return GAUGE_MAX_FLOW_ML_MIN[gauge] ?? GAUGE_MAX_FLOW_ML_MIN[18];
 }
+
+// ── IV realism helpers ────────────────────────────────────────────────
+// Structure informed by ACM Extended's IV model (per-vein catheter size
+// limit, stable per-patient antecubital layout, extravasation distal to an
+// earlier puncture). Values are this project's own game calibration, not
+// clinical constants.
+
+// Antecubital layout. One of the four patterns taught for the fossa:
+//   "n"         single median cubital oblique from cephalic to basilic (commonest)
+//   "m"         median antebrachial splits: two shorter oblique veins
+//   "separate"  no connecting vein; the middle of the fossa is empty
+//   "dominant"  one side fat, the other thready
+// Derived DETERMINISTICALLY from the patient's own fixed attributes (hash),
+// never from Math.random, so it obeys this file's standing "no randomization
+// in difficulty" rule and the same patient always has the same veins.
+// Weighting is deliberately coarse: published prevalence figures disagree.
+export function ivPhenotype(pat) {
+  const ap = pat?.ageProfile;
+  const key = `${ap?.age ?? 35}|${Math.round(ap?.weight ?? 70)}|${Math.round(ap?.height ?? 170)}|${pat?.sex ?? "male"}`;
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+  const r = ((h >>> 0) % 100) / 100;
+  if (r < 0.52) return "n";
+  if (r < 0.72) return "m";
+  if (r < 0.84) return "separate";
+  return "dominant";
+}
+
+// How the layout changes the antecubital target (width multiplier) and what
+// the player sees on inspection.
+export const IV_PHENOTYPE_EFFECT = {
+  n: { widthMult: 1, note: "" },
+  m: { widthMult: 0.9, note: "Two shorter veins fork in the fossa." },
+  separate: { widthMult: 0.4, note: "The cephalic and basilic run parallel with no vein joining them; the middle of the fossa is empty." },
+  dominant: { widthMult: 0.85, note: "One side of the fossa is full, the other is thready." },
+};
+
+// Catheter size limit. A vein takes catheters down to maxGauge (a higher gauge
+// number is a smaller bore). Larger than that needs a more accurate stick:
+// `margin` is the 0-1 placement quality the minigame already computes (1 =
+// dead centre). Returns true if the oversized catheter blows the vein.
+export function ivOversizeBlows(maxGauge, gauge, margin) {
+  if (gauge >= maxGauge) return false;
+  const steps = (maxGauge - gauge) / 2;
+  const tolerance = steps >= 3 ? 0.15 : steps >= 2 ? 0.35 : 0.6; // allowed "inaccuracy"
+  const inaccuracy = 1 - Math.max(0, Math.min(1, margin));
+  return inaccuracy > tolerance;
+}
+
+// Extravasation. Venous blood drains distal to proximal, so a line placed
+// BELOW (more distal than) an earlier puncture on the same limb leaks out
+// that hole when flushed. `x` is the sub-site's position along the limb
+// (0 distal .. 1 proximal). Marks are recorded by App.jsx on a puncture.
+export function ivLeaksDistal(pat, limb, x) {
+  const marks = pat?._ivMarks?.[limb] || [];
+  return marks.some((mx) => x < mx - 0.02);
+}
+export function recordIvMark(pat, limb, x) {
+  if (!pat) return;
+  pat._ivMarks = pat._ivMarks || {};
+  (pat._ivMarks[limb] = pat._ivMarks[limb] || []).push(x);
+}

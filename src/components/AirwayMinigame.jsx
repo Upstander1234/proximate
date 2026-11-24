@@ -5,6 +5,7 @@ import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import { capnoPoints } from "../ecg.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import EquipmentCard from "./EquipmentCard.jsx";
 
 // Real, interactive airway mini-games — laryngoscopy and ETT (which reuses
 // laryngoscopy's own view step rather than duplicating it) for now; cric
@@ -14,7 +15,7 @@ import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 //
 // onResolve(outcome, detail) — same PROCEDURE_OUTCOME contract as
 // AccessMinigame.jsx's; see that file's own comment for the full rationale.
-export default function AirwayMinigame({ open, kind, pat, assist, interrupted, onResolve, onDialogue }) {
+export default function AirwayMinigame({ open, kind, pat, assist, interrupted, onResolve, onDialogue, onStimulus }) {
   const [step, setStep] = useState("view");
   const [lift, setLift] = useState(50);       // laryngoscope lift/angle, 0-100
   const [locked, setLocked] = useState(false); // view confirmed for this attempt
@@ -54,6 +55,7 @@ export default function AirwayMinigame({ open, kind, pat, assist, interrupted, o
     // AWAKE patient, so this is silent (correctly) for the sedated/
     // unconscious intubations this procedure is usually performed on.
     if (onDialogue && Math.random() < 0.45) onDialogue("airway_stimulation_reaction");
+    if (onStimulus) onStimulus();
     setLocked(true);
     if (!viewOk) { setFlash("noview"); return; }
     if (kind === "laryngoscopy") { setFlash("success"); return; }
@@ -74,13 +76,13 @@ export default function AirwayMinigame({ open, kind, pat, assist, interrupted, o
   const allConfirmed = confirm.epigastric && confirm.leftLung && confirm.rightLung && confirm.etco2;
 
   const finish = () => {
-    if (flash === "success") { onResolve(PROCEDURE_OUTCOME.SUCCESS); return; }
+    if (flash === "success") { onResolve(PROCEDURE_OUTCOME.SUCCESS, undefined, { reason: "success", viewGrade }); return; }
     onResolve(PROCEDURE_OUTCOME.FAILED, {
       noview: `Grade ${viewGrade} view; cords not adequately visualized.`,
       esophageal: "Tube passed posterior to the cords: esophageal intubation.",
       shallow: "Tube not advanced far enough; cuff still above the cords.",
       mainstem: "Advanced too far: right mainstem intubation.",
-    }[flash] || "Missed.");
+    }[flash] || "Missed.", { reason: flash || "miss", viewGrade });
   };
   const cancel = () => onResolve(PROCEDURE_OUTCOME.CANCELLED);
   const abandon = () => onResolve(PROCEDURE_OUTCOME.ABORTED);
@@ -90,12 +92,13 @@ export default function AirwayMinigame({ open, kind, pat, assist, interrupted, o
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200,
       display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10,
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8,
         padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 4 }}>{title}</div>
         <div style={{ fontSize: 11, color: C.faint, marginBottom: 12 }}>
           Difficulty: {diff.band}{diff.band !== "routine" ? ": anterior/obstructed airway" : ""}
         </div>
+        <EquipmentCard name={"laryngoscope"} caption="Laryngoscope handle and blade" />
         <MinigameVitalsStrip pat={pat} />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`,
@@ -204,7 +207,7 @@ export default function AirwayMinigame({ open, kind, pat, assist, interrupted, o
               ))}
             </svg>
             <div style={{ marginBottom: 10 }}>
-              <div style={{ fontFamily: "monospace", fontSize: 9, letterSpacing: ".1em", color: confirm.etco2 ? "#3FA65A" : C.faint, marginBottom: 2 }}>WAVEFORM CAPNOGRAPHY</div>
+              <div style={{ fontFamily: "var(--font-mono)", fontSize: 9, letterSpacing: ".1em", color: confirm.etco2 ? "#3FA65A" : C.faint, marginBottom: 2 }}>WAVEFORM CAPNOGRAPHY</div>
               <svg viewBox="0 0 200 40" onClick={() => setConfirm((c) => ({ ...c, etco2: true }))}
                 style={{ width: "100%", height: 36, background: "#04140A", border: `1px solid ${confirm.etco2 ? "#1B3A24" : C.line}`, borderRadius: 4, cursor: confirm.etco2 ? "default" : "pointer" }}>
                 {confirm.etco2

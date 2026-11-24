@@ -23,7 +23,7 @@ import { C, MONO } from "../theme.js";
 // already established for this project.
 function Chip({ label, value, alarm }) {
   return (
-    <div style={{ flex: 1, textAlign: "center", padding: "4px 2px", borderRadius: 5,
+    <div style={{ flex: 1, textAlign: "center", padding: "4px 2px", borderRadius: 6,
       background: alarm ? "#2A1414" : "#10151A", border: `1px solid ${alarm ? C.red : C.line}` }}>
       <div style={{ fontFamily: MONO, fontSize: 8, letterSpacing: ".08em", color: alarm ? C.red : C.faint }}>{label}</div>
       <div style={{ fontSize: 13, fontWeight: 700, color: alarm ? C.red : C.text }}>{value}</div>

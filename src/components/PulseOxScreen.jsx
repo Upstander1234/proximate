@@ -28,7 +28,7 @@ export default function PulseOxScreen({ spo2, pr, perf = 1 }) {
           </div>
           <div style={{ display: "flex", gap: 2, justifyContent: "flex-end", marginTop: 6 }}>
             {Array.from({ length: bars }, (_, i) => (
-              <div key={i} style={{ width: 5, height: 5 + i * 3, background: i < lit ? spo2Col : "#122228", borderRadius: 1 }} />
+              <div key={i} style={{ width: 5, height: 5 + i * 3, background: i < lit ? spo2Col : "#122228", borderRadius: 2 }} />
             ))}
           </div>
         </div>

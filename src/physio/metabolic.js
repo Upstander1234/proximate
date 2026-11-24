@@ -52,14 +52,17 @@ export function updateHemorrhage(pat, dt) {
     pat.rbcMass = pat.rbcVol * NORMAL_HB * 10 / HCT_NORMAL;
     const albuminLoss = pat.ivAlbuminMass * (plasmaLoss / Math.max(0.001, pat.plasmaVol + plasmaLoss));
     pat.ivAlbuminMass = Math.max(0, pat.ivAlbuminMass - albuminLoss);
-    const normalBV = pat.ageProfile.bloodVolumeL();
-    if (pat.totalBloodVol < normalBV * 0.85 && pat.interstitialVol > 1) {
-      const refillRate = 0.008;
-      const refill = Math.min(refillRate * dt, normalBV - pat.totalBloodVol, pat.interstitialVol);
-      pat.totalBloodVol += refill;
-      pat.plasmaVol += refill;
-      pat.interstitialVol -= refill;
-    }
+    // TRANSCAPILLARY AUTOTRANSFUSION IS NO LONGER A SWITCH HERE. This block used
+    // to move 0.008 L/min from the interstitium into plasma whenever blood volume
+    // was under 85% of normal: unconditional on pressure, unbounded until the
+    // deficit or the interstitium ran out, water only (no protein), and silent
+    // for any bleed under 15%, while updateFluidShifts' Starling term ALSO pulled
+    // from the same pool. Absorption after hemorrhage is the Starling forces
+    // themselves responding to the fall in capillary hydrostatic pressure
+    // (arteriolar pressure drop, precapillary tone, lower venous pressure) and
+    // limited by the interstitial pressure the absorption itself produces, so it
+    // is a bounded, transient shift that carries protein with the water. That
+    // is implemented in updateFluidShifts; there is now ONE path.
 }
 
 // Queue item 7 (standing condition-library workstream) — Malaria.
@@ -144,14 +147,114 @@ export function updateFluidShifts(pat, dt) {
     // emergent here: neither state is written anywhere. It is what preeclampsia
     // looks like, and it is why filling such a patient with crystalloid drowns
     // her rather than restoring her pressure.
-    const leak = Math.max(0, Math.min(1, pat.capillaryLeak || 0));
+    // --- GLYCOCALYX DAMAGE (shock- and volume-driven barrier injury) ---------
+    // capillaryLeak is a condition-owned input (sepsis, burns, anaphylaxis...).
+    // The endothelial glycocalyx is also shed by the circulation itself: by
+    // hypoperfusion/shock (catecholamine surge, ischemia-reperfusion, hypoxia
+    // and inflammatory mediators) and by acute hypervolaemia (atrial natriuretic
+    // peptide release on stretch). It is lost over tens of minutes and rebuilt
+    // over days, so a patient resuscitated from prolonged shock retains less of
+    // the next litre of crystalloid than the same patient before the insult
+    // (Hahn; Milford and Reade, Crit Care 2019). Driven here by three things the
+    // engine already tracks: how far MAP is below its own reference, serum
+    // lactate above 2, and blood volume above the defended target. Rise
+    // tau 20 min, recovery tau 12 h. The coefficients are modelling choices to
+    // give those timescales and a bounded 0-1 range, not measured constants.
+    const mapRefG = pat.mapBaseline || 93;
+    const shockDrive = Math.max(0, Math.min(1, (0.75 * mapRefG - (pat.map ?? mapRefG)) / (0.4 * mapRefG)));
+    const lactateDrive = Math.max(0, Math.min(1, ((pat.lactate ?? 1) - 2) / 6));
+    const tgtBV = pat.targetBloodVol || pat.totalBloodVol || 1;
+    const hypervolDrive = Math.max(0, Math.min(1, ((pat.totalBloodVol || 0) / tgtBV - 1.15) / 0.3));
+    const glyTarget = Math.max(shockDrive, lactateDrive, hypervolDrive);
+    const glyTau = glyTarget > (pat.glycocalyxDamage ?? 0) ? 20 : 720;   // minutes
+    pat.glycocalyxDamage = (pat.glycocalyxDamage ?? 0) + (glyTarget - (pat.glycocalyxDamage ?? 0)) * (1 - Math.exp(-dt / glyTau));
+    // Barrier injury as the Starling terms see it: the condition-owned leak and
+    // the glycocalyx loss combine as independent insults.
+    const leak = 1 - (1 - Math.max(0, Math.min(1, pat.capillaryLeak || 0))) * (1 - 0.7 * pat.glycocalyxDamage);
     const sigma = 0.9 - 0.35 * leak;
-    const capPressure = 10 + 0.5 * (pat.cvp || 5);
-    const interPressure = -3;
+
+    // --- CAPILLARY HYDROSTATIC PRESSURE ---------------------------------------
+    // Pc = Pv + f (Pa - Pv): venular-end pressure plus the fraction f of the
+    // arteriolar-to-venous drop that reaches the capillary, which is set by the
+    // pre- to post-capillary resistance ratio. The previous form carried only
+    // the venous half (10 + 0.5 CVP), so a falling arterial pressure and
+    // sympathetic precapillary constriction, the two things that actually
+    // produce absorption after hemorrhage, had no effect on it at all.
+    //   f is ~0.3 at rest (published estimates span ~0.15-0.35 depending on the
+    //   bed) and falls as alpha tone constricts the arterioles.
+    //   The arterial term is relative to a SLOW reference MAP (tau 3 h, starting
+    //   at the typical settled resting fraction of the age baseline) so a
+    //   patient's own resting pressure contributes nothing, and absorption fades
+    //   as the reference adapts. It is clamped: absorption cannot exceed about
+    //   9 mmHg of pressure drop, and a hypertensive patient's arteriolar
+    //   autoregulation lets only a small part of a pressure rise through.
+    if (pat._pcMapRef == null) pat._pcMapRef = 0.93 * mapRefG;
+    pat._pcMapRef += ((pat.map ?? pat._pcMapRef) - pat._pcMapRef) * (1 - Math.exp(-dt / 180));
+    const toneAboveRest = Math.max(0, (pat.alphaTone ?? 0.24) - 0.24);
+    // Pc_arterial-side = f(tone) x (MAP - 5), where f is the fraction of the
+    // arteriolar-to-venous drop that reaches the capillary (0.25 at rest; ~0.15-0.35
+    // across beds). Precapillary constriction LOWERS f, which is the main reason
+    // capillary pressure falls in hemorrhage even while compensation holds MAP:
+    // an earlier form took only the change in MAP, so as the reflexes improved,
+    // autotransfusion fell from +0.30 to +0.13 L. The patient's own resting
+    // value (f0 x (reference MAP - 5)) is subtracted, so a resting patient adds 0.
+    // The 2.5 is chosen so that the tone a 20-25% bleed produces (alpha ~0.55, SVR
+    // ~1.9x) roughly doubles the pre:post-capillary resistance ratio (f 0.25 -> 0.14),
+    // a modelling choice; 1.2 left autotransfusion at +0.12 L once the reflexes held MAP.
+    const F_ART0 = 0.25;
+    const fArt = F_ART0 / (1 + 2.5 * toneAboveRest);
+    const dPcArt = Math.max(-9, Math.min(2, fArt * ((pat.map ?? pat._pcMapRef) - 5) - F_ART0 * (pat._pcMapRef - 5)));
+    // Venous-end offset 9.05 (was 10): with the filtration coefficient raised to
+    // its whole-body value below, the settled adult resting net pressure must fall
+    // from ~1.3 to ~0.4 mmHg so that net filtration x Kf stays equal to resting
+    // lymph return (~0.0025 L/min). Same resting balance, faster dynamics.
+    // Resting balance for ADAPTED steady states. A patient who declares
+    // `_starlingNeutral` (pregnancy at term: plasma volume +50% with albumin mass
+    // +19%, so oncotic pressure sits ~30% lower) is by definition in a stable
+    // circulation, but at the physiological filtration coefficient that lower
+    // oncotic pressure would be a +6.5 mmHg resting net filtration, ~60 L/day of
+    // leak the renal controller could not match, and the expanded plasma volume
+    // drained away (term EDV fell 112.6 -> 108.7 mL in 10 min). The offset below
+    // cancels, once, the net pressure that patient's own protein state produces
+    // at normal venous pressure and normal mean pressure, leaving the same
+    // +0.4 mmHg resting balance an adult has. Deviations from that state (a
+    // bleed, venous congestion, a capillary leak, a change in albumin) act on top
+    // of it unchanged. Opt-in: ordinary patients are already balanced by the
+    // constants above and keep a zero offset, and disease states that START with
+    // an albumin deficit are deliberately not neutralised.
+    if (pat._starlingNeutral && pat._starlingOffset == null) {
+      const ivOnc0 = oncoticPressureFromMass(pat.ivAlbuminMass, pat.plasmaVol);
+      const isOnc0 = oncoticPressureFromMass(pat.isAlbuminMass, pat.interstitialVol);
+      const exc0 = pat.interstitialVol - (pat.interstitialVolBaseline ?? pat.interstitialVol);
+      const piRef = -3 + (exc0 < 0 ? exc0 * 8 : 0);
+      const netRef = (9.05 + 0.5 * 5 - piRef) - 0.9 * (ivOnc0 - isOnc0);
+      pat._starlingOffset = 0.4 - netRef;
+    }
+    const capPressure = 9.05 + 0.5 * (pat.cvp || 5) + dPcArt + (pat._starlingOffset ?? 0);
+
+    // --- INTERSTITIAL PRESSURE: THE BRAKE ON ABSORPTION -----------------------
+    // The interstitium is a tight gel in its negative-pressure range: removing a
+    // small volume makes its pressure markedly more negative, which pulls fluid
+    // back out of the capillary. That is what makes post-hemorrhage absorption
+    // TRANSIENT and self-limiting (the revised Starling picture) instead of a
+    // flat flow that continues until something runs out. Above baseline the
+    // compliance rises steeply (the edema "safety factor"), so the existing
+    // edema behaviour keeps its fixed pressure. 8 mmHg/L below baseline is a
+    // calibration choice that bounds absorption near half a litre for a 4 mmHg
+    // fall in Pc; it is not a measured constant.
+    const interExcess = pat.interstitialVol - (pat.interstitialVolBaseline ?? pat.interstitialVol);
+    const interPressure = -3 + (interExcess < 0 ? interExcess * 8 : 0);
     const ivOnc = oncoticPressureFromMass(pat.ivAlbuminMass, pat.plasmaVol);
     const isOnc = oncoticPressureFromMass(pat.isAlbuminMass, pat.interstitialVol);
     const netPressure = (capPressure - interPressure) - sigma * (ivOnc - isOnc);
-    const Kf = 0.002 * (1 + 2 * leak);
+    // fluidKinetics is a per-patient trait (patient.js): published crystalloid
+    // volume-kinetic studies show a several-fold spread in how much of an
+    // infusion stays intravascular between individuals.
+    // Whole-body filtration coefficient ~6.7 mL/min/mmHg (Guyton and Hall) =
+    // 0.0067 L/min/mmHg, up from 0.002, which was too slow for the 0.3-0.5 L
+    // of post-hemorrhage autotransfusion over 15-30 min the literature reports
+    // (not verified against its primary source; a soft target).
+    const Kf = 0.0067 * (1 + 2 * leak) * (pat.fluidKinetics ?? 1);
     const Jv = Kf * netPressure * dt;
     if (Jv > 0) {
       const move = Math.min(Jv, pat.plasmaVol * 0.1);
@@ -376,6 +479,26 @@ export function updateMetabolism(pat, dt) {
     let lactateProd = 0;
     if (pat.riskFactors.sepsis) lactateProd += 0.05;
     lactateProd += (pat.sympathetic - 0.3) * 0.05;
+    // REGIONAL HYPOPERFUSION. Global oxygen delivery (do2 vs criticalDO2 above)
+    // stays well above the anaerobic threshold through most of a hemorrhage, yet
+    // lactate rises early in class II-III shock: sympathetic vasoconstriction
+    // deliberately shuts down the skin, muscle and splanchnic beds to defend the
+    // brain and heart, and those beds go anaerobic first. gutDO2 and skinDO2
+    // (neuro.js, last tick's values) are the engine's regional delivery signals
+    // and until now fed nothing in this function. Both read ~0.77 at rest (they
+    // are 1 - alpha tone), so the term is the fractional shortfall from rest, zero
+    // for a resting patient. 0.08 mmol/L/min at a total shutdown of both beds is a
+    // modelling choice sized so a 30% hemorrhage drifts to a lactate of ~2-4
+    // within an hour (0.02 and 0.05, added to serum, gave only 1.4-1.6 at 90 min) once clearance (also hepatic-flow limited) saturates; it is
+    // not a measured rate. It also means a pressor-driven vasoconstricted patient
+    // makes lactate, which is real.
+    const REST_REGIONAL_DO2 = 0.77;
+    const regionalDO2 = 0.5 * ((pat.gutDO2 ?? REST_REGIONAL_DO2) + (pat.skinDO2 ?? REST_REGIONAL_DO2));
+    // Made LOCALLY, so it goes into the tissue compartment below and reaches serum
+    // through the washout exchange (added straight to serum it was cancelled by
+    // that exchange, which pulls serum back toward the tissue level at 0.15/min:
+    // measured, production of 0.075/min raised serum lactate by only 0.027/min).
+    const regionalLactateProd = 0.08 * Math.max(0, Math.min(1, 1 - regionalDO2 / REST_REGIONAL_DO2));
     if (pat.beta2Tone > 0.2) lactateProd += 0.02;
 
     // TISSUE / SERUM LACTATE SPLIT (queue item 15) — RESOLVED. In true
@@ -395,7 +518,7 @@ export function updateMetabolism(pat, dt) {
     // ischemic reaches the sample. Once flow is restored the two
     // compartments equilibrate quickly, producing the spike.
     if (pat.tissueLactate == null) pat.tissueLactate = pat.lactate;
-    const tissueLactateProd = oxygenDebt * 0.005;    // same coefficient the old direct term used
+    const tissueLactateProd = oxygenDebt * 0.005 + regionalLactateProd;   // global debt (old coefficient) + regional hypoperfusion
     pat.tissueLactate = Math.min(80, pat.tissueLactate + tissueLactateProd * dt);
     const perfusionFrac = criticalDO2 > 0 ? Math.max(0, Math.min(1, do2 / criticalDO2)) : 1;
     const washoutRate = 0.15 * perfusionFrac;          // per-minute equilibration toward tissue level
@@ -427,15 +550,34 @@ export function updateMetabolism(pat, dt) {
     // the 0.03 baseline term below already represents that non-hepatic
     // route and is left untouched by this gate.
     const hepaticFlowFactor = Math.max(0.15, Math.min(1, pat.hepaticDO2 ?? 1));
-    const clearance = 0.03 + (1 - pat.liverInjury * 0.5) * 0.02 * hepaticFlowFactor + (pat.gfr > 30 ? 0.01 : 0);
-    pat.lactate = Math.max(0.5, pat.lactate - clearance * dt);
+    const clearanceCapacity = 0.03 + (1 - pat.liverInjury * 0.5) * 0.02 * hepaticFlowFactor + (pat.gfr > 30 ? 0.01 : 0);
+    // BASAL PRODUCTION AND SATURABLE CLEARANCE. Clearance used to be a
+    // zero-order sink of 0.06 mmol/L/min against a basal source of ~0, so a
+    // resting, healthy patient was pulled from the constructed 1.0 to the 0.5
+    // floor within minutes and stayed there. Real resting lactate (~1 mmol/L) is
+    // a steady state: red cells, skin, gut and muscle make lactate continuously
+    // by glycolysis and the liver, kidney and heart clear it. Clearance is
+    // therefore Michaelis-Menten in concentration, approaching the old
+    // zero-order capacity when lactate is high (so every shock trajectory that
+    // sits well above 1 is nearly unchanged) while falling toward the basal
+    // production rate near 1, giving a stable fixed point at 1.0 for a healthy
+    // patient. Basal production is a property of tissue, not of the liver, so
+    // impaired clearance (liver injury, low hepatic flow) now raises the
+    // resting level instead of leaving it at the floor. LACTATE_KM is a
+    // calibration choice (the point of half-maximal clearance), not a measured
+    // constant.
+    const LACTATE_KM = 1.0;
+    const CLEARANCE_FULL = 0.06;   // capacity at which the old zero-order sink was sized
+    const lactateBasal = CLEARANCE_FULL * (1.0 / (LACTATE_KM + 1.0));
+    const lactateClear = (L) => clearanceCapacity * (L / (LACTATE_KM + L));
+    pat.lactate = Math.max(0.3, pat.lactate + (lactateBasal - lactateClear(pat.lactate)) * dt);
     // Tissue lactate clears too, once perfusion returns — otherwise a
     // patient who was briefly hypoperfused decades ago (in engine terms, one
     // bad minute) would carry an ever-rising tissue reservoir forever. Same
     // clearance mechanism as serum (hepatic/renal elimination reaches
     // tissue via the SAME circulation that washes it out), applied once
     // flow is meaningfully restored.
-    if (perfusionFrac > 0.5) pat.tissueLactate = Math.max(0.5, pat.tissueLactate - clearance * dt);
+    if (perfusionFrac > 0.5) pat.tissueLactate = Math.max(0.3, pat.tissueLactate + (lactateBasal - lactateClear(pat.tissueLactate)) * dt);
     // CEILING IS A NUMERICAL GUARD, NOT A PHYSIOLOGICAL LIMIT.
     //
     // This was Math.min(20), and the physiology genuinely reached it: measured

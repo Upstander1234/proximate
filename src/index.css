@@ -15,6 +15,16 @@
  * once a sibling shade in the same family has been remapped.
  */
 @theme {
+  /* One type family and one corner scale shared by the simulator (theme.js
+     SANS/MONO, RADIUS 4/6/8) and Education Mode. */
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+
   /* slate = background / surface / border / neutral text (confirmed: by far
      the most common family, used for every panel/card/border/dim-text role) */
   --color-slate-950: #0B0F12; /* C.bg -- deepest background (inputs, modals) */
@@ -86,3 +96,5 @@
   /* violet-950/40 (the badge background wash) left alone: Tailwind's default
      dark-violet wash already reads as the intended translucent tint. */
 }
+
+body { font-family: var(--font-sans); }

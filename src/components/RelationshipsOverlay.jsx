@@ -34,7 +34,7 @@ export default function RelationshipsOverlay({ g, setG }) {
         <div className="flex justify-between items-baseline" style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 16, fontWeight: 600 }}>Relationships</div>
           <button onClick={() => setG(s => ({ ...s, relationshipsOpen: 0 }))} style={{ background: "transparent",
-            border: `1px solid ${C.line}`, borderRadius: 5, color: C.dim, fontFamily: MONO, fontSize: 11, padding: "4px 9px", cursor: "pointer" }}>close</button></div>
+            border: `1px solid ${C.line}`, borderRadius: 6, color: C.dim, fontFamily: MONO, fontSize: 11, padding: "4px 9px", cursor: "pointer" }}>close</button></div>
         <div style={{ fontSize: 11.5, color: C.faint, marginBottom: 14, lineHeight: 1.6 }}>
           People you've met this campaign, and how they'd say things are going.
         </div>

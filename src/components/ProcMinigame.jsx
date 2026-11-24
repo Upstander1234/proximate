@@ -40,7 +40,7 @@ const sel = { background: "#10151A", border: `1px solid ${C.line}`, color: C.tex
 const Gap = () => <div style={{ height: 8 }} />;
 const Line = ({ children }) => <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>{children}</div>;
 const Bar = ({ v, lo, hi }) => (
-  <div style={{ position: "relative", height: 14, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 5, marginBottom: 8 }}>
+  <div style={{ position: "relative", height: 14, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 8 }}>
     {lo != null && <div style={{ position: "absolute", left: `${lo * 100}%`, width: `${(hi - lo) * 100}%`, top: 0, bottom: 0, background: "#1B3A24" }} />}
     <div style={{ width: `${Math.min(1, v) * 100}%`, height: "100%", background: lo != null && v >= lo && v <= hi ? C.hr : C.amber, borderRadius: 4 }} />
   </div>
@@ -360,7 +360,7 @@ function ProcScene({ procId, rib, depth, phase, wiped, ext, headPos, snug, drift
         <ellipse cx={110} cy={40} rx={60} ry={26} fill="#D9A98A" opacity={0.85} />
         <ellipse cx={100} cy={42} rx={24} ry={14} fill={wiped ? "#BFD8E0" : "#16202A"} opacity={0.4 + fillPct * 0.5} stroke={C.line} strokeWidth={1} />
         <rect x={10} y={68} width={180} height={26} rx={4} fill="#04140A" stroke="#1B3A24" strokeWidth={1} />
-        <text x={14} y={76} fontSize={5.5} fill="#3FA65A" style={{ fontFamily: "monospace" }}>{procId === "cpap" ? "PRESSURE" : "VOLUME"}</text>
+        <text x={14} y={76} fontSize={5.5} fill="#3FA65A" style={{ fontFamily: "var(--font-mono)" }}>{procId === "cpap" ? "PRESSURE" : "VOLUME"}</text>
         <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="#3FA65A" strokeWidth="1.2" />
       </svg>
     );
@@ -611,7 +611,7 @@ export default function ProcMinigame({ open, kind, procId, procName, pat, assist
         return (<><Line>Hold the head in neutral in-line alignment. It drifts, so nudge it back to the centre. Hold for 12 seconds.</Line>
           <div style={{ position: "relative", height: 24, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 8 }}>
             <div style={{ position: "absolute", left: "32%", width: "36%", top: 0, bottom: 0, background: "#1B3A24" }} />
-            <div style={{ position: "absolute", left: `${drift}%`, top: 3, width: 14, height: 18, marginLeft: -7, borderRadius: 7, background: Math.abs(drift - 50) <= 18 ? C.hr : C.red }} />
+            <div style={{ position: "absolute", left: `${drift}%`, top: 3, width: 14, height: 18, marginLeft: -7, borderRadius: 6, background: Math.abs(drift - 50) <= 18 ? C.hr : C.red }} />
           </div>
           {!held ? <button style={GO} onClick={() => setHeld(true)}>Take the head</button> : (<>
             <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -814,7 +814,7 @@ export default function ProcMinigame({ open, kind, procId, procName, pat, assist
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>{procName}</div>
         <MinigameVitalsStrip pat={pat} />
         {interrupted && !flash && (

@@ -29,7 +29,7 @@ export default function AchievementsOverlay({g,setG}){
         <div className="flex justify-between items-baseline" style={{marginBottom:6}}>
           <div style={{fontSize:16,fontWeight:600}}>Achievements</div>
           <button onClick={()=>setG(s=>({...s,achievementsOpen:0}))} style={{background:"transparent",
-            border:`1px solid ${C.line}`,borderRadius:5,color:C.dim,fontFamily:MONO,fontSize:11,padding:"4px 9px",cursor:"pointer"}}>close</button></div>
+            border:`1px solid ${C.line}`,borderRadius:6,color:C.dim,fontFamily:MONO,fontSize:11,padding:"4px 9px",cursor:"pointer"}}>close</button></div>
         <div style={{fontSize:11.5,color:C.faint,marginBottom:14,lineHeight:1.6,display:"flex",alignItems:"center",gap:6}}>
           <img src={ICON_ART.badge} onError={onImgError} alt="" width={13} height={13} style={{opacity:.8}}/>
           {unlocked.size}/{ACHIEVEMENTS.filter(a=>!a.locked).length} unlocked this save — Sandbox and Career calls both count.

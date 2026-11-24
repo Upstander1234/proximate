@@ -56,6 +56,22 @@ export class Patient {
     // sensitivity studies (e.g. Parati et al.), not something every patient
     // shares a single value for.
     this.baroreflexGain = trait(b.baroreflexGain, 0.18, 0.7, 1.3);
+    // Fluid kinetics — scales the transcapillary filtration coefficient (Kf) in
+    // metabolic.js's updateFluidShifts: how quickly this patient's circulation
+    // equilibrates with the interstitium, so how much of an infusion is still
+    // intravascular after an hour. Crystalloid volume-kinetic studies show a
+    // several-fold spread between individuals.
+    this.fluidKinetics = trait(b.fluidKinetics, 0.22, 0.6, 1.5);
+    // Hemorrhage vagal-reflex susceptibility, 0 none -> 1 strongly susceptible.
+    // The ventricular (Bezold-Jarisch-like) reflex that turns the third phase of
+    // hemorrhage into paradoxical bradycardia and vasodilation occurs in a
+    // minority of patients (published prehospital series put paradoxical
+    // bradycardia at roughly 7% of hemorrhagic shock, relative bradycardia far
+    // more often; these figures are not verified here). Drawn as u^4 so most
+    // patients sit near zero and a tail is highly susceptible: median ~0.06,
+    // about 12% above 0.6 and 7% above 0.75. Read in cardiovascular.js's
+    // updateAutonomic.
+    this.hemorrhageVagalSusceptibility = b.hemorrhageVagalSusceptibility ?? Math.pow(Math.random(), 4);
     // Resting metabolic rate — scales metabolic.js's restVO2 (itself already
     // age/weight-derived via ageProfile.totalVO2()). Real basal metabolic
     // rate varies meaningfully between individuals of identical age/weight/
@@ -121,6 +137,13 @@ export class Patient {
     this.rbcVol = this.totalBloodVol * hctRef;
     this.plasmaVol = this.totalBloodVol - this.rbcVol;
     this.rbcMass = this.rbcVol * hbRef * 10 / hctRef; // g Hb
+    // Reference arterial oxygen content (mL/dL) of THIS patient at their own
+    // normal haemoglobin: 20 at the male reference Hb of 15 (1.34 x Hb x SaO2 plus
+    // dissolved), proportionally lower for a normal woman. Organ oxygen-delivery
+    // signals (renalDO2, hepaticDO2, gutDO2, skinDO2, muscle, brain) are ratios
+    // against this, so a healthy patient reads 1.0 at rest instead of a normal
+    // woman reading a permanent 10% delivery deficit that accrued kidney injury.
+    this._caO2Ref = 20 * hbRef / 15;
     // Derived, but initialised here so they read correctly before the first
     // update() rather than being undefined on a freshly built patient.
     this.hb = hbRef;
@@ -154,6 +177,9 @@ export class Patient {
     // per-disease one: preeclampsia, sepsis, burns and anaphylaxis all injure
     // the same barrier and differ only in how fast and how far.
     this.capillaryLeak = 0;
+    // Shock- and volume-driven glycocalyx loss, 0 intact -> 1; written and read in
+    // metabolic.js's updateFluidShifts (combines with capillaryLeak there).
+    this.glycocalyxDamage = 0;
     // BURN TBSA (queue item 56). Total body surface area burned, 0-1
     // fraction (e.g. 0.35 = 35% TBSA), scenario-authored via `patient:` or a
     // burn condition's own `initial` block — the engine never derives this
@@ -336,6 +362,7 @@ export class Patient {
     this.pacerRate = 0;             // demanded rate (bpm) from a transcutaneous pacer
     this.pacerOutput = 0;           // stimulus strength (mA)
     this.pacedCapture = 0;          // 0-1, decided by cardiovascular.js
+    this.cardiacSympExtra = 0;   // cardiac-specific sympathetic drive from the volume afferent (cardiovascular.js)
     this.vagalSurge = 0;            // transient parasympathetic surge (vagal maneuver)
     this.aorticOcclusion = 0;       // fraction of systemic bed excluded (REBOA)
     this.externalWarmingW = 0;      // watts of applied external heat
@@ -594,6 +621,8 @@ export class Patient {
     // pathway) — same "no constructor default, reads undefined before
     // updateDrugs has run once" defect class as the two fields above.
     this.sedationDepth = 0;
+    this.laryngoStimulus = 0; // blade pressor response, see airwayAttempt.js
+    this.teethBroken = 0;     // failed-laryngoscopy trauma, read by the airwayLook exam
     // QUEUE ITEM 52 — same defect class, same fix: pk.js's updateDrugs
     // resets/recomputes this every tick, but a pre-first-tick read (before
     // updateDrugs has run once) needs a real default, not undefined.

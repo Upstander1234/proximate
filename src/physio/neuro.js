@@ -92,7 +92,7 @@ export function updateOrganInjury(pat, dt) {
     // uninjured while it is comatose would be exactly the "right vitals by the
     // wrong route" defect item 7(b) warns about.
     const cytoBlockInj = Math.min(1, Math.max(0, pat.cytochromeBlock ?? 0));
-    const brainO2now = Math.max(0, cppNow * (pat.caO2 ?? 0) * (1 - cytoBlockInj) / (mapRefB * 20));
+    const brainO2now = Math.max(0, cppNow * (pat.caO2 ?? 0) * (1 - cytoBlockInj) / (mapRefB * (pat._caO2Ref || 20)));
     const o2deficit = (() => {
       // ISCHEMIC THRESHOLD. Injury must NOT accrue in a well patient, and a
       // naive (1 - delivery) deficit does exactly that: normal cerebral delivery
@@ -158,7 +158,7 @@ export function updateOrganInjury(pat, dt) {
     // reference, the same convention brainO2now (above) already uses.
     const restCo = pat._restCo || 5.0;
     const hepaticFlow = Math.max(0, (pat.co ?? restCo) / restCo);
-    pat.hepaticDO2 = hepaticFlow * ((pat.caO2 ?? 20) / 20);
+    pat.hepaticDO2 = hepaticFlow * ((pat.caO2 ?? (pat._caO2Ref || 20)) / (pat._caO2Ref || 20));
     pat.hepaticO2Debt = Math.max(0, 1 - pat.hepaticDO2);
     // Rate kept at the SAME magnitude the old lactate-threshold mechanism
     // used at its own full-debt equivalent (0.0001*60 = 0.006/min), so this
@@ -249,7 +249,7 @@ export function updateOrganInjury(pat, dt) {
     // deadband with real margin, while a healthy resting patient
     // (alphaTone~0.2-0.3) stays clearly above it.
     const gutPerf = Math.max(0.05, 1 - (pat.alphaTone ?? 0) * 1.0);
-    pat.gutDO2 = gutPerf * ((pat.caO2 ?? 20) / 20);
+    pat.gutDO2 = gutPerf * ((pat.caO2 ?? (pat._caO2Ref || 20)) / (pat._caO2Ref || 20));
     pat.gutO2Debt = Math.max(0, 1 - pat.gutDO2);
     // ISCHEMIC DEADBAND -- gutO2Debt alone must NOT drive injury, the exact
     // "naive (1-delivery) deficit" mistake brainO2now's own comment already
@@ -313,7 +313,7 @@ export function updateOrganInjury(pat, dt) {
     // real engine ranges via the AAA scenario above) rather than inventing
     // a fresh, unmeasured number for a bed that shares the same
     // physiological priority tier as gut.
-    pat.skinDO2 = Math.max(0.05, 1 - (pat.alphaTone ?? 0) * 1.0) * ((pat.caO2 ?? 20) / 20);
+    pat.skinDO2 = Math.max(0.05, 1 - (pat.alphaTone ?? 0) * 1.0) * ((pat.caO2 ?? (pat._caO2Ref || 20)) / (pat._caO2Ref || 20));
 
     // PER-LIMB ARTERIAL PERFUSION — queue item 74, Phase 2. Skeletal muscle
     // sits ONE TIER below skin/gut in the classic shock vasoconstriction-
@@ -368,7 +368,7 @@ export function updateOrganInjury(pat, dt) {
         (pat.limbOcclusion || {})[loc] ?? 0,
         (pat.compartmentOcclusion || {})[loc] ?? 0,
       )));
-      const do2 = (1 - occl) * muscleFactor * ((pat.caO2 ?? 20) / 20);
+      const do2 = (1 - occl) * muscleFactor * ((pat.caO2 ?? (pat._caO2Ref || 20)) / (pat._caO2Ref || 20));
       pat.limbDO2[loc] = do2;
       pat.limbO2Debt[loc] = Math.max(0, 1 - do2);
       // ISCHEMIA-TIME-TO-INJURY, gated by the same deadband idiom gut/
@@ -437,7 +437,7 @@ export function updateOrganInjury(pat, dt) {
     pat.organExtraction.liver = extractionOf(pat.hepaticDO2 ?? 1, 0.25, 0.65);
     pat.organExtraction.gut = extractionOf(pat.gutDO2 ?? 1, 0.25, 0.65);
     pat.organExtraction.skin = extractionOf(pat.skinDO2 ?? 1, 0.10, 0.65);
-    pat.organExtraction.muscle = extractionOf(muscleFactor * ((pat.caO2 ?? 20) / 20), 0.25, 0.70);
+    pat.organExtraction.muscle = extractionOf(muscleFactor * ((pat.caO2 ?? (pat._caO2Ref || 20)) / (pat._caO2Ref || 20)), 0.25, 0.70);
     pat.organExtraction.brain = 0.35; // static target -- see comment above
     pat.organExtraction.heart = 0.60; // static target -- see comment above
 
@@ -675,7 +675,7 @@ export function updateCerebral(pat, dt) {
     // here, so a 0.3 block reads drowsy, 0.5 unconscious and 0.7 coma — a real,
     // graded dose-severity relationship, not a step function.
     const cytoBlockCns = Math.min(1, Math.max(0, pat.cytochromeBlock ?? 0));
-    const brainO2 = pat.cpp * pat.caO2 * (1 - cytoBlockCns) / (mapRef * 20);
+    const brainO2 = pat.cpp * pat.caO2 * (1 - cytoBlockCns) / (mapRef * (pat._caO2Ref || 20));
     const comaCpp = Math.min(30, 0.55 * mapRef);
 
     // Queue item V2-18 (brain injury integration): a private high-water

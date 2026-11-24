@@ -104,7 +104,7 @@ export function VNSprite({ src, layers, side = "center", faded = false, pose = n
           : <img src={src} onError={onImgError} alt="" style={{ height: "min(50vh,460px)", maxWidth: "44vw", objectFit: "contain", ...filterStyle }} />}
         {pose && <img src={posePath(pose)} onError={onImgError} alt={pose} title={pose}
           style={{ position: "absolute", bottom: 6, right: "8%", width: 58, height: 58,
-            borderRadius: 10, border: `2px solid ${C.line}`, background: "#0A0A0A",
+            borderRadius: 8, border: `2px solid ${C.line}`, background: "#0A0A0A",
             objectFit: "cover", boxShadow: "0 4px 14px rgba(0,0,0,0.55)" }} />}
       </div>
     </div>

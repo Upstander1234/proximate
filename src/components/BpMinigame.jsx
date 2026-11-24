@@ -3,6 +3,7 @@ import { C } from "../theme.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import EquipmentCard from "./EquipmentCard.jsx";
 
 // Manual blood pressure by auscultation. A real arm with a real cuff and a
 // real manometer needle, not a label. Placing the stethoscope wrong (over
@@ -215,7 +216,7 @@ export default function BpMinigame({ open, kind, pat, assist, interrupted, onRes
     return (<>
       <Line>3. Press and hold the valve to crack it open and let the pressure fall slowly. Mark the first sound, then mark where it disappears.</Line>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-        <div style={{ width: 14, height: 14, borderRadius: 7, background: audible ? C.hr : "#16202A", border: `1px solid ${audible ? C.hr : C.line}`,
+        <div style={{ width: 14, height: 14, borderRadius: 6, background: audible ? C.hr : "#16202A", border: `1px solid ${audible ? C.hr : C.line}`,
           boxShadow: audible ? `0 0 8px ${C.hr}` : "none" }} />
         <span style={{ fontSize: 12, color: audible ? C.hr : C.faint }}>{audible ? "Tapping sound, clear." : "Silence."}</span>
       </div>
@@ -231,8 +232,9 @@ export default function BpMinigame({ open, kind, pat, assist, interrupted, onRes
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Manual blood pressure</div>
+        <EquipmentCard name={"bpcuff"} caption="Cuff, bulb and gauge" />
         <MinigameVitalsStrip pat={pat} />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>

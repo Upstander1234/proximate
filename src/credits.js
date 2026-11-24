@@ -71,6 +71,65 @@ export const CREDITS = [
       },
     ],
   },
+  {
+    title: "Equipment images",
+    entries: [
+      {
+        name: "Syringe (NIH BioArt 506), by Ryan Kissinger, courtesy of NIAID",
+        source: "https://commons.wikimedia.org/wiki/File:Syringe_(NIH_BioArt_506_-_636188).png",
+        license: "Public domain",
+        changes: "Changes: resized and converted to WebP",
+      },
+      {
+        name: "Stethoscope-2, by Huji (this version by Sonarpulse)",
+        source: "https://commons.wikimedia.org/wiki/File:Stethoscope-2.png",
+        license: "Public domain",
+        changes: "Changes: resized and converted to WebP",
+      },
+      {
+        name: "Low Blood Sugar - Glucose Monitor, by formulatehealth",
+        source: "https://commons.wikimedia.org/wiki/File:Low_Blood_Sugar_-_Glucose_Monitor_-_50191694906.jpg",
+        license: "CC BY 2.0 (creativecommons.org/licenses/by/2.0)",
+        changes: "Changes: resized and converted to WebP",
+      },
+      {
+        name: "Sphygmomanometer and Cuff, by ML5",
+        source: "https://commons.wikimedia.org/wiki/File:Sphygmomanometer%26Cuff.JPG",
+        license: "Public domain",
+        changes: "Changes: resized and converted to WebP",
+      },
+      {
+        name: "New Bag Valve Mask, by JonnyEMSJD",
+        source: "https://commons.wikimedia.org/wiki/File:New_Bag_Valve_Mask.jpg",
+        license: "Public domain",
+        changes: "Changes: resized and converted to WebP",
+      },
+      {
+        name: "Laryngoscope 2, by Erich gasboy",
+        source: "https://commons.wikimedia.org/wiki/File:Laryngoscope_2.jpg",
+        license: "Public domain",
+        changes: "Changes: resized and converted to WebP",
+      },
+      {
+        name: "Intravenous cannula 04, by Saltanat ebli",
+        source: "https://commons.wikimedia.org/wiki/File:Intravenous_cannula_04.JPG",
+        license: "CC0 1.0 (public domain dedication)",
+        changes: "Changes: resized and converted to WebP",
+      },
+      {
+        name: "Modern AED Automated external defibrillator, by VoLid27",
+        source: "https://commons.wikimedia.org/wiki/File:Modern_AED_Automated_external_defibrillator.png",
+        license: "CC0 1.0 (public domain dedication)",
+        changes: "Changes: resized and converted to WebP",
+      },
+      {
+        name: "Pulox Pulse Oximeter, by Stefan Bellini",
+        source: "https://commons.wikimedia.org/wiki/File:Pulox_Pulse_Oximeter.JPG",
+        license: "CC0 1.0 (public domain dedication)",
+        changes: "Changes: resized and converted to WebP",
+      },
+    ],
+  },
   // Sound and art credits go here once verified, e.g.
   // { title: "Sounds", entries: [{ name: "Title, by Author", source: "https://...", license: "CC BY 4.0", changes: "trimmed" }] },
 ];

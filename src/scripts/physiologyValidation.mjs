@@ -52,7 +52,8 @@ function advance(pat, minutes, perTick) {
   }
   return pat;
 }
-function makePatient(over = {}) { return new Patient({ age: 35, sex: "male", weight: 70, ...over }, 0); }
+// hemorrhageVagalSusceptibility 0: a minority phenotype, pinned off so the suite is not a lottery.
+function makePatient(over = {}) { return new Patient({ age: 35, sex: "male", weight: 70, hemorrhageVagalSusceptibility: 0, ...over }, 0); }
 // The weight declared here is the woman's CURRENT (term) weight, because that is
 // what the engine expects: applyPregnancyAdaptations subtracts its own 12 kg
 // gestational weight gain to recover the pre-pregnancy mass that blood volume is
@@ -715,13 +716,19 @@ if (inPart(2, "2h")) {   // section 2h cont
   // stays in the loop and simply cannot excrete fast enough. 4 L over 45 min
   // takes serum sodium to 109 mmol/L, well under the ~120 threshold at which
   // cerebral oedema produces seizures.
+  // 2026-10-28: that 109 was ECF-only arithmetic (140 x 14/18). Free water now
+  // equilibrates across total body water through an osmotic intracellular
+  // compartment (renal.js), so 4 L gives ~128 (140 x 42/46), which is also what
+  // a 4 L acute water load does in a person. Hyponatremic seizures need roughly
+  // 8-10 L (marathon water intoxication, psychogenic polydipsia), so the lever
+  // is 9 L over the same 45 minutes (140 x 42/51 = ~115).
   const p = makePatient();
   const s = S();
   let lateSz = 0, lateN = 0, naMin = 999;
   for (let T = STEP; T <= 60 * 60; T += STEP) {
     s.t = T;
     if (T <= 45 * 60) {
-      const l = 4.0 / ((45 * 60) / STEP);
+      const l = 9.0 / ((45 * 60) / STEP);
       const f = p.plasmaVol / ecf(p);
       p.plasmaVol += l * f; p.interstitialVol += l * (1 - f);
       p.totalBloodVol = p.plasmaVol + p.rbcVol;
@@ -891,7 +898,11 @@ if (inPart(2, "5")) {   // section 5
   const p = makePatient();
   const na0 = p.na;
   p.adhAutonomous = 3;
-  advance(p, 180);
+  // 2026-10-28: horizon 3 h -> 6 h. The engine's maximum free-water retention is
+  // 0.0035 L/min (0.63 L in 3 h); over TOTAL body water that is ~2.1 mmol/L, which
+  // is what it now produces. The old 3 h thresholds were tuned on ECF-only
+  // dilution (about 3x larger per litre).
+  advance(p, 360);
   check("SIADH", "sodium FALLS (hyponatremia)", na0 - p.na, 3, 40, "mmol/L");
   check("SIADH", "water retained (ECF up)", ecf(p) / (2.7 + 11.3), 0.98, 1.5, "x");
   check("SIADH", "sodium MASS not lost (dilutional)", p.naMass, 1800, 2600, "mmol");
@@ -904,7 +915,7 @@ if (inPart(2, "6")) {   // section 6
   const p = makePatient();
   const na0 = p.na;
   p.adhSecretionCapacity = 0;
-  advance(p, 180);
+  advance(p, 360);   // 2026-10-28: 3 h -> 6 h, same reason as SIADH above
   check("central DI", "sodium RISES (hypernatremia)", p.na - na0, 2, 40, "mmol/L");
   check("central DI", "ADH absent", p.adhs, 0, 0.2, "x rest");
 }
@@ -916,7 +927,7 @@ if (inPart(2, "7")) {   // section 7
   const p = makePatient();
   const na0 = p.na;
   p.adhRenalResponsiveness = 0.05;
-  advance(p, 180);
+  advance(p, 360);   // 2026-10-28: 3 h -> 6 h, same reason as SIADH above
   check("nephrogenic DI", "sodium RISES", p.na - na0, 2, 40, "mmol/L");
   check("nephrogenic DI", "ADH is HIGH (unlike central DI)", p.adhs, 1.0, 6, "x rest");
 }

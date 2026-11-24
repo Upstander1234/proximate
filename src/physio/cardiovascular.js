@@ -151,6 +151,75 @@ export function updateAutonomic(pat, dt) {
   const baroDeriv = clamp(-(pat.mapRate || 0) * derivGain, -0.10, 0.15);
   let sympTarget = 0.25 + baroGain * (F0 - F) + baroDeriv;  // hypotension (F<½) → more sympathetic
 
+  // CARDIOPULMONARY (LOW-PRESSURE) VOLUME RECEPTORS. The arterial baroreflex
+  // above is the only afferent this engine had, and its setpoint adapts to the
+  // prevailing pressure over ~20 min, so after a bleed sympathetic drive faded
+  // while the patient was still 10-15% down (HR 76 -> 85 -> back to 76 by 60 min
+  // at a systolic of 83). Real compensation is sustained by the low-pressure
+  // receptors in the atria, great veins and pulmonary vessels, which sense
+  // filling (stretch) rather than arterial pressure and do not reset on that
+  // timescale. Central venous pressure is the engine's filling signal. Rest is
+  // ~5 mmHg with a 0.4 mmHg deadband so normal variation contributes nothing;
+  // 0.20 per mmHg of deficit gives ~+0.3 neural drive at a 30% initial loss (CVP 3.0)
+  // and saturates at +0.6. (0.26 over-compensated: SBP stayed 105-110 after a 41%
+  // loss, where class III loses systolic pressure; 0.17 left HR 91/98/106 at
+  // 20/31/41% initial loss.) Scaled by the patient's baroreflexGain trait (the same
+  // autonomic apparatus). Both numbers are calibration choices aimed at the
+  // widely taught class II-III hemorrhage picture (HR 100-120 at 15-30% loss),
+  // not measured constants. Counted as non-baroreflex drive below, so it also
+  // withdraws vagal tone (central command), as cardiopulmonary offloading does.
+  // The reference is the patient's OWN resting filling pressure, learnt while
+  // volume is normal (tracking with tau 10 min) and FROZEN once they are more
+  // than 7% down (a healthy toddler rests at 96.6% of target, so the gate must sit below that): a fixed 5 mmHg read a healthy toddler (resting CVP 3.9) as
+  // permanently under-filled and drove their resting renin to 0.11. It starts at
+  // 5 so a patient who ARRIVES already bled is compared with a typical adult
+  // value, and freezing it is what keeps the receptors from "adapting" to the
+  // hemorrhage the way the arterial baroreflex setpoint does.
+  const volNow = (pat.totalBloodVol || 0) / (pat.targetBloodVol || pat.totalBloodVol || 1);
+  if (pat._cvpRef == null) pat._cvpRef = 5.0;
+  if (volNow >= 0.93) pat._cvpRef = approach(pat._cvpRef, pat.cvp ?? pat._cvpRef, dt, 10);
+  const cvpDeficit = Math.max(0, (pat._cvpRef - (pat.cvp ?? pat._cvpRef)) - 0.4);
+  // The afferent drives two outflows with different gains. The vascular one (into
+  // sympTarget, hence alpha tone and venoconstriction) is modest, because arteriolar
+  // tone saturates and a single channel at the gain needed for a taught class III
+  // heart rate also held systolic pressure at 105-110 after a 41% loss. The cardiac
+  // one (`cardiacSympExtra`, added to beta1 tone below) carries the chronotropic
+  // response, which is what hemorrhage raises most. Both are calibration choices,
+  // not measured constants.
+  sympTarget += Math.min(0.30, 0.10 * cvpDeficit) * (pat.baroreflexGain ?? 1);
+
+  // VENTRICULAR VAGAL (BEZOLD-JARISCH-LIKE) REFLEX, a per-patient susceptibility.
+  // An underfilled ventricle contracting vigorously under high sympathetic drive
+  // stimulates ventricular mechanoreceptors, causing vagal activation and
+  // sympathetic WITHDRAWAL: paradoxical bradycardia with vasodilation in the
+  // third phase of hemorrhage. It is variable between people (a minority of
+  // hemorrhaging patients, more often with rapid blood loss) and is relieved by
+  // restoring volume, so it is gated on real hypovolemia and driven by the
+  // ventricle's own filling (EDV against the documented index of ~63 mL/m2 x
+  // BSA x chamber remodeling), contractile drive (beta1 tone) and the speed of
+  // the pressure fall. A smooth activation with HYSTERESIS (on above 0.35, off
+  // below 0.20, tau 1.5 min up / 6 min down) keeps it from chattering around a
+  // threshold. Strength scales with pat.hemorrhageVagalSusceptibility (patient.js).
+  // All thresholds and coefficients are modelling choices, not measured
+  // constants; the reflex's existence and its phenotype variability are the
+  // physiology, the numbers are tuned to leave most patients tachycardic and
+  // let only highly susceptible ones go bradycardic and hypotensive.
+  const edvRef = 63 * (pat.ageProfile.bsa || 1.9) * (pat.chamberRemodeling ?? 1);
+  const underfill = clamp((1 - (pat.edv ?? edvRef) / edvRef - 0.12) / 0.22, 0, 1);
+  const vigour = clamp((pat.beta1Tone ?? 0.2) / 0.35, 0.3, 1.4);
+  const fastness = 1 + 0.6 * clamp(-(pat.mapRate || 0) / 8, 0, 1);
+  const volRatio = (pat.totalBloodVol || 0) / (pat.targetBloodVol || pat.totalBloodVol || 1);
+  const hypovolaemic = clamp((0.92 - volRatio) / 0.10, 0, 1);
+  const vagalActivation = clamp(underfill * vigour * fastness * hypovolaemic, 0, 1);
+  const vagalPrev = pat._vagalReflex ?? 0;
+  const vagalTarget = vagalActivation > 0.35 ? vagalActivation : (vagalActivation < 0.20 ? 0 : vagalPrev);
+  pat._vagalReflex = approach(vagalPrev, vagalTarget, dt, (vagalTarget > vagalPrev ? 1.5 : 6) * S);
+  const vagalReflex = clamp(pat._vagalReflex * (pat.hemorrhageVagalSusceptibility ?? 0), 0, 1);
+  sympTarget -= 0.45 * vagalReflex;
+  // The reflex withdraws the CARDIAC sympathetic outflow as well as the vascular one
+  // (that is what makes it a relative bradycardia and not just hypotension).
+  pat.cardiacSympExtra = approach(pat.cardiacSympExtra ?? 0, Math.min(0.80, 0.30 * cvpDeficit) * (pat.baroreflexGain ?? 1) * (1 - 0.95 * vagalReflex), dt, 20 * S);
+
   // Non-baroreflex sympathoexcitation (chemoreflex, pain, stress, exertion).
   // Peripheral chemoreceptors integrate over several breaths, so react to a
   // low-pass-filtered gas signal rather than the instantaneous (and, at this
@@ -163,6 +232,9 @@ export function updateAutonomic(pat, dt) {
   if (pat._chemoPaco2 > 50) chemo += (pat._chemoPaco2 - 50) * 0.003;  // hypercapnic drive
   sympTarget += Math.min(0.35, chemo);
   if (pat.drugPain > 0) sympTarget += 0.15 * (pat.drugPain / 100);
+  // Laryngoscope blade stimulus (airwayAttempt.js): transient pressor response,
+  // already blunted by sedation/opioid when it was set, decayed in updateAirwayAttempt.
+  if (pat.laryngoStimulus > 0) sympTarget += 0.3 * pat.laryngoStimulus;
   if (pat.ph < 7.2)    sympTarget += Math.min(0.25, (7.2 - pat.ph) * 0.3);
   // Non-baroreflex sympathoexcitation (chemoreflex/pain/acidosis) above the
   // baroreflex component — this is the "central command" drive that withdraws
@@ -216,7 +288,7 @@ export function updateAutonomic(pat, dt) {
   // more of the available parasympathetic range, it does not create tone beyond
   // the maximum the efferent vagus can produce. (Left unclamped this reached
   // 1.16, above the model's own defined maximum.)
-  const paraWithSurge = clamp(paraTarget + clamp(pat.vagalSurge || 0, 0, 1) * 0.35, 0.05, 0.95);
+  const paraWithSurge = clamp(paraTarget + clamp(Math.max(pat.vagalSurge || 0, 0.55 * vagalReflex), 0, 1) * 0.35, 0.05, 0.95);
   pat.parasympathetic = approach(pat.parasympathetic, paraWithSurge, dt, 8 * S);
 
   // Adrenal medulla: secretion driven by strong neural drive, but lagging by
@@ -283,7 +355,7 @@ export function updateAutonomic(pat, dt) {
   const cortisolPermissive = (pat.cortisol ?? 1) >= 0.15 ? 1
     : 0.4 + 0.6 * ((pat.cortisol ?? 1) / 0.15);
   pat.alphaTone = clamp((pat.neuralSymp * 0.9 * (pat.vascularReactivity ?? 1) + catExcess * 0.35 + (pat._alphaDrug || 0) + (pat._cushingAlpha || 0)) * cortisolPermissive, 0, 3);
-  pat.beta1Tone = clamp(pat.neuralSymp * 0.7 + catExcess * 0.30 + (pat._beta1Drug || 0), -1, 3);
+  pat.beta1Tone = clamp(pat.neuralSymp * 0.7 + catExcess * 0.30 + (pat._beta1Drug || 0) + (pat.cardiacSympExtra || 0) * 0.7, -1, 3);
   pat.beta2Tone = clamp(pat.neuralSymp * 0.35 + catExcess * 0.25 + (pat._beta2Drug || 0), 0, 3);
 
   // Sympathetic venoconstriction reduces unstressed volume (autotransfusion) —
@@ -1503,6 +1575,17 @@ function updateFullLoopODE(pat, dt) {
   // elastance, resistance and inertance scales as pScale/cardiacScale.
   const eScale = pScale / cardiacScale;   // E, R, L
   const cScale = bodyScale / pScale;      // vascular compliances (reservoir)
+  // Adult-age vascular aging (see Rsys / Cao below). Exactly 1 below the ages
+  // where the engine's own age tables diverge from the calibrated adult loop.
+  const ageYears = (pat.ageProfile && pat.ageProfile.age) || 35;
+  // The loop passes only part of a change in Rsys through to mean pressure (the
+  // venous, pulmonary and chamber terms share the drop), and the baroreflex
+  // leaves a proportional-control residual, so the table's resistance rise is
+  // applied with a calibrated gain of 2.2 to land the settled resting MAP near
+  // the age's intended baseline. Calibration, not a literature constant.
+  const AGE_RSYS_GAIN = 2.2;
+  const ageRsysFactor = ageYears >= 65 ? 1 + ((1200 + (ageYears - 65) * 15) / 1200 - 1) * AGE_RSYS_GAIN : 1;
+  const ageComplianceFactor = ageYears > 40 ? clamp(1 - (ageYears - 40) * 0.008, 0.55, 1) : 1;
   // General eccentric-remodeling factor (see updateCardiovascular): enlarges the
   // cavity without changing body size or intrinsic stiffness.
   const remodel = clamp(pat.chamberRemodeling ?? 1, 0.6, 1.8);
@@ -1769,7 +1852,17 @@ function updateFullLoopODE(pat, dt) {
     // All resistances AND inertances ∝ 1/bodyScale (=eScale). Same factor on
     // both keeps every L/R time constant body-size invariant → no pediatric
     // stiffness/NaN. Rsys/Rpul also carry their smoothed SVR/PVR ratio.
-    Rsys: 1.0 * pat._fullRsysRatio * eScale,
+    // AGE ENTERS THE LOOP HERE. _fullRsysRatio is svr / the patient's OWN restSvr,
+    // so it is ~1 at rest for every age and the age-specific resting resistance
+    // (ageProfile.baseSVR: 1200 at 65 rising 15 per year) never reached this
+    // solver, which carries an adult's reference resistance for everyone. The
+    // pediatric range is handled by pScale/eScale (a pressure-scaled loop), so
+    // only the adult-age rise is added here, relative to the adult 1200 the
+    // loop is calibrated on. Measured before the fix: an 85-year-old of either
+    // sex settled at ~97/57 (MAP 69-71) against the engine's own intended
+    // 140/80 (MAP 97), and a resting 80-year-old woman reached GFR 0 within two
+    // hours through the renal perfusion path.
+    Rsys: 1.0 * pat._fullRsysRatio * eScale * ageRsysFactor,
     Rpul: 0.0045 * pat._fullRpulRatio * eScale,
     Rao: 0.006 * eScale, Rven: 0.045 * eScale,
     Rpc: 0.09 * eScale, Rpvv: 0.01 * eScale,
@@ -1814,7 +1907,15 @@ function updateFullLoopODE(pat, dt) {
     // a pregnancy compliance rise here would have NARROWED that to ~34 and made
     // a correct number wrong. The preeclamptic reduction is therefore measured
     // relative to the healthy pregnant artery the engine already gets right.
-    Cao: 1.25 * cScale * clamp(pat.arterialComplianceFactor ?? 1, 0.3, 2.5), VuAo: 90 * bodyScale,
+    // Age-related large-artery stiffening (collagen/elastin remodeling raises
+    // pulse wave velocity roughly linearly from the fourth decade): lower Cao
+    // widens pulse pressure and lifts systolic pressure without moving mean
+    // pressure, which is the documented isolated-systolic pattern of old age
+    // (adult pulse pressure ~40, octogenarian ~60). A DISEASE handle
+    // (arterialComplianceFactor) composes multiplicatively on top. Coefficient
+    // chosen to land the engine's own intended elderly baselines (sbpBase 135-140),
+    // stated as calibration, not a fitted literature constant.
+    Cao: 1.25 * cScale * clamp((pat.arterialComplianceFactor ?? 1) * ageComplianceFactor, 0.3, 2.5), VuAo: 90 * bodyScale,
     // Systemic unstressed volume is RECRUITED by sympathetic venoconstriction
     // (Finding #1 compensation phase): rising alpha tone converts unstressed →
     // stressed volume, defending mean systemic filling pressure during early

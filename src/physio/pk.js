@@ -1801,13 +1801,25 @@ export function updateDrugs(pat, s, dt) {
           else if (prop === "blood") {
             const bloodDelta = val * rising("_bloodCurve");
             pat.totalBloodVol += bloodDelta;
+            let plasmaAdded = bloodDelta;
             if (drugDef.id === "blood" || drugDef.id === "wholeBlood") {
               const rbcAdded = bloodDelta * HCT_NORMAL;
               pat.rbcVol += rbcAdded;
               pat.rbcMass += rbcAdded * NORMAL_HB * 10 / HCT_NORMAL;
               pat.plasmaVol += bloodDelta - rbcAdded;
+              plasmaAdded = bloodDelta - rbcAdded;
             } else {
               pat.plasmaVol += bloodDelta;
+            }
+            // Volume carries its sodium. Added water with no sodium is FREE
+            // water, which an osmotic intracellular compartment (renal.js)
+            // correctly sends two thirds of into the cells; isotonic fluids must
+            // therefore bring their own sodium (naConc mmol/L: 154 for 0.9% NaCl,
+            // plasma-like 140 by default). Without this "normal saline" diluted
+            // serum sodium like D5W. Removal (negative bloodDelta) takes sodium at
+            // the plasma concentration.
+            if (plasmaAdded !== 0 && pat.naMass != null) {
+              pat.naMass = Math.max(50, pat.naMass + (bloodDelta >= 0 ? (drugDef.naConc ?? 140) : (pat.na || 140)) * plasmaAdded);
             }
             // Re‑balance unstressed/stressed volumes after fluid bolus
             pat.unstressedVol = 0.35 * pat.totalBloodVol;

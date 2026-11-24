@@ -30,7 +30,7 @@ export default function CampusMapOverlay({ open, onClose }) {
         style={{ background: C.panel, border: `1px solid ${C.line}`, maxWidth: 720, width: "100%", padding: 16 }}>
         <div className="flex justify-between items-baseline" style={{ marginBottom: 10 }}>
           <div style={{ fontFamily: MONO, fontSize: 12, letterSpacing: ".16em", color: C.amber }}>NORTHWOOD UNIVERSITY — CAMPUS MAP</div>
-          <button onClick={onClose} style={{ background: "transparent", border: `1px solid ${C.line}`, borderRadius: 5,
+          <button onClick={onClose} style={{ background: "transparent", border: `1px solid ${C.line}`, borderRadius: 6,
             color: C.dim, fontFamily: MONO, fontSize: 11, padding: "4px 9px", cursor: "pointer" }}>close</button>
         </div>
         <div style={{ position: "relative", width: "100%", aspectRatio: "16/10", borderRadius: 8, overflow: "hidden", border: `1px solid ${C.line}` }}>

@@ -3,6 +3,7 @@ import { C } from "../theme.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import EquipmentCard from "./EquipmentCard.jsx";
 
 // Applying a monitoring device, one short procedure per device: pulse oximeter
 // (pick a good finger, seat the sensor), ECG leads (each electrode on the right
@@ -259,7 +260,7 @@ export default function DeviceMinigame({ open, kind, deviceId, deviceName, pat, 
               {FINGERS.map((f, i) => (
                 <button key={f} onClick={() => setFinger(i)} style={{ padding: "8px 2px", fontSize: 11, borderRadius: 6, cursor: "pointer",
                   background: finger === i ? "#1B2A20" : "#10151A", border: `1px solid ${finger === i ? C.hr : C.line}`, color: C.text }}>
-                  <div style={{ width: 14, height: 14, borderRadius: 3, margin: "0 auto 4px", background: i === polish ? "#D2557E" : "#E4C4B0" }} />{f}</button>))}
+                  <div style={{ width: 14, height: 14, borderRadius: 4, margin: "0 auto 4px", background: i === polish ? "#D2557E" : "#E4C4B0" }} />{f}</button>))}
             </div>
             <button style={GO} disabled={finger == null} onClick={() => (finger === polish ? fail("Nail polish blocks the light and the signal is unreliable. Use a clean nail.")
               : finger === 0 ? fail("The thumb gives a poor waveform. Use the index, middle or ring finger.") : setStep(2))}>Clip on this finger</button></>);
@@ -385,8 +386,9 @@ export default function DeviceMinigame({ open, kind, deviceId, deviceName, pat, 
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>{deviceName}</div>
+        <EquipmentCard name={deviceId === "pulseox" ? "oximeter" : deviceId === "pads" ? "aed" : deviceId === "bpcuff" ? "bpcuff" : null} />
         <MinigameVitalsStrip pat={pat} />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>

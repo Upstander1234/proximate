@@ -90,7 +90,7 @@ export default function SettingsOverlay({g,setG}){
         <div className="flex justify-between items-baseline" style={{marginBottom:16}}>
           <div style={{fontSize:16,fontWeight:600}}>Settings</div>
           <button onClick={()=>setG(s=>({...s,settingsOpen:0}))} style={{background:"transparent",
-            border:`1px solid ${C.line}`,borderRadius:5,color:C.dim,fontFamily:MONO,fontSize:11,padding:"4px 9px",cursor:"pointer"}}>close</button></div>
+            border:`1px solid ${C.line}`,borderRadius:6,color:C.dim,fontFamily:MONO,fontSize:11,padding:"4px 9px",cursor:"pointer"}}>close</button></div>
 
         {/* Saving */}
         <Row label="SAVE" note={canSave?"Autosaves every 5 minutes and around each call. You can also save right now.":"No save slot active yet — start or load a save to enable saving."}>

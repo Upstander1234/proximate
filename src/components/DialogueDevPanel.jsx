@@ -113,7 +113,7 @@ export default function DialogueDevPanel() {
       <input value={name} onChange={(e) => setName(e.target.value)}
         style={{ width: "100%", marginBottom: 8, fontFamily: MONO, fontSize: 11, background: C.bg, color: C.text, border: `1px solid ${C.line}`, borderRadius: 4, padding: 4 }} />
       <button onClick={run} style={{ width: "100%", marginBottom: 8, fontFamily: MONO, fontSize: 10, letterSpacing: ".06em",
-        padding: 6, borderRadius: 5, background: C.blue, color: "#fff", border: "none", cursor: "pointer" }}>
+        padding: 6, borderRadius: 6, background: C.blue, color: "#fff", border: "none", cursor: "pointer" }}>
         GENERATE
       </button>
       {result && (

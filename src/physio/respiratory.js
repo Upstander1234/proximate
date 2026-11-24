@@ -3,6 +3,7 @@
 //        pat.edema, pat.compliance, pat.airwayResistance, pat.tvDrugOffset, pat.fio2, pat.drugFio2, pat.ph, pat.coreTemp, pat.dpg, pat.cohb
 // Writes: pat.rr, pat.vt, pat.va, pat.intrinsicPEEP, pat.paco2, pat.sao2, pat.caO2, pat.pao2, pat.svO2, pat.pvO2, pat.cohb
 import { ATM, PH2O, RQ } from "./constants.js";
+import { updateAirwayAttempt } from "./airwayAttempt.js";
 
 export function oxySat(po2, ph, paco2, temp, dpgFactor = 1) {
   const safePO2 = Math.max(0, po2); // Math.pow(negative, 2.7) is NaN in JS — severe
@@ -25,6 +26,8 @@ function inverseHill(sat, p50 = 26.6, n = 2.7) {
 }
 
 export function updateVentilation(pat, dt) {
+  // Laryngoscopy aftermath: blade stimulus decay, awake-tube irritation episode.
+  updateAirwayAttempt(pat, dt);
     // 2,3-DPG (queue item 5) — was frozen at its constructor default of 1.0
     // for the patient's entire life, so oxySat()'s dpgFactor argument (right
     // below, and in updateGasExchange) never moved: the oxyhemoglobin curve's
@@ -695,7 +698,12 @@ export function updateVentilation(pat, dt) {
     //     perfused, the classic widened gradient with a normal-looking PaCO2.
     // Previously the gradient was hardcoded at 6 mmHg, so it was both too wide at
     // rest and completely unable to respond to any of the above.
-    const expectedCO = 0.055 * (pat.ageProfile.bsa || 1.9) * 60 / 1.0;  // ~ CI 3.0 x BSA
+    // Reference is the patient's own resting output (patient.js _restCo, CI 2.55 x
+    // BSA). This used 0.055 x BSA x 60 = CI 3.3 (the comment said 3.0) while the
+    // engine rests at CI ~2.5, so every healthy resting patient was read as
+    // having a ~25% perfusion deficit: alveolar dead space 0.19 instead of 0.06
+    // and a resting PaCO2-ETCO2 gradient of ~7 mmHg against a normal 2-5.
+    const expectedCO = pat._restCo || (2.55 * (pat.ageProfile.bsa || 1.9));
     const perfusionRatio = Math.max(0.05, Math.min(1.5, (pat.co || expectedCO) / Math.max(0.1, expectedCO)));
     const perfusionDeficit = Math.max(0, 1 - perfusionRatio);
     const peBurden = Math.max(0, (pat.pulmResistFactor || 1) - 1) * 0.12;

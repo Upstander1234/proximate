@@ -3,6 +3,7 @@ import { C } from "../theme.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import EquipmentCard from "./EquipmentCard.jsx";
 
 // Giving a medication, shaped by ROUTE. App.jsx's start() opens this for any
 // drug action and passes `mode` (from the drug's route) and `access` ("IV" or
@@ -126,7 +127,7 @@ function PushBar({ label, speed, maxSpeed, invert, onDone }) {
   return (
     <div style={{ marginBottom: 10 }}>
       <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>{label}</div>
-      <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 5, overflow: "hidden", marginBottom: 8 }}>
+      <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, overflow: "hidden", marginBottom: 8 }}>
         <div style={{ width: `${p * 100}%`, height: "100%", background: violating ? C.red : C.hr }} />
       </div>
       <button onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} style={GO}>Hold to push</button>
@@ -226,8 +227,9 @@ export default function GiveMedMinigame({ open, kind, drugName, mode, access: ac
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>{title}</div>
+        <EquipmentCard name={"syringe"} caption="Syringe" />
         <MinigameVitalsStrip pat={pat} />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>

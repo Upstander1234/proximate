@@ -186,7 +186,7 @@ export default function MonitorScreenMinigame({ open, kind, procId, pat, screenT
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>
           {screenType === "aedBasic" ? "AED (no screen)" : screenType === "aedScreen" ? "AED — monitor mode" : "Cardiac monitor / defibrillator"}</div>
         <MinigameVitalsStrip pat={pat} />

@@ -268,7 +268,7 @@ function MySubmissions({ mine, loadMine }) {
           <div className="flex items-center justify-between gap-2 text-sm">
             <span className="text-slate-200">{s.conditionName || s.conditionKey}</span>
             <span
-              className={`text-xs px-2 py-0.5 rounded-full border ${
+              className={`text-xs px-2 py-0.5 rounded border ${
                 s.status === "approved"
                   ? "border-emerald-700 bg-emerald-950/40 text-emerald-300"
                   : s.status === "rejected"

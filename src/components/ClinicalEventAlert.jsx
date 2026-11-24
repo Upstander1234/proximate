@@ -30,7 +30,7 @@ export default function ClinicalEventAlert({ g, setG }) {
 
   return (
     <div onClick={dismiss} role="alert" style={{ position: "fixed", top: 74, left: "50%", transform: "translateX(-50%)",
-      zIndex: 80, display: "flex", alignItems: "center", gap: 10, padding: "10px 18px", borderRadius: 9,
+      zIndex: 80, display: "flex", alignItems: "center", gap: 10, padding: "10px 18px", borderRadius: 8,
       background: "#2A1414", border: `1px solid ${C.red}`, boxShadow: "0 6px 24px rgba(0,0,0,.5)",
       cursor: "pointer", maxWidth: "min(92vw, 34rem)" }}>
       <span style={{ fontSize: 18, flexShrink: 0 }}>⚠</span>

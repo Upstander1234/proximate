@@ -146,7 +146,7 @@ const [submitPrefillLevel, setSubmitPrefillLevel] = useState(null);
           >
             {t.label}
             {t.badge && (
-              <span className="text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-amber-900/60 text-amber-300 border border-amber-700">
+              <span className="text-[9px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-amber-900/60 text-amber-300 border border-amber-700">
                 {t.badge}
               </span>
             )}
@@ -213,7 +213,7 @@ function UserBar({ user, onAuth, onProfile, profileVersion }) {
         <div className="font-medium flex items-center gap-2">
           {user.name}
           {profile?.isStudent && (
-            <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-sky-900/60 text-sky-300 border border-sky-700">
+            <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-sky-900/60 text-sky-300 border border-sky-700">
               Student
             </span>
           )}

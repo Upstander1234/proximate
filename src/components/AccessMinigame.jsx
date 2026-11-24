@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from "react";
 import { C } from "../theme.js";
-import { accessDifficulty, veinVisibility, veinPalpability } from "../access.js";
+import { accessDifficulty, veinVisibility, veinPalpability, ivPhenotype, IV_PHENOTYPE_EFFECT, ivOversizeBlows, ivLeaksDistal } from "../access.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import EquipmentCard from "./EquipmentCard.jsx";
 
 // Real IV cannulation sub-sites within a limb the player has already
 // selected from the main action menu (region stays the outer choice, so
@@ -19,13 +20,13 @@ import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 // "correct" direction answer is always proximal, same as real anatomy.
 // A wrong ("distal") guess is a genuine, real mistake, not a coin flip.
 const ARM_SUBSITES = [
-  { id: "hand", label: "dorsal hand", x: 0.12, visMod: -0.05, widthMod: 0.65, arteryNear: false, trueDirection: "proximal" },
-  { id: "forearm", label: "forearm (cephalic)", x: 0.5, visMod: 0, widthMod: 1, arteryNear: false, trueDirection: "proximal" },
-  { id: "ac", label: "antecubital (median cubital)", x: 0.86, visMod: 0.18, widthMod: 1.35, arteryNear: true, trueDirection: "proximal" },
+  { id: "hand", label: "dorsal hand", maxGauge: 20, x: 0.12, visMod: -0.05, widthMod: 0.65, arteryNear: false, trueDirection: "proximal" },
+  { id: "forearm", label: "forearm (cephalic)", maxGauge: 18, x: 0.5, visMod: 0, widthMod: 1, arteryNear: false, trueDirection: "proximal" },
+  { id: "ac", label: "antecubital (median cubital)", maxGauge: 16, x: 0.86, visMod: 0.18, widthMod: 1.35, arteryNear: true, trueDirection: "proximal" },
 ];
 const LEG_SUBSITES = [
-  { id: "foot", label: "dorsal foot", x: 0.14, visMod: -0.05, widthMod: 0.65, arteryNear: false, trueDirection: "proximal" },
-  { id: "saphenous", label: "saphenous", x: 0.6, visMod: 0.05, widthMod: 1, arteryNear: false, trueDirection: "proximal" },
+  { id: "foot", label: "dorsal foot", maxGauge: 20, x: 0.14, visMod: -0.05, widthMod: 0.65, arteryNear: false, trueDirection: "proximal" },
+  { id: "saphenous", label: "saphenous", maxGauge: 16, x: 0.6, visMod: 0.05, widthMod: 1, arteryNear: false, trueDirection: "proximal" },
 ];
 const LIMBS_ARM = ["armR", "armL"];
 const IV_SITE_LABEL_PREFIX = { armR: "right ", armL: "left ", legR: "right ", legL: "left " };
@@ -138,7 +139,11 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
 
   if (kind === "iv") {
     const subsites = LIMBS_ARM.includes(site) ? ARM_SUBSITES : LEG_SUBSITES;
-    const active = subsites.find(s2 => s2.id === subSite) || subsites[1] || subsites[0];
+    const baseSite = subsites.find(s2 => s2.id === subSite) || subsites[1] || subsites[0];
+    // The antecubital layout is stable per patient (access.js ivPhenotype) and
+    // changes how wide the target is there; other sites are unaffected.
+    const phenotype = IV_PHENOTYPE_EFFECT[ivPhenotype(pat)];
+    const active = baseSite.id === "ac" ? { ...baseSite, widthMod: baseSite.widthMod * phenotype.widthMult } : baseSite;
     // Gauge is threaded into the difficulty calc for THIS attempt only —
     // access.js's own bigBoreFactor makes this a no-op at the 18g default.
     const ivDiff = accessDifficulty("iv", pat, { gauge });
@@ -193,6 +198,9 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
       // whether it holds up once flushed (infiltration) or is solid.
       const margin = Math.min(d - veinTop, veinBottom - d, angleTol - Math.abs(a - targetAngle), lateralTol - Math.abs(lat)) /
         Math.max(0.001, Math.min(veinWidth, angleTol, lateralTol));
+      // A catheter larger than this vein takes needs a near-perfect stick (margin
+      // peaks around 0.5 at dead centre, so double it to a 0-1 quality).
+      if (ivOversizeBlows(active.maxGauge, gauge, Math.min(1, margin * 2))) { setFlash("oversize"); return; }
       setFlash(margin < 0.22 ? "marginal" : "solid");
     };
 
@@ -210,6 +218,8 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
       if (arterialCallout === "arterial" && flash !== "artery") { setFlash("arteryFalseAlarm"); return; }
       if (flash === "artery") { setFlash("arteryMissed"); return; }
       if (flash === "marginal") { setFlash("infiltration"); return; }
+      // Placed below an earlier puncture on this limb: it leaks out that hole.
+      if (ivLeaksDistal(pat, site, active.x)) { setFlash("leak"); return; }
       setFlash("success");
     };
     const finishTerminal = () => {
@@ -224,11 +234,13 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
         arteryFalseAlarm: "Second-guessed a good venous flash and pulled a working line for nothing.",
         arteryMissed: "Arterial puncture, missed on the flash — bright, pulsatile return once flushed, and a hematoma is already forming. Hold pressure, try another site.",
         infiltration: "Infiltration. The catheter tip was just outside the vein — it looked fine until you flushed, and the site is visibly swelling now.",
-      }[flash] || "Missed.");
+        oversize: `A ${gauge}g catheter is too big for this vein. It blew as the catheter went in. Use a smaller catheter here, or a larger vein.`,
+        leak: "The line flushes but fluid pools under the skin. This IV sits below an earlier puncture on the same limb, so it leaks out that hole. Go above it, or use the other arm.",
+      }[flash] || "Missed.", { ivMark: ["blown", "artery", "arteryMissed", "infiltration", "oversize"].includes(flash) ? { limb: site, x: active.x } : null });
     };
     const cancel = () => onResolve(PROCEDURE_OUTCOME.CANCELLED);
     const abandon = () => onResolve(PROCEDURE_OUTCOME.ABORTED);
-    const terminalMiss = ["angleMiss", "lateralMiss", "shallow", "blown", "rolled", "arteryCaught", "arteryFalseAlarm", "arteryMissed", "infiltration", "success"].includes(flash);
+    const terminalMiss = ["angleMiss", "lateralMiss", "shallow", "blown", "rolled", "arteryCaught", "arteryFalseAlarm", "arteryMissed", "infiltration", "oversize", "leak", "success"].includes(flash);
 
     const RESULT_TEXT = {
       angleMiss: "Wrong angle, no flashback.", lateralMiss: "Off to the side, no flashback.",
@@ -238,6 +250,7 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
       arteryFalseAlarm: "That was actually venous. Line pulled for nothing.",
       arteryMissed: "Arterial puncture, missed until flush.",
       infiltration: "Infiltration on flush — the tip wasn't in the lumen.",
+      oversize: "Catheter too large for this vein.", leak: "Leaking from an earlier puncture above.",
       success: "Catheter secure, line flushes clean. IV established.",
     };
 
@@ -295,7 +308,7 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
     );
 
     return (
-      <MinigameShell title={`IV: ${subSite ? `${(site && IV_SITE_LABEL_PREFIX[site]) || ""}${active.label}` : "choose a site"}`} attempts={attempts} diff={ivDiff} pat={pat} interrupted={interrupted}
+      <MinigameShell equipment={kind === "iv" ? "ivcath" : null} title={`IV: ${subSite ? `${(site && IV_SITE_LABEL_PREFIX[site]) || ""}${active.label}` : "choose a site"}`} attempts={attempts} diff={ivDiff} pat={pat} interrupted={interrupted}
         diffNote={ivDiff.band !== "routine" ? "vein is smaller/deeper/harder to find than usual" : ""} onCancel={cancel} onAbandon={abandon}
         flash={terminalMiss ? flash : null} finish={finishTerminal}
         resultText={RESULT_TEXT[flash] || ""}>
@@ -309,6 +322,7 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
                 <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
                   <StepButton onClick={() => setInspected(true)}>{inspected ? `Looks ${veinVis > 0.6 ? "well-filled and easy to see" : veinVis > 0.4 ? "faint but visible" : "barely visible"}` : "Look closer"}</StepButton>
                 </div>
+                {inspected && baseSite.id === "ac" && phenotype.note && <Hint>{phenotype.note}</Hint>}
                 <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
                   <button onPointerDown={() => setPalpating(true)} onPointerUp={() => { setPalpating(false); setPalpated(true); }} onPointerLeave={() => setPalpating(false)}
                     className="px-3 py-2 rounded" style={{ flex: 1, background: palpating ? (C.amber || "#D9A441") : "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>
@@ -378,7 +392,7 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
         {step === "advance" && (
           <>
             <Hint>Press and hold to slide the catheter forward off the needle ({(catheterAdv * 100).toFixed(0)}%).</Hint>
-            <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 5, marginBottom: 8 }}>
+            <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 8 }}>
               <div style={{ width: `${catheterAdv * 100}%`, height: "100%", background: C.hr, borderRadius: 4 }} />
             </div>
             <button onPointerDown={() => setAdvancing(true)} onPointerUp={() => setAdvancing(false)} onPointerLeave={() => setAdvancing(false)}
@@ -393,7 +407,7 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
         {step === "flush" && (
           <>
             <Hint>Press and hold to flush the line ({(flushProg * 100).toFixed(0)}%).</Hint>
-            <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 5, marginBottom: 8 }}>
+            <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 8 }}>
               <div style={{ width: `${flushProg * 100}%`, height: "100%", background: C.hr, borderRadius: 4 }} />
             </div>
             <button onPointerDown={() => setFlushing(true)} onPointerUp={() => setFlushing(false)} onPointerLeave={() => setFlushing(false)}
@@ -440,7 +454,7 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
   const abandon = () => onResolve(PROCEDURE_OUTCOME.ABORTED);
 
   return (
-    <MinigameShell title={`IO: ${IO_SITE_LABEL[site] || "the site"}`} attempts={attempts} diff={diff} pat={pat} interrupted={interrupted}
+    <MinigameShell equipment={kind === "iv" ? "ivcath" : null} title={`IO: ${IO_SITE_LABEL[site] || "the site"}`} attempts={attempts} diff={diff} pat={pat} interrupted={interrupted}
       diffNote={diff.band !== "routine" ? "landmark obscured, soft tissue swelling" : ""} onCancel={cancel} onAbandon={abandon} flash={flash} finish={finish}
       resultText={flash === "success" ? "Pop! You're through the cortex." : flash === "landmark" ? "Off the landmark." :
         flash === "shallow" ? "No pop yet." : flash === "through" ? "Drove through the far cortex." : ""}>
@@ -491,11 +505,11 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
   );
 }
 
-function MinigameShell({ title, attempts, diff, diffNote, pat, interrupted, onCancel, onAbandon, flash, finish, resultText, children }) {
+function MinigameShell({ equipment, title, attempts, diff, diffNote, pat, interrupted, onCancel, onAbandon, flash, finish, resultText, children }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200,
       display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10,
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8,
         padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 4 }}>
           {title}{attempts > 0 ? ` (attempt ${attempts + 1})` : ""}
@@ -503,6 +517,7 @@ function MinigameShell({ title, attempts, diff, diffNote, pat, interrupted, onCa
         <div style={{ fontSize: 11, color: C.faint, marginBottom: 12 }}>
           Difficulty: {diff.band}{diffNote ? `: ${diffNote}` : ""}
         </div>
+        <EquipmentCard name={equipment} caption="Catheter and needle" />
         <MinigameVitalsStrip pat={pat} />
         {/* Spec 2.5: sim time keeps running underneath this modal now, so
             the vitals strip above is genuinely live, not a snapshot — and

@@ -131,7 +131,7 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <style>{"@keyframes cprBeat{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}"}</style>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Chest compressions</div>
         <MinigameVitalsStrip pat={pat} />
         <ChestScene pressed={pressed} delivered={delivered} onPress={press} />
@@ -149,7 +149,7 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
           <span style={{ color: C.text, fontFamily: MONO }}>{depth.toFixed(1)} cm</span>
         </div>
         <input type="range" min={2} max={8} step={0.1} value={depth} onChange={(e) => setDepth(Number(e.target.value))} style={{ width: "100%", marginBottom: 6 }} />
-        <div style={{ position: "relative", height: 6, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 3, marginBottom: 8 }}>
+        <div style={{ position: "relative", height: 6, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 4, marginBottom: 8 }}>
           <div style={{ position: "absolute", left: `${((DEPTH_LO - 2) / 6) * 100}%`, width: `${((DEPTH_HI - DEPTH_LO) / 6) * 100}%`, top: 0, bottom: 0, background: "#1B3A24" }} />
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 10 }}>
@@ -160,7 +160,7 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: C.faint, marginBottom: 3 }}>
           <span>Stamina</span><span style={{ color: stColor, fontFamily: MONO }}>{Math.round(stamina)}%</span>
         </div>
-        <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 5, overflow: "hidden", marginBottom: 4 }}>
+        <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, overflow: "hidden", marginBottom: 4 }}>
           <div style={{ width: `${stamina}%`, height: "100%", background: stColor, transition: "width 120ms" }} />
         </div>
         {stamina < 40 && (

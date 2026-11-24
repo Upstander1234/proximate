@@ -324,6 +324,7 @@ export const DRUGS = {
     // becoming clinically apparent after several liters, exactly matching
     // this note's own long-standing clinical claim and why it is a real
     // teaching point for LARGE-volume resuscitation, not a single bag.
+    naConc: 154,   // mmol/L of sodium carried with the volume (0.9% NaCl); isotonic, so it must not behave as free water
     fx: { blood: 0.4, k: -0.25, ph: -20, coag: -6, temp: -0.3 },  // legacy fx still works
     note: "Hyperchloraemic metabolic acidosis (strong-ion shift). Dilutes clotting factors. Cold. Volume is not free."
   },
@@ -340,6 +341,7 @@ export const DRUGS = {
     pkModel: "fluid",
     name: "Normal Saline 250 mL", route: "IV/IO", lvl: 3,
     onset: 60, dur: 5400, max: 8,
+    naConc: 154,
     fx: { blood: 0.2, k: -0.125, ph: -10, coag: -3, temp: -0.15 },
     note: "Permissive hypotension — smaller volume to limit clotting-factor dilution in a bleeding trauma patient."
   },

@@ -33,10 +33,20 @@ export function updateRenalEndocrine(pat, dt) {
     // quantity because two different things need it and they are not the same
     // quantity: renin secretion is driven by PRESSURE at the afferent
     // arteriole, while filtration is driven by pressure AFTER constriction.
-    let perfPressure = pat.map < 60 ? Math.max(0, (pat.map - 40) / 20) : 1;
+    // The autoregulatory knee and the pressure at which flow reaches zero are
+    // expressed against the patient's OWN age-appropriate baseline MAP
+    // (mapBaseline), not adult absolutes. The adult values (knee 60, zero at 40,
+    // elderly impairment below 80) are exactly 0.645 / 0.43 / 0.86 of the adult
+    // 93, so an adult is unchanged. As absolutes they read a healthy toddler
+    // (MAP ~62) as already hypoperfused and, with the age term, put a healthy
+    // octogenarian below the knee at rest, which drove ATN and a GFR of zero.
+    const mapRef = pat.mapBaseline || 93;
+    const mapKnee = 0.645 * mapRef;
+    const mapZero = 0.43 * mapRef;
+    let perfPressure = pat.map < mapKnee ? Math.max(0, (pat.map - mapZero) / (mapKnee - mapZero)) : 1;
     if (pat.ageProfile.isElderly()) {
       const loss = Math.min(0.4, (pat.ageProfile.age - 65) * 0.015);
-      if (pat.map < 80) perfPressure *= (1 - loss);
+      if (pat.map < 0.86 * mapRef) perfPressure *= (1 - loss);
     }
 
     pat.afferentConstriction = pat.angiotensinII ? pat.angiotensinII * 0.3 : 0;
@@ -61,14 +71,35 @@ export function updateRenalEndocrine(pat, dt) {
     // fraction consistent with renalPerf. A low-Hb or hypoxemic patient is
     // reflected here too, not just a low-flow one: two patients at identical renalPerf but
     // different Hb/SaO2 now genuinely diverge, the exact payoff item 42 names.
-    pat.renalDO2 = renalPerf * ((pat.caO2 ?? 20) / 20);
-    pat.renalO2Debt = Math.max(0, 1 - pat.renalDO2);
+    pat.renalDO2 = renalPerf * ((pat.caO2 ?? (pat._caO2Ref || 20)) / (pat._caO2Ref || 20));
+    // The kidney extracts only ~10-15% of the oxygen it is delivered (its flow
+    // is set by filtration, not by metabolic need), so it has a large delivery
+    // reserve: tubular hypoxia and injury begin when delivery falls to roughly
+    // half of normal or below, not at the first percent lost. Debt is therefore
+    // the shortfall below 60% of normal delivery, rescaled to 0-1. Measured
+    // before: a bled patient at 69% renal delivery accrued injury steadily and
+    // GFR fell 122 -> 40 over 90 min with MAP above the autoregulatory knee.
+    // 0.6 is a modelling choice for that reserve; shock trajectories whose
+    // delivery collapses well below it change by under ~25% in debt.
+    const RENAL_DO2_RESERVE = 0.6;
+    pat.renalO2Debt = Math.max(0, 1 - pat.renalDO2 / RENAL_DO2_RESERVE);
 
     if (renalPerf < 0.5) pat.atnProgression += 0.01 * dt;
     else pat.atnProgression = Math.max(0, pat.atnProgression - 0.005 * dt);
     pat.atnProgression = Math.min(1, pat.atnProgression);
     const injuryFactor = Math.max(0, 1 - pat.kidneyInjury * 2 - pat.atnProgression * 0.5);
-    pat.gfr = pat.baseGfr * renalPerf * injuryFactor;
+    // GFR is protected by EFFERENT constriction. Angiotensin II constricts the
+    // efferent arteriole more than the afferent (and sympathetic tone constricts
+    // the afferent), so as renal blood flow falls the glomerular capillary
+    // pressure, and with it filtration, is largely held until perfusion pressure
+    // leaves the autoregulatory range. The engine applied the whole angiotensin
+    // term to the AFFERENT side only (`renalPerf`), so every activation of RAAS cut
+    // GFR in proportion: after a 1 L bleed GFR fell 122 -> 49 in 100 min with MAP
+    // still above the autoregulatory knee. Flow (renalPerf: kidney O2 delivery,
+    // ATN, injury, drive) keeps the full term; filtration sees 35% of it. The 0.35
+    // is a modelling choice for the filtration fraction rising as flow falls.
+    const gfrPerf = perfPressure * (1 - 0.35 * pat.afferentConstriction);
+    pat.gfr = pat.baseGfr * gfrPerf * injuryFactor;
     pat.kExcretion = renalPerf * injuryFactor;
     // Renal drug excretion: perfusion pressure and nephron mass. It does not
     // include the angiotensin term, because that term is a CONSEQUENCE of the
@@ -168,8 +199,18 @@ export function updateRenalEndocrine(pat, dt) {
     // roughly 90. Driving renin off the filtration threshold meant a patient at
     // MAP 61 — class III hemorrhagic shock — registered as having FULL renal
     // perfusion pressure and produced essentially no renin.
-    const baroDrive = Math.max(0, Math.min(1, (90 - (pat.map ?? 90)) / 50));
-    const sympDrive = Math.max(0, (pat.sympathetic ?? 0.25) - 0.25) * 0.8;
+    // Both thresholds are the engine's own SETTLED resting values rather than the
+    // textbook adult numbers the engine does not itself rest at. The renal
+    // baroreceptor threshold is 0.85 of the patient's age-appropriate baseline
+    // MAP (adult 79; the previous absolute 90 sat above this engine's resting
+    // adult MAP of 85-89, and above every child's MAP, so resting renin was
+    // 0.11-0.43 and angiotensin II steadily cut resting GFR). The span keeps the
+    // previous 50-mmHg adult slope. Sympathetic reference is the settled resting
+    // tone (~0.31) instead of 0.25.
+    const baroThreshold = 0.85 * (pat.mapBaseline || 93);
+    const baroSpan = 50 * ((pat.mapBaseline || 93) / 93);
+    const baroDrive = Math.max(0, Math.min(1, (baroThreshold - (pat.map ?? baroThreshold)) / baroSpan));
+    const sympDrive = Math.max(0, (pat.sympathetic ?? 0.31) - 0.32) * 0.8;
     // Volume deficit against the kidney's own defended set point.
     const targetBV = pat.targetBloodVol || pat.totalBloodVol || 1;
     const volDrive = Math.max(0, Math.min(1, 1 - (pat.totalBloodVol || 0) / targetBV)) * 1.5;
@@ -210,8 +251,50 @@ export function updateRenalEndocrine(pat, dt) {
     // of being asserted: lose pure water and the concentration rises
     // (dehydration, diabetes insipidus); retain pure water and it falls (SIADH);
     // bleed isotonically and it does not move at all.
-    const ecfWater = Math.max(0.5, pat.plasmaVol + pat.interstitialVol);
+    let ecfWater = Math.max(0.5, pat.plasmaVol + pat.interstitialVol);
     if (pat.naMass == null) pat.naMass = (pat.na || 140) * ecfWater;
+
+    // --- INTRACELLULAR WATER: OSMOTIC EXCHANGE ACROSS THE CELL MEMBRANE --------
+    // Water crosses cell membranes freely, so ECF and ICF osmolality equalise
+    // within minutes, and free water is therefore shared across TOTAL body water
+    // (about two thirds of it intracellular), not confined to the ECF. The engine
+    // used to keep intracellularVol constant forever, so every gain or loss of
+    // free water (ADH retention, diabetes insipidus, osmotic diuresis, D5W) acted
+    // on the ECF alone: serum sodium moved roughly three times too far per litre,
+    // and hemorrhage-driven ADH retention piled all of its water into the
+    // interstitium (it rose during a bleed while the plasma refilled).
+    //   Tonic (effective) ECF solute = 2 x Na mass + glucose osmoles: urea
+    //   crosses membranes and does not shift water. Intracellular solute is
+    //   fixed at its constructed value (the cell is in equilibrium at t = 0).
+    //   The shared water divides in proportion to solute, and the ECF share
+    //   relaxes toward that split with a 10 min time constant. Isotonic
+    //   losses and gains (hemorrhage, saline) leave tonicity unchanged and move
+    //   no water; only changes in tonicity do. The water that crosses enters or
+    //   leaves the ECF in the plasma:interstitium proportion it already has.
+    //   ICF_TAU is a modelling choice (cell-membrane water equilibration is
+    //   seconds to minutes; a tick-level engine does not need it faster).
+    if (pat._icfOsm == null) {
+      const glu0 = (pat.glucose ?? 100) / 18;
+      pat._icfOsm = pat.intracellularVol * (2 * (pat.na || 140) + glu0);
+    }
+    {
+      const ICF_TAU = 10;                                             // minutes
+      const gluOsm = ((pat.glucose ?? 100) / 18) * ecfWater;           // mmol, ECF-restricted
+      const ecfSolute = 2 * pat.naMass + gluOsm;
+      const totalWater = ecfWater + pat.intracellularVol;
+      const ecfTarget = totalWater * ecfSolute / (ecfSolute + pat._icfOsm);
+      const dWater = (ecfTarget - ecfWater) * (1 - Math.exp(-dt / ICF_TAU));
+      if (dWater !== 0 && Number.isFinite(dWater)) {
+        const pF = pat.plasmaVol / ecfWater;
+        // keep both ECF compartments and the ICF positive
+        const dW = Math.max(-0.5 * pat.interstitialVol, Math.min(pat.intracellularVol * 0.5, dWater));
+        pat.plasmaVol = Math.max(0.1, pat.plasmaVol + dW * pF);
+        pat.interstitialVol = Math.max(0.5, pat.interstitialVol + dW * (1 - pF));
+        pat.totalBloodVol = pat.plasmaVol + pat.rbcVol;
+        pat.intracellularVol -= dW;
+        ecfWater = Math.max(0.5, pat.plasmaVol + pat.interstitialVol);
+      }
+    }
     // The 100/190 bounds are numerical guards on a DERIVED quantity, and they
     // should never be reached. They once were: serum sodium sat pinned at
     // exactly 100 in trauma scenarios, which was not a sodium problem at all
@@ -406,7 +489,11 @@ export function updateRenalEndocrine(pat, dt) {
       DISTAL_FRACTION * pat.distalReabsorptionEff;
 
     if (pat.targetBloodVol > 0) {
-      const tau = 240;                                  // minutes
+      // 240 -> 480 min. RAAS- and thirst-mediated restoration of a circulating
+      // volume deficit unfolds over many hours; the 240 min tau restored about
+      // 0.4 L within 90 min of a 1 L bleed, faster than the transcapillary refill
+      // that is supposed to carry the first hour. 480 is a modelling choice.
+      const tau = 480;                                  // minutes
       const drive = renalPerf * injuryFactor * pat.segmentReabsorptionEff; // a failing kidney regulates poorly; segment lesions further modulate
 
       // --- PRESSURE NATRIURESIS (Guyton renal-body fluid feedback) ---
@@ -434,8 +521,21 @@ export function updateRenalEndocrine(pat, dt) {
 
       const dV = (((pat.targetBloodVol - pat.totalBloodVol) / tau) * drive - natriuresis) * dt;
       const step = Math.max(-0.02 * dt, Math.min(0.02 * dt, dV));  // cap L/min
-      pat.plasmaVol = Math.max(0, pat.plasmaVol + step);
-      pat.totalBloodVol = Math.max(0, pat.totalBloodVol + step);
+      // The retained (or excreted) isotonic fluid is ECF, not plasma: it enters
+      // the circulation and the interstitium and the Starling forces
+      // (updateFluidShifts) then decide the split. Writing all of it into plasma
+      // diluted plasma protein, which raised the oncotic gradient against
+      // transcapillary absorption and pushed part of what the kidney "restored"
+      // straight back out, so at 90 min after a 1 L bleed the transcapillary
+      // refill had net-reversed to zero and the renal controller alone had
+      // restored 0.38 L. Half goes to each compartment (the circulation's share
+      // is deliberately above its 19% of ECF so a plasma deficit is still
+      // defended), and the weight is a modelling choice, not a measured split.
+      const RENAL_PLASMA_SHARE = 0.5;
+      const dPl = step * RENAL_PLASMA_SHARE;
+      pat.plasmaVol = Math.max(0, pat.plasmaVol + dPl);
+      pat.interstitialVol = Math.max(0.5, pat.interstitialVol + (step - dPl));
+      pat.totalBloodVol = Math.max(0, pat.totalBloodVol + dPl);
       // Volume regulation moves ISOTONIC fluid — RAAS retains salt AND water
       // together — so this changes volume without changing concentration.
       pat.naMass = Math.max(50, pat.naMass + pat.na * step);
@@ -784,7 +884,22 @@ export function updateElectrolytes(pat, dt) {
     // than patched here blind. Kept this fix anyway because it is real,
     // independently correct, and measurably reduces the OTHER contributing
     // error even though it does not by itself close item 75.
-    const aldoEffect = (pat.aldosterone || 0) * 0.05;
+    // MAGNITUDE AND GATING (this session). The coefficient was 0.05 mEq/L/min per
+    // unit aldosterone: at the aldosterone of 0.36 a 1 L hemorrhage produces, that
+    // is over 1 mEq/L per HOUR of potassium wasting, taking a bled patient from
+    // 4.0 to the 2.5 floor in about 90 minutes with no ischemia, which then drove
+    // hypokalaemic VT. Real aldosterone excess wastes potassium slowly: the
+    // extreme case, primary hyperaldosteronism, runs a net renal loss of the
+    // order of tens of mEq/day (about 0.002-0.003 mEq/L of ECF per minute in a
+    // 14 L ECF), and its hypokalaemia develops over days. 0.003 is that
+    // extreme, applied at aldosterone = 1. A kidney also conserves potassium
+    // when serum K is low whatever the aldosterone level (distal secretion is
+    // driven by luminal flow and by the K+ gradient), so the term is gated by
+    // available potassium: zero at K <= 3.0, full at 4.0, and larger toward
+    // hyperkalaemia where aldosterone and K+ act together. The gate and the
+    // 3.0/4.0 anchors are modelling choices, not measured constants.
+    const aldoKGate = Math.max(0, Math.min(1.5, ((pat.k || 4) - 3.0) / 1.0));
+    const aldoEffect = (pat.aldosterone || 0) * 0.003 * aldoKGate;
 
     // NA/K-ATPase FAILURE — the post-arrest / post-mortem potassium rise.
     //

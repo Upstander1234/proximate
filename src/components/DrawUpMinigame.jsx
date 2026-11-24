@@ -4,6 +4,7 @@ import { DRUGS } from "../data/drugs.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import EquipmentCard from "./EquipmentCard.jsx";
 
 // Drawing up a medication: read the order, pick the matching vial out of a
 // small tray (the "right drug" check), pull the plunger to the ordered volume
@@ -155,11 +156,12 @@ export default function DrawUpMinigame({ open, kind, pat, assist, interrupted, o
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 4 }}>Draw up medication</div>
         <div style={{ fontSize: 12, color: C.text, marginBottom: 12 }}>
           Order: <b>{setup.order.name}</b>, {setup.mL.toFixed(1)} mL
         </div>
+        <EquipmentCard name={"syringe"} caption="Syringe" />
         <MinigameVitalsStrip pat={pat} />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>

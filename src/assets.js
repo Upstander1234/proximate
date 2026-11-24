@@ -442,3 +442,30 @@ export function onImgError(e) {
   if (e.target.src.endsWith(PLACEHOLDERS.missingPortrait)) return; // avoid loop
   e.target.src = PLACEHOLDERS.missingPortrait;
 }
+
+// ── Minigame equipment photos ─────────────────────────────────────────
+// Real equipment images shown on a light card in each procedure minigame
+// (components/EquipmentCard.jsx). Every file here has its license and author
+// recorded in credits.js ("Equipment images"); do not add one without that.
+export const MINIGAME_IMAGES = {
+  syringe: `${BASE}/minigames/syringe.webp`,
+  stethoscope: `${BASE}/minigames/stethoscope.webp`,
+  glucometer: `${BASE}/minigames/glucometer.webp`,
+  bpcuff: `${BASE}/minigames/bpcuff.webp`,
+  bvm: `${BASE}/minigames/bvm.webp`,
+  laryngoscope: `${BASE}/minigames/laryngoscope.webp`,
+  ivcath: `${BASE}/minigames/ivcath.webp`,
+  aed: `${BASE}/minigames/aed.webp`,
+  oximeter: `${BASE}/minigames/oximeter.webp`,
+};
+export const MINIGAME_IMAGE_ALT = {
+  syringe: "A syringe with a needle",
+  stethoscope: "A stethoscope",
+  glucometer: "A blood glucose meter",
+  bpcuff: "A blood pressure cuff with a bulb and gauge",
+  bvm: "A bag-valve-mask resuscitator",
+  laryngoscope: "A laryngoscope handle and blade",
+  ivcath: "An intravenous catheter",
+  aed: "An automated external defibrillator",
+  oximeter: "A fingertip pulse oximeter",
+};

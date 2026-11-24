@@ -28,7 +28,7 @@ export default function AchievementToast({ g, setG }) {
   const a = ACHIEVEMENTS.find((x) => x.id === current.id);
   return (
     <div style={{ position: "fixed", top: 16, left: "50%", transform: "translateX(-50%)", zIndex: 80,
-      display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderRadius: 9,
+      display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderRadius: 8,
       background: "#16241C", border: `1px solid ${C.hr}`, boxShadow: "0 6px 24px rgba(0,0,0,.45)" }}>
       <img src={ACHIEVEMENT_ART[current.id]} onError={onImgError} alt="" width={30} height={30}
         style={{ borderRadius: 6, objectFit: "cover", border: `1px solid ${C.line}`, flexShrink: 0 }} />

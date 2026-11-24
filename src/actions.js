@@ -144,7 +144,15 @@ export const LIB=[
         find:`FAST: positive — ${side||"unilateral"} arm drift/weakness (${Math.round(w*100)}%)${w>=0.4?", facial droop":""}${aphasia?", speech deficit":""}.`,
         evid:"A positive FAST/Cincinnati stroke screen — time of last known well and rapid transport to a stroke-capable facility are the priority; there is no field-reversible treatment for the deficit itself."};}},
   {id:"airwayLook",region:"head",tab:"assess",label:"Look in the airway",gerund:"Inspecting the airway",cost:10,lvl:0,probe:"airwayLook",
-    run:(s)=>({say:(s.vomited&&!s.rolled)?"Full of vomit. He is not protecting it.":"Patent.",kind:(s.vomited&&!s.rolled)?"crit":"obs"})},
+    // Reads the live airway fluid (pat.airwayFluid: secretions, vomit, blood,
+    // aspirated water) and failed-laryngoscopy trauma instead of a fixed string.
+    run:(s)=>{
+      if(s.vomited&&!s.rolled) return {say:"Full of vomit. He is not protecting it.",kind:"crit"};
+      const fl=s.patient?.airwayFluid||0, teeth=s.patient?.teethBroken||0;
+      const tx=teeth?` ${teeth===1?"A tooth is chipped":"Teeth are broken"}.`:"";
+      if(fl>=0.4) return {say:`Fluid pooled in the airway, gurgling.${tx} Needs suction.`,kind:"crit",find:"Airway filled with fluid."};
+      if(fl>=0.15) return {say:`Secretions and some blood or vomit in the mouth.${tx}`,kind:"warn",find:"Fluid in the airway."};
+      return {say:`Patent.${tx}`,kind:tx?"warn":"obs"};}},
   {id:"jvd",region:"neck",tab:"assess",label:"Jugular venous distension",gerund:"Inspecting neck veins",cost:20,lvl:1,probe:"jvd",
     // pat.cvp is a real, live right-atrial-pressure state variable
     // (cardiovascular.js integrates it every tick from venous return vs

@@ -320,7 +320,7 @@ function ReportsReview({ user }) {
             <div className="text-xs text-slate-500">
               Reported by {r.reportedByName || "unknown"} · {r.questionDomain}
             </div>
-            <div className="inline-block px-2 py-0.5 rounded-full bg-amber-900/60 border border-amber-700 text-amber-300 text-xs">
+            <div className="inline-block px-2 py-0.5 rounded bg-amber-900/60 border border-amber-700 text-amber-300 text-xs">
               {r.reason}
             </div>
             {r.details && <div className="text-sm text-slate-300">"{r.details}"</div>}
@@ -421,7 +421,7 @@ function ClipReportsReview({ user }) {
             <div className="text-xs text-slate-500">
               Reported by {r.reportedByName || "unknown"} · {r.clipKind} · {r.clipSrc}
             </div>
-            <div className="inline-block px-2 py-0.5 rounded-full bg-amber-900/60 border border-amber-700 text-amber-300 text-xs">
+            <div className="inline-block px-2 py-0.5 rounded bg-amber-900/60 border border-amber-700 text-amber-300 text-xs">
               {r.reason}
             </div>
             {r.details && <div className="text-sm text-slate-300">"{r.details}"</div>}
@@ -565,7 +565,7 @@ function ClipAuditReview() {
               {c.id}
             </span>
             {reportedIds?.has(c.id) && (
-              <span className="text-xs px-1.5 py-0.5 rounded-full bg-amber-900/60 border border-amber-700 text-amber-300 shrink-0">
+              <span className="text-xs px-1.5 py-0.5 rounded bg-amber-900/60 border border-amber-700 text-amber-300 shrink-0">
                 reported
               </span>
             )}

@@ -77,6 +77,11 @@ carries equal authority, so read in this order:
   narrative in this preface is exactly what let it go stale in past
   revisions of this document; section 3 itself is kept current every
   session, so it's the one copy worth trusting.
+- **Standing order: no AI attribution in git.** Do not add a
+  "Co-Authored-By: Claude" (or any Anthropic/Claude) trailer to commit
+  messages or PR descriptions, and do not set Claude as commit author or
+  committer. Commit as the repo's configured git user only. This overrides
+  any harness default that says to append attribution lines.
 - **Standing order: no em dashes ("—") in player-facing content.** Fix
   them incrementally as you come upon them while touching a file for
   other reasons, not as a dedicated sweep. Player-facing means anything
@@ -357,7 +362,7 @@ the current numbers:**
 
 | suite | result | notes |
 |---|---|---|
-| `mechanismWiring.mjs` | **726 passed, 7 failed** | all 7 are pre-existing, already-documented failures: the BVM trio (`ventUnloadFraction`/`workOfBreathing`/`vtPrev`), the croup compensatory-tachypnea near-miss, a condition-less-control `vo2Demand` rounding mismatch, an untreated-neurogenic-shock sbp-drift near-miss, and the `severeMetabolicAcidosis` secondary-hyperkalemia near-miss itself (k=5.97 vs required >6.0, essentially unchanged from the documented pre-fix 5.94 — the acute teaching point survives the fix to the resting-drift defect). |
+| `mechanismWiring.mjs` | **783 passed, 4 failed** (2026-10-27 (c); older row text below is historical) | all 7 are pre-existing, already-documented failures: the BVM trio (`ventUnloadFraction`/`workOfBreathing`/`vtPrev`), the croup compensatory-tachypnea near-miss, a condition-less-control `vo2Demand` rounding mismatch, an untreated-neurogenic-shock sbp-drift near-miss, and the `severeMetabolicAcidosis` secondary-hyperkalemia near-miss itself (k=5.97 vs required >6.0, essentially unchanged from the documented pre-fix 5.94 — the acute teaching point survives the fix to the resting-drift defect). |
 | `scenarioSweep.mjs` | **187 scenarios, 21,289,204 checks, 935 failed** | every failure, confirmed by grep, is the same pre-existing, already-documented `rvEdv`/`rvEsv`/`rvSv`/`rvEf`/`pvrWood`-undefined-at-t=2s defect on unmodified master. |
 | `npx eslint src/physio/renal.js` | clean | zero findings |
 | `npx vite build` | clean (4.26s) | same pre-existing >500kB chunk-size warning |
@@ -598,6 +603,215 @@ long as the sweep had existed. Assume there are more like it. See lessons 10 and
 ---
 
 ## 3. What changed in the last session
+
+### 2026-10-29 — Autonomic hemorrhage reflexes (realism plan step 3): sustained cardiopulmonary drive, a ventricular vagal reflex as a per-patient susceptibility, regional-hypoperfusion lactate, and GFR protected the way the kidney protects it.
+
+**Targets are soft and NOT verified against primary sources** (they came from a pasted review and the widely taught ATLS class picture): class II-III hemorrhage HR ~100-140, systolic falling only in the heavier classes, diastolic held and pulse pressure narrowing; paradoxical/relative bradycardia in a minority (the pasted review cites ~7% absolute in one prehospital series and far more with a relative definition); lactate rising to 2-4 in class II-III. Read the sources before making any of them a hard test.
+
+**LABELLING CORRECTION (mine, earlier in this session):** for a 70 kg man (blood volume 4.9 L) 1.0 / 1.5 / 2.0 / 2.5 L is a 20 / 31 / 41 / 51% INITIAL loss. I had been printing the loss AFTER refill (16 / 23 / 29%), which made class II look like class I and made a 2.5 L bleed look like class III. It is class IV, and the VT it produces in this engine is a reasonable outcome. Every band below uses the initial loss.
+
+**What was wrong (measured, `src/scripts/baselineHemorrhage.mjs` and `/scratchpad` traces):** at 21% loss neural sympathetic outflow only went 0.28 -> 0.36, HR peaked at 90 and was back to 76 by 60 min while SBP sat at 83, alpha tone rose 0.25 -> 0.42 so DIASTOLIC FELL (76 -> 61, real vasoconstriction raises it), lactate did not move, and GFR fell 122 -> 49 over 100 min with MAP above the autoregulatory knee.
+
+**What changed:**
+1. **Cardiopulmonary (low-pressure) volume afferent** (cardiovascular.js `updateAutonomic`). The ONLY afferent was arterial pressure, whose setpoint adapts to the new MAP in 20 min, so drive faded while the patient was still down. Added a filling-pressure afferent from CVP that does not adapt: deficit against the patient's OWN resting CVP (`pat._cvpRef`, learnt with tau 10 min while volume is within 7% of target, FROZEN once more than 7% down; starts at 5; a fixed 5 mmHg read a healthy toddler, resting CVP 3.9, as permanently under-filled and drove resting renin to 0.11), 0.4 mmHg deadband. Two outflows with different gains: vascular (into `sympTarget`, gain 0.10 per mmHg, cap 0.30) and cardiac (`pat.cardiacSympExtra`, gain 0.30, cap 0.80, added to `beta1Tone` x0.7). A single channel at the gain needed for a class III heart rate also held SBP at 105-110 after a 41% loss; gains tried and rejected: 0.11, 0.14, 0.17, 0.20, 0.26 on one channel. Counted as non-baroreflex drive, so it also withdraws vagal tone.
+2. **Ventricular vagal (Bezold-Jarisch-like) reflex** as a per-patient susceptibility `pat.hemorrhageVagalSusceptibility` (patient.js, drawn u^4: median 0.06, ~13% above 0.6, ~7% above 0.75; override with the constructor field). Activation = underfilling (EDV against 63 mL/m2 x BSA x chamber remodeling; onset at -12%, full at -34%) x contractile vigour (beta1 tone) x speed of MAP fall x a HYPOVOLEMIA GATE (zero until volume is 8% under target; the gate is what keeps it from firing in the other low-EDV conditions, PE, tamponade, that are calibrated without it). Hysteresis: on above 0.35, off below 0.20, tau 1.5 min up / 6 min down (`pat._vagalReflex`). Effects: sympathetic withdrawal (-0.45 x strength), vagal surge (0.55 x strength via the existing `vagalSurge` channel) and withdrawal of the cardiac channel (x(1 - 0.95 strength)). Measured at a 41% loss: non-susceptible HR 101-116, SBP 90-101; fully susceptible HR 78-81, SBP 66-74; partial (0.4) in between; a 0.4 L slow bleed does not trigger it even at susceptibility 1; the reflex releases after 2 L of saline (0.95 -> 0.00).
+3. **Regional-hypoperfusion lactate** (metabolic.js). Global DO2 never crosses the 1.2x criticalDO2 threshold until a very large loss, yet real lactate rises early because sympathetic vasoconstriction shuts the skin, muscle and splanchnic beds. `gutDO2` and `skinDO2` (neuro.js) fed nothing in this function. New term 0.08 mmol/L/min x fractional shortfall from their resting 0.77, routed into the TISSUE lactate compartment (added to serum it was cancelled by the 0.15/min serum-tissue washout: production 0.075/min moved serum by 0.027/min). Also means a pressor-vasoconstricted patient makes lactate. 0.08 is a calibration choice (0.02 and 0.05 were tried).
+4. **GFR protected the way the kidney does it** (renal.js). Angiotensin II was applied entirely to the AFFERENT side (`renalPerf`), so every RAAS activation cut GFR proportionally. GFR now sees 35% of the afferent term (`gfrPerf`, efferent constriction preserves filtration fraction) while flow (kidney O2 delivery, ATN, injury, drive, K excretion) keeps the full term. And `renalO2Debt` is now the shortfall below 60% of normal delivery (`RENAL_DO2_RESERVE`; the kidney extracts only 10-15% of what it is given), rescaled 0-1; before, a bled patient at 69% renal delivery accrued kidney injury steadily.
+5. **Capillary-pressure form corrected** (metabolic.js, consequence of 1 and 4). `dPcArt` took only the CHANGE in MAP, so as compensation improved and held MAP, transcapillary refill fell from +0.30 to +0.13 L. It is now `f(tone) x (MAP - 5) - f0 x (reference MAP - 5)` with f0 = 0.25 and f = f0/(1 + 2.5 x tone above rest): precapillary constriction lowers the fraction of arterial pressure reaching the capillary, which is the real driver. 2.5 makes a 20-25% bleed roughly double the pre:post resistance ratio (f 0.25 -> 0.14); 1.2 left refill at +0.12 L. Refill is back to +0.2 L within 20-30 min.
+6. New published/state fields: `hemorrhageVagalSusceptibility`, `cardiacSympExtra` (both registered in `scenarioSweep`), `_cvpRef`, `_vagalReflex`.
+
+**Measured (70 kg man, true initial loss):**
+| initial loss | HR 10 -> 90 min | SBP | DBP | lactate at 90 min | GFR |
+|---|---|---|---|---|---|
+| 20% (1.0 L) | 106 -> 100 | ~108 | 82 | 1.9-2.1 | held (117) |
+| 31% (1.5 L) | 120 -> 111 | ~106 | 85 | 2.8 | held (115) |
+| 41% (2.0 L) | 136 -> 127 | ~98 | 82 | 3.6 | held (113) |
+| 51% (2.5 L) | tachycardic, SBP lower than 41%, VT possible | | | | |
+
+**New file:** `src/scripts/verifyHemorrhageReflexes.mjs` (19 checks: graded and SUSTAINED HR, SBP/DBP/pulse pressure, class IV worse than III, lactate bands, GFR held, vagal reflex: absent / full / partial / not on a small slow bleed / released by volume, the trait distribution, untouched resting patient). ~10 minutes. `verifyRestingState` 47/47, `verifyFluidKinetics` 22/22 (its recovery band is now 0.12-0.60 L and its "plateau" check is a RATE comparison, early >= 4x late, because the slow renal tail is still adding volume at 3-5 h).
+
+**Behaviour you will see that is NOT a bug:** a susceptible patient left at MAP ~50 for an hour reaches coma, ICP 24-25 and a Cushing response (alpha 0.24 -> 0.67, HR down). That is the existing neuro mechanism reacting to severe sustained hypotension; I traced the discontinuity to it.
+
+**KNOWN LIMITS, not fixed:**
+- Transcapillary refill still ~0.2 L against a soft 0.3-0.5 L target; the renal controller adds the rest over hours.
+- HR for a class II loss (106) is a little above the usual 100-110 and for 41% (136) at the edge of the taught range; SBP at 20-31% is held better than a typical elderly or beta-blocked patient (that is step 4).
+- The limb-ischemia deadband now sits close to what near-terminal shock reaches (see the assertion edit below).
+- Resting K 3.86, ECF creep at rest, and the open `blood: 6` finding from the 2026-10-28 entry are unchanged.
+
+**mechanismWiring assertions edited this session (each commented in the file):**
+- AAA "systemic shock ALONE stays non-ischemic": was `legLDO2 > 0.5 && injury === 0`. Near-terminal shock now saturates alpha (1.07, was 0.83), leg delivery 0.46 not 0.58, limb injury 0.0009. Now `legLDO2 > 0.4 && injury < 0.01` (what it protects: shock alone does not cause overt limb ischemia).
+- Nitrate in aortic stenosis: margin over the healthy control 10 -> 4 points. With compensation both drops shrink (healthy 39% -> 25%, which was an implausibly large nitrate response; AS 53% -> 31%); the AS-specific excess is +6 points, was +14.
+- Tamponade RA pressure tracking: tolerance 0.5 -> 0.65 x predicted (error 4.2 vs limit 3.7, was 3.4).
+- DKA plasma loss: 0.15 -> 0.10 L. Net loss now includes the transcapillary refill added in step 2 (0.181 -> 0.146 L); the drain is unchanged.
+- `mechanismWiring`'s `pinTraitsNeutral` pins `hemorrhageVagalSusceptibility` to 0 (not 1: it is a minority phenotype, a random draw would make bled controls diverge); `physiologyValidation`'s `makePatient` and the three verify scripts pin it to 0 too.
+
+**Suite results:** `mechanismWiring` **779 passed, 8 failed** in the final run: the documented BVM trio, `vo2Demand` rounding and secondary hyperkalemia (k 5.91), plus three STOCHASTIC checks that flicker run to run and passed in other runs today (torsades self-termination 6/10 needing 7; the PAC blip statistic, 1.09 vs 0.73 here and 0.39-0.47 vs 0.75 in earlier runs, i.e. either side of its limit; the tracheostomy vt margin, 0.488 -> 0.486 against a documented margin of only ~0.002 L). Untreated neurogenic shock now PASSES (the volume afferent supports the drifting SBP). `scenarioSweep` 187 scenarios, 23,813,704 checks, 935 failed (the same documented count). `physiologyValidation` 114/115 (midazolam seizure, documented). `renalValidation` 28/28, `arrhythmiaEfficacy` 3/3 (2/3 in one earlier run: Monte Carlo), `pkAudit` and `curveDrugAudit` exit 0, `conservationAudit` still fails (documented). `pregnancyBenchmark` 10/16 in this run (10-12/16 across runs; its traits are unpinned).
+
+**Next:** realism plan step 4, home medications as standing PK (beta-blocker and calcium-channel-blocker blunting of the compensation above, diuretics, the older-trauma-patient-who-does-not-tachycardia case), then step 5 shock PK per drug.
+
+### 2026-10-28 — Fluid compartments (realism plan step 2): one pressure-driven transcapillary path, an osmotic intracellular compartment, sodium carried with IV fluid, per-patient kinetics, glycocalyx loss. Three latent defects found on the way; one more (`blood: 6`) found, tried, REVERTED and left open.
+
+**Targets are soft and NOT verified against their primary sources** (they came from a pasted review): post-hemorrhage autotransfusion of order 0.3-0.5 L over 15-30 min; crystalloid retention ~20-30% at an hour in a normovolemic person and roughly twice that in hypovolemia (Hahn); Guyton's whole-body Kf ~6.7 mL/min/mmHg. Read the sources before turning any of them into a hard test.
+
+**What changed:**
+1. **Hard-switched refill deleted** (metabolic.js `updateHemorrhage`). It moved 0.008 L/min whenever blood volume was under 85% of normal, regardless of pressure, water only, silent for bleeds under 15%, AND drew on the same pool as Starling.
+2. **Capillary pressure is physiological** (metabolic.js `updateFluidShifts`). `Pc = 9.05 + 0.5 CVP + dPcArt`, where `dPcArt = f x (MAP - slow reference MAP)`, f = 0.32 / (1 + 1.5 x tone above rest), clamped to [-9, +2] mmHg; reference MAP relaxes with tau 3 h from 0.93 x `mapBaseline`. Previously only the venous half existed, so a falling arterial pressure and precapillary constriction (the actual drivers of absorption) did nothing.
+3. **Interstitial pressure brake**: `Pi = -3 + 8 x (excess)` mmHg per litre BELOW baseline only (asymmetric: the gel is stiff when depleted, the edema safety factor is untouched above baseline). Makes absorption transient and self-limiting.
+4. **Kf 0.002 -> 0.0067** (Guyton), with the venous offset 10 -> 9.05 so the settled adult resting balance is unchanged (net ~0.4 mmHg = resting lymph return). Times a new per-patient trait `fluidKinetics` (patient.js, spread 0.22, 0.6-1.5), pinned in `mechanismWiring`'s `pinTraitsNeutral`.
+5. **Glycocalyx damage** (`pat.glycocalyxDamage`, written and read in updateFluidShifts): target = max(shock drive below 0.75 x MAP ref, lactate above 2, blood volume above 1.15 x defended), rise tau 20 min, recovery tau 12 h; combines with `capillaryLeak` as independent insults (`leak = 1 - (1-capillaryLeak)(1-0.7 gly)`).
+6. **Osmotic intracellular compartment** (renal.js, before sodium is derived). `intracellularVol` was a constant that nothing ever changed, so ADH retention, DI, osmotic diuresis and D5W all acted on the ECF alone and sodium moved ~3x too far per litre. Now ICF and ECF share total body water in proportion to tonic solute (2 x Na mass + glucose osmoles; urea ignored), tau 10 min; `pat._icfOsm` set once at the first renal call so scenarios that seed sodium directly (siadh 122, DI 152, hyponatremia 118, hypernatremia 158 all seed on their first progress tick, BEFORE the first update) arrive as chronic, stable states. Check: 2 L free water drops Na 6.3 (total-body-water ideal 6.4), 63% of it intracellular; 2 L isotonic fluid moves no cell water; a bleed moves none.
+7. **IV fluid carries its sodium** (pk.js + drugs.js `naConc`). Blood-volume fx added water to plasma and NO sodium, so "normal saline" behaved as free water. Saline and salineMinor now bring 154 mmol/L, everything else 140. This was invisible while the ECF-only model hid it and became a visible 28% -> 18% retention error the moment the ICF existed.
+8. **Renal volume controller** (renal.js): tau 240 -> 480 min, and the isotonic fluid it retains/excretes is split 50:50 between plasma and interstitium (`RENAL_PLASMA_SHARE`). It had been writing every litre into plasma, diluting plasma protein, which raised the oncotic gradient against transcapillary absorption: at 90 min after a 1 L bleed the transcapillary refill had net-reversed to 0 and the controller alone had restored 0.38 L. Now at 60 min: transcapillary +0.21 L, controller +0.11 L.
+9. **Pregnancy** (obstetric.js + metabolic.js). The physiological Kf exposed that term pregnancy rests at a Starling net of +6.5 mmHg (plasma oncotic 15 vs 22.5) and was leaking ~60 L/day, its volume draining (term EDV 112.6 -> 108.7 mL in 10 min). Added an OPT-IN resting-balance offset (`pat._starlingNeutral`, `_starlingOffset`, computed once and set by `establishPregnancy`); ordinary patients keep zero. It also exposed that pregnancy's DEFENDED volume was never right (6.12 L vs documented 5.57-5.99; the old leak had hidden it), so `sodiumRetentionDrive` 1 + 0.12g -> 1 + 0.07g. pregnancyBenchmark now reads 10-12/16 run to run (documented 10/16; its traits are unpinned), with LVEDV rise 16.8% (band 12-17) and TBV 6.0.
+10. `scenarioSweep` REQUIRED/NON_NEGATIVE lists gained `glycocalyxDamage`, `intracellularVol`, `fluidKinetics`. Two fields I first published (`capillaryPressure`, `interstitialPressure`) were removed again: nothing read them (decorative).
+
+**Measured (70 kg man, 1 L bleed over 10 min, `src/scripts/baselineHemorrhage.mjs`):** blood volume 4.2 -> 4.5 L by 90 min then plateau, Hb 14.8 -> 13.8, interstitium gives up volume then returns, no hypokalemic VT (see (c)). 500 mL saline: 33% still intravascular at 60 min in a healthy patient, 62% in a bled one, 43% with shed glycocalyx. Faster kinetics trait: 65% vs 72% left 2 min into a bag.
+
+**New file:** `src/scripts/verifyFluidKinetics.mjs` (22 checks: resting stability and albumin conservation, bounded transient autotransfusion, Hb lag, interstitial brake, protein dilution, ICF/sodium behaviour for free water / isotonic fluid / real saline bags / bleed, retention bands, trait, glycocalyx). `node src/scripts/verifyFluidKinetics.mjs`, expect 22 passed.
+
+**KNOWN LIMITS, not fixed:**
+- Transcapillary refill totals only ~0.2 L (peak +0.17 L at 30 min) against the soft 0.3-0.5 L target. Oncotic dilution stops it.
+- ECF volume still creeps up a little at rest (+1.2% / 100 min) and resting K settles at 3.86.
+- **OPEN FINDING, `blood: 6`.** 22 conditions declare `blood: 6`, the legacy NORMAL_BLOOD_VOL placeholder; a 70 kg man's own volume is 4.9-5.2 L (defended target 5.18; chestPainM 4.90, seizure 5.46), so those patients arrive 10-22% hypervolemic and spend the first hour shedding it. Reading `blood: 6` as "normal for this patient" (patient.js) makes the early SBP a realistic 111-117 instead of 123-125, BUT cascaded into **31 mechanismWiring failures** (ACS ATP/scar/troponin, stable/unstable angina, NSTEMI, myocarditis, hemolysis...) because those calibrations assume the hypervolemic start. TRIED AND REVERTED. Fixing it properly means re-deriving the ACS/ischemia calibrations; it is a separate workstream.
+- `conservationAudit` fixtures start at 6.0 L for the same reason; its blood-volume and plasma drift failures (3-5% / 10% over 15-30 min) are partly that artifact.
+
+**mechanismWiring / physiologyValidation assertions edited (premises that encoded the ECF-only model; each commented in the file):**
+- physiologyValidation "seizure limb": free-water load 4 L -> 9 L (4 L gave 109 only by ECF-only arithmetic; total-body-water gives ~128, and real hyponatremic seizures need 8-10 L).
+- physiologyValidation SIADH, central DI, nephrogenic DI: horizon 3 h -> 6 h (the engine's maximum free-water flux of 0.0035 L/min is 0.63 L in 3 h = ~2.1 mmol/L over total body water).
+- mechanismWiring `fluidPatient`: traits pinned; the no-dose arm is now watched for the same 1200 s (a falsy dose id) instead of read at t0, because the fixture's hypervolemic start sheds ~0.2 L by itself.
+- mechanismWiring hydrocarbon-aspiration "time course": now follows ONE patient from 900 s to 1200 s. The old pairing compared two separately built patients whose settled compliance differs by 0.0013, more than the 300 s of change under test; it failed 1 run in 8 on the pre-change tree too (3 in 8 now).
+
+**Suite results (final code unless noted):** `mechanismWiring` **781 passed, 6 failed**, final run after the last test edit; all six are documented pre-existing failures: the BVM trio, the condition-less-control `vo2Demand` rounding mismatch (273.468 vs 273.541), secondary hyperkalemia (k 5.91), untreated neurogenic shock (sbp 106.1 -> 108.4). The croup near-miss and the hydrocarbon-compliance check pass. (An intermediate run with the compliance check unfixed showed it as a 7th.) The `N of 10 trials` checks (PAC blips, GTC seizure engagement, delayed bagging, hypothermia bradycardia) flicker run to run and failed in some intermediate runs; they pass in the final one. `scenarioSweep` 187 scenarios, 23,477,104 checks, 935 failed (the same documented count). `physiologyValidation` 113-114/115 (midazolam seizure documented; morphine PaCO2 rise 3.83 vs [4..10] flickers with unpinned traits). `renalValidation` 28/28; `arrhythmiaEfficacy` 3/3; `pkAudit`, `curveDrugAudit` exit 0; `conservationAudit` still fails (documented). `verifyRestingState` 47/47, `verifyFluidKinetics` 22/22. Lint clean on every file touched.
+
+**Next:** realism plan step 3, the autonomic hemorrhage reflexes (weak sustained HR rise, lactate that barely moves, GFR that keeps falling, paradoxical bradycardia as a per-patient susceptibility), then step 4 home medications.
+
+### 2026-10-27 (c) — Resting-state fixes: a healthy, condition-less patient now HOLDS its resting state. Six root causes found and fixed; the sixth (a male-referenced oxygen content in every organ delivery signal) was found by the new regression script itself, not by the earlier probes.
+
+**Why:** the step-1 baseline (entry (b)) showed that a 1 L bleed ended in hypokalemic VT at ~98 min, and a healthy resting patient drifted (K 4.0 -> 3.5, GFR falling, lactate on its floor). A resting 80-year-old woman reached GFR 0 and K 2.5 within two hours with NOTHING wrong with her. Every multi-hour calibration was confounded until this was fixed.
+
+**Root causes, each measured before and after:**
+1. **Elderly resting pressure (cardiovascular.js, full-ODE `buildParams`).** `_fullRsysRatio` is svr / the patient's OWN `baseSVR`, so ~1 at rest at every age; the age table (`baseSVR`: 1200 at 65, +15/yr) never reached the loop, which carried the adult reference resistance, and `Cao` had no age term. Settled resting BP for an 85-year-old was ~97/57 (MAP 69-71) against the engine's own intended 140/80. Added `ageRsysFactor` (= 1 + (table rise) x `AGE_RSYS_GAIN` 2.2, from 65) and `ageComplianceFactor` (1 - 0.008/yr over 40, floor 0.55) on `Cao`. Now 85M 130/72 (MAP 91), 85F 134/67 (MAP 90); pulse pressure widens. `AGE_RSYS_GAIN` and the 0.008 slope are CALIBRATION CHOICES to land the engine's own `sbpBase`, not literature constants. Adults 40-65 settle at 0.90-0.94 of `mapBaseline` (women ~0.88-0.91), unchanged and left alone.
+2. **Renal references were adult absolutes (renal.js).** Autoregulatory knee 60 / zero-flow 40 / elderly impairment below 80, renin baroreceptor threshold 90 (span 50), sympathetic reference 0.25. The engine rests below several of these, so resting renin was 0.11-0.43 (a toddler 0.43), angiotensin II constricted the afferent arteriole and GFR fell 20-60% at rest; the elderly penalty plus `renalPerf < 0.5` fed ATN. Now knee/zero/penalty are 0.645 / 0.43 / 0.86 of the patient's own `mapBaseline` (an adult is numerically unchanged), baroreceptor threshold is 0.85 x `mapBaseline` with the span scaled the same way, sympathetic reference 0.32. Resting renin ~0.01.
+3. **Aldosterone potassium wasting was ~20x too large and ungated (renal.js).** `aldoEffect = aldo x 0.05` mEq/L/min = >1 mEq/L/h at the aldosterone a 1 L bleed produces. Now `aldo x 0.003 x gate`, gate = clamp((K-3.0)/1.0, 0, 1.5): a hypokalemic kidney conserves K whatever the aldosterone. 0.003 is roughly the extreme (primary aldosteronism) net loss in a 14 L ECF. The hypokalemic VT is gone.
+4. **Lactate had no basal production (metabolic.js).** Zero-order clearance of 0.06 mmol/L/min against ~0 production sent a resting patient to the 0.5 floor in minutes. Clearance is now Michaelis-Menten (`LACTATE_KM` 1.0, capacity unchanged), balanced at 1.0 by a basal production term that belongs to tissue, not liver, so impaired clearance now RAISES the resting level. High-lactate shock trajectories are nearly unchanged (clearance saturates). Floor lowered 0.5 -> 0.3 (no longer binds).
+5. **Dead-space reference output (respiratory.js).** `expectedCO` was 0.055 x BSA x 60 (CI 3.3; the comment said 3.0) against a resting engine CI of ~2.5, so every healthy patient read as a 25% perfusion deficit: alveolar dead space 0.19, resting PaCO2-ETCO2 gradient ~7 mmHg. Now `pat._restCo` (CI 2.55). Resting gradient 2.2 mmHg; ETCO2 still tracks cardiac output (CO 4.4 -> 2.4 gives gradient 3 -> 12).
+6. **Organ delivery normalised to a male's oxygen content (found by `verifyRestingState`, not by the earlier probes).** `renalDO2`, `hepaticDO2`, `gutDO2`, `skinDO2`, muscle and the two brain ratios divided by a hard-coded 20 mL/dL (Hb 15). A normal woman (Hb 13.5) therefore carried a permanent ~10% delivery "debt", which `updateOrganInjury` turned into steadily accruing `kidneyInjury` (0.15 in 2 h; GFR 105 -> 79). Added `pat._caO2Ref = 20 x normalHb / 15` (patient.js) and used it in all of them. Males are numerically unchanged.
+
+**Known residuals, deliberately NOT touched:**
+- Resting K settles at ~3.86, not 4.0: extracellular volume creeps +1.2% / 100 min while K mass is conserved, and the restoring term is slow (tau ~100 min).
+- A bled patient's compensation is still weak (HR 76 -> 85 -> back to 76 by 60 min at SBP ~83), lactate barely rises (1.0 -> 1.2) at CO -27%, and GFR keeps falling after the bleed (122 -> 49 in 100 min, AngII afferent constriction). These belong to step 3 (autonomic hemorrhage reflexes) of the realism plan in entry (b).
+- Engine blood volume at rest drifts slightly upward (4.86 -> 5.0 L over 3 h).
+
+**New file:** `src/scripts/verifyRestingState.mjs` (47 checks: renin, GFR hold and no ATN, K 3.5-4.5, lactate 0.7-1.5, ETCO2 gradient 1-5, for six patient types at 2 h; elderly pressure and pulse pressure; the 1 L bleed no longer ends in VT or K < 3.3). Run `node src/scripts/verifyRestingState.mjs`, expect 47 passed.
+
+**Suite results (all against code with every change in):**
+- `mechanismWiring.mjs`: **783 passed, 4 failed** (was 781/6). Gone from the failure list: the BVM trio and the croup near-miss (not investigated; they simply pass now). Remaining: secondary hyperkalemia (k 5.92), untreated neurogenic shock (sbp 105.4 -> 106.3), the condition-less-control `vo2Demand` rounding mismatch (273.467 vs 273.485), and ONE STOCHASTIC KNIFE-EDGE: "hypothermia: rewarming -> bradycardia measurably improves too" (5/10, needs 7). Investigated: mean `rhythmInstability`, temperature, HR, MAP and K trajectories are IDENTICAL between the pre-change and current tree (0.629 untreated / 0.591 warmed at 1100 s, both trees); VT onset is a hazard that only starts near instability 0.6, i.e. at the very end of the 1200 s window, so each trial is close to a coin flip (pre-change tree: warmed VT 5/20, untreated 11/20; current: 10/20 vs 8/20, within noise). Treat as a flaky test, not a regression; widening the window or the trial count would fix the test.
+- `scenarioSweep.mjs`: 187 scenarios, 22,972,204 checks, **935 failed** (the same documented `rv*`/`pvrWood` count).
+- `physiologyValidation.mjs`: 114 / 115; the one failure (midazolam terminates moderate seizure, 100% ticks) is documented. The morphine and arrest-K+ failures seen earlier today did not recur.
+- `renalValidation` 28/28, `pregnancyBenchmark`, `pkAudit`, `curveDrugAudit` exit 0. `conservationAudit` still fails (documented): kMass drift now 1.4-1.9% over 15 min where earlier entries recorded 12-15%. `arrhythmiaEfficacy`: one run showed 2/3 (amiodarone 54% vs 42%); the pre-change tree and a rerun of the current tree both gave 3/3, so that was Monte Carlo noise.
+
+**mechanismWiring assertions edited this session, each because its premise encoded the drift (not to make a number pass). Every one is commented in the file with the measurement:**
+- amiodaroneOverdose "hypotension" (2 assertions): was absolute `sbp < 105`, calibrated on a 74-year-old who settled at an artifactual ~98/61. Now measured against a MATCHED control (same scenario, drug stripped every tick): the drug's effect is -13 mmHg (old tree) and -15 mmHg (new), unchanged.
+- norepinephrineOverdose "receptor-ceilinged": compared the 68-year-old scenario patient to a 19-year-old. Now compares 1 unit vs 40 units on the same synthetic substrate. (The ceiling pressure legitimately differs by age now: 211 vs 189.)
+- inferior MI "CO falls modestly": lower bound 0.85 -> 0.80 of the pre-MI CO (0.873 -> 0.841 once stiffening starts at 40); still far from shock.
+- hepaticDO2 forced low -> lactate: margin 0.10 -> 0.05 (signal now 0.084-0.087 over three trials, was 0.16-0.17; clearance is saturable).
+- "well-perfused healthy control": lactate bound was `<= 0.6` ("near its 0.5 floor"), i.e. it asserted the bug; now 0.7-1.5.
+- portalPressure -> RAAS (3 assertions): the abdPain fixture starts 11% above its defended volume (volume limb never engages) and the old pass came from sub-threshold sympathetic drive against a reference of 0.25 plus a resting renin that was an artifact. Now run on a directly built normal-volume adult: renin 0.011 -> 0.096, aldosterone likewise, at margins 0.03 / 0.06 / 0.03.
+
+**Housekeeping:** `lint` clean on every file touched. Temporary git worktree removed.
+
+**Next:** step 2 of entry (b): the fluid-compartment model (smooth, bounded, conserving refill replacing the 85% hard switch; protein moving with water; two-volume crystalloid kinetics).
+
+### 2026-10-27 (b) — Realism workstream STARTED (direction: maximum fidelity, not minimal risk). Step 1 only: a measurement script, NO engine change. It found that the engine's hours-long hemorrhage behaviour is dominated by a known resting-drift defect.
+
+**Direction set by the user this session:** the simulation is meant to be as complex and realistic as possible; simplicity is not a goal. When a faithful mechanistic model and a simpler/safer approximation compete, take the faithful one and manage regression risk with the suites and seeded A/B, not by shrinking scope.
+
+**Planned order (nothing below step 1 is done):** (1) baseline measurement; (2) fluid compartments: one pressure-driven transcapillary model replacing the 85% hard-switch refill, transient absorption that declines, protein moving with water, two-volume crystalloid kinetics with per-patient variability, glycocalyx damage; (3) autonomic hemorrhage reflexes: sympathetic phase, ventricular-afferent vagal phase as a per-patient susceptibility with hysteresis, blunting by beta-blocker/CCB/age/conduction disease; (4) home medications as standing PK; (5) shock PK per drug; (6) peri-intubation collapse as an emergent chain; (7) stateful monitors (`value + measuredAt + quality + status`); (8) arrival state from history (authored / derived / pre-arrival evolution as separate mechanisms). Cited target numbers from the pasted reviews were NOT verified against their sources; read the source before putting any number into a test.
+
+**New file:** `src/scripts/baselineHemorrhage.mjs` — measurement only, no assertions, traits pinned. Run `node src/scripts/baselineHemorrhage.mjs`. Cases: A control 60 min, B 1 L bleed then 4 h, C bleed + 500 mL saline, D healthy + saline, E ETCO2 vs falling CO.
+
+**What it measured (70 kg 35 y male, pinned baroreflexGain/painSensitivity):**
+- **Healthy control drifts at rest.** K 4.00 -> 3.52 in 100 min, GFR 121 -> 97, lactate 1.0 -> 0.5 within 20 min (hits the `Math.max(0.5, ...)` floor in metabolic.js). This is the documented "resting fixed-point drift" (kShiftConc via pat.ph, see the 2026-09-22 entries), still open.
+- **A 1 L (~21%) bleed turns that drift into a lethal artifact.** K falls to 2.50 (floor), GFR to 15, aldosterone 0.6, rhythmInstability climbs, and the patient goes into VT at ~98 min with energyFailure 0. Lactate does not rise with hemorrhage (0.5). Hypokalemic VT after a modest bleed is not physiology; it is the drift. Any multi-hour hemorrhage calibration is confounded until this is fixed, so it is now a prerequisite for steps 2-3.
+- **Compensation is weak/short-lived:** HR 76 -> 85 at 21% loss, back to 76 by 60 min while SBP stays ~82 and volume is still ~12% down. SBP falls early (91 at 21% loss) where class II hemorrhage usually preserves systolic pressure.
+- **Refill:** the 85% hard switch (metabolic.js ~56) is not active at a 1 L bleed (4.17 L is 86%); Starling alone refills. Hb only 15.1 -> 14.2 over 4 h. Refill and Starling both draw the same interstitial pool; double counting is plausible but not yet quantified.
+- **Crystalloid retention is closer to literature direction than feared:** 500 mL saline retained ~58% at 40 min in the bled patient vs ~34% at 50 min in the healthy one (hypovolemia retains more, matching Hahn). Absolute fractions still above the "~20% at 1 h" benchmark; bolus appears in plasma within ~10 min.
+- **ETCO2 does track CO:** CO 4.37 -> 2.36 L/min, ETCO2 29 -> 22, PaCO2 flat, gradient widens. But the RESTING gradient is ~7 mmHg (alveolarDeadSpaceFrac 0.19 in a healthy patient) because respiratory.js ~701 uses expectedCO = 0.055 x BSA x 60 (CI 3.3, comment says 3.0) while the resting engine CO is ~4.6 L/min (CI ~2.5); a healthy patient is read as having a 25% perfusion deficit. Normal gradient is ~2-5.
+- **Peri-intubation and bradycardia not yet measured.**
+
+**Next:** fix the resting drift (K / GFR / lactate floor) first, with the conservationAudit and a seeded A/B, then continue the plan above.
+
+### 2026-10-27 — Minigame realism revamp, informed by a read-through of ACM Extended (Arma 3): airway attempt consequences, IV realism, equipment photos, plus SEO tags.
+
+**Reference, not source.** ACM Extended v1.2.4.1 (Steam workshop 3749759934)
+was unpacked locally (PBO scripts are readable) and used ONLY as a reference
+for which mechanics a procedure sim models. No ACM code, art or values were
+copied; every number below is this project's own game calibration. Its art is
+not licensed for reuse.
+
+**Airway attempt consequences (new `physio/airwayAttempt.js`).** Before this,
+a failed laryngoscopy only cost time. Now: a graded gag reflex
+(`gagReflexChance`, suppressed by `sedationDepth`/unconsciousness, zero under
+neuromuscular block or a non-perfusing rhythm); failed attempts count toward a
+3 to 5 miss tolerance, after which a live reflex can cause finite emesis
+(`_vomitReserve`, routed into the existing `pat.airwayFluid`); poor views can
+chip teeth and add blood; an awake patient tolerating a tube gets a 45 second
+irritation episode (secretions, further emesis) run by `updateAirwayAttempt`
+from `updateVentilation`; the blade triggers a pressor response
+(`pat.laryngoStimulus`, read by `cardiovascular.js` sympTarget, decays with a
+20 s time constant, blunted by sedation/opioid). `actions.js` `airwayLook` now
+reads `airwayFluid`/`teethBroken` instead of a fixed string (scenario `probes`
+still win). New fields `laryngoStimulus`, `teethBroken` are in
+`patient.js` and `scenarioSweep.mjs`'s REQUIRED/NON_NEGATIVE lists.
+`AirwayMinigame` now passes `{reason, viewGrade}` as a third `onResolve`
+argument and an `onStimulus` callback; `App.jsx` applies them.
+Verified by `src/scripts/verifyAirwayAttempt.mjs` (16/16, real engine tick loop).
+
+**IV realism (`access.js`, `AccessMinigame.jsx`).** Per-site `maxGauge`
+(an oversized catheter needs a near perfect stick, `ivOversizeBlows`); a stable
+per-patient antecubital layout (`ivPhenotype`, FNV hash of age/weight/height/
+sex, NOT random, to respect that file's no-randomization rule) that narrows the
+target and explains itself on inspection; and extravasation: a puncture that
+did not become a line is recorded (`recordIvMark` on `pat._ivMarks`, written by
+`App.jsx`), and a later line DISTAL to it on the same limb leaks on flush
+(`ivLeaksDistal`). Verified by `src/scripts/verifyIvRealism.mjs` (15/15,
+helpers only). The click-through of the new IV failure branches (oversize,
+leak) in the browser was NOT done; only site selection and inspection were
+exercised live.
+
+**Equipment photos.** `components/EquipmentCard.jsx` shows a photo on a light
+card in nine minigames (IV, laryngoscopy/ETT, auscultation, BVM, BP, glucose,
+draw-up, give-med, pulse ox, AED pads). Files are in `public/assets/minigames/`
+(WebP), mapped in `assets.js`, every one credited in `credits.js` ("Equipment
+images", all from Wikimedia Commons: public domain, CC0, and one CC BY 2.0).
+They are reference thumbnails; the interactive drawings (finger, arm, torso)
+are still the original SVGs. NOT covered, no good CC0/CC-BY candidate found:
+tourniquet (CAT), pupil exam, chest seal, splint, needle decompression, cric.
+Verified by `tools/browser/verifyEquipmentImages.mjs` (9/9 load, 0 console
+errors). The browser scripts needed two updates for the new home screen and
+first-launch credits screen ("Play →" then "Continue").
+
+**SEO.** `index.html` now has a real title, description, canonical and
+`og:url` (https://proximate-ems.org/), Open Graph/Twitter tags, WebApplication
+JSON-LD and a `<noscript>` summary; `public/robots.txt` and `public/sitemap.xml`
+added. Not yet deployed at time of writing (the live site still served the old
+index and returned HTML for robots.txt/sitemap.xml). The NREMT questions are
+not individually indexable (no per-question URLs); that needs static pages.
+
+**Medications: deliberately unchanged.** ACM models drugs as route-dependent
+time courses with overdose thresholds; ours already sit on a two-compartment
+PK/receptor model with per-drug `keo`, Hill occupancy, desensitization, and
+`pkAudit` clean at 0/21 flagged. Nothing in ACM's simpler model was a gap.
+
+**Verification.** `scenarioSweep.mjs`: 187 scenarios, 22,972,204 checks, 935
+failed (failure count identical to baseline; the +336,600 checks are exactly the
+two new fields across 187 scenarios). `physiologyValidation.mjs`: borderline
+opioid checks (morphine PaCO2 rise, 3-dose sub-linearity) and K+ efflux failed
+in the full run; an A/B against a clean `git worktree` of HEAD with a SEEDED
+`Math.random` gave byte-identical output on 3 seeds, so these are the suite's
+own run-to-run flakiness (it does not pin per-patient traits, unlike
+`mechanismWiring.mjs`), not this change. Worth pinning traits there.
+`npx eslint src`: the usual 3 `App.jsx` errors only. `vite build`: clean.
 
 ### 2026-10-01 (e) — Morphine keo recalibration (queue item 63) and ketamine-specific tachyphylaxis (queue item 66, as numbered when picked up): both INVESTIGATED via a real literature search and CLOSED with no code change, then the write-up for BOTH was itself corrected after independent review found it overstated how settled the underlying science is.
 

@@ -276,7 +276,7 @@ function BrowseMode({ filter, onFilterChange, onReport }) {
         {rows.map((c) => (
           <div key={`${c.kind}:${c.id}`} className="p-3 flex items-center gap-3 flex-wrap">
             <span
-              className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-full border ${
+              className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded border ${
                 c.kind === "heart" ? "border-violet-700 text-violet-300 bg-violet-950/40" : "border-sky-700 text-sky-300 bg-sky-950/40"
               }`}
             >

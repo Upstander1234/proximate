@@ -114,7 +114,7 @@ export default function SGAMinigame({ open, kind, pat, assist, interrupted, onRe
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200,
       display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10,
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8,
         padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 4 }}>Supraglottic airway: blind insertion</div>
         <div style={{ fontSize: 11, color: C.faint, marginBottom: 12 }}>
