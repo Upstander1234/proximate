@@ -31,6 +31,7 @@ const approach = (cur, target, dt, tauMin) => {
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 const S = 1 / 60; // seconds -> minutes helper for readable time constants
+const SEPSIS_PRESSOR_GAIN = 0.85;   // fraction of an exogenous pressor's alpha effect retained in septic shock (identified: gives septic norepinephrine +8-9 mmHg per 0.1 mcg/kg/min, clinical 8-11)
 
 // ---------------------------------------------------------------------------
 // FEATURE FLAG — Task 1 completion.
@@ -84,6 +85,7 @@ const S = 1 / 60; // seconds -> minutes helper for readable time constants
 export const FULL_ODE_AUTHORITATIVE = true;
 
 // Rhythms that are organized enough to still be perfusing/at-risk (not arrest).
+const VALSALVA_AV_DEPRESSION = 0.19;
 const PERFUSING = ["sinus", "stemi", "svt", "afib", "flutter", "peakedT", "wideQRS", "junctional", "chb"];
 // Torsades is a ventricular tachycardia: the atria are dissociated from it
 // exactly as they are in monomorphic VT, so it belongs here. It was absent,
@@ -112,6 +114,26 @@ export function updateAutonomic(pat, dt) {
   pat.mapRate = approach(pat.mapRate, dmap, dt, 3 * S);
   pat.prevMap = pat.map;
   pat.baroSetpoint = approach(pat.baroSetpoint, pat.map, dt, 20); // adaptation over ~20 min
+  // HYPERTENSION-SIDE VAGAL REFERENCE. The reflex-bradycardia limb (kVagal 2.0
+  // above setpoint, below) reads its own reference, not baroSetpoint. Reading
+  // baroSetpoint, it saw the start-up gap between the constructor MAP (93 for
+  // most patients) and the engine's settled resting MAP (abdPain ~102, svt ~110)
+  // as an acute pressor rise for the whole call: resting parasympathetic tone
+  // sat at 0.85-0.95 (clamp), hypertensive urgency HR fell 72 -> 66, and a
+  // vagal maneuver had no room left. Moving baroSetpoint itself was tried and
+  // rejected: it also removes sympathetic buffering, so resting MAP rose for
+  // every patient (abdPain 102 -> 107, hypertensive emergency 134 -> 163). This
+  // reference touches only the vagal (HR/AV) limb, so MAP is unchanged:
+  //  - it takes the presenting MAP once the start-up transient has passed
+  //    (90 s); the patient existed before EMS arrived,
+  //  - then adapts over 20 minutes like baroSetpoint, so an acute pressor's
+  //    reflex bradycardia (the 2.0 calibration) is kept,
+  //  - and follows a chronically high MAP on a 1-minute scale when the patient
+  //    has chronic hypertension, whose cardiac baroreflex is reset.
+  pat._autoAge = (pat._autoAge || 0) + dt;
+  if (!pat._vagalPresented && pat._autoAge >= 1.5) { pat._vagalPresented = true; pat.vagalSetpoint = pat.map; }
+  pat.vagalSetpoint = approach(pat.vagalSetpoint ?? pat.baroSetpoint, pat.map, dt,
+    pat.chronicHypertension && pat.map > (pat.vagalSetpoint ?? pat.map) ? 1 : 20);
 
   // Baroreceptor afferent FIRING — explicit logistic firing rate (Task 7).
   //   F(P) = 1 / (1 + e^(−k(P − P50)))     0 (silent) … 1 (max firing), ½ at setpoint
@@ -274,8 +296,16 @@ export function updateAutonomic(pat, dt) {
   // the old max(0,·) clamped it flat; the baroreflex setpoint also adapts over
   // ~20 min, so this fades on longer calls (baroreflex resetting).
   const kCentral = 0.9;
-  const kVagal = (F <= F0 ? 0.9 : 0.45) * baroGain;
-  const paraTarget = clamp(0.78 + kVagal * (F - F0) - kCentral * nonBaroDrive, 0.05, 0.95);
+  // Hypertension-side gain raised 0.45 -> 2.0: reflex bradycardia to a pressor-driven
+  // rise in MAP was about -0.18 bpm per mmHg (norepinephrine) against human baroreflex
+  // sensitivity of roughly 0.9-1.2 bpm/mmHg for a pure alpha agonist. Measured with
+  // norepinephrine infusion (beta1 partly offsets the slowing): slope -0.18 (0.45),
+  // -0.33 (1.0), -0.41 (1.5), -0.50 (2.5). The hypotension side is unchanged.
+  // Above setpoint the deviation is the smaller of the two references' firing
+  // (see vagalSetpoint above), so the term is continuous at F = F0.
+  const Fv = 1 / (1 + Math.exp(-kBaro * (pat.map - pat.vagalSetpoint)));
+  const vagalDev = F <= F0 ? 0.9 * baroGain * (F - F0) : 2.0 * baroGain * Math.max(0, Math.min(F, Fv) - F0);
+  const paraTarget = clamp(0.78 + vagalDev - kCentral * nonBaroDrive, 0.05, 0.95);
   // VAGAL MANEUVER (Valsalva, carotid sinus massage). The straining phase raises
   // intrathoracic pressure; on release, venous return and arterial pressure
   // overshoot and the baroreceptors fire hard, producing a burst of efferent
@@ -354,7 +384,22 @@ export function updateAutonomic(pat, dt) {
   // patients retain SOME residual pressor responsiveness, not none.
   const cortisolPermissive = (pat.cortisol ?? 1) >= 0.15 ? 1
     : 0.4 + 0.6 * ((pat.cortisol ?? 1) / 0.15);
-  pat.alphaTone = clamp((pat.neuralSymp * 0.9 * (pat.vascularReactivity ?? 1) + catExcess * 0.35 + (pat._alphaDrug || 0) + (pat._cushingAlpha || 0)) * cortisolPermissive, 0, 3);
+  // CATECHOLAMINE RESISTANCE (brief section 24): a progressive loss of ADRENERGIC (alpha) responsiveness to
+  // exogenous pressors. Non-adrenergic channels (vasopressin V1, pat._v1Drug) are immune, which is why
+  // adding vasopressin restores pressor response when more norepinephrine no longer does.
+  // Contributors: (1) scenario-initial refractoriness (alphaResistanceBase); (2) sustained alpha-agonist
+  // exposure, receptor loss with a very slow time constant (t1/2 about 12 h, so small within one call);
+  // (3) acidemia and sepsis-related superoxide inactivation, a fast and reversible term. Hydrocortisone
+  // partially re-sensitizes (it lowers the target, it is not a pressor).
+  {
+    const acidemia = clamp((7.2 - (pat.ph ?? 7.4)) / 0.3, 0, 1);
+    const exposure = clamp((pat._alphaDrug || 0) / 0.5, 0, 1);
+    const target = clamp(((pat.alphaResistanceBase || 0) + 0.5 * exposure + 0.4 * acidemia) * (1 - 0.5 * (pat.steroidResensitization || 0)), 0, 0.9);
+    const tauMin = target > (pat.alphaResistance || 0) ? (exposure > 0.2 ? 720 : 15) : 30;
+    pat.alphaResistance = approach(pat.alphaResistance || 0, target, dt, tauMin);
+  }
+  const _alphaGainRes = 1 - 0.7 * (pat.alphaResistance || 0);
+  pat.alphaTone = clamp((pat.neuralSymp * 0.9 * (pat.vascularReactivity ?? 1) + catExcess * 0.35 + (pat._alphaDrug || 0) * _alphaGainRes + (pat._v1Drug || 0) + (pat._cushingAlpha || 0)) * cortisolPermissive, 0, 3);
   pat.beta1Tone = clamp(pat.neuralSymp * 0.7 + catExcess * 0.30 + (pat._beta1Drug || 0) + (pat.cardiacSympExtra || 0) * 0.7, -1, 3);
   pat.beta2Tone = clamp(pat.neuralSymp * 0.35 + catExcess * 0.25 + (pat._beta2Drug || 0), 0, 3);
 
@@ -597,7 +642,6 @@ export function updateVenousReturn(pat, dt) {
   pat._bodyScale = bodyScale;
   cv *= bodyScale;
   cv = Math.max(0.003, cv);
-  pat.venousCompliance = cv;
 
   // Stressed volume (drives mean systemic filling pressure). venousToneModifier
   // (nitroglycerin) shifts blood into unstressed capacitance.
@@ -1007,9 +1051,19 @@ export function updateCardiovascular(pat, dt) {
   // raised MAP, lengthened the Windkessel time constant (tau = R*C) and so held
   // diastolic pressure up (DBP 94 against a documented 60-85) and narrowed pulse
   // pressure (29 against 35-50).
-  pat.svr = pat.baseSVR * (0.55 + clamp(pat.alphaTone, 0, 3) * 2.0)
+  // In sepsis the 0.45 vasoplegia factor applies to the patient's own tone, but an
+  // exogenous pressor still acts on the vasculature that remains (receptor
+  // responsiveness is reduced, not erased): its alpha contribution is attenuated
+  // by SEPSIS_PRESSOR_GAIN instead of the full 0.45. Measured: with the whole tone
+  // scaled by 0.45, norepinephrine 0.1 mcg/kg/min raised septic MAP only ~5 mmHg
+  // against a clinical 8-11 (healthy +12 to 14).
+  const _alphaT = clamp(pat.alphaTone, 0, 3);
+  const _alphaD = pat.riskFactors.sepsis ? Math.min(_alphaT, Math.max(0, (pat._alphaDrug || 0) * (1 - 0.7 * (pat.alphaResistance || 0)) + (pat._v1Drug || 0))) : 0;
+  const _toneTerm = pat.riskFactors.sepsis
+    ? 0.45 * (0.55 + (_alphaT - _alphaD) * 2.0) + SEPSIS_PRESSOR_GAIN * _alphaD * 2.0
+    : (0.55 + _alphaT * 2.0);
+  pat.svr = pat.baseSVR * _toneTerm
                         * (1 - clamp(pat.vasodilation || 0, 0, 0.9) * 0.6)
-                        * (pat.riskFactors.sepsis ? 0.45 : 1)
                         * (pat.riskFactors.spinalShock ? 0.55 : 1)
                         // AORTIC OCCLUSION (REBOA). Occluding the aorta removes
                         // that fraction of the systemic bed from the circuit.
@@ -2385,6 +2439,11 @@ function updateConduction(pat, dt) {
   const effPara = (pat.parasympathetic + clamp(pat.cholinergicVagalTone || 0, 0, 1) * 0.25) *
     (1 - clamp((pat.vagalBlock || 0) + (pat.tcaVagalBlock || 0), 0, 1));
   av -= Math.max(0, effPara - 0.7) * 0.3;
+  // Valsalva / carotid massage: the vagal surge acts on the AV node (acetylcholine,
+  // IK-ACh) beyond the resting vagal term above, which is what interrupts a reentrant
+  // SVT circuit; coefficient set so one 60 s maneuver converts roughly a quarter of
+  // SVT (clinical first-attempt conversion about 20 to 40 percent, higher modified).
+  av -= clamp(pat.vagalSurge || 0, 0, 1.6) * VALSALVA_AV_DEPRESSION;
   // HYPERMAGNESAEMIA slows AV conduction — the documented ECG progression is
   // "prolonged PR interval and widened QRS" at 5.0-7.5 mmol/L and "complete
   // heart block" above 7.5 (Bolt Pharmacy / StatPearls). Magnesium blocks
@@ -3125,6 +3184,22 @@ export function updateRhythm(pat, dt) {
   else if (effK >= 6.0 && pat.rhythm === "sinus") pat.rhythm = "peakedT";
   else if (effK < 6.0 && pat.rhythm === "peakedT") pat.rhythm = "sinus";
   else if (effK < 7.0 && pat.rhythm === "wideQRS") pat.rhythm = "peakedT";
+
+  // ---- Reentrant SVT is terminated by blocking the AV node ----
+  // AVNRT/AVRT circuits run through the AV node, so while conduction through it is
+  // transiently depressed enough (adenosine's avSlowing; also vagal maneuvers) the
+  // circuit can be interrupted and sinus resumes. Hazard rises with block depth below
+  // SVT_BLOCK_THRESHOLD. Constants are fit to the clinical conversion figures for
+  // first-dose (6 mg, about 60%) and 12 mg (about 90% cumulative) adenosine.
+  // Sinus tachycardia and AF/flutter are not circuits through the node and are untouched.
+  if (pat.rhythm === "svt") {
+    const SVT_BLOCK_THRESHOLD = 0.75, SVT_BREAK_RATE = 14;   // measured 27/40 at 6 mg, 36/40 at 12 mg;   // per minute at full block
+    const depth = clamp((SVT_BLOCK_THRESHOLD - pat.avConduction) / SVT_BLOCK_THRESHOLD, 0, 1);
+    if (depth > 0 && Math.random() < 1 - Math.exp(-SVT_BREAK_RATE * depth * dt)) {
+      pat.rhythm = "sinus";
+      pat.rhythmInstability = 0;
+    }
+  }
 
   // ---- Complete heart block from AV nodal failure ----
   if (pat.avConduction <= 0.05 && PERFUSING.includes(pat.rhythm) && pat.rhythm !== "chb") {

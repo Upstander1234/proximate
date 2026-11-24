@@ -17,7 +17,15 @@
 import { DRUGS } from "../data/drugs.js";
 import { PROCS } from "../data/procedures.js";
 import { curve } from "../util.js";
+import { DRUG_UNITS } from "../data/drugUnits.js";
 import { HCT_NORMAL, NORMAL_HB } from "./constants.js";
+
+// The molecule a drug entry delivers. Several entries are one drug in different
+// presentations or routes (epinephrine IM/IV/auto-injector/push-dose, naloxone
+// IV/IM/IN, amiodarone 300/150): they share one pharmacology, so the engine pools
+// their concentrations and applies their effects once per molecule. Entries
+// without a `molecule` are their own molecule.
+export const molOf = (id) => DRUGS[id]?.molecule || id;
 
 // `renalFrac` is the fraction of TOTAL clearance that is renal; the remainder is
 // treated as hepatic. It is not decoration — see organClearanceFactor() below.
@@ -37,7 +45,43 @@ import { HCT_NORMAL, NORMAL_HB } from "./constants.js";
 // shared 0.1 for the whole formulary until the arrhythmia efficacy harness showed
 // what that costs — every drug peaked at ~17 minutes, which made lidocaine
 // useless in the arrhythmia it exists to treat. Absent here, 0.1 is still used.
-export const NALOXONE_KI = 0.0005;
+export const NALOXONE_KI = 0.0000262;
+// OVERDOSE TAIL ON RESPIRATORY DEPRESSION AND SEDATION.
+// Each drug's `respiratoryDepression` / `sedative` coefficient was identified
+// against a THERAPEUTIC dose (morphine 4 mg -> PaCO2 +5-8 mmHg, midazolam 5 mg
+// -> drowsy), and used as Emax x occupancy. That made the coefficient the
+// drug's ceiling: a 20x fentanyl overdose reached a drive suppression of 0.24
+// and left the patient awake at rr 15, because occupancy can only roughly
+// double from a therapeutic ~0.5 to ~1. Real opioid and benzodiazepine
+// overdose has no such ceiling in the respiratory sense: a large enough dose
+// abolishes drive (apnea) and consciousness. The engine's suppression is a
+// chemoreflex-gain fraction composed with closed-loop CO2 dynamics, not the
+// isohypercapnic ventilation fraction the PK/PD papers fit, so the mapping
+// between the two is not linear. The tail below keeps the therapeutic anchor
+// (the linear coefficient term dominates at therapeutic occupancy) and adds a
+// steep high-occupancy term that carries the effect toward full suppression as
+// occupancy approaches 1. The exponents are engine-fitted, not literature
+// values: measured so each drug's documented therapeutic effect moves little
+// while a 10-20x dose reaches apnea-range hypoventilation and unconsciousness.
+export const RESP_SUPP_MAX = 0.95;     // the same clamp respDriveSuppression already had
+// RESP_OD_EXP 8 -> 16, chosen by sweeping all three live constraints at once
+// rather than the overdose alone (physiologyValidation 2b's own harness, 70 kg
+// healthy, peak PaCO2 over 60 min): at 8 the 3-dose morphine stacking ratio was
+// 2.84 against that section's 1.15-2.2 band (the guard against effects summing
+// instead of saturating -- it still saturated, 2.84 < 3.0, but the curve was too
+// steep where the band is calibrated). Measured: exp 8 ratio 2.84 FAIL, 12 2.41
+// FAIL, 16 1.98 PASS, 24 1.47 PASS. 16 over 24 because the 1 mg fentanyl
+// overdose stays unambiguously severe (rr 9.9, SpO2 84, PaCO2 +31) where 24
+// softens it (rr 10.6, SpO2 90). Single therapeutic doses land mid-band at 16
+// (morphine 5.46, fentanyl 50 mcg 5.17). The single-dose rise is not monotonic
+// in the exponent (5.46 at 16, 5.98 at 24) because rate and depth both move and
+// the peak is found over a 60-minute window with CO2 feedback live, so pick this
+// by measurement, not by extrapolating the trend.
+export const RESP_OD_EXP = 16;
+export const SED_OD_EXP = 4;
+export const overdoseTail = (coef, occ, max, exp) =>
+  coef * occ + Math.max(0, max - coef) * Math.pow(Math.max(0, Math.min(1, occ)), exp);
+   // was 0.0005 at v1 21 L; rescaled by 21/400 with the volume correction below so reversal strength is unchanged
 
 // Plain Hill-equation receptor occupancy, 0-1. n=1 (the default everywhere
 // except morphine's analgesic curve, queue item 62's remainder) reduces to
@@ -92,7 +136,9 @@ export const PK_PARAMS = {
   // koff and keeps the prior instantaneous behavior) and a genuine
   // multi-minute reversal time course, not asserted as a fitted
   // receptor-binding constant.
-  fentanyl:  { kel: 0.01, k12: 0.2, k21: 0.1, v1: 13,  ec50: 0.0012, renalFrac: 0.10, keo: 0.14, respEc50: 0.0023, respHillN: 1, koff: 0.25 },  // t1/2ke0 ~5 min// hepatic CYP3A4; <10% unchanged renal
+  // CLEARANCE CORRECTION: kel 0.01 gave CL 0.13 L/min; reported adult fentanyl CL is about 0.5-0.9 L/min
+  // (flow-limited hepatic). kel 0.054 x v1 13 = 0.7 L/min.
+  fentanyl:  { kel: 0.054, k12: 0.2, k21: 0.1, v1: 13,  ec50: 0.0012, renalFrac: 0.10, keo: 0.14, respEc50: 0.0023, respHillN: 1, koff: 0.25 },  // t1/2ke0 ~5 min// hepatic CYP3A4; <10% unchanged renal
   // MORPHINE — v1 and ec50 identified against published PK/PD. The audit
   // measured a peak effect-site concentration 15x the documented 20-80 ng/mL
   // analgesic range, because the central volume was ~7x too small; the EC50 was
@@ -188,7 +234,9 @@ export const PK_PARAMS = {
   ketamine:  { kel: 0.03, k12: 1.0, k21: 0.5, v1: 40,   ec50: 1.0, renalFrac: 0.05, keo: 0.7 },  // t1/2ke0 ~1 min — effect is essentially arm-brain circulation time // almost entirely hepatic; flow-limited extraction
   // ETOMIDATE — v1 identified so that the EFFECT-SITE peak lands in range, EC50 for hypnosis ~0.3 mg/L. Was v1 2 /
   // ec50 0.05, giving Cmax 1.6 mg/L against a published 0.2-0.6 and Imax 0.969.
-  etomidate: { kel: 0.05, k12: 2.0, k21: 0.5, v1: 8,    ec50: 0.3, renalFrac: 0.10, keo: 0.46 },  // t1/2ke0 ~1.5 min — induction agent// hepatic and plasma esterases
+  // CLEARANCE CORRECTION: kel 0.05 gave CL 0.4 L/min; reported etomidate CL is 15-20 mL/kg/min (about 1.05-1.4 L/min).
+  // kel 0.15 x v1 8 = 1.2 L/min, with ec50 0.3 to 0.25 so a 20 mg induction dose still reaches the unconscious threshold (sedationDepth peak 0.63, 528 s above 0.6, against 0.61 and 562 s before). The central volume (8 L, reported Vc about 4.45 L) is left for the weight-scaling pass.
+  etomidate: { kel: 0.15, k12: 2.0, k21: 0.5, v1: 4.45, ec50: 0.45, renalFrac: 0.10, keo: 0.46 },  // t1/2ke0 ~1.5 min — induction agent. v1 4.45 L is the published central volume (Kaneda; brief s15), was 8 L; ec50 raised 0.25 -> 0.45 so the dose-response is unchanged (probe 20 mg: sedation peak 0.622, 452 s above 0.6 vs 456 s before) and now sits near Kaneda's 0.526 mg/L.// hepatic and plasma esterases
   // ROCURONIUM — central volume ~12 L, EC50 for neuromuscular block ~1.5 mg/L.
   // Was v1 0.3 L / ec50 0.05: Cmax came out at 81 mg/L, SIXTY-FOUR times the
   // published range, with Imax 0.999 — complete saturation, so a paralytic
@@ -205,9 +253,14 @@ export const PK_PARAMS = {
   //   ec50 0.01       10 ng/mL, mid-range for beta-adrenergic effect
   // A 1 mg arrest dose now gives Imax ~0.93 — still near-maximal, as it should
   // be — while 20 mcg gives ~0.2, so the two are finally different drugs.
-  epiIV:     { kel: 0.3,  k12: 0.5, k21: 0.3, v1: 8,     ec50: 0.003, renalFrac: 0.05, keo: 0.7 },// COMT/MAO in blood and tissue, not organ-dependent
-  pushEpi:   { kel: 0.3,  k12: 0.5, k21: 0.3, v1: 8,     ec50: 0.003, renalFrac: 0.05, keo: 0.7 },
-  norepi:    { kel: 0.1,  k12: 0.4, k21: 0.3, v1: 8,     ec50: 0.008, renalFrac: 0.05, keo: 0.7 },  // immediate
+  // kel 0.75 (CL = kel x v1 = 6 L/min): reported epinephrine clearance is about 78-145 mL/kg/min (5.5-10 L/min at 70 kg); was 0.3 (2.4 L/min).
+  epiIV:     { kel: 0.75,  k12: 0.5, k21: 0.3, v1: 8,     ec50: 0.0022, renalFrac: 0.05, keo: 0.7 },// COMT/MAO in blood and tissue, not organ-dependent
+  pushEpi:   { kel: 0.75,  k12: 0.5, k21: 0.3, v1: 8,     ec50: 0.0022, renalFrac: 0.05, keo: 0.7 },
+  // Label disposition is effectively one compartment: Vd ~8.8 L, CL ~3.1 L/min (kel = CL/Vd ~0.35/min,
+  // t1/2 ~2 min), so k12 is near zero. The old kel 0.1 cleared ~3.5x too slowly, which made offset after
+  // stopping a drip PK-limited and far slower than the 1-2 min seen clinically. ec50 0.015 (was 0.008) puts healthy MAP gain near +14 mmHg at 10 mcg/min, matching the volunteer slope (~10 mmHg per 0.1 ug/kg/min, 74 kg); septic gain is left to a separate axis. Pending
+  // re-identification against the healthy volunteer MAP slope (see docs/pk_literature_review_brief.md).
+  norepi:    { kel: 0.5, k12: 0.02, k21: 0.3, v1: 8.8,   ec50: 0.0105, renalFrac: 0.05, keo: 0.7 },  // immediate // CL 4.4 L/min (reported 2.4-6); ec50 scaled by 0.35/0.5 to hold steady-state occupancy; offset MAP half-time 312 s at kel 0.35, 256 s at 0.5, 224 s at 0.65 (0.65 pushed the 1 mg/min overdose check under its threshold for a 32 s gain); the remaining lag is the reflex, not PK
   // NALOXONE — parameters identified against published PK/PD, replacing the
   // technical-debt note that stood here.
   //
@@ -250,9 +303,17 @@ export const PK_PARAMS = {
   // for every route. Same kinetics for all three — this is one drug, only
   // the route/absorption differs, which DrugInstance's own route handling
   // (this.route, this.intramuscular) already accounts for separately.
-  naloxone_in: { kel: 0.0564, k12: 0.154, k21: 0.0513, v1: 21, ec50: 0.002, renalFrac: 0.15, keo: 0.5 },
-  naloxone_im: { kel: 0.0564, k12: 0.154, k21: 0.0513, v1: 21, ec50: 0.002, renalFrac: 0.15, keo: 0.5 },
-  naloxone_iv: { kel: 0.0564, k12: 0.154, k21: 0.0513, v1: 21, ec50: 0.002, renalFrac: 0.15, keo: 0.5 },  // reversal is visible within 1-2 min// hepatic glucuronidation
+  // VOLUME/CLEARANCE CORRECTION (pediatric/weight-aware PK work): reported adult
+  // Vd is 320-482 L and CL 3-3.66 L/min (t1/2 = 0.693 Vd/CL, about 80 min, inside the
+  // documented 30-90). v1 400 L, kel 0.00825 (CL 3.3 L/min). Because effect depends on
+  // concentration ratios, ec50 (0.002) and NALOXONE_KI (0.0005) are both divided by
+  // 400/21 so a standard 0.4-2 mg dose reverses exactly as before; only the kinetics
+  // and the weight-scaling basis become realistic. CL is extrahepatic-heavy, so
+  // renalFrac stays low. `flowIndependent` keeps the non-renal part from falling with cardiac output, since CL above hepatic
+  // blood flow means mostly extrahepatic metabolism (brief 19a.2); hepatocyte injury still scales it.
+  naloxone_in: { kel: 0.00825, k12: 0.04, k21: 0.04, v1: 400, ec50: 0.000105, renalFrac: 0.15, keo: 0.5, flowIndependent: true },
+  naloxone_im: { kel: 0.00825, k12: 0.04, k21: 0.04, v1: 400, ec50: 0.000105, renalFrac: 0.15, keo: 0.5, flowIndependent: true },
+  naloxone_iv: { kel: 0.00825, k12: 0.04, k21: 0.04, v1: 400, ec50: 0.000105, renalFrac: 0.15, keo: 0.5, flowIndependent: true },  // reversal is visible within 1-2 min// hepatic glucuronidation
   // epiIM's keo is lower than every other drug in this table (0.1 vs the
   // usual 0.5-0.7-ish range) — identified by measurement, not left at the
   // shared default. The two-stage depot (drugs.js, queue item 4) already
@@ -264,8 +325,13 @@ export const PK_PARAMS = {
   // bands). epiAuto does NOT need this — its much smaller deep-depot fraction
   // already lands Tmax ~21 min at its own default keo — so only epiIM's is
   // changed.
-  epiIM:     { kel: 0.3,  k12: 0.5, k21: 0.3, v1: 8,     ec50: 0.003, renalFrac: 0.05, keo: 0.1 },  // slow effect-site tracking, see above
-  epiAuto:   { kel: 0.3,  k12: 0.5, k21: 0.3, v1: 8,     ec50: 0.003, renalFrac: 0.05, keo: 0.7 },  // the DELAY for IM is absorption, modelled in the depot
+  // SUPERSEDED (one-molecule epinephrine): keo is a property of the molecule's
+  // effect site, not of the route, so epiIM now shares epinephrine's 0.7. The IM
+  // delay lives where it physically is, in the muscle depot and its absorption
+  // (imKa, deepDepot* in drugs.js); the old 0.1 made the same epinephrine
+  // concentration act slower when it happened to arrive from a thigh.
+  epiIM:     { kel: 0.75,  k12: 0.5, k21: 0.3, v1: 8,     ec50: 0.0022, renalFrac: 0.05, keo: 0.7 },
+  epiAuto:   { kel: 0.75,  k12: 0.5, k21: 0.3, v1: 8,     ec50: 0.0022, renalFrac: 0.05, keo: 0.7 },  // the DELAY for IM is absorption, modelled in the depot
   // AMIODARONE EC50: 0.1 -> 1.75 mg/L. The last SATURATED entry in pkAudit.
   //
   // The defect was an EC50 an order of magnitude below the concentrations the
@@ -294,7 +360,16 @@ export const PK_PARAMS = {
   // were correct for the unsaturated case all along; the kinetics were inflating
   // them downstream. This is the converse of the usual lesson — a correct
   // mechanism made three benchmarks better at once.
-  amiodarone:{ kel: 0.005, k12: 2.0, k21: 0.01, v1: 10,  ec50: 1.75, renalFrac: 0.00, keo: 0.25 },// negligible renal excretion — dose is NOT adjusted in renal failure
+  // AMIODARONE RE-ANCHORED (brief section 10.1, Lehnert population PK): v1 10 -> 167 L central and peripheral
+  // about 3930 L via k21 (ratio 23.5), CL 0.05 -> 0.105 L/min (6.32 L/h at 70 kg, kel 0.00063 -- t1/2 is weeks,
+  // which is correct for this drug). Concentration therefore falls about 16.7x for a given dose, so ec50 is
+  // divided by the SAME 16.7 (1.75 -> 0.105 mg/L) and receptor occupancy is unchanged: the acute AV-nodal effect
+  // this engine was calibrated against is preserved exactly while the kinetics become realistic. This is the
+  // naloxone/etomidate precedent, used deliberately because no acute effect-site EC50 or ke0 for amiodarone has
+  // been retrieved (brief section 16) -- rescaling keeps a calibrated number calibrated instead of inventing one.
+  // Per brief 16 the acute IV effect stays AV-nodal/beta-Ca blockade only; QT prolongation takes days and is not
+  // modeled on the sim timescale.
+  amiodarone:{ kel: 0.00063, k12: 2.0, k21: 0.085, v1: 167, ec50: 0.105, renalFrac: 0.00, keo: 0.25 },// negligible renal excretion — dose is NOT adjusted in renal failure
   // LA County TP 1210's real repeat dose (150mg, drugs.js's `amiodarone2`)
   // — same drug, same kinetics as the entry immediately above. A SECOND
   // DrugInstance with its own compartments (not a top-up of the first —
@@ -306,14 +381,18 @@ export const PK_PARAMS = {
   // engine probe (`[pk] drug "amiodarone2" declares twoCompartment but has
   // no PK_PARAMS entry` warning) before this was trusted, not assumed
   // fine because the rule-firing logic alone tested clean.
-  amiodarone2:{ kel: 0.005, k12: 2.0, k21: 0.01, v1: 10, ec50: 1.75, renalFrac: 0.00, keo: 0.25 },
+  amiodarone2:{ kel: 0.00063, k12: 2.0, k21: 0.085, v1: 167, ec50: 0.105, renalFrac: 0.00, keo: 0.25 },
+  // LIDOCAINE RE-ANCHORED (brief sections 10 and 16): v1 3 -> 11 L (Finholt V1 0.16 L/kg), CL 0.03 -> 0.7 L/min
+  // (9.8 mL/kg/min, kel 0.064), peripheral about 37 L (k12/k21 3.3, total about 0.65 L/kg, Vd-area 0.71). The old
+  // 3 L volume put one 100 mg bolus at 8.6 mg/L effect-site (above the 1.5-6 therapeutic band) and a standard ACLS
+  // 200 mg total into seizures; toxicity thresholds in drugs.js were re-anchored with it. Earlier note:
   // LIDOCAINE — v1 identified so that the EFFECT-SITE peak lands in range, EC50 ~2.5 mg/L. The published therapeutic
   // window is 1.5-5 mg/L with toxicity above 5, so this is the drug where
   // concentration realism matters most: the whole clinical point of lidocaine is
   // that the therapeutic and toxic ranges nearly touch. Was v1 1.5 / ec50 0.1,
   // giving Cmax 5.9 mg/L and Imax 0.983 — permanently saturated, therefore
   // permanently unable to express either under-dosing or toxicity.
-  lidocaine: { kel: 0.01, k12: 1.0, k21: 0.1, v1: 3,     ec50: 2.5, renalFrac: 0.03, keo: 0.55 },// keo: effect within 1-2 min, as an IV antiarrhythmic bolus must be// FLOW-LIMITED hepatic extraction — toxicity in low cardiac output states
+  lidocaine: { kel: 0.064, k12: 0.5, k21: 0.15, v1: 11,   ec50: 2.5, renalFrac: 0.03, keo: 0.55 },// keo: effect within 1-2 min, as an IV antiarrhythmic bolus must be// FLOW-LIMITED hepatic extraction — toxicity in low cardiac output states
   // LIDOCAINE BLOCK (queue item 62's remainder, hematoma block) — same
   // molecule, so the same central-compartment/elimination/EC50 values as
   // systemic `lidocaine` above, reused verbatim rather than re-derived
@@ -322,12 +401,25 @@ export const PK_PARAMS = {
   // Only the ROUTE differs (drugs.js's `route:"IM"`, a real perfusion-
   // dependent depot absorption), which changes how concentration gets INTO
   // this same central compartment, not what happens once it's there.
-  lidocaineBlock: { kel: 0.01, k12: 1.0, k21: 0.1, v1: 3, ec50: 2.5, renalFrac: 0.03, keo: 0.55 },
+  lidocaineBlock: { kel: 0.064, k12: 0.5, k21: 0.15, v1: 11, ec50: 2.5, renalFrac: 0.03, keo: 0.55 },
   // ATROPINE — v1 25 L (~0.35 L/kg), EC50 0.005 mg/L for vagolysis. Was v1 0.3 /
   // ec50 0.1, giving a peak concentration 137x the published range.
   atropine:  { kel: 0.05, k12: 0.2, k21: 0.1, v1: 25,    ec50: 0.005, renalFrac: 0.50, keo: 0.5 },// ~50% excreted unchanged in urine
-  diltiazem: { kel: 0.05, k12: 0.5, k21: 0.1, v1: 5,     ec50: 0.1, renalFrac: 0.05, keo: 0.14 },  // t1/2ke0 ~5 min // extensive first-pass hepatic metabolism
-  metoprolol:{ kel: 0.02, k12: 0.6, k21: 0.2, v1: 4,     ec50: 0.1, renalFrac: 0.05, keo: 0.07 },  // t1/2ke0 ~10 min// CYP2D6; <5% unchanged renal
+  // DILTIAZEM RE-ANCHORED (brief sections 10.3 and 16): v1 5 -> 80 L, CL 0.25 -> 1.08 L/min (65 L/h, kel 0.0135),
+  // peripheral about 270 L via k21 (label Vd 305-391 L total). A 20 mg IV bolus now starts near 250 ng/mL, the real
+  // post-bolus clinical range, instead of 711 ng/mL -- about 6.5x this drug's own 110 ng/mL EC50, i.e. permanently
+  // saturated, so a therapeutic dose and a 12x overdose produced almost the same heart rate (49 vs 44). keo 0.14 ->
+  // 0.35 (t1/2ke0 about 2 min) to match the label's 2-5 min peak hemodynamic effect: effect-site now peaks near
+  // 81 ng/mL after a 20 mg bolus, the concentration the label ties to a 20% rate reduction. ec50 is
+  // UNCHANGED at 0.1 mg/L: the label's sigmoidal Emax (EC50 110 +/- 84 ng/mL, Emax 52%) confirms it.
+  diltiazem: { kel: 0.0135, k12: 0.5, k21: 0.147, v1: 80, ec50: 0.1, renalFrac: 0.05, keo: 0.35 },  // t1/2ke0 ~5 min // extensive first-pass hepatic metabolism
+  // METOPROLOL RE-ANCHORED (brief sections 10.4 and 16): v1 4 -> 70 L and peripheral about 230 L via k21 (label
+  // Vd 3.2-5.6 L/kg, about 224-392 L -- the old 4 L was about 60-90x too small), CL 0.08 -> 0.98 L/min (kel 0.014,
+  // t1/2 about 3.5 h). ec50 0.1 -> 0.028 mg/L: Abrahamsson's pooled Emax for beta-1 blockade gives C50 105 nmol/L,
+  // about 28 ng/mL, so the old value was about 3.5x too high. keo stays 0.07 for the label's delayed peak block
+  // (about 20 min after a 10-min infusion): keo 0.07 -> 0.15 puts the effect-site peak at about 17 min (measured),
+  // where 0.07 left it at 39 min and 0.25 collapsed it to 3 min. A 15 mg load peaks near 46 ng/mL, about 1.6x C50.
+  metoprolol:{ kel: 0.014, k12: 0.6, k21: 0.18, v1: 70, ec50: 0.028, renalFrac: 0.05, keo: 0.15 },  // t1/2ke0 ~10 min// CYP2D6; <5% unchanged renal
 };
 
 // ---------------------------------------------------------------------------
@@ -352,7 +444,7 @@ export const PK_PARAMS = {
 //
 // Returns a multiplier on kel. Floored well above zero so that a drug can still
 // leave a patient in profound shock (very slowly), rather than latching forever.
-function organClearanceFactor(pat, renalFrac) {
+function organClearanceFactor(pat, renalFrac, flowIndependent = false) {
   const rf = Math.max(0, Math.min(1, renalFrac ?? 0.3));
   // renal.js exposes this as a named 0-1 fraction; see the note there for why
   // it is not simply gfr / baseGfr.
@@ -363,7 +455,9 @@ function organClearanceFactor(pat, renalFrac) {
   const restCo = pat._restCo || 5.0;
   const flow = Math.max(0.15, Math.min(1, (pat.co ?? restCo) / restCo));
   const hepatocyte = Math.max(0.1, 1 - (pat.liverInjury || 0) * 0.7);
-  const hepatic = Math.max(0.05, flow * hepatocyte);
+  // A drug whose clearance exceeds hepatic blood flow (naloxone, about 3.3 L/min) is cleared largely outside the
+  // liver, so its non-renal clearance must not fall with cardiac output (brief section 19a.2).
+  const hepatic = Math.max(0.05, (flowIndependent ? 1 : flow) * hepatocyte);
   return rf * renal + (1 - rf) * hepatic;
 }
 
@@ -374,6 +468,7 @@ class DrugInstance {
   constructor(id, dose, time, bioavailability = 1, route = null) {
     this.id = id;
     this.time = time;
+    this.givenDose = dose;   // delivered amount; scales curve-model receptor drugs (see the curve branch)
     const drugDef = DRUGS[id] || PROCS[id];
     this.drugDef = drugDef;
     // ROUTE IS A PROPERTY OF THE ADMINISTRATION, NOT OF THE PK MODEL.
@@ -560,6 +655,106 @@ class DrugInstance {
   }
 }
 
+// ---------------------------------------------------------------------------
+// WEIGHT- AND AGE-AWARE DISPOSITION. PK_PARAMS are calibrated for the default scenario adult (74 kg; literature values are for ~70 kg adults, a 6% difference below the calibration noise).
+// For another patient: volumes scale linearly with weight, clearance scales with
+// weight^0.75 (standard allometry), so kel = CL/V scales with (w/74)^-0.25. For
+// children under 2 years clearance is also multiplied by a maturation sigmoid in
+// post-menstrual age, MF = PMA^h / (PMA50^h + PMA^h), PMA50 47.7 weeks and Hill
+// 3.4 (Rhodin et al. 2009, renal/GFR maturation; used here as a generic default
+// because pathway-specific functions (CYP3A4, CES1, UGT) are only partly
+// published; per-pathway overrides belong in drug definitions later). PMA assumes
+// term birth. Both factors are exactly 1 at 74 kg and age >= 2 years.
+// ---------------------------------------------------------------------------
+const PK_REF_WEIGHT = 74;   // the default scenario adult, the patient PK_PARAMS were calibrated and tested against
+// Pathway-specific maturation (brief sections 11, 12, 14, 18). Each is a fraction of adult
+// activity versus age; clearance blends the renal (GFR) and non-renal pathway by the
+// drug's renalFrac. Every function is divided by its own adult value, so adults are
+// exactly 1. "size" means no published neonatal anchor, so allometry only (flagged).
+const hillMat = (pma, pma50, h) => Math.pow(pma, h) / (Math.pow(pma50, h) + Math.pow(pma, h));
+const lerpPts = (x, pts) => {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]; return y0 + (y1 - y0) * (x - x0) / (x1 - x0); }
+  return pts[pts.length - 1][1];
+};
+const PMA_ADULT = 1340;   // 25 y, in weeks of PMA, the normalization point
+const MATURATION = {
+  gfr:     (pma) => hillMat(pma, 47.7, 3.4),                              // Rhodin 2009
+  cyp3a4:  (pma) => hillMat(pma, 108, 3.9) / hillMat(PMA_ADULT, 108, 3.9),   // Salem; generic fallback
+  // Midazolam-specific in-vivo maturation (Kos 2020 PMA50 45.9 wk; Hill borrowed from the generic
+  // CYP3A4 sigmoid because the paper's Hill was not retrieved, flagged).
+  midazolam: (pma) => hillMat(pma, 45.9, 3.9),
+  // CYP1A2 (lidocaine), asymptote 1.6, overshoots adult in toddlers; normalized to the 25 y value
+  cyp1a2:  (pma) => { const f = (w) => (w < 196 ? 1.6 * hillMat(w, 54.6, 5.7) : 0.8 * Math.exp(-0.001 * (w - 196)) + 0.8); return f(pma) / f(PMA_ADULT); },
+  // Carboxylesterase 1 (etomidate): ENGINE-FITTED piecewise-linear in age (years) to the
+  // reported ontogeny (neonate about 10 to 19 percent of adult, about 50 percent by 2 months,
+  // near adult by 6 y; Shi 2011, Boberg 2017); not a published sigmoid.
+  ces1:    (pma, ageY) => lerpPts(ageY, [[0, 0.15], [0.06, 0.2], [0.17, 0.5], [0.5, 0.6], [1, 0.7], [2, 0.85], [6, 1]]),
+  // UGT glucuronidation (naloxone): ENGINE-FITTED, not a published sigmoid (brief section 11 found none).
+  // The single retrieved anchor is naloxone's own neonatal half-life, about 3.1 h against about 64 min in
+  // adults (brief 19a.2); with volume per kg roughly constant that is about 0.34 of adult clearance at birth.
+  // UGT activity is generally reported to reach adult levels within the first year, so the curve runs from
+  // 0.34 at birth to 1 by about 1 year, piecewise-linear like the CES1 case above and flagged the same way.
+  ugt:     (pma, ageY) => lerpPts(ageY, [[0, 0.34], [0.08, 0.45], [0.25, 0.65], [0.5, 0.8], [1, 1]]),
+  size:    () => 1,
+};
+// Hepatic pathway per drug. Fentanyl, amiodarone and ketamine are deliberate "size" cases:
+// weight-normalized clearance is NOT lower in young children for them (fentanyl peaks in
+// infants from higher hepatic blood flow), so a maturation term would be wrong.
+const HEPATIC_PATHWAY = {
+  midazolam: "midazolam", diltiazem: "cyp3a4", lidocaine: "cyp1a2", lidocaineBlock: "cyp1a2",
+  etomidate: "ces1", fentanyl: "size", amiodarone: "size", amiodarone2: "size", ketamine: "size",
+  metoprolol: "size", morphine: "size", rocuronium: "size",
+  // Naloxone is UGT-cleared and HAS a neonatal anchor, so unlike morphine (deliberate "size": its hepatic
+  // extraction is concentration-dependent, brief section 12, so a maturation term on clearance alone would
+  // misrepresent it) it carries the fitted UGT curve above.
+  naloxone_iv: "ugt", naloxone_im: "ugt", naloxone_in: "ugt",
+};
+// Rocuronium: the neonatal prolongation is a VOLUME effect (Vd 0.42 L/kg at birth falling to
+// 0.18 by 2 to 17 y; clearance per kg is flat), so volume, not clearance, carries it.
+const VOLUME_AGE_FACTOR = { rocuronium: (ageY) => lerpPts(ageY, [[0, 2.33], [0.08, 2.33], [2, 1.0]]) };
+
+export function weightPkScale(pat, drugId) {
+  const ap = pat?.ageProfile;
+  const w = ap?.weight || PK_REF_WEIGHT;
+  const r = Math.max(0.03, w / PK_REF_WEIGHT);
+  let cl = Math.pow(r, 0.75);
+  let v = r;
+  if (ap && ap.age < 2) {
+    const pma = ap.age * 52 + 40;               // weeks; term birth assumed
+    if (!drugId) {
+      cl *= Math.min(1, hillMat(pma, 47.7, 3.4));   // generic default, unchanged
+    } else {
+      const rf = PK_PARAMS[drugId]?.renalFrac ?? 0.3;
+      const hep = MATURATION[HEPATIC_PATHWAY[drugId] || "gfr"](pma, ap.age);
+      const mat = rf * MATURATION.gfr(pma) + (1 - rf) * hep;
+      cl *= drugId && HEPATIC_PATHWAY[drugId] === "cyp1a2" ? mat : Math.min(1, mat);
+    }
+  }
+  if (ap && drugId && VOLUME_AGE_FACTOR[drugId]) v *= VOLUME_AGE_FACTOR[drugId](ap.age);
+  return { v, cl };
+}
+
+// ---------------------------------------------------------------------------
+// DOSE RESOLUTION AT ADMINISTRATION. A drug definition may declare
+//   dosePerKg: mg/kg for a child, minDose / dose: floor and adult cap (mg)
+// A patient under PEDIATRIC_WEIGHT_KG gets min(dosePerKg x weight, dose), floored
+// at minDose; everyone else (and any drug without dosePerKg) gets the flat adult
+// `dose`, so adult behavior is exactly unchanged. An explicit amount on the dose
+// record (the player's drawn amount) always wins over this. Exported so the UI
+// can show "0.1 mg/kg = 0.35 mg" in the confirmation.
+// ---------------------------------------------------------------------------
+export const PEDIATRIC_WEIGHT_KG = 40;
+export function resolveDoseMg(drugDef, weightKg, id) {
+  // curve drugs carry no `dose` of their own: the reference dose is the standard
+  // dose in their real unit (data/drugUnits.js), so amount scaling is relative to it
+  const adult = drugDef?.dose ?? DRUG_UNITS[id]?.std ?? 1;
+  if (!drugDef?.dosePerKg || !(weightKg > 0) || weightKg >= PEDIATRIC_WEIGHT_KG) return adult;
+  let d = drugDef.dosePerKg * weightKg;
+  if (drugDef.minDose != null) d = Math.max(d, drugDef.minDose);
+  return Math.min(d, adult);
+}
+
 // Advances one two-compartment instance's central/peripheral/effect-site
 // state by `dt` minutes. Factored out of the main per-tick loop below (which
 // now just calls this) so the SAME code can also fast-forward a freshly
@@ -567,12 +762,15 @@ class DrugInstance {
 // pure extraction: the main loop's own numbers are unchanged by it.
 function advancePkCompartments(dr, dt, pat) {
   const drugDef = dr.drugDef;
-  const organClearance = organClearanceFactor(pat, dr.pk.renalFrac);
+  const organClearance = organClearanceFactor(pat, dr.pk.renalFrac, dr.pk.flowIndependent);
   pat._organClearance = organClearance;   // exposed for the wiring suite
   let rem = dt;
   while (rem > 0) {
     const sstep = Math.min(0.1, rem);
-    const { kel, k12, k21 } = dr.pk;
+    const wsc = weightPkScale(pat, dr.id);
+    const fcl = wsc.cl / wsc.v;               // rate constants scale CL/V (intercompartmental Q follows the same allometry)
+    const k12 = dr.pk.k12 * fcl, k21 = dr.pk.k21 * fcl;
+    const kel = dr.pk.kel * fcl;   // CL scales (w/70)^0.75 x maturation, V scales w/70
     // QUEUE ITEM 4 — deep-depot release feeds the normal depot BEFORE
     // that depot absorbs into central (see the constructor comment).
     // Slow, first-order, and independent of ka — this is the
@@ -599,7 +797,10 @@ function advancePkCompartments(dr, dt, pat) {
     }
     // Elimination scaled by the eliminating organs' current function.
     const kelEff = kel * organClearance;
-    const dCentral = absorbed - kelEff * dr.central - k12 * dr.central + k21 * dr.peripheral;
+    // Zero-order infusion input (mg/min), written each tick by the pump state
+    // (see syncInfusions). Linear with the bolus/depot terms, so a bolus or load
+    // plus a maintenance infusion coexist by addition.
+    const dCentral = absorbed + (dr.infusionRate || 0) - kelEff * dr.central - k12 * dr.central + k21 * dr.peripheral;
     const dPeriph = k12 * dr.central - k21 * dr.peripheral;
     dr.central += dCentral * sstep;
     dr.peripheral += dPeriph * sstep;
@@ -614,7 +815,7 @@ function advancePkCompartments(dr, dt, pat) {
   // while building the efficacy harness: lidocaine failed to reduce VT
   // incidence at all, and the reason was onset, not potency.
   const ke0 = dr.pk.keo ?? 0.1;
-  dr.effectConc += (dr.central / dr.pk.v1 - dr.effectConc) * (1 - Math.exp(-ke0 * dt));
+  dr.effectConc += (dr.central / (dr.pk.v1 * weightPkScale(pat, dr.id).v) - dr.effectConc) * (1 - Math.exp(-ke0 * dt));
 }
 
 // Seeds a dose that is ALREADY circulating when a scenario starts — an
@@ -641,6 +842,30 @@ export function seedPastDose(pat, id, dose, elapsedMin, bioavailability = 1, rou
 // no patientId at all — the latter keeps old saves and any caller that still
 // writes s.doses directly working exactly as before (global, roster-wide).
 const dosesFor = (s, pat) => (s.doses || []).filter(d => d.patientId == null || d.patientId === pat._id);
+
+// Fast-clearing bolus drugs (adenosine: taken up by red cells and endothelium and
+// deaminated, half-life under 10 s) lose drug in proportion to how long the bolus spends
+// in transit from the injection site to the heart. Transit time = time to deliver the flush
+// (20 mL at the flush rate the player achieved) + time for venous flow to carry whatever
+// path volume the flush did not cover (arm veins and SVC for a peripheral IV, much less for
+// a sternal IO). Arm venous flow scales with cardiac output, so a low-output patient
+// delays the bolus. The reference technique (a standard rapid flush in a normal-output
+// patient) is the one the clinical conversion figures were measured with, so loss is
+// counted only beyond it; a dose with no recorded technique (scenario seeds) is ideal.
+const FLUSH_ML = 20, ARM_FLOW_FRACTION = 0.05;   // arm carries about 5% of cardiac output
+export function bolusDeliveredFraction(drugDef, pat, d) {
+  const tr = drugDef?.transit;
+  if (!tr || !(d.flushMlPerSec > 0)) return 1;
+  const io = /IO/.test(d.route || "");
+  const pathMl = io ? tr.pathMl.IO : tr.pathMl.IV;
+  const coMlPerSec = Math.max(5, (pat.co || 5) * 1000 / 60);
+  const armFlow = Math.max(0.3, coMlPerSec * ARM_FLOW_FRACTION);
+  const flushSec = FLUSH_ML / d.flushMlPerSec;
+  const transit = flushSec + Math.max(0, pathMl - FLUSH_ML) / armFlow;
+  const refCo = 5 * 1000 / 60, refArm = refCo * ARM_FLOW_FRACTION;
+  const refTransit = FLUSH_ML / tr.refFlushMlPerSec + Math.max(0, tr.pathMl.IV - FLUSH_ML) / refArm;
+  return Math.min(1, Math.pow(2, -(transit - refTransit) / tr.halfLifeSec));
+}
 
 export function applyProcedures(pat, s) {
     dosesFor(s, pat).forEach(d => {
@@ -751,10 +976,10 @@ export function applyProcedures(pat, s) {
       // says "contraindicated in WPW+AF" — a very short-acting AV nodal
       // block does not terminate chaotic atrial reentry the way it
       // terminates a single reentrant circuit).
-      if (proc.rhythmFix === "svt" && pat.rhythm === "svt") {
-        pat.rhythm = "sinus";
-        pat.rhythmInstability = 0;
-      }
+      // (Adenosine's SVT termination is no longer a per-dose flag here: it is an
+      // emergent consequence of its transient AV-nodal block interrupting the
+      // reentrant circuit, see updateRhythm's svt branch in cardiovascular.js.)
+
       // Synchronised cardioversion has a WIDER real indication than
       // adenosine — unstable SVT AND unstable AFib/AFib-with-RVR both get
       // electrically cardioverted in the field (ACLS unstable-tachycardia
@@ -823,6 +1048,43 @@ export function applyProcedures(pat, s) {
 // Queue item 62 — see physio/pain.js for the sensitization mechanism itself.
 const PAIN_HYPERALGESIA_GAIN_MAX = 1.5; // up to ~2.5x multiplier at centralSensitization=1
 const PAIN_ALLODYNIA_MAX = 4;           // up to 4/10 pain from innocuous input alone
+
+// ---------------------------------------------------------------------------
+// CONTINUOUS INFUSIONS. A pump line is plain data in s.infusions:
+//   { line, id, rate, from, to, patientId? }
+// rate is in mg/min (use infusionRateMgPerMin to convert from mcg/kg/min or
+// U/min), from/to are sim seconds (to omitted or null means still running).
+// Titrating is writing a new rate (or pushing a new line segment); stopping is
+// setting `to`. The drip minigame and this PK layer share this one record, so
+// the rate is never duplicated into a separate PK field. Each line owns one
+// persistent DrugInstance (dose 0) whose infusionRate is the zero-order input
+// into the central compartment of advancePkCompartments, so it uses the same
+// two-compartment disposition (and weight/organ scaling) as a bolus.
+// Only twoCompartment drugs can be infused; a curve drug has no concentration.
+// ---------------------------------------------------------------------------
+export function infusionRateMgPerMin(drugDef, amountPerKgMin, weightKg) {
+  // amountPerKgMin in mcg/kg/min for mass drugs; for unit drugs (vasopressin)
+  // pass units/min with weightKg = 1 (not per kg).
+  return (amountPerKgMin * weightKg) / 1000;
+}
+function syncInfusions(pat, s) {
+  const lines = (s.infusions || []).filter(l => l.patientId == null || l.patientId === pat._id);
+  pat._infusionInst = pat._infusionInst || {};
+  for (const l of lines) {
+    const active = s.t >= l.from && (l.to == null || s.t < l.to);
+    let dr = pat._infusionInst[l.line];
+    if (!dr || !pat.drugInstances.includes(dr)) {
+      if (!active) continue;
+      const curveInf = DRUGS[l.id]?.pkModel === "curve" && DRUGS[l.id]?.infusion;
+      if (DRUGS[l.id]?.pkModel === "curve" ? !curveInf : !PK_PARAMS[l.id]) continue;
+      dr = new DrugInstance(l.id, 0, l.from, 1, null);
+      if (curveInf) dr.curveInf = { level: 0 };
+      pat.drugInstances.push(dr);
+      pat._infusionInst[l.line] = dr;
+    }
+    dr.infusionRate = active ? Math.max(0, l.rate) : 0;
+  }
+}
 
 export function updateDrugs(pat, s, dt) {
     // Reset per‑step accumulators
@@ -1001,6 +1263,7 @@ export function updateDrugs(pat, s, dt) {
     // already declared but which nothing in the engine read — opioid and
     // sedative respiratory failure was previously faked with a fixed rr offset.
     pat.respDriveSuppression = 0;
+    pat.opioidRespSupp = 0;   // the opioid share of respDriveSuppression (rate-weighted in respiratory.js)
     // Reset for this tick's re-accumulation in the per-drug-instance loop
     // below (the nmdaSuppression read above already consumed the PRIOR
     // tick's value — same lag idiom as sedationDepth just below).
@@ -1014,12 +1277,16 @@ export function updateDrugs(pat, s, dt) {
     // drugs cause direct CNS depression through GABA-A potentiation
     // (midazolam) or GABA-A/other mechanisms (etomidate), independent of
     // any secondary hypoxic effect. Deliberately scoped to the two true
-    // sedative-continuum drugs, not every CNS-active drug: fentanyl's own
-    // sedation already emerges indirectly and correctly via
-    // respDriveSuppression -> hypoxia -> the existing brainO2-based
-    // pathway (adding a second, direct opioid contribution here would
-    // double-count the same clinical phenomenon through two routes), and
-    // ketamine is deliberately excluded — dissociation is a real,
+    // sedative-continuum drugs, not every CNS-active drug. Opioids were
+    // originally excluded on the reasoning that their sedation emerges via
+    // respDriveSuppression -> hypoxia; MEASURED (2026-10-05) that never
+    // happened: the opioid-overdose scenario stayed "awake" at SpO2 92. CNS
+    // depression is a direct mu-receptor effect and one leg of the opioid
+    // toxidrome, so fentanyl and morphine now declare a small sedative
+    // coefficient (0.1). Through overdoseTail it stays negligible at
+    // therapeutic doses (fentanyl 50 mcg peak 0.08, morphine 4 mg 0.14) and
+    // reaches unconsciousness in overdose (fentanyl 1 mg 0.69), reversed by
+    // naloxone through the same Ki-shifted intensity. Ketamine is deliberately excluded — dissociation is a real,
     // qualitatively different state from sedation/unconsciousness (airway
     // reflexes and eye-opening are often preserved), not modeled here.
     // Recomputed fresh every tick from currently circulating drug, same as
@@ -1074,6 +1341,7 @@ export function updateDrugs(pat, s, dt) {
     // Vagal maneuver (Valsalva/carotid sinus massage): a transient surge of
     // parasympathetic outflow, not a fixed rate subtraction.
     pat.vagalSurge = 0;
+    pat.steroidResensitization = 0;
     // Aortic occlusion (REBOA): fraction of the systemic bed excluded.
     pat.aorticOcclusion = 0;
     // External heat added to the body, in watts (see thermo.js).
@@ -1166,6 +1434,7 @@ export function updateDrugs(pat, s, dt) {
     pat.opioidMiosis = 0;
     pat.uterotonicDrive = 0;
     let alphaDrug = 0, beta1Drug = 0, beta2Drug = 0;
+    let v1Drug = 0;   // vasopressin V1 vasoconstriction, kept OFF the adrenergic accumulator so a catecholamine-resistance term can act on alphaDrug without touching it
     // Local airway receptor activity from inhaled drugs, kept separate from the
     // systemic tone so route determines where a drug acts, not just how much.
     let beta2Airway = 0;
@@ -1260,11 +1529,32 @@ export function updateDrugs(pat, s, dt) {
         const drugDef = DRUGS[d.id] || PROCS[d.id];
         if (drugDef) {
           const bioavailability = drugDef.bioavailability ?? 1;
-          const dose = d.amount ?? drugDef.dose ?? 1; // FIX: scenario‑provided dose
-          pat.drugInstances.push(new DrugInstance(d.id, dose, d.at, bioavailability, d.route || null));
+          const refDose = resolveDoseMg(drugDef, pat.ageProfile?.weight, d.id);
+          const dose = d.amount ?? refDose;   // an explicit (drawn or scenario) amount wins over the weight-resolved dose
+          const inst = new DrugInstance(d.id, dose, d.at, bioavailability, d.route || null);
+          inst.deliveredFraction = bolusDeliveredFraction(drugDef, pat, d);   // fast-clearing bolus: fraction surviving transit to the heart
+          // Technique of a vagal maneuver: strain quality (0 to 1) plus a leg raise (modified Valsalva) that adds to it.
+          if (d.quality != null) inst.technique = Math.min(1.6, Math.max(0, d.quality) * (d.legRaise ? 1.15 : 1));
+          inst.refDose = refDose;             // the dose the patient should get; curve-drug amount scaling is relative to it
+          // A weight-based fluid bolus (e.g. 10 mL/kg for a newborn) carries its real volume; every fx of the
+          // fluid (volume, dilution, chloride load, cooling) scales with it relative to the bag's nominal volume.
+          if (drugDef.pkModel === "fluid" && d.volumeL > 0 && drugDef.volumeL > 0) inst.fluidScale = d.volumeL / drugDef.volumeL;
+          // A child's bolus without an explicit volume resolves from mL/kg, capped at the bag (SD P-115A: saline 20 mL/kg max 500 mL; D10 0.5 g/kg = 5 mL/kg).
+          else if (drugDef.pkModel === "fluid" && !(d.volumeL > 0) && drugDef.mlPerKg && drugDef.volumeL > 0) {
+            const w = pat.ageProfile?.weight;
+            if (w > 0 && w < PEDIATRIC_WEIGHT_KG) {
+              const vL = Math.min(drugDef.mlPerKg * w / 1000, drugDef.volumeL);
+              inst.fluidScale = vL / drugDef.volumeL;
+              d.resolvedVolumeMl = Math.round(vL * 1000);
+            }
+          }
+          d.resolvedAmount = dose;            // stamped on the dose record so the log/UI can show the delivered amount
+          pat.drugInstances.push(inst);
         }
       }
     });
+
+    syncInfusions(pat, s);
 
     // ---- ANTAGONIST PRE-PASS ------------------------------------------------
     // Receptor ANTAGONISTS must be resolved BEFORE the agonists they block are
@@ -1320,10 +1610,14 @@ export function updateDrugs(pat, s, dt) {
     // that properly means computing intensity once per drug from the summed
     // concentration, which changes every drug's behaviour and needs its own
     // batch.
+    // Keyed by MOLECULE, not by drug entry: epinephrine given as an arrest push,
+    // an IM anaphylaxis dose or a push-dose pressor is one molecule acting on
+    // one set of receptors, so its concentrations pool and its intensity is
+    // computed once from the total (see molOf below).
     const totalConcByDrug = {};
     for (const dr of pat.drugInstances) {
       if (!dr.pk) continue;
-      totalConcByDrug[dr.id] = (totalConcByDrug[dr.id] || 0) + Math.max(0, dr.effectConc || 0);
+      totalConcByDrug[molOf(dr.id)] = (totalConcByDrug[molOf(dr.id)] || 0) + Math.max(0, dr.effectConc || 0);
     }
 
     // LOCAL ANESTHETIC NERVE BLOCK (queue item 62's remainder, hematoma
@@ -1515,7 +1809,7 @@ export function updateDrugs(pat, s, dt) {
         // cutoff and measured, directly, that it silently never fired for
         // fentanyl at all despite real, substantial occupancy -- caught by
         // instrumenting the real engine (lesson 8) before trusting it.
-        const totalC = totalConcByDrug[dr.id] ?? 0;
+        const totalC = totalConcByDrug[molOf(dr.id)] ?? 0;
         const ec50 = dr.pk.ec50 ?? 0.1;
         const occ = totalC / (ec50 + totalC);
         if (occ > 0.05) {
@@ -1590,7 +1884,7 @@ export function updateDrugs(pat, s, dt) {
         // double the concentration gives about 0.67. The model therefore
         // rewarded splitting a dose, and a stacked overdose produced an effect
         // that could exceed the drug's own maximum.
-        const totalC = totalConcByDrug[dr.id] ?? dr.effectConc;
+        const totalC = totalConcByDrug[molOf(dr.id)] ?? dr.effectConc;
         // HILL COEFFICIENT (queue item 62's own remainder — see the separate
         // respiratory-depression pathway below for the paired half of this
         // change). Defaults to 1 (a plain hyperbola), matching every existing
@@ -1666,14 +1960,14 @@ export function updateDrugs(pat, s, dt) {
             pat.opioidBlockade = Math.max(pat.opioidBlockade, 1 - intensity / unblocked);
           }
         }
-        if (dr.central < 0.001 && dr.peripheral < 0.001 && (dr.depot || 0) < 0.001 && (dr.airwayDose || 0) < 0.001 && (dr.deepDepot || 0) < 0.001) continue;
+        if (!(dr.infusionRate > 0) && dr.central < 0.001 && dr.peripheral < 0.001 && (dr.depot || 0) < 0.001 && (dr.airwayDose || 0) < 0.001 && (dr.deepDepot || 0) < 0.001) continue;
         toKeep.push(dr);
         // The intensity above is the whole drug's, so the drug's effects are
         // applied ONCE however many instances carry it. The remaining instances
         // have already had their compartments integrated, which is the only
         // thing they are individually responsible for.
-        if (effectsApplied.has(dr.id)) continue;
-        effectsApplied.add(dr.id);
+        if (effectsApplied.has(molOf(dr.id))) continue;
+        effectsApplied.add(molOf(dr.id));
       } else {
         // Non‑PK drug: classic curve.
         //
@@ -1720,13 +2014,38 @@ export function updateDrugs(pat, s, dt) {
         // hepatically/renally "cleared" the way a drug is. Extending organ
         // clearance to those would be the wrong mechanism for what they
         // represent, not an oversight.
+        if (dr.curveInf) {
+          // A curve-model drug running on a pump (vasopressin, phenylephrine): there is no concentration, so the
+          // effect level relaxes toward rate / refPerMin (the rate that reproduces the standard-dose effect)
+          // with the drug's own time constant, holds while it runs, and washes out after it stops.
+          const ci = drugDef.infusion;
+          const target = Math.min(3, (dr.infusionRate || 0) / ci.refPerMin);
+          dr.curveInf.level += (target - dr.curveInf.level) * (1 - Math.exp(-dt / ci.tauMin));
+          if (dr.curveInf.level < 0.005 && !(dr.infusionRate > 0)) continue;
+          intensity = dr.curveInf.level;
+          toKeep.push(dr);
+        } else {
         const oc = organClearanceFactor(pat, drugDef.renalFrac);
         pat._organClearance = oc;   // exposed for the wiring suite, same as the PK branch above
         const effDur = (drugDef.dur || 600) / Math.max(0.1, oc);
         const k = curve(s.t - dr.time, drugDef.onset || 30, effDur);
         if (k <= 0) continue;
-        intensity = k;
+        // The drawn amount is authoritative: a receptor-driven curve drug
+        // (phenylephrine, a pure alpha agonist, is the main case) scales with
+        // delivered amount relative to its declared reference dose, instead of
+        // ignoring it and stacking to the SVR ceiling. At the default dose the
+        // factor is exactly 1, so every existing scenario is unchanged. The
+        // cap of 10x (raised from 3x so a player-drawn overdose is felt) keeps a gross over-draw bounded; the real ceiling is still
+        // the receptor/SVR clamp downstream.
+        let amountScale = 1;
+        const refDoseForScale = dr.refDose ?? drugDef.dose;
+        if ((drugDef.receptors || drugDef.antiarrhythmic?.avSlowing) && refDoseForScale > 0 && dr.givenDose > 0) {
+          amountScale = Math.min(10, dr.givenDose / refDoseForScale);
+        }
+        amountScale *= dr.deliveredFraction ?? 1;
+        intensity = k * amountScale;
         toKeep.push(dr);
+        }
       }
 
       // Apply the within-encounter receptor desensitization computed once,
@@ -1748,8 +2067,7 @@ export function updateDrugs(pat, s, dt) {
           // Skip HR/SBP if receptor model is active (avoids double‑counting)
           if (hasReceptorModel && (prop === "hr" || prop === "sbp")) return;
 
-          let delta = val * intensity;
-
+          let delta = val * intensity * (dr.fluidScale ?? 1);
           // Opioid blockade: reduce effects of opioid drugs
           // PK opioids already have the antagonist folded into their intensity
           // via the competitive EC50 shift above; multiplying again would count
@@ -1790,7 +2108,7 @@ export function updateDrugs(pat, s, dt) {
             const prev = dr[curveKey] ?? 0;
             const rise = Math.max(0, k - prev);
             dr[curveKey] = Math.max(prev, k);
-            return rise;
+            return rise * (dr.fluidScale ?? 1);   // a weight-based fluid volume scales every one-time load
           };
 
           if (prop === "hr") pat.drugHr += delta;
@@ -1979,7 +2297,15 @@ export function updateDrugs(pat, s, dt) {
             const prevGlu = dr._gluCurve ?? 0;
             const riseGlu = Math.max(0, kGlu - prevGlu);
             dr._gluCurve = Math.max(prevGlu, kGlu);
-            pat.glucose = Math.max(0, pat.glucose + val * riseGlu);
+            // A weight-based pediatric fluid bolus (D10 5 mL/kg) delivers grams per kg: glucose distributes in a volume that
+            // scales with body size (~0.2 L/kg), so 0.5 g/kg in a 14 kg child is about 3x the adult 12.5 g rise by volume alone
+            // (combined factor capped at 2x: children take up glucose faster than the 0.2 L/kg volume alone implies). Plain dose-scale (fluidScale) alone would shrink the child's rise with the smaller bag.
+            let gluScale = dr.fluidScale ?? 1;
+            if (drugDef.pkModel === "fluid" && dr.fluidScale != null) {
+              const w = pat.ageProfile?.weight;
+              if (w > 0 && w < PEDIATRIC_WEIGHT_KG) gluScale = Math.min(2, dr.fluidScale * PK_REF_WEIGHT / w);   // grams per kg relative to the adult bag
+            }
+            pat.glucose = Math.max(0, pat.glucose + val * riseGlu * gluScale);
           }
           else if (prop === "ca") {
             // IONISED CALCIUM IS A POOL, NOT A RATCHET. This used to be
@@ -2131,7 +2457,7 @@ export function updateDrugs(pat, s, dt) {
       // people — an ordinary dose in a patient whose clearance has collapsed
       // with their cardiac output.
       if (drugDef.toxicity && dr.pk) {
-        const C = totalConcByDrug[dr.id] ?? Math.max(0, dr.effectConc || 0);
+        const C = totalConcByDrug[molOf(dr.id)] ?? Math.max(0, dr.effectConc || 0);
         const tox = drugDef.toxicity;
         if (tox.seizureThreshold && C > tox.seizureThreshold) {
           // Graded, not a switch: the probability of frank seizure activity
@@ -2257,13 +2583,17 @@ export function updateDrugs(pat, s, dt) {
         let respIntensity = intensity;
         if (dr.pk) {
           const ec50 = dr.pk.ec50 ?? 0.1;
-          const respEc50 = drugDef.respEc50 ?? ec50;
-          const respN = drugDef.respHillN ?? 1;
+          // respEc50/respHillN are declared on PK_PARAMS (dr.pk), not on the
+          // drug definition. This used to read only drugDef, so fentanyl's
+          // respEc50 was never applied and its respiratory curve silently
+          // used the analgesic ec50.
+          const respEc50 = dr.pk.respEc50 ?? drugDef.respEc50 ?? ec50;
+          const respN = dr.pk.respHillN ?? drugDef.respHillN ?? 1;
           let respEc50Eff = respEc50;
           if (drugDef.class === "opioid" && pat.opioidAntagonistConc > 0) {
             respEc50Eff = respEc50 * (1 + pat.opioidAntagonistConc / NALOXONE_KI);
           }
-          const totalC = totalConcByDrug[dr.id] ?? dr.effectConc;
+          const totalC = totalConcByDrug[molOf(dr.id)] ?? dr.effectConc;
           respIntensity = hillOcc(totalC, respEc50Eff, respN);
           // Queue item 65: the respiratory pathway reads its OWN, slower,
           // lower-ceiling tolerance accumulator (opioidDesensResp) for an
@@ -2277,9 +2607,10 @@ export function updateDrugs(pat, s, dt) {
         }
         // Scale by this pathway's own occupancy, and let naloxone reverse
         // it for opioids exactly as it reverses their other actions.
-        let supp = drugDef.respiratoryDepression * respIntensity;
+        let supp = overdoseTail(drugDef.respiratoryDepression, respIntensity, RESP_SUPP_MAX, RESP_OD_EXP);
         if (drugDef.class === "opioid" && !dr.pk) supp *= (1 - pat.opioidBlockade);
         pat.respDriveSuppression = Math.min(0.95, pat.respDriveSuppression + supp);
+        if (drugDef.class === "opioid") pat.opioidRespSupp = Math.min(0.95, pat.opioidRespSupp + supp);
       }
       if (drugDef.class === "opioid") {
         pat.opioidMiosis = Math.min(1, pat.opioidMiosis + intensity * (dr.pk ? 1 : (1 - pat.opioidBlockade)));
@@ -2328,7 +2659,7 @@ export function updateDrugs(pat, s, dt) {
           pat.anticonvulsant + drugDef.anticonvulsant * intensity);
       }
       if (drugDef.sedative) {
-        pat.sedationDepth = Math.min(1, pat.sedationDepth + drugDef.sedative * intensity);
+        pat.sedationDepth = Math.min(1, pat.sedationDepth + overdoseTail(drugDef.sedative, intensity, 1, SED_OD_EXP));
       }
       // Queue item 62's remainder — NMDA blockade, keyed off drug class
       // rather than a new per-drug coefficient (ketamine's existing,
@@ -2410,6 +2741,18 @@ export function updateDrugs(pat, s, dt) {
         if (rec.arteriolarDilation) {
           alphaDrug -= rec.arteriolarDilation * recIntensity;
         }
+        // Beta-2 vasodilation (epinephrine). Beta-2 receptors are occupied at
+        // lower concentration than the alpha-1 receptors that constrict, so at a
+        // low dose epinephrine nets a small FALL in vascular tone (the textbook
+        // low-dose dip) and only at a higher dose does alpha dominate. Modeled as
+        // a saturating occupancy with a half-point at 0.02 effect intensity, a
+        // small fraction of the alpha scale, subtracted from the alpha accumulator.
+        // Sized so a 20 mcg IV bolus still gives its documented 10-25 mmHg pressor
+        // response (physiologyValidation epi dose-response); a first, stronger
+        // version (0.35, half-point 0.1) erased that response entirely.
+        if (rec.beta2Vasodilation) {
+          alphaDrug -= rec.beta2Vasodilation * recIntensity / (recIntensity + 0.02);
+        }
         // Calcium-channel blockade (diltiazem) — negative inotrope/chronotrope + vasodilation.
         // Was defined in drugs.js but never consumed; route through beta1 (rate/contractility)
         // and alpha (vasodilation) so it composes correctly with other drugs on the same tone.
@@ -2462,7 +2805,17 @@ export function updateDrugs(pat, s, dt) {
           const v1Sens = perfusing
             ? Math.max(0.25, Math.min(1.3, 1.75 - 1.5 * tone))
             : 1.0;
-          alphaDrug += rec.V1 * recIntensity * v1Sens;
+          v1Drug += rec.V1 * recIntensity * v1Sens;
+        }
+        // Angiotensin II (AT1): a non-adrenergic vasoconstrictor like vasopressin, so it also feeds the
+        // channel catecholamine resistance cannot touch. Its response is preserved in vasodilatory shock
+        // (it replaces a depleted endogenous angiotensin II), so it uses the same tone-dependent
+        // sensitivity as V1.
+        if (rec.AT1) {
+          const tone = pat.svr / Math.max(1, pat.baseSVR || 1200);
+          const perfusing = (pat.co ?? 0) > 1.5;
+          const atSens = perfusing ? Math.max(0.25, Math.min(1.3, 1.75 - 1.5 * tone)) : 1.0;
+          v1Drug += rec.AT1 * recIntensity * atSens;
         }
         // For completeness, if drug has parasympathetic property (old style), handle as vagal block
         if (rec.parasympathetic) {
@@ -2504,8 +2857,11 @@ export function updateDrugs(pat, s, dt) {
         pat.pacerRate = Math.max(pat.pacerRate, dr.drugDef.pacer.rate || 70);
         pat.pacerOutput = Math.max(pat.pacerOutput, (dr.drugDef.pacer.mA || 70) * intensity);
       }
+      if (dr.drugDef?.steroidResensitize) {
+        pat.steroidResensitization = Math.max(pat.steroidResensitization, dr.drugDef.steroidResensitize * intensity);
+      }
       if (dr.drugDef?.vagalManeuver) {
-        pat.vagalSurge = Math.max(pat.vagalSurge, dr.drugDef.vagalManeuver * intensity);
+        pat.vagalSurge = Math.max(pat.vagalSurge, dr.drugDef.vagalManeuver * intensity * (dr.technique ?? 1));
       }
       if (dr.drugDef?.aorticOcclusion && intensity > 0.05) {
         pat.aorticOcclusion = Math.max(pat.aorticOcclusion, dr.drugDef.aorticOcclusion * intensity);
@@ -2671,6 +3027,7 @@ export function updateDrugs(pat, s, dt) {
     }
 
     pat._alphaDrug = alphaDrug;
+    pat._v1Drug = v1Drug;
     pat._beta1Drug = beta1Drug;
     pat._beta2Drug = beta2Drug;
     pat._beta2Airway = beta2Airway;

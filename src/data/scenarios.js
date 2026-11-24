@@ -493,6 +493,35 @@ septicShock: {cat: "medical", id: "SHOCK-012", pronouns: "she", title: "Female, 
     return {died, cause, notes, correct: s.pi === "SEPS" || s.pi === "SHOK", truth: "Septic shock (urosepsis source), hyperdynamic/warm phase"};},
 },
 
+// Refractory septic shock: the same septic physiology as septicShock above, but in a patient who has been
+// shocked for a long time, so the adrenergic receptors have lost much of their response (alphaResistanceBase,
+// patient.js / cardiovascular.js). More norepinephrine buys little; vasopressin (a non-adrenergic channel)
+// still works, and hydrocortisone slowly re-sensitizes. Teaches the escalation ladder.
+refractorySepticShock: {cat: "medical", id: "SHOCK-013", pronouns: "he", title: "Male, 70. Interfacility transfer, septic shock not responding to norepinephrine.",
+  limit: 1500, transport: 600,
+  bystanders: "The sending nurse is giving report and keeps glancing at the pump.",
+  units: [{at: 400, level: "paramedic", name: "Medic 12"}],
+  dispatch: ["70M, septic shock, critical care transfer.", "Sending hospital reports MAP will not stay up on norepinephrine."],
+  update: ["Nurse: \"He has been on norepinephrine for two days and we keep going up. Pressure just keeps sliding.\""],
+  impression: "On a stretcher in a hospital bay, flushed and warm, breathing fast, drowsy. A pump is running a pressor into his arm.",
+  imps: ["SEPS", "SHOK", "HOTN", "ALOC"],
+  condition: "septicShock",
+  patient: {age: 70, gender: "male", alphaResistanceBase: 0.6},
+  clothing: {top: "short", bottom: "pants", shoes: false},
+  seed: () => ({}),
+  probes: {
+    opqrst: () => ({say: "Nurse: \"Pneumonia, then sepsis. Two days in the unit. Every time we raise the norepinephrine he gets a little better and then it fades.\"", kind: "pt", find: "Two days of septic shock on escalating norepinephrine, with a falling response."}),
+    sample: () => ({say: "Nurse: \"No allergies. Hypertension and diabetes at home. Cultures are pending.\"", kind: "pt", find: "SAMPLE: NKDA, hypertension, diabetes."}),
+  },
+  resolve: (s, v, arr) => {const notes = []; let died = !!arr, cause = arr?.story || "";
+    if (died) cause = (arr?.story ? arr.story + "\n\n" : "") + "Refractory septic shock: more of the same pressor no longer works because the receptors it acts on have lost their response.";
+    notes.push("When a pressor stops working, more of it is the wrong move. The adrenergic receptors it acts on have been downregulated and inactivated, so the next rung is a drug that acts through a different channel: vasopressin.");
+    if (s.given.vasopressin) notes.push("Adding vasopressin was the right escalation. It does not depend on the adrenergic receptors that have failed.");
+    else notes.push("No vasopressin was added. Raising norepinephrine alone gives a smaller and smaller pressure return when the adrenergic response is blunted.");
+    if (s.given.hydrocortisone) notes.push("Hydrocortisone does not raise pressure directly. It slowly restores some of the vessels' response to catecholamines, which is why it is given late in refractory shock.");
+    return {died, cause, notes, correct: s.pi === "SEPS" || s.pi === "SHOK", truth: "Refractory septic shock with catecholamine resistance"};},
+},
+
 // Toxic shock syndrome (condition-library workstream, Infectious Disease
 // category, section 8) — a genuinely different mechanism from septicShock
 // above, not a re-skin: superantigen (TSST-1)-driven near-total T-cell
@@ -699,7 +728,10 @@ childbirth: {cat: "trauma", id: "OBGY-004", pronouns: "she", title: "Female, 30.
   locOnStreet: true,
   patient: {age: 30},
   clothing: {top: "long", bottom: "skirt", shoes: false},
-  seed: () => ({leftLateralTilt: 0, neoDelivered: 0}),
+  // Blunt abdominal trauma in late pregnancy can bleed the fetus into the mother (fetomaternal
+  // hemorrhage): in some runs the baby is born a quarter of its blood volume short, pale and
+  // unresponsive to ventilation alone until it gets a volume bolus.
+  seed: () => ({leftLateralTilt: 0, neoDelivered: 0, neonatalBloodLoss: Math.random() < 0.3 ? 0.25 : 0}),
   probes: {
     history: () => ({say: "\"Thirty-six weeks... the car clipped me... please, the baby—\" She grips the ground. Another contraction.", kind: "pt",
       evid: "Term pregnancy + blunt trauma + active labor. Two patients.", find: "36 wks, blunt trauma, active labor."}),
@@ -749,6 +781,19 @@ childbirth: {cat: "trauma", id: "OBGY-004", pronouns: "she", title: "Female, 30.
         const wt = nb.weight || 3.3, mg = Math.round(wt * 0.01 * 1000) / 1000;
         nb._neo.epi = true;
         return {say: `${mg} mg IV/IO — 0.01 mg/kg against a ${wt} kg newborn, not a flat adult dose.`, kind: "beat"};}},
+    // NRP volume expansion: 10 mL/kg normal saline over 5-10 minutes for a newborn with suspected
+    // blood loss (pallor, weak pulses, poor response to effective ventilation). Delivered as a real
+    // weight-sized fluid dose to the newborn, so it refills its own circulation through the fluid PK path.
+    {id: "nbSaline", region: "torso", tab: "procedures", label: "💧 Newborn volume bolus (10 mL/kg NS, UVC/IO)", gerund: "Giving the newborn a volume bolus",
+      cost: 30, lvl: 4, run: (s) => {const nb = s._roster?.find(e => e.id === "newborn")?.patient;
+        if (!nb) return {say: "No baby yet.", kind: "obs"};
+        nb._neo = nb._neo || {};
+        if (!nb._neo.ppv) return {say: "Ventilate first. Most depressed newborns need breaths, not fluid; volume is for the baby who stays pale and limp despite good ventilation.", kind: "crit"};
+        const wt = nb.ageProfile?.weight || nb.weight || 3.3, mL = Math.round(wt * 10);
+        s.doses = [...(s.doses || []), {id: "saline", at: s.t, route: "IO", volumeL: mL / 1000, patientId: "newborn"}];
+        nb._neo.saline = (nb._neo.saline || 0) + 1;
+        s.given = {...s.given, nbSaline: (s.given.nbSaline || 0) + 1};
+        return {say: `${mL} mL normal saline, 10 mL/kg against a ${wt} kg newborn, pushed over several minutes.`, kind: "beat"};}},
   ],
   resolve: (s, v, arr) => {const notes = [];
     const nb = s._roster?.find(e => e.id === "newborn")?.patient;
@@ -769,6 +814,9 @@ childbirth: {cat: "trauma", id: "OBGY-004", pronouns: "she", title: "Female, 30.
       } else if (nb._neo?.ppv) {
         notes.push(`Newborn heart rate ${nbHr} — coming up on PPV but not there yet; keep bagging and reassess every 30 seconds.`);
       }
+      if (nb._neo?.bloodLoss > 0) notes.push(s.given.nbSaline
+        ? "This baby was born short of blood: the impact bled the fetus into the mother. Ventilation alone could not fill an empty circulation; the 10 mL/kg bolus is what turned the pallor around."
+        : "This baby was born short of blood (fetomaternal hemorrhage from the impact): pale, weak pulses, and a heart rate that stalled despite good ventilation. That picture is the NRP indication for a 10 mL/kg normal saline bolus.");
     } else {
       notes.push("She never delivered within your scene time — reassess whether crowning meant delivery was imminent and you should have been set up to catch.");
     }
@@ -5556,7 +5604,7 @@ norepinephrineOverdose: {cat: "medical", id: "TOX-018", pronouns: "he", title: "
     if (died) cause = (arr?.story ? arr.story + "\n\n" : "") + "Norepinephrine overdose from an infusion-pump error, with a hypertensive emergency unanswered.";
     notes.push("This is a real, documented infusion-pump medication-error toxidrome — a norepinephrine drip delivered at the full push rate instead of a titrated mcg/min rate produces severe hypertension through the same alpha1-dominant vasoconstriction (with a weaker beta1 chronotropic effect) the therapeutic drip uses in cardiogenic/septic shock, just far in excess of the intended dose.");
     notes.push("The infusion is already stopped, which is the correct first step and the real, honest field intervention here — this formulary carries no specific vasopressor-reversal antidote (phentolamine, the real clinical alpha-blocker used for a vasopressor extravasation/overdose event, is not in this drug box), so supportive care and monitoring for end-organ hypertensive-emergency effects (headache, visual change, and — untreated — a real stroke/MI risk) is the job, not another pressor or an attempted counter-drug.");
-    notes.push("A bigger pump error would not have produced a worse presentation than this one — the receptor mechanism driving this patient's pressure is already at its own physiologic ceiling, the same way a small overdose and a massive one of several other drugs in this drug box land at the same severity once the receptor is saturated.");
+    notes.push("The size of the pump error matters: the higher the delivered rate, the higher the pressure, so stopping the infusion early limits the damage. Pressure falls over several minutes once the infusion stops, because norepinephrine clears quickly.");
     return {died, cause, notes, correct: s.pi === "ODPO" || s.pi === "ALOC", truth: "Norepinephrine overdose (infusion-pump error) — severe hypertensive emergency from excess alpha1/beta1 agonism, already stopped by the caregiver; no field antidote carried, supportive care and hypertensive-emergency monitoring are the real interventions"};},
 },
 
@@ -6616,6 +6664,11 @@ hydrocarbonAspiration: {cat: "medical", id: "TOX-012", pronouns: "he", title: "M
       evid: "A witnessed hydrocarbon ingestion with immediate coughing/gagging is the classic setup for aspiration — the coughing itself is often how a low-viscosity hydrocarbon like lighter fluid gets into the airway in the first place, not from the swallow.", find: "SAMPLE: lighter-fluid ingestion approximately 15 minutes ago with immediate coughing, no prior medical history."}),
     opqrst: () => ({say: "He keeps coughing in short bursts and won't stop fussing.", kind: "pt",
       evid: "Persistent coughing this soon after a witnessed hydrocarbon aspiration is the expected early airway-irritant response, before the real chemical pneumonitis has had time to fully develop.", find: "OPQRST: persistent coughing since the ingestion, no other complaint (limited by patient's age)."}),
+    // Hydrocarbon breath odor: the ingestion itself is the odor source (no
+    // physiology field backs it, so it is scenario-scripted, which wins over
+    // breathingCheck's anion-gap/BUN cases).
+    breathOdor: () => ({say: "Breathing, coughing between breaths. A strong petroleum, lighter-fluid smell on his breath.", kind: "warn",
+      evid: "A petroleum or solvent odor on the breath after a witnessed ingestion confirms a hydrocarbon exposure and raises concern for aspiration.", find: "Breathing present. Hydrocarbon (lighter fluid) odor on the breath."}),
     // Reads pat.compliance live — the real, worsening chemical pneumonitis
     // this condition's own conditions.js progress() derives directly, over
     // hours-scale onset rather than an instant step.

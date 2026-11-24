@@ -14,6 +14,7 @@ import { physio, critical, arrestWarning, giveDose, roster, setActivePatient, ou
 import { CONDITIONS } from "./physio/conditions.js";
 import { applyAirwayAttempt, bladeStimulus } from "./physio/airwayAttempt.js";
 import { recordIvMark } from "./access.js";
+import { resolveDoseMg, molOf } from "./physio/pk.js";
 import { woundDef, woundColor, WOUND_TYPES } from "./physio/wounds.js";
 import { CLOTH_LOCK, REGION_LABEL, lockedRegions, initialExposure, initialShoes } from "./clothing.js";
 import { LIB, PROC_ACTS } from "./actions.js";
@@ -110,6 +111,7 @@ import AirwayMinigame from "./components/AirwayMinigame.jsx";
 import CricMinigame from "./components/CricMinigame.jsx";
 import SGAMinigame from "./components/SGAMinigame.jsx";
 import DrawUpMinigame from "./components/DrawUpMinigame.jsx";
+import { DRUG_UNITS, pumpRateLabel } from "./data/drugUnits.js";
 import PupilMinigame from "./components/PupilMinigame.jsx";
 import GiveMedMinigame from "./components/GiveMedMinigame.jsx";
 import HangMinigame from "./components/HangMinigame.jsx";
@@ -119,6 +121,7 @@ import DeviceMinigame from "./components/DeviceMinigame.jsx";
 import PulseOxScreen from "./components/PulseOxScreen.jsx";
 import CprMinigame from "./components/CprMinigame.jsx";
 import ProcMinigame from "./components/ProcMinigame.jsx";
+import ValsalvaMinigame from "./components/ValsalvaMinigame.jsx";
 import MonitorScreenMinigame from "./components/MonitorScreenMinigame.jsx";
 import BvmMinigame from "./components/BvmMinigame.jsx";
 import AuscultationMinigame from "./components/AuscultationMinigame.jsx";
@@ -435,7 +438,7 @@ function useReadAloud(log,voice,dispatchCue,volume=1,patientGender=null){
 // via SettingsOverlay or the TIME SCALE picker itself.
 export const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,speed:1,scopeOff:{},scopeOverride:{},scopeLocked:0,oosUsed:{},practiceScenarios:0,
   t:0,onSceneAt:null,pockets:[],bags:[],stretcher:0,
-  log:[],vitals:{},findings:[],evidence:[],done:{},fired:{},doses:[],given:{},crew:[],
+  log:[],vitals:{},findings:[],evidence:[],done:{},fired:{},doses:[],given:{},givenAmt:{},infusions:[],crew:[],
   busy:null,cBusy:{},ivSites:[],ivGauge:{},accessTypes:{},exposed:{},shoesOff:{},pi:null,committedAt:null,transportT:0,outcome:null,
   // F44: a snapshot of outcomeReport(s) — the OBJECTIVE physiological outcome
   // (neuro outcome, ROSC/downtime, irreversible/reversible injury, troponin,
@@ -464,7 +467,7 @@ export const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,spee
   // field for the first time behaves exactly as it always did.
   procedureAssist:"standard",
   region:"torso",tab:"assess",panel:"actions",micnOpen:0,newUnit:null,
-  rolled:0,suctioned:0,bvm:0,base:0,calcium:0,flushed:0,prepped:0,leadsOn:0,leadsSecured:0,
+  rolled:0,suctioned:0,bvm:0,base:0,calcium:0,flushed:0,prepped:0,preppedDraw:null,medErrors:[],leadsOn:0,leadsSecured:0,
   devices:{},defib:{energy:null,charged:0},bpMode:null,devTick:0,ecgInterp:null,autoBPAt:null,ecgTxAt:null,
   o2Psi:2000,
   vomited:0,aspirated:0,cleared:0,pushedDeeper:0,badOrder:0,refused:0,paCath:0,arrestLogged:0,
@@ -1896,10 +1899,16 @@ export default function App({onHome}={}){
     // Player draw-up, resolved through DrawUpMinigame.jsx (start() intercepts
     // id "prep"). On success start() re-enters with _skipMinigame and this
     // run() sets the same `prepped` flag the crew "prep" task already sets.
-    out.push({id:"prep",region:"head",tab:"meds",label:"Draw up the next drug",gerund:"Drawing up",cost:25,lvl:2,bag:"drug",
-      tip:"Draw the next drug ahead of time; the next push takes half as long.",
-      run:(s)=>{if(s.prepped) return {say:"A drug is already drawn up and in your hand.",kind:"obs"};
-        s.prepped=1; return {say:"Drawn, labeled, and in your hand.",kind:"obs"};}});
+    out.push({id:"prep",region:"head",tab:"meds",label:"Draw up a drug",gerund:"Drawing up",cost:25,lvl:2,bag:"drug",
+      tip:"Draw any drug from the kit in any amount. The patient gets exactly what you drew when you give that drug, by any of its routes, and the push takes half as long.",
+      run:(s,v,a)=>{if(s.prepped) return {say:"A drug is already drawn up and in your hand.",kind:"obs"};
+        s.prepped=1;
+        // The DRAWN amount rides along with the prepped syringe and is what the
+        // patient receives when that drug is given (see the give run() below).
+        if(a&&a._draw){s.preppedDraw=a._draw;const d=DRUGS[a._draw.label||a._draw.id];
+          const what=a._draw.vialLabel||(d?d.name:"the drug");
+          return {say:`Drawn and labeled: ${what}, ${+a._draw.amount.toPrecision(3)} ${DRUG_UNITS[a._draw.id]?.unit||"mg"}${a._draw.mixConc?` (diluted to ${+a._draw.mixConc.toPrecision(3)} ${DRUG_UNITS[a._draw.id]?.unit||"mg"}/mL)`:""}.`,kind:"obs"};}
+        return {say:"Drawn, labeled, and in your hand.",kind:"obs"};}});
     Object.entries(DRUGS).forEach(([id,d])=>{
       // Split a combined route string into one action per REAL delivery
       // mechanism, so a drug declared "IV/IM/IN" offers three real choices
@@ -1922,18 +1931,30 @@ export default function App({onHome}={}){
         // (falling back to the first site placed); IM/IN drugs follow whichever limb you click.
         const region=ivOnly?(g.ivSites.includes(g.region)?g.region:g.ivSites[0]):(imN?(LIMBS.includes(g.region)?g.region:"legR"):"head");
         const base=(routeLabel==="NEB"?25:(routeLabel==="PO"||routeLabel==="ODT")?22:routeLabel==="INH"?20:15); // §5 realistic push/route times
-        const cost=Math.round(base*(g.prepped?.5:1));
+        // A drawn syringe speeds up only the push of the drug it holds (any presentation or route of
+        // the same molecule); holding a different drug does not make this one faster.
+        const prepMatch=!!g.prepped&&(!g.preppedDraw||molOf(g.preppedDraw.id)===molOf(id)||g.preppedDraw.label===id);
+        const cost=Math.round(base*(prepMatch?.5:1));
         // A route-specific action id only when a drug actually offers more
         // than one route — every single-route drug's action id is
         // unchanged, so nothing that keys off a drug's action id elsewhere
         // (TASKS, mechanismWiring probes, s.given[id]'s own dose-count key
         // is `id` the DRUG id below, unaffected either way) breaks.
         const actionId=groups.length>1?`${id}@${routeLabel.replace(/\//g,"")}`:id;
-        out.push({id:actionId,region,tab:"meds",drug:id,route:routeLabel,prepped:!!g.prepped,label:`${d.name} · ${routeLabel}`,
+        out.push({id:actionId,region,tab:"meds",drug:id,route:routeLabel,prepped:prepMatch,label:`${d.name} · ${routeLabel}`,
           gerund:`Giving ${d.name.split(" ")[0].toLowerCase()}`, cost,
           lvl:lvlOf(id,d.lvl),bag:"drug",tip:d.note,
           run:(s,v,act)=>{const ov=!!(act&&act._override);
           if(d.hold&&!ov){const h=d.hold(v);if(h)return {say:h,kind:"warn"};}
+          // A hung drip pressor runs on a pump: start a real infusion line (s.infusions, shared with the PK
+          // layer) at the rate the player dialed, instead of a bolus. Titrate or stop it with the pump actions.
+          if(act&&act._pumpMlH>0&&DRUG_UNITS[id]?.drip){
+            const bag=DRUG_UNITS[id].drip,mgPerMl=bag.amountInBag/bag.mlBag,rate=act._pumpMlH/60*mgPerMl;
+            const wt=s.patient?.ageProfile?.weight||74;
+            const live=(s.infusions||[]).find(l=>l.id===id&&(l.to==null));
+            if(live){s.infusions=s.infusions.map(l=>l===live?{...l,to:s.t}:l);}
+            s.infusions=[...(s.infusions||[]),{line:`pump${(s.infusions||[]).length+1}`,id,rate,mlH:act._pumpMlH,site:act.region,from:s.t,to:null,patientId:s.activePatientId??s._roster?.[0]?.id??null}];
+            return {say:`${d.name} infusion started at ${act._pumpMlH} mL/h (${pumpRateLabel(id,rate,wt)}).`,kind:"good"};}
           // F6: a tourniquet occludes venous return from everything distal to
           // it — a line placed on that same limb cannot deliver anything to
           // central circulation while the tourniquet is on. Real teaching
@@ -1948,7 +1969,34 @@ export default function App({onHome}={}){
           // doses of it, the same clinical ceiling either way.
           const n=(s.given[id]||0)+1;
           if(d.max&&n>d.max&&!ov) return {say:`Maximum dose (${d.max}). Stop, or call Base.`,kind:"warn"};
-          s.given={...s.given,[id]:n};giveDose(s,{id,at:s.t,route:routeLabel});s.prepped=0;
+          // The cap is also checked in real amount: max doses of the weight-based dose, so one oversized draw
+          // cannot slip under a dose-count cap.
+          {const w0=s.patient?.ageProfile?.weight,ref0=resolveDoseMg(d,w0,id),dr0=(s.preppedDraw&&molOf(s.preppedDraw.id)===molOf(id))?s.preppedDraw.amount:ref0;
+           if(d.max&&ref0>0&&((s.givenAmt||{})[id]||0)+dr0>d.max*ref0*1.05&&!ov) return {say:`Cumulative amount would exceed ${d.max} standard doses (${+(((s.givenAmt||{})[id]||0)+dr0).toPrecision(3)} given with this draw). Stop, or call Base.`,kind:"warn"};}
+          s.given={...s.given,[id]:n};
+          // The drawn amount is authoritative: if the syringe in hand holds THIS drug, the patient
+          // gets exactly what was drawn, not the ordered or standard dose. A different drug gets
+          // the weight-resolved default.
+          // A mislabeled syringe (wrong vial used anyway) carries the ordered drug's label: giving
+          // "that" drug delivers the syringe's real contents instead, recorded as a medication error.
+          // The syringe is matched by MOLECULE, not by drug entry: epinephrine drawn from either vial
+          // goes in by whichever epinephrine route the player picks, as exactly the amount drawn.
+          const pd=s.preppedDraw,sameMol=!!pd&&molOf(pd.id)===molOf(id);
+          const swapped=!!pd&&!sameMol&&pd.label===id&&!!DRUGS[pd.id];
+          const drawn=(sameMol||swapped)?pd.amount:null;
+          if(swapped) s.medErrors=[...(s.medErrors||[]),{t:s.t,labeled:id,actual:pd.id,amount:pd.amount}];
+          giveDose(s,{id:swapped?pd.id:id,at:s.t,route:routeLabel,...(drawn!=null?{amount:drawn}:{}),...(act&&act._flushRate>0?{flushMlPerSec:act._flushRate}:{})});
+          // A syringe holding some other drug stays in hand; only the one just pushed is used up.
+          if(!pd||sameMol||swapped){s.prepped=0;s.preppedDraw=null;}
+          // Resolved amount in real units: the drawn amount, else the weight-resolved dose. Tracked
+          // cumulatively per drug in real units (s.givenAmt), and compared with the weight-based dose
+          // so an adult dose given to a child is flagged (dose-sanity check).
+          const wtKg=s.patient?.ageProfile?.weight;const refMg=resolveDoseMg(d,wtKg,id);const gaveMg=drawn!=null?drawn:refMg;const unit=DRUG_UNITS[id]?.unit||"mg";
+          s.givenAmt={...(s.givenAmt||{}),[id]:((s.givenAmt||{})[id]||0)+gaveMg};
+          const perKg=wtKg>0&&wtKg<40&&d.dosePerKg?`, ${+(gaveMg/wtKg).toPrecision(2)} ${unit}/kg`:"";
+          const amtText=` (${+gaveMg.toPrecision(3)} ${unit}${perKg})`;
+          const overFold=refMg>0?gaveMg/refMg:1;
+          const sanityNote=(wtKg>0&&wtKg<40&&d.dosePerKg&&overFold>1.5)?` DOSE CHECK: that is ${+overFold.toPrecision(2)} times the weight-based dose for this child.`:"";
           if(id==="calcium") s.calcium=1;
           // F0 — treatment-response dialogue (item 18): analgesics are
           // identified by their own real, already-declared fx.pain delta,
@@ -1975,7 +2023,20 @@ export default function App({onHome}={}){
             allergyNote=` ALLERGIC REACTION — the chart never had this listed, but the patient's airway does not agree. Wheeze, swelling, tightening fast.`;
           }
           const dir=Object.entries(d.fx||{}).filter(([,m])=>m).map(([p,m])=>`${p.toUpperCase()} ${m>0?"↑":"↓"}${Math.abs(m)}`).join("  ");
-          return {say:`${d.name} in.${dir?"   ["+dir+" · onset "+routeOnsetSec(routeLabel,d)+"s]":""}${allergyNote}`,kind:allergyNote?"crit":"good"};}});});});
+          return {say:`${d.name} in${amtText}.${sanityNote}${dir?"   ["+dir+" · onset "+routeOnsetSec(routeLabel,d)+"s]":""}${allergyNote}`,kind:allergyNote?"crit":"good"};}});});});
+    // Pump control for every running infusion line: raise, lower or stop, each a new line segment
+    // in s.infusions (the one record the PK layer reads), so titrating is a physical act with a cost.
+    (g.infusions||[]).filter(l=>l.to==null).forEach(l=>{
+      const nm=(DRUGS[l.id]?.name||l.id).replace(/\s*\d.*$/,"");
+      const wtp=g.patient?.ageProfile?.weight||74;
+      const retitrate=(mult)=>(s)=>{
+        const cur=(s.infusions||[]).find(x=>x.line===l.line&&x.to==null); if(!cur) return {say:"That pump is not running.",kind:"warn"};
+        const mlH=mult===0?0:Math.max(1,Math.round(cur.mlH*mult)), bag=DRUG_UNITS[l.id].drip, rate=mlH/60*bag.amountInBag/bag.mlBag;
+        s.infusions=s.infusions.map(x=>x===cur?{...x,to:s.t}:x);
+        if(mlH>0) s.infusions=[...s.infusions,{...cur,line:`${cur.line}.`,rate,mlH,from:s.t,to:null}];
+        return {say:mult===0?`${nm} pump stopped.`:`${nm} pump ${mult>1?"raised":"lowered"} to ${mlH} mL/h (${pumpRateLabel(l.id,rate,wtp)}).`,kind:"good"};};
+      [["up",1.25,"Raise"],["down",0.75,"Lower"],["stop",0,"Stop"]].forEach(([k,m,lab])=>out.push({id:`pump_${k}_${l.line}`,region:l.site||"armR",tab:"meds",label:`${lab} ${nm} pump`,gerund:"Adjusting pump",cost:6,lvl:3,bag:"drug",tip:`Currently ${l.mlH} mL/h.`,run:retitrate(m)}));
+    });
     (g.ivSites||[]).forEach(limb=>out.push({id:`flush_${limb}`,region:limb,tab:"meds",label:"Flush the line",gerund:"Flushing",cost:15,lvl:3,bag:"drug",
       tip:"Calcium and bicarbonate precipitate together.",run:(s)=>{s.flushed=1;return {say:"Flushed.",kind:"good"};}}));
     return out;};
@@ -2099,7 +2160,7 @@ export default function App({onHome}={}){
     // branch never matched anything; removed along with the PROCS.glucometer
     // entry and every s.given.glucometer/categories.js reference that made
     // the same id mistake (see scenarios.js/categories.js).
-    giveDose(s,{id:p.id,at:s.t});
+    giveDose(s,{id:p.id,at:s.t,...(a&&a._vq!=null?{quality:a._vq,legRaise:!!a._leg}:{})});
     const dir=Object.entries(pr.fx||{}).filter(([,m])=>m).map(([k,m])=>`${k.toUpperCase()} ${m>0?"↑":"↓"}${Math.abs(m)}`).join("  ");
     return {say:`${pr.name}.${dir?"   ["+dir+"]":""}`,kind:"good"};}}));
 
@@ -2408,8 +2469,19 @@ export default function App({onHome}={}){
         // consumer for a routed dose to feed.
         if(!nb._neo.compressions) return {say:`${c.name.toUpperCase()}: "Not yet — this needs effective compressions and ventilation first."`,kind:"warn"};
         const wt=nb.weight||3.3, mg=Math.round(wt*0.01*1000)/1000;
-        nb._neo.epi=true;
+        // A real routed dose on the newborn (patientId stamped directly; giveDose would stamp the active patient). The
+        // dose resolves to 0.01 mg/kg of the baby's own weight and acts through the PK layer's alpha drive.
+        m.doses=[...(m.doses||[]),{id:"epiIV",at:m.t,route:"IV/IO",patientId:nb._id}];
         return {say:`${c.name.toUpperCase()}: "Epi, ${mg} mg IV/IO — ${wt} kilo baby, point-oh-one per kilo."`,kind:"good"};}
+      if(t.neoAction==="saline"){
+        // NRP volume expansion for suspected blood loss: 10 mL/kg normal saline as a real
+        // weight-sized fluid dose on the newborn (the fluid PK path scales every load by volumeL).
+        if(!nb._neo.ppv) return {say:`${c.name.toUpperCase()}: "Ventilation first. Fluid is for the baby who stays pale despite good breaths."`,kind:"warn"};
+        const wt=nb.ageProfile?.weight||nb.weight||3.3, mL=Math.round(wt*10);
+        m.doses=[...(m.doses||[]),{id:"saline",at:m.t,route:"IO",volumeL:mL/1000,patientId:nb._id}];
+        nb._neo.saline=(nb._neo.saline||0)+1;
+        m.given={...(m.given||{}),nbSaline:((m.given||{}).nbSaline||0)+1};
+        return {say:`${c.name.toUpperCase()}: "${mL} mL saline going in, ten per kilo for a ${wt} kilo baby."`,kind:"good"};}
     }
     if(t.ivAttempt){const free=LIMBS.find(l=>!(m.ivSites||[]).includes(l));
       if(!free) return {say:`${c.name.toUpperCase()}: ${applyPron(t.report,pr)}`,kind:"warn"};
@@ -3452,6 +3524,13 @@ export default function App({onHome}={}){
     // Extremity splinting: unique per limb (arm/leg, left/right — right
     // pulse site and joints) and unique per material (rigid/cardboard vs
     // vacuum), distinct from the generic flat-timer ProcMinigame below.
+    // Valsalva: strain technique decides how strong the vagal surge is (quality) and the modified
+    // maneuver (leg raise) adds to it; only offered for a patient in a reentrant SVT, otherwise the
+    // normal path states that a sinus tachycardia does not respond.
+    if(a.id==="valsalva"&&!a._skipMinigame&&s.patient&&s.patient.rhythm==="svt"){
+      return {...s,accessMinigame:{action:a,kind:"valsalva",site:a.region,
+        attempts:0,alertBaseline:(s.eventAlertQueue||[]).length}};
+    }
     if(a.id==="splint"&&!a._skipMinigame){
       return {...s,accessMinigame:{action:a,kind:"splint",site:a.region,
         attempts:(s.accessAttempts||{})[`splint@${a.region}`]||0,
@@ -3524,6 +3603,10 @@ export default function App({onHome}={}){
       const lineOnlyRoute=((a.route||d.route).includes("IV")||(a.route||d.route).includes("IO"))&&!(a.route||d.route).includes("IM")&&!(a.route||d.route).includes("IN");
       if(lineOnlyRoute&&s.done?.[`tq@${a.region}`]) warnings.push("The tourniquet is still on this limb. Nothing pushed below it reaches central circulation.");
       if(d.max&&(s.given[a.drug]||0)>=d.max) warnings.push(`Maximum dose reached (${d.max}). Stop, or call Base.`);
+      // The real-amount cap belongs on the same confirm screen: an oversized draw is the player's
+      // call to make. Checked only here it was a silent refusal after the whole give minigame.
+      else{const w0=s.patient?.ageProfile?.weight,ref0=resolveDoseMg(d,w0,a.drug),dr0=(s.preppedDraw&&molOf(s.preppedDraw.id)===molOf(a.drug))?s.preppedDraw.amount:ref0,tot=((s.givenAmt||{})[a.drug]||0)+dr0;
+        if(d.max&&ref0>0&&tot>d.max*ref0*1.05) warnings.push(`This would bring the total to ${+tot.toPrecision(3)} ${DRUG_UNITS[a.drug]?.unit||"mg"}, more than ${d.max} standard doses. Stop, or call Base.`);}
       {
         const r=a.route||d.route;
         const lineOnly=(r.includes("IV")||r.includes("IO"))&&!r.includes("IM")&&!r.includes("IN");
@@ -3860,7 +3943,11 @@ export default function App({onHome}={}){
       // reads (see the Monitor panel below).
       const leadsExtra=(mg.kind==="device"&&mg.deviceId==="leads"&&detail?.quality!=null)?{_leadsQuality:detail.quality}:{};
       const gaugeExtra=(mg.kind==="iv"&&detail?.gauge)?{_ivGauge:detail.gauge}:{};
-      start({...mg.action,_skipMinigame:true,_override:!!(mg.warnings&&mg.warnings.length),cost:POST_MINIGAME_CONFIRM_S,...leadsExtra,...gaugeExtra});
+      const drawExtra=(mg.kind==="prep"&&detail?.drugId)?{_draw:{id:detail.drugId,amount:detail.amount,label:detail.label||detail.drugId,...(detail.vialLabel?{vialLabel:detail.vialLabel}:{}),...(detail.mixConc?{mixConc:detail.mixConc}:{})}}:{};
+      const pumpExtra=(mg.kind==="hang"&&detail&&detail.pumpMlH>0)?{_pumpMlH:detail.pumpMlH}:{};
+      const valsalvaExtra=(mg.kind==="valsalva"&&detail&&detail.quality!=null)?{_vq:detail.quality,_leg:!!detail.legRaise}:{};
+      const flushExtra=(mg.kind==="give"&&detail&&detail.flushMlPerSec>0)?{_flushRate:detail.flushMlPerSec}:{};
+      start({...mg.action,_skipMinigame:true,_override:!!(mg.warnings&&mg.warnings.length),cost:POST_MINIGAME_CONFIRM_S,...leadsExtra,...gaugeExtra,...drawExtra,...flushExtra,...pumpExtra,...valsalvaExtra});
       return;
     }
     const key=`${mg.kind}@${mg.site}`;
@@ -7912,6 +7999,11 @@ export default function App({onHome}={}){
             {tropLabel&&<div style={{fontSize:13.5,lineHeight:1.75,marginBottom:8}}>{tropLabel}</div>}
             {mechLabel&&<div style={{fontSize:13.5,lineHeight:1.75}}>{mechLabel}</div>}
           </div>);})()}
+        {(g.medErrors||[]).length>0&&<div className="mt-5 pt-5" style={{borderTop:`1px solid ${C.line}`}}>
+          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.red,marginBottom:10}}>MEDICATION ERRORS</div>
+          {g.medErrors.map((e,i)=>(<div key={i} style={{fontSize:13.5,lineHeight:1.75}}>
+            Minute {Math.floor(e.t/60)}: the syringe labeled {DRUGS[e.labeled]?.name||e.labeled} held {DRUGS[e.actual]?.name||e.actual} ({+Number(e.amount).toPrecision(3)} {DRUG_UNITS[e.actual]?.unit||"mg"}). The patient received the wrong drug.</div>))}
+        </div>}
         {g.gmode==="sandbox"&&(()=>{const R=sandboxRating(g,o);return(
           <div className="mt-6 pt-5" style={{borderTop:`1px solid ${C.line}`}}>
             <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.spo2,marginBottom:12}}>CALL RATING</div>
@@ -10538,6 +10630,10 @@ export default function App({onHome}={}){
       pat={g.patient} assist={g.procedureAssist}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
       onResolve={resolveAccessMinigame} onDialogue={fireMinigameDialogue}/>}
+    {g.accessMinigame&&g.accessMinigame.kind==="valsalva"&&<ValsalvaMinigame open kind="valsalva"
+      pat={g.patient} assist={g.procedureAssist}
+      interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
+      onResolve={resolveAccessMinigame}/>}
     {g.accessMinigame&&g.accessMinigame.kind==="splint"&&<SplintMinigame open kind="splint"
       site={g.accessMinigame.site} pat={g.patient} assist={g.procedureAssist}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
@@ -10594,12 +10690,12 @@ export default function App({onHome}={}){
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
       onResolve={resolveAccessMinigame}/>}
     {g.accessMinigame&&g.accessMinigame.kind==="hang"&&<HangMinigame open kind="hang" warnings={g.accessMinigame.warnings}
-      drugName={g.accessMinigame.drugName} fluidMode={g.accessMinigame.fluidMode} access={g.accessMinigame.access} accessOptions={g.accessMinigame.accessOptions}
+      drugName={g.accessMinigame.drugName} drugId={g.accessMinigame.drugId} fluidMode={g.accessMinigame.fluidMode} access={g.accessMinigame.access} accessOptions={g.accessMinigame.accessOptions}
       gauge={(g.ivGauge||{})[g.accessMinigame.site]||18}
       pat={g.patient} assist={g.procedureAssist}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
       onResolve={resolveAccessMinigame}/>}
-    {g.accessMinigame&&g.accessMinigame.kind==="prep"&&<DrawUpMinigame open kind="prep"
+    {g.accessMinigame&&g.accessMinigame.kind==="prep"&&<DrawUpMinigame open kind="prep" forceOrder={g.accessMinigame.forceOrder} forceAlt={g.accessMinigame.forceAlt}
       pat={g.patient} assist={g.procedureAssist}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
       onResolve={resolveAccessMinigame}/>}

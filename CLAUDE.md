@@ -128,7 +128,39 @@ observable at the far end of the chain, not the field you just wrote.
 
 ---
 
-## 2. Current state — Opioid/sedative PK cluster closed out: items 63 (morphine keo) and 66 (ketamine tachyphylaxis), as numbered when picked up, both INVESTIGATED with no code change, write-up corrected after review
+## 2. Current state — Overdose-tail exponent confirmed at 16 on a now-deterministic `physiologyValidation` harness; both of that suite's remaining failures separated into pre-existing with evidence
+
+**STALE AS OF 2026-10-20 — READ SECTION 3's TOPMOST ENTRY FIRST.** The table
+below predates that session's PK re-anchoring of lidocaine, diltiazem,
+metoprolol, amiodarone and naloxone (plus pediatric fluid dosing and the
+midazolam 2h rewrite). Those changes were probe-verified only, by operator
+decision, so every number below needs a local re-run and a failure-set diff
+before it can be trusted.
+
+**CURRENT VERIFICATION BASELINE (HEAD = the overdose-escalation /
+opioid-bradypnea / draw-up / vagal-reference work plus this session's
+trait-pinning fix; see section 3's 2026-10-06 (d) entry for the full
+writeup, including two measurement errors of my own that the numbers
+below corrected):**
+
+| suite | result | notes |
+|---|---|---|
+| `mechanismWiring.mjs` | **800 passed, 6 failed** | run in two parts (the container restarted 87 sections in; the remaining 72 were run through `mwSections.mjs`, the documented approach). All 6 failures are already-documented pre-existing near-miss/flake classes: the Tzivoni magnesium/torsades 7/10, the PACs HR-variance stdev, the vo2Demand control match, `severeMetabolicAcidosis` secondary hyperkalemia k=5.968, untreated-neurogenic-shock sbp drift 0.8, and the `accidentalHypothermia` rewarming-vs-bradycardia 5/10. Confirmed by content: NONE mentions an overdose/fentanyl/midazolam/opioid/respiratory/sedation/vagal/pericardial field. All 4 `[DRAWN OVERDOSE ESCALATES]` assertions pass. |
+| `scenarioSweep.mjs` | **188 scenarios, 23,095,050 checks, 940 failed** | byte-identical to the documented baseline (940 = 188 x 5). Confirmed by grep that only the five pre-existing `rvEdv`/`rvEsv`/`rvSv`/`rvEf`/`pvrWood`-undefined-at-t=2s field names appear anywhere in the failure list. |
+| `physiologyValidation.mjs` 2b/2c/2d/2h | **36 passed, 1 failed** | 2b **11/0** (including the 3-doses-vs-1-dose stacking ratio at 1.97, band 1.15-2.2 — the failure that drove this session), 2c **5/0** (as of 2026-10-10, see section 3), 2d **8/0**, 2h 12/1. The one failure is pre-existing: 2h's midazolam moderate-seizure row, the already-filed calibration-drift item (2c's old `blockade DECAYS` row measured the wrong quantity and was replaced 2026-10-10). Sections outside 2b/2c/2d/2h are NOT re-run against the trait pinning and are unconfirmed. |
+| `npx eslint src/scripts/physiologyValidation.mjs src/scripts/mechanismWiring.mjs` | clean | zero findings |
+
+**The harness fix is the real deliverable.** `physiologyValidation.mjs`
+never pinned the six per-patient traits, so the same single 4 mg morphine
+dose measured 6.40 mmHg of PaCO2 rise on one run and 3.93 on another, and
+2b's stacking ratio was comparing two independently-traited patients.
+Both fixtures now pin neutral; two identical invocations afterward are
+byte-identical. Treat any `physiologyValidation` band set before this as
+possibly calibrated against trait noise.
+
+---
+
+## 2b. Prior baseline — Opioid/sedative PK cluster closed out: items 63 (morphine keo) and 66 (ketamine tachyphylaxis), as numbered when picked up, both INVESTIGATED with no code change, write-up corrected after review
 
 **This session's own work was investigation-only — no functional code
 changed, comment-only.** A literature search (see section 3's newest
@@ -812,6 +844,264 @@ in the full run; an A/B against a clean `git worktree` of HEAD with a SEEDED
 own run-to-run flakiness (it does not pin per-patient traits, unlike
 `mechanismWiring.mjs`), not this change. Worth pinning traits there.
 `npx eslint src`: the usual 3 `App.jsx` errors only. `vite build`: clean.
+
+### 2026-10-20 — Five never-implemented literature corrections found by auditing the code against the brief, all shipped; pediatric fluid dosing closed
+
+**How these were found, and it is lesson 16 again at document scale.** The
+planning brief (`docs/pk_literature_review_brief.md`) REPORTED each of these in
+its literature passes (sections 10, 16, 19) but never carried them into its own
+"Open" list, so successive sessions read the open list and believed the plan was
+complete. Grepping `PK_PARAMS` against the brief's own tables found five
+correction groups still unapplied. A claim in a planning document is not the same
+as code, exactly as a claim in this file is not.
+
+- **Naloxone** (two fixes). Its non-renal clearance was scaled by cardiac output
+  like every other drug, but reported CL (3 to 3.66 L/min) EXCEEDS hepatic blood
+  flow, so it is largely extrahepatic and must not fall in shock. New per-drug
+  `flowIndependent` flag on `organClearanceFactor`. MEASURED: concentration at 30
+  min is now identical at normal output and at a forced CO of 2.0 L/min (it was
+  11% higher in low output before). Separately, naloxone now carries an
+  ENGINE-FITTED `ugt` maturation curve (0.34 of adult at birth to 1 by 1 year),
+  fitted to the single retrieved anchor (neonatal t1/2 about 3.1 h vs about 64
+  min adult): neonatal clearance factor 0.092 -> 0.035, a 2.6x drop against the
+  anchor's 2.9x. Morphine stays `size`-only DELIBERATELY: its hepatic extraction
+  is concentration-dependent (brief 12), so a clearance-only maturation term
+  would misrepresent it.
+- **Lidocaine.** `v1` 3 -> 11 L (Finholt 0.16 L/kg), CL 0.03 -> 0.7 L/min,
+  toxicity bands 10/18 -> the published 15/21 mg/L. The old 3 L volume meant a
+  single 100 mg bolus peaked at 8.63 mg/L, already above the 1.5-6 therapeutic
+  band, and a standard 200 mg ACLS load caused seizures. Now: 100 mg 3.40, 200 mg
+  6.80, 500 mg 16.99 (seizure only), 700 mg 23.79 (both tiers). **Two test
+  re-fits, both because the old expectations encoded the inflated volume, not
+  because the new code is wrong:** `lidocaineOverdose`'s seed 500 -> 700 mg and
+  its assertion thresholds, since a dental LAST honestly produces a CNS-dominant
+  picture with mild cardiac involvement (matching the epidemiology this file
+  already records, CNS 77-89% vs cardiovascular 32-55%) and reproducing the old
+  collapse numbers would need about 1300 mg, which that narrative cannot support;
+  and the nerve-block LAST ordering multiples 3/6 -> 10/15, since a correctly
+  dosed hematoma block now peaks an order of magnitude below the convulsant band,
+  which is what Meinig et al. actually measured.
+- **Diltiazem.** `v1` 5 -> 80 L, CL 0.25 -> 1.08 L/min, `keo` 0.14 -> 0.35 (label
+  peak 2-5 min). `ec50` UNCHANGED, confirmed by the label's own sigmoidal Emax.
+  A therapeutic 20 mg bolus had been peaking at 711 ng/mL effect-site, about 6.5x
+  this drug's own EC50 — permanently saturated, so a 12x overdose produced nearly
+  the same heart rate (49 vs 44). Now 81 ng/mL and dose genuinely matters
+  (20/120/240 mg -> 66/53/49 bpm). **`calciumChannel` -0.7 -> -1.0,
+  re-identified, not tuned to a test:** occupancy at a therapeutic dose fell from
+  about 88% to about 45%, so at -0.7 diltiazem stopped rate-controlling AFib
+  altogether (149 -> 143); -1.0 restores the label-anchored effect size
+  (149 -> 136, about a 20% reduction, which is what the label ties to this
+  concentration).
+- **Metoprolol.** `v1` 4 -> 70 L (the old 4 L was 60-90x below the label's
+  224-392 L), CL 0.08 -> 0.98 L/min, `ec50` 0.1 -> 0.028 mg/L (Abrahamsson C50
+  105 nmol/L, so the old value was about 3.5x too high), `keo` 0.07 -> 0.15. A 15
+  mg load now peaks at 46 ng/mL at t+17 min, matching the label's roughly 20 min
+  peak block; `keo` 0.07 left the peak at 39 min and 0.25 collapsed it to 3 min.
+  Dose matters (5/15/50 mg -> 70/64/58 bpm). One tolerance moved 3 -> 4 mmHg
+  where the measured value landed exactly on the old boundary (3.00); a few mmHg
+  follows arithmetically from the >=8 bpm rate rise atropine legitimately
+  produces, and the contrast the pair teaches survives (the next assertion still
+  requires glucagon to raise sbp by >=8).
+- **Amiodarone.** `v1` 10 -> 167 L, peripheral about 3930 L, CL 0.05 -> 0.105
+  L/min (Lehnert). Concentration falls about 16.7x, so `ec50` is divided by the
+  SAME factor (1.75 -> 0.105) and occupancy is unchanged — measured
+  `avSlowingDrug` identical before and after (300 mg 0.18, 150 mg 0.13). This is
+  the naloxone/etomidate precedent, used deliberately because no acute
+  effect-site EC50 or ke0 for amiodarone has been retrieved: rescaling keeps a
+  calibrated number calibrated instead of inventing an anchor.
+- **Atropine.** The historical 0.1 mg pediatric minimum dose removed (brief 16:
+  not supported by recent pediatric data; it gave a small neonate a relatively
+  larger dose than an older child for no documented reason). A 3.5 kg neonate now
+  resolves 0.07 mg. The floor MECHANISM in `resolveDoseMg` is untouched and still
+  asserted, via a synthetic drug rather than atropine.
+- **Pediatric fluid boluses (earlier in the same session).** Fluid drugs may
+  declare `mlPerKg`; a patient under 40 kg with no explicit volume resolves
+  min(mlPerKg x weight, bag) and every fluid effect scales by it. Saline and
+  Plasma-Lyte 20 mL/kg, D10 5 mL/kg (San Diego P-115A). D10's glucose effect
+  additionally scales as grams per kg (capped at 2x), so a child's rise is no
+  longer identical to an adult's: from glucose 100, adult +70 and 5/14/30 kg
+  children +139 each.
+- **Norepinephrine offset, measured and deliberately NOT changed.** Offset MAP
+  half-time after a 20 min infusion is 312 s at kel 0.35, 256 s at 0.5, 224 s at
+  0.65 — so the earlier "about 2.7 min" claim in this file was optimistic; the
+  real figure is about 4.3 min against a label 1-2 min. kel 0.65 pushed the
+  1 mg/min overdose assertion under its threshold for a 32 s gain, so it was not
+  kept. The baroreflex derivative gain is NOT the cause (0.012 -> 0.003 moved the
+  half-time only 224 -> 188 s). The floor is reflex smoothing, which also shapes
+  hemorrhage compensation, so it stays open rather than being traded blind.
+
+**VERIFICATION, STATED HONESTLY — this is the important part of this entry.**
+Per the operator's standing decision for cloud sessions, only short probes and
+`mwSections.mjs` were run; the full suites are run locally. Sections re-run and
+passing: lidocaine overdose + nerve block 11/11; diltiazem/metoprolol overdose +
+AFib + flutter + takotsubo 23/23; amiodarone overdose + torsades + one molecule
+11/11; weight-aware PK + opioid/antagonist + Koff + miosis + atropine overdose +
+bradycardia 20/20. `eslint` clean on every touched file (`App.jsx` at its
+documented 3-error baseline). **Section 2's table is now STALE for this work:**
+these changes alter five drugs' kinetics plus two overdose calibrations, so
+`mechanismWiring.mjs`, `scenarioSweep.mjs`, `curveDrugAudit.mjs`, `pkAudit.mjs`
+and `physiologyValidation.mjs` all need a local run and a failure-set diff before
+section 2's numbers mean anything again. `curveDrugAudit`/`pkAudit` matter more
+than usual here, since they are exactly the instruments that detect the
+saturation these fixes removed.
+
+### 2026-10-11 — pk and calibration items: midazolam 2h row, fentanyl v1, norepinephrine clearance; rocuronium table blocked
+
+- **Midazolam seizure-termination row**: not a drug drift. `gabaDesens` (added after the "measured intensity 0.534" comment) takes about 11% off in 5 min and 39% by 30 min from one 5 mg dose, so suppressed drive at glucose 35 stays above the 0.15 sustain threshold. Coefficient 1.0 tried and rejected. `physiologyValidation.mjs` 2h now measures termination in the 6 to 14 min window with the adult 10 mg dose and adds a relapse assertion (20 to 30 min, 50 to 100%). 2h 14/0. The queue item on midazolam/morphine calibration drift is closed (morphine passes in 2b at 5.76).
+- **Fentanyl v1 13 L kept**: inside published 10.1 to 14.4 L; CL 0.70 L/min inside 0.70 to 0.96.
+- **Norepinephrine** `kel` 0.35 to 0.5, `ec50` 0.015 to 0.0105: steady-state MAP gain unchanged (100.1 vs 99.7), offset half-time 3.5 to about 2.7 min. Wiring sections 22/0; full suites and `pkAudit` not re-run.
+- Rocuronium numeric age-band table could not be retrieved (no network to the label); flush-beyond-adenosine and infusion delivery lag closed as judgment calls (see the brief, Update 2).
+
+### 2026-10-10 — Etomidate central volume re-anchored; the 2c naloxone assertion measured the wrong quantity and was replaced. Planning brief section 32 corrects its own stale open list.
+
+- **Etomidate** (`pk.js`): `v1` 8 to 4.45 L (published central volume, brief section 15) with `ec50` 0.25 to 0.45 mg/L, so concentration and occupancy scale together and the dose-response is unchanged. MEASURED (74 kg, pinned traits, 20 mg at 120 s): sedation peak 0.622 both ways, 452 s above 0.6 against 456 s; leaving `ec50` at 0.25 with the smaller volume gave 0.748 and 1480 s (rejected, it would have turned induction into prolonged coma). `physiologyValidation` 2b 11/0, weight-aware PK, drawn-overdose and sedation sections 11/11. Fentanyl `v1` was NOT touched: no bolus-appropriate Vc has been retrieved.
+- **2c `blockade DECAYS`** (the item filed 2026-10-06): instrumented, not a kinetics defect. Naloxone effect-site concentration falls about 3x from 30 to 175 min (t1/2 about 90 min); morphine (default IM absorption, three doses) is still rising to 60 to 90 min, so the occupancy RATIO `opioidBlockade` stays near 0.82. The assertion now compares fraction remaining of morphine minus naloxone (measured 0.58, band 0.3 to 5). 2c 5/5. The queue item was deleted; the separate midazolam/morphine calibration-drift item stays (morphine's 2b row passes at 5.76, midazolam's 2h moderate-seizure row still fails).
+- **Baseline effect:** `physiologyValidation` 2b/2c/2d/2h is now 36 passed, 1 failed (only the 2h midazolam row). Sections outside those four are still not re-run against trait pinning.
+- `docs/pk_literature_review_brief.md` section 32 lists what is genuinely still open versus already shipped (its section 31 "Open" list was stale on wrong-concentration vials, the real-amount `max` cap, curve-drug drips, the hypovolemic newborn and Valsalva technique).
+
+### 2026-10-06 (d) — `physiologyValidation.mjs` never pinned per-patient traits, so its pharmacology bands were partly measuring the patient. Pinned; the exponent choice above then confirmed for a real reason, and two failures separated into pre-existing vs. mine.
+
+- **The defect, and it is the harness, not the engine.** `patient.js` draws six
+  traits at construction (`baroreflexGain`, `metabolicRate`,
+  `painSensitivity`, `vascularReactivity`, `renalReserve`,
+  `pulmonaryReserve`). `metabolicRate`/`pulmonaryReserve` move resting PaCO2
+  and the ventilatory response to a depressant DIRECTLY, and this suite's
+  `makePatient()` pinned none of them, so every patient it built was a
+  different patient. MEASURED: the same single 4 mg morphine dose, same code,
+  gave a peak PaCO2 rise of **6.40 mmHg** on one run and **3.93** on another.
+  2b's own "3 doses > 1 dose but SUB-linear" ratio builds a FRESH patient per
+  arm, so it was reading that spread as stacking behavior. `mechanismWiring.mjs`
+  hit this exact defect and fixed it with `pinTraitsNeutral()`; the fix was
+  never carried across. Both fixtures (`makePatient`, `makePregnant`) now pin
+  neutral — pinned, not seeded, so a band stays a statement about a mechanism.
+  Two identical invocations afterward are byte-identical, and the standalone
+  probe now agrees with the suite digit-for-digit (morphine1 5.76, ratio 1.97,
+  fentanyl 4.70), which is the cross-check that makes probe rows trustworthy.
+- **MY OWN MEASUREMENT ERROR, recorded because it is the lesson-8 shape
+  exactly.** The (c) sweep's hook sat INSIDE `overdoseTail`, so it also replaced
+  `SED_OD_EXP` (4) at the sedation call site: every row measured a model that
+  was never shipped. Scoping the hook to the respiratory call site reproduced
+  the suite's 2.95, which is how the trait defect above was found. Note the
+  honest ordering: the contamination turned out to matter LITTLE (scoped-but-
+  unpinned still gave ~2.96 at exp 16), and trait noise was the load-bearing
+  cause. Both were real defects in how I was measuring; I fixed the first and
+  it did not explain the result.
+- **The exponent, re-swept on the deterministic harness, one child process per
+  row.** 16 stands, and now for a stated reason rather than a coincidence:
+
+  | exp | morphine 1 dose | 3-dose ratio (band 1.15-2.2) | fentanyl 1 mg |
+  |---|---|---|---|
+  | 8  | 8.77 | **2.96 FAIL** | PaCO2 +68.9, rr 8.5, SpO2 6 |
+  | 12 | 6.65 | **2.34 FAIL** | +39.8, rr 9.3, SpO2 74 |
+  | 16 | 5.76 | **1.97 PASS** | +30.6, rr 9.8, SpO2 85 |
+  | 24 | 5.46 | **1.61 PASS** | +22.2, rr 10.4, SpO2 91 |
+
+  16 is the steepest-overdose value that still satisfies the stacking band; 24
+  softens the overdose toward a non-event, 8 and 12 fail stacking. The band was
+  again not widened.
+- **`[DRAWN OVERDOSE ESCALATES]` thresholds re-measured**, since the overdose
+  side encoded exp-8 numbers the exp-16 model does not meet: sup 0.444 (was
+  asserted > 0.45), SpO2 89-90 (< 88), rr 11.1 (< 11). Now > 0.40 / < 93 / < 12,
+  set at the measured threshold with a small margin, therapeutic side untouched
+  (sup 0.119, SpO2 98, rr 14.7) so the separation each assertion tests is
+  unchanged.
+- **Two failures separated by evidence, not by assertion.** 2c's `blockade
+  DECAYS (naloxone is shorter-acting)` (0.08 vs [0.15..1]) is **PRE-EXISTING**:
+  `--section=2c` on `62a88a2`, the commit before this session's first change,
+  fails identically with all five rows byte-identical. It was invisible because
+  the 2026-10-06 full-suite pass ran `mechanismWiring`/`scenarioSweep`, not
+  `physiologyValidation`. Worth its own look: blockade sits at 0.90 and only
+  decays to 0.82 over 140 minutes, because it is a RATIO of two concentrations
+  and the morphine is clearing alongside the naloxone. 2h's midazolam
+  moderate-seizure failure is the already-filed calibration-drift item,
+  unchanged by pinning.
+- **Verification.** Pinned `physiologyValidation`: 2b **11/0** (the ratio that
+  started this now passes at 1.97), 2c 4/1 (the pre-existing row), 2d **8/0**,
+  2h 12/1 (the filed row) — 35 passed, 2 failed, both pre-existing with
+  evidence. `mwSections` for the opioid, antagonist, dual-curve, differential-
+  tolerance, ketamine, miosis, artificial-airway, airway-fluid, upper-airway and
+  drawn-overdose sections: **30 passed, 1 failed**, the failure being the
+  documented croup compensatory-tachypnea near-miss (0.2896 vs >= 0.3), which
+  reads no field this work touches. All four `[DRAWN OVERDOSE ESCALATES]`
+  assertions pass. `eslint` clean on both touched scripts. NOT re-run: the full
+  `mechanismWiring.mjs` and `scenarioSweep.mjs` at the time this entry was
+  first written. **Both have since been run at HEAD and are in section 2's
+  table**: `scenarioSweep.mjs` 188 scenarios / 23,095,050 checks / 940 failed,
+  byte-identical to the documented baseline with only the five pre-existing
+  t=2s RV-field names anywhere in the failure list; `mechanismWiring.mjs`
+  800 passed / 6 failed, every failure an already-documented near-miss class
+  and none of them mentioning a field this work touches. That run needed two
+  parts: the container restarted 87 sections in, and the remaining 72 were
+  computed from the source's own header list and run through `mwSections.mjs`
+  rather than restarting two hours from scratch. Still unconfirmed: the
+  physiologyValidation sections OUTSIDE 2b/2c/2d/2h, since trait pinning can
+  move any band that was set against an unpinned patient.
+
+### 2026-10-06 (c) — Overdose-tail exponent recalibrated 8 -> 16 against a real regression it caused
+
+- **The regression, mine:** `physiologyValidation.mjs` 2b's "3 doses > 1 dose but SUB-linear" check (morphine, band 1.15-2.2, 1.33 when written) read **2.84** with `RESP_OD_EXP = 8`. That check guards against effects summing instead of saturating; saturation did hold (2.84 < 3.0) but the tail was far too steep where the band is calibrated. The 2026-10-05 (c) entry's claim that therapeutic doses "move little" was true for single doses only and did not hold for stacking.
+- **Swept all three live constraints together** (2b's own harness, 70 kg healthy, peak PaCO2 over 60 min), not the overdose alone. **NUMBERS IN THIS BULLET SUPERSEDED — the sweep behind them was run on an unpinned fixture; see the 2026-10-06 (d) entry for the deterministic re-measurement, which confirms the same choice (16) for a verified reason.** As originally recorded: exp 8 ratio 2.84 FAIL / 12 2.41 FAIL / 16 1.98 PASS / 24 1.47 PASS. Chose 16 over 24 because the 1 mg fentanyl overdose stays unambiguously severe where 24 softens it.
+- **Noted in-code:** the single-dose rise is NOT monotonic in the exponent (5.46 at 16, 5.98 at 24) because rate and depth both move and the peak is found over a 60-min window with CO2 feedback live. Pick this by measurement, never by extrapolating the trend.
+- The test band was deliberately NOT widened: the band has a documented rationale, the coefficient is the invented quantity. `SED_OD_EXP` (sedation, 4) untouched.
+- Verification was running at commit time and then DISAGREED with this entry: the real 2b run reported the ratio at 2.95, not 1.98. That disagreement was real and is resolved in the 2026-10-06 (d) entry below. The midazolam moderate-seizure failure in 2h is pre-existing and unchanged (100% of ticks, already filed in the queue).
+
+### 2026-10-06 (b) — Opioids slow the respiratory rate (bradypnea), other depressants shallow the breath
+
+- **Problem:** one shared split (rate x(1-0.75s), depth x(1-0.5s)) applied to every respiratory depressant, so a 1 mg fentanyl overdose still breathed ~13/min while hypoxic. Opioids act on the preBotzinger rhythm generator and slow the rate disproportionately; benzodiazepines mostly reduce depth (Pattinson, Br J Anaesth 2008).
+- **Fix:** `pk.js` tracks the opioid share of suppression (`pat.opioidRespSupp`, reset each tick with `respDriveSuppression`); `respiratory.js` gives it rate 1.1 / depth 0.15 (chosen so minute ventilation matches the old split at small suppression, 1-1.25s), while chronic CO2 blunting and sedatives keep the old split.
+- **Measured:** therapeutic unchanged (fentanyl 50 mcg and morphine 4 mg PaCO2 +1.4 in the abdPain probe, +1.3 before). Fentanyl 1 mg rr 16 -> 9.4, SpO2 47, PaCO2 +53; morphine 40 mg rr 9.0, SpO2 16; midazolam 50 mg rr 14.4, SpO2 96 (depth-dominant); `od` scenario rr 10, SpO2 85. physiologyValidation 2b (before this change, with the overdose tail): morphine 4 mg PaCO2 rise 6.93 (band 4-10; the documented 3.83 failure is gone), fentanyl 50 mcg 5.25.
+- New `[DRAWN OVERDOSE ESCALATES]` assertion: opioid overdose bradypneic, benzodiazepine overdose not. Verification (physiologyValidation 2b-2d/2h on the new code, opioid/airway mwSections) was still running at commit time.
+
+### 2026-10-06 — Full suites on the 2026-10-05 (c)-(f) work (commit b4cf323)
+
+- `mechanismWiring.mjs`: the full run hit the 2-hour background limit after 147 of 160 sections (765 passed); the remaining 14 sections were run with `mwSections.mjs` (48 passed, 0 failed). Failures across all sections: the 6 already-documented near-misses only (croup paco2, PACs HR stdev, vo2Demand control match, `severeMetabolicAcidosis` secondary hyperkalemia k=5.97, untreated neurogenic shock sbp drift, tracheostomy vt margin). The BVM trio did not fail this run.
+- `scenarioSweep.mjs`: **188 scenarios, 23,095,050 checks, 940 failed** = 188 x 5, every one the pre-existing `rvEdv`/`rvEsv`/`rvSv`/`rvEf`/`pvrWood`-undefined-at-t=2s defect (935 at 187 scenarios before; one scenario was added since).
+- On this machine the full `mechanismWiring.mjs` takes over 2 hours; run it in two halves, or run the tail with `mwSections.mjs`.
+
+### 2026-10-05 (f) — Hypertension-side vagal limb reads its own reference (resting vagal saturation fixed)
+
+- **Found by the full suite:** `[VAGAL MANEUVER]` failed (parasympathetic 0.943 -> 0.950, no headroom). Cause: the f2c5e17 hypertension-side vagal gain (2.0) read `baroSetpoint`, which starts at the constructor MAP (93 for most patients) while the engine's settled MAP is higher (abdPain ~102, svt ~110). That gap read as an acute pressor rise for the whole call: resting parasympathetic 0.85 (abdPain), 0.92 (svt), 0.95 clamp (hypertensive urgency, HR 72 -> 66).
+- **Rejected:** moving `baroSetpoint` up to the presenting MAP. It also removes sympathetic buffering, so resting MAP rose everywhere (abdPain 102 -> 107, hypertensive emergency 134 -> 163).
+- **Fix** (`cardiovascular.js`): a separate `pat.vagalSetpoint`, read only by the above-setpoint vagal term, which takes the presenting MAP at 90 s, then adapts over 20 min, and follows a rising MAP on a 1-min scale when `pat.chronicHypertension` (set by `hypertension`, `hypertensiveUrgency`, `hypertensiveEmergency`). The deviation used is the smaller of the two references, so the term stays continuous at the setpoint. MEASURED at 300 s: parasympathetic abdPain 0.77, svt 0.78, urgency 0.83 (HR 72.3); MAP unchanged (102.4 / 108.6 / 121.8). Norepinephrine-infusion reflex slope kept: -0.57 bpm/mmHg (-0.55 before).
+- Verification: 19 autonomic/cardiac/drug mwSections (vagal maneuver, Valsalva technique, bradycardia, AV block, pacing, baroreceptor, hypertensive urgency, takotsubo, catecholamine resistance, infusion, pericardial, adenosine, norepinephrine overdose, hemorrhage control, RAAS, Cushing, portal hypertension, one molecule, drawn overdose): 93 passed, 0 failed.
+
+### 2026-10-05 (e) — Pericardial RA-pressure assertion was measuring beat phase
+
+The `[PERICARDIAL CONSTRAINT]` Refsum-style assertion failed (-0.50 vs predicted 7.48). Bisected to f2c5e17 (hypertension-side vagal gain 2.0), but the tamponade arm is byte-identical before and after it (HR 127, MAP 55.4, CVP 10.92, pericardialP 10.90); only the healthy control's HR moved 1.4 bpm. The assertion compared one instantaneous `fourChamberLoop.Pra` per arm, and Pra swings about -0.3 to 5.2 mmHg within a beat, so the original 4.80 pass was beat-phase luck too. It now averages Pra over the last 100 s: mean rise 3.61 mmHg, about half the 0.75 x periDelta prediction (the restrained atrium also fills less). The assertion is now two-sided on that fraction (30-100% of the prediction). No engine change.
+
+### 2026-10-05 (d) — Draw-up labels in mcg, oversized draws warn instead of failing
+
+- **Real vial labels:** `drugUnits.js` gains `labelUnit: "mcg"` for fentanyl and push-dose epinephrine. The free draw-up shows those vials as "50 mcg/mL" and the dose in hand in both units ("500 mcg (0.5 mg) of Fentanyl"). Amounts are still stored in mg. `fmt` no longer prints a trailing ".0".
+- **Bug fixed:** the cumulative real-amount cap ran only inside the give `run()`, after the whole give minigame, with no override, so any draw above `max` standard doses was silently refused at the end. It is now also on the pre-minigame warning screen (`App.jsx`, next to the dose-count warning), so the player sees it and can "Give it anyway".
+- `verifyDrawUpRealDoses.mjs` now pins the ordered mode with `forceOrder` (it had been failing since the free draw shipped). Verified: `verifyFreeDrawUp.mjs` 7/7 (adds a 10x fentanyl draw: warned, then delivered as 0.5 mg), `verifyDrawUpMixingAndWrongVial.mjs` 6/6, `verifyDrawUpRealDoses.mjs` 5/5, `verifyPumpInfusion.mjs` 5/5; eslint baseline.
+
+### 2026-10-05 (c) — Drawn overdoses now escalate (respiratory depression and sedation tail)
+
+- **Problem, measured:** respiratory/sedative coefficients were each drug's ceiling (Emax x occupancy, identified at a therapeutic dose), so a drawn 20x overdose barely moved anything: fentanyl 1 mg gave drive suppression 0.24, SpO2 97, awake; midazolam 50 mg only drowsy.
+- **Fix** (`pk.js`, `overdoseTail`): suppression = coef x occ + (max - coef) x occ^k (`RESP_SUPP_MAX` 0.95, `RESP_OD_EXP` 8; sedation max 1, `SED_OD_EXP` 4). The exponents are engine-fitted, not literature values. Therapeutic doses move little (morphine 4 mg 0.113 -> 0.131, midazolam 5 mg 0.096 -> 0.097). Overdoses: fentanyl 1 mg SpO2 76 / PaCO2 +38 / confused; morphine 40 mg SpO2 73 / PaCO2 +41; midazolam 50 mg unconscious; etomidate 60 mg suppression 0.40.
+- **Real bug fixed:** `respEc50`/`respHillN` live in `PK_PARAMS` but were read from the drug definition, so fentanyl's 2.3 ng/mL respiratory EC50 was never applied. Now read from `dr.pk`. Fentanyl's `respiratoryDepression` was re-identified 0.25 -> 0.36 to restore its measured therapeutic suppression (0.122 before, 0.119 after).
+- **Opioid CNS depression (follow-up, same day):** fentanyl and morphine now declare `sedative: 0.1`, so opioid overdose depresses consciousness directly instead of relying on hypoxia (which never got there). Measured peak sedation: fentanyl 50 mcg 0.08 (awake), 250 mcg 0.40 (drowsy), 1 mg 0.69 (unconscious); morphine 4 mg 0.14, 10 mg 0.31, 40 mg 0.59. `opioidOD` seeded doses raised 0.15 -> 0.2 mg: unconscious on arrival, SpO2 ~90, PaCO2 ~60; naloxone wakes the patient.
+- **Not changed:** respiratory rate stays about 12-13 even in severe overdose (hypoventilation is mostly tidal volume, because the gain-scaled hypercapnic drive partly offsets the rate reduction). Classic bradypnea would need a `respiratory.js` change, not attempted. 
+- Verified: new `[DRAWN OVERDOSE ESCALATES]` assertions; 21 opioid/sedative/pain/toxicology/airway mwSections 123 passed, 1 failed (the documented flaky bagging-delay trial). Full suites not run.
+
+### 2026-10-05 (b) — Free draw-up, and one molecule, one mechanism
+
+- **Free draw-up** (`DrawUpMinigame.jsx`, `FreeDraw`): the player's "Draw up a drug" no longer gets a random order. Any vial in the kit (with alternate strengths), any syringe, any volume, optional dilution and partial push; the syringe holds exactly that amount. The scored ordered mode remains only behind `forceOrder` (tests). Tiny draws can now be de-bubbled (the flick threshold was 0.15 mL).
+- **One molecule, one mechanism**: drug entries carry `molecule` (`epinephrine` for epiIV/epiIM/epiAuto/pushEpi, `naloxone`, `amiodarone`). All epinephrine entries share one `EPINEPHRINE` receptor and fx object (the former IV maxima plus the IM airway/edema effects); entries differ only in default dose and route absorption. `pk.js` pools effect-site concentration and applies effects once per molecule (`molOf`). epiIM's keo went 0.1 -> 0.7 (keo is a molecule property; the IM delay stays in the depot). Measured: anaphylaxis + epiIM and pressor responses within a few mmHg of before; takotsubo epi worsening is stronger (EF 0.212 -> 0.184, still passes).
+- **Give path** (`App.jsx`): a drawn syringe is matched by molecule, so epinephrine drawn from either vial goes in by whichever epinephrine route is chosen, as exactly the drawn amount. A syringe of a different drug stays in hand and does not halve another drug's push time.
+- **Curve drugs**: the drawn-amount scale cap went 3x -> 10x so a drawn overdose of a curve drug is felt (receptor clamps still bound it).
+- Verified: new `[ONE MOLECULE, ONE MECHANISM]` assertions (2 pass), the epi/naloxone/amiodarone/takotsubo/angioedema/weight/units/infusion sections 42/42, new `tools/browser/verifyFreeDrawUp.mjs` 5/5 (0.5 mg morphine IM, cardiac-vial epinephrine given IM as 0.3 mg), `verifyDrawUpMixingAndWrongVial.mjs` 6/6, eslint baseline, vite build. Full suites not run.
+
+### 2026-10-05 — Valsalva technique, curve-drug drips, draw-up wrong vial and push-dose mixing, hypovolemic newborn
+
+- **Valsalva**: new `ValsalvaMinigame` (15 s strain gauge, 30-50 mmHg band, optional leg raise). Strain quality scales `vagalSurge` through `inst.technique` (leg raise x1.15); AV depression constant 0.19. 30-trial probe: standard technique 7-20% SVT conversion, modified 27-63% (noisy, above the ~43% target). No mechanismWiring assertion yet.
+- **Curve-drug drips**: vasopressin (U/min) and phenylephrine run on the pump; effect relaxes toward rate/`infusion.refPerMin` with `tauMin` and washes out. Asserted in `[CONTINUOUS INFUSION]` (phenylephrine MAP 102 -> 120).
+- **Draw-up**: a wrong vial can be used anyway; the syringe keeps the ordered drug's label and the give path delivers the real contents, logged to `s.medErrors` and shown as MEDICATION ERRORS in the debrief. Push-dose epinephrine (15% of orders) is mixed from the 0.1 mg/mL vial: draw, add saline to a total, push a volume; skipping the dilution gives the 10x error.
+- **Hypovolemic newborn**: `_neo.bloodLoss` removes that fraction of the newborn's own volume on its first tick; `neonatalTransition` caps recovery by the remaining volume fraction (full at >=85%). Fluid doses can carry `volumeL` (saline declares `volumeL: 0.5`), scaling every fluid load. `childbirth` seeds a 25% fetomaternal bleed in 30% of runs; new `nbSaline` action gives 10 mL/kg to the newborn. Asserted in `[HYPOVOLEMIC NEWBORN VOLUME BOLUS]` (hr 110 without, 151 with). Crew task `newbornSaline` and LA County TP 1216-P step-15 rule (`NEWBORN_NEEDS_VOLUME`: PPV on, HR<120, volume fraction <0.85, no bolus yet) added; confirmed to fire in a childbirth run with the bleed forced. A `[VALSALVA TECHNIQUE]` assertion was added (weak strain 0/30, modified 6/30). The TP 1216-P newborn epi rule now repeats every 3 minutes off the last routed epi dose (the crew path never set `_neo.epi`, so the old gate re-fired every tick). Verified: eslint baseline, vite build, the named mwSections; full suites not run.
+
+### 2026-10-04 — Queue audit and cleanup: six finished or non-task items removed, hydrocarbon breath odor wired, three dead fields removed. The queue now holds 58 open items.
+
+Removed from section 6 as done or not actionable: the pupil/auscultation-practice items already shipped, the `pat.monitoring` and `pat.cellular` structure items (both decided against, reasoning moved to section 5), the pipeline-ordering documentation item (now a section 5 bullet), the decompression-illness remainder, and the rejected `emotionalState`/physio link (now a section 5 rule). Added a standing rule in section 4 not to refer to queue items by number. `hydrocarbonAspiration` gained a scripted `probes.breathOdor` (petroleum smell). A script sweep of `patient.js` constructor fields removed `endExpiratoryVolume`, `qtInterval`, and `venousCompliance` (never read). Verification: `eslint` clean on touched files, `vite build` clean. `mechanismWiring.mjs`/`scenarioSweep.mjs` were NOT re-run; the removed fields have no readers anywhere in `src/` (grep), but a future session should confirm the sweep still reports its documented baseline.
 
 ### 2026-10-01 (e) — Morphine keo recalibration (queue item 63) and ketamine-specific tachyphylaxis (queue item 66, as numbered when picked up): both INVESTIGATED via a real literature search and CLOSED with no code change, then the write-up for BOTH was itself corrected after independent review found it overstated how settled the underlying science is.
 
@@ -3816,6 +4106,15 @@ Whenever you happen to notice an em dash in public-facing text while working
 on something else, replace it on the spot rather than leaving it for later.
 
 
+**DO NOT REFER TO QUEUE ITEMS BY NUMBER.** Section 6's numbers shift every time
+an item ships or the list is reordered, so a number written into a comment,
+changelog entry, or another queue item is wrong within a session or two (the
+tree is full of stale "queue item 62"-style references for exactly this
+reason). Refer to an item by its subject instead ("the nerve-block rebound
+pain item", "the splint/traction pain item"). Existing numeric references in
+older entries and code comments are historical labels; do not trust them and
+do not mass-rewrite them, but fix one when you touch it anyway.
+
 **THE CONTAINER HAS ONE CORE.** Run suites **sequentially**, chained in a single
 background script. Running four concurrently starves them and makes the suite
 look several times slower than it is.
@@ -3942,6 +4241,26 @@ These govern every front-end/gameplay batch, on top of everything above:
 - **`pat.energyFailure` is the engine's single ischemia measure.** Published by
   `metabolic.js` as the fraction of oxidative demand delivery cannot meet, 0
   perfused / 1 no-flow. Prefer it to inventing another ischemia proxy.
+- **Per-substep update order** (`Patient.update` in `patient.js`, after
+  `applyProcedures` and `updateDrugs`): hemorrhage, hemolysis, fluid shifts,
+  then `hb`/`hct` recomputed in place, inflammation, pain sensitization,
+  autonomic, venous return, cardiovascular, ventilation, gas exchange,
+  metabolism, renal/endocrine, electrolytes, acid-base, temperature,
+  coagulation, organ injury, cerebral, rhythm, mortality. Anything reading a
+  value produced later in this list sees the previous substep's value (a
+  one-tick lag, already relied on in places such as the acid-base/Winter's
+  formula read). A non-finite result anywhere rolls the substep back.
+- **`pat.atp` and `pat.energyFailure` are two different quantities**, not
+  one field split across files: `pat.atp` is myocardium-specific (QRS width,
+  AV block, contractility, arrhythmia risk), `pat.energyFailure` is the
+  whole-body oxidative deficit. Do not fold them into one `pat.cellular`
+  object; that would conflate a cardiac signal with a systemic one.
+- **Dialogue is strictly one-way from physiology.** `emotionalState.js` is a
+  pure function called per dialogue request, never per physio tick. Physiology
+  must never read it (it would tie physio output to dialogue-call cadence and
+  is circular, since it is derived partly from pain). If dialogue state ever
+  needs to influence physiology, read the physio-native `pat.agitation`
+  composite instead.
 - **Mortality is a pure observer.** Nothing in `physio/` gates on `deathCause`,
   and nothing should. Organ systems evolve because perfusion, oxygen delivery,
   ATP, temperature and cellular integrity are changing — not because a patient is
@@ -3971,7 +4290,7 @@ renumbered sequentially from 1 as a single, unified queue (front-end/gameplay
 and physiology-engine work interleaved, not split into separate tracks) each
 time it's reordered.
 
-**The queue is a single, numbered, priority-ordered list — front-end/gameplay work
+**Never cite an item here by number from anywhere else (see section 4); the numbers below are only a live count of open work.** **The queue is a single, numbered, priority-ordered list — front-end/gameplay work
 and physiology-engine work are interleaved in it, not split into separate tracks.**
 Items near the top tend to be front-end/gameplay work (React front end,
 `src/App.jsx` and friends, scenario/content data, the game loop), simply because
@@ -6044,32 +6363,7 @@ future event can opt in the same way). Still open:
    (a real prerequisite gap for a loop-diuretic mechanism), and no real
    prerenal/intrinsic/postrenal AKI distinction was attempted.
 
-18. **AUDITED (2026-09-05), still genuinely OPEN — not attempted, with an
-   honest reason.** `pat.atp`/`pat.energyFailure`/`pat.cytochromeBlock`
-   really do exist and are real, verified, well-consumed mechanisms
-   (metabolic.js, plus cyanidePoisoning's utilization-block work) — but read
-   directly before assuming a literal `pat.cellular={atp,adp,...}` object is
-   a clean consolidation: `pat.atp` (cardiovascular.js) is a MYOCARDIUM-
-   SPECIFIC ischemia signal (consumed by QRS widening, AV block,
-   contractility, arrhythmia risk — a dozen-plus real call sites), while
-   `pat.energyFailure` (metabolic.js) is the genuinely whole-body oxidative-
-   deficit signal (its own real consumer: renal.js's Na/K-ATPase pump-
-   failure term). These are two DIFFERENT quantities that happen to share
-   the source spec's word "atp," not one field split across two files.
-   Folding them into a single `pat.cellular.atp` would either conflate a
-   cardiac-specific signal with a whole-body one (physiologically wrong) or
-   require renaming `pat.atp`'s ~15 existing call sites for zero mechanism
-   gain. The spec's other named sub-fields — `adp`, `oxidativeCapacity`,
-   `oxygenUtilization`, `metabolicStress` — have no existing engine quantity
-   behind them at all; inventing them with no distinct real consumer beyond
-   what `energyFailure`/`cytochromeBlock` already provide would be exactly
-   the decorative-field pattern this document's own discipline forbids.
-   Left open rather than closed, since the underlying ask (a real, coherent
-   whole-body cellular-energetics view) is not literally satisfied by what
-   exists — but the literal structured-object shape the source spec asks
-   for is not the right next step for it. No code changed.
-
-19. **PARTIALLY DONE — the portal-pressure/portal-flow half (a prior,
+18. **PARTIALLY DONE — the portal-pressure/portal-flow half (a prior,
    undocumented session) and this session's own new hepatic-coagulopathy
    half are both real and verified; the rest remains open.** `organ
    ClearanceFactor()` (pk.js) and a previous item in the queue's `hepaticDO2`/`hepaticO2Debt`/
@@ -6126,16 +6420,7 @@ future event can opt in the same way). Still open:
    itself can cause; glycogen/gluconeogenesis (hepatic hypoglycemia risk in
    liver failure) is entirely unbuilt.
 
-20. **Multi-timescale physiology — largely already true by
-   construction** (renal/RAAS/inflammation already relax on genuinely
-   different, real time constants — see a previous item in the queue's 90-minute cytokine tau,
-   a previous item in the queue's 36-hour endothelial-repair tau). This item is about making the
-   update PIPELINE's ordering explicit (see the source doc's 23-step
-   pipeline) rather than new physiology — a documentation/architecture
-   task, worth doing once several of the above are further along, not
-   before.
-
-21. **PARTIALLY DONE — sub-item (b) CLOSED (2026-09-10), see section
+19. **PARTIALLY DONE — sub-item (b) CLOSED (2026-09-10), see section
    3's newest entry.** a previous item in the queue already closed valvular regurgitation in
    the authoritative full-loop solver and left three explicit sub-items
    open: (a) ischemic-MR consumption by the solver, (b) a shipped scenario
@@ -6154,7 +6439,7 @@ future event can opt in the same way). Still open:
    lever (attenuating atrial kick for AV-dissociated rhythms) already on
    record as tried and MEASURED WORSE — do not retry it blind. Read a previous item in the queue's own entry in full before attempting either.
 
-22. **PARTIALLY DONE (2026-09-01) — the ketamine sub-piece is closed;
+20. **PARTIALLY DONE (2026-09-01) — the ketamine sub-piece is closed;
    re-audited this session — the remaining receptor classes are genuinely
    BLOCKED on a missing producer, not simply unbuilt.** Ketamine's
    cardiovascular mechanism is a real dual NMDA-antagonist effect
@@ -6195,7 +6480,7 @@ future event can opt in the same way). Still open:
    own batch is the natural place to add its receptor class alongside it.
    No code changed this session; this is an audit-only finding.
 
-23. **PARTIALLY DONE (this session, scoped slice) — see section 3's
+21. **PARTIALLY DONE (this session, scoped slice) — see section 3's
    newest entry.** A real, first slow-timescale state variable now exists:
    `pat.lvHypertrophy`, relaxing toward a target driven by sustained
    elevated `pat.svr` on a cited ~14-day time constant (`approach()`, the
@@ -6234,19 +6519,7 @@ future event can opt in the same way). Still open:
    multi-week saturation rather than short-window direction, for either
    this or `lvHypertrophy`.
 
-24. **PARTIALLY DONE (2026-09-01) — see section 3's newest entry.**
-   Investigated first: CO poisoning's pulse-ox blind spot (`pat.cohb`) and
-   ETCO2 as a real quantity distinct from PaCO2 (with a real, already-
-   PE-vs-hypoventilation-distinguishing gradient) were both confirmed
-   ALREADY REAL — not built this pass. The one genuine gap found and
-   filled: methemoglobinemia's classic pulse-ox floor artifact (new
-   `pat.metHb`, a new `acquiredMethemoglobinemia` condition and
-   `methemoglobinemia` scenario). A general `pat.monitoring =
-   {pulseOxAccuracy, pulseOxBias, cooximetryAvailable, abgAvailable}`
-   structure was deliberately NOT built — no real per-field consumer was
-   identified, and building it would have been decorative (section 1).
-
-25. **A dead-code sweep is overdue, and it is cheap — STANDING, open.**
+22. **A dead-code sweep is overdue, and it is cheap — STANDING, open.**
    `duodote`'s dead `fx:{hr:20}`, `catecholamineReserve`, and
    `baroreflexHistory` are already fixed/removed. Still open:
 
@@ -6375,7 +6648,9 @@ future event can opt in the same way). Still open:
    mechanism for "is this drug on board." See section 3 for the full
    measurement.
 
-26. **STANDING WORKSTREAM: build out the condition library, and deepen the
+    **Swept again (most recent session), by script:** every field assigned in `patient.js`'s constructor was checked for any read anywhere outside `src/scripts/`. Three dead fields were removed (`endExpiratoryVolume`, `qtInterval`, `venousCompliance`, the last one also written in `cardiovascular.js`); `intracellularVol` has no engine reader but `renalValidation.mjs` uses it for a mass-conservation sum, so it stays. No other constructor field is fully unread. The sweep does not catch fields written by conditions/drugs that nothing reads, only constructor fields.
+
+23. **STANDING WORKSTREAM: build out the condition library, and deepen the
    conditions that already exist.** This is the standing priority between
    one-off fixes. It is not a bug fix — it is the work that decides whether the
    simulator is worth using.
@@ -6492,7 +6767,7 @@ future event can opt in the same way). Still open:
    more than five conditions with three fields each — and five thin conditions is
    how a physiology engine quietly turns back into a branching script.
 
-27. **PARTIALLY RESOLVED — the pregnancyBenchmark near-misses.** The "Total
+24. **PARTIALLY RESOLVED — the pregnancyBenchmark near-misses.** The "Total
     blood volume 6.2-7.0 L" row's internal inconsistency was a genuine
     fixture defect and is fixed (now derived from the patient's own
     baseline, 9/16 in range). The harder EDV/SV/EF/CO/SVR/Hct cluster
@@ -6501,7 +6776,7 @@ future event can opt in the same way). Still open:
     section 3's newest entry and the measurement now sitting in
     `cardiovascular.js`.
 
-28. **RE-INVESTIGATED (this session) — the prior "device rates too safe to
+25. **RE-INVESTIGATED (this session) — the prior "device rates too safe to
     reach the dangerous regime" explanation was incomplete, and the real
     structural cause is different and more specific: `deliveryFactor`
     itself caps achievable intrinsic PEEP, independent of bagging rate.**
@@ -6546,7 +6821,7 @@ future event can opt in the same way). Still open:
     design question, not a coefficient to tune, so left open rather than
     forced. See section 3's newest entry for the full measurement.
 
-29. **INVESTIGATED, CONFIRMED STRUCTURAL, still open — widen the
+26. **INVESTIGATED, CONFIRMED STRUCTURAL, still open — widen the
     survivable-ischemia band for a genuinely regional NSTEMI.** The
     `acs` condition maps the spectrum onto the engine's existing narrow
     survivable zone (subtotal lesion = stable NSTE-ACS; completed occlusion
@@ -6561,7 +6836,7 @@ future event can opt in the same way). Still open:
     attempted — this needs its own dedicated, carefully-scoped batch, not a
     coefficient tweak inside a larger one. Documented at the site.
 
-30. **The physiology half is DONE (later session): `toxicInhalationChlorine`
+27. **The physiology half is DONE (later session): `toxicInhalationChlorine`
     (RESP-037) shipped, reusing `asthma`'s bronchospasm-climb term and
     `pat.capillaryLeak`. The front-end hazmat-scene mechanic is STILL OPEN —
     this item stays open until that half lands too.** The original request:
@@ -6615,7 +6890,7 @@ future event can opt in the same way). Still open:
       attach to, so building this half no longer risks the "infrastructure
       with no real patient" mistake this item's own text used to flag.
 
-31. **Breath odor has no real physiology backing except one case, now
+28. **Breath odor has no real physiology backing except one case, now
     wired — found and partially resolved while adding the new `breathingCheck`
     head action (a previous item in the queue, section 6).** `probe:"breathOdor"` has
     existed since an earlier session as a scenario opt-in hook, but grep
@@ -6647,7 +6922,7 @@ future event can opt in the same way). Still open:
     MEASURED against the real scenario harness (not assumed): bun reaches
     101.8 mg/dL by 900s (well above the 60 threshold), a condition-less
     control scenario stays flat at 12.0 the whole call (no spurious
-    crossing). **Still open**: alcohol and hydrocarbon breath odors have no
+    crossing). **Hydrocarbon breath odor is now wired** (scenario-scripted `probes.breathOdor` on `hydrocarbonAspiration`, since the ingestion itself is the source and no physiology field backs it). **Still open**: alcohol breath odor has no
     backing state at all. Alcohol Intoxication and Hydrocarbon Aspiration
     are both still-unbuilt conditions (section 8 Toxicology backlog) with no
     blood-alcohol or exposure field to read — building either needs the same
@@ -6655,7 +6930,7 @@ future event can opt in the same way). Still open:
     still declare its own `probes.breathOdor` for a specific narrative case
     in the meantime, which wins over both real cases above.
 
-32. **`opioidOD` cannot reach genuine near-apnea severity through a fentanyl
+29. **`opioidOD` cannot reach genuine near-apnea severity through a fentanyl
     `DrugInstance` alone — a real architectural ceiling found while finishing
     a previous item in the queue's calibration (section 3), filed rather than worked around.**
     `pk.js` deliberately computes Emax intensity ONCE PER DRUG ID from
@@ -6683,7 +6958,7 @@ future event can opt in the same way). Still open:
     defect a previous item in the queue fixed (naloxone would once again do nothing, since a
     scripted `rrBase` doesn't route through `respDriveSuppression` at all).
 
-33. **STANDING WORKSTREAM, filed per explicit operator instruction: build an
+30. **STANDING WORKSTREAM, filed per explicit operator instruction: build an
     overdose condition for every existing player-administerable drug, by
     seeding a supratherapeutic dose of THAT SAME drug via `seedPastDose` —
     reusing the exact pattern a previous item in the queue validated for `opioidOD`, rather than
@@ -6852,7 +7127,7 @@ future event can opt in the same way). Still open:
     drugs whose receptor/PK model this project has already built and
     verified.
 
-34. **Beat-level cardiac cycle — PARTIALLY CLOSED. The original premise was
+31. **Beat-level cardiac cycle — PARTIALLY CLOSED. The original premise was
     FALSE and has been corrected; valvular REGURGITATION now works in the
     authoritative solver. Three concrete pieces remain open, each scoped
     below.** See section 3's topmost entry for the full measurement detail.
@@ -6920,7 +7195,7 @@ future event can opt in the same way). Still open:
     is already on record in `updateFullLoopODE` as tried and MEASURED WORSE —
     do not retry it blind.
 
-35. **Nephron abstraction — the osmotic-diuresis slice is DONE (this
+32. **Nephron abstraction — the osmotic-diuresis slice is DONE (this
     session), built WITHOUT the full segment chain; the rest remains
     open.** `renal.js` already treats na/k/bun as real mass/
     concentration pools with GFR-driven clearance, ADH/aldosterone
@@ -6998,7 +7273,7 @@ future event can opt in the same way). Still open:
     unattempted and still large — this session only proves one of its
     three named payoffs was separable and worth building on its own.
 
-36. **Consciousness as a continuous arousal score — the full refactor is
+33. **Consciousness as a continuous arousal score — the full refactor is
     NOT attempted (still correctly flagged as risky), but "sedative
     burden" — this item's own text already assumed was an existing input —
     is now REAL for real (this session).** Today consciousness is derived
@@ -7045,7 +7320,7 @@ future event can opt in the same way). Still open:
     larger piece** — this session only closed the one concrete input gap
     its own text had assumed was already real.
 
-37. **Per-patient baseline variability — SIX of eight traits now DONE
+34. **Per-patient baseline variability — SIX of eight traits now DONE
     (renal/pulmonary reserve added this session, see section 3's newest
     entry); cardiac reserve and circadian state remain open, same pattern,
     future work.** `renalReserve` (`patient.js`) scales `this.baseGfr`
@@ -7132,31 +7407,7 @@ Also open, lower priority: ketamine's `myocardialDepression` coefficient is
 asserted rather than identified; the antiarrhythmic blockade coefficients are
 plausible but not fitted to trial data.
 
-38. **RESOLVED (this session, pulmonary limb only) — see section 3's newest
-    entry.** `decompressionIllness` (conditions.js) reuses `pe`'s existing
-    `shuntFraction`/`pulmResistFactor` mechanism (mechanically the same
-    lesion), with real high-flow-O2 denitrogenation treatment. Arterial gas
-    embolism and spinal-cord DCS remain unmodeled — mechanistically
-    separate lesions with no comparable existing handle. No narrative dive
-    scenario authored. Original filing, kept for context:
-
-    No decompression-illness signal exists — found while implementing TP
-    1225/1225-P (Submersion), step 3/11's decompression-illness-specific
-    branches.** Arterial gas embolism and decompression sickness are real,
-    distinct pathophysiology (dissolved nitrogen coming out of solution in
-    tissue/blood on ascent) that this engine has no representation for at
-    all — no dive-depth/dive-duration state, no bubble/embolism mechanism.
-    `laCounty.js`'s TP 1225 section reuses only the generic arrest/
-    hypothermia/poor-perfusion baseline; the protocol's own decompression-
-    specific steps (high-flow O2 specifically FOR decompression illness,
-    mandatory base contact, hyperbaric-treatment routing) aren't
-    represented. Building this would mean a new condition with a real,
-    literature-anchored embolism/bubble mechanism — a genuinely obscure
-    prehospital presentation relative to the size of the work, so
-    correctly lower priority than a previous item in the queue above unless a dive-specific
-    scenario is specifically wanted.
-
-39. **STILL BLOCKED on the SBP-tiered-escalation half; the crew-hold gap this
+35. **STILL BLOCKED on the SBP-tiered-escalation half; the crew-hold gap this
     item flagged is CLOSED (re-verified this session, lesson 16 — the fix
     predates this session, found already committed).** `App.jsx`'s `crewFn`
     now runs a real `dHold=DRUGS[t.dose]; if(dHold&&dHold.hold){...return}`
@@ -7238,7 +7489,7 @@ plausible but not fitted to trial data.
     everywhere else, then decide whether `nitro` itself needs
     recalibrating before `nitro2`/`nitro3` are built on top of it.
 
-40. **PARTIALLY RESOLVED (a prior session) — see section 3's own entry for
+36. **PARTIALLY RESOLVED (a prior session) — see section 3's own entry for
     the epinephrine half; the saline/IV-fluid half remains open.**
     `neonatalTransition` (conditions.js) now models the real NRP
     epinephrine indication: a newborn with critically low reserve (<0.2)
@@ -7292,7 +7543,7 @@ plausible but not fitted to trial data.
     worth more — this is very likely not the last pediatric-weight-based
     dose this project's protocol library will need.
 
-41. **A real, previously-masked treatment-responsiveness question in the
+37. **A real, previously-masked treatment-responsiveness question in the
     `[HYPERKALEMIA FROM MISSED DIALYSIS]` rhythm mechanism — found while
     closing a previous item in the queue (this session), filed rather than patched blind.**
     a previous item in the queue's own bicarb magnitude fix (below) surfaced a second, deeper
@@ -7353,7 +7604,7 @@ plausible but not fitted to trial data.
     own dedicated batch touching shared rhythm code, not a bolt-on). No
     code changed this session.
 
-42. **PARTIALLY FIXED (2026-09-05) — one real contributing bug closed, the
+38. **PARTIALLY FIXED (2026-09-05) — one real contributing bug closed, the
     dominant driver root-caused and re-filed as a previous item in the queue below; still open.**
     Original filing (2026-09-01): a real, measured, unexplained drift in
     "conserved" quantities for a completely resting, condition-less,
@@ -7399,7 +7650,7 @@ plausible but not fitted to trial data.
     larger, cross-module (respiratory/cardiovascular-autonomic/metabolic)
     physiology-engine work, not a renal-module bug fix.
 
-43. **PARTIALLY RESOLVED (2026-09-28) — the `kShiftConc` unbounded-flux bug
+39. **PARTIALLY RESOLVED (2026-09-28) — the `kShiftConc` unbounded-flux bug
     this item's own text names as "the dominant remaining contributor" is
     now fixed; the underlying paco2/pH resting-transient timing question
     below is UNCHANGED and still open.**
@@ -7592,7 +7843,7 @@ plausible but not fitted to trial data.
     OWN baseline vitals at t=0 (a change here moves the resting point every
     scenario in the game launches from).
 
-44. **NEW, filed 2026-09-13 — a real, measured drift between midazolam's
+40. **NEW, filed 2026-09-13 — a real, measured drift between midazolam's
     (and possibly morphine's) own documented calibration comment and its
     CURRENT engine behavior, found by running `physiologyValidation.mjs`
     to completion for the first time in many sessions.** `drugs.js`'s
@@ -7636,7 +7887,7 @@ plausible but not fitted to trial data.
     formula regression) or isolated to these two (per-drug coefficient
     drift), before touching any code.
 
-45. **PARTIALLY DONE (2026-09-21) — drugs `national.js` names.** DONE:
+41. **PARTIALLY DONE (2026-09-21) — drugs `national.js` names.** DONE:
     ipratropium, dexamethasone, diltiazem, metoprolol, morphine, ketorolac,
     IV acetaminophen, nitrous oxide, ketamine (agitation step after
     midazolam), norepinephrine (replaces `pushEpi` as the shock pressor;
@@ -7655,13 +7906,31 @@ plausible but not fitted to trial data.
     vasopressin/phenylephrine exist but this guideline names no step for
     them; (d) unverified in a live call, mock-`ctx` evaluation only.
 
-46. **NEW, filed 2026-09-21 — weight-scaled pediatric dosing.** Every
-    fixed-dose `national.js` rule is gated `ADULT`, so pediatric patients
-    get no auto-suggested drugs. Needs weight-scaled task variants (or a
-    dose multiplier on the task) for adenosine, atropine, naloxone, epi,
-    saline, midazolam, dextrose etc., then removal of the gate per rule.
+42. **MAJOR, SCOPED (2026-10-04, plan only, nothing built) — weight-aware dosing and pharmacokinetics for pediatric and neonatal patients.** Supersedes the old thin "weight-scaled pediatric dosing" entry; also the general fix the neonatal epinephrine/saline item asks for.
 
-47. **NEW, filed 2026-09-21 — baseline assessment/monitoring rules
+    **What the tree actually does today (confirmed by reading, not assumed):**
+    - `pk.js` has NO weight awareness at all. `PK_PARAMS` volumes (`v1`, etc.) are absolute liters calibrated to a ~70 kg adult, `DrugInstance` takes a bare `dose`, and effect-site concentration is `central / v1`. A 3 kg newborn and a 70 kg adult given the same `epiIV` 1 mg get the identical concentration curve. 21 of 56 drugs are two-compartment; 28 are `pkModel:"curve"` (flat receptor coefficients, no concentration); 22 declare a fixed `dose`.
+    - A dose reaches the engine as `giveDose(s, {id, at, route})` (`physiology.js`), with no `amount`; `pk.js` falls back to `drugDef.dose`. Only scenario-seeded doses carry `d.amount`.
+    - `national.js` gates 21 rules on `ADULT(ctx)` (`PEDIATRIC` = age < 14 or weight < 40 kg, read from the roster patient's `ageProfile`). `laCounty.js`/`sanDiegoCounty.js` have their own pediatric handling per protocol page.
+    - The only weight-scaled dose today is the bespoke newborn `_neo` state machine (`newbornEpi`), which bypasses PK entirely by design.
+
+    **Why this is large:** it touches the shared PK hot path every drug passes through, so it needs the same before/after diff discipline as the other PK-calibration items, plus UI labels, protocol rules, and scenario content.
+
+    **Proposed phases, each independently shippable and verifiable:**
+    1. **Weight-scaled distribution volume (engine, the real prerequisite).** Scale `v1` (and the peripheral volume via the existing `k12`/`k21` ratio) by `pat.ageProfile.weight / 70` at `DrugInstance` construction, per drug, using an allometric exponent of 1 for volume (a published per-kg Vd is the anchor; `PK_PARAMS` comments already cite L/kg for several drugs, e.g. fentanyl 0.25 L/kg, catecholamines 0.1 L/kg, midazolam 0.2 L/kg). Scale clearance by weight^0.75 (standard allometry) with an age-maturation term for neonates (renal/hepatic clearance immature below roughly 1 month). Default of 70 kg must reproduce every current number bit-for-bit, so every existing assertion is the regression test. Needs a per-drug opt-out for drugs dosed per patient, not per kg (fluids are volume-per-kg already and go through `fluid` handling, not PK).
+    2. **Dose resolution at administration.** Add an optional `dosePerKg` (with unit and a `maxDose` cap) to drug definitions and make `giveDose` resolve an absolute `amount` from the receiving roster patient's weight, stamped onto the dose record (so the log and the PK both see it). A drug with only `dose` behaves exactly as today. Display the resolved dose in the med confirmation and log ("0.1 mg/kg = 2.0 mg").
+    3. **Curve-model drugs.** Decide per drug and record the decision: most curve drugs (albuterol, nitro, diphenhydramine) express a population-level effect with no concentration, so weight scaling changes only the label and any max-dose check, not the physiology. Only drugs whose real effect is concentration-driven need an engine change, and those are mostly already two-compartment.
+    4. **Protocol and task layer.** Tasks gain an optional weight-scaled variant (or a dose multiplier on the task), then each `ADULT`-gated `national.js` rule is paired with a pediatric rule using the guideline's own mg/kg and cap, and the gate is removed once the pediatric branch exists. Do the same pass on the LA County pediatric pages and San Diego where they already name pediatric doses. Start with the highest-teaching-value set: epinephrine (arrest, anaphylaxis), atropine, adenosine, naloxone, midazolam (seizure), dextrose, and weight-based fluid bolus.
+    5. **Neonatal follow-ons unlocked by 1-4.** Newborn epinephrine and saline through the real PK path instead of the bespoke `_neo` flag (keeping the NRP vigor state machine), and a hypovolemic-newborn producer for the saline step.
+    6. **Safety nets.** A dose-sanity check that flags an adult dose given to a child (a clinically important teaching moment, and a cheap one once phase 2 exists), and a `scenarioSweep` pass over every pediatric scenario.
+
+    **Verification plan:** (a) adult regression, since phase 1 must change nothing at 70 kg: full `mechanismWiring.mjs` and `scenarioSweep.mjs` diffed against the documented baseline; (b) new two-sided assertions: the same mg/kg dose gives a comparable effect-site concentration in a 4 kg and a 70 kg patient, and a flat adult dose in a 4 kg patient gives a much higher one; (c) per-drug assertions on TOTAL (not per kg) clearance that the maturation term does not make neonates clear faster than adults, with fentanyl, amiodarone, etomidate and ketamine explicitly exempt (their per-kg clearance really is higher in young children; a global form of this assertion is wrong); (d) the live `verifyPediatricDoseLive.mjs` click-through. Measure each coefficient against a documented observable and write it into the comment, per section 4.
+
+    **Settled by the first literature pass (see `docs/pk_literature_review_brief.md` section 9):** clearance scales with `weight^0.75` times a per-pathway sigmoid maturation term in post-menstrual age (volumes linear on weight); roster-wide doses must resolve weight per receiving patient at administration; pregnancy dosing uses actual current weight. The patient model needs a gestational-age field for PMA. Epinephrine and norepinephrine are fit as one compartment in the pediatric literature, adenosine clearance is saturable, atropine is nonlinear, and naloxone's published Vd (320 to 482 L) and CL (3 to 4 L/min) are far above the engine's. A second pass (section 10 of the brief) confirmed the engine's lidocaine, diltiazem, metoprolol and amiodarone volumes and clearances are far too small (lidocaine CL roughly 17 to 46x, diltiazem Vd 60 to 80x), and that fixing lidocaine's `v1` shifts every lidocaine toxicity calibration. A third pass (section 11) supplied CYP3A4, CYP1A2 and GFR maturation sigmoids (CYP2D6 and UGT have no published sigmoid and stay size-scaling only), lidocaine threshold ranges, and sedative disposition. It also flagged a roughly 10x disagreement on neonatal CYP3A4 activity and that rocuronium's neonatal prolongation is a volume effect, not a clearance effect. A fourth pass (section 12) resolved the CYP3A4 discrepancy (CYP3A4-specific versus total CYP3A including fetal CYP3A7; use drug-specific in-vivo maturation such as midazolam PMA50 about 46 weeks), supplied hepatic blood flow sources and well-stirred inputs, and settled that morphine's extraction is concentration dependent so it needs a simpler clearance. A fifth pass (section 13) confirmed ketamine is already close to the literature, that etomidate follows carboxylesterase ontogeny (a fifth pathway, not CYP), that rocuronium maturation belongs on volume only, that midazolam maturation sources disagree (prefer a drug-specific function and the Upreti CYP3A4 ontogeny over Salem), and that adult fentanyl CL is about 0.5 to 0.9 L/min (engine about 4 to 7x low). A sixth pass (section 14) found no published CES maturation sigmoid: etomidate (CES1) gets an engine-fitted piecewise age-band multiplier (about 0.10 to 0.20 under 3 weeks, about 0.5 at 1 to 6 months, about 1.0 by 6 years) and an extraction ratio of 0.5 to 0.9. **Open design task: fit and document our own CES1 maturation function (brief section 14a) from the Boberg, Hines, Shi, Zhu and Yang data, flagged as engine-fitted.** A seventh pass (section 15) anchored sedative-hypnotic PD: etomidate Kaneda EC50 0.526 ug/mL and ke0 about 0.447/min with Vc 4.45 L total (the earlier 4.5 L/kg was a mis-transcription; engine v1 8 L is about 1.8x high), ketamine on EEG slow-wave Ce50 about 1.64 ug/mL (BIS is invalid for ketamine), midazolam EEG EC50 31 ng/mL vs sedation band 100 to 200 ng/mL, fentanyl respiratory C50 2.3 ng/mL kept (model-dependent range 0.42 to 7.5), rocuronium Ce50 lowest in infants. An eighth pass (section 16) found the cardiovascular group has mostly no effect-site ke0/EC50: diltiazem ec50 confirmed (EC50 110 ng/mL, Emax 52%), metoprolol ec50 about 3.5x too high (C50 about 28 ng/mL, keep a keo for the 20-min peak), epinephrine one-compartment with endogenous baseline and dual Emax, atropine keo only (7-8 min delay, no numeric ke0), amiodarone acute effect AV-nodal only (no QT in a call), lidocaine a flat 1.5-6 ug/mL band (re-anchoring shifts lidocaine toxicity and hematoma block calibrations). A ninth pass (section 17) anchored vasopressor receptors: alpha-1 relative affinity epinephrine 1.25 : norepinephrine 1.0 : phenylephrine 0.2 with equal efficacy, epinephrine non-selective at beta, norepinephrine about 10x beta-1 selective and a weak partial agonist at beta-2, phenylephrine no beta activity, vasopressin a separate V1 coefficient (15 min peak, 20 min offset, acidosis-preserved); validate net output against the norepinephrine-equivalent scale and carry the 6x vs 13x norepinephrine:phenylephrine infusion/bolus discrepancy. A tenth pass (section 18) covered dopamine (three overlapping concentration-effect curves with wide variability, 3 to 7.5 ug/kg/min renal-to-beta transition carried as a range, no renal protective benefit, direct adrenergic potency about 0.01 norepinephrine-equivalent with an unmodeled endogenous-NE-release component) and resolved three open items: pediatric fentanyl Ce50 1.93 ng/mL (t1/2ke0 1.69 min), midazolam maturation via Upreti/Ince with PMA50 about 46 weeks (no single Hill exponent), and CES1 ontogeny primary data (about 10% of adult at birth, about 50% by 2 months) supporting the piecewise fit. **Still open:** the midazolam maturation Hill exponent, a numeric fentanyl extraction ratio and bolus central volume, the full rocuronium age-band table, and primary-paper confirmation of every value, the PMA50 and Hill n per remaining elimination pathway, and the ke0 and EC50 anchors, which several drugs simply do not have published. Where none exists, `keo` stays a documented calibration. An eleventh pass (brief section 19, an audit of the brief's own claims) and the product direction (drug-draw and drip minigames, push toward realism) make a continuous-infusion input (mcg/kg/min, start/stop/titrate) a prerequisite for the titrated vasopressors rather than an open question; naloxone clearance must be extrahepatic (not hepatic-flow scaled) with Vd about 320 to 482 L and CL about 3 to 3.66 L/min; norepinephrine must net-lower HR at pressor doses; epinephrine, norepinephrine, etomidate and fentanyl clearances and the etomidate/fentanyl volumes need the corrections listed in section 19; rocuronium maturation is volume-only (label table closes that item). Hemodynamic PD for the vasopressor group is calibrated to label onset/offset windows, not fitted constants, and code comments should say so. A twelfth pass (brief section 20) specifies the infusion design: a zero-order mass input into the central compartment with one pump state per line shared by the drip minigame and the PK layer, weight entering both rate and clearance, an exact per-step update instead of explicit Euler, load-plus-maintain by superposition, and an optional small delivery lag; whether norepinephrine's 1 to 2 min offset needs a PD mechanism beyond plain PK is to be decided by simulation, not assumed. A thirteenth pass (brief section 21) corrects the reason: a fast visible offset comes from operating on the steep part of the curve near EC50, not from near-saturation, and norepinephrine MAP tracks infusion rate (near-linear, healthy-volunteer slope about 103 mmHg per ug/kg/min) better than concentration, so the model is a near-direct rate-to-MAP gain with a short lag. Reflex HR must come from a MAP-driven baroreflex term (phenylephrine has no cardiac beta activity yet lowers HR), after first measuring what the existing baroreflex already does; epinephrine needs dual Emax (HR and SV x SVR) with a low-dose beta-2 vasodilation sign change. A fourteenth pass (brief section 22) specifies the baroreflex term: one MAP-error loop with a fast cardiovagal HR limb and a slower sympathetic limb that buffers SVR (otherwise pressors overshoot), applied to the same HR variable the drugs' direct chronotropic terms write so the sign emerges (alpha agonists lower HR, beta-active drugs raise it, epinephrine vs norepinephrine HR divergence is the unit test), gain calibrated to about 0.9 to 1.2 bpm per mmHg from human BRS of about 15.7 to 19.4 ms/mmHg, a sigmoid with a fixed setpoint over a call, scaled by the baroreflexGain trait and blunted in shock. A fifteenth pass (brief section 23) says shock must be adjusted on three independent axes, not one multiplier: baroreflex gain depressed and not auto-recovering when MAP reaches target, setpoint resetting acutely and partially (optional, slow drift), and a separate sepsis attenuation of the norepinephrine dose-to-MAP gain (receptor downregulation, higher Vd), with the weakened SVR-buffer limb partially offsetting; magnitudes are scenario-tuning choices (mostly swine and small ICU data). The read-only probe of the existing engine baroreflex was a measurement task, now done as a read-only probe (brief section 25, no code changed). The engine already has a full baroreflex (logistic firing, 20 min setpoint adaptation, separate vagal and sympathetic limbs, gain trait); the real gaps are that pressor gain saturates early and overshoots (norepinephrine 0.25 unit gives MAP about +66, 1 unit about +105), the dose unit has no mcg/kg/min mapping, reflex HR is about 5x below the 0.9 to 1.2 bpm per mmHg target, norepinephrine clears about 3.5x slower than label, phenylephrine ends as a cliff at its fixed duration with rebound, epinephrine shows no low-dose beta-2 vasodilation dip, and vasopressin is far too strong and sums into the same alpha accumulator as the adrenergic drugs (it must be split before any adrenergic resistance term is added). Sepsis attenuation of norepinephrine already emerges accidentally (same dose about half the MAP rise in septic shock). Follow-up probes (brief section 27) corrected the overshoot finding: it was largely a unit artifact (norepinephrine dose:1 is 1 mg, 100x a push dose); at realistic infusion-like rates the septic gain matches the clinical slope (about 8 to 11 mmHg per 0.1 ug/kg/min) while healthy gain is about 3x the volunteer slope; the engine paths are deterministic (multi-seed adds nothing, vary scenario and traits instead); offset after stopping stays far too slow and is PK-limited (norepinephrine CL), not vascular lag; curve drugs such as phenylephrine ignore the amount and stack to the SVR ceiling; and a unit audit found all 21 two-compartment doses are in mg while the 28 curve drugs and 7 fluids have no dose field at all, which the variable-dose work must add. A trait-variation probe (brief section 28) showed baroreflexGain 0.7 to 1.3 moves the pressor MAP rise about +-20% and the reflex HR slope about 3x, vascularReactivity doubles as the SVR-buffer strength, and the weak reflex HR slope (about 0.2 bpm per mmHg healthy) follows directly from the code constants (kBaro 0.033, kVagal 0.9/0.45 x 0.72, HR coefficient 60), about 4 to 5x under target, so the fix is gain calibration of the vagal limb, not new structure; age and neuropathy were then probed (brief section 29): no effect below age 65, elderly blunting (cap at 85) enlarges the pressor MAP rise about 30% and lowers the reflex HR slope, and autonomic neuropathy lowers resting MAP (about -9 mmHg at the 0.6 the diabeticVasculopathy condition uses), a possible realism flag for that condition that was left unchanged; neither touches the weak vagal HR slope. Decided with the user (brief section 26): the player's drawn amount, not the ordered amount, is authoritative and flows through giveDose into the PK layer (order is scoring only); drugs need real units and vial concentrations, drips store mL/h plus bag concentration with mcg/kg/min derived from weight, and the saturation fixes must land first or dose errors will have no visible effect. A sixteenth pass (brief section 24) specifies catecholamine resistance as a receptor-class-specific decay of the alpha-adrenergic gain with a separate non-adrenergic channel (vasopressin V1a, angiotensin II AT1) immune to it, an SSC escalation ladder gated on the norepinephrine-equivalent dose, hydrocortisone as a partial reversal of the decay, vasopressin in U/min (the pump must support non-per-kg units), and an afterload/CO penalty on the pure vasoconstrictors; the receptor-downregulation t1/2 (about 12 h, rat) is far longer than a call, so refractoriness should be a scenario-initial state plus fast contributors, not a literature decay run inside a call.
+
+    **Rough size:** phase 1 and 2 are the core (about one focused batch with a full suite diff each); phases 4 and 5 are content-heavy and can be split per protocol. Phases 3 and 6 are small.
+
+43. **NEW, filed 2026-09-21 — baseline assessment/monitoring rules
     (pulse ox, BP cuff, 12-lead, pads, serial vitals, drug-reassessment
     vitals, IV access, glucose recheck, tourniquet) were added to
     `national.js` only.** Not yet ported to `laCounty.js` or
@@ -7669,7 +7938,7 @@ plausible but not fitted to trial data.
     arrest/shock and `vitals` only once. Port using their own protocol
     citations, not National page numbers.
 
-48. **NEW, filed 2026-09-21 — `national.js` baseline rules are unverified
+44. **NEW, filed 2026-09-21 — `national.js` baseline rules are unverified
     in a live call and use coarse triggers.** Only a mock-`ctx` evaluation
     and eslint were run. Still to do: (a) play a call and confirm the
     "directs <hand>: <task>" log lines appear; (b) `tourniquet` fires on
@@ -7684,7 +7953,7 @@ plausible but not fitted to trial data.
     every guideline's own monitoring/access/reassessment steps against
     the rules is still owed.
 
-49. **PARTIALLY DONE (this session) — two of the named-missing drivers are
+45. **PARTIALLY DONE (this session) — two of the named-missing drivers are
     now real, with real `mechanismWiring.mjs` assertions; the deeper
     stored-diameter/latency refactor remains open.** Read `pupils.js`
     directly before touching anything (lesson 16): the file's own header
@@ -7757,7 +8026,7 @@ plausible but not fitted to trial data.
     overrides still beat the live state (see a previous item in the queue's
     own frozen-text audit for the general pattern).
 
-50. **PARTIALLY DONE (this session) — point (a) is now real for the three
+46. **PARTIALLY DONE (this session) — point (a) is now real for the three
     scenarios that reach the `stemi` ecg kind; the rest is unchanged.**
     `src/twelveLead.js` draws all 12 leads from the live snapshot (rhythm
     kind, hr, `qrsWidth`, `prInterval`, `infarctTerritory`); the Monitor
@@ -7813,7 +8082,7 @@ plausible but not fitted to trial data.
     scope check, and printing is not yet tied to the `ecgAcquire` action or
     base transmission.
 
-51. **NEW, filed 2026-09-21 — procedure minigames are mostly feel, not
+47. **NEW, filed 2026-09-21 — procedure minigames are mostly feel, not
     physiology.** `GiveMedMinigame`, `DrawUpMinigame`, `PupilMinigame`,
     `GlucometerMinigame`, `DeviceMinigame`, `CprMinigame` and
     `ProcMinigame` (tourniquet, needle decompression, chest seal, BVM,
@@ -7838,7 +8107,7 @@ plausible but not fitted to trial data.
     minigames has a browser test yet (see `tools/browser/verifyMinigame*.mjs`);
     (h) pediatric CPR depth/rate and pad sizes are not scaled.
 
-52. **NEW, filed 2026-09-21 — auscultation (stethoscope exam) follow-ups.**
+48. **NEW, filed 2026-09-21 — auscultation (stethoscope exam) follow-ups.**
     Shipped: `AuscultationMinigame` is a free-placement exam on a drawn bare
     torso (`ChestBody.jsx`, front and back, no labels) — hover, click to place,
     hold and drag to slide; `physio/auscultation.js`'s `chestSpec()` mixes the
@@ -7912,7 +8181,7 @@ plausible but not fitted to trial data.
     the 258 clip IDs in the regenerated manifest still resolves to a real file
     on disk.
 
-53. **PARTIALLY RESOLVED (2026-09-22, same day) — the Atrial Fibrillation
+49. **PARTIALLY RESOLVED (2026-09-22, same day) — the Atrial Fibrillation
     clips are now wired and measured; Early/Late Systolic Murmur remain
     genuinely open.** See section 3's newest entry for the full writeup: a
     direct envelope/peak-timing inspection of the 3 real source WAVs
@@ -7936,94 +8205,7 @@ plausible but not fitted to trial data.
     or would misuse an existing, mechanistically-different finding — real,
     still-open physiology-engine work, not attempted here.
 
-54. **NEW, filed 2026-09-22 — a real "Auscultation Practice" tab now exists in
-    Education Mode, quizzing every one of the 647 heart/lung clips with a
-    real per-clip report mechanism; a second, focused pneumothorax-recording
-    search came back empty for a real, structural reason.**
-
-    **Shipped.** `src/education/AuscultationPracticeTab.jsx` (new), wired
-    into `EducationApp.jsx`'s tab bar. Builds its clip list directly from
-    `HEART_SOUNDS`/`LUNG_SOUNDS`/`AUSC_BASE` (`data/auscultationSounds.js`)
-    — the SAME manifest the real in-game stethoscope exam reads, so a
-    future `genAusculManifest.mjs` regeneration (new clips added, existing
-    ones renamed/removed) is automatically reflected here with zero
-    separate bookkeeping. Two modes: **Quiz** draws from a shuffled,
-    no-repeats-until-exhausted order covering every one of the 647 clips
-    (reshuffles and starts a new "pass" once a pass completes, so a session
-    is unbounded rather than a fixed-length quiz) — 4-choice MCQ, the real
-    category plus 3 distractors drawn from the SAME instrument (heart vs.
-    lung, never mixed) so the choices are never a trivial giveaway. Verified
-    directly (a standalone script replicating the component's own pure
-    choice-building logic, not assumed): all 647 clips produce a valid,
-    duplicate-free 4-choice set that always includes the true category, and
-    all 647 clip URLs resolve to a real file on disk. **Browse** is the
-    literal "every single file linked to there" requirement satisfied
-    beyond the quiz's random draw — a filterable table of all 647 clips,
-    each with its own inline `<audio controls>` player, so any specific
-    clip can be reached directly without waiting on a random draw to
-    surface it.
-
-    **Reporting**, mirroring `reports.js`'s existing question-report
-    pattern exactly rather than inventing a second shape: new
-    `src/education/soundClipReports.js` (`submitClipReport`/
-    `fetchPendingClipReports`/`resolveClipReport`, a `soundClipReports`
-    Firestore collection, the same create/read/admin-update security-rule
-    shape `reports.js`'s own header already documents — copy it verbatim
-    into the real Firestore rules when this ships). A "Report this clip"
-    control appears in both Quiz (after answering) and Browse (per row),
-    gated on `reportingEnabled` (`firebaseConfigured`) exactly like the
-    existing question-report button — confirmed this degrades correctly
-    with Firebase unconfigured (`reportingEnabled` reads `false` in this
-    dev environment, so the button simply doesn't render, matching the
-    existing convention rather than crashing). `AdminReviewTab.jsx` gained
-    a new "Sound Clip Reports" sub-tab (`ClipReportsReview`, a direct
-    structural copy of the existing `ReportsReview`, swapping the
-    question-choices preview for an inline audio player) so a real admin
-    review/resolve workflow exists, not just a write-only report box.
-
-    **Verification.** `npx eslint` clean on all four touched/new files
-    (`AuscultationPracticeTab.jsx`, `soundClipReports.js`,
-    `AdminReviewTab.jsx`, `EducationApp.jsx`). `npx vite build` clean, same
-    pre-existing >500kB chunk-size warning. A direct probe (not just eslint)
-    confirmed: 647 total clips match `HEART_SOUNDS`/`LUNG_SOUNDS`'s own
-    combined count exactly; every choice set is valid; every clip URL
-    exists on disk. **RESOLVED (2026-09-22, same day, see section 3's newest
-    entry) — the real dev-server click-through this paragraph flagged as
-    still owed is now done.** New `tools/browser/
-    verifyAuscultationPracticeTab.mjs`, run twice against a real `npm run
-    dev` server: real click Education -> Auscultation Practice -> a real
-    playable `<audio>` element and 4 real choice buttons in Quiz mode,
-    answering reveals correct/incorrect and updates the score, Next draws a
-    genuinely fresh clip, Browse mode renders a real inline player for every
-    one of the >100 clips checked with a working text filter, zero console
-    errors both runs (including confirming "Report this clip" correctly
-    renders nothing at all with Firebase unconfigured, rather than
-    crashing). **12 passed, 0 failed, both runs.** Submitting an actual
-    report with Firebase configured remains untested (no configured
-    Firebase project in this environment) — the gate itself (button absent
-    when `reportingEnabled` is false) is now live-confirmed, not the
-    write path beyond that gate.
-
-    **The pneumothorax-recording search, re-attempted from a different
-    angle, came back empty again — for a real, now-confirmed structural
-    reason, not just bad luck.** Searched specifically for diagnosis-driven
-    (not just acoustic-category) datasets, and read HF_Lung_V1's own README
-    directly rather than trusting a search snippet: its label taxonomy is
-    inhalation/exhalation/wheeze/stridor/rhonchi/crackle only, with NO
-    diagnosis metadata at all (unlike KAUH, which does carry a diagnosis
-    per patient) — so it cannot have a pneumothorax label by construction,
-    not merely because it was never mined. The underlying reason no dataset
-    anywhere seems to have this: a pneumothorax's own auscultation finding
-    is an ABSENCE (silence/near-silence from air or fluid physically
-    blocking sound transmission), not a distinct positive sound the way a
-    wheeze or crackle is — there is no natural "this clip sounds like
-    pneumothorax" acoustic category for an annotator to label in the first
-    place. This is a stronger, more specific conclusion than the earlier
-    session's "didn't find one" — a future session re-attempting this
-    should expect the same structural answer, not assume a dataset was
-    simply missed.
-
-55. **NEW, filed 2026-09-28 — the biphasic catecholamine-driven potassium
+50. **NEW, filed 2026-09-28 — the biphasic catecholamine-driven potassium
     response to ACUTE hyperventilation is a known, named, unmodeled gap in
     item 48/76's own new `kShiftConc` mechanism (`renal.js`).** Real acute
     respiratory alkalosis transiently RAISES plasma K+ via an alpha-
@@ -8046,7 +8228,7 @@ plausible but not fitted to trial data.
     settles — genuinely separate mechanism work, not a coefficient tweak,
     and not attempted here.
 
-56. **Peri-neural/field-block drug variant. Depends on the shipped
+51. **Peri-neural/field-block drug variant. Depends on the shipped
     `lidocaineBlock`/`pat.nerveBlockDepth` mechanism (queue item 62's
     remainder, this session) — a distinct entry, not a modification of it.**
     `lidocaineBlock` was deliberately scoped to the HEMATOMA block technique
@@ -8062,7 +8244,7 @@ plausible but not fitted to trial data.
     mechanism) — only the absorption-INTO-circulation kinetics differ, not
     what happens once the drug is on board.
 
-57. **Rebound pain on nerve-block offset. Depends on the shipped
+52. **Rebound pain on nerve-block offset. Depends on the shipped
     `pat.nerveBlockDepth` mechanism (queue item 62's remainder).** Real
     nerve blocks show a genuine hyperalgesia phenomenon as they wear off,
     NOT merely a return to baseline pain — incidence 35-62% after
@@ -8079,7 +8261,7 @@ plausible but not fitted to trial data.
     adjuvant: perineural/IV dexamethasone measurably reduces rebound
     incidence (IV odds ratio 0.13, Yang et al., J Clin Anesth 2024).
 
-58. **Compartment syndrome masking by a dense nerve block, if ever built —
+53. **Compartment syndrome masking by a dense nerve block, if ever built —
     direction locked against the naive assumption, which the literature
     contradicts.** Depends on the shipped `pat.nerveBlockDepth` mechanism.
     The intuitive assumption (a dense block silences ischemic pain,
@@ -8102,7 +8284,7 @@ plausible but not fitted to trial data.
     states the caution narratively only, correctly not claiming a mechanism
     this engine doesn't have.
 
-59. **`splint`/`traction`'s own decorative flat `fx.pain` offsets. Found
+54. **`splint`/`traction`'s own decorative flat `fx.pain` offsets. Found
     while scoping queue item 62's remainder (local anesthetic nerve block),
     not built there — a real, separate, smaller-scope finding.** Both
     procedures (`procedures.js`) currently carry a flat, unmechanized
@@ -8117,7 +8299,7 @@ plausible but not fitted to trial data.
     below `NERVE_BLOCK_MAX_REDUCTION` (pk.js) — not a second large
     analgesic pathway, and not folded into the nerve-block mechanism itself.
 
-60. **IVRA (Bier block) drug entry. Depends on nothing structurally, but
+55. **IVRA (Bier block) drug entry. Depends on nothing structurally, but
     should reuse `pat.nerveBlockDepth`'s consumer mechanism (queue item 62's
     remainder) once built, the same way item 68's peri-neural variant
     would.** Intravenous regional anesthesia — lidocaine or prilocaine
@@ -8134,7 +8316,7 @@ plausible but not fitted to trial data.
     confusion worth heading off in this item's own text): IVRA is an
     anesthetic technique using amide local anesthetics, never melphalan.
 
-61. **Per-region/per-limb pain model. The standing simplification every
+56. **Per-region/per-limb pain model. The standing simplification every
     item in this local-anesthetic workstream inherits (items 67-69 above,
     plus the already-shipped nerve-block mechanism itself) — filed once
     here rather than re-noted piecemeal in each.**
@@ -8150,7 +8332,7 @@ plausible but not fitted to trial data.
     blocks, a future per-limb injury/ischemia model, etc.) have accumulated
     real demand for it, not built speculatively ahead of that demand.
 
-62. **Aβ large-fiber tactile counter-stimulation (rubbing/TENS/positioning)
+57. **Aβ large-fiber tactile counter-stimulation (rubbing/TENS/positioning)
     gate-closing — mechanism validated by the literature, blocked purely on
     a missing producer, not on mechanistic uncertainty. Depends on the
     shipped gate-control mechanism (item 62 as originally filed, closed —
@@ -8171,7 +8353,7 @@ plausible but not fitted to trial data.
     procedure/device work item 70 (`splint`/`traction`'s own decorative
     `fx.pain` offsets) would want anyway, worth scoping together.
 
-63. **A genuine below-neutral "calm/reassured" analgesic gate-closing
+58. **A genuine below-neutral "calm/reassured" analgesic gate-closing
     state — a documented pharmacologic effect the shipped gate mechanism
     deliberately truncates, not an unmeasured or speculative one. Depends
     on the shipped gate-control mechanism (item 62 as originally filed,
@@ -8203,24 +8385,13 @@ plausible but not fitted to trial data.
     to avoid guessing at the split under time pressure — not attempted in
     the same batch as the shipped floor-at-neutral mechanism.
 
-64. **A literal `emotionalState.js`↔physio bidirectional link — considered
-    and rejected during item 62's planning, filed here so a future session
-    doesn't re-propose it blind.** `dialogue/emotionalState.js` is
-    documented as strictly one-way (physio→dialogue, read-only) —
-    `deriveEmotionalState()` is a pure function called per dialogue
-    request, not per physio tick. Making physio-engine pain output depend
-    on `emotionalState`'s derived category would violate that documented
-    invariant, make pain output depend on dialogue-call cadence (a real
-    regression risk this project's mechanism-over-UI-cadence discipline
-    argues against), and is circular (emotionalState is itself partly
-    derived from pain already). The shipped gate-control mechanism (item
-    62 as originally filed) achieves the same real biopsychosocial
-    coupling the queue text originally asked for by reading the
-    physio-native `pat.agitation` composite instead — if a future session
-    still wants dialogue's derived category to feed something, it should
-    read that physio-native state, not the other way around.
-
----
+59. **PARTIALLY DONE — drug draw-up and drip minigames must carry real doses, and the drawn amount is authoritative (decided with the user). Done: `src/data/drugUnits.js` (real units, vial concentrations, standard doses and conversions for 39 injectable drugs); the draw-up minigame now orders the patient's own weight-resolved dose in real units, shows each vial's concentration, scores the drawn amount (10% tolerance), and passes the drawn amount through `s.preppedDraw` into `giveDose` (a drawn amount of the same drug overrides the default); `pk.js` scales curve receptor drugs by the drawn amount; `tools/browser/verifyDrawUpRealDoses.mjs` (4 checks, `PROXIMATE_CHROMIUM` env var for a preinstalled browser). Also done: the drip pump (HangMinigame dials mL/h of the real bag, shows mcg/kg/min, writes a line to `s.infusions`; raise/lower/stop pump actions retitrate it; `tools/browser/verifyPumpInfusion.mjs`, 5 checks), the give confirmation shows the resolved amount and per-kg dose, cumulative real amounts are tracked in `s.givenAmt`, and a pediatric dose check flags a dose over 1.5x the weight-based dose. The `max` cap is now also checked in real amount, and a wrong-dose draw can be used anyway (the drawn amount reaches the patient). Wrong-vial use-anyway (mislabeled syringe, `s.medErrors`, debrief panel), push-dose epinephrine dilution, and curve-drug drips (phenylephrine, vasopressin) are done as of 2026-10-05. Browser-verified by `tools/browser/verifyDrawUpMixingAndWrongVial.mjs` (6 checks; the minigame takes a `forceOrder` test hook). A wrong-concentration vial variant is also done (about 1 in 5 draws stock the ordered drug at an alternate strength, e.g. morphine 4 or 2 mg/mL, midazolam 1 mg/mL; the drawn amount uses the tray vial's own concentration; `forceAlt` test hook, no dedicated browser check yet). Unit-confusion errors are now the player's own to make in the free draw (vials labeled in mcg where real labels are); no scripted unit-confusion variant is planned. The player's own draw is now free (any vial, any amount, matched to the given drug by molecule); see section 3's 2026-10-05 (b) entry.** Original filing, 2026-10-04: Full design in `docs/pk_literature_review_brief.md` sections 20, 26 and 27; read them first. Today `DrawUpMinigame` is a pass/fail check with a random order and a gameplay-only volume, a success only sets `prepped`, and the player path always delivers the drug's single declared dose (`giveDose` carries no amount; `pk.js` already honors `d.amount`, so the engine side is ready for it). To do:
+    - **Real units in the data.** Add a unit (mg, mcg, U, mEq, mL) and vial concentration (and bag size for drips) to all 56 drugs. The 21 two-compartment drugs already have `dose` in mg (norepinephrine's `dose:1` is a mislabeled "unit" that behaves as 1 mg); the 28 curve drugs and 7 fluids have no `dose` field, only text in the name.
+    - **Draw-up minigame.** The player picks the vial and draws a volume; delivered amount = concentration x volume drawn, written as `amount` into `giveDose` and on into `DrugInstance`. The ordered amount (mg, or mg/kg times the receiving patient's weight for weight-based orders) is shown and used only to score the player. Include wrong-vial, wrong-concentration, dilution and unit-confusion errors as realistic failure modes.
+    - **Curve drugs and fluids.** Decide per drug whether `amount` scales the effect (and how) or only the label and max-dose check; phenylephrine currently ignores `amount` and stacks without limit, so it needs a concentration model first.
+    - **Drips.** Pump state stores a rate in mL/h plus the drawn bag concentration; mcg/kg/min is derived from the patient's weight; vasopressin is in U/min. This needs the continuous-infusion input (brief section 20).
+    - **Bookkeeping.** `s.given` and the `max` cap should track cumulative amount in real units, not dose count; the confirmation line and log should show the resolved amount ("0.1 mg/kg = 2.0 mg").
+    - **Dependency (do not skip).** Dose errors only matter if the engine stops saturating: pressor gain and offset, per-drug-id Emax drugs and receptor-ceiling drugs all hide a 10x error today (brief sections 25 to 27), so the pressor/PK recalibration and the weight-aware dosing work must land before this minigame can teach anything about overdose or underdose. Front-end checks apply (`vite build`, `eslint`, save compatibility for `s.given` shape changes, a Playwright click-through of the draw-up flow); the physiology suites must be re-run when `amount` handling changes.
 
 ## 7. Hard-won lessons
 

@@ -52,8 +52,26 @@ function advance(pat, minutes, perTick) {
   }
   return pat;
 }
-// hemorrhageVagalSusceptibility 0: a minority phenotype, pinned off so the suite is not a lottery.
-function makePatient(over = {}) { return new Patient({ age: 35, sex: "male", weight: 70, hemorrhageVagalSusceptibility: 0, ...over }, 0); }
+// PER-PATIENT TRAITS PINNED NEUTRAL. patient.js draws six traits
+// (baroreflexGain, metabolicRate, painSensitivity, vascularReactivity,
+// renalReserve, pulmonaryReserve) from a random bounded distribution at
+// construction, and metabolicRate/pulmonaryReserve move resting PaCO2 and the
+// ventilatory response to a depressant DIRECTLY. Every patient this suite
+// built was therefore a different patient, and any assertion comparing two of
+// them was comparing traits as much as mechanism: 2b's own 3-doses-vs-1-dose
+// stacking ratio builds a fresh patient per arm, and the same single morphine
+// dose measured 3.93 and 6.40 mmHg of PaCO2 rise on two runs of the identical
+// code. mechanismWiring.mjs hit this exact defect and fixed it with
+// pinTraitsNeutral(); that fix was never carried across to this suite. Pinned
+// here rather than seeded, so a band stays a statement about the mechanism.
+// Real per-patient variability is the point in gameplay, not in a fixture.
+const PINNED_TRAITS = {
+  baroreflexGain: 1, metabolicRate: 1, painSensitivity: 1,
+  vascularReactivity: 1, renalReserve: 1, pulmonaryReserve: 1,
+  // a minority phenotype, pinned off so the suite is not a lottery.
+  hemorrhageVagalSusceptibility: 0,
+};
+function makePatient(over = {}) { return new Patient({ age: 35, sex: "male", weight: 70, ...PINNED_TRAITS, ...over }, 0); }
 // The weight declared here is the woman's CURRENT (term) weight, because that is
 // what the engine expects: applyPregnancyAdaptations subtracts its own 12 kg
 // gestational weight gain to recover the pre-pregnancy mass that blood volume is
@@ -68,7 +86,7 @@ function makePatient(over = {}) { return new Patient({ age: 35, sex: "male", wei
 // now refer to one woman. Measured effect on this block: total blood volume
 // 4.79 -> 5.87 L (target 5.6-7.0) and cardiac output 3.97 -> 4.59 L/min.
 function makePregnant(gestation = 39) {
-  const pat = new Patient({ age: 30, sex: "female", weight: 77, height: 165 }, 0);
+  const pat = new Patient({ age: 30, sex: "female", weight: 77, height: 165, ...PINNED_TRAITS }, 0);
   const c = CONDITIONS.healthyPregnancy;
   pat._gestationWeeks = gestation;
   pat._conditions = [c]; pat._condition = c;
@@ -296,15 +314,24 @@ if (inPart(1, "2c")) {   // section 2c
   step(25, 35);
   const blockadePeak = p.opioidBlockade;
   const suppReversed = p.respDriveSuppression;
+  const conc = id => p.drugInstances.filter(d => d.id === id).reduce((a, d) => a + (d.effectConc || 0), 0);
+  const naloxPeak = conc("naloxone_iv"), morphAt35 = conc("morphine");
   step(35, 175);
-  const blockadeLate = p.opioidBlockade;
   const suppLate = p.respDriveSuppression;
+  const naloxRemain = conc("naloxone_iv") / Math.max(1e-12, naloxPeak);
+  const morphRemain = conc("morphine") / Math.max(1e-12, morphAt35);
 
   check("opioid reversal", "opioid loads respiratory drive", suppLoaded, 0.05, 0.5, "");
   check("opioid reversal", "naloxone engages blockade", blockadePeak, 0.4, 1.0, "");
   check("opioid reversal", "depression reversed", suppLoaded - suppReversed, 0.03, 0.5, "");
-  check("opioid reversal", "blockade DECAYS (naloxone is shorter-acting)",
-    blockadePeak - blockadeLate, 0.15, 1.0, "");
+  // The old assertion read opioidBlockade, a RATIO of occupancies, falling by
+  // >= 0.15. Instrumented (2026-10-10): the three morphine doses keep absorbing
+  // (IM depot) so the agonist is still rising at 175 min while naloxone falls
+  // ~3x, which holds the ratio near 0.82. The clinical fact is that naloxone
+  // clears faster than the opioid it reverses, so assert that on the
+  // concentrations directly: fraction remaining, morphine minus naloxone.
+  check("opioid reversal", "naloxone clears faster than morphine (fraction remaining gap)",
+    morphRemain - naloxRemain, 0.3, 5, "");
   check("opioid reversal", "re-narcotisation: depression returns",
     suppLate - suppReversed, 0.01, 0.3, "");
 }
@@ -615,7 +642,7 @@ if (inPart(2, "2g")) {   // section 2g
 // These are stochastic (onset is probabilistic), so the bounds are wide and the
 // discriminating measurements are taken in a late window once behaviour settles.
 // ---------------------------------------------------------------------------
-function seizureRun(hold, doses = []) {
+function seizureRun(hold, doses = [], win = [15 * 60, Infinity]) {
   const p = makePatient({ age: 30, sex: "female" });
   const s = S();
   for (const d of doses) s.doses.push(d);
@@ -649,7 +676,7 @@ function seizureRun(hold, doses = []) {
     p.update(STEP / 60, s);
     if (p.seizing) vo2Sz = Math.max(vo2Sz, p.vo2Demand);
     else vo2Rest = Math.max(vo2Rest, p.vo2Demand);
-    if (T > 15 * 60) { lateN++; if (p.seizing) lateSz++; }
+    if (T > win[0] && T <= win[1]) { lateN++; if (p.seizing) lateSz++; }
   }
   return { latePct: lateSz / Math.max(1, lateN) * 100, vo2Sz, vo2Rest };
 }
@@ -676,9 +703,25 @@ if (inPart(2, "2h")) {   // section 2h
   // MIDAZOLAM TERMINATES A MODERATE SEIZURE. Two-sided against the two ways this
   // has already failed: it read 95% when termination tested for exactly zero,
   // and it would read 0% at every dose if the drug simply abolished seizures.
+  // MEASURED WINDOWS (10 mg at t=300, glucose held at 35, pinned traits): the
+  // seizure stops by ~300 s after the dose and stays off through ~14 min, then
+  // RELAPSES (seizing at 15 min and after) because the GABA-A tachyphylaxis
+  // accumulator (gabaDesens, 0.11 at 5 min, 0.26 at 15 min) erodes the effect
+  // while the hypoglycemic drive is untouched. This assertion was written
+  // before that mechanism existed and measured a late window with a single
+  // 5 mg dose (anticonvulsant now peaks at 0.36 against the 0.434 implied by
+  // the old 0.534 comment, because desensitization takes ~11% off within five
+  // minutes), which left suppressed drive just above the 0.15 sustain
+  // threshold. The mechanism is the intended one; the window and dose were
+  // stale. Termination is therefore asserted in the 6 to 14 min window with
+  // the adult seizure dose, and the relapse is asserted separately below.
+  const MZ10 = [{ id: "midazolam", at: 300, amount: 10 }];
   check("seizure limb", "midazolam terminates moderate seizure",
-        seizureRun(pt => { pt.glucose = 35; }, [{ id: "midazolam", at: 300 }]).latePct,
+        seizureRun(pt => { pt.glucose = 35; }, MZ10, [6 * 60, 14 * 60]).latePct,
         0, 15, "% ticks");
+  check("seizure limb", "uncorrected hypoglycemic seizure relapses as tachyphylaxis builds",
+        seizureRun(pt => { pt.glucose = 35; }, MZ10, [20 * 60, 30 * 60]).latePct,
+        50, 100, "% ticks");
 
   // AND MUST NOT FIX THE CAUSE. A benzodiazepine does not treat hypoglycemia, so
   // a profound drive stays above the sustain threshold and the seizure continues

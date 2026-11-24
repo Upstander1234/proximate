@@ -208,6 +208,9 @@ export class Patient {
     // that doesn't opt into it.
     this.pathogenBurden = 0;
     this.cytokineLoad = 0;
+    this.alphaResistance = b.alphaResistanceBase ?? 0;        // 0-1 loss of adrenergic (alpha) responsiveness to exogenous pressors, see cardiovascular.js
+    this.alphaResistanceBase = b.alphaResistanceBase ?? 0;    // scenario-initial refractoriness (e.g. prolonged shock), set by a condition
+    this.steroidResensitization = 0; // hydrocortisone's partial reversal, set each tick by pk.js
     // tricyclicOverdose (queue item 7): condition-owned accumulators that
     // compose alongside pk.js's own reset-and-rederive fields
     // (sodiumChannelBlock/drugInotropy/vagalBlock) at their real consumer
@@ -291,7 +294,6 @@ export class Patient {
     // be independently growing/shrinking the whole-body total.
     this.woundBleedByLocation = b.woundBleedByLocation ?? {};
     this.splenicRBC = 0.2;
-    this.venousCompliance = 2.0;
     this.venousResistance = 0.1;
 
     // Metabolic
@@ -602,7 +604,6 @@ export class Patient {
     if (this.edema > 0.5) this.dlco *= 0.5;
     if (this.riskFactors.fibrosis) this.dlco *= 0.4;
     this.intrinsicPEEP = 0;
-    this.endExpiratoryVolume = this.frc;
     // Respiratory muscle fatigue (respiratory.js, pre-existing) — never had
     // a constructor default, only ever set inside updateVentilation's own
     // computation, so it read `undefined` on the very first tick before
@@ -876,6 +877,8 @@ export class Patient {
     this.catecholLevel = 1.0;      // circulating catecholamine level, relative to rest (slow)
     this.adrenalReserve = 1.0;     // depletable medullary reserve (replenishes over hours)
     this.baroSetpoint = this.map;  // adapts toward sustained MAP over minutes
+    this.vagalSetpoint = this.map; // reference for the hypertension-side vagal (HR) limb only; see cardiovascular.js
+    this.chronicHypertension = false; // set by hypertension conditions; lets vagalSetpoint follow a chronically high MAP
     this.prevMap = this.map;       // for baroreceptor dP/dt term
     this.mapRate = 0;              // smoothed dMAP/dt (mmHg/min)
 
@@ -1028,7 +1031,6 @@ export class Patient {
     // Rhythm
     this.rhythm = b.rhythm ?? "sinus";
     this.rhythmInstability = 0;
-    this.qtInterval = 0.4;
     // ICD magnet suppression (aicdMalfunction, queue item 7) — a persistent
     // boolean flag, same idiom as chestSealApplied/inShade: once a magnet is
     // placed over an implanted device it stays suppressed without needing

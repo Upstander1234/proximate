@@ -1,33 +1,56 @@
+// ONE MOLECULE, ONE MECHANISM. Epinephrine is the same drug whether it is pushed
+// in arrest, given IM for anaphylaxis, mixed as a push-dose pressor or fired from
+// an auto-injector. The entries below differ only in presentation, default dose
+// and route (absorption: imKa, depot, bioavailability); the receptors and direct
+// effects are this one object, and pk.js pools every epinephrine instance into a
+// single concentration (molOf). What a dose does therefore depends only on how
+// much reaches the blood and how fast, which is what the player controls when
+// drawing up. Receptor maxima are the former IV/arrest values (the full adult
+// pharmacology) with the IM entries' beta-2 and airway/edema effects, which a
+// small IM dose reaches only partially because its concentration is low.
+const EPINEPHRINE = {
+  molecule: "epinephrine",
+  fx: { bronch: -0.5, edema: -0.35, angioedema: -0.4 },
+  receptors: { alpha: 0.9, beta1: 1.0, beta2: 0.6, beta2Vasodilation: 0.06 },
+};
+
 export const DRUGS = {
   /* ================================================================
      EMR (1)
      ================================================================ */
   naloxone_in: {
+    molecule: "naloxone",
     pkModel: "twoCompartment",
     name: "Naloxone (IN)", route: "IN", lvl: 0,
     onset: 60, dur: 1800, max: 2,
     dose: 0.4,
+    dosePerKg: 0.1,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     fx: {},
     note: "Intranasal unit‑dose — layperson and EMR scope. Publicly available; ventilate first, titrate to RR."
   },
   naloxone_im: {
+    molecule: "naloxone",
     pkModel: "twoCompartment",
     name: "Naloxone (IM)", route: "IM", lvl: 1,
     onset: 60, dur: 2400, max: 4,
     dose: 0.4,
+    dosePerKg: 0.1,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     fx: {},
     note: "Intramuscular auto‑injector — EMT scope."
   },
   naloxone_iv: {
+    molecule: "naloxone",
     pkModel: "twoCompartment",
     name: "Naloxone (IV)", route: "IV", lvl: 2,
     onset: 30, dur: 1200, max: 4,
     dose: 0.4,
+    dosePerKg: 0.1,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     fx: {},
     note: "Intravenous bolus — AEMT/Paramedic scope. Faster onset, shorter duration."
   },
 
   epiAuto: {
+    ...EPINEPHRINE,
     pkModel: "twoCompartment",
     // DOSE WAS UNDECLARED — DrugInstance fell back to `?? 1`, so every
     // administration was silently 1 mg. Same silent default that was found on
@@ -56,8 +79,6 @@ export const DRUGS = {
     // documented real-world mechanism for epi relieving anaphylactic
     // angioedema, the same receptor already justifying `edema`'s own
     // reduction here.
-    fx: { bronch: -0.5, edema: -0.35, angioedema: -0.4 },        // non‑hemodynamic effects kept
-    receptors: { alpha: 0.5, beta1: 0.8, beta2: 0.6 },
     note: "National Scope: EMR. Drug of choice in anaphylaxis. Lateral thigh."
   },
 
@@ -139,6 +160,8 @@ export const DRUGS = {
   },
 
   epiIM: {
+    ...EPINEPHRINE,
+    dosePerKg: 0.01,   // mg/kg for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "twoCompartment",
     // DOSE WAS UNDECLARED — DrugInstance fell back to `?? 1`, so every
     // administration was silently 1 mg. Same silent default that was found on
@@ -200,8 +223,6 @@ export const DRUGS = {
     onset: 60, dur: 900, max: 3,
     // QUEUE ITEM 61: see epiAuto's own comment above — same real alpha-1
     // mucosal-vasoconstriction mechanism, same magnitude.
-    fx: { bronch: -0.5, edema: -0.35, angioedema: -0.4 },
-    receptors: { alpha: 0.5, beta1: 0.8, beta2: 0.6 },
     note: "Drawn from a vial. National Scope added IM route at EMT (Change Notice 1.0)."
   },
 
@@ -283,7 +304,7 @@ export const DRUGS = {
 
   saline: {
     pkModel: "fluid",
-    name: "Normal Saline 500 mL", route: "IV/IO", lvl: 3,
+    name: "Normal Saline 500 mL", route: "IV/IO", lvl: 3, volumeL: 0.5, mlPerKg: 20,
     onset: 60, dur: 5400, max: 8,
     // ph: -350 WAS SIZED FOR A RATCHET THAT DELIVERED IT EVERY TICK, NOT
     // ONCE. Found while investigating a genuinely unrelated task (queue
@@ -348,13 +369,14 @@ export const DRUGS = {
 
   d10: {
     pkModel: "fluid",
-    name: "Dextrose 10% 125 mL", route: "IV/IO", lvl: 3,
+    name: "Dextrose 10% 125 mL", route: "IV/IO", lvl: 3, volumeL: 0.125, mlPerKg: 5,
     onset: 60, dur: 3600, max: 2,
     fx: { glu: 70 },
     note: "National Scope: dextrose is on the AEMT closed IV list."
   },
 
   glucagon: {
+    dosePerKg: 0.03,   // mg/kg for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Glucagon 1 mg", route: "IM", lvl: 3,
     onset: 300, dur: 3600, max: 2,
@@ -383,6 +405,7 @@ export const DRUGS = {
     name: "Fentanyl 50 mcg", route: "IV/IM/IN", lvl: 3,
     onset: 60, dur: 900, max: 5,
     dose: 0.05,                                 // 50 mcg = 0.05 mg
+    dosePerKg: 0.001,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     class: "opioid",
         // RESPIRATORY DEPRESSION IS A MECHANISM, NOT A RATE OFFSET.
     // These drugs previously declared BOTH `respiratoryDepression` (which
@@ -396,7 +419,15 @@ export const DRUGS = {
     // in an opioid-naive adult raises PaCO2 by roughly 5-8 mmHg and blunts the
     // hypercapnic ventilatory response slope by about a third to a half. The
     // values below are each drug's maximal drive suppression scaled to that.
-    respiratoryDepression: 0.25,   // slightly above morphine per equianalgesic dose
+    // RE-IDENTIFIED 0.25 -> 0.36 when pk.js started actually reading fentanyl's
+    // respEc50 (2.3 ng/mL, declared in PK_PARAMS but previously ignored, so the
+    // respiratory curve used the 1.2 ng/mL analgesic ec50). At the higher EC50
+    // the same 50 mcg dose sits at lower occupancy; 0.36 restores the measured
+    // peak suppression (0.122 before, 0.12 after), still slightly above
+    // morphine 4 mg (0.13). Large overdoses escalate through pk.js's overdose
+    // tail, not this coefficient.
+    respiratoryDepression: 0.36,   // slightly above morphine per equianalgesic dose
+    sedative: 0.1,   // direct opioid CNS depression; see pk.js overdoseTail and the sedationDepth note
     fx: { pain: -8 },                   // direct respiratory depression (opioid effect will be blocked by naloxone)
     receptors: {},                               // no α/β receptors; pain & RR handled via fx
     note: "National Scope: parenteral analgesia is AEMT. PREFERRED over nitro in dissection."
@@ -407,6 +438,7 @@ export const DRUGS = {
     name: "Morphine 4 mg", route: "IV/IM", lvl: 3,
     onset: 90, dur: 1800, max: 5,
     dose: 4,
+    dosePerKg: 0.1,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     class: "opioid",
         // RESPIRATORY DEPRESSION IS A MECHANISM, NOT A RATE OFFSET.
     // These drugs previously declared BOTH `respiratoryDepression` (which
@@ -421,11 +453,13 @@ export const DRUGS = {
     // hypercapnic ventilatory response slope by about a third to a half. The
     // values below are each drug's maximal drive suppression scaled to that.
     respiratoryDepression: 0.18,   // RE-IDENTIFIED: PaCO2 +6.3 mmHg after 4 mg IV (documented 5-8)
+    sedative: 0.1,   // direct opioid CNS depression; see pk.js overdoseTail and the sedationDepth note
     fx: { pain: -6 },
     note: "Slower onset, longer duration than fentanyl. Histamine release → mild vasodilation."
   },
 
   ondansetron: {
+    dosePerKg: 0.15,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Ondansetron 4 mg", route: "ODT/IV/IM", lvl: 3,
     onset: 180, dur: 3600, max: 2,
@@ -453,6 +487,7 @@ export const DRUGS = {
   // presenting WITH an already-established reaction rather than one this
   // engine spontaneously triggers mid-call.
   metoclopramide: {
+    dosePerKg: 0.1,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Metoclopramide 10 mg", route: "IV/IM", lvl: 4,
     onset: 180, dur: 3600, max: 1,
@@ -461,12 +496,12 @@ export const DRUGS = {
   },
 
   epiIV: {
+    ...EPINEPHRINE,
     pkModel: "twoCompartment",
     name: "Epinephrine 1 mg (0.1 mg/mL)", route: "IV/IO", lvl: 3,
     onset: 20, dur: 300, max: 3,
     dose: 1,
-    fx: {},                                      // hemodynamics entirely via receptors
-    receptors: { alpha: 0.9, beta1: 1.0, beta2: 0.3 },
+    dosePerKg: 0.01,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     note: "On the AEMT closed IV list — for ARREST. Benefit falls away after 3 doses."
   },
 
@@ -478,6 +513,7 @@ export const DRUGS = {
     name: "Ketamine", route: "IV/IO", lvl: 4,
     onset: 45, dur: 900, max: 2,
     dose: 100,
+    dosePerKg: 1,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     class: "dissociative",
     fx: { pain: -8, bronch: -0.3 },             // analgesic & bronchodilator, HR/BP via indirect sympathomimetic
     // KETAMINE'S PRESSOR EFFECT IS INDIRECT, AND THAT IS THE WHOLE POINT OF IT.
@@ -504,6 +540,7 @@ export const DRUGS = {
   },
 
   ketorolac: {
+    dosePerKg: 0.5,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Ketorolac 15 mg", route: "IV/IM", lvl: 4,
     onset: 300, dur: 3600, max: 1,
@@ -513,6 +550,7 @@ export const DRUGS = {
   },
 
   acetaminophenIV: {
+    dosePerKg: 15,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Acetaminophen 1 g", route: "IV", lvl: 4,
     onset: 240, dur: 3600, max: 1,
@@ -521,10 +559,12 @@ export const DRUGS = {
   },
 
   amiodarone: {
+    molecule: "amiodarone",
     pkModel: "twoCompartment",
     name: "Amiodarone 300 mg", route: "IV/IO", lvl: 4,
     onset: 60, dur: 600, max: 2,
     dose: 300,
+    dosePerKg: 5,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     fx: {},                                      // HR drop via class III & mild beta blockade, handled by receptor
     // AMIODARONE ALSO HAD NO ANTIARRHYTHMIC EFFECT. Worse, its only declared
     // actions were weak alpha and beta1 AGONISM, which would RAISE blood
@@ -555,6 +595,8 @@ export const DRUGS = {
   // lower `dose`, the same reason naloxone_in/im/iv are three separate
   // entries rather than one drug with a route flag).
   amiodarone2: {
+    molecule: "amiodarone",
+    dosePerKg: 5,   // mg/kg for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "twoCompartment",
     name: "Amiodarone 150 mg (repeat)", route: "IV/IO", lvl: 4,
     onset: 60, dur: 600, max: 1,
@@ -566,6 +608,7 @@ export const DRUGS = {
   },
 
   lidocaine: {
+    dosePerKg: 1,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "twoCompartment",
     name: "Lidocaine", route: "IV/IO", lvl: 4,
     onset: 45, dur: 600, max: 2,
@@ -592,7 +635,11 @@ export const DRUGS = {
     // reduced in low cardiac output states (where, as of batch 51, this engine
     // already slows its clearance). Modelling the antiarrhythmic action without
     // the toxic one would teach that more is always better.
-    toxicity: { seizureThreshold: 10, cardiacThreshold: 18 },                           // local anesthetic / antiarrhythmic, no receptor model needed
+    // RE-ANCHORED to the published plasma bands (brief section 16) alongside the v1/CL correction in pk.js:
+    // therapeutic 1.5-6 mg/L, adverse above 6, CNS symptoms/convulsions about 15, first cardiotoxicity above 21.
+    // The old 10/18 pair was fit on top of a central volume about 4x too small, which inflated every
+    // concentration; with honest kinetics the thresholds sit where the literature puts them.
+    toxicity: { seizureThreshold: 15, cardiacThreshold: 21 },                           // local anesthetic / antiarrhythmic, no receptor model needed
     note: "Cumulative toxicity above ~3 mg/kg — seizures, cardiac depression."
   },
 
@@ -647,7 +694,7 @@ export const DRUGS = {
     onset: 25, dur: 600, max: 2,
     dose: 120,   // mg, ~1.7 mg/kg for a 70kg adult -- inside the WMS 2024 1.5-2 mg/kg hematoma-block ceiling
     fx: { pain: -1 },
-    toxicity: { seizureThreshold: 10, cardiacThreshold: 18 },
+    toxicity: { seizureThreshold: 15, cardiacThreshold: 21 },   // same molecule, same re-anchored bands as systemic lidocaine above
     note: "Intra-hematoma infiltration for fracture reduction, plain lidocaine only. Absorption is complete and reliable but ordinarily modest -- LAST here comes from over-dosing or an inadvertent intravascular injection, not normal single-dose technique."
   },
 
@@ -656,12 +703,23 @@ export const DRUGS = {
     name: "Atropine 1 mg", route: "IV/IO", lvl: 4,
     onset: 30, dur: 1200, max: 3,
     dose: 1,
+    // mg/kg for a child (< 40 kg), capped at the adult dose above. The historical 0.1 mg MINIMUM dose was
+    // removed: recent pediatric data do not support it (brief section 16), and it meant a small neonate
+    // received a relatively larger dose than an older child for no documented reason. The floor MECHANISM in
+    // resolveDoseMg is unchanged and still covered by its own assertion (which uses a synthetic drug).
+    dosePerKg: 0.02,
     fx: {},                                      // HR increase via vagal block
     receptors: { vagalBlock: 0.8 },
     note: "USELESS in 2° type II or 3° block. Do not delay pacing for it."
   },
 
   adenosine: {
+    dosePerKg: 0.1,   // mg/kg for a child (< 40 kg), capped at the standard dose in drugUnits.js
+    // Real regimen: adult first dose 6 mg rapid IV push plus a 20 mL saline flush, then
+    // 12 mg (repeatable once more) if no conversion in 1-2 min; child 0.1 mg/kg (max 6 mg)
+    // then 0.2 mg/kg (max 12 mg). This single entry stands in for both steps at 12 mg and
+    // the per-kg value is the FIRST dose only; a sequenced first/second dose (the engine
+    // has no per-drug dose-count resolution yet) is open work, see the PK brief.
     pkModel: "curve",
     name: "Adenosine 12 mg", route: "IV", lvl: 4,
     // DEAD-CODE SWEEP FIX (physiology queue item 5). `fx: { hr: -70, sbp: -15 }`
@@ -697,7 +755,7 @@ export const DRUGS = {
     onset: 5, dur: 15, max: 2,
     fx: {},
     antiarrhythmic: { avSlowing: 1.0 },
-    rhythmFix: "svt",
+    // No rhythmFix: SVT termination emerges from the AV-nodal block (updateRhythm).
     // Real adenosine technique is the OPPOSITE of every other IV push drug
     // in this formulary: its plasma half-life is under 10 seconds, so a
     // slow push never reaches the AV node at an effective concentration —
@@ -705,16 +763,25 @@ export const DRUGS = {
     // by a fast saline flush. GiveMedMinigame.jsx reads this to invert its
     // push-rate check for this one drug instead of penalizing a fast push.
     pushRate: "fast",
+    // Transit loss model (pk.js bolusDeliveredFraction): half-life 10 s (red-cell and
+    // endothelial uptake, adenosine deaminase); path volume from the injection site to
+    // the heart; reference technique is a standard rapid flush (about 7 mL/s).
+    transit: { halfLifeSec: 10, pathMl: { IV: 40, IO: 15 }, refFlushMlPerSec: 7 },
     note: "Contraindicated in WPW+AF. Does NOT touch sinus tach. Warn them: it feels like dying. Rapid IV push, then a rapid saline flush immediately behind it — a slow push never reaches the AV node."
   },
 
   diltiazem: {
+    dosePerKg: 0.25,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "twoCompartment",
     name: "Diltiazem 20 mg", route: "IV", lvl: 4,
     onset: 120, dur: 1800, max: 2,
     dose: 20,
     fx: {},                                      // HR and SBP lowered via receptor model (Ca channel block)
-    receptors: { calciumChannel: -0.7 },         // interpreted as negative chronotrope/inotrope/vasodilator
+    receptors: { calciumChannel: -1.0 },         // interpreted as negative chronotrope/inotrope/vasodilator
+    // -0.7 -> -1.0, re-identified against the label after pk.js corrected this drug's central volume: occupancy at a
+    // therapeutic 20 mg bolus fell from about 88% (a 711 ng/mL effect-site peak, permanently saturated) to about 45%
+    // (81 ng/mL), so the old coefficient no longer rate-controlled AFib at all (149 -> 143). 1.0 restores the
+    // label-anchored effect size (about a 20% rate reduction at this concentration; measured 149 -> 136).
     hold: (v) => v.sbp < 100 && "Hypotensive. Diltiazem is a negative inotrope. This will make it worse.",
     note: "Rate control in rapid AF."
   },
@@ -737,6 +804,7 @@ export const DRUGS = {
   },
 
   calcium: {
+    dosePerKg: 20,   // mg/kg for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Calcium Chloride 1 g", route: "IV/IO", lvl: 4,
     onset: 45, dur: 1800, max: 2,
@@ -763,6 +831,7 @@ export const DRUGS = {
   },
 
   bicarb: {
+    dosePerKg: 1,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Sodium Bicarbonate 50 mEq", route: "IV/IO", lvl: 4,
     onset: 60, dur: 1800, max: 2,
@@ -804,11 +873,19 @@ export const DRUGS = {
     // "fix" for a field that appears to do nothing is to make it work, and that
     // would have silently double-counted the whole vasopressor effect on top of
     // a V1 limb that is already wired (pk.js adds rec.V1 to alpha tone).
-    receptors: { alpha: 0.9, V1: 1.0 },
+    // Vasopressin acts on V1 receptors only; it has no alpha-adrenergic action.
+    // The old alpha:0.9 term was a mislabel that also put it on the adrenergic
+    // accumulator (where a catecholamine-resistance term must NOT act, since
+    // V1 is the non-adrenergic channel in refractory shock).
+    receptors: { V1: 1.0 },
+    drip: true,
+    // Pump form (U/min): the standard clinical fixed rate 0.03 U/min reproduces about a quarter of the standard-dose effect.
+    infusion: { refPerMin: 0.12, tauMin: 3 },
     note: "Works in acidosis where catecholamines will not."
   },
 
   pushEpi: {
+    ...EPINEPHRINE,
     pkModel: "twoCompartment",
     name: "Push-dose Epinephrine", route: "IV", lvl: 4,
     onset: 30, dur: 300, max: 10,
@@ -833,12 +910,11 @@ export const DRUGS = {
     // post-intubation patient, in whom that buffering is already spent.
     // 0.02 mg is the top of the documented 10-20 mcg range, not a fitted number.
     dose: 0.02,
-    fx: {},
-    receptors: { alpha: 0.7, beta1: 0.9, beta2: 0.4 },
     note: "Low‑dose bolus for transient hypotension (e.g., post‑intubation)."
   },
 
   dexamethasone: {
+    dosePerKg: 0.6,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Dexamethasone 10 mg", route: "IV/IM", lvl: 4,
     onset: 900, dur: 9999, max: 1,
@@ -846,7 +922,35 @@ export const DRUGS = {
     note: "Fifteen minutes to work. Prevents the SECOND wave. It has never rescued anybody from the first."
   },
 
+  angiotensinII: {
+    pkModel: "curve",
+    name: "Angiotensin II (Giapreza)", route: "IV", lvl: 5,
+    onset: 30, dur: 1200, max: 2,
+    fx: {},
+    // Synthetic angiotensin II (Giapreza), an ICU vasopressor given as an infusion in real use; modeled here as a
+    // single dose until curve drugs can run on the pump. Separate from the body's own RAAS angiotensin II state.
+    // AT1 vasoconstriction, a non-adrenergic channel (pk.js adds it to the vasopressin accumulator), so
+    // catecholamine resistance does not blunt it. Last rung of the shock escalation ladder.
+    receptors: { AT1: 0.8 },
+    note: "Refractory vasodilatory shock, after norepinephrine and vasopressin. Works through a different receptor than the catecholamines."
+  },
+
+  hydrocortisone: {
+    dosePerKg: 2,   // mg/kg for a child (< 40 kg), capped at the standard dose in drugUnits.js
+    pkModel: "curve",
+    name: "Hydrocortisone 100 mg", route: "IV", lvl: 5,
+    onset: 1800, dur: 9999, max: 2,
+    fx: {},
+    // Partial re-sensitization of adrenergic receptors in catecholamine-resistant shock (pk.js sets
+    // pat.steroidResensitization; cardiovascular.js lowers the alpha-resistance target by up to half).
+    // It is not a pressor and does nothing in a patient with no resistance. Slow onset (30 min here;
+    // clinically the benefit is hours, SSC suggests it once norepinephrine is 0.25 mcg/kg/min or more).
+    steroidResensitize: 1.0,
+    note: "Not a pressor. In refractory septic shock it restores some of the vessels' response to catecholamines, over a long time."
+  },
+
   diphen: {
+    dosePerKg: 1,   // mg/kg for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Diphenhydramine 50 mg", route: "IV/IM", lvl: 4,
     onset: 300, dur: 3600, max: 1,
@@ -883,6 +987,7 @@ export const DRUGS = {
     name: "Midazolam 5 mg", route: "IM/IN/IV", lvl: 4,
     onset: 90, dur: 1800, max: 4,
     dose: 5,
+    dosePerKg: 0.1,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     class: "benzodiazepine",
     // ANTICONVULSANT ACTION. Midazolam is the prehospital seizure drug and had
     // no anticonvulsant mechanism at all — it sedated and depressed respiration
@@ -998,6 +1103,7 @@ export const DRUGS = {
   },
 
   magnesium: {
+    dosePerKg: 50,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Magnesium Sulfate 4 g", route: "IV", lvl: 4,
     onset: 300, dur: 3600, max: 1,
@@ -1114,6 +1220,7 @@ export const DRUGS = {
   },
 
   txa: {
+    dosePerKg: 15,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Tranexamic Acid 1 g", route: "IV/IO", lvl: 4,
     onset: 120, dur: 3600, max: 1,
@@ -1122,6 +1229,7 @@ export const DRUGS = {
   },
 
   hydroxo: {
+    dosePerKg: 70,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "curve",
     name: "Hydroxocobalamin 5 g", route: "IV/IO", lvl: 4,
     onset: 300, dur: 3600, max: 2,
@@ -1233,9 +1341,19 @@ export const DRUGS = {
     pkModel: "curve",
     name: "Phenylephrine", route: "IV", lvl: 5,
     onset: 60, dur: 360, max: 6,
-    dose: 1,
+    // Real units: dose is in mg. A 100 mcg (0.1 mg) IV push is the usual
+    // hypotension bolus. The alpha coefficient is identified against that
+    // dose: the old dose:1 / alpha:1.0 pair gave a peak MAP rise of about +95
+    // mmHg (measured), several times a real push (about +20 to +30, one
+    // 100 mcg bolus lasting 10 to 20 min). Measured peak MAP rise by amount
+    // at alpha 1.0 was linear in amount (0.25 -> +20, 0.5 -> +41), so alpha
+    // 0.25 at 0.1 mg reproduces about +24. The drawn amount scales the
+    // effect (pk.js, DrugInstance.givenDose), so a 10x draw error is visible.
+    dose: 0.1,
     fx: {},
-    receptors: { alpha: 1.0 },
+    receptors: { alpha: 0.25 },
+    // Pump form (mg/min): 40 mcg/min reproduces the standard 100 mcg push effect level, a typical 20 to 100 mcg/min infusion.
+    infusion: { refPerMin: 0.04, tauMin: 1.5 },
     drip: true,
     note: "Pure alpha. Raises pressure, DROPS heart rate — the one for tachycardic hypotension."
   },
@@ -1300,7 +1418,7 @@ export const DRUGS = {
 
   plasmalyte: {
     pkModel: "fluid",
-    name: "Plasma-Lyte 500 mL", route: "IV/IO", lvl: 5,
+    name: "Plasma-Lyte 500 mL", route: "IV/IO", lvl: 5, volumeL: 0.5, mlPerKg: 20,
     onset: 60, dur: 5400, max: 8,
     // Rescaled alongside saline's own ph fix (see that entry's comment for
     // the full ratchet trace) to preserve the SAME relative relationship
@@ -1315,6 +1433,7 @@ export const DRUGS = {
   },
 
   etomidate: {
+    dosePerKg: 0.3,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "twoCompartment",
     name: "Etomidate 20 mg", route: "IV/IO", lvl: 5,
     onset: 20, dur: 300, max: 2,
@@ -1356,6 +1475,7 @@ export const DRUGS = {
   },
 
   rocuronium: {
+    dosePerKg: 1,   // mg/kg (mEq/kg for bicarb) for a child (< 40 kg), capped at the standard dose in drugUnits.js
     pkModel: "twoCompartment",
     name: "Rocuronium 100 mg", route: "IV/IO", lvl: 5,
     onset: 45, dur: 2400, max: 1,

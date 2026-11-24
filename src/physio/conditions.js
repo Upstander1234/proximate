@@ -514,6 +514,7 @@ export const CONDITIONS = {
   hypertension: {
     initial: {},
     progress(pat) {
+      pat.chronicHypertension = true;   // its baroreflex HR limb is reset (cardiovascular.js vagalSetpoint)
       if (pat._htnSet) return;
       pat._htnSet = true;
       if (pat._htnRestSvr == null) pat._htnRestSvr = pat.ageProfile.baseSVR();
@@ -1422,6 +1423,7 @@ export const CONDITIONS = {
   hypertensiveUrgency: {
     initial: { sbp: 210, hr: 84, rr: 16, pain: 4 },
     progress(pat, dt) {
+      pat.chronicHypertension = true;   // its baroreflex HR limb is reset (cardiovascular.js vagalSetpoint)
       // Target is a MULTIPLE of the patient's own fixed anatomical reference
       // (pat.ageProfile.baseSVR() — the same fixed denominator
       // cardiovascular.js's own restSvr computation uses), captured once,
@@ -1468,6 +1470,7 @@ export const CONDITIONS = {
   hypertensiveEmergency: {
     initial: { sbp: 230, hr: 96, rr: 24, pain: 6 },
     progress(pat, dt) {
+      pat.chronicHypertension = true;   // its baroreflex HR limb is reset (cardiovascular.js vagalSetpoint)
       if (pat._htnRestSvr == null) pat._htnRestSvr = pat.ageProfile.baseSVR();
       const k = Math.min(1, dt / 3);
       const target = pat._htnRestSvr * 4.0; // MEASURED: sbp/dbp 183/158 in isolation
@@ -3190,12 +3193,22 @@ export const CONDITIONS = {
   // no difference to the peak (the ceiling above is hit either way), and a
   // tighter, more recent cluster is the more plausible "used again shortly
   // before collapse" presentation for an unresponsive/unidentified patient.
+  // UPDATE 2026-10-05: the ceiling described above is lifted by pk.js's
+  // overdoseTail (and the respEc50 read fix). MEASURED on this scenario,
+  // untreated: drive suppression ~0.37, PaCO2 ~56, SpO2 ~92 for the whole call;
+  // naloxone at 120 s brings PaCO2 to 38 and SpO2 to 98. With opioids now
+  // feeding sedationDepth directly, the seeded doses were raised 0.15 -> 0.2 mg
+  // to match the scripted "found unresponsive" presentation. MEASURED: unconscious
+  // on arrival (sedation 0.62, SpO2 ~90, PaCO2 ~60), lightening to drowsy over
+  // 15 minutes untreated as fentanyl redistributes; naloxone at 120 s wakes the
+  // patient (sedation 0.09, SpO2 98, PaCO2 38). Rate stays ~12, not 4-6: see
+  // the bradypnea note in CLAUDE.md's 2026-10-05 (c) entry.
   opioidOD: {
     initial: { hr: 52, sbp: 98, glu: 96, pain: 0, blood: 6, tv: 0.5 },
     progress(pat, dt, s) {
       if (!pat._opioidOdSeeded) {
         pat._opioidOdSeeded = true;
-        const doseAmt = 0.15;
+        const doseAmt = 0.2;
         const nDoses = 3;
         const intervalMin = 2;
         for (let i = nDoses; i >= 1; i--) {
@@ -3551,7 +3564,12 @@ export const CONDITIONS = {
     progress(pat) {
       if (!pat._lidoOdSeeded) {
         pat._lidoOdSeeded = true;
-        pat.drugInstances.push(seedPastDose(pat, "lidocaine", 500, 1));
+        // 700 mg, not 500: with lidocaine's corrected central volume (pk.js, v1 11 L) a 500 mg
+        // intravascular bolus peaks near 17 mg/L, which crosses the 15 mg/L convulsant band but
+        // stays under the 21 mg/L cardiotoxic one. A real LAST event of this kind is the whole
+        // field-block dose delivered intravascularly (about 70 mL of 1%), which is what produces
+        // the simultaneous seizure-plus-cardiotoxicity picture this condition exists to teach.
+        pat.drugInstances.push(seedPastDose(pat, "lidocaine", 700, 1));
       }
     },
   },
@@ -3793,11 +3811,16 @@ export const CONDITIONS = {
     progress(pat) {
       if (!pat._norepiOdSeeded) {
         pat._norepiOdSeeded = true;
-        // A single "unit" (this drug's own per-dose amount) 10 minutes
-        // before EMS contact — MEASURED to already reach this receptor
-        // model's own effective ceiling (see the comment above), so a
-        // larger seeded dose would not change the presentation.
-        pat.drugInstances.push(seedPastDose(pat, "norepi", 1, 10));
+        // An ONGOING pump error, not a single bolus: 1 mg/min (about
+        // 1000 mcg/min, ~300x a usual titrated rate) delivered for the 10
+        // minutes before EMS contact, approximated as one 1 mg seed per
+        // minute. With norepinephrine's label clearance (CL ~3.1 L/min, t1/2
+        // ~2 min) a single seeded bolus is gone within minutes, so only a
+        // continuing rate holds the toxidrome. MEASURED (sbp at 600 s,
+        // mg/min seeded for 10 min, standalone probe): 0.01 -> 128, 0.03 -> 140, 0.1 -> 166,
+        // 0.3 -> 178, 1 -> 183 (alphaTone 0.21 to 0.90), so severity scales
+        // with rate and flattens at the top; it is no longer a flat ceiling.
+        for (let m = 0; m < 10; m++) pat.drugInstances.push(seedPastDose(pat, "norepi", 1, m));
       }
     },
   },
@@ -6066,6 +6089,7 @@ export const CONDITIONS = {
         pat._pregnancy = {
           gestation: 36, laborProgress: 0.72, contractionRate: 0.06,
           tilted: false, apgarSeed: 0.35, birthWeight: 2.8,
+          neonatalBloodLoss: (s && s.neonatalBloodLoss) || 0,
         };
       }
       // Keep the supine mother's position tied to a session flag the UI/tilt
@@ -6239,6 +6263,22 @@ export const CONDITIONS = {
       const chestComp = !!neo.compressions || !!(s && s.neoCompressions);
       const stim = !!neo.stimulated;
 
+      // Neonatal hypovolemia (cord avulsion, abruption, fetomaternal bleed): a newborn born with a
+      // real blood-volume deficit, applied once to its own volume compartments. Ventilation clears
+      // the hypoxia but cannot fill an empty circulation, so recovery is capped by the remaining
+      // volume fraction; the NRP volume bolus (10 mL/kg NS) raises totalBloodVol through the fluid
+      // PK path, and the cap lifts with it. Cap: full rescue at >=85% of normal volume, falling
+      // linearly to a pale, poorly perfused plateau (~0.45 vigor) at a 30%+ loss.
+      if (neo.bloodLoss > 0 && !neo.bloodLossApplied) {
+        const f = 1 - clamp(neo.bloodLoss, 0, 0.5);
+        pat.totalBloodVol *= f; pat.plasmaVol *= f; pat.rbcVol *= f; pat.rbcMass *= f;
+        pat.unstressedVol = 0.35 * pat.totalBloodVol; pat.stressedVol = pat.totalBloodVol - pat.unstressedVol;
+        neo.bloodLossApplied = true;
+      }
+      const volFrac = pat.totalBloodVol / Math.max(1e-6, pat.ageProfile.bloodVolumeL());
+      const volumeCap = clamp(0.45 + (volFrac - 0.70) / 0.15 * 0.55, 0.45, 1);
+      neo.volFrac = volFrac;
+
       const TRANSITION = 0.5;   // vigour needed to self-sustain without PPV
       let target;
       if (ppv) {
@@ -6260,13 +6300,18 @@ export const CONDITIONS = {
         // weight-scaled epi dose (see App.jsx's `t.neoAction==="epi"`) is
         // what completes the rescue.
         const CRITICAL_RESERVE = 0.2;
+        // Epinephrine now arrives as a real weight-resolved PK dose (0.01 mg/kg), and its alpha-adrenergic
+        // vasoconstriction (the drug-driven alpha drive the engine computes) is what raises coronary
+        // perfusion pressure. The legacy neo.epi flag is still honored for callers that set it directly.
+        const epiOnBoard = !!neo.epi || (pat._alphaDrug || 0) >= 0.3;
         target = chestComp
-          ? ((neo.reserve < CRITICAL_RESERVE && !neo.epi) ? 0.55 : 1)
+          ? ((neo.reserve < CRITICAL_RESERVE && !epiOnBoard) ? 0.55 : 1)
           : 0.95;                                       // effective PPV rescues any newborn
       } else {
         const base = neo.reserve + (stim ? 0.12 : 0);  // drying/stimulation nudges the borderline
         target = base >= TRANSITION ? base : 0;        // below threshold, no PPV -> arrest
       }
+      target = Math.min(target, volumeCap);
       const k = Math.min(1, dt * 1.4);
       neo.vigor = clamp(neo.vigor + (target - neo.vigor) * k, 0, 1);
       const v = neo.vigor;
