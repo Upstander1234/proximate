@@ -13,11 +13,14 @@ Goal: every generated outfit and hairstyle is correct, correctly named, and on-s
 6. Variants only from parents that pass QC (done, `runqueue.sh`).
 
 ## LoRA (style training)
-7. Train a LoRA on FLUX.2 klein from our own passing outputs (legal: we made them).
-   - Pilot: ~50 hand-picked clean outfits, user approves the set. Bias the set toward opaque fabric with crisp outlines, since that is what we want more of.
+7. Train a LoRA on FLUX.2 klein. Training set:
+   - **The user's Gemini images first** (the cleanest art we have, and the user made them).
+   - **Plus the top-scoring generated outfits** (QC pass, lowest edgeJag, best label-check rank), user approves the set.
+   - Aim: better handling of sheer/lace/mesh and other non-opaque fabric, where generation fails most today; include good examples of those, not only solid fabric.
+   - Check the Gemini images match our sprite style first; mixing two art styles teaches a blend of both.
    - Train locally at low priority (`nice`/`taskpolicy`, Mac runs hot).
-   - Test: regenerate 20 outfits that failed QC with and without the LoRA; compare pass rate, edgeJag ratio, and look.
-   - Caveat: a LoRA improves style consistency and what the model draws (it can push toward opaque fabric). Matting defects come from layer separation, not the generator, so fix 3 is still needed.
+   - Test: regenerate 20 outfits that failed QC (weighted to sheer/lace) with and without the LoRA; compare pass rate, edgeJag ratio, and look.
+   - Caveat: matting can still tear sheer fabric after the model draws it well, so fix 3 is still needed.
    - Never train on images that failed QC; their defects would be learned.
 
 ## Naming
