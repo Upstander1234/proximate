@@ -2,7 +2,7 @@
 # Runs queue.txt top to bottom, one image job at a time (no polling loops: one process owns the image model).
 # Skips entries already made; picks the best of 3 tries for hair by keeping all and reporting.
 cd "$(dirname "$0")"; export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1; PY=.venv/bin/python; O=../../src/assets/avatar-src/outfits
-grep -v '^#' queue.txt | grep . | while IFS='|' read kind ref pr k lab; do
+grep -v "^#" ${QUEUE:-queue.txt} | grep . | while IFS='|' read kind ref pr k lab; do
   R=(); if [[ $ref != - && $kind != variant ]]; then [ -e "$ref" ] && R=(--ref "$ref") || R=(--ref "$O/$ref"); fi
   if [[ $kind == variant ]]; then   # ref field holds the outfit key to vary
     [ -d derived/medic_bun_x_$k ] && { echo "skip $k"; continue; }

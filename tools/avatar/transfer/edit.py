@@ -23,6 +23,9 @@ def pipe():
     if "p" not in _p:
         from diffusers import Flux2KleinPipeline
         p = Flux2KleinPipeline.from_pretrained(MODEL, torch_dtype=torch.bfloat16)
+        lora = os.environ.get("AVATAR_LORA")   # style LoRA dir (lora/train_lora.py output); unset = base model
+        if lora:
+            p.load_lora_weights(lora); p.fuse_lora(lora_scale=float(os.environ.get("AVATAR_LORA_SCALE", "1.0"))); print("lora", lora)
         p.to("mps"); _p["p"] = p
     return _p["p"]
 

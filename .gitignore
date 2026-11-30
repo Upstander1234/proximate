@@ -46,3 +46,7 @@ tools/avatar/LABELCHECK.md
 tools/browser/tmp/
 tools/llm/campaign/out/
 __pycache__/
+tools/avatar/lora/out/
+tools/avatar/lora/state/
+tools/avatar/lora/excluded/
+tools/avatar/master.log
