@@ -1,0 +1,12 @@
+<!-- Overlay for the medic sprite, in the source image's own pixel space (479 x 1024). Replaces the AI-garbled
+     name tag and shoulder-patch lettering with clean text. {{NAME}} is the player's last name; {{NAMESIZE}} shrinks the type so long names fit the tag; {{RANK}} is the level.
+     Drawn above every layer, so it is never recoloured. -->
+<g>
+  <!-- name tag: a fresh plate over the garbled one, following its slight tilt -->
+  <path d="M136.5 375.5L181.5 380.5L179.8 392.6L134.6 388.6Z" fill="#2b3045" stroke="#4b5169" stroke-width=".9"/>
+  <text transform="translate(158 386.6) rotate(5.6)" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="{{NAMESIZE}}" fill="#dfe3ec">{{NAME}}</text>
+  <!-- shoulder patch: cover the garbled arc lettering on the patch's dark top band, then letter it cleanly -->
+  <path d="M343 356Q363 335.5 386.5 349L384.5 359Q365 347.5 346 367Z" fill="#2a3047"/>
+  <path id="medicPatchArc" d="M347.5 359Q364.5 343.5 384 355" fill="none"/>
+  <text font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="5" fill="#d6dbe6" letter-spacing=".2"><textPath href="#medicPatchArc" startOffset="50%" text-anchor="middle">{{RANK}}</textPath></text>
+</g>

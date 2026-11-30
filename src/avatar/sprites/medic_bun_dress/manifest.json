@@ -1,0 +1,77 @@
+{
+  "id": "medic_bun_dress",
+  "label": "EMT (Messy bun, no glasses)",
+  "width": 479,
+  "height": 1024,
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "dress": "upper"
+  },
+  "order": [
+    "skin",
+    "dress",
+    "hair",
+    "eyes",
+    "fixed",
+    "ink"
+  ],
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": null,
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "messybun",
+  "hairLabel": "Messy bun",
+  "glasses": false,
+  "outfitKind": "dress",
+  "outfitLabel": "Sundress",
+  "layers": [
+    {
+      "name": "skin",
+      "file": "skin.webp",
+      "base": "#f7cdb6",
+      "Lb": 0.838,
+      "pixels": 72724
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.webp",
+      "base": "#8b8c77",
+      "Lb": 0.542,
+      "pixels": 315
+    },
+    {
+      "name": "hair",
+      "file": "hair.webp",
+      "base": "#d57c84",
+      "Lb": 0.593,
+      "pixels": 33744
+    },
+    {
+      "name": "dress",
+      "file": "dress.webp",
+      "base": "#faebe0",
+      "Lb": 0.925,
+      "pixels": 129900
+    },
+    {
+      "name": "ink",
+      "file": "ink.webp",
+      "base": "#360e10",
+      "Lb": 0.106,
+      "pixels": 4898
+    },
+    {
+      "name": "fixed",
+      "file": "fixed.webp",
+      "base": "#a3949b",
+      "Lb": 0.599,
+      "pixels": 673
+    }
+  ]
+}

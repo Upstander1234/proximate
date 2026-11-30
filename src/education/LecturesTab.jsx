@@ -1,56 +1,52 @@
-import { LECTURES, LECTURE_CATEGORIES_BY_LEVEL } from "./lectures.js";
+// Lectures in the study tab: the same lectures the Zero-To-Hero courses teach (lectures.js), grouped by course,
+// each playable with its quiz (and patient interview for lab sessions) through LecturePlayer.
+import { useState } from "react";
+import { LECTURES } from "./lectures.js";
+import LecturePlayer from "./LecturePlayer.jsx";
+
+const COURSE_NAME = { firstaid: "First Aid and CPR", emr: "EMR", emt: "EMT", aemt: "AEMT", paramedic: "Paramedic" };
 
 export default function LecturesTab({ onOpenPractice }) {
-  const categories = LECTURE_CATEGORIES_BY_LEVEL.EMT;
-
+  const [open, setOpen] = useState(null);
+  const [seed, setSeed] = useState(0);
+  const [last, setLast] = useState({});
+  if (open) {
+    const l = LECTURES.find((x) => x.id === open);
+    return (
+      <div className="space-y-4">
+        <button onClick={() => setOpen(null)} className="text-sm text-slate-400 hover:text-slate-200">◂ All lectures</button>
+        <LecturePlayer lectures={[l]} caseSeed={seed} onClose={() => setOpen(null)}
+          onDone={(r) => { setLast({ ...last, [l.id]: r.score }); setOpen(null); }} />
+      </div>
+    );
+  }
+  const groups = Object.keys(COURSE_NAME).map((c) => [c, LECTURES.filter((l) => l.course === c)]).filter(([, ls]) => ls.length);
   return (
     <div className="space-y-6">
       <div>
-        <div className="flex items-center gap-2">
-          <h1 className="text-3xl font-bold">Lectures</h1>
-          <span className="text-[10px] uppercase tracking-wide px-2 py-0.5 rounded bg-amber-900/60 text-amber-300 border border-amber-700">
-            Work in progress
-          </span>
-        </div>
+        <h1 className="text-3xl font-bold">Lectures</h1>
         <p className="text-slate-400 mt-2">
-          Short, focused lessons on one specific condition or concept at a time — think{" "}
-          <span className="text-slate-300">Cardiology → Acute Coronary Syndrome → Lecture → Key Concepts →
-          Practice Questions</span>, not a giant general textbook chapter. Lecture content hasn't shipped
-          yet, but the structure below is ready for it.
+          Short lessons on one topic each, with a quick check at the end. Lab sessions put you in a patient interview.
+          Scope follows the National EMS Education Standards. More are on the way.
         </p>
       </div>
-
-      {LECTURES.length === 0 && (
-        <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/60 p-6 text-center space-y-3">
-          <div className="text-lg font-semibold text-slate-200">No lectures yet</div>
-          <div className="text-sm text-slate-400 max-w-md mx-auto">
-            Lectures are coming to Proximate as focused, topic-level lessons connected directly to real
-            practice questions and your spaced-repetition schedule. In the meantime, MCQ Practice and the
-            Adaptive Practice Exam already cover the full EMT-B question bank.
+      {groups.map(([c, ls]) => (
+        <div key={c}>
+          <div className="text-sm text-slate-400 mb-2">{COURSE_NAME[c]}</div>
+          <div className="grid sm:grid-cols-2 gap-3">
+            {ls.map((l) => (
+              <button key={l.id} onClick={() => { setSeed(Math.floor(Math.random() * 6)); setOpen(l.id); }} className="text-left rounded-xl border border-slate-800 bg-slate-900 p-4 hover:border-slate-600">
+                <div className="font-semibold">{l.title}</div>
+                <div className="text-xs text-slate-500 mt-1">
+                  {l.category} · {l.kind === "roleplay" ? "patient interview" : `${l.slides.length} slides, ${l.quiz.length} questions`}
+                  {last[l.id] != null ? ` · last score ${Math.round(last[l.id] * 100)}%` : ""}
+                </div>
+              </button>
+            ))}
           </div>
-          <button
-            onClick={onOpenPractice}
-            className="mt-2 px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 font-medium"
-          >
-            Go to MCQ Practice instead
-          </button>
         </div>
-      )}
-
-      <div>
-        <div className="text-sm text-slate-400 mb-2">Planned categories (EMT-B)</div>
-        <div className="grid sm:grid-cols-2 gap-3">
-          {categories.map((cat) => (
-            <div
-              key={cat}
-              className="rounded-xl border border-slate-800 bg-slate-900 p-4 opacity-60"
-            >
-              <div className="font-semibold">{cat}</div>
-              <div className="text-xs text-slate-500 mt-1">No lectures published yet</div>
-            </div>
-          ))}
-        </div>
-      </div>
+      ))}
+      <button onClick={onOpenPractice} className="px-5 py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 font-medium">Practice questions</button>
     </div>
   );
 }

@@ -1,0 +1,16 @@
+{
+ "tattoos": [
+  {
+   "id": "thighvine",
+   "label": "Vine and rose (thigh)",
+   "file": "thighvine.webp",
+   "from": {
+    "license": "owner-supplied",
+    "file": "red_bikini_tattoo.jpg"
+   },
+   "family": "medic",
+   "mask": "legs"
+  }
+ ],
+ "note": "Body decals drawn over the skin of the named sprite family, clipped to each outfit's mask layer (legs.webp, made by tools/avatar/transfer/legmask.py) so clothing and hands cover them."
+}

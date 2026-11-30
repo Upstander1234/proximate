@@ -1,0 +1,195 @@
+{
+  "id": "medic_bun_dress",
+  "label": "EMT (Messy bun, no glasses)",
+  "source": "src/assets/avatar-src/medic-bun-dress.jpg",
+  "out": "src/avatar/sprites/medic_bun_dress",
+  "seeds": {
+    "skin": [
+      [
+        215,
+        235
+      ],
+      [
+        410,
+        560
+      ],
+      [
+        110,
+        760
+      ],
+      [
+        230,
+        290
+      ],
+      [
+        273,
+        179
+      ],
+      [
+        174,
+        208
+      ],
+      [
+        245,
+        208
+      ],
+      [
+        185,
+        237
+      ],
+      [
+        256,
+        237
+      ],
+      [
+        251,
+        266
+      ],
+      [
+        229,
+        295
+      ],
+      [
+        152,
+        324
+      ],
+      [
+        223,
+        324
+      ],
+      [
+        316,
+        324
+      ]
+    ],
+    "eyes": [
+      [
+        178,
+        186,
+        0
+      ],
+      [
+        180,
+        190,
+        0
+      ]
+    ],
+    "hair": [
+      [
+        319,
+        20
+      ],
+      [
+        204,
+        57
+      ],
+      [
+        158,
+        94
+      ],
+      [
+        181,
+        131
+      ],
+      [
+        204,
+        168
+      ],
+      [
+        227,
+        279
+      ]
+    ],
+    "dress": [
+      [
+        378,
+        330
+      ],
+      [
+        174,
+        422
+      ],
+      [
+        241,
+        422
+      ],
+      [
+        157,
+        445
+      ],
+      [
+        258,
+        445
+      ],
+      [
+        327,
+        468
+      ],
+      [
+        191,
+        491
+      ],
+      [
+        174,
+        514
+      ],
+      [
+        241,
+        514
+      ],
+      [
+        174,
+        537
+      ],
+      [
+        174,
+        583
+      ],
+      [
+        258,
+        583
+      ]
+    ]
+  },
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "dress": "upper"
+  },
+  "order": [
+    "skin",
+    "dress",
+    "hair",
+    "eyes",
+    "fixed",
+    "ink"
+  ],
+  "inkMaxV": 0.16,
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": null,
+  "inkMaxChroma": 6,
+  "fixedRegions": [],
+  "notes": "Materials without a 'bind' entry (glasses) are kept as drawn: marked so they never match a recolourable material.",
+  "bands": {
+    "dress": [
+      300,
+      1024
+    ],
+    "eyes": [
+      140,
+      240
+    ]
+  },
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "messybun",
+  "hairLabel": "Messy bun",
+  "glasses": false,
+  "outfitKind": "dress",
+  "outfitLabel": "Sundress"
+}

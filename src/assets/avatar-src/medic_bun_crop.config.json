@@ -1,0 +1,263 @@
+{
+  "id": "medic_bun_crop",
+  "label": "EMT (Messy bun, no glasses)",
+  "source": "src/assets/avatar-src/medic-bun-crop.jpg",
+  "out": "src/avatar/sprites/medic_bun_crop",
+  "seeds": {
+    "skin": [
+      [
+        215,
+        235
+      ],
+      [
+        410,
+        560
+      ],
+      [
+        110,
+        760
+      ],
+      [
+        230,
+        290
+      ],
+      [
+        273,
+        179
+      ],
+      [
+        174,
+        208
+      ],
+      [
+        245,
+        208
+      ],
+      [
+        185,
+        237
+      ],
+      [
+        256,
+        237
+      ],
+      [
+        251,
+        266
+      ],
+      [
+        229,
+        295
+      ],
+      [
+        152,
+        324
+      ],
+      [
+        223,
+        324
+      ],
+      [
+        316,
+        324
+      ]
+    ],
+    "eyes": [
+      [
+        178,
+        186,
+        0
+      ],
+      [
+        180,
+        190,
+        0
+      ]
+    ],
+    "hair": [
+      [
+        319,
+        20
+      ],
+      [
+        250,
+        57
+      ],
+      [
+        158,
+        94
+      ],
+      [
+        181,
+        131
+      ],
+      [
+        204,
+        168
+      ],
+      [
+        227,
+        279
+      ]
+    ],
+    "top": [
+      [
+        286,
+        376
+      ],
+      [
+        150,
+        399
+      ],
+      [
+        251,
+        399
+      ],
+      [
+        150,
+        422
+      ],
+      [
+        217,
+        422
+      ],
+      [
+        284,
+        422
+      ],
+      [
+        150,
+        445
+      ],
+      [
+        217,
+        445
+      ],
+      [
+        284,
+        445
+      ],
+      [
+        150,
+        468
+      ],
+      [
+        217,
+        468
+      ],
+      [
+        284,
+        468
+      ]
+    ],
+    "pants": [
+      [
+        150,
+        680
+      ],
+      [
+        217,
+        680
+      ],
+      [
+        284,
+        680
+      ],
+      [
+        351,
+        680
+      ],
+      [
+        150,
+        703
+      ],
+      [
+        217,
+        703
+      ],
+      [
+        301,
+        703
+      ],
+      [
+        150,
+        726
+      ],
+      [
+        217,
+        726
+      ],
+      [
+        318,
+        726
+      ],
+      [
+        167,
+        749
+      ],
+      [
+        234,
+        749
+      ],
+      [
+        301,
+        749
+      ]
+    ]
+  },
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "top": "upper",
+    "pants": "lower"
+  },
+  "order": [
+    "skin",
+    "pants",
+    "top",
+    "hair",
+    "eyes",
+    "fixed",
+    "ink"
+  ],
+  "inkMaxV": 0.16,
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": null,
+  "inkMaxChroma": 6,
+  "fixedRegions": [],
+  "notes": "Materials without a 'bind' entry (glasses) are kept as drawn: marked so they never match a recolourable material.",
+  "bands": {
+    "top": [
+      300,
+      600
+    ],
+    "pants": [
+      590,
+      1024
+    ],
+    "eyes": [
+      140,
+      240
+    ]
+  },
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "messybun",
+  "hairLabel": "Messy bun",
+  "glasses": false,
+  "noInk": [
+    [
+      150,
+      330,
+      380,
+      560
+    ]
+  ],
+  "outfitKind": "crop",
+  "outfitLabel": "Crop top and cargos"
+}

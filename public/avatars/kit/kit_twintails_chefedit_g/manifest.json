@@ -1,0 +1,79 @@
+{
+ "id": "kit_twintails_chefedit_g",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "top": "upper",
+  "bottom": "lower"
+ },
+ "order": [
+  "skin",
+  "bottom",
+  "top",
+  "hair",
+  "eyes",
+  "ink",
+  "glasses"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "twintails",
+ "hairLabel": "Twin tails",
+ "outfitKind": "chefedit",
+ "outfitLabel": "Chef whites",
+ "glasses": true,
+ "label": "EMT (twintails, chefedit, glasses)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#d8828b",
+   "Lb": 0.617
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#291517",
+   "Lb": 0.109
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#d7a99d",
+   "Lb": 0.714
+  },
+  {
+   "name": "bottom",
+   "file": "bottom.webp",
+   "base": "#828285",
+   "Lb": 0.512
+  },
+  {
+   "name": "top",
+   "file": "top.webp",
+   "base": "#e3e2e6",
+   "Lb": 0.892
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#828375",
+   "Lb": 0.507
+  },
+  {
+   "name": "glasses",
+   "file": "glasses.webp",
+   "base": "#31282d",
+   "Lb": 0.177
+  }
+ ]
+}

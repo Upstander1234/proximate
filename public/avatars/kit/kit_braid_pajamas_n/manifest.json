@@ -1,0 +1,79 @@
+{
+ "id": "kit_braid_pajamas_n",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "top": "upper",
+  "bottom": "lower"
+ },
+ "order": [
+  "skin",
+  "bottom",
+  "top",
+  "hair",
+  "eyes",
+  "fixed",
+  "ink"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "braid",
+ "hairLabel": "Side braid",
+ "outfitKind": "pajamas",
+ "outfitLabel": "Pajamas",
+ "glasses": false,
+ "label": "EMT (braid, pajamas)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#e39299",
+   "Lb": 0.67
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#291517",
+   "Lb": 0.109
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#f1c7c0",
+   "Lb": 0.829
+  },
+  {
+   "name": "bottom",
+   "file": "bottom.webp",
+   "base": "#f1dedc",
+   "Lb": 0.894
+  },
+  {
+   "name": "top",
+   "file": "top.webp",
+   "base": "#f6cbc9",
+   "Lb": 0.846
+  },
+  {
+   "name": "fixed",
+   "file": "fixed.webp",
+   "base": "#ebc3c2",
+   "Lb": 0.814
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#828375",
+   "Lb": 0.507
+  }
+ ]
+}

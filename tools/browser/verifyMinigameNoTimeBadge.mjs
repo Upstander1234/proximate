@@ -14,7 +14,7 @@ const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
 
 async function freshCharacter(page) {
   await page.goto(BASE_URL);
-  const playLink = page.getByText("Play →", { exact: false }).first();
+  const playLink = page.getByText("Run a call", { exact: true }).first();
   if (await playLink.count()) await playLink.click({ timeout: 10000 });
   const creditsContinue = page.getByText("Continue", { exact: true }).first();
   if (await creditsContinue.count().catch(() => 0)) await creditsContinue.click({ timeout: 5000 }).catch(() => {});

@@ -1,0 +1,14 @@
+{
+  "members": "all",
+  "palettes": {
+    "skin": ["#fadac8", "#f1c4a4", "#d9a07a", "#b97b55", "#8d5a3f", "#5e3a28"],
+    "hair": ["#ed9ea3", "#2b2320", "#6a3a2a", "#e8c46a", "#b8b8c0", "#4a6ad0"],
+    "eyes": ["#65735d", "#3a6fb0", "#4a3020"],
+    "upper": ["#444a64", "#7a1f24", "#2f5f7a", "#f2f2f0"],
+    "lower": ["#424149", "#2f3a2a", "#34435e"]
+  },
+  "mode": { "random": 60, "seed": 7 },
+  "out": "tools/avatar/compare-out/baked",
+  "width": 479,
+  "format": "webp"
+}

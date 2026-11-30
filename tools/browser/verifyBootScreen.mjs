@@ -20,7 +20,7 @@ async function main() {
     await page.evaluate(() => { try { localStorage.clear(); } catch {} });
     await page.reload({ waitUntil: "networkidle" });
     // RootApp's mode picker and the first-run Credits screen sit ahead of boot.
-    await page.getByText("Play →", { exact: true }).click();
+    await page.getByText("Run a call", { exact: true }).click();
     await page.waitForTimeout(300);
     await clickText(page, "Continue");
     await page.waitForTimeout(300);

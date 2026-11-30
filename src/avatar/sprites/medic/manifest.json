@@ -1,0 +1,94 @@
+{
+  "id": "medic",
+  "label": "EMT (illustrated)",
+  "width": 479,
+  "height": 1024,
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "shirt": "upper",
+    "pants": "lower"
+  },
+  "order": [
+    "skin",
+    "pants",
+    "shirt",
+    "hair",
+    "eyes",
+    "glasses",
+    "fixed",
+    "ink"
+  ],
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": "overlay.svg",
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "halfup",
+  "hairLabel": "Half-up bun",
+  "glasses": true,
+  "outfitKind": null,
+  "outfitLabel": null,
+  "layers": [
+    {
+      "name": "hair",
+      "file": "hair.webp",
+      "base": "#ea9a9f",
+      "Lb": 0.698,
+      "pixels": 53354
+    },
+    {
+      "name": "skin",
+      "file": "skin.webp",
+      "base": "#fadac9",
+      "Lb": 0.874,
+      "pixels": 33769
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.webp",
+      "base": "#64725c",
+      "Lb": 0.423,
+      "pixels": 466
+    },
+    {
+      "name": "shirt",
+      "file": "shirt.webp",
+      "base": "#444a64",
+      "Lb": 0.293,
+      "pixels": 58518
+    },
+    {
+      "name": "pants",
+      "file": "pants.webp",
+      "base": "#424149",
+      "Lb": 0.258,
+      "pixels": 84926
+    },
+    {
+      "name": "glasses",
+      "file": "glasses.webp",
+      "base": "#3a3031",
+      "Lb": 0.205,
+      "pixels": 2605
+    },
+    {
+      "name": "ink",
+      "file": "ink.webp",
+      "base": "#1e1318",
+      "Lb": 0.09,
+      "pixels": 9476
+    },
+    {
+      "name": "fixed",
+      "file": "fixed.webp",
+      "base": "#454963",
+      "Lb": 0.297,
+      "pixels": 4277
+    }
+  ]
+}

@@ -72,6 +72,40 @@ export const CREDITS = [
     ],
   },
   {
+    title: "Character art",
+    entries: [
+      {
+        name: "Illustrated character dolls and avatar maker, from VignetteHub (same author)",
+        source: "src/avatar/",
+        license: "Original procedural art, no AI",
+        changes: "Changes: EMS work uniforms added",
+      },
+      {
+        name: "Illustrated EMT character (sprite avatar): hairstyle and outfit variants, and the parts kit composed from them",
+        source: "src/assets/avatar-src/medic*.jpg, split into layers in src/avatar/sprites/medic*/ and composed into public/avatars/kit/",
+        license: "CC0, supplied by the project owner",
+        changes: "Changes: split into recolourable material layers (tools/avatar/buildSpriteLayers.mjs); garbled name tag and patch lettering replaced with clean text",
+      },
+    ],
+  },
+  {
+    title: "Location scenes",
+    entries: [
+      {
+        name: "Zero-To-Hero location backgrounds (apartment, PATROL station)",
+        source: "public/assets/backgrounds/life/",
+        license: "AI-generated with Canva's image tool",
+        changes: "Changes: exported at 1920x1080",
+      },
+      {
+        name: "Zero-To-Hero location backgrounds (library, rec center, diner, park, arena, dispatch, ED, Crosswind, EMS Station 4, lecture hall, college, volunteer rescue) and the town map",
+        source: "public/assets/backgrounds/life/",
+        license: "Generated locally with FLUX.2 [klein] 4B (Apache-2.0 model); prompts written for this project",
+        changes: "Changes: generated at 1344x768 and upscaled to 1920x1080; best of two candidates chosen",
+      },
+    ],
+  },
+  {
     title: "Equipment images",
     entries: [
       {

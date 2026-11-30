@@ -1,0 +1,92 @@
+{
+  "id": "medic_locs_s2",
+  "label": "EMT (Locs (half up))",
+  "width": 479,
+  "height": 1024,
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "shirt": "upper",
+    "pants": "lower"
+  },
+  "order": [
+    "skin",
+    "pants",
+    "shirt",
+    "hair",
+    "eyes",
+    "fixed",
+    "ink"
+  ],
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": "overlay.svg",
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "locs",
+  "hairLabel": "Locs (half up)",
+  "glasses": false,
+  "outfitKind": "uniform",
+  "outfitLabel": "EMS uniform",
+  "layers": [
+    {
+      "name": "skin",
+      "file": "skin.webp",
+      "base": "#daa99c",
+      "Lb": 0.717,
+      "pixels": 32576
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.webp",
+      "base": "#828375",
+      "Lb": 0.507,
+      "pixels": 342
+    },
+    {
+      "name": "shirt",
+      "file": "shirt.webp",
+      "base": "#303345",
+      "Lb": 0.206,
+      "pixels": 63574
+    },
+    {
+      "name": "pants",
+      "file": "pants.webp",
+      "base": "#302e36",
+      "Lb": 0.188,
+      "pixels": 87073
+    },
+    {
+      "name": "hair",
+      "file": "hair.webp",
+      "base": "#b5757c",
+      "Lb": 0.54,
+      "pixels": 54220
+    },
+    {
+      "name": "ink",
+      "file": "ink.webp",
+      "base": "#151012",
+      "Lb": 0.073,
+      "pixels": 7810
+    },
+    {
+      "name": "fixed",
+      "file": "fixed.webp",
+      "base": "#494863",
+      "Lb": 0.298,
+      "pixels": 4588
+    }
+  ],
+  "hairFrom": {
+    "license": "generated locally (FLUX.2 klein 4B, Apache-2.0)",
+    "author": "black-forest-labs/FLUX.2-klein-4B",
+    "file": "_medic_locs_s2_hairsrc.png",
+    "added": "2026-11-26"
+  }
+}

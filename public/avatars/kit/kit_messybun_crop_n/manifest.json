@@ -1,0 +1,79 @@
+{
+ "id": "kit_messybun_crop_n",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "top": "upper",
+  "pants": "lower"
+ },
+ "order": [
+  "skin",
+  "pants",
+  "top",
+  "hair",
+  "eyes",
+  "fixed",
+  "ink"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "messybun",
+ "hairLabel": "Messy bun",
+ "outfitKind": "crop",
+ "outfitLabel": "Crop top and cargos",
+ "glasses": false,
+ "label": "EMT (messybun, crop)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#d6818b",
+   "Lb": 0.608
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#261318",
+   "Lb": 0.097
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#f9ceb5",
+   "Lb": 0.84
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#888b73",
+   "Lb": 0.53
+  },
+  {
+   "name": "top",
+   "file": "top.webp",
+   "base": "#413b3c",
+   "Lb": 0.237
+  },
+  {
+   "name": "pants",
+   "file": "pants.webp",
+   "base": "#343239",
+   "Lb": 0.203
+  },
+  {
+   "name": "fixed",
+   "file": "fixed.webp",
+   "base": "#938b83",
+   "Lb": 0.565
+  }
+ ]
+}

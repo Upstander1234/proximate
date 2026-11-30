@@ -10,6 +10,11 @@ import { STOCK_ITEMS, CONSUMES_STOCK, STOCK_CATEGORIES, CATEGORY_LABEL, maxCapac
   categoryBudget, truckBudget, carriedUsed, truckUsed, isLocked } from "./data/loadout.js";
 import { DRUG_CATEGORIES, PROC_CATEGORIES, drugCategoryOf, procCategoryOf } from "./data/categories.js";
 import { SCEN } from "./data/scenarios.js";
+import LifeHub from "./campaign/LifeHub.jsx";
+import { newLife, finishCallShift, shiftQueue, JOBS as LIFE_JOBS, PATHS as LIFE_PATHS } from "./campaign/life.js";
+import AvatarMaker from "./avatar/AvatarMaker.jsx";
+import { avatarSrc, newAvatar } from "./avatar/index.js";
+import { useAvatarVersion } from "./avatar/useAvatarVersion.js";
 import { physio, critical, arrestWarning, giveDose, roster, setActivePatient, outcomeReport } from "./physiology.js";
 import { CONDITIONS } from "./physio/conditions.js";
 import { applyAirwayAttempt, bladeStimulus } from "./physio/airwayAttempt.js";
@@ -952,6 +957,8 @@ const CARRY=["level","roster","scopeOff","scopeOverride","scopeLocked","practice
   "firstStreak","firstVar","protocol","scopeProfile","weather","timeOfDay","volume","musicVolume","voiceVolume","alwaysCommand","partnerLimited","voiceCommandsEnabled",
   "playerFirst","playerLast","playerGender","playerPronouns","money","learningMode","achievements","lifetimeStats",
   "campaignAppearance","campaignNames","fitness","confidence","knowledge","ambition","fatigue","relationships","morale","reputation",
+  // Zero-To-Hero open week (src/campaign/life.js): clock, location, needs, rent, shift record.
+  "life","lifeJob","lifeUnitSaved","avatar","lifePath",
   // prologueRenderPref is on the same footing as campaignEmsInterest just
   // below — a persistent, one-time-but-revisable fact about the character/
   // session that must survive a reset, not per-call transient state.
@@ -1248,6 +1255,8 @@ const LAYPERSON_COMPLETABLE=new Set(["chest","pe","od","ami","takotsubo","svt","
 const callAcuity=(k)=>(SCEN[k]?.imps||[]).some(code=>PI[code]?.base)?"HIGH":"STANDARD";
 const MODE_BASE_PAY={city:45,suburban:32,rural:18};
 const shiftPay=(g,result)=>{
+  // Open-week jobs (campaign/life.js) pay an hourly wage when the shift ends, not per call.
+  if(g.lifeJob) return 0;
   // Design doc §1.6.6: once Chapter 5 has landed a real EMS job, pay is the
   // employer's own flat per-shift figure (approximated here as per-call,
   // same granularity MODE_BASE_PAY already uses), not the generic
@@ -1456,6 +1465,7 @@ const BackBtn=({toPhase,label="← Back",confirmMsg,reset,setG})=>(
     {label}</button>);
 
 export default function App({onHome}={}){
+  useAvatarVersion(); // engine avatars swap in when their GPU render finishes
   const [g,setG]=useState(blank);
   // Free-text "talk to the patient" input (replaces the old fixed SAMPLE/
   // OPQRST buttons — see askPatientFreeText below). Local component state,
@@ -3085,7 +3095,9 @@ export default function App({onHome}={}){
                 n.roster=(n.roster||[]).map(p=>p.id===hand.id?{...p,morale:Math.max(0,(p.morale??90)-hit)}:p);
               }
             }
-            n.log=[...n.log,{t:n.t,kind:"good",text:`${boss.name} directs ${hand.name}: ${t.name.toLowerCase()} — ${note}.`}];
+            // Bug H: a solo crew member is both director and doer; don't log "X directs X".
+            const who=boss.id===hand.id?`${hand.name} starts`:`${boss.name} directs ${hand.name}`;
+            n.log=[...n.log,{t:n.t,kind:"good",text:`${who}: ${t.name.toLowerCase()}, ${note}.`}];
           };
           // Two DIFFERENT rules can legitimately name the same task (e.g. LA
           // County's saline_shock/saline_rosc/saline_sepsis rules all point
@@ -4758,7 +4770,7 @@ export default function App({onHome}={}){
         // coverage — the "City" MODES entry, not the prior "suburban"
         // default (which had no particular basis; the campaign was never
         // routed through the "WHERE ARE YOU WORKING" picker to justify it).
-        mode:"city",scopeOff:{},scopeOverride:{},phase:"campaignRenderPref",
+        mode:"city",scopeOff:{},scopeOverride:{},phase:"lifePathPick",
         // campaignCustomize (the real "who are you" moment, §2.2) is the
         // authoritative identity screen for this campaign — reset gender/
         // pronouns/appearance here so nothing carries over from the generic
@@ -4806,6 +4818,37 @@ export default function App({onHome}={}){
      item for the deferred real-3D-heat-stroke-scene work this sets up for
      later. Revisitable afterward via SettingsOverlay's own RENDER STYLE
      row, mirroring the drivingModeEnabled toggle. ═══ */
+  /* Zero-To-Hero life path, chosen before the save starts (campaign/life.js PATHS). All three
+     start in the open week after character creation; the opening is a story event. */
+  if(g.phase==="lifePathPick"){
+    const choose=(path)=>setG(s=>{
+      // Every path now starts in the open week with the life-sim opening (campaign/storyEvents.js), docs/life_sim_design.md.
+      const unit=path==="community"
+        ?{department:"Volunteer Agency",myVeh:{...KINDS.volunteer.vehicle,kind:"volunteer",name:KINDS.volunteer.label}}
+        :{department:"Volunteer Agency",myVeh:{key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"On foot"}};
+      return {...s,lifePath:path,...unit,mode:"suburban",phase:"campaignCustomize"};
+    });
+    return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.dormRoom}>
+      <VNHeader title="AFTER HIGH SCHOOL" onBack={()=>setG(s=>({...s,phase:"learningMode"}))}/>
+      <VNBox wide>
+        <div style={{fontSize:14.5,lineHeight:1.7,marginBottom:16}}>
+          Graduation was last week. You want to work in EMS someday, but first you have to decide what the next few years look like.
+          School takes hours out of every week and costs money, but it opens doors later.</div>
+        <div className="flex flex-col gap-3">
+          {Object.entries(LIFE_PATHS).map(([id,P])=>(
+            <button key={id} onClick={()=>choose(id)} className="text-left px-4 py-3 rounded"
+              style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA"}}>
+              <div style={{fontWeight:600,fontSize:15}}>{P.name}</div>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:6,fontSize:12.5,lineHeight:1.6}}>
+                <div style={{color:C.hr}}>{P.pros.map(t=><div key={t}>+ {t}</div>)}</div>
+                <div style={{color:C.amber}}>{P.cons.map(t=><div key={t}>- {t}</div>)}</div>
+              </div>
+            </button>))}
+        </div>
+      </VNBox>
+    </VNScene></Shell>);
+  }
+
   if(g.phase==="campaignRenderPref"){
     const pick=(pref)=>setG(s=>({...s,prologueRenderPref:pref,phase:"campaignDisclaimer"}));
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:680,margin:"0 auto",paddingTop:40}}>
@@ -4932,7 +4975,6 @@ export default function App({onHome}={}){
     const pfirst=g.playerFirst??"John", plast=g.playerLast??"Doe";
     const GEN=["Male","Female","Non-binary"];
     const GEN_TAG={Male:"male",Female:"female","Non-binary":"nonbinary"};
-    const SKIN=["Light","Medium","Tan","Dark"];
     // §2.2 originally specified 5 hairstyles and exactly 3 outfits
     // ("hoodie, t-shirt, or light jacket"). Per explicit direct operator
     // instruction (not the numbered queue — a deliberate expansion of this
@@ -4940,10 +4982,6 @@ export default function App({onHome}={}){
     // axes (hair color, eye color) were added — see the layered-portrait
     // comment on playerBasePath/etc. in assets.js for why that didn't
     // multiply the placeholder-image count into the thousands.
-    const HAIR=["Short","Long","Curly","Buzzed","Ponytail","Half Up","Braided","Bun"];
-    const HAIR_COLORS=["Black","Brown","Blonde","Red","Auburn","Gray"];
-    const EYE_COLORS=["Brown","Blue","Green","Hazel","Gray","Amber"];
-    const OUTFIT=["Hoodie","T-Shirt","Light Jacket","Dress","Sweater","Tank Top","Turtleneck"];
     // "Turtleneck" added per explicit operator instruction to keep growing
     // the customization roster as good source garments are found — a
     // ribbed turtleneck with suspender straps, visually distinct from
@@ -4952,30 +4990,21 @@ export default function App({onHome}={}){
     // Outfit gets the same style/color split as hair, per explicit operator
     // instruction to reuse the idea — a color choice multiplies only
     // against outfit style, not against gender/skin/hair/eyes too.
-    const OUTFIT_COLORS=["Black","Gray","Navy","White","Red","Olive"];
     // A genuinely new 5th customization axis (not a placeholder fill), added
     // per explicit operator instruction to keep growing the roster as good
     // source garments/accessories are found. "None" is a real, always-first
     // choice — most characters won't wear glasses — so it must be picked
     // explicitly like everything else here, not defaulted to. See
     // assets.js's PLAYER_GLASSES_STYLES comment for each style's source.
-    const GLASSES=["None","Oval","Browline","Round","Square","Safety"];
-    const GLASSES_COLORS=["Black","Gray","Navy","White","Red","Olive"];
     // A 6th axis, same instruction/reasoning as GLASSES above — see
     // assets.js's PLAYER_EARRING_STYLES comment for each style's source.
-    const EARRINGS=["None","Stud","Hoop","Heart"];
-    const EARRING_COLORS=["Black","Gray","Navy","White","Red","Olive"];
     // A 7th axis, same instruction/reasoning as GLASSES/EARRINGS above — see
     // assets.js's PLAYER_NECKLACE_STYLES comment for each style's source and
     // why a cross-pendant style and a near-duplicate scarf style were both
     // skipped.
-    const NECKLACE=["None","Heart","Scarf","Pendant","Shell"];
-    const NECKLACE_COLORS=["Black","Gray","Navy","White","Red","Olive"];
     // An 8th axis — see assets.js's PLAYER_HAT_STYLES comment for why only
     // one real style exists (a wide-brim sun hat) and why it needed its own
     // position override, unlike every other accessory here.
-    const HATS=["None","Sun","Cap","Beanie","Headphones"];
-    const HAT_COLORS=["Black","Gray","Navy","White","Red","Olive"];
     // Nothing pre-selected, per explicit operator request — this is the
     // player's first real choice in the game, and a screen that already has
     // answers filled in undercuts that. Previously fell back to
@@ -4985,7 +5014,6 @@ export default function App({onHome}={}){
     // eyeColor/outfitColor/glasses/glassesColor/earrings/earringsColor/
     // necklace/necklaceColor/hat/hatColor follow the same "nothing
     // pre-selected" rule as every other attribute here.
-    const app=g.campaignAppearance||{skinTone:null,hairStyle:null,hairColor:null,eyeColor:null,outfit:null,outfitColor:null,glasses:null,glassesColor:null,earrings:null,earringsColor:null,necklace:null,necklaceColor:null,hat:null,hatColor:null};
     const lbl=(t)=>(<div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:6,marginTop:16}}>{t}</div>);
     // §2.2: "the random ambulance button that pulls a binary-gendered entry
     // from NAME_POOL" — drawNameByGender already only returns male/female
@@ -4999,12 +5027,12 @@ export default function App({onHome}={}){
     // Nothing is pre-selected, so Confirm is now gated on every field
     // actually being chosen — previously it had no gate at all and would
     // silently commit whatever defaults were showing.
-    const canConfirm=!!(pfirst.trim()&&plast.trim()&&g.playerGender&&app.skinTone&&app.hairStyle&&app.hairColor&&app.eyeColor&&app.outfit&&app.outfitColor&&app.glasses&&(app.glasses==="None"||app.glassesColor)&&app.earrings&&(app.earrings==="None"||app.earringsColor)&&app.necklace&&(app.necklace==="None"||app.necklaceColor)&&app.hat&&(app.hat==="None"||app.hatColor));
+    const canConfirm=!!(pfirst.trim()&&plast.trim()&&g.playerGender);
     // §2.2: Confirm no longer jumps straight to campaignReflection — it goes
     // to campaignWelcome first ("the screen briefly flashes Welcome,
     // [PlayerName]"), which is where the stats/campaignNames seeding
     // (formerly here) now happens, right before the reflection wizard.
-    const confirm=()=>{ if(!canConfirm) return; setG(s=>({...s,campaignAppearance:app,phase:"campaignWelcome"})); };
+    const confirm=()=>{ if(!canConfirm) return; setG(s=>({...s,avatar:s.avatar||newAvatar(),phase:"campaignWelcome"})); };
     // Big customizable-asset picker (per explicit operator request): one
     // large preview portrait above a set of arrow cyclers, instead of four
     // independent chip rows with no combined picture. `cycle` wraps
@@ -5033,22 +5061,8 @@ export default function App({onHome}={}){
     // "is the look fully specified" + "what are the layer paths" — F8's
     // VNSprite reuse elsewhere in the campaign calls the same helper rather
     // than duplicating this slugging/gender-tag logic a second time.
-    const portraitLayers=playerPortraitLayers(g.playerGender,app)||[];
-    const portraitReady=portraitLayers.length>0;
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.dormRoom}>
-      <VNHeader title="WHO ARE YOU?" onBack={()=>setG(s=>({...s,phase:"campaignLetter"}))}/>
-      <div style={{display:"flex",justifyContent:"center",padding:"0 12px"}}>
-        <div style={{width:180,height:270,borderRadius:8,overflow:"hidden",flexShrink:0,position:"relative",
-          border:`1px solid ${portraitReady?C.amber:C.line}`,background:"#0A0A0A",boxShadow:"0 8px 24px rgba(0,0,0,0.5)"}}>
-          {portraitReady
-            ? portraitLayers.map((src,i)=>(<img key={i} src={src} onError={onImgError} alt=""
-                style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/>))
-            : <img src={PLACEHOLDERS.generic} alt=""
-                style={{width:"100%",height:"100%",objectFit:"cover",opacity:0.3}}/>}
-        </div>
-      </div>
-      {!portraitReady&&<div style={{textAlign:"center",fontSize:11,color:C.faint,margin:"8px 0 0"}}>
-        Use the ‹ › arrows below to build your look.</div>}
+      <VNHeader title="WHO ARE YOU?" onBack={()=>setG(s=>({...s,phase:s.lifePath&&s.lifePath!=="university"?"lifePathPick":"campaignLetter"}))}/>
       <VNBox wide>
         <div style={{fontSize:13.5,color:C.dim,lineHeight:1.7}}>
           A soft-focus dorm room, boxes half-unpacked. Move-in day is close. There's no one here to tell you what
@@ -5067,30 +5081,14 @@ export default function App({onHome}={}){
         </div>
 
         {attrRow("GENDER PRESENTATION",g.playerGender,GEN,(v)=>setG(s=>({...s,playerGender:v})))}
-        {attrRow("SKIN TONE",app.skinTone,SKIN,(v)=>setG(s=>({...s,campaignAppearance:{...app,skinTone:v}})))}
-        {attrRow("HAIR STYLE",app.hairStyle,HAIR,(v)=>setG(s=>({...s,campaignAppearance:{...app,hairStyle:v}})))}
-        {attrRow("HAIR COLOR",app.hairColor,HAIR_COLORS,(v)=>setG(s=>({...s,campaignAppearance:{...app,hairColor:v}})))}
-        {attrRow("EYE COLOR",app.eyeColor,EYE_COLORS,(v)=>setG(s=>({...s,campaignAppearance:{...app,eyeColor:v}})))}
-        {attrRow("OFF-SHIFT OUTFIT",app.outfit,OUTFIT,(v)=>setG(s=>({...s,campaignAppearance:{...app,outfit:v}})))}
-        {attrRow("OUTFIT COLOR",app.outfitColor,OUTFIT_COLORS,(v)=>setG(s=>({...s,campaignAppearance:{...app,outfitColor:v}})))}
-        {attrRow("GLASSES",app.glasses,GLASSES,(v)=>setG(s=>({...s,campaignAppearance:{...app,glasses:v,glassesColor:v==="None"?null:app.glassesColor}})))}
-        {app.glasses&&app.glasses!=="None"&&
-          attrRow("GLASSES COLOR",app.glassesColor,GLASSES_COLORS,(v)=>setG(s=>({...s,campaignAppearance:{...app,glassesColor:v}})))}
-        {attrRow("EARRINGS",app.earrings,EARRINGS,(v)=>setG(s=>({...s,campaignAppearance:{...app,earrings:v,earringsColor:v==="None"?null:app.earringsColor}})))}
-        {app.earrings&&app.earrings!=="None"&&
-          attrRow("EARRING COLOR",app.earringsColor,EARRING_COLORS,(v)=>setG(s=>({...s,campaignAppearance:{...app,earringsColor:v}})))}
-        {attrRow("NECKLACE",app.necklace,NECKLACE,(v)=>setG(s=>({...s,campaignAppearance:{...app,necklace:v,necklaceColor:v==="None"?null:app.necklaceColor}})))}
-        {app.necklace&&app.necklace!=="None"&&
-          attrRow("NECKLACE COLOR",app.necklaceColor,NECKLACE_COLORS,(v)=>setG(s=>({...s,campaignAppearance:{...app,necklaceColor:v}})))}
-        {attrRow("HAT",app.hat,HATS,(v)=>setG(s=>({...s,campaignAppearance:{...app,hat:v,hatColor:v==="None"?null:app.hatColor}})))}
-        {app.hat&&app.hat!=="None"&&
-          attrRow("HAT COLOR",app.hatColor,HAT_COLORS,(v)=>setG(s=>({...s,campaignAppearance:{...app,hatColor:v}})))}
+        {lbl("LOOK")}
+        <AvatarMaker value={g.avatar||newAvatar()} onChange={(a)=>setG(s=>({...s,avatar:a}))}/>
 
         <button disabled={!canConfirm} onClick={confirm} className="px-7 py-3 rounded mt-7"
           style={{background:canConfirm?"#1A1510":C.panelHi,border:`1px solid ${canConfirm?C.amber:C.line}`,
             color:canConfirm?C.amber:C.faint,fontSize:14,cursor:canConfirm?"pointer":"default"}}>
           ▲ Confirm</button>
-        {!canConfirm&&<div style={{fontSize:11,color:C.faint,marginTop:8}}>Pick a name, gender presentation, skin tone, hairstyle, hair color, eye color, outfit, outfit color, glasses (or None), earrings (or None), necklace (or None), and hat (or None) to continue.</div>}
+        {!canConfirm&&<div style={{fontSize:11,color:C.faint,marginTop:8}}>Pick a name and a gender presentation to continue.</div>}
       </VNBox>
     </VNScene></Shell>);
   }
@@ -5167,7 +5165,13 @@ export default function App({onHome}={}){
             <div key={label} className="flex justify-between px-4 py-2 rounded" style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`}}>
               <span style={{color:C.dim,fontSize:13}}>{label}</span><span style={{fontFamily:MONO,color:C.amber,fontSize:13}}>{val}</span></div>))}
         </div>
-        <button onClick={()=>setG(s=>({...s,phase:"campaignLaptop"}))} className="px-7 py-3 rounded mt-7"
+        <button onClick={()=>setG(s=>{
+          // Every path starts the open week here; the opening story events take it from there.
+          if(s.lifePath){
+            const life=newLife(s.lifePath);
+            return {...s,life,money:(s.money||0)+LIFE_PATHS[s.lifePath].startMoney,arrivalPromptSeen:true,ch1Done:1,phase:"life"};
+          }
+          return {...s,phase:"campaignLaptop"};})} className="px-7 py-3 rounded mt-7"
           style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:14}}>
           Continue</button>
       </VNBox>
@@ -5368,7 +5372,7 @@ export default function App({onHome}={}){
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadDay} dim={0.15}>
       <VNHeader title="THE QUAD — MOMENTS LATER"/>
       <div style={{display:"flex"}}>
-        <VNSprite layers={playerLayers} side="left"/>
+        <VNSprite src={avatarSrc(g.avatar)} layers={g.avatar?null:playerLayers} side="left"/>
         <VNSprite src={partnerSrc} side="right" pose={g.vnPose?.[partnerFirst]}/>
       </div>
       <VNBox wide>
@@ -5453,7 +5457,7 @@ export default function App({onHome}={}){
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusLibrary}>
       <VNHeader title="CAMPUS LIBRARY — TWO WEEKS LATER"/>
       <div style={{display:"flex"}}>
-        <VNSprite layers={playerLayers} side="left"/>
+        <VNSprite src={avatarSrc(g.avatar)} layers={g.avatar?null:playerLayers} side="left"/>
         <VNSprite src={partnerSrc} side="right"/>
       </div>
       <VNBox wide>
@@ -8230,11 +8234,32 @@ export default function App({onHome}={}){
      into blank()'s own money:0 default (every non-campaign save must still
      start at 0). ═══════════════════════════════════════════════════════ */
 
+  // Zero-To-Hero open week. campaignArrivalPrompt is also where chapter scenes hand
+  // control back between shifts; with a life clock running that means "back to the
+  // week", and a shift only starts from the hub's Start button (lifeShiftReady).
+  if(g.phase==="life"||(g.phase==="campaignArrivalPrompt"&&g.life&&!g.lifeShiftReady)){
+    // A shift that runs calls: PATROL goes through Chapter 1's own arrival prompt; every other
+    // job seeds its scenario pool straight into the call loop, on the job's own unit.
+    const startCallShift=(jobId)=>setG(s=>{
+      const life={...s.life,worked:{...s.life.worked,[jobId]:s.life.day}};
+      if(LIFE_JOBS[jobId].calls==="ch1") return {...s,life,lifeJob:jobId,lifeShiftReady:1,phase:"campaignArrivalPrompt"};
+      const kind={eventMedic:"none",volunteerRescue:"volunteer",ift:"ambBLS",ems911:"ambBLS",medic911:"ambALS"}[jobId]||"ambBLS";
+      const K=KINDS[kind];
+      const unit=kind==="none"
+        ?{department:"EventMed",roster:[],myVeh:{key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"First-aid post"}}
+        :(()=>{const partner=(K.crewFn({key:s.mode||"suburban",emrBias:0})||[]).find(p=>!p.pilot);
+          return {department:LIFE_JOBS[jobId].employer,roster:partner?[{...partner,id:"life_partner"}]:[],myVeh:{...K.vehicle,kind,name:K.label}};})();
+      return {...s,life,lifeJob:jobId,lifeUnitSaved:{department:s.department,roster:s.roster,myVeh:s.myVeh},...unit,
+        career:{queue:shiftQueue(jobId),idx:0,results:[]},scopeLocked:1,
+        loadoutSelection:null,supplyStock:null,truckReserve:null,callsSinceLoadoutRefresh:0,phase:"station",stationBoardOpen:false};
+    });
+    return (<Shell g={g} setG={setG} css={css}><LifeHub g={g} setG={setG} onStartCallShift={startCallShift}/></Shell>);
+  }
   if(g.phase==="campaignArrivalPrompt"){
     const isDebut=!g.arrivalPromptSeen;
     const choose=(opt)=>setG(s=>{
       const d=arrivalTimeDeltas(opt.id);
-      const patch={arrivalPromptSeen:true,
+      const patch={arrivalPromptSeen:true,lifeShiftReady:0,
         reputation:clampReputation((s.reputation||0)+d.reputationDelta),
         morale:clampMorale((s.morale??50)+d.moraleDelta),
         fatigue:clampFatigue((s.fatigue||0)+d.fatigueDelta)};
@@ -9696,8 +9721,19 @@ export default function App({onHome}={}){
       <div className="flex gap-2 mt-7">
         {/* F17 step 5: off duty comes BEFORE picking the next shift, not after —
             it's what you do with your own time between shifts, not a shift setting. */}
-        <button onClick={()=>setG(s=>({...s,phase:"offDuty"}))} className="px-5 py-3 rounded"
-          style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13}}>Off duty →</button>
+        <button onClick={()=>setG(s=>{
+          if(s.learningMode!=="zth") return {...s,phase:"offDuty"};
+          // Zero-To-Hero: the shift ends and the open week resumes at 16:00. The chapter
+          // scene the old linear flow would have opened next waits at the station instead.
+          const storyPending=s.ch8InternshipActive?"campaignCh8InternshipReview"
+            :(s.arrivalPromptSeen&&!s.ch1Done)?"campaignCh1SupervisorTalk":null;
+          const ended=finishCallShift({...s,life:s.life||newLife(s.lifePath||"university")},s.lifeJob||"patrol");
+          const unit=s.lifeUnitSaved||{};
+          const next={...blank(),...carry(ended),...unit,phase:"life",ch8InternshipActive:0,lifeJob:null,lifeUnitSaved:null,
+            life:{...ended.life,storyPending:storyPending||ended.life.storyPending}};
+          writeSave(next.saveId,next,{name:next.saveName,gmode:null,level:next.level});
+          return next;})} className="px-5 py-3 rounded"
+          style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13}}>{g.learningMode==="zth"?"Head out →":"Off duty →"}</button>
         {/* Chapter 6 re-entry: a player who backed out at campaignCh6Offer's
             reputation gate or campaignCh6Enroll's money gate has ch6Done
             still 0 — this is the only durable way back in, since neither
@@ -9844,7 +9880,7 @@ export default function App({onHome}={}){
     </>);
     if(zthVN) return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.dormRoom} dim={0.45}>
       <div style={{display:"flex"}}>
-        <VNSprite layers={playerLayers} side="left"/>
+        <VNSprite src={avatarSrc(g.avatar)} layers={g.avatar?null:playerLayers} side="left"/>
         <VNSprite src={partnerSrc} side="right" faded={!g.relCallOpen}/>
       </div>
       <VNBox wide>{body}</VNBox>

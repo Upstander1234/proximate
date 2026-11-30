@@ -1,0 +1,86 @@
+{
+ "id": "kit_odango_security_g",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "shirt": "upper",
+  "pants": "lower"
+ },
+ "order": [
+  "skin",
+  "pants",
+  "shirt",
+  "hair",
+  "eyes",
+  "fixed",
+  "ink",
+  "glasses"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "odango",
+ "hairLabel": "Twin buns, long",
+ "outfitKind": "security",
+ "outfitLabel": "Security uniform",
+ "glasses": true,
+ "label": "EMT (odango, security, glasses)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#ce7e85",
+   "Lb": 0.592
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#221218",
+   "Lb": 0.091
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#f6c9b6",
+   "Lb": 0.828
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#8e907a",
+   "Lb": 0.553
+  },
+  {
+   "name": "shirt",
+   "file": "shirt.webp",
+   "base": "#373b4e",
+   "Lb": 0.234
+  },
+  {
+   "name": "pants",
+   "file": "pants.webp",
+   "base": "#35333b",
+   "Lb": 0.208
+  },
+  {
+   "name": "fixed",
+   "file": "fixed.webp",
+   "base": "#403f5c",
+   "Lb": 0.266
+  },
+  {
+   "name": "glasses",
+   "file": "glasses.webp",
+   "base": "#31282d",
+   "Lb": 0.177
+  }
+ ]
+}

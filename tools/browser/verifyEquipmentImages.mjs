@@ -20,7 +20,7 @@ const CASES = [
 
 async function freshCharacter(page) {
   await page.goto(BASE_URL);
-  await clickText(page, "Play →");
+  await clickText(page, "Run a call");
   await clickText(page, "Continue");
   await clickText(page, "Continue without AI");
   await clickText(page, "Go on shift"); await waitForPhase(page, "disclaimer", 5000);

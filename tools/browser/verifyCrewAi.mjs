@@ -102,7 +102,7 @@ async function main() {
     await page.waitForTimeout(1200); // a little over one 4-sim-sec re-eval cycle at 4x
     st = await getState(page);
     const earlyTasks = Object.values(st.cBusy || {}).map((b) => b.taskId);
-    const earlyDirects = (st.log || []).filter((l) => /directs/.test(l.text)).map((l) => l.text);
+    const earlyDirects = (st.log || []).filter((l) => /directs|starts:/.test(l.text)).map((l) => l.text);
     console.log(`   early cBusy tasks: [${earlyTasks.join(", ")}]`);
     earlyDirects.forEach((t) => console.log(`   log: ${t}`));
     if (earlyTasks.includes("aspirinTask"))
@@ -138,7 +138,7 @@ async function main() {
     // Re-derive from the log, not just the current snapshot: find the
     // FIRST point "monitor" was assigned, and confirm a device-attach
     // ("leads"/pulseox/bpcuff) log line already preceded it.
-    const monitorIdx = st.log.findIndex((l) => /directs .* monitor vitals|Monitoring vitals/i.test(l.text));
+    const monitorIdx = st.log.findIndex((l) => /(directs|starts:).* monitor vitals|Monitoring vitals/i.test(l.text));
     if (monitorIdx >= 0) {
       const deviceIdx = st.log.findIndex((l) => /leads|pulse ox|bp cuff/i.test(l.text));
       if (deviceIdx < 0 || deviceIdx > monitorIdx)

@@ -1,0 +1,27 @@
+# Female hairstyle catalog for transfer/hairedit.py. One style per line: prompt|style|label
+# Family id is medic_<style>. Colour is held at her own pink: the editor recolours hair, so one drawing serves every
+# colour, and a colour change in the source breaks the recolour ramp (two-tone fades).
+# Sources: The Fixer's hair parts (loose 1-4, big/small bun, short/medium/long pigtails, short/long ponytail, tied,
+# six fringes; names only) plus common women's styles. Styles we already have are skipped by runcatalog.sh:
+# braid, bun (messy bun), bunnoglasses, odango, ponytail, twinbraids, twintails, shaggy.
+long loose straight pink hair past the shoulders with a center part|loose|Loose long
+long loose wavy pink hair with soft curls past the shoulders|wavy|Long waves
+very long straight pink hair falling past the waist with side-swept bangs|longstraight|Long straight
+short pink pixie cut with a side-swept fringe|pixie|Pixie cut
+sleek chin-length pink bob with blunt bangs|bob|Blunt bob
+shoulder-length pink lob with curtain bangs|lob|Lob with curtain bangs
+high pink ponytail tied at the crown with long bangs|highpony|High ponytail
+low pink ponytail at the nape with a few loose face-framing strands|lowpony|Low ponytail
+two short pink pigtails at the sides of the head|pigshort|Short pigtails
+two long pink pigtails reaching the chest|piglong|Long pigtails
+large neat pink top-knot bun on the crown|bigbun|Top knot
+small low pink bun at the nape, neat and tied back|lowbun|Low bun
+pink half-up half-down hair with a small bun on top, rest loose to the shoulders|halfup|Half up
+single thick pink french braid down the back|frenchbraid|French braid
+pink side braid over one shoulder|sidebraid|Side braid
+pink hair in a long braided crown around the head|crownbraid|Crown braid
+voluminous curly shoulder-length pink hair|curly|Curly
+short tousled pink wolf cut with layers|wolfcut|Wolf cut
+long pink hair with a hime cut: straight bangs and cheek-length side locks|hime|Hime cut
+pink hair in a sleek low chignon, formal|chignon|Chignon
+pink hair tied back with a scrunchie into a loose messy ponytail|messypony|Messy ponytail

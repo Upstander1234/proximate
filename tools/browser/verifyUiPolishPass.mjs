@@ -73,7 +73,7 @@ async function main() {
     // -- Education Mode surfaces --
     await page.goto(APP_URL, { waitUntil: "load" });
     await page.waitForTimeout(300);
-    await clickText(page, "Study");
+    await clickText(page, "Open the question bank");
     await page.waitForTimeout(1200); // guest-mode progress load
     await shoot(page, "education-dashboard-desktop", DESKTOP);
     await shoot(page, "education-tabnav-mobile", MOBILE);

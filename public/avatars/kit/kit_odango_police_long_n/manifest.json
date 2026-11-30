@@ -1,0 +1,72 @@
+{
+ "id": "kit_odango_police_long_n",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "top": "upper",
+  "bottom": "lower"
+ },
+ "order": [
+  "skin",
+  "bottom",
+  "top",
+  "hair",
+  "eyes",
+  "ink"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "odango",
+ "hairLabel": "Twin buns, long",
+ "outfitKind": "police_long",
+ "outfitLabel": "Police long-sleeve uniform",
+ "glasses": false,
+ "label": "EMT (odango, police_long)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#ce7e85",
+   "Lb": 0.592
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#221217",
+   "Lb": 0.093
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#d0a398",
+   "Lb": 0.688
+  },
+  {
+   "name": "bottom",
+   "file": "bottom.webp",
+   "base": "#1c1b1f",
+   "Lb": 0.111
+  },
+  {
+   "name": "top",
+   "file": "top.webp",
+   "base": "#3f4853",
+   "Lb": 0.279
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#828375",
+   "Lb": 0.507
+  }
+ ]
+}

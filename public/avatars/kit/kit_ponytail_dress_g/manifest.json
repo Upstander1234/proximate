@@ -1,0 +1,78 @@
+{
+ "id": "kit_ponytail_dress_g",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "dress": "upper"
+ },
+ "order": [
+  "skin",
+  "dress",
+  "hair",
+  "eyes",
+  "fixed",
+  "ink",
+  "glasses"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "ponytail",
+ "hairLabel": "High ponytail",
+ "outfitKind": "dress",
+ "outfitLabel": "Sundress",
+ "glasses": true,
+ "label": "EMT (ponytail, dress, glasses)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#e8959b",
+   "Lb": 0.683
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#360e10",
+   "Lb": 0.106
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#f7cdb6",
+   "Lb": 0.838
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#8b8c77",
+   "Lb": 0.542
+  },
+  {
+   "name": "dress",
+   "file": "dress.webp",
+   "base": "#faebe0",
+   "Lb": 0.925
+  },
+  {
+   "name": "fixed",
+   "file": "fixed.webp",
+   "base": "#a3949b",
+   "Lb": 0.599
+  },
+  {
+   "name": "glasses",
+   "file": "glasses.webp",
+   "base": "#31282d",
+   "Lb": 0.177
+  }
+ ]
+}

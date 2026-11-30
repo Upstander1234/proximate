@@ -64,7 +64,7 @@ export async function getState(page) {
 // (renders first in DOM order), so this matches the exact button text
 // rather than using clickText's substring .first() match.
 export async function toTitleScreen(page) {
-  await page.getByText("Play →", { exact: true }).click();
+  await page.getByRole("button", { name: "Run a call", exact: true }).click();
   await page.waitForTimeout(300);
   await clickText(page, "Continue");
   await page.waitForTimeout(200);

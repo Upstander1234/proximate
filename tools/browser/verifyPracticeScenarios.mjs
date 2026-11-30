@@ -29,7 +29,7 @@ const bad = (msg) => { findings.push(msg); console.log("FAIL: " + msg); };
 
 async function freshCharacter(page, first, last) {
   await page.goto(BASE_URL);
-  const play = page.getByText("Play →", { exact: false }).first();
+  const play = page.getByText("Run a call", { exact: true }).first();
   if (await play.count()) await play.click({ timeout: 10000 });
   const credits = page.getByText("Continue", { exact: true }).first();
   if (await credits.count().catch(() => 0)) await credits.click({ timeout: 5000 }).catch(() => {});

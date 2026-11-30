@@ -1,0 +1,194 @@
+[
+ {
+  "out": "rpy/parse.js",
+  "prompt": "Write an ES module exporting parseScript(text) that parses the Ren'Py-style format in SPEC.md into {labels:{name:[stmts]}} where each stmt is a plain object ({op:'say',who,text}, {op:'menu',items:[{text,cond,body}]}, {op:'if',branches:[{cond,body}],else}, {op:'scene',bg}, {op:'show',who,expr,at}, {op:'hide',who}, {op:'jump',to}, {op:'call',to}, {op:'return'}, {op:'set',target,opr,value}). Nested labels inside a label body become top-level labels and also fall through. Throw an Error with the line number on bad syntax. Conditions stay as strings. No dependencies.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md"
+  ]
+ },
+ {
+  "out": "rpy/expr.js",
+  "prompt": "Write an ES module exporting evalCond(src, ctx) and applySet(stmt, g) for the SPEC.md format. ctx resolves names: stat.X -> g[X] (fitness, knowledge, confidence, ambition, stamina, burnout), need.X (energy = 100 - g.fatigue, satiety, mood), money -> g.money, rep -> g.reputation, rel.<id>.friendship|romance -> g.relationships[id], flag.X -> g.life.flags[X], seen('label') -> g.life.seenLabels includes it. Write a tiny tokenizer and recursive-descent parser (or, and, not, comparisons, numbers, strings, parentheses). NEVER use eval or new Function. applySet returns a NEW g (no mutation), creating missing relationships as {met:true,friendship:0,romance:0}.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ]
+ },
+ {
+  "out": "rpy/run.js",
+  "prompt": "Write an ES module exporting createRunner(ast) with methods start(label), step(g) returning {g, out} where out is one of {type:'say',who,text}, {type:'menu',items:[{text,index}]} (only items whose cond passes), {type:'scene',bg}, {type:'show',...}, {type:'hide',who}, {type:'end'}; and choose(g, index). Handle jump, call/return with a call stack, if/elif/else, set via applySet, and record each visited label in g.life.seenLabels (new array, no mutation). Import parse/eval from './parse.js' and './expr.js'. Runner state must be serializable (plain object) for save slots.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:rpy/parse.js",
+   "out:rpy/expr.js"
+  ]
+ },
+ {
+  "out": "rpy/VNPlayer.jsx",
+  "prompt": "Write a React component VNPlayer({g, setG, script, label, onDone}) using createRunner from './run.js' and parseScript from './parse.js'. Classic Ren'Py look: full-screen background image /assets/backgrounds/events/<bg>.jpg (fallback dark gradient), character sprites positioned left/center/right using portraitOf(who) from '../storyEvents.js' (fallback: a silhouette div), a bottom dialogue box with a name box (speaker(who,g) from '../storyEvents.js'), click or Space to advance, choice buttons centered on screen, a Skip toggle that fast-forwards text already seen (g.life.seenLines set of 'label:index'), a History (backlog) overlay, and Auto mode. Inline styles only, no new dependencies. Player-facing text in American English with no em dashes.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "out:rpy/run.js"
+  ]
+ },
+ {
+  "out": "rpy/TownMap.jsx",
+  "prompt": "Write a React component TownMap({g, onTravel, onTalk}) that shows the LOCATIONS from '../life.js' as clickable cards laid out like a Ren'Py map screen over /assets/backgrounds/life/town_map.jpg. Each card shows the location name, whether it is open now (isOpen), and which cast members are present now: export a pure function whoIsHere(g, locId) in a separate exported const in the same file using a simple weekly schedule table SCHEDULE = {castId: [{loc, days:[0..6], from, to}]} for every id in CAST from '../storyEvents.js' (make up sensible schedules from their roles). Clicking a person calls onTalk(id); clicking a place calls onTravel(locId). Inline styles, no em dashes.",
+  "ctx": [
+   "src/campaign/life.js",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "rpy/Phone.jsx",
+  "prompt": "Write a React component Phone({g, setG, onClose}) styled like a smartphone overlay with three tabs: Contacts (met cast members with friendship and romance hearts, from g.relationships and CAST in '../storyEvents.js'), Messages (g.life.texts: [{from, text, day, hour, read, invite:{loc,hour}}], tap marks read, invites show an Accept button that sets g.life.flags['invite_'+from]=true), and Goals (export a pure function hints(g) that lists, for career, what the next certification needs using COURSES/CERT_NAME from '../life.js', and for each met cast member the next friendship threshold). No mutation, inline styles, no em dashes.",
+  "ctx": [
+   "src/campaign/life.js",
+   "src/campaign/storyEvents.js"
+  ]
+ },
+ {
+  "out": "rpy/saves.js",
+  "prompt": "Write an ES module with saveSlot(n, g, runnerState), loadSlot(n), listSlots() (returns [{n, savedAt, dateText, location}]) and deleteSlot(n) using localStorage keys 'proximate.rpy.slot.<n>', 10 slots, with a version field and JSON try/catch. Import dateText from '../life.js'.",
+  "ctx": [
+   "src/campaign/life.js"
+  ]
+ },
+ {
+  "out": "scripts/dana.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'dana' in the SPEC.md script format: 6 labels named dana_1 .. dana_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.dana.friendship and sometimes stats or flags; one optional romance branch in dana_5 or dana_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/priya.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'priya' in the SPEC.md script format: 6 labels named priya_1 .. priya_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.priya.friendship and sometimes stats or flags; one optional romance branch in priya_5 or priya_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/marcus.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'marcus' in the SPEC.md script format: 6 labels named marcus_1 .. marcus_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.marcus.friendship and sometimes stats or flags; one optional romance branch in marcus_5 or marcus_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/harper.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'harper' in the SPEC.md script format: 6 labels named harper_1 .. harper_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.harper.friendship and sometimes stats or flags; one optional romance branch in harper_5 or harper_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/theo.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'theo' in the SPEC.md script format: 6 labels named theo_1 .. theo_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.theo.friendship and sometimes stats or flags; one optional romance branch in theo_5 or theo_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/sal.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'sal' in the SPEC.md script format: 6 labels named sal_1 .. sal_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.sal.friendship and sometimes stats or flags; one optional romance branch in sal_5 or sal_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/bea.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'bea' in the SPEC.md script format: 6 labels named bea_1 .. bea_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.bea.friendship and sometimes stats or flags; one optional romance branch in bea_5 or bea_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/renee.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'renee' in the SPEC.md script format: 6 labels named renee_1 .. renee_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.renee.friendship and sometimes stats or flags; one optional romance branch in renee_5 or renee_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/nathan.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'nathan' in the SPEC.md script format: 6 labels named nathan_1 .. nathan_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.nathan.friendship and sometimes stats or flags; one optional romance branch in nathan_5 or nathan_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/jenna.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'jenna' in the SPEC.md script format: 6 labels named jenna_1 .. jenna_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.jenna.friendship and sometimes stats or flags; one optional romance branch in jenna_5 or jenna_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/maya.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'maya' in the SPEC.md script format: 6 labels named maya_1 .. maya_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.maya.friendship and sometimes stats or flags; one optional romance branch in maya_5 or maya_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/gus.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'gus' in the SPEC.md script format: 6 labels named gus_1 .. gus_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.gus.friendship and sometimes stats or flags; one optional romance branch in gus_5 or gus_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/kit.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'kit' in the SPEC.md script format: 6 labels named kit_1 .. kit_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.kit.friendship and sometimes stats or flags; one optional romance branch in kit_5 or kit_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/leo.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'leo' in the SPEC.md script format: 6 labels named leo_1 .. leo_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.leo.friendship and sometimes stats or flags; one optional romance branch in leo_5 or leo_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ },
+ {
+  "out": "scripts/yolanda.rpy.js",
+  "prompt": "Write an ES module exporting default a template string containing an ORIGINAL story chain for cast member 'yolanda' in the SPEC.md script format: 6 labels named yolanda_1 .. yolanda_6, each a scene of 15 to 30 lines with at least one menu, gated by friendship (the label comments say the threshold: 0, 10, 20, 35, 50, 70). Use their personality and role from CAST and CAST_ARCS. Choices must change rel.yolanda.friendship and sometimes stats or flags; one optional romance branch in yolanda_5 or yolanda_6 only if they are an adult peer, 18+ audience: flirting and suggestive tension are fine, no sex scenes. Grounded EMS life, American English, no em dashes, no content from any existing game. Output only the JS module.",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/storyEvents.js",
+   "src/campaign/events/cast.js"
+  ]
+ }
+]

@@ -4314,6 +4314,26 @@ live queue numbers. Order is roughly by leverage, not strict priority — use
 judgment, and each item bundles several related requests as sub-bullets so they
 can be tackled together.
 
+**PRIORITY BUG BLOCK — work these BEFORE item 1. Found 2026-11-25 by a full EMT click-through (Medical Education Mode, EMT, Practice Scenarios, national protocols, CHEST-002 aortic dissection, setup through debrief, Playwright). Lettered so the numbered queue below does not shift; delete each line the session it ships.** Script: copy of the session's `_emtExplore.mjs` pattern (real clicks, `__proximateTestSetState` only for speed). Run against a dev server with file watching off if anything else is writing into the tree (a concurrent avatar pipeline writing `tools/avatar/`/`src/` triggered Vite reloads mid-run and is why `verifyPracticeScenarios.mjs` failed with "Cannot read properties of null").
+
+- **A. (CRITICAL, physiology) Cardiac output collapses at the game's real tick size.** The game ticks `dt = 0.1 * speed` (`App.jsx` ~2811). `updateFullLoopODE` (`cardiovascular.js` ~2096) takes EDV/ESV as the max/min LV volume WITHIN each tick's window; a 0.1 s window is shorter than one beat, so SV ~0. Measured: 186 of 188 scenarios lose >half their CO at dt=0.1 vs dt=1 over 60 s (chest 0.00 vs 5.18 L/min, ami 0.89 vs 6.02, drowning 0.00 vs 2.11). Live game at 1x: dissection patient awake and talking with CO 0, SBP 29, SpO2 49 inside the first minute (`if (pat.co <= 0.1) pat.sao2 *= 0.5`, respiratory.js ~848). Fine from ~0.5 s up. Every suite steps >=1 s, so none can catch it; add a dt=0.1 regression check. Fix direction: track the volume envelope across at least one cardiac cycle (decaying envelope or ring buffer), not per tick. Fixing this likely fixes B and C.
+- **B. Partner auto-starts BVM on an awake patient.** `ventHypoxic` (`national.js:325`, also `sanDiegoCounty.js:286`) fires on the false 49% from A ("SpO2 under 90 despite O2"); debrief then lists "GIVEN: Bag-valve-mask" against the player, and `done.bvm` is set. Re-check after A; also consider gating on consciousness/RR.
+- **C. Crew narrates fake deterioration** ("not responding anymore", husband "Wake up!", then "responding again") in the first minute. Same cause as A; re-check after A.
+- **D. "Skip Transport" is dead.** It writes `transportSkipStart`/`transportSkipVitals` (`App.jsx` ~10856) and nothing reads either field; the ride runs its full ETA. Implement or remove.
+- **E. Destination routing to an urgent care.** On the transport screen "Nearest Community Hospital (General ED)" and "Stroke Center (CT + tPA/thrombectomy 24/7)" both resolve to Ridgeline Urgent Care & Med Center. Urgent care must not be an ED or stroke destination.
+- **F. Skin exam contradicts the presentation.** CHEST-002 narration says "Gray. Diaphoretic." but the skin action returns "Warm, dry." Audit skin default vs scenario presentation text.
+- **G. Wrong pronoun in crew dialogue.** "He just stopped responding" about a female patient; crew reaction templates must use the patient's sex.
+- **H. Partner "directs" himself.** Protocol auto-tasks log "EMT X directs EMT X: ..." when the only crew member is both director and doer.
+- **I. Opening bystander line printed twice** in the narrative.
+- **J. Free-text question routing.** "Any allergies?" returns the full SAMPLE blob incl. meds; then "What medications?" gets "Patient repeats themselves — nothing new to add."; "Does the pain go to your back?" gets a refusal although she already said it does.
+- **K. Handoff screens out of order.** "Verbal handoff — the doors are opening" precedes "Provider impression — the doors are about to open", and clicking "Give report" goes straight to the impression picker with no report entry.
+- **L. "CREW · 2" tab label** with exactly one partner under Practice Scenarios.
+- **M. EMT scope check.** EMT sees an empty IV/IO tab and "Draw up a drug", nitrous oxide, ipratropium in MEDS. Confirm against the scope settings; hide empty tabs.
+- **N. Context-blind actions.** "Move to shade"/"Active cooling" for an indoor chest-pain patient; "Fundal massage"/fetal heart tones for any patient.
+- **O. UI polish.** The "Local AI: downloading" pill overlaps a hidden element beside the settings gear; the response-screen "Don PPE" button never settles (the dispatch-update card animation keeps shifting it).
+
+Worked fine in the same run (no action needed): dissection pulse/BP differential (absent L radial, 139/85 R vs 103 L), pupil/auscultation/glucometer/O2/aspirin minigames open, FAST screen, debrief stale-vitals flags and diagnosis reveal, zero console errors.
+
 1. **(Update 2026-09-23: local AI is now ENABLED BY DEFAULT and the Enable/Disable choice persists in `localStorage`; any "opt-in" wording in `dialogueManager.js`/`BootScreen.jsx` comments is stale, see section 3's newest entry.)** **ABSOLUTE TOP PRIORITY, STANDING DIRECTIVE: Medical Simulation Mode —
 Local Browser LLM Dialogue System (operator-supplied spec, verbatim below).
 Placed ahead of a previous item in the queue by explicit operator instruction — work this before

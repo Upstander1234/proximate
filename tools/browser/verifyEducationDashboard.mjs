@@ -11,7 +11,7 @@ async function main() {
   const { browser, page, consoleErrors } = await launch({ headless: true });
   try {
     await page.goto(URL, { waitUntil: "domcontentloaded" });
-    await page.getByText("Study", { exact: false }).first().click();
+    await page.getByText("Open the question bank", { exact: true }).first().click();
     await page.waitForSelector("text=Proximate Education");
     console.log("PASS: Education mode opened");
 

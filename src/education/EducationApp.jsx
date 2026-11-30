@@ -30,7 +30,7 @@ const TABS = [
   { key: "daily", label: "Daily Challenge" },
   { key: "auscultation", label: "Auscultation Practice" },
   { key: "stats", label: "Progress" },
-  { key: "lectures", label: "Lectures", badge: "WIP" },
+  { key: "lectures", label: "Lectures" },
   { key: "submit", label: "Submit a Question" },
   { key: "submitMedicdle", label: "Submit a Medicdle" },
   { key: "methods", label: "Methods" },
@@ -221,8 +221,8 @@ function UserBar({ user, onAuth, onProfile, profileVersion }) {
         {profile?.providerLevel && <div className="text-xs text-slate-500 mt-0.5">{profile.providerLevel}</div>}
         {user.isGuest && (
           <div className="text-xs text-amber-400 mt-1">
-            Guest mode — progress is saved on this device only.
-            {!firebaseConfigured && " (Sign-in isn't configured yet — see src/education/firebase.js)"}
+            Guest mode. Progress is saved on this device only.
+            {!firebaseConfigured && " Sign-in isn't available yet."}
           </div>
         )}
       </div>

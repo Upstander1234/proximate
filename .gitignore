@@ -29,3 +29,20 @@ tools/browser/screenshots/
 .claude/worktrees/
 model-zip/
 src/scripts/.mwSections.tmp.*
+
+# Avatar pipeline: generated outputs, references (CC0 sources, large) and the Python env.
+# Regenerate with tools/avatar/runqueue.sh, inventory.py, labelcheck.py.
+tools/avatar/.venv/
+tools/avatar/refs/
+tools/avatar/derived/
+tools/avatar/backup/
+tools/avatar/compare-out/
+tools/avatar/scenes/
+tools/avatar/staging/
+tools/avatar/rejected/
+tools/avatar/inventory_thumbs/
+tools/avatar/INVENTORY.*
+tools/avatar/LABELCHECK.md
+tools/browser/tmp/
+tools/llm/campaign/out/
+__pycache__/

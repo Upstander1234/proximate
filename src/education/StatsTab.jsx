@@ -10,6 +10,7 @@ import { loadDiagnosticResults } from "./diagnosticStore.js";
 import { loadStudyLog } from "./studyLog.js";
 import { loadQotdLog } from "./qotd.js";
 import { loadMedicdleLog } from "./eduMedicdle.js";
+import AnkiExport from "./AnkiExport.jsx";
 
 export default function StatsTab({ user, onStartStudy, onNavigate, onStartDaily }) {
   const [data, setData] = useState(null);
@@ -249,6 +250,8 @@ export default function StatsTab({ user, onStartStudy, onNavigate, onStartDaily 
           </div>
         </div>
       )}
+
+      <AnkiExport pool={data.pool} progress={data.progress} />
     </div>
   );
 }

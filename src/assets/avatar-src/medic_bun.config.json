@@ -1,0 +1,353 @@
+{
+  "id": "medic_bun",
+  "label": "EMT (Messy bun)",
+  "source": "src/assets/avatar-src/medic-bun.jpg",
+  "out": "src/avatar/sprites/medic_bun",
+  "seeds": {
+    "skin": [
+      [
+        215,
+        235
+      ],
+      [
+        410,
+        560
+      ],
+      [
+        110,
+        760
+      ],
+      [
+        230,
+        290
+      ],
+      [
+        207,
+        208
+      ],
+      [
+        185,
+        237
+      ],
+      [
+        256,
+        237
+      ],
+      [
+        251,
+        266
+      ],
+      [
+        229,
+        295
+      ],
+      [
+        372,
+        498
+      ],
+      [
+        141,
+        527
+      ],
+      [
+        377,
+        527
+      ],
+      [
+        372,
+        556
+      ],
+      [
+        130,
+        585
+      ],
+      [
+        344,
+        585
+      ]
+    ],
+    "eyes": [
+      [
+        178,
+        186,
+        0
+      ],
+      [
+        180,
+        190,
+        0
+      ]
+    ],
+    "shirt": [
+      [
+        230,
+        470
+      ],
+      [
+        300,
+        520
+      ],
+      [
+        170,
+        440
+      ],
+      [
+        320,
+        360
+      ],
+      [
+        330,
+        318
+      ]
+    ],
+    "pants": [
+      [
+        250,
+        800
+      ],
+      [
+        330,
+        900
+      ],
+      [
+        180,
+        950
+      ],
+      [
+        260,
+        645
+      ]
+    ],
+    "glasses": [
+      [
+        180,
+        167,
+        0
+      ],
+      [
+        225,
+        168,
+        0
+      ],
+      [
+        240,
+        168,
+        0
+      ],
+      [
+        186,
+        202,
+        0
+      ],
+      [
+        150,
+        180,
+        0
+      ],
+      [
+        268,
+        178,
+        0
+      ]
+    ],
+    "hair": [
+      [
+        319,
+        20
+      ],
+      [
+        204,
+        57
+      ],
+      [
+        158,
+        94
+      ],
+      [
+        158,
+        131
+      ],
+      [
+        204,
+        168
+      ]
+    ]
+  },
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "shirt": "upper",
+    "pants": "lower"
+  },
+  "order": [
+    "skin",
+    "pants",
+    "shirt",
+    "hair",
+    "eyes",
+    "glasses",
+    "fixed",
+    "ink"
+  ],
+  "inkMaxV": 0.16,
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": "medic.overlay.svg",
+  "inkMaxChroma": 6,
+  "fixedRegions": [
+    {
+      "poly": [
+        [
+          137,
+          376
+        ],
+        [
+          181,
+          381
+        ],
+        [
+          179.5,
+          392
+        ],
+        [
+          135,
+          388
+        ]
+      ],
+      "from": [
+        "shirt",
+        "pants",
+        "eyes",
+        "glasses"
+      ],
+      "note": "name tag"
+    },
+    {
+      "poly": [
+        [
+          223,
+          377
+        ],
+        [
+          263,
+          379
+        ],
+        [
+          263,
+          399
+        ],
+        [
+          222,
+          397
+        ]
+      ],
+      "from": [
+        "shirt",
+        "pants",
+        "eyes",
+        "glasses"
+      ],
+      "note": "chest EMS tab"
+    },
+    {
+      "poly": [
+        [
+          342.5,
+          347
+        ],
+        [
+          353,
+          338.5
+        ],
+        [
+          375,
+          337.5
+        ],
+        [
+          387.5,
+          346
+        ],
+        [
+          389.5,
+          370
+        ],
+        [
+          382,
+          391
+        ],
+        [
+          368,
+          403
+        ],
+        [
+          353,
+          392
+        ],
+        [
+          344.5,
+          372
+        ]
+      ],
+      "from": [
+        "shirt",
+        "pants",
+        "eyes",
+        "glasses"
+      ],
+      "note": "Star of Life shoulder patch"
+    },
+    {
+      "poly": [
+        [
+          358,
+          416
+        ],
+        [
+          395,
+          405
+        ],
+        [
+          400,
+          433
+        ],
+        [
+          363,
+          444
+        ]
+      ],
+      "from": [
+        "shirt",
+        "pants",
+        "eyes",
+        "glasses"
+      ],
+      "note": "arm EMS tab"
+    }
+  ],
+  "notes": "Materials without a 'bind' entry (glasses) are kept as drawn: marked so they never match a recolourable material.",
+  "bands": {
+    "shirt": [
+      250,
+      615
+    ],
+    "pants": [
+      598,
+      1024
+    ],
+    "eyes": [
+      140,
+      240
+    ]
+  },
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "messybun",
+  "hairLabel": "Messy bun",
+  "glasses": true,
+  "outfitKind": "uniform",
+  "outfitLabel": "EMS uniform"
+}

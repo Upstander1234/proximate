@@ -1,0 +1,86 @@
+{
+ "id": "kit_braid_denimskirt2_g",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "top": "upper",
+  "bottom": "lower"
+ },
+ "order": [
+  "skin",
+  "bottom",
+  "top",
+  "hair",
+  "eyes",
+  "fixed",
+  "ink",
+  "glasses"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "braid",
+ "hairLabel": "Side braid",
+ "outfitKind": "denimskirt2",
+ "outfitLabel": "Denim skirt (white top)",
+ "glasses": true,
+ "label": "EMT (braid, denimskirt2, glasses)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#e39299",
+   "Lb": 0.67
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#291517",
+   "Lb": 0.109
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#f2ceba",
+   "Lb": 0.843
+  },
+  {
+   "name": "bottom",
+   "file": "bottom.webp",
+   "base": "#8da1bb",
+   "Lb": 0.622
+  },
+  {
+   "name": "top",
+   "file": "top.webp",
+   "base": "#f5efec",
+   "Lb": 0.945
+  },
+  {
+   "name": "fixed",
+   "file": "fixed.webp",
+   "base": "#cbc3bd",
+   "Lb": 0.771
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#828375",
+   "Lb": 0.507
+  },
+  {
+   "name": "glasses",
+   "file": "glasses.webp",
+   "base": "#31282d",
+   "Lb": 0.177
+  }
+ ]
+}

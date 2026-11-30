@@ -1,0 +1,64 @@
+{
+ "id": "kit_halfup_polkadress_n",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "top": "upper"
+ },
+ "order": [
+  "skin",
+  "top",
+  "hair",
+  "eyes",
+  "ink"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "halfup",
+ "hairLabel": "Half-up bun",
+ "outfitKind": "polkadress",
+ "outfitLabel": "Polka-dot sundress",
+ "glasses": false,
+ "label": "EMT (halfup, polkadress)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#ea9a9f",
+   "Lb": 0.698
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#291517",
+   "Lb": 0.109
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#e3b29e",
+   "Lb": 0.748
+  },
+  {
+   "name": "top",
+   "file": "top.webp",
+   "base": "#434a64",
+   "Lb": 0.295
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#828375",
+   "Lb": 0.507
+  }
+ ]
+}

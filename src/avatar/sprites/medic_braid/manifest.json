@@ -1,0 +1,94 @@
+{
+  "id": "medic_braid",
+  "label": "EMT (Side braid)",
+  "width": 479,
+  "height": 1024,
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "shirt": "upper",
+    "pants": "lower"
+  },
+  "order": [
+    "skin",
+    "pants",
+    "shirt",
+    "hair",
+    "eyes",
+    "glasses",
+    "fixed",
+    "ink"
+  ],
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": "overlay.svg",
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "braid",
+  "hairLabel": "Side braid",
+  "glasses": true,
+  "outfitKind": "uniform",
+  "outfitLabel": "EMS uniform",
+  "layers": [
+    {
+      "name": "skin",
+      "file": "skin.webp",
+      "base": "#fbd7c5",
+      "Lb": 0.867,
+      "pixels": 31263
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.webp",
+      "base": "#5d6955",
+      "Lb": 0.392,
+      "pixels": 524
+    },
+    {
+      "name": "shirt",
+      "file": "shirt.webp",
+      "base": "#41455d",
+      "Lb": 0.273,
+      "pixels": 49141
+    },
+    {
+      "name": "pants",
+      "file": "pants.webp",
+      "base": "#3e3d44",
+      "Lb": 0.243,
+      "pixels": 80110
+    },
+    {
+      "name": "glasses",
+      "file": "glasses.webp",
+      "base": "#322c30",
+      "Lb": 0.185,
+      "pixels": 4855
+    },
+    {
+      "name": "hair",
+      "file": "hair.webp",
+      "base": "#e39299",
+      "Lb": 0.67,
+      "pixels": 51977
+    },
+    {
+      "name": "ink",
+      "file": "ink.webp",
+      "base": "#201115",
+      "Lb": 0.087,
+      "pixels": 10149
+    },
+    {
+      "name": "fixed",
+      "file": "fixed.webp",
+      "base": "#43455d",
+      "Lb": 0.286,
+      "pixels": 3943
+    }
+  ]
+}

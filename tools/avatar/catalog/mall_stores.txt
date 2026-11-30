@@ -1,0 +1,187 @@
+# Mall stores and what each sells: the discovery search runs one CC0 search per item (transfer/discover.py --stores).
+# Format: store|item ; items become catalog candidates tagged with their store, so the game's mall can stock them.
+department|cashmere sweater
+department|silk blouse
+department|wrap dress
+department|shirt dress
+department|sweater dress
+department|midi skirt
+department|culottes
+department|cigarette trousers
+department|twin set cardigan
+department|trench coat
+department|peacoat
+department|camel coat
+department|quilted jacket
+department|blazer dress
+denim|denim jacket
+denim|denim overalls
+denim|jean skirt
+denim|flared jeans
+denim|boyfriend jeans
+denim|wide leg jeans
+denim|denim vest
+denim|chambray shirt
+sports|tracksuit
+sports|tennis skirt
+sports|running tights
+sports|sports bra and leggings
+sports|windbreaker
+sports|soccer kit
+sports|basketball jersey
+sports|softball uniform
+sports|cheerleader uniform
+sports|leotard
+sports|ski jacket
+sports|rash guard
+sports|cycling jersey
+sports|martial arts gi
+sports|fencing uniform
+sports|equestrian jacket
+outdoor|fleece jacket
+outdoor|puffer jacket
+outdoor|rain poncho
+outdoor|hiking shorts
+outdoor|flannel shirt
+outdoor|anorak
+outdoor|parka
+outdoor|duck canvas jacket
+formal|ball gown
+formal|cocktail dress
+formal|evening gown
+formal|tuxedo jacket woman
+formal|sequin dress
+formal|lace gown
+formal|bridesmaid dress
+formal|wedding dress
+formal|graduation gown
+formal|prom dress
+office|skirt suit
+office|trouser suit
+office|pencil dress
+office|button-down shirt
+office|sweater vest
+office|pussy bow blouse
+streetwear|oversized hoodie
+streetwear|bomber jacket
+streetwear|cargo pants
+streetwear|varsity jacket
+streetwear|track jacket
+streetwear|graphic tee
+streetwear|joggers
+streetwear|bucket hat
+alternative|punk jacket
+alternative|plaid skirt
+alternative|leather pants
+alternative|corset top
+alternative|lolita dress
+alternative|kilt
+alternative|fishnet top
+alternative|band shirt
+vintage|1920s flapper dress
+vintage|1940s tea dress
+vintage|1960s shift dress
+vintage|1970s jumpsuit
+vintage|1980s power suit
+vintage|1990s slip dress
+vintage|poodle skirt
+vintage|victorian dress
+vintage|regency gown
+vintage|bustle dress
+vintage|crinoline dress
+vintage|medieval dress
+world|hanbok
+world|kimono
+world|yukata
+world|sari
+world|lehenga
+world|salwar kameez
+world|ao dai
+world|qipao
+world|hanfu
+world|dirndl
+world|kente
+world|dashiki
+world|kaftan
+world|abaya
+world|huipil
+world|poncho
+world|flamenco dress
+world|sarong
+world|baju kurung
+world|barong tagalog
+world|kebaya
+world|deel mongolian
+world|sami gakti
+world|kilt tartan
+world|caftan moroccan
+uniforms|nurse uniform
+uniforms|chef jacket
+uniforms|waitress uniform
+uniforms|pilot uniform
+uniforms|police uniform
+uniforms|firefighter turnout
+uniforms|military dress uniform
+uniforms|lab coat
+uniforms|scrubs
+uniforms|postal uniform
+uniforms|school uniform
+uniforms|sailor uniform
+uniforms|security guard uniform
+uniforms|mechanic overalls
+uniforms|construction hi-vis
+uniforms|judge robe
+uniforms|clergy robe
+uniforms|astronaut suit
+sleep|nightgown
+sleep|pajama set
+sleep|bathrobe
+sleep|onesie
+sleep|kimono robe
+swim|one-piece swimsuit
+swim|swim dress
+swim|wetsuit
+swim|beach cover-up
+maternity|maternity dress
+maternity|maternity overalls
+costume|witch costume
+costume|fairy costume
+costume|pirate costume
+costume|princess costume
+costume|superhero costume
+costume|cowgirl outfit
+costume|steampunk outfit
+costume|renaissance faire dress
+costume|ballet tutu
+costume|clown costume
+# --- Latin America and Europe (owner request): traditional and folk dress
+world|huipil
+world|rebozo
+world|pollera panama
+world|china poblana dress
+world|tehuana dress
+world|quechquemitl
+world|andean pollera skirt
+world|aguayo shawl
+world|guatemalan traje
+world|baiana dress brazil
+world|gaucho bombachas
+world|cuban guayabera
+world|mexican charro suit
+world|bunad norway
+world|folkdräkt sweden
+world|sarafan russian
+world|kokoshnik dress
+world|vyshyvanka
+world|polish folk costume
+world|hungarian folk dress
+world|romanian ie blouse
+world|scottish tartan dress
+world|irish aran sweater
+world|breton costume
+world|greek folk costume
+world|tracht austria
+world|lederhosen
+world|traje de flamenca
+world|portuguese folk costume
+world|italian folk costume

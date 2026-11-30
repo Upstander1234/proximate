@@ -1,0 +1,86 @@
+{
+ "id": "kit_odango_blazer_g",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "top": "upper",
+  "bottom": "lower"
+ },
+ "order": [
+  "skin",
+  "bottom",
+  "top",
+  "hair",
+  "eyes",
+  "fixed",
+  "ink",
+  "glasses"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "odango",
+ "hairLabel": "Twin buns, long",
+ "outfitKind": "blazer",
+ "outfitLabel": "Blazer and slacks",
+ "glasses": true,
+ "label": "EMT (odango, blazer, glasses)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#ce7e85",
+   "Lb": 0.592
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#291517",
+   "Lb": 0.109
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#d5a598",
+   "Lb": 0.699
+  },
+  {
+   "name": "bottom",
+   "file": "bottom.webp",
+   "base": "#37363b",
+   "Lb": 0.216
+  },
+  {
+   "name": "top",
+   "file": "top.webp",
+   "base": "#545562",
+   "Lb": 0.341
+  },
+  {
+   "name": "fixed",
+   "file": "fixed.webp",
+   "base": "#736866",
+   "Lb": 0.422
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#828375",
+   "Lb": 0.507
+  },
+  {
+   "name": "glasses",
+   "file": "glasses.webp",
+   "base": "#31282d",
+   "Lb": 0.177
+  }
+ ]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "medic",
+  "about": "Illustrated EMT base (messy bun, no glasses). Paths are relative to this file, so a base can live in any project. torsoX = shoulder keypoint x range (the base's torso, excluding sleeves). headMaxY: head layers are cleared below this row (the source art had stray fingertip pixels in its hair layer).",
+  "layersDir": "../../../src/avatar/sprites/medic_bunnoglasses",
+  "outDir": "../derived",
+  "idPrefix": "medic_bun_x_",
+  "labelPrefix": "EMT",
+  "headLayers": [
+    "hair",
+    "eyes"
+  ],
+  "skinLayer": "skin",
+  "inkLayer": "ink",
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "top": "upper",
+    "bottom": "lower"
+  },
+  "torsoX": [
+    158,
+    328
+  ],
+  "headMaxY": 300,
+  "garmentLayers": {
+    "top": [
+      "shirt",
+      "fixed"
+    ],
+    "bottom": [
+      "pants"
+    ]
+  },
+  "subject": "1girl"
+}

@@ -1,0 +1,78 @@
+{
+ "id": "kit_bob_underwear_g",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "top": "upper"
+ },
+ "order": [
+  "skin",
+  "top",
+  "hair",
+  "eyes",
+  "fixed",
+  "ink",
+  "glasses"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "bob",
+ "hairLabel": "Bob",
+ "outfitKind": "underwear",
+ "outfitLabel": "Underwear (body)",
+ "glasses": true,
+ "label": "EMT (bob, underwear, glasses)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#b86c79",
+   "Lb": 0.52
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#291517",
+   "Lb": 0.109
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#e7c5b9",
+   "Lb": 0.809
+  },
+  {
+   "name": "top",
+   "file": "top.webp",
+   "base": "#e7c9be",
+   "Lb": 0.822
+  },
+  {
+   "name": "fixed",
+   "file": "fixed.webp",
+   "base": "#a9867f",
+   "Lb": 0.565
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#828375",
+   "Lb": 0.507
+  },
+  {
+   "name": "glasses",
+   "file": "glasses.webp",
+   "base": "#31282d",
+   "Lb": 0.177
+  }
+ ]
+}

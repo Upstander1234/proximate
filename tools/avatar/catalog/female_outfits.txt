@@ -1,0 +1,107 @@
+# Female outfit catalog for the edit route (transfer/edit.py). One outfit per line: prompt|key|label
+# Each prompt names the whole outfit top to bottom (the base is drawn to the knee, so footwear is left out) and the
+# fabric's colour, because a named colour and garment shape is what the image model follows best.
+# Sources: every-day items from The Fixer's wardrobe (names only, no art: noted "fixer") plus common women's clothing.
+# Lingerie, swimwear-only and fetish items from that list are deliberately left out.
+# Keys already generated are skipped by tools/avatar/runcatalog.sh.
+
+# --- tops with trousers / jeans
+loose oversized white t-shirt, light blue skinny jeans|loosetee|Loose tee and jeans
+white cropped t-shirt showing the midriff, high-waisted light wash mom jeans|croptee|Crop tee and mom jeans
+black tank top, olive green cargo pants|tankcargo|Tank top and cargos
+short-sleeved light blue collared button-up shirt tucked into navy formal trousers|plainshirt|Collared shirt and trousers
+white blouse tied in a knot at the waist, dark skinny jeans|knotshirt|Knotted shirt and jeans
+off-the-shoulder long-sleeved cream top, black skinny jeans|shouldertop|Off-shoulder top and jeans
+black sleeveless turtleneck top, grey wide-leg dress trousers|sleevelessturtle|Sleeveless turtleneck
+red v-neck t-shirt, dark grey low-rise jeans|deepvtee|V-neck tee and jeans
+oversized white short-sleeved dress shirt worn loose, black leggings|baggyshirt|Baggy shirt and leggings
+form-fitting dark green ribbed knit sweater, light blue jeans|fitsweater|Fitted sweater and jeans
+off-the-shoulder pink bardot crop top with a ruffled hem, white jeans|bardot|Bardot top and jeans
+striped navy and white breton long-sleeved top, beige chinos|breton|Breton top and chinos
+mustard yellow cable-knit turtleneck sweater, dark brown corduroy trousers|turtlesweater|Turtleneck sweater
+cream silk blouse, black high-waisted palazzo trousers|palazzo|Blouse and palazzo pants
+grey graphic band t-shirt, black ripped skinny jeans|bandtee|Band tee and ripped jeans
+# --- skirts
+white t-shirt tucked into a navy pleated knee-length skirt|pleatskirt|Tee and pleated skirt
+light pink blouse, grey box-pleated skirt above the knee|boxpleat|Blouse and box-pleat skirt
+white fitted shirt, black high-waisted pencil skirt to the knee, thin belt|pencilskirt|Office pencil skirt
+lavender sweater, flared floral skirt above the knee|flaredskirt|Sweater and flared skirt
+black t-shirt, red and black tartan pleated skirt|tartanskirt|Tartan skirt
+white peasant blouse, long tiered boho maxi skirt in rust orange|maxiskirt|Boho maxi skirt
+denim jacket over a white tee, black denim mini skirt|denimmini|Denim jacket and mini skirt
+pale blue cardigan over a white camisole, beige midi wrap skirt|wrapskirt|Cardigan and wrap skirt
+# --- shorts
+white tank top, light wash denim shorts|denimshorts|Denim shorts
+yellow knotted t-shirt, frayed torn jean shorts|tornshorts|Torn jean shorts
+light grey hoodie, black athletic running shorts|sportyshorts|Hoodie and running shorts
+# --- athletic / lounge
+black sports crop top, charcoal grey high-waisted yoga leggings|yoga|Yoga set
+white sleeveless volleyball jersey with a number, navy volleyball shorts|volleyball|Volleyball kit
+grey zip-up hoodie, matching grey sweatpants|sweats|Hoodie and sweatpants
+loose lilac sports t-shirt, black workout shorts|workout|Workout clothes
+oversized cream knit hoodie worn off one shoulder, black bike shorts|knithoodie|Knit hoodie
+light blue hospital gown with a small print|hospitalgown|Hospital gown
+pastel pink pajama set with long-sleeved button top and long pants, small heart print|pajamaspink|Pink pajamas
+# --- dresses and one-pieces (fixer outfit list, modest ones)
+sleeveless knee-length pastel yellow summer dress|summerdress|Summer dress
+oversized grey t-shirt dress to mid-thigh with a belt|teedress|T-shirt dress
+elegant navy evening dress with a shoulder wrap, ankle length|wrapdress|Shoulder wrap dress
+1950s style red polka-dot swing dress with a white collar and a full skirt|fiftiesdress|1950s dress
+red silk cheongsam with gold embroidery and a mandarin collar, knee length|cheongsam|Cheongsam
+long black gothic dress with lace sleeves and a full layered skirt|gothicdress|Gothic dress
+light blue dress with puffy short shoulders and a modest neckline, knee length|puffdress|Puff sleeve dress
+black dress with a wide white waistband, knee length|waistbanddress|Waistband dress
+olive green one-piece romper with short sleeves and a tie belt|romper|Romper
+denim short dungarees over a white t-shirt|dungarees|Short dungarees
+classic black maid uniform dress with a white apron and white collar, knee length|maiddress|Maid uniform
+frilly white formal dress with a puffy layered skirt|frillydress|Frilly formal dress
+emerald green halter neck evening dress, floor length|halterdress|Halter evening dress
+little black dress with thin straps, mid-thigh|lbd|Little black dress
+floral wrap sundress with short flutter sleeves|floralwrap|Floral wrap dress
+# --- jackets and coats (fixer coat list)
+grey hooded short-sleeved body-warmer coat over a white long-sleeved top, dark jeans|hoodedcoat|Hooded body warmer
+open black puffer vest over a red flannel shirt, dark jeans|bodyvest|Puffer vest
+thigh-length camel wool coat with a high collar, black trousers|longcoat|Long wool coat
+fitted black waistcoat over a white long-sleeved shirt, black formal trousers|waistcoat|Waistcoat
+very heavy chunky oatmeal knit sweater, black leggings|heavysweater|Heavy sweater
+sleeveless navy hoodie over a white tank top, grey joggers|sleevelesshoodie|Sleeveless hoodie
+zip-up burgundy hoodie open over a grey tee, light jeans|ziphoodie|Zip hoodie
+cropped pink hoodie, high-waisted grey sweatpants|crophoodie|Cropped hoodie
+oversized men's white t-shirt worn as a top, black bike shorts|bftee|Boyfriend tee
+black padded security vest with pockets over a black long-sleeved shirt, black cargo pants|securityvest|Security vest
+tan trench coat belted at the waist, dark trousers|trench|Trench coat
+light wash denim jacket over a white sundress|denimjacket|Denim jacket and sundress
+cream cropped cardigan over a black camisole, high-waisted jeans|cardigan|Cardigan and jeans
+black blazer over a white tee, black slim trousers|smartcasual|Blazer and tee
+# --- work wear (fits the game's jobs)
+navy blue mechanic coveralls with rolled sleeves|coveralls|Mechanic coveralls
+white chef jacket, black chef trousers, black apron|chefapron|Chef with apron
+dark green barista apron over a black t-shirt, black jeans|barista|Barista
+grey pantsuit with a light blue blouse|pantsuit|Pantsuit
+police uniform: dark navy long-sleeved shirt with badge and patches, navy trousers, duty belt|policef|Police uniform
+park ranger uniform: khaki short-sleeved shirt with patches, olive trousers|rangerf|Park ranger
+teal surgical scrubs with a long-sleeved white undershirt|scrubsteal|Teal scrubs
+burgundy scrub top with a print, black scrub trousers|scrubsprint|Printed scrubs
+# --- from VignetteHub CC0 packs (Linh): references in refs/vh/<key>
+flight attendant uniform: white long-sleeved blouse with a blue bow, navy vest, navy pencil skirt to the knee|flightattendant|Flight attendant
+off-the-shoulder light blue denim button-front mini dress with a lace hem|casualskirt|Denim mini dress
+black lace high-neck long-sleeved blouse, high-waisted navy midi pencil skirt with a front slit|chicdress|Lace blouse and midi skirt
+off-the-shoulder light denim top with a ruffled hem, blue jeans with a brown belt|datenight|Denim date outfit
+# --- found by the CC0 reference search (day-in-the-life: anything a player might choose to wear)
+yellow wildland firefighter shirt with rolled sleeves, olive green wildland work trousers, leather gloves tucked in the belt|wildland|Wildland firefighter
+light blue surgical scrub gown over scrubs, surgical cap, mask hanging at the neck|orscrubs|Operating room scrubs
+navy hospital corpsman working uniform: dark blue long-sleeved shirt with rank patch, dark blue trousers|corpsman|Hospital corpsman
+short olive wool military-style jacket with a belted waist and patch pockets, khaki trousers|ikejacket|Military jacket
+teal hospital scrubs with a matching navy hijab covering the hair and neck|scrubshijab|Scrubs with hijab
+1830s white muslin day dress with large puffed sleeves and a high waist, ankle length|dress1830|1830s day dress
+Edwardian visiting dress around 1900: high lace collar, fitted bodice, long flared skirt in dove grey|edwardian|Edwardian visiting dress
+early 1950s blue and white striped cotton day dress with a wrap bodice and full skirt|daydress1950|1950s day dress
+1951 black cocktail dress with a fitted bodice and a flared trumpet hem below the knee|cocktail1951|1950s cocktail dress
+1930s feedsack print cotton dress, small floral print, puff sleeves and a belt|feedsack|Feedsack dress
+1910s shirtwaist: white high-collared blouse with puffed sleeves tucked into a long dark wool skirt|shirtwaist|Shirtwaist and skirt
+black backless summer dress with thin straps, knee length|backless|Backless dress
+colorful Panamanian mola blouse with appliqué panels and short ruffled sleeves, black skirt|mola|Mola blouse
+cream satin blouse with buttons, black leather pencil skirt|satinleather|Satin blouse and leather skirt
+plain charcoal roll-neck sweater, black slim trousers|rollneck|Roll-neck sweater
+outdoor hiking outfit: khaki button shirt with rolled sleeves, olive hiking trousers, small daypack straps|hiking|Hiking outfit
+fitted lavender gym tank top, black gym leggings with mesh panels|gym|Gym wear

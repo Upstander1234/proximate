@@ -1,0 +1,92 @@
+{
+  "id": "medic_frenchbraid",
+  "label": "EMT (French braid)",
+  "width": 479,
+  "height": 1024,
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "shirt": "upper",
+    "pants": "lower"
+  },
+  "order": [
+    "skin",
+    "pants",
+    "shirt",
+    "hair",
+    "eyes",
+    "fixed",
+    "ink"
+  ],
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": "overlay.svg",
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "frenchbraid",
+  "hairLabel": "French braid",
+  "glasses": false,
+  "outfitKind": "uniform",
+  "outfitLabel": "EMS uniform",
+  "layers": [
+    {
+      "name": "skin",
+      "file": "skin.webp",
+      "base": "#daa89b",
+      "Lb": 0.714,
+      "pixels": 32259
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.webp",
+      "base": "#828375",
+      "Lb": 0.507,
+      "pixels": 342
+    },
+    {
+      "name": "shirt",
+      "file": "shirt.webp",
+      "base": "#303345",
+      "Lb": 0.206,
+      "pixels": 63588
+    },
+    {
+      "name": "pants",
+      "file": "pants.webp",
+      "base": "#302e36",
+      "Lb": 0.188,
+      "pixels": 87073
+    },
+    {
+      "name": "hair",
+      "file": "hair.webp",
+      "base": "#b74e66",
+      "Lb": 0.441,
+      "pixels": 29976
+    },
+    {
+      "name": "ink",
+      "file": "ink.webp",
+      "base": "#151012",
+      "Lb": 0.072,
+      "pixels": 7849
+    },
+    {
+      "name": "fixed",
+      "file": "fixed.webp",
+      "base": "#494863",
+      "Lb": 0.298,
+      "pixels": 4587
+    }
+  ],
+  "hairFrom": {
+    "license": "owner-supplied",
+    "author": "",
+    "file": "tankcargo_braid.jpg",
+    "added": "2026-11-25"
+  }
+}

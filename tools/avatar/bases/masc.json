@@ -1,0 +1,15 @@
+{
+  "id": "masc",
+  "about": "Illustrated masculine base (spiky hair, full-body framing). No separate ink layer: the line work lives in each layer's own pixels.",
+  "layersDir": "../../../src/avatar/sprites/masc_spiky",
+  "outDir": "../derived",
+  "idPrefix": "masc_spiky_x_",
+  "labelPrefix": "Paramedic",
+  "headLayers": ["hair", "eyes"],
+  "skinLayer": "skin",
+  "inkLayer": "ink",
+  "bind": {"hair": "hair", "skin": "skin", "eyes": "eyes", "top": "upper", "bottom": "lower"},
+  "torsoX": [171, 322],
+  "garmentLayers": {"top": ["top", "fixed"], "bottom": ["bottom"]},
+  "subject": "1boy"
+}

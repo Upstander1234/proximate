@@ -1,0 +1,92 @@
+{
+  "id": "medic_lowsidepony_s1",
+  "label": "EMT (Low side ponytail)",
+  "width": 479,
+  "height": 1024,
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "shirt": "upper",
+    "pants": "lower"
+  },
+  "order": [
+    "skin",
+    "pants",
+    "shirt",
+    "hair",
+    "eyes",
+    "fixed",
+    "ink"
+  ],
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": "overlay.svg",
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "lowsidepony",
+  "hairLabel": "Low side ponytail",
+  "glasses": false,
+  "outfitKind": "uniform",
+  "outfitLabel": "EMS uniform",
+  "layers": [
+    {
+      "name": "skin",
+      "file": "skin.webp",
+      "base": "#dbaa9c",
+      "Lb": 0.72,
+      "pixels": 32757
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.webp",
+      "base": "#828375",
+      "Lb": 0.507,
+      "pixels": 342
+    },
+    {
+      "name": "shirt",
+      "file": "shirt.webp",
+      "base": "#303345",
+      "Lb": 0.206,
+      "pixels": 63567
+    },
+    {
+      "name": "pants",
+      "file": "pants.webp",
+      "base": "#302e36",
+      "Lb": 0.188,
+      "pixels": 87073
+    },
+    {
+      "name": "hair",
+      "file": "hair.webp",
+      "base": "#c2888b",
+      "Lb": 0.605,
+      "pixels": 48494
+    },
+    {
+      "name": "ink",
+      "file": "ink.webp",
+      "base": "#151012",
+      "Lb": 0.072,
+      "pixels": 7682
+    },
+    {
+      "name": "fixed",
+      "file": "fixed.webp",
+      "base": "#494863",
+      "Lb": 0.298,
+      "pixels": 4587
+    }
+  ],
+  "hairFrom": {
+    "license": "generated locally (FLUX.2 klein 4B, Apache-2.0)",
+    "author": "black-forest-labs/FLUX.2-klein-4B",
+    "file": "_medic_lowsidepony_s1_hairsrc.png",
+    "added": "2026-11-26"
+  }
+}

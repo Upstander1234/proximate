@@ -1,0 +1,86 @@
+{
+ "id": "kit_odango_denimskirt_g",
+ "width": 479,
+ "height": 1024,
+ "bind": {
+  "hair": "hair",
+  "skin": "skin",
+  "eyes": "eyes",
+  "top": "upper",
+  "bottom": "lower"
+ },
+ "order": [
+  "skin",
+  "bottom",
+  "top",
+  "hair",
+  "eyes",
+  "fixed",
+  "ink",
+  "glasses"
+ ],
+ "framing": {
+  "left": "6%",
+  "bottom": "-30%",
+  "height": "118%"
+ },
+ "overlay": null,
+ "family": "medic",
+ "familyLabel": "EMT (illustrated)",
+ "hairStyle": "odango",
+ "hairLabel": "Twin buns, long",
+ "outfitKind": "denimskirt",
+ "outfitLabel": "Denim skirt",
+ "glasses": true,
+ "label": "EMT (odango, denimskirt, glasses)",
+ "layers": [
+  {
+   "name": "hair",
+   "file": "hair.webp",
+   "base": "#ce7e85",
+   "Lb": 0.592
+  },
+  {
+   "name": "ink",
+   "file": "ink.webp",
+   "base": "#291517",
+   "Lb": 0.109
+  },
+  {
+   "name": "skin",
+   "file": "skin.webp",
+   "base": "#f2d3bf",
+   "Lb": 0.856
+  },
+  {
+   "name": "bottom",
+   "file": "bottom.webp",
+   "base": "#859db6",
+   "Lb": 0.601
+  },
+  {
+   "name": "top",
+   "file": "top.webp",
+   "base": "#f6f1ee",
+   "Lb": 0.951
+  },
+  {
+   "name": "fixed",
+   "file": "fixed.webp",
+   "base": "#f7eee4",
+   "Lb": 0.94
+  },
+  {
+   "name": "eyes",
+   "file": "eyes.webp",
+   "base": "#828375",
+   "Lb": 0.507
+  },
+  {
+   "name": "glasses",
+   "file": "glasses.webp",
+   "base": "#31282d",
+   "Lb": 0.177
+  }
+ ]
+}
