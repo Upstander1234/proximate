@@ -1,31 +1,47 @@
 // thirdPerson.js: the player's own body, seen from behind and above the shoulder. C toggles it while on
 // foot. The body is the character from the first-play screen (ui/customize.js): its build, height, shape,
-// skin and hair, in the EMS uniform, since a call is worked on duty. It walks when the player walks. The
+// skin and hair, in the EMS uniform, since a call is worked on duty, or in what opts.look() says (life mode:
+// the save's own look and the clothes worn now; dress() puts a changed look on). It walks when the player walks. The
 // camera pulls in where a wall, a vehicle or a person would come between it and the head. Off while kneeling at
 // the patient's face and during close-ups.
 import { FreeCamera, Vector3, Ray } from "@babylonjs/core";
 import { spawnPerson } from "../people/person.js";
-import { savedLook, applyLook, DEFAULT_LOOK } from "../ui/customize.js";
+import { savedLook, applyLook, bodyMeshOf, DEFAULT_LOOK } from "../ui/customize.js";
+import { createOutfitSlot } from "../people/playerOutfit.js";
+import { applyToon } from "../render/toon.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
 import { EYE_M } from "./onFoot.js";
 
 const BACK = 2.4, UP = 0.35, STRIDE = 1.4; // camera distance and rise (m); one gait cycle per 1.4 m
 
-export function createThirdPerson(scene, foot, { signal, allowed = () => true } = {}) {
+const onDuty = () => ({ ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" });
+
+export function createThirdPerson(scene, foot, { signal, allowed = () => true, look: lookOf = onDuty } = {}) {
   const cam = new FreeCamera("thirdCam", new Vector3(0, EYE_M, 0), scene);
   cam.minZ = 0.05;
   cam.fov = foot.camera.fov;
   let on = false, person = null, loading = null, phase = 0, last = null, gone = false;
   const own = new Set();
+  let outfits = null, model = null;
+
+  // Put the look on the loaded body: a file outfit loads the first time it is worn.
+  async function wear(p, look) {
+    const meshes = p.root.getChildMeshes(false).filter((m) => !outfits.meshes.includes(m));
+    const worn = await applyLook(meshes, p.root, look, outfits);
+    for (const m of worn) { if (!own.has(m)) applyToon({ getChildMeshes: () => [m] }, scene); m.checkCollisions = false; own.add(m); }
+  }
 
   function load() {
     loading ??= (async () => {
-      const look = { ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" };
+      const look = lookOf();
+      model = look.body;
       const p = await spawnPerson(scene, { model: `player_${look.body}` }, { name: "self" });
       if (gone || scene.isDisposed) { p.dispose(); return null; } // left 3D while it loaded
       const meshes = p.root.getChildMeshes(false);
-      applyLook(meshes, p.root, look);
+      outfits = createOutfitSlot(scene, bodyMeshOf(meshes), { prefix: "self_" });
+      await wear(p, look);
+      if (gone || scene.isDisposed) { p.dispose(); return null; }
       const hair = createHairSlot(scene, p.joints.Head);
       const worn = await hair.wear(look.body, look.hair, look.hairColor);
       if (gone || scene.isDisposed) { p.dispose(); return null; }
@@ -102,7 +118,20 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
   return {
     camera: cam, update,
     get active() { return on; },
+    /** Put opts.look() on again (the clothes changed). A change of build reloads the body. */
+    async dress() {
+      if (!person) return;
+      const look = lookOf();
+      if (look.body !== model) {
+        const old = person; person = null; loading = null; swing = null;
+        outfits?.dispose(); old.dispose(); own.clear();
+        const p = await load();
+        p?.root.setEnabled(on);
+        return;
+      }
+      await wear(person, look);
+    },
     off: () => set(false),
-    dispose() { gone = true; person?.dispose(); cam.dispose(); },
+    dispose() { gone = true; outfits?.dispose(); person?.dispose(); cam.dispose(); },
   };
 }
