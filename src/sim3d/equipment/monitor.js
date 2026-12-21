@@ -1,0 +1,268 @@
+// monitor.js: the crew's portable monitor/defibrillator, as a thing in the world. It rides in the
+// ambulance apart from the jump bag, is carried to the patient and set on the floor at their side,
+// and its sensors trail back to it on cables once they are on the patient. Its screen is drawn
+// every frame from monitorLogic.js (what the sensors picked up), never from the physiology, and
+// its tones are synthesized here. Original design: no maker's layout, label or sound is copied.
+// Spec: src/assets/equipment/monitor.md.
+import { MeshBuilder, TransformNode, Color3, Vector3, DynamicTexture, StandardMaterial } from "@babylonjs/core";
+import { toonMaterial } from "../render/toon.js";
+import { createMonitorLogic, ecgSample, plethSample } from "./monitorLogic.js";
+
+const STOWED = { x: -0.72, y: 0.86, z: 0.32 }; // on the curb-side shelf, aft of the jump bag
+const W = 512, H = 320;                          // screen texture, pixels
+const SWEEP_S = 4;                               // seconds across the trace area (25 mm/s on a 10 cm trace)
+const TRACE_W = 380;                             // pixels of trace; the numbers sit to the right
+
+/** Toon-shaded case, built from primitives. Origin at the floor under the middle of the case; front is +z. */
+function buildModel(scene, root) {
+  const mat = (name, hex, opts) => toonMaterial(scene, `mon_${name}`, Color3.FromHexString(hex), opts);
+  const charcoal = mat("case", "#2E3236"), bumper = mat("bumper", "#D9772B"), bezel = mat("bezel", "#4A5056");
+  const black = mat("black", "#141618"), knobM = mat("knob", "#C9CDD1"), pouchM = mat("pouch", "#23282C");
+  const red = mat("shock", "#B3261E"), green = mat("power", "#3E8E4E");
+  const box = (name, w, h, d, x, y, z, m) => {
+    const b = MeshBuilder.CreateBox(`mon_${name}`, { width: w, height: h, depth: d }, scene);
+    b.parent = root; b.position.set(x, y, z); b.material = m; return b;
+  };
+  const cyl = (name, dia, h, x, y, z, m, rotX = Math.PI / 2) => {
+    const c = MeshBuilder.CreateCylinder(`mon_${name}`, { diameter: dia, height: h, tessellation: 14 }, scene);
+    c.parent = root; c.position.set(x, y, z); c.rotation.x = rotX; c.material = m; return c;
+  };
+  // [A] a transport monitor/defibrillator is about 33 x 28 x 25 cm without pouches.
+  box("body", 0.33, 0.25, 0.22, 0, 0.145, 0, charcoal);
+  box("base", 0.35, 0.03, 0.24, 0, 0.015, 0, bumper);                 // rubber foot ring
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(`corner${sx}${sz}`, 0.03, 0.26, 0.03, sx * 0.165, 0.14, sz * 0.11, bumper);
+  box("bezel", 0.31, 0.2, 0.012, 0, 0.155, 0.114, bezel);
+  box("screenwell", 0.205, 0.135, 0.006, -0.035, 0.175, 0.121, black);
+  // The screen itself: unlit, its own light.
+  const scr = MeshBuilder.CreatePlane("mon_screen", { width: 0.195, height: 0.122 }, scene);
+  scr.parent = root; scr.position.set(-0.035, 0.175, 0.1245); scr.rotation.y = Math.PI;
+  const tex = new DynamicTexture("mon_screen_tex", { width: W, height: H }, scene, false);
+  const sm = new StandardMaterial("mon_screen_mat", scene);
+  sm.diffuseColor = Color3.Black(); sm.specularColor = Color3.Black();
+  sm.emissiveTexture = tex; sm.disableLighting = true; sm.backFaceCulling = true;
+  scr.material = sm;
+  // Beside the screen (on the viewer's left): the energy selector knob, and below it a column of soft keys.
+  cyl("knob", 0.05, 0.025, 0.105, 0.215, 0.125, knobM);
+  box("knobpointer", 0.006, 0.02, 0.004, 0.105, 0.228, 0.139, black);
+  const keys = {};
+  [["silence", 0.165], ["nibp", 0.145], ["menu", 0.125]].forEach(([k, y]) => { keys[k] = box(`key_${k}`, 0.04, 0.014, 0.008, 0.105, y, 0.12, bezel); });
+  keys.charge = box("key_charge", 0.022, 0.022, 0.008, 0.085, 0.085, 0.12, mat("charge", "#E0B63A"));
+  keys.shock = cyl("key_shock", 0.026, 0.01, 0.125, 0.085, 0.122, red);
+  keys.power = cyl("key_power", 0.016, 0.008, -0.13, 0.075, 0.122, green);
+  // Below the screen: a strip of trend keys.
+  for (let i = 0; i < 4; i++) box(`soft${i}`, 0.036, 0.012, 0.006, -0.11 + i * 0.05, 0.088, 0.12, bezel);
+  // Carry handle across the top on two posts.
+  box("postL", 0.025, 0.07, 0.03, -0.12, 0.3, 0, charcoal);
+  box("postR", 0.025, 0.07, 0.03, 0.12, 0.3, 0, charcoal);
+  box("handle", 0.27, 0.025, 0.035, 0, 0.335, 0, black);
+  // Pouch on the -x side (spare pads, electrodes, razor) with a zip line; +x side: the cable ports.
+  box("pouch", 0.06, 0.2, 0.2, -0.195, 0.13, 0, pouchM);
+  box("zip", 0.002, 0.18, 0.004, -0.2255, 0.13, 0.05, bezel);
+  box("pouchFlap", 0.065, 0.03, 0.205, -0.195, 0.235, 0, pouchM);
+  const ports = {
+    ecg: cyl("port_ecg", 0.022, 0.012, 0.171, 0.2, 0.05, mat("port_ecg", "#3C6E9E"), 0),
+    spo2: cyl("port_spo2", 0.018, 0.012, 0.171, 0.15, 0.05, mat("port_spo2", "#6A6F75"), 0),
+    nibp: cyl("port_nibp", 0.016, 0.012, 0.171, 0.1, 0.05, mat("port_nibp", "#2F5D8A"), 0),
+  };
+  for (const p of Object.values(ports)) p.rotation.z = Math.PI / 2;
+  // Printer slot on the top front edge.
+  box("printer", 0.12, 0.006, 0.03, -0.035, 0.272, 0.085, black);
+  return { tex, keys, ports };
+}
+
+/** Synthesized tones: one short tone per pulse, and the medium-priority alarm burst. */
+function createTones({ getCtx, gain }) {
+  let nextAlarm = 0;
+  function tone(hz, start, dur, level) {
+    const ctx = getCtx();
+    if (!ctx || ctx.state === "closed") return;
+    const g = level * gain();
+    if (g <= 0.0005) return;
+    const o = ctx.createOscillator(), a = ctx.createGain(), t0 = ctx.currentTime + start;
+    o.type = "sine"; o.frequency.value = hz;
+    a.gain.setValueAtTime(0.0001, t0);
+    a.gain.exponentialRampToValueAtTime(g, t0 + 0.008);
+    a.gain.setValueAtTime(g, t0 + dur - 0.02);
+    a.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(a).connect(ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  return {
+    pulse(hz) { tone(hz, 0, 0.09, 0.22); },
+    /** Call every frame with sim time; sounds three rising tones every 7 s while `on`. */
+    alarm(on, t) {
+      if (!on) { nextAlarm = 0; return; }
+      if (t < nextAlarm) return;
+      nextAlarm = t + 7;
+      [0, 0.22, 0.44].forEach((s, i) => tone(523 * Math.pow(2, (i * 4) / 12), s, 0.16, 0.3));
+    },
+  };
+}
+
+/**
+ * @param {Scene} scene
+ * @param {TransformNode} host   the ambulance body it is stowed in
+ * @param {object} o.audio       { getCtx: () => AudioContext|null, gain: () => 0..1 }
+ */
+export function createMonitor(scene, host, { audio = null, rng = Math.random } = {}) {
+  const root = new TransformNode("monitor", scene);
+  const { tex, ports } = buildModel(scene, root);
+  const logic = createMonitorLogic({ rng });
+  const tones = audio ? createTones(audio) : null;
+  let where = "stowed", listener = null;
+
+  function stow() { where = "stowed"; root.parent = host; root.position.set(STOWED.x, STOWED.y, STOWED.z); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); }
+  stow();
+
+  // Cables: one tube per sensor from its port to where it is on the patient, sagging to the floor.
+  const cables = {};
+  const cableColor = { ecg: "#D8D8D2", spo2: "#5A5F64", nibp: "#2F5D8A" };
+  let targets = {}; // sensor -> () => world point on the patient
+  const pathFor = (a, b, floorY) => {
+    const pts = [];
+    for (let i = 0; i <= 10; i++) {
+      const u = i / 10, p = Vector3.Lerp(a, b, u);
+      const sag = Math.sin(u * Math.PI);
+      p.y = Math.max(floorY + 0.01, p.y - sag * Math.max(0.05, Math.min(a.y, b.y) - floorY));
+      pts.push(p);
+    }
+    return pts;
+  };
+  function drawCables() {
+    for (const id of ["ecg", "spo2", "nibp"]) {
+      const on = logic.isAttached(id) && targets[id] && where === "down";
+      if (!on) { cables[id]?.setEnabled(false); continue; }
+      ports[id].computeWorldMatrix(true);
+      const a = ports[id].getAbsolutePosition(), b = targets[id]();
+      if (!b) { cables[id]?.setEnabled(false); continue; }
+      const path = pathFor(a, b, root.position.y);
+      if (!cables[id]) {
+        cables[id] = MeshBuilder.CreateTube(`mon_cable_${id}`, { path, radius: id === "nibp" ? 0.006 : 0.004, tessellation: 6, updatable: true }, scene);
+        cables[id].material = toonMaterial(scene, `mon_cable_${id}`, Color3.FromHexString(cableColor[id]));
+        cables[id].isPickable = false;
+      } else {
+        MeshBuilder.CreateTube(`mon_cable_${id}`, { path, instance: cables[id] });
+      }
+      cables[id].setEnabled(true);
+    }
+  }
+
+  // ---- screen ----
+  const ctx2d = tex.getContext();
+  const ecgBuf = new Float32Array(TRACE_W).fill(NaN), plBuf = new Float32Array(TRACE_W).fill(NaN);
+  let sweep = 0, simT = 0, lastFrame = null;
+  function draw(sc) {
+    const c = ctx2d;
+    c.fillStyle = "#03080A"; c.fillRect(0, 0, W, H);
+    if (!sc.on) { tex.update(); return; }
+    c.font = "bold 16px monospace"; c.textBaseline = "top";
+    // Alarm band.
+    if (sc.alarms.length) {
+      const flash = Math.floor(simT * 2) % 2 === 0;
+      c.fillStyle = flash ? "#C0392B" : "#5A1A14"; c.fillRect(0, 0, W, 24);
+      c.fillStyle = "#FFFFFF"; c.fillText(sc.alarms.join("   "), 8, 4);
+    }
+    if (sc.paused != null) {
+      c.fillStyle = "#E0B63A";
+      c.fillText(`AUDIO PAUSED ${Math.floor(sc.paused / 60)}:${String(sc.paused % 60).padStart(2, "0")}`, 300, sc.alarms.length ? 28 : 4);
+    }
+    const trace = (buf, y0, h, color, scale, base) => {
+      c.strokeStyle = color; c.lineWidth = 2; c.beginPath();
+      let pen = false;
+      for (let x = 0; x < TRACE_W; x++) {
+        const v = buf[x];
+        if (!Number.isFinite(v) || Math.abs(x - sweep) < 6) { pen = false; continue; }
+        const y = y0 + base - v * scale;
+        if (pen) c.lineTo(x + 4, Math.max(y0, Math.min(y0 + h, y))); else c.moveTo(x + 4, y);
+        pen = true;
+      }
+      c.stroke();
+    };
+    // ECG band.
+    if (sc.ecg) {
+      c.fillStyle = "#38E06A"; c.font = "bold 14px monospace"; c.fillText("II", 6, 50);
+      trace(ecgBuf, 46, 96, "#38E06A", 52, 64);
+      c.font = "bold 14px monospace"; c.fillText("HR", 400, 50);
+      c.font = "bold 54px monospace"; c.fillText(sc.ecg.live ? sc.ecg.hr ?? "---" : "---", 396, 66);
+    }
+    // Pleth band.
+    if (sc.spo2) {
+      c.fillStyle = "#3FD4E8"; c.font = "bold 14px monospace"; c.fillText("Pleth", 6, 158);
+      trace(plBuf, 154, 70, "#3FD4E8", 56, 62);
+      c.font = "bold 14px monospace"; c.fillText("SpO2", 400, 150);
+      c.font = "bold 46px monospace"; c.fillText(sc.spo2.live ? sc.spo2.spo2 ?? "--" : "--", 404, 166);
+      c.font = "bold 14px monospace"; c.fillText(`PR ${sc.spo2.live ? sc.spo2.pr ?? "--" : "--"}`, 404, 214);
+    }
+    // Cuff line.
+    if (sc.nibp) {
+      c.fillStyle = "#F2F2F2"; c.font = "bold 14px monospace"; c.fillText("NIBP", 8, 248);
+      const r = sc.nibp.reading;
+      let text = "---/---";
+      if (sc.nibp.inflating) text = "inflating";
+      else if (r?.failed) text = "---/---";
+      else if (r) text = `${r.sys}/${r.dia}`;
+      c.font = "bold 40px monospace"; c.fillText(text, 8, 266);
+      c.font = "bold 14px monospace";
+      if (r && !r.failed && !sc.nibp.inflating) c.fillText(`(${r.map})`, 230, 286);
+      if (sc.nibp.every) c.fillText(`every ${sc.nibp.every} min`, 300, 254);
+    }
+    tex.update();
+  }
+
+  function advanceTraces(dt, v, sc) {
+    const px = (TRACE_W / SWEEP_S) * dt;
+    const cols = Math.min(TRACE_W, Math.round(sweep + px) - Math.round(sweep));
+    const hr = Math.max(0, v?.hr ?? 0), st = logic.state;
+    for (let i = 0; i < cols; i++) {
+      const x = (Math.round(sweep) + i + 1) % TRACE_W;
+      const back = (cols - 1 - i) * (SWEEP_S / TRACE_W);
+      const ph = (((st.beat - back * hr / 60) % 1) + 1) % 1, at = (((st.atrial - back * 80 / 60) % 1) + 1) % 1;
+      ecgBuf[x] = sc.ecg?.live ? ecgSample(v?.rhythm, { phase: ph, atrial: at, t: simT - back, hr, qrs: v?.qrsWidth ?? 0.08, noise: (Math.random() - 0.5) * 0.02 })
+        : sc.ecg ? (Math.random() - 0.5) * 0.3 : NaN; // electrodes settling: noise until it locks
+      plBuf[x] = sc.spo2?.live ? plethSample(ph) : sc.spo2 ? 0 : NaN;
+    }
+    sweep = (sweep + px) % TRACE_W;
+  }
+
+  return {
+    root, logic,
+    get where() { return where; },
+    stow,
+    carry() { where = "carried"; root.parent = null; root.setEnabled(false); drawCables(); },
+    /** Carried by somebody whose body is `person` (the partner): it hangs from their right hand. */
+    carryBy(node) { where = "carried"; root.parent = node; root.position.set(0.28, 0.42, 0.05); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); },
+    /** On the floor at (x, z), its screen turned toward `face` (a world point). */
+    setDown(x, z, y = 0, face = null) {
+      where = "down"; root.parent = null; root.position.set(x, y, z);
+      root.rotation.set(0, face ? Math.atan2(face.x - x, face.z - z) : 0, 0);
+      root.setEnabled(true);
+    },
+    position() { root.computeWorldMatrix(true); return root.getAbsolutePosition(); },
+    /** Where a sensor's far end is: a function returning a world point, or null. */
+    setTarget(id, fn) { targets[id] = fn; },
+    setListener(fn) { listener = fn; },
+    /** One frame: t is sim time. `v` is the engine's vitals (read only). */
+    update(t, v) {
+      const dt = lastFrame == null ? 0 : Math.max(0, Math.min(0.25, t - lastFrame));
+      lastFrame = t; simT = t;
+      const f = logic.tick(t, dt, v);
+      if (f.screen.on) advanceTraces(dt, v, f.screen);
+      draw(f.screen);
+      drawCables();
+      if (tones) {
+        for (const b of f.beats) tones.pulse(b.hz);
+        tones.alarm(f.audible, t);
+      }
+      return f;
+    },
+    /** Loudness falls off with the listener's distance (the device is a small speaker on the floor). */
+    distanceGain() {
+      if (!listener) return 1;
+      const p = listener(), q = this.position();
+      if (!p) return 1;
+      const d = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+      return 1 / (1 + Math.max(0, d - 1) / 2.5);
+    },
+    dispose() { root.dispose(false, true); for (const c of Object.values(cables)) c.dispose(); tex.dispose(); },
+  };
+}

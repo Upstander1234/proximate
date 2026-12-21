@@ -1,0 +1,12 @@
+[
+  {
+    "pack": "difficulty",
+    "id": "activities",
+    "reason": "This pack has no activities of its own; it provides ledger functions used by other packs."
+  },
+  {
+    "pack": "difficulty",
+    "id": "events",
+    "reason": "This pack has no events of its own; it provides hooks used by other packs."
+  }
+]

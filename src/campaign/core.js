@@ -26,7 +26,7 @@ export const REFLECTION_PROMPTS = [
       { label: "Being the person people came to when they needed a laugh or a shoulder.", primary: "confidence", secondary: "knowledge",
         flavor: "You learned early how to read a room and connect with others." },
       { label: "Bouncing between ideas, starting clubs, dreaming big.", primary: "ambition", secondary: "fitness",
-        flavor: "You couldn't sit still—there was always a new horizon." },
+        flavor: "You couldn't sit still, there was always a new horizon." },
     ],
   },
   {
@@ -53,13 +53,25 @@ export const REFLECTION_PROMPTS = [
     id: "superpower",
     scene: "If I could have any superpower, it would be…",
     options: [
-      { label: "Infinite stamina—never tired, always ready.", primary: "fitness", secondary: "ambition" },
-      { label: "A perfect memory—absorb everything I read instantly.", primary: "knowledge", secondary: "confidence" },
+      { label: "Infinite stamina, never tired, always ready.", primary: "fitness", secondary: "ambition" },
+      { label: "A perfect memory, absorb everything I read instantly.", primary: "knowledge", secondary: "confidence" },
       { label: "The ability to make anyone feel at ease with a few words.", primary: "confidence", secondary: "fitness" },
       { label: "The drive to turn any idea into reality.", primary: "ambition", secondary: "knowledge" },
     ],
   },
 ];
+// A stable shuffle: the same save and question always give the same order, so a redraw does not move the buttons.
+export function shuffled(list, seed) {
+  let h = 2166136261;
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+    const k = h % (i + 1);
+    [out[i], out[k]] = [out[k], out[i]];
+  }
+  return out;
+}
 export const REFLECTION_PRIMARY_DELTA = 5;
 export const REFLECTION_SECONDARY_DELTA = 1;
 

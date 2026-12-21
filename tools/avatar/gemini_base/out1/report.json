@@ -1,0 +1,13 @@
+{
+ "iou_below_neck": 0.9664,
+ "metrics": {
+  "components": 1,
+  "holes": 5507,
+  "spikes": 0,
+  "rough": 1.009,
+  "dark": 692,
+  "blotch": 29836,
+  "hue_out": 45641,
+  "ghost": 5.72
+ }
+}

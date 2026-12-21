@@ -16,7 +16,7 @@
 //
 // Run: node tools/browser/verifyMonitorScreenMinigame.mjs   (needs `npm run dev`)
 
-import { launch, clickText, waitForPhase, setState, getState } from "./driver.mjs";
+import { launch, clickText, waitForPhase, setState, getState, toNameScreen } from "./driver.mjs";
 
 const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
 const findings = [];
@@ -34,10 +34,7 @@ async function freshCharacter(page) {
   await waitForPhase(page, "disclaimer", 5000);
   await clickText(page, "I understand");
   await waitForPhase(page, "saves", 5000);
-  await clickText(page, "New save");
-  await waitForPhase(page, "disclaimer", 5000);
-  await clickText(page, "I understand");
-  await waitForPhase(page, "namesave", 5000);
+  await toNameScreen(page);
   await page.fill('input[placeholder="First"]', "Monitor");
   await page.fill('input[placeholder="Last"]', "Screen");
   await clickText(page, "Start");
@@ -133,17 +130,21 @@ async function main() {
     if (await apBtn.count()) {
       await apBtn.click({ timeout: 5000 });
       await page.waitForTimeout(300);
-      const sliders = page.locator('input[type="range"]');
-      const sliderCount = await sliders.count();
-      if (sliderCount >= 2) {
-        await sliders.nth(1).fill("80");
+      // Rate and current are knobs (role="slider"); turn the current knob
+      // to 80 mA with the keyboard (10 mA per PageUp from 0).
+      const knob = page.getByRole("slider", { name: "Pacing current knob" });
+      const sliderCount = await page.getByRole("slider").count();
+      if (sliderCount >= 2 && await knob.count()) {
+        await knob.first().focus();
+        for (let i = 0; i < 8; i++) await knob.first().press("PageUp");
         await page.waitForTimeout(200);
+        if ((await knob.first().getAttribute("aria-valuenow")) !== "80") bad("Pacing current knob did not reach 80 mA from the keyboard.");
         await page.locator("button", { hasText: "Check for a pulse" }).first().click({ timeout: 5000 });
         await page.waitForTimeout(300);
         const bodyPace = await page.evaluate(() => document.body.innerText);
         if (!/CAPTURED/.test(bodyPace)) bad(`Pacing screen should show a CAPTURED indicator. Body: ${bodyPace.slice(0, 300)}`);
         else ok("pacing screen shows a real CAPTURED indicator once mA/pulse-check pass.");
-      } else bad(`Expected at least 2 range sliders on the pacing screen, found ${sliderCount}.`);
+      } else bad(`Expected the rate and current knobs on the pacing screen, found ${sliderCount}.`);
     } else bad('"Anterior-posterior" button not found for pacing.');
 
     if (consoleErrors.length) bad(`console errors — ${consoleErrors.join(" | ")}`);

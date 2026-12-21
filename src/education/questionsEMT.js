@@ -17,10 +17,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient is unresponsive with slow, shallow, irregular breathing after a head injury. What is the FIRST action?",
     choices: [
-      "Apply a nonrebreather mask at 15 L/min",
+      "Apply a nonrebreather mask at 15 L/min and observe",
       "Open the airway and begin positive-pressure ventilation",
-      "Insert a nasopharyngeal airway and reassess",
-      "Place the patient in the recovery position",
+      "Insert a nasopharyngeal airway and then reassess",
+      "Place the patient in the recovery position and monitor"
     ],
     answerIndex: 1,
     explanation:
@@ -35,10 +35,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which finding best indicates that a supraglottic airway (e.g. King LT) has been placed correctly?",
     choices: [
-      "Resistance felt on insertion",
-      "Bilateral chest rise and clear breath sounds bilaterally with ventilation",
-      "The patient gags on insertion",
-      "A change in the patient's skin color",
+      "Resistance felt during insertion of the device",
+      "Equal chest rise and breath sounds when ventilating",
+      "The patient gags strongly as the device is inserted",
+      "A change in the patient's skin color afterward"
     ],
     answerIndex: 1,
     explanation:
@@ -55,8 +55,8 @@ export const EMT_QUESTIONS = [
     choices: [
       "Perform abdominal thrusts immediately",
       "Encourage continued coughing and monitor closely",
-      "Perform back blows",
-      "Sweep the mouth with a finger",
+      "Deliver firm back blows between the shoulders",
+      "Sweep the mouth with a finger to find the object"
     ],
     answerIndex: 1,
     explanation:
@@ -120,10 +120,10 @@ export const EMT_QUESTIONS = [
     question:
       "An AED analyzes a rhythm and advises 'no shock indicated' in a pulseless, apneic patient. What should you do next?",
     choices: [
-      "Assume the patient has a pulse and stop CPR",
+      "Assume the patient has regained a pulse and stop CPR right away",
       "Immediately resume high-quality CPR starting with compressions",
-      "Remove the AED pads and reassess in 5 minutes",
-      "Give rescue breaths only, no compressions",
+      "Remove the AED pads and reassess the patient again in 5 minutes",
+      "Give rescue breaths only, withholding compressions for now"
     ],
     answerIndex: 1,
     explanation:
@@ -156,10 +156,10 @@ export const EMT_QUESTIONS = [
     question:
       "A 68-year-old with a history of angina reports crushing chest pain. His BP is 82/58. He has taken his own nitroglycerin twice with no relief. Should EMS give another dose of nitroglycerin?",
     choices: [
-      "Yes, nitroglycerin is safe regardless of blood pressure",
-      "No, his blood pressure is below the threshold to safely administer nitroglycerin",
-      "Yes, but only if he denies erectile-dysfunction medication use",
-      "No, nitroglycerin is never given for cardiac chest pain",
+      "Yes, since nitroglycerin is safe to give regardless of the blood pressure",
+      "No, since his blood pressure is below the threshold for nitroglycerin",
+      "Yes, but only if he denies any use of erectile dysfunction medication",
+      "No, since nitroglycerin is never given for chest pain of cardiac origin"
     ],
     answerIndex: 1,
     explanation:
@@ -174,10 +174,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is the earliest and most reliable sign of inadequate perfusion (compensated shock) in most patients?",
     choices: [
-      "Falling blood pressure",
+      "Falling systolic blood pressure",
       "Tachycardia and delayed capillary refill",
-      "Cyanosis",
-      "Absent radial pulses",
+      "Central cyanosis of the lips and tongue",
+      "Absent radial pulses in both arms"
     ],
     answerIndex: 1,
     explanation:
@@ -245,12 +245,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "A patient fell 20 feet onto concrete and is unresponsive. What is the priority regarding spinal motion restriction?",
-    choices: [
-      "Spinal motion restriction is not needed unless the patient reports neck pain",
-      "Maintain manual in-line spinal motion restriction based on mechanism and presentation",
-      "Sit the patient up to assess their spine directly",
-      "Spinal motion restriction is only used for penetrating trauma",
-    ],
+    choices: ["Spinal motion restriction is not needed unless the patient reports neck pain", "Maintain manual in-line restriction based on mechanism and presentation", "Sit the patient up to assess their spine directly", "Spinal motion restriction is only used for penetrating trauma"],
     answerIndex: 1,
     explanation:
       "A significant fall mechanism combined with an unresponsive patient (who cannot reliably report pain) warrants spinal motion restriction. Modern protocols use clinical judgment/selective immobilization criteria rather than immobilizing every trauma patient, but a high-risk mechanism plus an unreliable exam meets the threshold.",
@@ -263,7 +258,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "In a multiple-casualty incident using START triage, a patient who is not breathing even after the airway is repositioned is triaged as:",
-    choices: ["Immediate (Red)", "Delayed (Yellow)", "Deceased/Expectant (Black)", "Minor (Green)"],
+    choices: ["Immediate (Red), needing care first", "Delayed (Yellow), able to wait for care", "Deceased or Expectant (Black)", "Minor (Green), the walking wounded"],
     answerIndex: 2,
     explanation:
       "In START triage, if a patient is apneic even after airway repositioning, they are tagged deceased/expectant (black). If repositioning the airway restores breathing, they are tagged immediate (red).",
@@ -307,7 +302,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "Which stroke assessment tool checks facial droop, arm drift, and speech?",
-    choices: ["APGAR score", "Cincinnati Prehospital Stroke Scale", "Glasgow Coma Scale", "SAMPLE history"],
+    choices: ["The APGAR score at 1 and 5 minutes", "Cincinnati Prehospital Stroke Scale", "The Glasgow Coma Scale total", "The SAMPLE history mnemonic"],
     answerIndex: 1,
     explanation:
       "The Cincinnati Prehospital Stroke Scale (CPSS) checks facial droop, arm drift, and abnormal speech to rapidly screen for stroke. GCS assesses level of consciousness generally; APGAR is a newborn assessment; SAMPLE is a history-taking mnemonic.",
@@ -321,10 +316,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient having a suspected opioid overdose is breathing 4 times per minute with pinpoint pupils. After giving naloxone, what should you continue to do?",
     choices: [
-      "Nothing further is needed once naloxone is given",
-      "Continue supporting ventilations and reassess frequently, since naloxone can wear off before the opioid does",
-      "Withhold oxygen because naloxone corrects breathing completely",
-      "Restrain the patient regardless of response",
+      "Nothing further is needed once the naloxone dose has been given",
+      "Keep supporting ventilation and reassess often; naloxone can wear off first",
+      "Withhold oxygen, since naloxone corrects the patient's breathing completely",
+      "Restrain the patient, whatever their response to the naloxone turns out to be"
     ],
     answerIndex: 1,
     explanation:
@@ -339,10 +334,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient with a history of seizures is found actively convulsing. What is the EMT's primary role during the seizure itself?",
     choices: [
-      "Restrain the patient's limbs to stop the movements",
-      "Place a bite block between the teeth",
-      "Protect the patient from injury and maintain a patent airway as able; do not restrain",
-      "Pour water on the patient to cool them",
+      "Restrain the patient's limbs firmly to stop the movements",
+      "Place a bite block between the teeth to protect the tongue",
+      "Protect from injury and keep the airway open; do not restrain",
+      "Pour cool water on the patient to cool them and stop the seizure"
     ],
     answerIndex: 2,
     explanation:
@@ -375,10 +370,10 @@ export const EMT_QUESTIONS = [
     question:
       "During a normal delivery, the newborn's head has just delivered and the umbilical cord is wrapped tightly around the neck. What should you do?",
     choices: [
-      "Pull the baby out quickly to relieve the cord",
-      "Attempt to slip the cord gently over the head; if it won't slip, clamp and cut it",
-      "Cut the cord immediately regardless of tension",
-      "Push the head back into the birth canal",
+      "Pull the baby out quickly to take the tension off the cord",
+      "Slip the cord gently over the head; if it won't, clamp and cut it",
+      "Cut the cord immediately, without clamping, whatever its tension",
+      "Push the head back into the birth canal and wait for the hospital"
     ],
     answerIndex: 1,
     explanation:
@@ -392,12 +387,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question:
       "A pregnant patient in her third trimester becomes hypotensive when lying supine. What is the likely cause and correction?",
-    choices: [
-      "Dehydration; give oral fluids",
-      "Supine hypotensive syndrome from uterine compression of the vena cava; position her on her left side",
-      "Anaphylaxis; give epinephrine",
-      "A vasovagal reaction; have her stand up",
-    ],
+    choices: ["Dehydration; give oral fluids and keep her supine", "Supine hypotensive syndrome; position her on her left side", "Anaphylaxis; give epinephrine and high-flow oxygen", "A vasovagal reaction; have her stand up slowly and walk"],
     answerIndex: 1,
     explanation:
       "In late pregnancy, the gravid uterus can compress the inferior vena cava when the patient is supine, reducing venous return and causing hypotension. Positioning the patient on her left side (or tilting the backboard) relieves the compression.",
@@ -411,10 +401,10 @@ export const EMT_QUESTIONS = [
     question:
       "A pregnant patient in labor has a visible limb presenting from the vagina instead of the head. What should EMS do?",
     choices: [
-      "Attempt to push the limb back in and deliver normally",
-      "Pull gently on the limb to assist delivery",
-      "Do not attempt delivery in the field; position the mother knees-to-chest/hips elevated and transport emergently",
-      "Tell the mother to push harder",
+      "Push the limb back in and deliver normally",
+      "Pull gently on the limb to help the delivery",
+      "Do not deliver; elevate her hips and transport now",
+      "Tell the mother to push harder with each contraction"
     ],
     answerIndex: 2,
     explanation:
@@ -429,10 +419,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which of the following best describes an EMT's scope of practice?",
     choices: [
-      "Whatever the EMT personally feels comfortable performing",
-      "Defined by state law/regulation, medical director's protocols, and the EMT's training and certification",
-      "Identical everywhere in the country",
-      "Whatever the patient requests",
+      "Whatever the EMT personally feels comfortable performing on a call",
+      "Defined by state law, medical director protocols, and the EMT's training",
+      "Identical everywhere in the country under the national standard",
+      "Whatever the patient requests, as long as the EMT has the equipment"
     ],
     answerIndex: 1,
     explanation:
@@ -446,12 +436,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "A conscious, alert adult patient refuses transport against medical advice. What must EMS do?",
-    choices: [
-      "Transport anyway if EMS disagrees with the decision",
-      "Ensure the patient has decision-making capacity, inform them of risks, and document the refusal thoroughly (ideally with a witness signature)",
-      "Simply leave without any documentation",
-      "Call law enforcement to force transport in all cases",
-    ],
+    choices: ["Transport anyway, since EMS disagrees with the patient's decision", "Confirm capacity, explain the risks, and document the refusal, ideally witnessed", "Leave the scene, since a competent adult's refusal needs no documentation", "Call law enforcement to compel transport whenever a patient refuses"],
     answerIndex: 1,
     explanation:
       "A patient with intact decision-making capacity has the right to refuse care/transport. EMS must confirm capacity, clearly explain the risks of refusal, and thoroughly document the encounter, typically with a witnessed refusal form.",
@@ -483,10 +468,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which statement about BSI (body substance isolation) / standard precautions is correct?",
     choices: [
-      "PPE is only needed if the patient is known to have an infectious disease",
-      "Standard precautions should be used with every patient, regardless of known infection status",
-      "Gloves alone are sufficient for all calls regardless of exposure risk",
-      "BSI is optional if the call seems low-risk",
+      "PPE is needed only if the patient is known to have an infectious disease",
+      "Standard precautions are used with every patient, regardless of infection status",
+      "Gloves alone are sufficient for every call, regardless of the exposure risk",
+      "BSI precautions are optional whenever the call seems to be low-risk"
     ],
     answerIndex: 1,
     explanation:
@@ -501,10 +486,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is the correct order of triage priority under most MCI (mass casualty incident) systems?",
     choices: [
-      "Green, Yellow, Red, Black",
-      "Red (immediate), Yellow (delayed), Green (minor), Black (deceased/expectant)",
-      "Black, Red, Green, Yellow",
-      "Whoever called 911 first is treated first",
+      "Green, Yellow, Red, then Black",
+      "Red, Yellow, Green, then Black",
+      "Black, Red, Green, then Yellow",
+      "Yellow, Red, Black, then Green"
     ],
     answerIndex: 1,
     explanation:
@@ -621,10 +606,10 @@ export const EMT_QUESTIONS = [
       "Pharynx",
       "Oropharynx",
       "Nasopharynx",
-      "Laryngopharynx"
+      "Larynx"
     ],
     answerIndex: 3,
-    explanation: "The laryngopharynx is considered the transition point between the upper and lower airway. The pharynx as a whole consists of the nasopharynx, oropharynx, and laryngopharynx. Structures below this region include the larynx and trachea."
+    explanation: "The larynx marks the boundary between the upper airway (nose, mouth, and pharynx) and the lower airway (trachea, bronchi, and lungs). The nasopharynx, oropharynx, and laryngopharynx are all parts of the pharynx, which belongs to the upper airway."
   },
 
   {
@@ -753,10 +738,10 @@ export const EMT_QUESTIONS = [
   question:
     "An unresponsive adult has adequate spontaneous breathing but cannot tolerate an oropharyngeal airway because the device causes gagging. Which position is most appropriate while maintaining the airway and monitoring the patient?",
   choices: [
-    "Prone",
-    "Supine",
-    "High Fowler position",
-    "Recovery position with the patient lying laterally",
+    "Prone, with the head turned to one side",
+    "Supine, with the legs elevated slightly",
+    "High Fowler position, sitting fully upright",
+    "Recovery position, lying on one side"
   ],
   answerIndex: 3,
   explanation:
@@ -824,12 +809,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question:
     "Which physical finding would most strongly support a history of emphysema?",
-  choices: [
-    "A productive cough with purulent sputum",
-    "A barrel-shaped chest with an increased anterior-posterior diameter",
-    "A sudden onset of pleuritic chest pain",
-    "Localized crackles after lying flat",
-  ],
+  choices: ["A productive cough with purulent, discolored sputum", "A barrel chest with a larger front-to-back diameter", "A sudden onset of sharp pleuritic chest pain on one side", "Localized crackles heard at the bases after lying flat"],
   answerIndex: 1,
   explanation:
     "An increased anterior-posterior chest diameter, often described as a barrel chest, can occur with chronic hyperinflation associated with emphysema. The other findings are less specific for emphysema.",
@@ -842,12 +822,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question:
     "A severely injured patient has a palpable carotid pulse but no detectable radial pulses. What does this finding most strongly suggest?",
-  choices: [
-    "The patient may have significant systemic hypoperfusion",
-    "The patient definitely has an aortic arch injury",
-    "Both upper extremities must be fractured",
-    "The patient must have chronic vascular disease",
-  ],
+  choices: ["The patient may have significant systemic hypoperfusion", "The patient definitely has an injury to the aortic arch", "Both of the patient's upper extremities must be fractured", "The patient must have chronic vascular disease"],
   answerIndex: 0,
   explanation:
     "A central pulse without a palpable peripheral pulse can be a sign of significant hypoperfusion and shock. It does not by itself establish a specific vascular injury or chronic disease.",
@@ -897,10 +872,10 @@ export const EMT_QUESTIONS = [
   question:
     "After blunt trauma, a patient has decreased breath sounds on the left. Which additional finding would favor hemothorax rather than pneumothorax?",
   choices: [
-    "Dyspnea",
-    "Jugular venous distention",
-    "Dullness or decreased resonance to percussion on the injured side",
-    "Decreased breath sounds primarily at the lung apex",
+    "Increasing dyspnea and a rising respiratory rate",
+    "Jugular venous distention with tracheal deviation",
+    "Dullness to percussion on the injured side",
+    "Decreased breath sounds mainly at the lung apex"
   ],
   answerIndex: 2,
   explanation:
@@ -986,12 +961,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question:
     "A patient dependent on a home ventilator becomes cyanotic and restless while the ventilator is alarming. The caregiver reports that the patient was recently suctioned. The patient is not being adequately ventilated by the device. What is the most appropriate immediate action?",
-  choices: [
-    "Wait for the caregiver to troubleshoot the ventilator",
-    "Look for a backup ventilator before providing care",
-    "Disconnect the ventilator and provide oxygen by itself",
-    "Disconnect the ventilator and provide BVM-assisted ventilation",
-  ],
+  choices: ["Wait for the caregiver to finish troubleshooting the ventilator", "Look for a backup ventilator before providing any care", "Disconnect the ventilator and provide supplemental oxygen alone", "Disconnect the ventilator and provide BVM-assisted ventilation"],
   answerIndex: 3,
   explanation:
     "The patient's cyanosis and altered behavior indicate an immediate oxygenation or ventilation problem. If the ventilator is not providing adequate ventilation, the EMT should provide ventilation with a BVM while addressing the equipment problem.",
@@ -1059,10 +1029,10 @@ export const EMT_QUESTIONS = [
   question:
     "During a full-term delivery, you see the umbilical cord protruding from the vagina before the baby is delivered. What is the major immediate threat to the fetus?",
   choices: [
-    "Fetal hypoxia from compression of the cord",
-    "Massive fetal blood loss",
-    "Maternal hypoxia",
-    "Massive maternal hemorrhage",
+    "Fetal hypoxia from a compressed cord",
+    "Massive blood loss from the fetus",
+    "Maternal hypoxia from the pressure",
+    "Massive hemorrhage in the mother"
   ],
   answerIndex: 0,
   explanation:
@@ -1094,12 +1064,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question:
     "A motorcycle crash patient has a severely deformed lower extremity with life-threatening bleeding. Which intervention should take priority?",
-  choices: [
-    "Apply direct pressure or an appropriate bleeding-control intervention to the wound",
-    "Apply pressure over the femoral artery while leaving the wound untreated",
-    "Splint the leg before controlling the hemorrhage",
-    "Attempt to restore the extremity to its normal position",
-  ],
+  choices: ["Control the bleeding with direct pressure or another appropriate method", "Apply pressure over the femoral artery while leaving the wound untreated", "Splint the leg before controlling the hemorrhage", "Attempt to restore the extremity to its normal position"],
   answerIndex: 0,
   explanation:
     "Life-threatening external hemorrhage must be controlled promptly. Appropriate bleeding-control measures take priority over splinting or attempting to correct the deformity.",
@@ -1113,10 +1078,10 @@ export const EMT_QUESTIONS = [
   question:
     "During CPR, a patient suddenly vomits a large amount of fluid. You cannot clear the airway quickly with suction. What should you do?",
   choices: [
-    "Continue suctioning indefinitely before resuming ventilation",
-    "Stop all CPR until the airway is completely clean",
+    "Continue suctioning for as long as needed before resuming ventilation",
+    "Stop all CPR until the airway is completely clean of any vomitus",
     "Quickly clear the airway and resume CPR and ventilation as soon as possible",
-    "Continue compressions but permanently withhold ventilations",
+    "Continue compressions but permanently withhold all further ventilations"
   ],
   answerIndex: 2,
   explanation:
@@ -1131,10 +1096,10 @@ export const EMT_QUESTIONS = [
   question:
     "You are preparing to transport a stable patient in an ambulance. The patient asks to ride on an unsecured bench seat instead of the stretcher. Your partner agrees. What is the best response?",
   choices: [
-    "Agree because the patient is stable",
-    "Allow the patient to ride there as long as he holds on",
-    "Ignore the issue and discuss it after the call",
-    "State that the patient needs to be transported in an appropriate secured position according to ambulance safety procedures",
+    "Agree to it, since the patient is stable and comfortable",
+    "Allow it, as long as the patient holds on to a grab rail",
+    "Ignore the issue for now and discuss it after the call",
+    "Say the patient must ride in a properly secured position"
   ],
   answerIndex: 3,
   explanation:
@@ -1149,10 +1114,10 @@ export const EMT_QUESTIONS = [
   question:
     "What is the primary respiratory exchange that occurs at the alveoli?",
   choices: [
-    "Oxygen moves from the air into the blood while carbon dioxide moves from the blood into the alveoli",
-    "Oxygen is transported directly from the nose to body tissues",
+    "Oxygen moves into the blood and carbon dioxide moves into the alveoli",
+    "Oxygen travels directly from the nose to the body tissues",
     "Carbon dioxide is converted into oxygen inside the bronchi",
-    "Blood is pumped from the lungs directly into the systemic arteries",
+    "Blood is pumped from the lungs directly into the systemic arteries"
   ],
   answerIndex: 0,
   explanation:
@@ -1330,9 +1295,9 @@ export const EMT_QUESTIONS = [
     "Which intervention may be appropriate for maintaining the airway of a pediatric patient who cannot maintain airway patency independently?",
   choices: [
     "Use an appropriately sized airway adjunct when indicated",
-    "Never use airway adjuncts in children",
-    "Place every child in Trendelenburg position",
-    "Use forceps to hold the tongue forward",
+    "Avoid airway adjuncts entirely in all pediatric patients",
+    "Place every child in the Trendelenburg position",
+    "Use forceps to hold the child's tongue forward"
   ],
   answerIndex: 0,
   explanation:
@@ -1364,12 +1329,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question:
     "Which finding is generally most concerning for respiratory failure rather than simple respiratory distress?",
-  choices: [
-    "Mildly increased respiratory rate",
-    "Ability to speak in complete sentences",
-    "Increasing fatigue with altered mental status",
-    "Normal skin color and mental status",
-  ],
+  choices: ["Mildly increased respiratory rate at rest", "Ability to speak in complete sentences", "Increasing fatigue with altered mental status", "Pink skin color and a normal mental status"],
   answerIndex: 2,
   explanation:
     "Respiratory failure occurs when the patient can no longer adequately maintain oxygenation or ventilation. Fatigue and altered mental status are particularly concerning signs of impending or established failure.",
@@ -1437,10 +1397,10 @@ export const EMT_QUESTIONS = [
   question:
     "During CPR on a child, approximately how deep should each chest compression be?",
   choices: [
-    "About one quarter of the chest depth",
+    "About one quarter of the anterior-posterior chest diameter",
     "About one third of the anterior-posterior chest diameter",
-    "Exactly 1 inch regardless of the child's size",
-    "At least one half of the chest depth",
+    "Exactly 1 inch, regardless of the child's size or age",
+    "At least one half of the anterior-posterior chest diameter"
   ],
   answerIndex: 1,
   explanation:
@@ -1491,10 +1451,10 @@ export const EMT_QUESTIONS = [
   question:
     "In OPQRST, what does the letter P primarily address?",
   choices: [
-    "Pulse",
+    "Pulse rate and quality",
     "Provocation and palliation",
-    "Perfusion",
-    "Pupils",
+    "Perfusion of the skin",
+    "Pupils and their reaction"
   ],
   answerIndex: 1,
   explanation:
@@ -1508,12 +1468,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question:
     "Why might an EMT assess a patient with suspected chronic heart failure for peripheral edema?",
-  choices: [
-    "It can indicate systemic fluid retention associated with heart failure",
-    "It proves the patient is experiencing anaphylaxis",
-    "It confirms a myocardial infarction",
-    "It indicates that the patient is hypoxic",
-  ],
+  choices: ["It can show systemic fluid retention from heart failure", "It proves that the patient is having anaphylaxis", "It confirms that a myocardial infarction has occurred", "It shows that the patient is currently hypoxic at rest"],
   answerIndex: 0,
   explanation:
     "Right-sided or congestive heart failure can produce systemic venous congestion and peripheral edema. Edema is not specific enough to diagnose heart failure by itself.",
@@ -1528,9 +1483,9 @@ export const EMT_QUESTIONS = [
     "A patient with chest discomfort is alert and breathing adequately. Assuming no contraindication exists, how should the EMT generally position the patient?",
   choices: [
     "In the position of greatest comfort",
-    "Flat with the legs elevated",
-    "Trendelenburg position",
-    "Prone",
+    "Flat, with the legs elevated",
+    "Trendelenburg, head below the feet",
+    "Prone, with the head to one side"
   ],
   answerIndex: 0,
   explanation:
@@ -1581,10 +1536,10 @@ export const EMT_QUESTIONS = [
   question:
     "Before assisting a patient with prescribed nitroglycerin, the EMT should verify which of the following?",
   choices: [
-    "That the medication belongs to another family member",
-    "That the medication is appropriate, prescribed for the patient, and not expired",
-    "That the patient can swallow it with water",
-    "That the patient has already taken the maximum number of doses",
+    "That the medication actually belongs to another family member",
+    "That it is appropriate, prescribed to the patient, and not expired",
+    "That the patient can swallow the tablet whole with a glass of water",
+    "That the patient has already taken the maximum number of doses"
   ],
   answerIndex: 1,
   explanation:
@@ -1617,10 +1572,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which statement best distinguishes stable angina from myocardial infarction?",
   choices: [
-    "Chest discomfort from an infarction may persist despite rest or nitroglycerin",
-    "Pain from angina never radiates",
-    "Myocardial infarction always produces severe pain",
-    "Angina never causes sweating or nausea",
+    "MI discomfort may continue despite rest or nitroglycerin",
+    "Pain from angina never radiates to the arm or the jaw",
+    "A myocardial infarction always produces severe pain",
+    "Angina never causes sweating or nausea with the pain"
   ],
   answerIndex: 0,
   explanation:
@@ -1670,12 +1625,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question:
     "You confirm that an adult patient is in cardiac arrest. Which combination represents the basic priorities of high-quality CPR?",
-  choices: [
-    "Obtain a complete SAMPLE history before starting compressions",
-    "Start chest compressions and provide appropriate ventilations while rapidly applying an AED",
-    "Insert an airway adjunct before beginning compressions",
-    "Transport immediately without beginning resuscitation",
-  ],
+  choices: ["Get a complete SAMPLE history before starting any compressions", "Start compressions and give proper breaths while applying an AED fast", "Insert an airway adjunct before beginning chest compressions", "Transport right away without beginning any resuscitation at all"],
   answerIndex: 1,
   explanation:
     "High-quality CPR should begin promptly, with an AED applied as soon as practical. Airway management and history gathering should not unnecessarily delay chest compressions and defibrillation.",
@@ -1779,10 +1729,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which pulse point is located on the top of the foot?",
   choices: [
-    "Carotid",
-    "Femoral",
-    "Brachial",
-    "Dorsalis pedis",
+    "Carotid, in the neck",
+    "Femoral, in the groin",
+    "Brachial, in the arm",
+    "Dorsalis pedis"
   ],
   answerIndex: 3,
   explanation:
@@ -1816,9 +1766,9 @@ export const EMT_QUESTIONS = [
     "When approaching a trauma patient with visible bleeding, which safety measure should be taken before direct contact with blood?",
   choices: [
     "Apply appropriate body substance isolation precautions",
-    "Obtain a complete SAMPLE history",
-    "Perform a detailed extremity examination",
-    "Wait until the patient reaches the hospital",
+    "Obtain a complete SAMPLE history from the patient first",
+    "Perform a detailed examination of every extremity",
+    "Wait until the patient reaches the hospital to touch them"
   ],
   answerIndex: 0,
   explanation:
@@ -1886,12 +1836,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question:
     "Which patient is not an appropriate candidate for AED application?",
-  choices: [
-    "A pulseless trauma patient",
-    "A pulseless adult found at home",
-    "An alert patient with a pulse and a rapid heart rate",
-    "A pulseless patient after an electrical injury",
-  ],
+  choices: ["A pulseless, apneic trauma patient", "A pulseless adult found collapsed at home", "An alert patient with a pulse and a rapid heart rate", "A pulseless patient after an electrical injury at work"],
   answerIndex: 2,
   explanation:
     "AEDs are intended for patients in cardiac arrest when indicated. A conscious patient with a pulse is not an AED candidate.",
@@ -1924,9 +1869,9 @@ export const EMT_QUESTIONS = [
     "Why can abdominal trauma during pregnancy be particularly concerning even when the external injury appears minor?",
   choices: [
     "Maternal and fetal injuries may occur despite limited external findings",
-    "Pregnancy completely protects the fetus from blunt trauma",
-    "Pregnancy prevents internal bleeding",
-    "Minor abdominal trauma cannot affect the placenta",
+    "Pregnancy completely protects the fetus from any blunt abdominal trauma",
+    "The physiologic changes of pregnancy prevent internal bleeding",
+    "Minor abdominal trauma cannot affect the placenta or the uterus"
   ],
   answerIndex: 0,
   explanation:
@@ -1941,10 +1886,10 @@ export const EMT_QUESTIONS = [
   question:
     "A patient has an open penetrating wound to the chest. Which intervention is appropriate?",
   choices: [
-    "Cover the wound using an appropriate occlusive chest dressing according to protocol",
-    "Probe the wound to determine its depth",
+    "Cover it with an occlusive chest dressing per protocol",
+    "Probe the wound with a finger to determine its depth",
     "Clean the wound deeply with saline before sealing it",
-    "Pack the chest wound deeply with gauze",
+    "Pack the chest wound deeply with gauze to stop bleeding"
   ],
   answerIndex: 0,
   explanation:
@@ -1958,12 +1903,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question:
     "A trauma patient has abdominal organs protruding through an open wound. Which care is appropriate?",
-  choices: [
-    "Gently push the organs back inside",
-    "Cover the exposed organs with a sterile moist dressing and protect them from further injury",
-    "Cover them with dry gauze and apply firm pressure",
-    "Have the patient walk to the ambulance",
-  ],
+  choices: ["Gently push the organs back inside the abdomen", "Cover with a moist sterile dressing and protect them", "Cover with dry gauze and apply firm direct pressure", "Leave them uncovered so they can be watched closely"],
   answerIndex: 1,
   explanation:
     "Eviscerated abdominal organs should not be pushed back into the abdomen. They should be covered with an appropriate sterile dressing, generally kept moist according to protocol, and protected during transport.",
@@ -1995,10 +1935,10 @@ export const EMT_QUESTIONS = [
   question:
     "Crepitus associated with a suspected fracture may be described as:",
   choices: [
-    "Localized skin discoloration",
-    "Abnormal movement of the joint",
-    "A grating sensation caused by bone fragments rubbing together",
-    "Loss of sensation caused by swelling",
+    "Localized bluish discoloration of the skin",
+    "Abnormal, excessive movement of the joint",
+    "A grating feel of bone ends rubbing together",
+    "Loss of sensation caused by local swelling"
   ],
   answerIndex: 2,
   explanation:
@@ -2013,10 +1953,10 @@ export const EMT_QUESTIONS = [
   question:
     "What is a primary purpose of splinting a suspected extremity fracture?",
   choices: [
-    "Prevent unnecessary movement and reduce the possibility of further injury",
+    "Limit movement and lower the risk of further injury",
     "Force the bones back into their anatomical position",
-    "Replace exposed bone under the skin",
-    "Eliminate all swelling",
+    "Push exposed bone ends back under the skin",
+    "Eliminate all swelling around the fracture site"
   ],
   answerIndex: 0,
   explanation:
@@ -2030,12 +1970,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question:
     "Before and after splinting an injured extremity, what should the EMT assess?",
-  choices: [
-    "Only the patient's pain score",
-    "Distal circulation, motor function, and sensation",
-    "Only the patient's blood pressure",
-    "Only the color of the opposite extremity",
-  ],
+  choices: ["Only the patient's self-reported pain score", "Distal circulation, motor function, and sensation", "Only the patient's blood pressure and pulse rate", "Only the color of the opposite extremity"],
   answerIndex: 1,
   explanation:
     "Distal pulse or other circulation assessment, motor function, and sensation should be evaluated before and after splinting to identify changes caused by the injury or the splint.",
@@ -2049,10 +1984,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which physiological change is commonly associated with normal aging?",
   choices: [
-    "Improved pulmonary elasticity",
+    "Improved elasticity of the lungs and chest wall",
     "An increased tendency toward respiratory infections",
-    "A stronger cough reflex",
-    "A consistently higher body temperature",
+    "A stronger and more effective cough reflex",
+    "A consistently higher baseline body temperature"
   ],
   answerIndex: 1,
   explanation:
@@ -2121,10 +2056,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which age-related change can affect an older patient's balance and mobility?",
   choices: [
-    "Improved proprioception",
+    "Improved proprioception and joint position sense",
     "Reduced ability to perceive body position",
-    "Increased nerve-cell regeneration",
-    "Improved vestibular function",
+    "Increased regeneration of peripheral nerve cells",
+    "Improved vestibular function and inner-ear balance"
   ],
   answerIndex: 1,
   explanation:
@@ -2139,10 +2074,10 @@ export const EMT_QUESTIONS = [
   question:
     "Why can older adults be more susceptible to medication toxicity?",
   choices: [
-    "Kidney function commonly declines with age, potentially reducing drug clearance",
-    "Their kidneys normally become larger and filter more blood",
-    "Older adults always metabolize medications faster",
-    "Aging eliminates the need for medication dose adjustments",
+    "Kidney function commonly declines with age, which can reduce drug clearance",
+    "Their kidneys normally grow larger with age and filter more blood than before",
+    "Older adults always metabolize and eliminate medications faster than others",
+    "Aging eliminates the need for any medication dose adjustments in most cases"
   ],
   answerIndex: 0,
   explanation:
@@ -2175,10 +2110,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which statement about spinal cord injury is most accurate?",
   choices: [
-    "The level of neurological deficit can provide clues about the location of spinal cord injury",
-    "Only lumbar injuries can cause loss of sensation",
-    "Spinal cord injuries never affect breathing",
-    "A patient with a spinal injury will always be unconscious",
+    "The level of neurologic deficit hints at where the cord is injured",
+    "Only injuries to the lumbar spine can cause any loss of sensation",
+    "Spinal cord injuries never affect a patient's breathing at all",
+    "A patient with a spinal injury will always be unconscious"
   ],
   answerIndex: 0,
   explanation:
@@ -2192,12 +2127,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question:
     "Which finding would most strongly suggest neurogenic shock rather than simple blood-loss shock in an appropriate spinal-injury context?",
-  choices: [
-    "Hypotension accompanied by relative bradycardia and warm, dry skin",
-    "Hypotension with marked tachycardia and cool, clammy skin",
-    "Hypertension with severe sweating",
-    "Normal blood pressure with isolated arm pain",
-  ],
+  choices: ["Hypotension accompanied by relative bradycardia and warm, dry skin", "Hypotension with marked tachycardia and cool, pale, clammy skin", "Hypertension with severe sweating and a pounding headache", "Normal blood pressure with isolated arm pain and tingling"],
   answerIndex: 0,
   explanation:
     "Loss of sympathetic vascular tone after certain spinal cord injuries can produce vasodilation, hypotension, and relative bradycardia, sometimes with warm, dry skin. Hemorrhagic shock more commonly produces tachycardia and cool, clammy skin.",
@@ -2212,9 +2142,9 @@ export const EMT_QUESTIONS = [
     "A patient with a deformed extremity has severe bleeding that is not controlled with initial direct pressure. Which intervention may be indicated for life-threatening extremity hemorrhage?",
   choices: [
     "Apply a tourniquet proximal to the wound according to protocol",
-    "Delay bleeding control until after splinting",
-    "Attempt to push the fractured bone back into place",
-    "Apply heat to the extremity",
+    "Delay bleeding control until after the fracture has been splinted",
+    "Push the fractured bone ends back into place to stop the bleeding",
+    "Apply a heat pack to the extremity to promote clotting"
   ],
   answerIndex: 0,
   explanation:
@@ -2265,10 +2195,10 @@ export const EMT_QUESTIONS = [
   question:
     "An EMT fails to perform an assessment that a reasonably competent EMT would have performed, and the omission contributes to the patient's injury. Which element of negligence does the EMT's failure most directly represent?",
   choices: [
-    "Causation",
+    "Causation, linking act to harm",
     "Breach of duty",
-    "Damages",
-    "Consent",
+    "Damages to the patient",
+    "Lack of informed consent"
   ],
   answerIndex: 1,
   explanation:
@@ -2282,12 +2212,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question:
     "A 70-year-old patient with a long history of cigarette smoking becomes short of breath after walking across the house. The patient is sitting upright, leaning forward, and breathing through pursed lips. Respirations are 32/min and lung sounds reveal diffuse expiratory wheezing. Which condition is most consistent with this presentation?",
-  choices: [
-    "Chronic obstructive pulmonary disease",
-    "Foreign-body airway obstruction",
-    "Anaphylaxis",
-    "Spontaneous pneumothorax",
-  ],
+  choices: ["Chronic obstructive pulmonary disease", "Foreign-body obstruction of the airway", "Anaphylaxis from a new medication", "Spontaneous pneumothorax"],
   answerIndex: 0,
   explanation:
     "The long smoking history, chronic obstructive pattern, pursed-lip breathing, tripod positioning, and expiratory wheezing are consistent with COPD. Patients with obstructive lung disease commonly have difficulty moving air out of the lungs because of increased airway resistance and air trapping.",
@@ -2318,12 +2243,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "During an EMS call in a crowded public location, a bystander overhears the EMT discussing the patient's diagnosis with the patient's partner. The EMT did not intentionally reveal the information to the bystander. Which principle is most relevant to this situation?",
-  choices: [
-    "Incidental disclosure",
-    "Abandonment",
-    "Implied consent",
-    "Informed refusal",
-  ],
+  choices: ["Incidental disclosure", "Breach of confidentiality", "Implied consent", "Informed refusal"],
   answerIndex: 0,
   explanation:
     "An incidental disclosure can occur when protected health information is unintentionally overheard or exposed during otherwise appropriate care. EMS personnel should still take reasonable precautions to protect patient privacy, particularly in public environments.",
@@ -2354,12 +2274,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question:
     "Which process is a major cause of arterial blood-flow obstruction?",
-  choices: [
-    "Atherosclerotic plaque and thromboembolic material",
-    "Mild dehydration alone",
-    "Hyperventilation",
-    "Seasonal allergies",
-  ],
+  choices: ["Atherosclerotic plaque and clots", "Mild dehydration on its own", "Hyperventilation from anxiety", "Seasonal allergies and allergic asthma"],
   answerIndex: 0,
   explanation:
     "Atherosclerosis can narrow arteries through plaque formation, while thrombi or emboli can obstruct blood flow more abruptly. These mechanisms can contribute to ischemia in tissues supplied by the affected vessel.",
@@ -2480,12 +2395,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "During transport, an EMT realizes that the wrong medication was administered to a patient. The patient's condition remains stable. A supervisor tells the EMT to leave the medication error out of the patient care report. What should the EMT do?",
-  choices: [
-    "Document the medication error accurately and follow the agency's reporting procedure",
-    "Omit the error because the patient was not harmed",
-    "Document only that the medication was given without identifying the error",
-    "Destroy the original report and create a new one",
-  ],
+  choices: ["Document the medication error accurately and follow agency reporting procedure", "Omit the error because the patient was not harmed", "Document only that the medication was given, without identifying the error", "Destroy the original report and create a new one"],
   answerIndex: 0,
   explanation:
     "A medication error should be documented accurately and reported through the appropriate clinical and administrative channels, even when no obvious harm has occurred. Falsifying or intentionally omitting relevant information from a patient care record can create ethical, legal, and patient-safety problems. The EMT should follow applicable agency policy and medical direction.",
@@ -2498,12 +2408,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "Which piece of equipment would generally NOT be considered routine patient-moving equipment for an ambulance crew?",
-  choices: [
-    "Wheeled ambulance stretcher",
-    "Stair chair",
-    "Stokes basket",
-    "Automated external defibrillator",
-  ],
+  choices: ["Wheeled ambulance stretcher", "Stair chair with tracks", "Stokes basket for rescue carries", "Automated external defibrillator"],
   answerIndex: 3,
   explanation:
     "An AED is primarily a resuscitation device rather than patient-moving equipment. Stretchers, stair chairs, and Stokes baskets are designed to help move patients in different environments.",
@@ -2534,12 +2439,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "What is the primary advantage of carrying a jump kit into a scene?",
-  choices: [
-    "It contains every piece of equipment needed for the entire call",
-    "It allows the crew to immediately address common life threats without carrying the entire ambulance",
-    "It replaces the need for a full medical equipment bag",
-    "It is used exclusively for cardiac arrest calls",
-  ],
+  choices: ["It holds every piece of equipment needed for the whole call", "It lets the crew treat common life threats without hauling everything", "It replaces the need for any full medical equipment bag on the truck", "It is used only for cardiac arrest calls and for nothing else at all"],
   answerIndex: 1,
   explanation:
     "A jump kit contains equipment needed for the initial management of common life threats. Additional equipment can be brought from the ambulance after the crew determines what the patient requires.",
@@ -2553,10 +2453,10 @@ export const EMT_QUESTIONS = [
   question:
     "You are responding to an unconscious-patient call. Which information should you confirm first if there is any uncertainty about where the crew needs to go?",
   choices: [
-    "The patient's complete medical history",
+    "The patient's complete past medical history",
     "The caller's relationship to the patient",
-    "The exact location where the patient can be found",
-    "The patient's medication list",
+    "The exact location where the patient is",
+    "The patient's current medication list"
   ],
   answerIndex: 2,
   explanation:
@@ -2624,12 +2524,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Which driving behavior is inappropriate when operating an ambulance?",
-  choices: [
-    "Maintaining a safety cushion around the ambulance",
-    "Adjusting speed for road and weather conditions",
-    "Driving aggressively because warning devices are activated",
-    "Watching for vehicles that may not yield",
-  ],
+  choices: ["Maintaining a safety cushion of space around the ambulance", "Adjusting speed to match road, traffic, and weather conditions", "Driving aggressively because warning devices are activated", "Watching for vehicles that may not see you or may not yield"],
   answerIndex: 2,
   explanation:
     "Emergency warning devices do not make aggressive driving safe. The driver remains responsible for operating with due regard for roadway conditions and other people.",
@@ -2661,10 +2556,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which statement about hydroplaning is most accurate?",
   choices: [
-    "It can occur only when a vehicle exceeds 50 mph",
-    "It occurs when water separates the tires from adequate contact with the roadway",
-    "It occurs only when the ambulance's tires are worn",
-    "It cannot occur when an ambulance has four-wheel drive",
+    "It can occur only when a vehicle is going faster than 50 mph",
+    "Water separates the tires from proper contact with the road",
+    "It occurs only when the ambulance's tires are worn down",
+    "It cannot occur at all if the ambulance has four-wheel drive"
   ],
   answerIndex: 1,
   explanation:
@@ -2680,9 +2575,9 @@ export const EMT_QUESTIONS = [
     "Which condition increases the likelihood that an ambulance will hydroplane?",
   choices: [
     "Standing water on the roadway",
-    "A completely dry road",
-    "Reduced vehicle speed",
-    "A clean, dry parking lot",
+    "A completely dry road surface",
+    "A reduced speed on wet roads",
+    "A clean, dry parking lot"
   ],
   answerIndex: 0,
   explanation:
@@ -2697,10 +2592,10 @@ export const EMT_QUESTIONS = [
   question:
     "When approaching an intersection during an emergency response, which action is most appropriate?",
   choices: [
-    "Assume every driver has seen the ambulance",
+    "Assume every driver has already seen the ambulance",
     "Accelerate through the intersection before cross traffic arrives",
-    "Slow appropriately and verify that other traffic has yielded before proceeding",
-    "Turn off warning devices to reduce confusion",
+    "Slow down and verify that other traffic has yielded before proceeding",
+    "Turn off all warning devices to reduce confusion among drivers"
   ],
   answerIndex: 2,
   explanation:
@@ -2769,10 +2664,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which situation is most likely to reduce an EMT's ability to safely operate an ambulance?",
   choices: [
-    "Adequate rest",
-    "Regular breaks",
+    "Adequate rest between shifts",
+    "Regular breaks during long shifts",
     "Chronic sleep deprivation and stress",
-    "Working a predictable schedule",
+    "Working a predictable schedule"
   ],
   answerIndex: 2,
   explanation:
@@ -2805,10 +2700,10 @@ export const EMT_QUESTIONS = [
   question:
     "You arrive at a scene that appears to involve multiple injured people after a structural collapse. What should you do before becoming committed to individual patient care?",
   choices: [
-    "Immediately begin treating the first patient you see",
+    "Immediately begin treating the first patient you can see",
     "Determine scene safety and request additional resources as needed",
-    "Transport the closest patient immediately",
-    "Wait until every patient's identity is known",
+    "Transport the closest patient to the hospital right away",
+    "Wait until every patient's name and identity has been confirmed"
   ],
   answerIndex: 1,
   explanation:
@@ -2876,12 +2771,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "You arrive at a suspected hazardous-material incident before the specialized hazmat team. What is the most appropriate action?",
-  choices: [
-    "Enter the contaminated area to locate patients",
-    "Approach closely enough to identify the chemical by smell",
-    "Remain at a safe distance and provide information while awaiting appropriate resources",
-    "Begin washing exposed patients without considering contamination control",
-  ],
+  choices: ["Enter the contaminated area quickly to locate and remove any patients", "Approach closely enough to identify the chemical by its smell or color", "Remain at a safe distance and provide information while awaiting appropriate resources", "Begin washing exposed patients right away without considering contamination control"],
   answerIndex: 2,
   explanation:
     "EMS personnel should not enter a hazardous area without appropriate training and protective equipment. The priority is responder safety, scene isolation, communication, and coordination with appropriately equipped personnel.",
@@ -2930,12 +2820,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Why should EMS personnel never walk behind a helicopter with its rotors turning?",
-  choices: [
-    "The tail rotor can be difficult or impossible to see",
-    "The helicopter automatically moves backward",
-    "The rear of the aircraft contains the fuel tank",
-    "The rear landing gear can collapse",
-  ],
+  choices: ["The tail rotor can be difficult or impossible to see", "The helicopter automatically moves backward", "The rear of the aircraft contains the main fuel tank", "The rear landing gear can collapse"],
   answerIndex: 0,
   explanation:
     "The tail rotor can be extremely dangerous and may be difficult to see while rotating. Personnel should avoid the tail area and follow the flight crew's directions.",
@@ -2966,12 +2851,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "What does the term 'medevac' most commonly refer to in EMS?",
-  choices: [
-    "Medical evacuation or transport of a patient",
-    "Removal of hazardous materials",
-    "Decontamination of an ambulance",
-    "Transfer of equipment between stations",
-  ],
+  choices: ["Medical evacuation or transport of a patient", "Removal of hazardous materials from a scene", "Decontamination of an ambulance after a call", "Transfer of equipment between stations"],
   answerIndex: 0,
   explanation:
     "Medevac is an abbreviation for medical evacuation. In EMS it commonly refers to moving a patient from one location to an appropriate medical facility, often by air when indicated.",
@@ -3092,12 +2972,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "After a hazardous chemical contaminates an EMT's protective clothing, the EMT follows a procedure designed to remove or neutralize the contaminant. This process is called:",
-  choices: [
-    "Disinfection",
-    "Decontamination",
-    "Sterilization",
-    "Isolation",
-  ],
+  choices: ["Disinfection", "Decontamination", "Sterilization", "High-level disinfection"],
   answerIndex: 1,
   explanation:
     "Decontamination involves removing or neutralizing hazardous substances from people, clothing, equipment, vehicles, or other surfaces.",
@@ -3112,9 +2987,9 @@ export const EMT_QUESTIONS = [
     "Which term describes an EMS vehicle specifically equipped to transport personnel and equipment to emergency scenes?",
   choices: [
     "First-responder vehicle",
-    "Air ambulance",
-    "Stokes basket",
-    "Patient compartment",
+    "Rotor-wing air ambulance",
+    "Stokes basket litter",
+    "Ambulance patient compartment"
   ],
   answerIndex: 0,
   explanation:
@@ -3146,12 +3021,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "A conscious patient with no apparent traumatic injury is found sitting on the floor of a narrow hallway. Two EMTs need to move the patient a short distance to an area where a full assessment can be performed. Which consideration is most important when selecting a movement technique?",
-  choices: [
-    "Use the technique that is safest and most appropriate for the patient's condition and environment",
-    "Always use a long backboard",
-    "Always perform a direct ground lift",
-    "Choose the technique requiring the greatest amount of equipment",
-  ],
+  choices: ["Use the safest technique for the patient's condition and space", "Always use a long backboard for any patient found on the floor", "Always perform a direct ground lift, whatever the space", "Choose whichever technique uses the most equipment"],
   answerIndex: 0,
   explanation:
     "Patient movement should be based on the patient's condition, available personnel, environment, and equipment. The goal is safe and efficient movement while minimizing unnecessary injury to the patient and rescuers.",
@@ -3164,12 +3034,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question:
     "You gain access to a patient trapped inside a vehicle after a crash. The patient is semiconscious but there is no fire, explosion, or other immediate environmental threat. What should you do first?",
-  choices: [
-    "Wait outside until the fire department completes extrication",
-    "Perform a primary assessment and treat immediately life-threatening problems",
-    "Obtain a complete set of vital signs before touching the patient",
-    "Perform a detailed head-to-toe examination",
-  ],
+  choices: ["Wait outside until the fire department completes extrication", "Perform a primary assessment and treat immediately life-threatening problems", "Obtain a complete set of vital signs before touching or treating the patient", "Perform a detailed head-to-toe examination before any treatment"],
   answerIndex: 1,
   explanation:
     "Once access is obtained and the scene is safe, the EMT should begin the primary assessment and address immediate life threats. Waiting for complete extrication before treating a critical problem could unnecessarily delay lifesaving care.",
@@ -3182,12 +3047,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question:
     "A trapped patient has severe external bleeding from the leg while the rescue team is preparing for extrication. What is the EMT's priority?",
-  choices: [
-    "Wait until the patient is completely removed from the vehicle",
-    "Address the life-threatening bleeding as soon as access and safety permit",
-    "Complete the secondary assessment first",
-    "Obtain the patient's insurance information",
-  ],
+  choices: ["Wait until the patient is completely removed from the vehicle first", "Address the life-threatening bleeding as soon as access and safety permit", "Complete the secondary assessment before any treatment inside the vehicle", "Obtain the patient's medical history and medications before extrication"],
   answerIndex: 1,
   explanation:
     "Life-threatening bleeding should be addressed as soon as the EMT can safely access the patient. Critical interventions should not unnecessarily wait until the entire extrication process is complete.",
@@ -3239,8 +3099,8 @@ export const EMT_QUESTIONS = [
   choices: [
     "Stair chair",
     "CPR board",
-    "Jump kit",
-    "AED",
+    "Jump kit bag",
+    "Oxygen tank"
   ],
   answerIndex: 0,
   explanation:
@@ -3273,10 +3133,10 @@ export const EMT_QUESTIONS = [
   question:
     "An ambulance is approaching a crash scene at night. Several vehicles are stopped along the roadway. Which action should receive the highest priority?",
   choices: [
-    "Position the ambulance so it can be seen and does not create an additional hazard",
-    "Park as close to the wreck as physically possible",
-    "Turn off all warning lights immediately",
-    "Block every lane regardless of traffic conditions",
+    "Position the ambulance to be visible without creating a new hazard",
+    "Park as close to the wrecked vehicles as is physically possible",
+    "Turn off all warning lights immediately to avoid blinding drivers",
+    "Block every lane of the road, regardless of the traffic conditions"
   ],
   answerIndex: 0,
   explanation:
@@ -3292,9 +3152,9 @@ export const EMT_QUESTIONS = [
     "You are dispatched to a reported chemical spill. Which observation should make you especially cautious about approaching the scene?",
   choices: [
     "A strong unidentified vapor cloud",
-    "A normal residential lawn",
-    "A parked bicycle",
-    "A dry sidewalk",
+    "A normal, well-kept residential lawn",
+    "A bicycle parked near the doorway",
+    "A clean, dry concrete sidewalk"
   ],
   answerIndex: 0,
   explanation:
@@ -3309,10 +3169,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which statement best describes an ambulance?",
   choices: [
-    "A vehicle designed and equipped to provide emergency medical care and transport patients",
-    "Any vehicle used by a police department",
-    "A vehicle used exclusively for transporting medical supplies",
-    "A vehicle that may transport patients without medical equipment",
+    "A vehicle built and equipped for emergency care and patient transport",
+    "Any vehicle used by a police department for patrol duties",
+    "A vehicle used only for transporting medical supplies between sites",
+    "A vehicle that may transport patients without any medical equipment"
   ],
   answerIndex: 0,
   explanation:
@@ -3363,10 +3223,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which situation best illustrates the difference between cleaning and disinfection?",
   choices: [
-    "Removing visible blood from a surface is cleaning; applying an appropriate disinfectant afterward is disinfection",
-    "Applying disinfectant to a surface always counts as sterilization",
-    "Removing visible dirt is sterilization",
-    "Wearing gloves is a form of disinfection",
+    "Wiping up visible blood is cleaning; applying disinfectant next is disinfection",
+    "Applying disinfectant to any surface always counts as full sterilization",
+    "Removing visible dirt from a surface is the same thing as sterilization",
+    "Wearing gloves during patient care is itself a form of disinfection"
   ],
   answerIndex: 0,
   explanation:
@@ -3434,12 +3294,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "An EMT is driving an ambulance and notices that another vehicle is following extremely close behind. What is the best response?",
-  choices: [
-    "Brake suddenly to force the vehicle to increase its distance",
-    "Maintain safe control and, when practical, allow the vehicle to pass",
-    "Accelerate dramatically to create distance",
-    "Ignore the vehicle and drive onto the shoulder",
-  ],
+  choices: ["Brake suddenly to force the vehicle to increase its following distance", "Maintain safe control and, when practical, allow the vehicle to pass", "Accelerate dramatically to create distance", "Ignore the vehicle and drive onto the shoulder"],
   answerIndex: 1,
   explanation:
     "Tailgating creates an additional hazard. The ambulance operator should avoid aggressive maneuvers and, when practical and safe, allow the following vehicle to pass.",
@@ -3453,10 +3308,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which statement about emergency warning devices is most accurate?",
   choices: [
-    "They guarantee that other drivers will yield",
-    "They reduce the need for the ambulance driver to watch traffic",
-    "They alert other road users but do not eliminate the ambulance driver's responsibility for safe operation",
-    "They allow the driver to disregard traffic laws in every jurisdiction",
+    "They guarantee that all other drivers will yield right away",
+    "They reduce the driver's need to keep watching the traffic",
+    "They warn others but don't remove the driver's duty to drive safely",
+    "They let the driver disregard traffic laws in every jurisdiction"
   ],
   answerIndex: 2,
   explanation:
@@ -3471,10 +3326,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which factor should an ambulance driver consider when deciding how much following distance to maintain?",
   choices: [
-    "Only the posted speed limit",
-    "Speed, weather, roadway conditions, traffic, and visibility",
-    "Only the number of patients in the ambulance",
-    "Only whether the siren is activated",
+    "Only the posted speed limit for that section of road",
+    "Speed, weather, road conditions, traffic, and visibility",
+    "Only the number of patients being carried in the ambulance",
+    "Only whether the siren and emergency lights are activated"
   ],
   answerIndex: 1,
   explanation:
@@ -3489,10 +3344,10 @@ export const EMT_QUESTIONS = [
   question:
     "A crew arrives at a mass-casualty scene and sees numerous injured people. Which action is most appropriate before beginning extensive treatment of one patient?",
   choices: [
-    "Perform an organized scene size-up and initiate the appropriate MCI response",
-    "Transport the first patient immediately",
-    "Treat the most vocal patient first",
-    "Wait for every patient to be individually assessed",
+    "Do an organized scene size-up and start the MCI response",
+    "Transport the first patient you reach right away",
+    "Treat the most vocal patient on the scene first",
+    "Wait until every patient has been individually assessed"
   ],
   answerIndex: 0,
   explanation:
@@ -3526,9 +3381,9 @@ export const EMT_QUESTIONS = [
     "Which description best matches a 'cushion of safety' when driving an ambulance?",
   choices: [
     "The protective padding around the ambulance stretcher",
-    "Open space maintained around the ambulance to provide reaction time",
-    "The area immediately behind the ambulance",
-    "The distance between the ambulance and the hospital",
+    "Open space kept around the ambulance to allow reaction time",
+    "The area of roadway immediately behind the ambulance",
+    "The remaining distance between the ambulance and the hospital"
   ],
   answerIndex: 1,
   explanation:
@@ -3670,9 +3525,9 @@ export const EMT_QUESTIONS = [
     "An EMT must remove a hazardous chemical from protective clothing after a contamination event. Which process is required?",
   choices: [
     "Decontamination",
-    "Triage",
-    "Medevac",
-    "Extrication",
+    "Rapid triage",
+    "Medical evacuation",
+    "Vehicle extrication"
   ],
   answerIndex: 0,
   explanation:
@@ -3688,9 +3543,9 @@ export const EMT_QUESTIONS = [
     "Which EMS vehicle is specifically intended to carry personnel and equipment to an emergency scene but may not be configured to transport a patient?",
   choices: [
     "First-responder vehicle",
-    "Air ambulance",
-    "Wheeled stretcher",
-    "Stokes basket",
+    "Rotor-wing air ambulance",
+    "Wheeled ambulance stretcher",
+    "Stokes basket litter"
   ],
   answerIndex: 0,
   explanation:
@@ -3707,8 +3562,8 @@ export const EMT_QUESTIONS = [
   choices: [
     "Stair chair",
     "CPR board",
-    "Jump kit",
-    "AED",
+    "Jump kit bag",
+    "Oxygen tank"
   ],
   answerIndex: 0,
   explanation:
@@ -3758,12 +3613,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "Which of the following is NOT typically considered a device used to move or transfer patients?",
-  choices: [
-    "Stokes basket",
-    "Long backboard",
-    "Wheeled stair chair",
-    "Portable suction unit",
-  ],
+  choices: ["Stokes basket", "Long backboard", "Scoop (orthopedic) stretcher", "Portable suction unit"],
   answerIndex: 3,
   explanation:
     "A portable suction unit is used to manage the airway, not to move or transfer a patient. Stokes baskets, long backboards, and stair chairs are all equipment that may be used for patient movement.",
@@ -3794,12 +3644,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "What is the primary purpose of carrying a jump kit to the patient's side?",
-  choices: [
-    "To carry every piece of equipment needed for the entire call",
-    "To provide immediate access to equipment needed to address life threats",
-    "To replace the ambulance stretcher during patient movement",
-    "To store equipment that is used only during transport",
-  ],
+  choices: ["To carry every piece of equipment needed for the entire call", "To provide immediate access to equipment needed to address life threats", "To replace the ambulance stretcher when moving the patient short distances", "To store equipment that is used only during transport in the ambulance"],
   answerIndex: 1,
   explanation:
     "A jump kit contains essential equipment that allows the crew to begin addressing immediate life threats without having to bring the entire ambulance to the patient. Additional equipment can be retrieved as needed.",
@@ -3868,9 +3713,9 @@ export const EMT_QUESTIONS = [
     "While responding to a serious motor vehicle crash, which action provides the most basic protection for you and your partner while the ambulance is moving?",
   choices: [
     "Keeping your seat belts and shoulder restraints secured",
-    "Driving with the high beams on continuously",
-    "Following another emergency vehicle closely",
-    "Turning off all warning devices",
+    "Driving with the high beams on continuously during the response",
+    "Following closely behind another emergency vehicle",
+    "Turning off all warning devices to keep traffic calm"
   ],
   answerIndex: 0,
   explanation:
@@ -3885,10 +3730,10 @@ export const EMT_QUESTIONS = [
   question:
     "Your partner is treating a patient in the back of the ambulance while you are driving. Which action is safest?",
   choices: [
-    "Accelerate rapidly so the patient reaches the hospital sooner",
-    "Maintain safe driving practices even when the patient's condition is serious",
-    "Allow your partner to remain unrestrained throughout transport",
-    "Assume other drivers will always yield to the ambulance",
+    "Accelerate rapidly so that the patient reaches the hospital sooner",
+    "Keep driving safely even when the patient's condition is serious",
+    "Allow your partner to remain unrestrained throughout the transport",
+    "Assume that other drivers will always yield to the ambulance"
   ],
   answerIndex: 1,
   explanation:
@@ -3902,12 +3747,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Which of the following is NOT a generally accepted principle of safe emergency vehicle operation?",
-  choices: [
-    "Drive with due regard for other road users",
-    "Remain alert for unexpected actions by motorists",
-    "Use one-way streets whenever possible regardless of traffic conditions",
-    "Maintain a safe following distance",
-  ],
+  choices: ["Drive with due regard for the safety of other road users", "Stay alert for unexpected actions by motorists and pedestrians", "Use one-way streets whenever possible, whatever the traffic", "Maintain a safe following distance behind other vehicles"],
   answerIndex: 2,
   explanation:
     "Emergency vehicle operators should not blindly choose a particular road type simply because it is one-way. Safe route selection depends on traffic, road conditions, visibility, and applicable laws. Due regard and maintaining adequate space are fundamental safety principles.",
@@ -3922,9 +3762,9 @@ export const EMT_QUESTIONS = [
     "What does driving with 'due regard' mean for an emergency vehicle operator?",
   choices: [
     "Assuming other drivers will immediately yield",
-    "Driving as fast as possible to shorten response time",
-    "Remaining responsible for the safety of other people while operating the ambulance",
-    "Using lights and siren on every EMS call",
+    "Driving as fast as possible to cut response time",
+    "Staying responsible for others' safety while driving",
+    "Using lights and siren on every single EMS call"
   ],
   answerIndex: 2,
   explanation:
@@ -3938,12 +3778,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Which condition increases the likelihood that an ambulance will hydroplane?",
-  choices: [
-    "Standing water on the roadway combined with higher speed",
-    "A dry roadway with good tire traction",
-    "A clean windshield",
-    "A properly adjusted seat",
-  ],
+  choices: ["Standing water on the road combined with higher speed", "A dry roadway surface with good tire tread and traction", "A clean windshield with working wipers and defrosters", "A properly adjusted driver's seat, mirrors, and headrest"],
   answerIndex: 0,
   explanation:
     "Hydroplaning occurs when water builds up between the tires and roadway, reducing tire contact with the road. Speed, water depth, tire condition, and roadway conditions all affect the risk.",
@@ -3975,10 +3810,10 @@ export const EMT_QUESTIONS = [
   question:
     "Why are intersections particularly hazardous for ambulances operating in emergency mode?",
   choices: [
-    "They contain no traffic-control devices",
+    "They usually contain no traffic-control devices to slow down other drivers",
     "Other drivers may not recognize or correctly respond to the ambulance's approach",
-    "Ambulances are prohibited from using warning devices there",
-    "Emergency vehicles must always stop for several minutes",
+    "Ambulances are prohibited from using lights and sirens within intersections",
+    "Emergency vehicles must always come to a full stop there for several minutes"
   ],
   answerIndex: 1,
   explanation:
@@ -3992,12 +3827,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "As you approach an intersection with the ambulance's warning devices activated, what should you do?",
-  choices: [
-    "Assume cross traffic will stop",
-    "Proceed without slowing because you have the right of way",
-    "Slow down and verify that other traffic has yielded before proceeding",
-    "Turn off the siren before entering the intersection",
-  ],
+  choices: ["Assume that all cross traffic will stop for you", "Proceed without slowing, since you have the legal right of way", "Slow down and verify other traffic has yielded before proceeding", "Turn off the siren just before entering the intersection"],
   answerIndex: 2,
   explanation:
     "Emergency warning devices do not guarantee that other drivers will see or yield to the ambulance. The operator should reduce risk by slowing and confirming that the intersection is safe before proceeding.",
@@ -4012,9 +3842,9 @@ export const EMT_QUESTIONS = [
     "When establishing a helicopter landing zone, which consideration is most important?",
   choices: [
     "Choosing a clear, level area of adequate size that is free of hazards",
-    "Parking the ambulance directly beside the helicopter",
-    "Placing loose equipment around the perimeter",
-    "Standing near the landing area to guide the aircraft",
+    "Parking the ambulance directly beside the spot where the helicopter lands",
+    "Placing loose equipment around the perimeter to mark the landing area",
+    "Standing close to the landing area to wave and guide the aircraft down"
   ],
   answerIndex: 0,
   explanation:
@@ -4028,12 +3858,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Which item should be removed or secured before a helicopter arrives at an EMS landing zone?",
-  choices: [
-    "Loose debris that could become airborne",
-    "The ambulance's patient stretcher",
-    "The landing zone itself",
-    "The helicopter crew",
-  ],
+  choices: ["Loose debris that could become airborne", "The ambulance's patient stretcher and linens", "The trained ground contact at the zone", "The radio used to talk to the aircraft"],
   answerIndex: 0,
   explanation:
     "Rotor wash can turn loose objects into dangerous projectiles. The landing zone should be inspected and loose debris secured or removed before the aircraft arrives.",
@@ -4046,12 +3871,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Which statement about approaching a helicopter is correct?",
-  choices: [
-    "Approach only after the flight crew has indicated that it is safe",
-    "Walk toward the rear of the helicopter whenever possible",
-    "Duck underneath the main rotor to cross to the other side",
-    "Approach while carrying loose equipment above your head",
-  ],
+  choices: ["Approach only after the flight crew signals that it is safe", "Walk toward the rear of the helicopter whenever possible", "Duck underneath the main rotor to cross to the other side", "Approach while carrying loose equipment above your head"],
   answerIndex: 0,
   explanation:
     "The flight crew controls aircraft operations and should indicate when it is safe to approach. Personnel should never walk toward the tail rotor or duck under rotor blades.",
@@ -4100,12 +3920,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "You arrive near a chemical spill and notice that the wind is blowing toward your ambulance. What is the best immediate action?",
-  choices: [
-    "Remain where you are and begin treating patients",
-    "Move the ambulance to a safer location upwind if possible",
-    "Open the ambulance doors to improve ventilation",
-    "Drive closer to identify the chemical",
-  ],
+  choices: ["Remain where you are and begin treating patients immediately", "Move the ambulance to a safer location upwind if possible", "Open the ambulance doors and windows to improve ventilation", "Drive closer to the spill so you can identify the chemical"],
   answerIndex: 1,
   explanation:
     "EMS personnel should avoid entering a potentially contaminated area without appropriate training and protection. Moving upwind and away from the release reduces exposure risk.",
@@ -4119,14 +3934,14 @@ export const EMT_QUESTIONS = [
   question:
     "Which organization historically established federal specifications used in the design of modern ambulances?",
   choices: [
-    "National Research Council of the National Academy of Sciences",
-    "American Heart Association",
-    "Federal Aviation Administration",
-    "Occupational Safety and Health Administration",
+    "General Services Administration (KKK-A-1822 specs)",
+    "American Heart Association emergency care committee",
+    "Federal Aviation Administration vehicle safety office",
+    "Occupational Safety and Health Administration (OSHA)"
   ],
   answerIndex: 0,
   explanation:
-    "Federal ambulance design specifications have historically been associated with standards developed through the National Research Council of the National Academy of Sciences. Local and state requirements may also apply.",
+    "The federal KKK-A-1822 ambulance specifications were first issued in 1974 by the General Services Administration, following the 1966 National Academy of Sciences/National Research Council white paper that called for better ambulance design. Many states now also reference newer standards such as NFPA 1917 or the CAAS Ground Vehicle Standard.",
 },
 
   {
@@ -4172,12 +3987,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Which statement about emergency vehicle warning devices is most accurate?",
-  choices: [
-    "Warning devices guarantee that motorists will yield",
-    "Warning devices allow the driver to ignore other traffic",
-    "Warning devices alert other road users but do not eliminate the need for due regard",
-    "Warning devices make seat belts unnecessary",
-  ],
+  choices: ["They guarantee that every single motorist will yield", "They let the driver ignore the other traffic", "They warn other drivers but don't remove due regard", "They make wearing seat belts unnecessary"],
   answerIndex: 2,
   explanation:
     "Lights and sirens are intended to alert other road users, but they do not guarantee that motorists will see or yield to the ambulance. The operator remains responsible for driving safely.",
@@ -4280,12 +4090,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "Which activity is most appropriate during the preparation phase of an EMS call?",
-  choices: [
-    "Restocking and checking equipment before the next call",
-    "Performing the primary assessment of the patient",
-    "Transferring care to hospital staff",
-    "Conducting triage at the scene",
-  ],
+  choices: ["Restocking and checking equipment before the next call", "Performing the primary assessment of the patient on scene", "Transferring care to hospital staff", "Conducting triage at the scene"],
   answerIndex: 0,
   explanation:
     "The preparation phase occurs before a call and includes ensuring that the ambulance, equipment, and crew are ready for the next response.",
@@ -4317,10 +4122,10 @@ export const EMT_QUESTIONS = [
   question:
     "At a large mass-casualty incident, why should an EMT avoid independently leaving an assigned area to help another group?",
   choices: [
-    "It may disrupt the incident command structure and leave the original assignment uncovered",
-    "EMTs are never allowed to move between areas",
-    "Only paramedics may treat MCI patients",
-    "The EMT must remain inside the ambulance",
+    "It can disrupt incident command and leave the assignment uncovered",
+    "EMTs are never allowed to move between areas at any incident",
+    "Only paramedics may treat patients at a mass-casualty incident",
+    "The EMT must remain inside the ambulance unless called out"
   ],
   answerIndex: 0,
   explanation:
@@ -4334,12 +4139,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "At a mass-casualty incident, an upset bystander wants to help but is not trained to provide medical care. What is the most appropriate action?",
-  choices: [
-    "Give the bystander a simple task that does not involve patient care",
-    "Allow the bystander to perform advanced medical procedures",
-    "Immediately remove the bystander from the entire area",
-    "Ignore the bystander regardless of their behavior",
-  ],
+  choices: ["Give the bystander a simple task that does not involve patient care", "Allow the bystander to perform advanced medical procedures under supervision", "Immediately have the bystander removed from the entire incident area", "Ignore the bystander completely, regardless of how they are behaving"],
   answerIndex: 0,
   explanation:
     "A cooperative bystander may be useful when given a simple, nonclinical assignment. This can provide structure while preventing an untrained person from interfering with patient care.",
@@ -4352,12 +4152,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "Which assignment would be most appropriate for an untrained but cooperative bystander at an MCI?",
-  choices: [
-    "Establish an IV",
-    "Perform triage",
-    "Bring supplies to a designated location",
-    "Manage an airway",
-  ],
+  choices: ["Starting an IV on a patient", "Triaging the walking wounded alone", "Bringing supplies to a set spot", "Managing a patient's airway"],
   answerIndex: 2,
   explanation:
     "Simple logistical tasks, such as moving supplies under direction, can allow bystanders to help without placing patients at risk. Clinical care should remain with appropriately trained personnel.",
@@ -4426,9 +4221,9 @@ export const EMT_QUESTIONS = [
     "A patient asks which receiving hospital is closest. What is the EMT's best approach?",
   choices: [
     "Provide objective information and follow applicable destination protocols",
-    "Tell the patient which physician you personally prefer",
-    "Refuse to discuss destination options",
-    "Choose a hospital based solely on your personal opinion",
+    "Tell the patient which physician and hospital you personally prefer",
+    "Refuse to discuss any destination options with the patient at all",
+    "Choose a hospital based solely on your own personal opinion of it"
   ],
   answerIndex: 0,
   explanation:
@@ -4461,10 +4256,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which finding would most strongly support that an adult patient may be able to provide valid consent?",
   choices: [
-    "The patient is able to understand relevant information and make a rational decision",
-    "The patient's family agrees with the treatment",
-    "The patient is older than 65 years",
-    "The patient is wearing a medical identification bracelet",
+    "The patient can understand the information and decide rationally",
+    "The patient's family members agree with the planned treatment",
+    "The patient is older than 65 years of age",
+    "The patient is wearing a medical identification bracelet"
   ],
   answerIndex: 0,
   explanation:
@@ -4533,10 +4328,10 @@ export const EMT_QUESTIONS = [
   question:
     "When two EMTs lift a loaded backboard, why should they communicate before beginning the lift?",
   choices: [
-    "To coordinate the movement and reduce the chance of dropping or shifting the patient",
-    "Because the patient must always be lifted head first",
+    "To coordinate the movement and reduce the chance of dropping the patient",
+    "Because the patient must always be lifted and carried head first",
     "Because communication replaces the need for proper lifting technique",
-    "Because only one EMT should know when the lift begins",
+    "Because only one EMT should know exactly when the lift will begin"
   ],
   answerIndex: 0,
   explanation:
@@ -4551,10 +4346,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which factor can prevent an N95 or similar tight-fitting respirator from achieving an adequate seal?",
   choices: [
-    "Facial hair that interferes with the sealing surface",
-    "Wearing protective eyewear",
-    "Wearing gloves",
-    "Having short hair on the scalp",
+    "Facial hair under the sealing surface",
+    "Wearing protective eyewear with the mask",
+    "Wearing gloves while putting the mask on",
+    "Having very short hair on the scalp"
   ],
   answerIndex: 0,
   explanation:
@@ -4605,10 +4400,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which action is most appropriate when a competent patient refuses EMS transport?",
   choices: [
-    "Explain the risks and benefits, confirm understanding, and follow refusal procedures",
-    "Threaten the patient with arrest",
-    "Leave without documenting the refusal",
-    "Automatically obtain consent from a family member instead",
+    "Explain risks and benefits, confirm understanding, and follow refusal steps",
+    "Threaten the patient with arrest if they will not agree to go along",
+    "Leave the scene without documenting the refusal in any way",
+    "Automatically get consent from a family member instead of the patient"
   ],
   answerIndex: 0,
   explanation:
@@ -4624,9 +4419,9 @@ export const EMT_QUESTIONS = [
     "When selecting an EMT to serve as a triage officer at a mass-casualty incident, which characteristic is most important?",
   choices: [
     "Clinical knowledge and ability to make rapid decisions",
-    "Being the youngest provider",
-    "Having arrived last",
-    "Being the person with the newest equipment",
+    "Being the youngest and most energetic provider on scene",
+    "Having been the last unit to arrive at the incident",
+    "Being the person who has the newest equipment available"
   ],
   answerIndex: 0,
   explanation:
@@ -4642,9 +4437,9 @@ export const EMT_QUESTIONS = [
     "Why is clinical judgment important for an MCI triage officer?",
   choices: [
     "The officer must rapidly prioritize patients when resources are limited",
-    "The officer personally treats every patient",
-    "The officer determines which hospital receives all patients",
-    "The officer replaces the incident commander",
+    "The officer personally treats every patient at the incident",
+    "The officer decides which hospital receives every one of the patients",
+    "The officer replaces the incident commander for medical decisions"
   ],
   answerIndex: 0,
   explanation:
@@ -4659,10 +4454,10 @@ export const EMT_QUESTIONS = [
   question:
     "Using the traditional START triage algorithm for an adult patient, you encounter a responsive patient with a respiratory rate of 26/min. What should you assess next?",
   choices: [
-    "Radial pulse and peripheral perfusion",
-    "Blood glucose",
-    "Detailed medical history",
-    "Pupil size",
+    "Radial pulse and perfusion",
+    "Blood glucose with a meter",
+    "A detailed medical history",
+    "Pupil size and reactivity"
   ],
   answerIndex: 0,
   explanation:
@@ -4676,12 +4471,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "In traditional START triage, an adult patient who is breathing but has a respiratory rate above the algorithm's threshold should generally be:",
-  choices: [
-    "Immediately assigned an immediate/high-priority category",
-    "Assigned a delayed category",
-    "Left untagged until a full secondary assessment",
-    "Given a detailed medical history before triage",
-  ],
+  choices: ["Assigned an immediate (high-priority) category", "Assigned a delayed category until rechecked later", "Left untagged until a full secondary assessment", "Given a detailed medical history before triage"],
   answerIndex: 0,
   explanation:
     "Traditional START uses respiratory rate as an early triage discriminator. Markedly abnormal respiratory rates place the patient in the immediate category under the traditional algorithm. Local systems may use modified triage methods.",
@@ -4694,12 +4484,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "At an MCI, which patient would generally receive the highest priority for immediate treatment under a system designed to maximize survivable outcomes?",
-  choices: [
-    "A patient with a correctable airway obstruction and signs of inadequate breathing",
-    "A patient with injuries clearly incompatible with survival",
-    "A patient who is walking and following commands",
-    "A patient with a minor isolated abrasion",
-  ],
+  choices: ["A correctable airway obstruction with inadequate breathing", "Injuries that are clearly incompatible with survival", "A patient who is walking and following commands", "A patient with a minor, isolated abrasion on the forearm"],
   answerIndex: 0,
   explanation:
     "MCI triage is intended to prioritize patients who can benefit from limited resources. A potentially correctable life threat such as airway obstruction may receive a higher priority than patients with minor injuries or injuries incompatible with survival.",
@@ -4714,9 +4499,9 @@ export const EMT_QUESTIONS = [
     "What is the central goal of mass-casualty triage?",
   choices: [
     "Provide the greatest benefit for the greatest number of patients",
-    "Treat the loudest patient first",
-    "Provide the most advanced treatment to one patient",
-    "Transport patients strictly in order of arrival",
+    "Treat the loudest patients first, since they are the most distressed",
+    "Provide the most advanced treatment available to one critical patient",
+    "Transport patients strictly in the order in which they were found"
   ],
   answerIndex: 0,
   explanation:
@@ -4730,12 +4515,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "What term describes the process of removing or neutralizing hazardous contamination from patients, equipment, or personnel?",
-  choices: [
-    "Decontamination",
-    "Documentation",
-    "Sterilization",
-    "Triage",
-  ],
+  choices: ["Decontamination", "Documentation", "Sterilization", "High-level disinfection"],
   answerIndex: 0,
   explanation:
     "Decontamination is the process of removing or neutralizing hazardous substances so that contamination does not continue to pose a threat. It is distinct from routine cleaning and sterilization.",
@@ -4767,10 +4547,10 @@ export const EMT_QUESTIONS = [
   question:
     "Why can following an escort vehicle during an emergency response create additional risk?",
   choices: [
-    "Other motorists may respond to the escort but fail to recognize the ambulance following it",
+    "Drivers may yield to the escort but miss the ambulance behind it",
     "The escort vehicle always travels slower than the ambulance",
     "Escort vehicles prevent the ambulance from using warning devices",
-    "An escort vehicle eliminates the need for due regard",
+    "An escort vehicle removes the need for driving with due regard"
   ],
   answerIndex: 0,
   explanation:
@@ -4802,12 +4582,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question:
     "A patient has a valid out-of-hospital do-not-attempt-resuscitation order. Which statement is most accurate?",
-  choices: [
-    "The order generally directs EMS not to initiate specified resuscitative measures while still allowing appropriate supportive care",
-    "The patient must receive no medical treatment at all",
-    "The order automatically requires transport to the hospital",
-    "The order allows EMS to ignore all other patient needs",
-  ],
+  choices: ["It directs EMS not to start resuscitation, but supportive care is still given", "The patient must receive no medical treatment of any kind, including comfort care", "The order automatically requires transport to the hospital for evaluation", "The order allows EMS to disregard all of the patient's other medical needs"],
   answerIndex: 0,
   explanation:
     "A valid out-of-hospital DNAR/DNR order generally addresses resuscitation and does not necessarily mean 'do not treat.' EMS should continue appropriate supportive and comfort-focused care according to the order, local law, and protocol.",
@@ -4821,10 +4596,10 @@ export const EMT_QUESTIONS = [
   question:
     "An EMS crew encounters a document that appears to be a DNAR order, but its validity cannot be established. What should the crew do?",
   choices: [
-    "Follow local protocol and contact medical control when necessary to determine how to proceed",
-    "Automatically ignore every DNAR document",
-    "Immediately stop all care regardless of the document's validity",
-    "Ask a bystander to decide whether the order is valid",
+    "Follow local protocol and call medical control as needed",
+    "Automatically ignore every DNAR document that is found",
+    "Stop all care right away, whatever the document's validity",
+    "Ask a bystander to decide whether the order is valid"
   ],
   answerIndex: 0,
   explanation:
@@ -4857,10 +4632,10 @@ export const EMT_QUESTIONS = [
   question:
     "Why should an ambulance operator avoid passing a vehicle on the right whenever possible during an emergency response?",
   choices: [
-    "The driver of the other vehicle may not see the ambulance approaching from that side",
-    "Ambulances are never permitted to change lanes",
-    "The right side of an ambulance cannot contain warning lights",
-    "The ambulance cannot accelerate in the right lane",
+    "The other driver may not see the ambulance coming up on that side",
+    "Ambulances are never permitted to change lanes during a response",
+    "The right side of an ambulance cannot carry any warning lights",
+    "The ambulance cannot accelerate properly while in the right lane"
   ],
   answerIndex: 0,
   explanation:
@@ -4874,12 +4649,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "Why should an EMT performing initial MCI triage avoid spending several minutes treating one critically injured patient?",
-  choices: [
-    "Other patients may have rapidly correctable life threats that would otherwise go unnoticed",
-    "Critical patients are never treated at an MCI",
-    "Treatment is prohibited until every patient has left the scene",
-    "The triage officer must personally transport every patient",
-  ],
+  choices: ["Other patients may have quickly fixable life threats that would be missed", "Critical patients are never treated at all at a mass casualty incident", "Treatment is prohibited until every patient has been moved off the scene", "The triage officer must personally transport every critical patient"],
   answerIndex: 0,
   explanation:
     "The purpose of initial triage is to rapidly identify and prioritize patients. Spending too much time on one patient can delay recognition of treatable problems in other patients.",
@@ -4892,12 +4662,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "Which action best demonstrates appropriate MCI triage behavior?",
-  choices: [
-    "Rapidly assess multiple patients before committing extensive resources to one patient",
-    "Provide a complete secondary assessment to the first patient encountered",
-    "Treat every patient in the order they are found",
-    "Remain with the first critical patient until transport arrives",
-  ],
+  choices: ["Rapidly assess multiple patients before committing extensive resources to one patient", "Provide a complete secondary assessment to the first patient encountered on the scene", "Treat every patient fully in the order in which they are found by the first crew", "Remain with the first critical patient until a transporting ambulance arrives"],
   answerIndex: 0,
   explanation:
     "Initial MCI triage requires rapid assessment of multiple patients so limited resources can be allocated appropriately. Detailed treatment and secondary assessment occur after the initial prioritization process.",
@@ -4910,12 +4675,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question:
     "When treating an injured child, which communication approach is most appropriate when speaking with the child's parents?",
-  choices: [
-    "Keep them informed about what you are doing and explain information in understandable language",
-    "Use medical terminology whenever possible",
-    "Avoid telling them what is happening",
-    "Discuss the child's condition only after arriving at the hospital",
-  ],
+  choices: ["Keep them informed and explain things in plain language", "Use as much medical terminology as you possibly can", "Avoid telling them what is happening to the child", "Discuss the child only after reaching the hospital"],
   answerIndex: 0,
   explanation:
     "Parents or guardians should generally be kept informed about the child's care. Using clear, understandable language promotes communication and helps them participate appropriately in decisions.",
@@ -4947,10 +4707,10 @@ export const EMT_QUESTIONS = [
   question:
     "You arrive at a dark roadside scene where a person is slumped over the steering wheel. Law enforcement arrives simultaneously. What is the safest initial approach?",
   choices: [
-    "Coordinate with law enforcement and wait for the scene to be declared safe before approaching",
-    "Immediately approach the vehicle alone",
-    "Stand directly behind the vehicle",
-    "Open the driver's door without assessing the scene",
+    "Coordinate with police and wait until it is declared safe",
+    "Approach the vehicle alone right away to check the driver",
+    "Stand directly behind the vehicle while police approach",
+    "Open the driver's door immediately to reach the patient"
   ],
   answerIndex: 0,
   explanation:
@@ -4964,12 +4724,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Which finding should make an EMS crew especially cautious before approaching a vehicle at night?",
-  choices: [
-    "Law enforcement has not yet secured a potentially suspicious scene",
-    "The vehicle has its headlights turned on",
-    "The road is well lit",
-    "The ambulance has arrived with warning lights activated",
-  ],
+  choices: ["Law enforcement has not yet secured a potentially suspicious scene", "The vehicle still has its headlights and its engine turned on", "The road is well lit by streetlights along both shoulders", "The ambulance has arrived with its warning lights activated"],
   answerIndex: 0,
   explanation:
     "A potentially suspicious scene may present a threat to EMS personnel. The crew should use available safety resources, including law enforcement, before approaching.",
@@ -4983,10 +4738,10 @@ export const EMT_QUESTIONS = [
   question:
     "An unresponsive cardiac-arrest patient has an unsigned note stating that the patient does not want resuscitation. What is the best EMS action?",
   choices: [
-    "Immediately stop resuscitation because the note exists",
-    "Follow applicable protocol and obtain medical direction regarding the questionable document",
-    "Ask a neighbor whether the note is legitimate",
-    "Destroy the note because it has no value",
+    "Stop resuscitation right away, simply because the note exists",
+    "Follow protocol and get medical direction about the document",
+    "Ask a neighbor whether the note is legitimate and follow that",
+    "Throw the note away, since an unsigned note has no value"
   ],
   answerIndex: 1,
   explanation:
@@ -5055,10 +4810,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which situation is most consistent with assault rather than battery?",
   choices: [
-    "Threatening a patient with unwanted physical harm without actually touching the patient",
-    "Taking a blood pressure without consent",
+    "Threatening unwanted harm to a patient without any touching",
+    "Taking a patient's blood pressure without their consent",
     "Leaving a patient after accepting responsibility for care",
-    "Failing to follow an ambulance protocol",
+    "Failing to follow an ambulance protocol during a call"
   ],
   answerIndex: 0,
   explanation:
@@ -5108,12 +4863,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "An EMT gives a medication that is inappropriate for the patient's condition because the EMT does not understand an important contraindication. What type of error is this most consistent with?",
-  choices: [
-    "Knowledge-based failure",
-    "Rules-based failure",
-    "Skills-based failure",
-    "Mechanical failure",
-  ],
+  choices: ["Knowledge-based failure", "Rules-based failure", "Skills-based failure", "Equipment-related failure"],
   answerIndex: 0,
   explanation:
     "A knowledge-based failure occurs when an error results from inadequate understanding or knowledge. A rules-based failure involves incorrectly following or applying a rule, while a skills-based failure involves incorrect performance of a learned skill.",
@@ -5163,10 +4913,10 @@ export const EMT_QUESTIONS = [
   question:
     "A severely injured child needs immediate transport, but the child's parent is not yet at the scene. Which action is most appropriate?",
   choices: [
-    "Delay care until the parent arrives",
-    "Provide necessary emergency care and transport while attempting to notify the parent",
-    "Ask another child to provide consent",
-    "Refuse treatment until a written authorization arrives",
+    "Delay all care until the parent finally arrives on scene",
+    "Give needed emergency care and transport while notifying the parent",
+    "Ask another child at the scene to give consent on their behalf",
+    "Refuse treatment until a written authorization is brought in"
   ],
   answerIndex: 1,
   explanation:
@@ -5217,10 +4967,10 @@ export const EMT_QUESTIONS = [
   question:
     "During a large-scale intentional mass-casualty incident, EMS personnel should primarily:",
   choices: [
-    "Use organized triage and allocate care according to available resources",
-    "Search for the person responsible for the incident",
-    "Treat only the most severely injured patient",
-    "Ignore patients classified as delayed",
+    "Use organized triage and direct care by available resources",
+    "Search the area for the person responsible for the incident",
+    "Treat only the single most severely injured patient found",
+    "Ignore all of the patients who are classified as delayed"
   ],
   answerIndex: 0,
   explanation:
@@ -5252,12 +5002,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Which situation most clearly requires an emergency move from a vehicle?",
-  choices: [
-    "The vehicle is leaking fuel and a fire has started",
-    "The patient has a stable isolated arm injury",
-    "The patient reports mild back pain",
-    "The patient is anxious but otherwise stable",
-  ],
+  choices: ["The vehicle is leaking fuel and a fire has started", "The patient has a stable, isolated injury to one arm", "The patient reports mild back pain", "The patient is anxious but otherwise stable"],
   answerIndex: 0,
   explanation:
     "An emergency move is indicated when an immediate danger threatens the patient or rescuers, such as fire or another rapidly worsening hazard. Patient movement should otherwise be coordinated with appropriate assessment and extrication procedures.",
@@ -5289,10 +5034,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which description best matches the traditional rapid extrication technique?",
   choices: [
-    "Manually stabilize the head, apply appropriate spinal protection, and rapidly remove the patient when indicated",
-    "Drag the patient by the clothing without attempting to protect the spine",
+    "Hold the head, apply spinal protection, and remove the patient quickly when indicated",
+    "Drag the patient out by the clothing without trying to protect the spine at all",
     "Leave the patient in the vehicle until every secondary assessment is complete",
-    "Use a stair chair while the patient remains seated in the vehicle",
+    "Use a stair chair while the patient remains seated inside the vehicle"
   ],
   answerIndex: 0,
   explanation:
@@ -5308,9 +5053,9 @@ export const EMT_QUESTIONS = [
     "Which situation would favor rapid extrication rather than a slower, more controlled extrication process?",
   choices: [
     "The patient has an immediate life threat requiring rapid removal for treatment",
-    "The patient is stable and the vehicle is completely safe",
-    "The crew has unlimited time and resources",
-    "The patient has a minor isolated abrasion",
+    "The patient is stable, alert, and the vehicle is completely safe and stabilized",
+    "The crew has unlimited time and plenty of resources available on the scene",
+    "The patient has a minor isolated abrasion and no other complaints or findings"
   ],
   answerIndex: 0,
   explanation:
@@ -5343,10 +5088,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which statement about EMS care of a patient who may eventually become an organ donor is correct?",
   choices: [
-    "The patient should receive the same appropriate lifesaving care as any other critically ill patient",
-    "EMS should intentionally limit treatment",
-    "EMS should determine which organs will be donated",
-    "The EMT should delay transport until donation arrangements are made",
+    "They get the same appropriate lifesaving care as any critical patient",
+    "EMS should intentionally limit treatment for possible organ donors",
+    "EMS should decide which of the patient's organs will be donated",
+    "The EMT should delay transport until donation is arranged"
   ],
   answerIndex: 0,
   explanation:
@@ -5360,12 +5105,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "operations",
   question:
     "What term describes the legally and professionally defined range of procedures and responsibilities an EMT is authorized to perform?",
-  choices: [
-    "Scope of practice",
-    "Duty to act",
-    "Confidentiality",
-    "Medical consent",
-  ],
+  choices: ["Scope of practice", "Duty to act", "Confidentiality", "Standard of care"],
   answerIndex: 0,
   explanation:
     "Scope of practice describes the procedures, responsibilities, and activities an EMS provider is legally authorized and professionally qualified to perform. It is distinct from duty to act and confidentiality.",
@@ -5415,10 +5155,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which behavior demonstrates poor emergency vehicle operating judgment?",
   choices: [
-    "Slowing before entering an intersection",
-    "Maintaining a safe following distance",
-    "Assuming a motorist will yield because the siren is activated",
-    "Watching for vehicles in blind spots",
+    "Slowing down before entering an intersection",
+    "Keeping a safe following distance behind cars",
+    "Assuming drivers will yield because of the siren",
+    "Checking for vehicles in the mirrors' blind spots"
   ],
   answerIndex: 2,
   explanation:
@@ -5433,10 +5173,10 @@ export const EMT_QUESTIONS = [
   question:
     "Your ambulance is parked facing traffic at a nighttime crash scene. Which lighting practice helps maintain visibility without unnecessarily blinding approaching drivers?",
   choices: [
-    "Use emergency warning lights while avoiding unnecessary high-intensity headlights toward traffic",
-    "Turn every light on high beam",
-    "Turn all warning lights off",
-    "Use road flares next to vehicles containing leaking fuel",
+    "Use warning lights, but avoid aiming bright headlights at traffic",
+    "Turn every light on the ambulance to high beam for visibility",
+    "Turn all warning lights off so drivers are not distracted",
+    "Place road flares next to vehicles that are leaking fuel"
   ],
   answerIndex: 0,
   explanation:
@@ -5451,10 +5191,10 @@ export const EMT_QUESTIONS = [
   question:
     "Why should road flares generally be avoided around a vehicle crash when leaking fuel may be present?",
   choices: [
-    "They can provide an ignition source for flammable liquids or vapors",
-    "They make the ambulance difficult to locate",
+    "They can ignite flammable liquids or vapors",
+    "They make the ambulance hard to locate",
     "They prevent the use of emergency lights",
-    "They interfere with radio communication",
+    "They interfere with radio communication"
   ],
   answerIndex: 0,
   explanation:
@@ -5488,9 +5228,9 @@ export const EMT_QUESTIONS = [
     "Which factor would make a stair chair less appropriate for moving a patient?",
   choices: [
     "The patient cannot safely tolerate a seated position",
-    "The patient is able to sit upright",
-    "The stairway is accessible to the device",
-    "The patient can be adequately secured",
+    "The patient is able to sit upright without assistance",
+    "The stairway is wide enough for the device to fit",
+    "The patient can be adequately secured with straps"
   ],
   answerIndex: 0,
   explanation:
@@ -5524,9 +5264,9 @@ export const EMT_QUESTIONS = [
     "Which information would generally be most appropriate to include in a prehospital radio report?",
   choices: [
     "Chief complaint, important findings, vital signs, treatment, and response",
-    "The EMT's personal opinion about the patient's personality",
-    "The patient's unrelated financial information",
-    "A detailed history unrelated to the current emergency",
+    "The EMT's personal opinion about the patient's personality and attitude",
+    "The patient's unrelated financial and insurance information",
+    "A detailed past history unrelated to the current emergency complaint"
   ],
   answerIndex: 0,
   explanation:
@@ -5542,9 +5282,9 @@ export const EMT_QUESTIONS = [
     "Which piece of equipment is primarily intended for patient movement rather than assessment or treatment?",
   choices: [
     "Wheeled ambulance stretcher",
-    "Pulse oximeter",
-    "Blood pressure cuff",
-    "Bag-valve mask",
+    "Pulse oximeter on a finger",
+    "Manual blood pressure cuff",
+    "Bag-valve mask with reservoir"
   ],
   answerIndex: 0,
   explanation:
@@ -5667,10 +5407,10 @@ export const EMT_QUESTIONS = [
   question:
     "What is the purpose of a CPR board when one is used?",
   choices: [
-    "To provide a firm surface beneath a patient during chest compressions",
-    "To transport patients down stairs",
-    "To measure blood pressure",
-    "To protect an EMT from hazardous chemicals",
+    "To give a firm surface under the patient during compressions",
+    "To carry patients down narrow flights of stairs to the ambulance",
+    "To measure the patient's blood pressure during the resuscitation",
+    "To protect the EMT from hazardous chemicals on the floor"
   ],
   answerIndex: 0,
   explanation:
@@ -5704,9 +5444,9 @@ export const EMT_QUESTIONS = [
     "Which vehicle is specifically designed to bring EMS personnel and equipment to the scene without necessarily serving as the primary patient transport vehicle?",
   choices: [
     "First-responder vehicle",
-    "Ambulance stretcher",
-    "Stokes basket",
-    "Air ambulance",
+    "Wheeled ambulance stretcher",
+    "Stokes basket litter",
+    "Rotor-wing air ambulance"
   ],
   answerIndex: 0,
   explanation:
@@ -5721,10 +5461,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which description best matches a jump kit?",
   choices: [
-    "A portable collection of essential equipment used for initial patient care",
-    "A device used exclusively for stair movement",
-    "A container used only for contaminated clothing",
-    "A radio used to communicate with dispatch",
+    "A portable set of essential gear for initial patient care",
+    "A device used only for moving patients down the stairs",
+    "A container used only for bagging contaminated clothing",
+    "A portable radio used to communicate with dispatch"
   ],
   answerIndex: 0,
   explanation:
@@ -5739,10 +5479,10 @@ export const EMT_QUESTIONS = [
   question:
     "What is hydroplaning?",
   choices: [
-    "Loss of tire contact with the roadway because of water between the tires and road",
-    "A failure of the ambulance's electrical system",
-    "A loss of radio communication",
-    "A sudden change in engine temperature",
+    "Tires losing road contact because of water between them and the road",
+    "A sudden failure of the ambulance's electrical charging system",
+    "A loss of radio communication while driving through low areas",
+    "A sudden rise in engine temperature while driving through water"
   ],
   answerIndex: 0,
   explanation:
@@ -5756,12 +5496,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "What process is specifically intended to remove or neutralize hazardous contamination from a patient or piece of equipment?",
-  choices: [
-    "Decontamination",
-    "Documentation",
-    "Triage",
-    "Dispatch",
-  ],
+  choices: ["Decontamination", "Documentation", "High-level disinfection", "Dispatch"],
   answerIndex: 0,
   explanation:
     "Decontamination removes or neutralizes hazardous substances so that contaminated patients, personnel, or equipment no longer pose the same exposure risk.",
@@ -5774,12 +5509,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question:
     "Which principle should guide an EMT whenever there is a conflict between reaching a patient quickly and entering an unsafe scene?",
-  choices: [
-    "Do not enter an unsafe environment until appropriate safety measures are in place",
-    "Enter immediately because patient care always overrides provider safety",
-    "Send the least experienced EMT into the hazard",
-    "Ignore the hazard if the patient appears critically ill",
-  ],
+  choices: ["Do not enter an unsafe scene until appropriate safety measures are in place", "Enter immediately, because patient care always overrides provider safety", "Send the least experienced EMT into the hazard", "Ignore the hazard if the patient appears critically ill"],
   answerIndex: 0,
   explanation:
     "EMS providers must protect themselves from preventable hazards. An injured or contaminated rescuer can no longer provide care and may create additional casualties. Appropriate scene safety measures should be established before entering a hazardous environment.",
@@ -5793,10 +5523,10 @@ export const EMT_QUESTIONS = [
     question:
       "After a high-profile multi-patient crash, a reporter approaches an EMT at the station and asks for details about the victims. What is the EMT's BEST response?",
     choices: [
-      "Provide the patients' ages but not their names.",
-      "Confirm that the patients were taken to a hospital and refer the reporter to the agency's public information officer.",
+      "Give the patients' ages, but leave out their names.",
+      "Confirm patients went to a hospital; refer the reporter to the PIO.",
       "Describe the most serious injuries but withhold the destination hospital.",
-      "Provide information about adult patients but withhold information about minors."
+      "Share details about the adult patients, but not about the minors."
     ],
     answerIndex: 1,
     explanation:
@@ -5811,10 +5541,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is the PRIMARY reason an EMT should avoid giving a reporter specific information about patients involved in an EMS call?",
     choices: [
-      "The EMT is not permitted to speak to any member of the public.",
-      "Patient information is confidential and media communications should normally be handled by the agency's designated spokesperson.",
-      "Only physicians are legally allowed to discuss emergency patients.",
-      "Reporters are required to obtain information directly from the receiving hospital."
+      "The EMT is not permitted to speak to any member of the public at all.",
+      "Patient information is confidential; the agency spokesperson handles media.",
+      "Only physicians are legally allowed to discuss any emergency patients.",
+      "Reporters must get all information directly from the receiving hospital."
     ],
     answerIndex: 1,
     explanation:
@@ -5847,10 +5577,10 @@ export const EMT_QUESTIONS = [
     question:
       "At a structure fire, where should the ambulance generally be positioned?",
     choices: [
-      "Immediately adjacent to the structure.",
-      "In an area designated by the fire officer that is safe and does not obstruct fire apparatus.",
-      "Inside the perimeter closest to the victims.",
-      "Anywhere behind the first arriving fire engine."
+      "Immediately next to the structure, for quick loading.",
+      "Where the fire officer directs, safe and clear of apparatus.",
+      "Inside the perimeter, as close to the victims as possible.",
+      "Anywhere behind the first arriving fire engine on scene."
     ],
     answerIndex: 1,
     explanation:
@@ -5865,10 +5595,10 @@ export const EMT_QUESTIONS = [
     question:
       "Police are securing a residence where a patient has suffered multiple stab wounds. The unconscious patient is wedged between furniture, making treatment difficult. What should the EMT do?",
     choices: [
-      "Wait for police to authorize movement of the furniture.",
-      "Move whatever furniture is necessary to reach the patient, provide care, and notify law enforcement about the changes afterward.",
-      "Leave the patient in place to avoid disturbing evidence.",
-      "Ask police to complete the initial medical assessment."
+      "Wait for police to authorize moving any of the furniture before treating.",
+      "Move what is needed to reach and treat the patient, then tell police what changed.",
+      "Leave the patient wedged in place so that no evidence is disturbed by the crew.",
+      "Ask the police officers to complete the initial medical assessment for you."
     ],
     answerIndex: 1,
     explanation:
@@ -5901,10 +5631,10 @@ export const EMT_QUESTIONS = [
     question:
       "An EMS agency discovers that crews consistently spend unusually long periods on scene with critically injured trauma patients, even when there are no extrication or safety delays. What is the MOST appropriate system-level response?",
     choices: [
-      "Identify the crews and immediately discipline them.",
+      "Identify the crews involved and discipline them right away.",
       "Require air medical transport for every critical trauma patient.",
-      "Develop targeted education addressing rapid recognition and management of critical trauma patients.",
-      "Contact hospitals to determine whether the patients survived."
+      "Develop targeted education on rapid critical trauma care.",
+      "Call the hospitals to find out whether the patients survived."
     ],
     answerIndex: 2,
     explanation:
@@ -5919,10 +5649,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which activity BEST represents a quality-improvement response to repeated excessive scene times during critical trauma calls?",
     choices: [
-      "Review the pattern and provide focused education to improve trauma assessment and management.",
-      "Automatically terminate the EMTs involved.",
-      "Require helicopter transport for every trauma patient.",
-      "Wait for hospital outcome data before addressing the scene-time problem."
+      "Review the pattern and provide focused education on trauma assessment and care.",
+      "Automatically terminate every EMT involved in the calls with long scene times.",
+      "Require helicopter transport for every trauma patient regardless of distance.",
+      "Wait for hospital outcome data before addressing the scene-time problem at all."
     ],
     answerIndex: 0,
     explanation:
@@ -5937,10 +5667,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient with severe chest discomfort looks frightened and asks, 'Am I going to die?' Which response is MOST appropriate?",
     choices: [
-      "You will be fine. Try not to worry.",
-      "I cannot know exactly what will happen, but I will stay with you and provide the best care I can.",
-      "No. Chest pain is rarely life-threatening.",
-      "You have nothing to worry about because we are almost at the hospital."
+      "You will be fine. Try not to worry, and just relax while we get you to the hospital.",
+      "I can't say for sure, but I will stay with you and give you the best care I can.",
+      "No. Chest pain is rarely life-threatening, so there is no reason to be afraid now.",
+      "You have nothing to worry about, because we are almost at the hospital right now."
     ],
     answerIndex: 1,
     explanation:
@@ -5955,9 +5685,9 @@ export const EMT_QUESTIONS = [
     question:
       "Why should an EMT avoid telling a seriously ill patient, 'Everything will definitely be okay'?",
     choices: [
-      "Patients should never receive emotional reassurance.",
-      "The EMT cannot guarantee the patient's outcome and should communicate honestly.",
-      "Only medical control can reassure patients.",
+      "Patients should never be given any emotional reassurance.",
+      "The EMT can't guarantee the outcome and should speak honestly.",
+      "Only medical control is allowed to reassure patients.",
       "Reassurance interferes with the patient's assessment."
     ],
     answerIndex: 1,
@@ -5973,9 +5703,9 @@ export const EMT_QUESTIONS = [
     question:
       "A combative patient must be physically restrained because he poses an immediate danger to himself and the crew. Which action is MOST appropriate during and after restraint?",
     choices: [
-      "Place the patient face down so the limbs can be secured.",
+      "Place the patient face down so the arms and legs can be secured.",
       "Stop communicating with the patient once the restraints are applied.",
-      "Continuously monitor the airway and breathing while maintaining communication with the patient.",
+      "Continuously monitor the airway and breathing while talking with the patient.",
       "Use the maximum amount of force available to prevent further resistance."
     ],
     answerIndex: 2,
@@ -6009,10 +5739,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which resource would NOT normally be considered an essential physical component of an organized mass-casualty treatment area?",
     choices: [
-      "A designated treatment area.",
-      "A nearby supply area.",
-      "A reliable communications system.",
-      "A physician physically stationed at the treatment area."
+      "A designated, clearly marked treatment area.",
+      "A nearby supply area for extra equipment.",
+      "A reliable communications system for the area.",
+      "A physician stationed in the treatment area."
     ],
     answerIndex: 3,
     explanation:
@@ -6027,10 +5757,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which statement BEST describes the role of a physician in an EMS mass-casualty response?",
     choices: [
-      "A physician must always be physically present before treatment can begin.",
-      "The physician medical director must personally triage every MCI patient.",
-      "Medical oversight can be provided remotely through established communications and command structures.",
-      "Only a physician can establish the treatment area."
+      "A physician must always be physically present on scene before any treatment begins.",
+      "The physician medical director must personally triage every patient in the MCI.",
+      "Medical oversight can be provided remotely through established communications.",
+      "Only a physician on scene has the authority to set up the treatment area."
     ],
     answerIndex: 2,
     explanation:
@@ -6080,12 +5810,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "A seriously ill patient has a valid POLST document. What is the primary purpose of this document?",
-    choices: [
-      "It gives a family member unrestricted authority over medical decisions.",
-      "It specifies medical treatment preferences in the form of authorized medical orders.",
-      "It automatically means that CPR must never be attempted.",
-      "It limits the patient to basic life support only."
-    ],
+    choices: ["It gives one family member unrestricted legal authority over all medical decisions.", "It specifies medical treatment preferences in the form of authorized medical orders.", "It automatically means that CPR must never be attempted in any circumstance.", "It limits the patient to basic life support only, with no advanced care."],
     answerIndex: 1,
     explanation:
       "A POLST is a medical-order document that communicates a patient's treatment preferences for serious illness. It is broader than simply a DNR order and can specify different levels of treatment."
@@ -6135,10 +5860,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which behavior would be considered 'freelancing' at an incident operating under ICS?",
     choices: [
-      "Returning to a supervisor after completing an assignment.",
-      "Following the assignment given by the section supervisor.",
+      "Returning to the assigned supervisor after completing a task and reporting back.",
+      "Following the specific assignment given by the section supervisor on arrival.",
       "Leaving an assigned area to perform a different task without notifying command.",
-      "Receiving instructions at the staging area."
+      "Receiving instructions and an assignment while waiting at the staging area."
     ],
     answerIndex: 2,
     explanation:
@@ -6153,10 +5878,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which situation BEST represents abandonment?",
     choices: [
-      "An EMT transfers care to a paramedic.",
+      "An EMT hands care over to a paramedic crew on scene.",
       "An EMT gives a patient report to an emergency department nurse.",
-      "A paramedic transfers a patient to an AEMT despite the patient still requiring paramedic-level care.",
-      "An EMT transfers a patient to another EMT at the receiving facility."
+      "A paramedic hands off to an AEMT while paramedic care is still needed.",
+      "An EMT hands a patient to another EMT at the receiving facility."
     ],
     answerIndex: 2,
     explanation:
@@ -6171,10 +5896,10 @@ export const EMT_QUESTIONS = [
     question:
       "What legal concept may apply when a paramedic leaves a patient who still requires advanced care in the custody of a provider with a lower level of certification?",
     choices: [
-      "Consent.",
+      "Lack of consent.",
       "Abandonment.",
-      "Assault.",
-      "Battery."
+      "Assault on the patient.",
+      "Battery of the patient."
     ],
     answerIndex: 1,
     explanation:
@@ -6189,10 +5914,10 @@ export const EMT_QUESTIONS = [
     question:
       "During an MCI, an EMT moves rapidly from one patient to another. Which infection-control action is MOST practical between patient contacts?",
     choices: [
-      "Perform a full handwashing procedure after every patient.",
-      "Change gloves between patients and replace other contaminated PPE as necessary.",
-      "Wear the same gloves throughout the entire incident.",
-      "Ask every patient whether they have an infectious disease."
+      "Perform a full two-minute handwashing procedure after every single patient.",
+      "Change gloves between patients and replace other contaminated PPE as needed.",
+      "Wear the same pair of gloves throughout the entire incident to save time.",
+      "Ask every patient whether they have an infectious disease before touching them."
     ],
     answerIndex: 1,
     explanation:
@@ -6207,10 +5932,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which principle is the basis of standard precautions during patient care?",
     choices: [
-      "Only patients with known infections require protective measures.",
-      "All patients should be treated as though potentially infectious materials may be present.",
-      "Gloves only need to be changed when visibly bloody.",
-      "Patients should disclose all communicable diseases before treatment."
+      "Only patients with known infections require any protective measures.",
+      "All patients are treated as though infectious materials may be present.",
+      "Gloves need to be changed only when they become visibly bloody.",
+      "Patients must disclose all communicable diseases before treatment."
     ],
     answerIndex: 1,
     explanation:
@@ -6314,12 +6039,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "What is the PRIMARY purpose of an EMS staging area at a large incident?",
-    choices: [
-      "To provide definitive treatment to critically injured patients.",
-      "To organize incoming personnel and resources before they are assigned.",
-      "To replace the incident command post.",
-      "To serve as the destination for all transported patients."
-    ],
+    choices: ["To provide definitive treatment to critically injured patients.", "To organize incoming personnel and resources before assignment.", "To replace the incident command post.", "To serve as the destination for all transported patients."],
     answerIndex: 1,
     explanation:
       "The staging area allows incoming resources to remain organized and available until command determines where they are needed. This helps prevent uncontrolled deployment and supports the incident command structure."
@@ -6332,12 +6052,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "Several people near an industrial release develop coughing, shortness of breath, and airway irritation. A greenish cloud is visible in the area. Which substance should be suspected?",
-    choices: [
-      "VX.",
-      "Chlorine.",
-      "Soman.",
-      "Anthrax."
-    ],
+    choices: ["Phosgene.", "Chlorine.", "Soman.", "Anthrax."],
     answerIndex: 1,
     explanation:
       "Chlorine is a pulmonary irritant that can produce a greenish-yellow appearance and causes respiratory irritation, coughing, and breathing difficulty. VX and soman are nerve agents, while anthrax is a biological agent."
@@ -6368,12 +6083,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "An EMT fails to provide a treatment that a reasonably prudent EMT would have provided, and the patient subsequently suffers harm. The EMT then leaves the emergency department without transferring care to hospital personnel. Which combination of legal concepts is MOST appropriate?",
-    choices: [
-      "Assault and battery.",
-      "Negligence and abandonment.",
-      "Battery and consent.",
-      "Assault and abandonment."
-    ],
+    choices: ["Assault and battery.", "Negligence and abandonment.", "Battery and lack of consent.", "Assault and abandonment."],
     answerIndex: 1,
     explanation:
       "Failure to meet the expected standard of care may constitute negligence when it results in patient harm. Leaving a patient without properly transferring care can constitute abandonment."
@@ -6441,9 +6151,9 @@ export const EMT_QUESTIONS = [
     question:
       "Medical control instructs you to administer an oral glucose preparation to an appropriate hypoglycemic patient. What should you do immediately after receiving the order?",
     choices: [
-      "Give the medication without repeating the order.",
-      "Repeat the order back to the physician to confirm that you heard it correctly.",
-      "Ask the physician to document the order.",
+      "Give the medication without repeating the order back.",
+      "Repeat the order back to the physician to confirm it.",
+      "Ask the physician to document the order for you.",
       "Transport the patient before carrying out the order."
     ],
     answerIndex: 1,
@@ -6495,10 +6205,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which characteristic should patient care report documentation have?",
     choices: [
-      "It should primarily contain the EMT's opinions.",
-      "It should be factual, objective, and distinguish observations from statements made by others.",
-      "It should include legal conclusions whenever possible.",
-      "It should avoid documenting statements made by patients."
+      "It should mainly contain the EMT's personal opinions.",
+      "Factual and objective, separating what was seen from what was told.",
+      "It should include legal conclusions whenever it is possible.",
+      "It should avoid recording any statements made by the patient."
     ],
     answerIndex: 1,
     explanation:
@@ -6531,10 +6241,10 @@ export const EMT_QUESTIONS = [
     question:
       "Why should an EMT request additional ambulances as soon as it becomes clear that the patient count exceeds the crew's capacity?",
     choices: [
-      "Additional resources allow the crew to provide appropriate triage, treatment, and transportation.",
-      "Additional ambulances eliminate the need for triage.",
-      "The first arriving crew is never allowed to treat patients.",
-      "The hospital cannot accept multiple patients without advance permission."
+      "Additional resources allow the crew to provide proper triage, treatment, and transport.",
+      "Additional ambulances eliminate the need to triage any of the patients on scene.",
+      "The first arriving crew is never allowed to begin treating any of the patients.",
+      "The hospital cannot accept multiple patients without advance written permission."
     ],
     answerIndex: 0,
     explanation:
@@ -6585,9 +6295,9 @@ export const EMT_QUESTIONS = [
     question:
       "While treating a stabbing victim, an EMT must move a table to gain access. Which action BEST demonstrates appropriate crime-scene awareness?",
     choices: [
-      "Leave the patient untreated until police approve the move.",
-      "Move the table, provide emergency care, and inform law enforcement afterward.",
-      "Collect nearby weapons and place them in the ambulance.",
+      "Leave the patient untreated until police approve moving the table.",
+      "Move the table, provide emergency care, and inform police afterward.",
+      "Collect any nearby weapons and secure them in the ambulance.",
       "Move the table and then conceal the fact that it was moved."
     ],
     answerIndex: 1,
@@ -6604,9 +6314,9 @@ export const EMT_QUESTIONS = [
       "Why should an EMT document and report moving an object at a crime scene during patient care?",
     choices: [
       "To allow law enforcement to account for changes that could affect evidence.",
-      "To establish ownership of the object.",
-      "To allow EMS personnel to collect the object later.",
-      "Because EMTs are responsible for investigating the crime."
+      "To establish legal ownership of the object that was moved at the scene.",
+      "To allow EMS personnel to come back and collect the object later on.",
+      "Because EMTs are responsible for investigating the crime that occurred."
     ],
     answerIndex: 0,
     explanation:
@@ -6621,10 +6331,10 @@ export const EMT_QUESTIONS = [
     question:
       "An ambulance arrives at a crash on a multilane highway. Fire apparatus has already established a protective position upstream of the collision. Where should the ambulance generally be positioned?",
     choices: [
-      "Immediately beside the damaged vehicle.",
-      "Downstream of the crash on the opposite side of the highway.",
-      "Downstream of the crash on the same side of the highway, when appropriate for the incident setup.",
-      "In the center lane between moving traffic and the crash."
+      "Immediately beside the damaged vehicle, for quick loading.",
+      "Downstream of the crash, but on the opposite side of the highway.",
+      "Downstream of the crash on the same side, if the setup allows.",
+      "In the center lane, between moving traffic and the crash."
     ],
     answerIndex: 2,
     explanation:
@@ -6640,9 +6350,9 @@ export const EMT_QUESTIONS = [
       "What is a major safety objective when positioning an ambulance at a highway crash?",
     choices: [
       "Place the ambulance as close as physically possible to the patient.",
-      "Avoid blocking other emergency vehicles while helping create a protected work area.",
-      "Force all traffic to stop regardless of the incident.",
-      "Position the ambulance so responders must cross active lanes."
+      "Avoid blocking other emergency vehicles while creating a protected work area.",
+      "Force all traffic in both directions to stop, regardless of the incident.",
+      "Position the ambulance so responders must cross active traffic lanes."
     ],
     answerIndex: 1,
     explanation:
@@ -6657,10 +6367,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which situation BEST meets the definition of a mass-casualty incident?",
     choices: [
-      "Any event involving at least five patients.",
-      "Any collision involving three or more vehicles.",
-      "An incident in which the number or severity of patients exceeds the available EMS resources.",
-      "Any event in which at least half of the patients require transport."
+      "Any event involving at least five patients, regardless of available resources.",
+      "Any collision involving three or more vehicles, whatever the number injured.",
+      "An incident in which the number or severity of patients exceeds EMS resources.",
+      "Any event in which at least half of the patients require hospital transport."
     ],
     answerIndex: 2,
     explanation:
@@ -6675,10 +6385,10 @@ export const EMT_QUESTIONS = [
     question:
       "What factor determines whether an incident is considered a mass-casualty incident?",
     choices: [
-      "The number of vehicles involved.",
-      "The number of patients alone.",
-      "Whether patient needs exceed the resources currently available.",
-      "Whether a physician is present."
+      "The number of vehicles involved in the incident.",
+      "The total number of patients, counted on arrival.",
+      "Whether patient needs exceed available resources.",
+      "Whether a physician is present on the scene."
     ],
     answerIndex: 2,
     explanation:
@@ -6728,12 +6438,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "An ambulance responding to an emergency approaches a school bus stopped with its red warning lights activated. What should the ambulance operator do?",
-    choices: [
-      "Pass the bus slowly on the left.",
-      "Pass on the right while using the siren.",
-      "Wait until the bus's red warning lights are deactivated and it is safe and lawful to proceed.",
-      "Use the PA system to instruct students to remain seated while passing."
-    ],
+    choices: ["Pass the stopped bus slowly on the left with lights and siren on.", "Pass the bus on the right side while sounding the siren continuously.", "Wait until the red lights are off and it is safe and lawful to proceed.", "Use the PA system to tell the students to stay seated while you pass."],
     answerIndex: 2,
     explanation:
       "Emergency vehicle operators must follow applicable laws governing stopped school buses. In general, an emergency response does not automatically authorize passing a school bus displaying its red warning lights."
@@ -6747,10 +6452,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is the key safety concern when an ambulance approaches a school bus displaying flashing red warning lights?",
     choices: [
-      "The ambulance's siren may damage the bus.",
-      "Children may enter the roadway unexpectedly, so the ambulance should not simply pass the bus.",
-      "The ambulance must switch to a different siren tone.",
-      "The ambulance must turn off all emergency lighting."
+      "The ambulance's siren may damage the bus windows or its electronics.",
+      "Children may enter the road unexpectedly, so do not simply pass the bus.",
+      "The ambulance must switch to a different siren tone to pass the bus.",
+      "The ambulance must turn off all of its emergency lighting near the bus."
     ],
     answerIndex: 1,
     explanation:
@@ -6767,8 +6472,8 @@ export const EMT_QUESTIONS = [
     choices: [
       "Determining the mechanism of injury.",
       "Counting the number of patients.",
-      "Putting on appropriate personal protective equipment.",
-      "Requesting additional resources."
+      "Putting on the appropriate PPE.",
+      "Requesting any additional resources."
     ],
     answerIndex: 2,
     explanation:
@@ -6783,10 +6488,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which group contains typical components of the scene size-up?",
     choices: [
-      "Scene safety, nature of illness or mechanism of injury, number of patients, and need for additional resources.",
+      "Scene safety, mechanism or nature of illness, number of patients, and resource needs.",
       "Vital signs, medication administration, transport destination, and PCR completion.",
-      "Patient history, SAMPLE, OPQRST, and medication reconciliation.",
-      "Secondary assessment, reassessment, treatment response, and hospital handoff."
+      "Patient history, SAMPLE history, OPQRST, and full medication reconciliation.",
+      "Secondary assessment, reassessment, response to treatment, and hospital handoff."
     ],
     answerIndex: 0,
     explanation:
@@ -6801,10 +6506,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which action is NOT consistent with safe reaching techniques for an EMT?",
     choices: [
-      "Keeping the back in a stable position.",
-      "Avoiding twisting while reaching.",
-      "Avoiding excessive backward bending.",
-      "Reaching as far forward as possible to avoid moving the patient."
+      "Keeping the back locked in a stable position.",
+      "Avoiding twisting of the torso while reaching.",
+      "Avoiding excessive backward bending while lifting.",
+      "Reaching as far forward as possible to avoid moving."
     ],
     answerIndex: 3,
     explanation:
@@ -6819,10 +6524,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which principle helps reduce the risk of back injury when an EMT must reach for equipment or a patient?",
     choices: [
-      "Reach as far forward as possible.",
-      "Twist the torso rather than moving the feet.",
+      "Reach as far forward as possible while keeping the feet in place.",
+      "Twist the torso toward the object rather than moving the feet.",
       "Keep the back stable and minimize the distance of the reach.",
-      "Hyperextend the back to maintain balance."
+      "Hyperextend the back slightly to maintain balance while reaching."
     ],
     answerIndex: 2,
     explanation:
@@ -6908,12 +6613,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "While driving an ambulance in non-emergency mode, you notice a car following dangerously close behind. What is the SAFEST response?",
-    choices: [
-      "Tap the brakes to warn the driver.",
-      "Accelerate to create more distance.",
-      "Slow down and, when safe, allow the vehicle to pass.",
-      "Stop in the roadway and confront the driver."
-    ],
+    choices: ["Tap the brakes repeatedly to warn the driver.", "Accelerate to create more distance from the car.", "Slow down and, when safe, allow the vehicle to pass.", "Stop in the roadway and confront the driver directly."],
     answerIndex: 2,
     explanation:
       "A tailgating driver creates a collision hazard. Slowing down and allowing the driver to pass safely reduces the risk. Brake-checking, accelerating, or confronting the driver can increase the danger."
@@ -6927,10 +6627,10 @@ export const EMT_QUESTIONS = [
     question:
       "What should an ambulance operator do when another vehicle is following too closely?",
     choices: [
-      "Brake suddenly to force the vehicle to back off.",
-      "Increase speed so the vehicle cannot keep up.",
-      "Slow down and provide an opportunity for the vehicle to pass safely.",
-      "Exit the ambulance and speak with the driver."
+      "Brake suddenly to make the vehicle back off.",
+      "Speed up so the vehicle cannot keep up.",
+      "Slow down and give it a chance to pass safely.",
+      "Stop and get out to speak with the driver."
     ],
     answerIndex: 2,
     explanation:
@@ -6981,10 +6681,10 @@ export const EMT_QUESTIONS = [
     question:
       "A hiker falls in a remote area with steep, uneven terrain. The patient may have a spinal injury, and heavy fog and an approaching storm make helicopter operations unsafe. Which method is MOST appropriate for moving the patient?",
     choices: [
-      "Have the patient walk out if he can move his legs.",
-      "Use a wheeled ambulance stretcher over the rough terrain.",
-      "Secure the patient appropriately and use a basket stretcher carried by a sufficient rescue team.",
-      "Request a helicopter regardless of the weather."
+      "Have the patient walk out on his own if he can move his legs.",
+      "Roll him out on a wheeled ambulance stretcher over the rough terrain.",
+      "Secure him and carry him out in a basket stretcher with a full team.",
+      "Request a helicopter anyway, regardless of the fog and the weather."
     ],
     answerIndex: 2,
     explanation:
@@ -7052,12 +6752,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "You are dispatched for an unconscious patient. Which piece of information is MOST important to establish immediately so that you can locate the patient?",
-    choices: [
-      "The patient's approximate age.",
-      "The caller's telephone number.",
-      "The patient's sex.",
-      "The exact location of the patient."
-    ],
+    choices: ["The patient's approximate age.", "The caller's call-back telephone number.", "The patient's sex.", "The exact location of the patient."],
     answerIndex: 3,
     explanation:
       "The crew must know where the patient is before it can provide care. Once the location is confirmed, additional information such as breathing status, age, and other circumstances can help the crew prepare."
@@ -7125,9 +6820,9 @@ export const EMT_QUESTIONS = [
     question:
       "Which situation BEST demonstrates proximate causation in an EMS negligence case?",
     choices: [
-      "A patient experiences an unexpected reaction despite appropriate treatment.",
-      "A patient refuses recommended spinal precautions and later receives a spinal diagnosis.",
-      "An EMT fails to provide a critical intervention, and the patient's resulting deterioration is directly related to that omission.",
+      "A patient has an unexpected reaction despite appropriate treatment.",
+      "A patient refuses spinal precautions and later has a spinal diagnosis.",
+      "An EMT omits a critical intervention and the decline stems directly from it.",
       "A patient develops a complication unrelated to the EMT's treatment."
     ],
     answerIndex: 2,
@@ -7143,9 +6838,9 @@ export const EMT_QUESTIONS = [
     question:
       "In the context of negligence, what does proximate causation describe?",
     choices: [
-      "The patient's right to refuse treatment.",
-      "A direct relationship between the provider's conduct and the patient's resulting harm.",
-      "The EMT's legal authority to treat.",
+      "The patient's legal right to refuse any treatment.",
+      "A direct link between the provider's conduct and the harm.",
+      "The EMT's legal authority to treat patients on duty.",
       "The requirement to document every patient interaction."
     ],
     answerIndex: 1,
@@ -7178,12 +6873,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "What should an ambulance operator do when approaching an intersection during an emergency response?",
-    choices: [
-      "Assume other drivers will automatically yield.",
-      "Proceed at full speed because the ambulance has the right of way.",
-      "Reduce speed, verify that the intersection is clear, and proceed cautiously.",
-      "Turn off the siren before entering the intersection."
-    ],
+    choices: ["Assume that other drivers will automatically yield to the ambulance.", "Proceed at full speed because the ambulance has the legal right of way.", "Reduce speed, verify that the intersection is clear, and proceed cautiously.", "Turn off the siren before entering the intersection so drivers are not startled."],
     answerIndex: 2,
     explanation:
       "Intersections are a significant collision risk. Emergency vehicle operators must remain alert, reduce speed as appropriate, verify that other traffic has yielded, and proceed cautiously."
@@ -7215,10 +6905,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is the primary logistical objective of patient management during an MCI?",
     choices: [
-      "Keep patients at the scene until every patient has received a complete assessment.",
-      "Move patients efficiently to appropriate definitive medical care while using available resources effectively.",
-      "Transport only patients with minor injuries.",
-      "Provide the same treatment to every patient regardless of triage category."
+      "Keep every patient on scene until each one has received a complete assessment.",
+      "Move patients efficiently to appropriate definitive care using available resources.",
+      "Transport only the patients with minor injuries, since they move most quickly.",
+      "Give the same treatment to every patient regardless of their triage category."
     ],
     answerIndex: 1,
     explanation:
@@ -7287,10 +6977,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which statement best describes the federal minimum staffing guideline for a BLS ambulance?",
     choices: [
-      "There must be an EMT assigned to patient care in the rear compartment.",
-      "The driver must always hold an EMT certification.",
-      "Two EMTs must accompany every BLS transport.",
-      "Only a paramedic may serve as the patient-care provider."
+      "An EMT must be assigned to patient care in the rear compartment.",
+      "The driver must always hold at least an EMT-level certification.",
+      "Two EMTs must accompany every patient on each BLS transport.",
+      "Only a paramedic may serve as the patient-care provider in the back."
     ],
     answerIndex: 0,
     explanation:
@@ -7341,10 +7031,10 @@ export const EMT_QUESTIONS = [
     question:
       "Your crew arrives at a tanker truck crash and observes an unknown liquid leaking from the vehicle. A trapped occupant appears injured. What is the safest initial action?",
     choices: [
-      "Approach the tanker wearing standard EMS gloves.",
-      "Move the ambulance close to the truck for rapid patient access.",
-      "Position yourself in a safe area upwind and uphill and await appropriately equipped responders.",
-      "Approach the leaking area to determine the substance by sight."
+      "Approach the tanker wearing only standard EMS gloves.",
+      "Move the ambulance close to the truck for faster patient access.",
+      "Stay upwind and uphill in a safe area and await proper responders.",
+      "Walk up to the leaking area to identify the substance by sight."
     ],
     answerIndex: 2,
     explanation:
@@ -7467,10 +7157,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is the defining feature of an EMS intervention performed under a standing order?",
     choices: [
-      "The EMT must obtain permission from medical control immediately beforehand.",
-      "The EMT may perform the intervention when protocol criteria are met without first contacting medical control.",
-      "Only a physician may perform the intervention.",
-      "The intervention is performed only after the patient arrives at the hospital."
+      "The EMT must get permission from medical control right beforehand.",
+      "It may be done when protocol criteria are met, without calling first.",
+      "Only a physician is permitted to perform the intervention.",
+      "It is performed only after the patient arrives at the hospital."
     ],
     answerIndex: 1,
     explanation:
@@ -7503,10 +7193,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which EMS provider is displaying the clearest signs of occupational burnout?",
     choices: [
-      "A provider who becomes briefly anxious immediately after a difficult call",
-      "A provider who has been chronically fatigued, frustrated, and increasingly detached from work",
+      "A provider who feels briefly anxious immediately after a difficult call",
+      "A provider who is chronically fatigued, frustrated, and detached from work",
       "A provider who becomes confused after developing severe hypoglycemia",
-      "A provider who experiences a brief startle response after a loud noise"
+      "A provider who has a brief startle response after hearing a loud noise"
     ],
     answerIndex: 1,
     explanation:
@@ -7773,10 +7463,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which situation best describes negligence by an EMS provider?",
     choices: [
-      "Following an accepted treatment protocol",
-      "Providing care that falls below the expected standard and causes additional harm",
-      "Refusing to perform a procedure outside the provider's scope",
-      "Documenting a patient's refusal of transport",
+      "Following an accepted treatment protocol for the patient's complaint",
+      "Providing care below the expected standard that causes additional harm",
+      "Refusing to perform a procedure that is outside the provider's scope",
+      "Documenting a patient's informed refusal of transport on the report"
     ],
     answerIndex: 1,
     explanation:
@@ -7809,10 +7499,10 @@ export const EMT_QUESTIONS = [
     question:
       "You accidentally sustain a needlestick while helping an ALS crew. What should you do?",
     choices: [
-      "Ignore it if there is no visible bleeding",
-      "Wait until symptoms develop before reporting it",
-      "Report the exposure through the appropriate occupational-health or supervisory process",
-      "Only document it if the patient is known to have an infectious disease",
+      "Ignore it, as long as there is no visible bleeding from the puncture",
+      "Wait until symptoms of an infection develop before reporting it",
+      "Report the exposure through the occupational-health or supervisory process",
+      "Document it only if the patient is known to have an infectious disease"
     ],
     answerIndex: 2,
     explanation:
@@ -7970,12 +7660,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "A major purpose of OSHA workplace requirements is to:",
-    choices: [
-      "determine the medical director's protocols",
-      "reduce occupational exposure and workplace hazards",
-      "determine ambulance destination",
-      "establish patient treatment priorities",
-    ],
+    choices: ["determine the medical director's treatment protocols", "reduce occupational exposure and workplace hazards", "determine which hospital each ambulance transports to", "establish patient treatment priorities at large incidents"],
     answerIndex: 1,
     explanation:
       "OSHA regulations are intended to protect workers by reducing occupational hazards, including exposure to infectious materials and other workplace risks.",
@@ -8026,9 +7711,9 @@ export const EMT_QUESTIONS = [
       "Which circumstance would generally NOT create a legal duty for an off-duty EMT to intervene?",
     choices: [
       "The EMT's agency policy requires off-duty members to assist",
-      "The EMT is formally dispatched to an emergency",
-      "The EMT voluntarily encounters an emergency while off duty without another duty-creating circumstance",
-      "The EMT is assigned to an EMS response",
+      "The EMT is formally dispatched to the emergency by the agency",
+      "Coming upon an emergency off duty, with no other duty-creating factor",
+      "The EMT is assigned to the EMS response by the agency's supervisor"
     ],
     answerIndex: 2,
     explanation:
@@ -8042,12 +7727,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "When is patient care formally transferred to hospital personnel?",
-    choices: [
-      "When the ambulance enters the hospital parking lot",
-      "When the EMT gives a report to an appropriate receiving provider",
-      "When the patient is moved into the emergency department",
-      "When the PCR is printed",
-    ],
+    choices: ["When the ambulance enters the hospital parking lot or ambulance bay", "When the EMT gives a report to an appropriate receiving provider", "When the patient is moved through the doors of the emergency department", "When the patient care report is printed and left at the desk"],
     answerIndex: 1,
     explanation:
       "Transfer of care occurs when responsibility is formally accepted by an appropriately qualified receiving provider, generally accompanied by an oral report.",
@@ -8061,10 +7741,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which occupational exposure is a particularly common route for transmission of bloodborne pathogens such as HIV and hepatitis viruses?",
     choices: [
-      "Hearing a patient's cough",
-      "Touching intact skin",
+      "Hearing a patient cough during an assessment",
+      "Touching a patient's clean, intact skin",
       "Improper handling of contaminated sharps",
-      "Standing near a patient",
+      "Standing near a patient in a small room"
     ],
     answerIndex: 2,
     explanation:
@@ -8097,10 +7777,10 @@ export const EMT_QUESTIONS = [
     question:
       "You accidentally document a blood pressure incorrectly on a paper PCR. What is the appropriate way to correct the entry?",
     choices: [
-      "Erase the original value completely",
-      "Cover the original value with correction fluid",
-      "Draw a single line through the error, initial it, and enter the correct value",
-      "Destroy the PCR and start over",
+      "Erase the original value completely and write in the right one",
+      "Cover the original value with correction fluid and rewrite it",
+      "Draw one line through it, initial it, and write the correct value",
+      "Destroy the PCR and fill out a brand-new one from the start"
     ],
     answerIndex: 2,
     explanation:
@@ -8133,10 +7813,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which item would generally NOT be part of a concise routine oral report to the receiving hospital?",
     choices: [
-      "The patient's chief complaint",
-      "Important medical history",
-      "The patient's response to treatment",
-      "Every individual vital sign obtained throughout the entire encounter",
+      "The patient's chief complaint and its onset",
+      "Important medical history and medications",
+      "The patient's response to the treatment given",
+      "Every single vital sign taken during the call"
     ],
     answerIndex: 3,
     explanation:
@@ -8169,10 +7849,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which radio practice should EMS personnel avoid?",
     choices: [
-      "Speaking clearly",
+      "Speaking clearly and at a steady pace",
       "Acknowledging important transmissions",
-      "Using plain language",
-      "Using 10-codes as a substitute for clear communication",
+      "Using plain, everyday language on the air",
+      "Using 10-codes in place of clear speech"
     ],
     answerIndex: 3,
     explanation:
@@ -8186,12 +7866,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "Why do EMS treatment guidelines change as new evidence becomes available?",
-    choices: [
-      "Protocols must legally change every five years",
-      "Research may show that the effectiveness or risks of an intervention have changed",
-      "Every new disease requires completely new protocols",
-      "EMS providers are required to change procedures every year",
-    ],
+    choices: ["Protocols must legally be rewritten every five years by each agency", "Research may show an intervention's benefit or risk has changed", "Every newly described disease requires a completely new set of protocols", "EMS providers must change their procedures every year to stay certified"],
     answerIndex: 1,
     explanation:
       "Evidence-based EMS practice evolves as research provides new information about which interventions are effective, ineffective, or potentially harmful.",
@@ -8222,12 +7897,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "An EMT becomes distracted and unusually anxious at a crash involving a vehicle that resembles one involved in a previous fatal pediatric collision. This is most consistent with:",
-    choices: [
-      "normal fatigue",
-      "a traumatic stress trigger",
-      "hypoglycemia",
-      "cumulative dehydration",
-    ],
+    choices: ["normal fatigue from a long shift", "a traumatic stress trigger", "early hypoglycemia from a missed meal", "cumulative dehydration"],
     answerIndex: 1,
     explanation:
       "A situation that resembles a previous traumatic event can trigger a strong psychological response. The association with the earlier event is an important clue.",
@@ -8277,10 +7947,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which patient presentation is most consistent with adequate breathing?",
     choices: [
-      "Rapid respirations with retractions and cool skin",
-      "Normal-rate respirations with equal chest movement and normal skin color",
-      "Shallow respirations with cyanosis",
-      "Irregular respirations accompanied by altered mental status",
+      "Rapid respirations with retractions and cool, pale skin",
+      "Normal-rate respirations with equal chest rise and normal color",
+      "Shallow respirations with cyanosis of the lips and nail beds",
+      "Irregular respirations accompanied by altered mental status"
     ],
     answerIndex: 1,
     explanation:
@@ -8348,12 +8018,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question:
       "For many medical emergencies, prehospital treatment is primarily directed toward:",
-    choices: [
-      "Definitively curing the underlying disease",
-      "Treating immediate symptoms and physiologic problems",
-      "Replacing hospital-based diagnostic testing",
-      "Determining the patient's long-term prognosis",
-    ],
+    choices: ["Definitively curing the underlying disease", "Treating immediate symptoms and physiologic problems", "Replacing hospital-based diagnostic testing in the field", "Determining the patient's long-term prognosis and outcome"],
     answerIndex: 1,
     explanation:
       "EMS generally provides stabilization and treatment of immediate threats and symptoms rather than definitive treatment of the underlying disease.",
@@ -8439,10 +8104,10 @@ export const EMT_QUESTIONS = [
     question:
       "An unresponsive patient begins to gag forcefully immediately after an oropharyngeal airway is inserted. What should you do?",
     choices: [
-      "Push the airway farther into the mouth",
-      "Leave it in place and ignore the gagging",
+      "Push the airway farther into the mouth past the gag",
+      "Leave it in place and ignore the gagging for now",
       "Remove the airway and prepare to suction if needed",
-      "Immediately insert a second OPA",
+      "Immediately insert a second, smaller OPA alongside it"
     ],
     answerIndex: 2,
     explanation:
@@ -8511,10 +8176,10 @@ export const EMT_QUESTIONS = [
     question:
       "You find an unconscious patient lying prone with no witnesses available to explain what happened. What should be done first?",
     choices: [
-      "Leave the patient prone and obtain a history",
-      "Move the patient as a unit into a position that allows assessment and airway management",
-      "Immediately administer oral glucose",
-      "Begin a secondary assessment before repositioning",
+      "Leave the patient prone and get a history from anyone who arrives later",
+      "Move the patient as a unit into a position for assessment and airway care",
+      "Give oral glucose right away in case the patient's blood sugar is low",
+      "Begin a full secondary assessment before repositioning the patient at all"
     ],
     answerIndex: 1,
     explanation:
@@ -8601,10 +8266,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient's positive tuberculosis screening test shortly after caring for someone with TB does not necessarily prove that the recent EMS call caused the result because:",
     choices: [
-      "TB testing cannot detect exposure",
+      "TB screening tests cannot detect any exposure to the bacteria",
       "the infection may have been acquired during an earlier exposure",
-      "TB can only be transmitted by food",
-      "a positive test proves active disease",
+      "TB can only be transmitted through contaminated food or water",
+      "a positive screening test proves that the EMT has active disease"
     ],
     answerIndex: 1,
     explanation:
@@ -8674,9 +8339,9 @@ export const EMT_QUESTIONS = [
       "For oxygen and carbon dioxide to cross efficiently between alveolar air and pulmonary capillary blood, the gases must be able to:",
     choices: [
       "diffuse across the alveolar-capillary membrane",
-      "remain inside the bronchi",
-      "pass through the pleural space",
-      "bypass the pulmonary circulation",
+      "remain inside the bronchi without moving",
+      "pass through the pleural space around the lungs",
+      "bypass the pulmonary circulation entirely"
     ],
     answerIndex: 0,
     explanation:
@@ -8691,10 +8356,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which statement about MRSA is most accurate?",
     choices: [
-      "It is a virus that primarily attacks the lungs",
+      "It is a virus that primarily attacks the lungs and airways",
       "It is a bacterium that can be resistant to multiple antibiotics",
-      "It is transmitted exclusively by needlesticks",
-      "It is always eliminated by routine antibiotics",
+      "It is transmitted exclusively through contaminated needlesticks",
+      "It is always eliminated by a short course of routine antibiotics"
     ],
     answerIndex: 1,
     explanation:
@@ -8745,10 +8410,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which condition would be least likely to cause tissue hypoxia?",
     choices: [
-      "Pulmonary edema",
-      "Pleural effusion",
+      "Pulmonary edema from heart failure",
+      "Pleural effusion compressing a lung",
       "Prolonged seizure activity",
-      "Severe anxiety without another significant physiologic problem",
+      "Severe anxiety alone"
     ],
     answerIndex: 3,
     explanation:
@@ -8816,12 +8481,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "Which statement about occupational HIV exposure is correct?",
-    choices: [
-      "HIV readily passes through intact skin",
-      "The greatest concern is exposure through mucous membranes or direct bloodstream access",
-      "HIV is more easily transmitted than hepatitis B through casual contact",
-      "Any contact between blood and intact skin causes infection",
-    ],
+    choices: ["HIV readily passes through intact, unbroken skin", "The main risk is exposure via mucous membranes or the bloodstream", "HIV is more easily spread than hepatitis B through casual contact", "Any contact between blood and intact skin causes infection"],
     answerIndex: 1,
     explanation:
       "HIV transmission requires exposure to infected body fluids through routes such as mucous membranes, damaged tissue, or direct bloodstream access. Intact skin is an effective barrier.",
@@ -8836,9 +8496,9 @@ export const EMT_QUESTIONS = [
       "Which substance helps maintain the surface properties of the alveoli and supports effective gas exchange?",
     choices: [
       "Surfactant",
-      "Fibrin",
-      "Bile",
-      "Insulin",
+      "Fibrin threads",
+      "Bile salts",
+      "Insulin"
     ],
     answerIndex: 0,
     explanation:
@@ -8872,9 +8532,9 @@ export const EMT_QUESTIONS = [
       "Which description best defines an infectious disease?",
     choices: [
       "A condition caused only by bacteria resistant to antibiotics",
-      "A disease resulting from harmful microorganisms invading or multiplying within a host",
-      "Any illness transmitted exclusively through blood",
-      "A condition that always produces fever",
+      "Disease from harmful microorganisms invading or growing in a host",
+      "Any illness that is transmitted only through contact with blood",
+      "A condition that always produces a fever in every patient"
     ],
     answerIndex: 1,
     explanation:
@@ -8960,12 +8620,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "How does aspirin affect platelet-related clot formation?",
-    choices: [
-      "It generally makes platelet aggregation less effective",
-      "It immediately dissolves every existing clot",
-      "It increases fibrin production",
-      "It causes red blood cells to stop carrying oxygen",
-    ],
+    choices: ["It generally makes platelet aggregation less effective", "It immediately dissolves every existing clot", "It increases fibrin production", "It causes red blood cells to stop carrying any oxygen"],
     answerIndex: 0,
     explanation:
       "Aspirin inhibits platelet function, reducing platelet aggregation and therefore impairing part of the normal clot-forming process.",
@@ -9088,9 +8743,9 @@ export const EMT_QUESTIONS = [
       "During a stroke assessment, a patient is asked to hold both arms out in front. One arm gradually drifts downward. What does this finding suggest?",
     choices: [
       "Possible unilateral neurologic weakness",
-      "Normal motor function",
-      "Isolated respiratory distress",
-      "A normal response to fatigue",
+      "Normal motor function for most adults",
+      "Isolated respiratory distress and fatigue",
+      "A normal response to muscle fatigue"
     ],
     answerIndex: 0,
     explanation:
@@ -9140,12 +8795,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "An EMS system recommends completing a formal stress debriefing within 72 hours after a traumatic incident. What intervention is being described?",
-    choices: [
-      "Critical incident stress debriefing",
-      "Routine patient reassessment",
-      "Quality assurance review",
-      "Scene size-up",
-    ],
+    choices: ["Critical incident stress debriefing", "Routine patient reassessment", "Quality assurance chart review", "Post-incident scene safety review"],
     answerIndex: 0,
     explanation:
       "Critical incident stress debriefing is the formal process being described. The 72-hour period is the key clue.",
@@ -9500,9 +9150,9 @@ export const EMT_QUESTIONS = [
     question:
       "Which description best matches anaphylaxis?",
     choices: [
-      "A localized skin reaction to an irritant",
-      "A severe systemic allergic reaction involving potentially multiple organ systems",
-      "A mild reaction limited to nasal congestion",
+      "A localized skin reaction to a chemical irritant",
+      "A severe systemic allergic reaction involving multiple organ systems",
+      "A mild allergic reaction limited to nasal congestion and sneezing",
       "A delayed immune response occurring several days after exposure"
     ],
     answerIndex: 1,
@@ -9703,12 +9353,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Which finding is most characteristic of status epilepticus?",
-    choices: [
-      "A brief seizure followed by rapid recovery",
-      "Repeated or prolonged seizure activity without adequate recovery of consciousness",
-      "A seizure lasting less than five seconds",
-      "A seizure occurring only during sleep"
-    ],
+    choices: ["A brief seizure followed by a rapid, full recovery", "Prolonged or repeated seizures without recovery", "A seizure lasting less than five seconds", "A seizure that occurs only during sleep"],
     answerIndex: 1,
     explanation:
       "Status epilepticus involves prolonged or recurrent seizure activity without adequate return to baseline consciousness and requires immediate treatment."
@@ -9737,12 +9382,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "A transient ischemic attack occurs when a temporary interruption of cerebral blood flow causes neurological symptoms that resolve. What usually causes this interruption?",
-    choices: [
-      "A transient blockage of a cerebral artery",
-      "Permanent destruction of brain tissue",
-      "A fractured skull",
-      "Excessive oxygen in the blood"
-    ],
+    choices: ["A transient blockage of a cerebral artery", "Permanent death of a region of brain tissue", "A fractured skull", "Excessive oxygen in the blood"],
     answerIndex: 0,
     explanation:
       "A TIA results from temporary cerebral ischemia, commonly caused by a transient arterial blockage, without permanent infarction."
@@ -9756,9 +9396,9 @@ export const EMT_QUESTIONS = [
       "A patient experiences temporary neurological deficits caused by a brief interruption of blood flow through a cerebral artery, followed by resolution. What condition does this describe?",
     choices: [
       "Transient ischemic attack",
-      "Hemorrhagic stroke",
-      "Status epilepticus",
-      "Hypoglycemia"
+      "Hemorrhagic cerebral stroke",
+      "Focal status epilepticus",
+      "Acute hypoglycemic episode"
     ],
     answerIndex: 0,
     explanation:
@@ -9808,9 +9448,9 @@ export const EMT_QUESTIONS = [
       "After your partner establishes airway management for a patient with a penetrating abdominal injury, which action should you perform next?",
     choices: [
       "Control obvious external hemorrhage and then look for an exit wound",
-      "Give the patient food and water",
-      "Apply a cervical collar before addressing bleeding",
-      "Place the patient in a sitting position"
+      "Give the patient small amounts of food and water to prevent shock",
+      "Apply a cervical collar before addressing any of the bleeding",
+      "Sit the patient fully upright to make breathing easier"
     ],
     answerIndex: 0,
     explanation:
@@ -9875,10 +9515,10 @@ export const EMT_QUESTIONS = [
     question:
       "Why can an excessively rapid heart rate reduce cardiac output?",
     choices: [
-      "The ventricles have less time to fill between contractions",
-      "The heart stops receiving oxygen",
-      "The aorta immediately closes",
-      "The blood becomes thicker"
+      "The ventricles have less time to fill between beats",
+      "The heart muscle stops receiving any oxygen supply",
+      "The aortic valve closes and stays closed completely",
+      "The blood becomes thicker and flows more slowly"
     ],
     answerIndex: 0,
     explanation:
@@ -9891,12 +9531,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "A patient develops a very rapid tachycardia and hypotension. What physiologic problem can explain the reduced cardiac output?",
-    choices: [
-      "Insufficient ventricular filling time",
-      "Excessive ventricular filling",
-      "Complete absence of venous return",
-      "Increased blood viscosity"
-    ],
+    choices: ["Insufficient ventricular filling time", "Excessive ventricular filling volume", "Complete absence of venous return", "Increased blood viscosity"],
     answerIndex: 0,
     explanation:
       "At very rapid heart rates, shortened diastole can reduce ventricular filling and stroke volume."
@@ -9946,8 +9581,8 @@ export const EMT_QUESTIONS = [
     choices: [
       "Aspiration of vomitus",
       "Mild dehydration",
-      "Muscle soreness",
-      "Hypertension"
+      "General muscle soreness",
+      "Elevated blood pressure"
     ],
     answerIndex: 0,
     explanation:
@@ -9979,10 +9614,10 @@ export const EMT_QUESTIONS = [
     question:
       "The primary purpose of an automobile airbag is to:",
     choices: [
-      "Reduce the severity of injuries caused by rapid deceleration",
-      "Prevent every occupant from moving",
-      "Replace the need for seat belts",
-      "Prevent all penetrating injuries"
+      "Reduce injury severity from rapid deceleration",
+      "Prevent every occupant from moving in a crash",
+      "Replace the need for occupants to wear seat belts",
+      "Prevent all penetrating injuries during a crash"
     ],
     answerIndex: 0,
     explanation:
@@ -9997,9 +9632,9 @@ export const EMT_QUESTIONS = [
       "A vehicle's airbag deploys during a collision. What mechanism of injury is the device primarily intended to reduce?",
     choices: [
       "Rapid deceleration injury",
-      "Chemical burns",
-      "Electrical burns",
-      "Radiation injury"
+      "Chemical burns from fuel",
+      "Electrical burns from wiring",
+      "Radiation injury from sensors"
     ],
     answerIndex: 0,
     explanation:
@@ -10012,12 +9647,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Which is an important function of the liver?",
-    choices: [
-      "Producing substances involved in blood clotting",
-      "Producing insulin",
-      "Generating all red blood cells in adults",
-      "Pumping blood into the pulmonary artery"
-    ],
+    choices: ["Producing substances involved in blood clotting", "Producing insulin to regulate the blood sugar", "Generating all of the red blood cells in adults", "Pumping blood into the pulmonary artery"],
     answerIndex: 0,
     explanation:
       "The liver synthesizes many clotting factors and therefore plays a major role in hemostasis."
@@ -10080,12 +9710,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Which finding would most strongly support administration of epinephrine for a severe allergic reaction?",
-    choices: [
-      "Wheezing accompanied by hypotension",
-      "A single small area of itching",
-      "Mild nasal congestion",
-      "A healed skin rash"
-    ],
+    choices: ["Wheezing accompanied by hypotension", "A single small area of itching on the arm", "Mild nasal congestion and sneezing", "A rash that has already started to heal"],
     answerIndex: 0,
     explanation:
       "Respiratory compromise and cardiovascular involvement are signs of a severe systemic allergic reaction requiring prompt epinephrine when indicated."
@@ -10114,12 +9739,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Which rhythm is a common cause of sudden cardiac death following an acute myocardial infarction?",
-    choices: [
-      "Ventricular fibrillation",
-      "Sinus bradycardia",
-      "First-degree AV block",
-      "Sinus arrhythmia"
-    ],
+    choices: ["Ventricular fibrillation", "Sinus bradycardia", "First-degree AV block", "Accelerated junctional rhythm"],
     answerIndex: 0,
     explanation:
       "Ventricular fibrillation is a life-threatening ventricular dysrhythmia and a major cause of sudden death after acute myocardial infarction."
@@ -10131,12 +9751,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "After an acute myocardial infarction, a patient suddenly becomes pulseless because of a chaotic ventricular rhythm. Which rhythm is most likely?",
-    choices: [
-      "Ventricular fibrillation",
-      "Sinus rhythm",
-      "First-degree AV block",
-      "Sinus bradycardia"
-    ],
+    choices: ["Ventricular fibrillation", "Accelerated idioventricular rhythm", "First-degree AV block", "Sinus bradycardia"],
     answerIndex: 0,
     explanation:
       "Ventricular fibrillation produces ineffective, chaotic ventricular activity and causes cardiac arrest."
@@ -10150,9 +9765,9 @@ export const EMT_QUESTIONS = [
       "The brain normally receives oxygenated arterial blood primarily through branches of which vessels?",
     choices: [
       "Carotid and vertebral arteries",
-      "Pulmonary arteries",
-      "Renal arteries",
-      "Femoral arteries"
+      "Left and right pulmonary arteries",
+      "Left and right renal arteries",
+      "Femoral and iliac arteries"
     ],
     answerIndex: 0,
     explanation:
@@ -10167,9 +9782,9 @@ export const EMT_QUESTIONS = [
       "Which arterial systems provide most of the brain's blood supply?",
     choices: [
       "Carotid and vertebral systems",
-      "Pulmonary arteries",
-      "Femoral arteries",
-      "Renal arteries"
+      "Left and right pulmonary arteries",
+      "Femoral and iliac arteries",
+      "Left and right renal arteries"
     ],
     answerIndex: 0,
     explanation:
@@ -10182,12 +9797,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "What is the fundamental purpose of defibrillation during ventricular fibrillation?",
-    choices: [
-      "To terminate the disorganized electrical activity so an organized rhythm can resume",
-      "To permanently slow the heart rate",
-      "To increase blood glucose",
-      "To increase circulating blood volume"
-    ],
+    choices: ["To stop disorganized electrical activity so a rhythm can resume", "To permanently slow the heart rate down to a normal resting range", "To raise the blood glucose level to support the failing heart muscle", "To increase circulating blood volume during the cardiac arrest"],
     answerIndex: 0,
     explanation:
       "Defibrillation delivers an electrical shock intended to stop ventricular fibrillation and allow an organized rhythm to resume."
@@ -10201,9 +9811,9 @@ export const EMT_QUESTIONS = [
       "An AED identifies ventricular fibrillation and recommends a shock. What is the intended physiologic result?",
     choices: [
       "Termination of the chaotic ventricular rhythm",
-      "Permanent cardiac standstill",
-      "Immediate restoration of blood volume",
-      "Direct correction of hypoglycemia"
+      "Permanent cardiac standstill for the patient",
+      "Immediate restoration of lost blood volume",
+      "Direct correction of an underlying hypoglycemia"
     ],
     answerIndex: 0,
     explanation:
@@ -10285,10 +9895,10 @@ export const EMT_QUESTIONS = [
     question:
       "Compared with a Level III trauma center, which capability is characteristic of a Level I trauma center?",
     choices: [
-      "A comprehensive trauma system with specialists and resources available around the clock",
-      "No surgical capability",
-      "Care limited exclusively to minor injuries",
-      "No requirement for trauma specialists"
+      "Specialists and full trauma resources available 24/7",
+      "No surgical capability available on site at any time",
+      "Care limited to minor injuries, with transfers for all else",
+      "No requirement to have trauma specialists on staff"
     ],
     answerIndex: 0,
     explanation:
@@ -10318,12 +9928,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "A patient develops widespread hives and a sensation of throat tightness after eating peanuts. Which question should the EMT ask early in the assessment?",
-    choices: [
-      "Does the patient have a prescribed epinephrine auto-injector?",
-      "When was the patient's last tetanus shot?",
-      "What is the patient's favorite food?",
-      "Has the patient recently exercised?"
-    ],
+    choices: ["Does the patient have a prescribed epinephrine auto-injector?", "When did the patient last receive a tetanus shot or booster?", "Has the patient ever had their tonsils or adenoids removed?", "Has the patient exercised recently, before the meal was eaten?"],
     answerIndex: 0,
     explanation:
       "The patient's symptoms suggest a potentially serious allergic reaction. Determining whether prescribed epinephrine is available is an important early step."
@@ -10337,9 +9942,9 @@ export const EMT_QUESTIONS = [
       "A patient with a known food allergy develops generalized urticaria and throat tightness. Which piece of information is especially important to determine immediately?",
     choices: [
       "Whether the patient has prescribed epinephrine",
-      "The patient's favorite meal",
-      "The patient's usual bedtime",
-      "Whether the patient owns a pet"
+      "The patient's favorite meal and when it was eaten",
+      "The patient's usual bedtime on weeknights",
+      "Whether the patient owns a cat or a dog"
     ],
     answerIndex: 0,
     explanation:
@@ -10420,12 +10025,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Which statement best describes altered mental status?",
-    choices: [
-      "A change in a patient's normal level of awareness, cognition, or behavior",
-      "Any patient who reports pain",
-      "Only complete unconsciousness",
-      "Only a psychiatric disorder"
-    ],
+    choices: ["A change in a patient's normal awareness or behavior", "Any patient who reports pain from any source", "Only complete unconsciousness, with no response to any stimulus", "Only behavior caused by a psychiatric disorder"],
     answerIndex: 0,
     explanation:
       "Altered mental status is a broad clinical description for abnormal awareness, cognition, behavior, or responsiveness."
@@ -10454,12 +10054,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Why can children with diabetes be particularly vulnerable to hypoglycemia?",
-    choices: [
-      "They may have difficulty maintaining regular food intake and medication timing",
-      "Children cannot produce glucose",
-      "Children do not require carbohydrates",
-      "Children are immune to hyperglycemia"
-    ],
+    choices: ["They may not eat or take medication on a regular schedule", "Children cannot produce any glucose on their own", "Children do not require carbohydrates in their diet at all", "Children are protected from high blood sugar"],
     answerIndex: 0,
     explanation:
       "Children may have irregular eating patterns, and insulin or other diabetes management can create a mismatch between glucose availability and medication effect."
@@ -10471,12 +10066,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "A diabetic child develops recurrent low blood glucose partly because meals and diabetes medications are difficult to keep on schedule. What factor is contributing?",
-    choices: [
-      "Irregular food intake and medication timing",
-      "Excessive oxygen delivery",
-      "A lack of circulating red blood cells",
-      "Increased bone density"
-    ],
+    choices: ["Irregular food intake and medication timing", "Too much oxygen from a home concentrator", "A lack of circulating red blood cells", "Rapid growth and increasing bone density"],
     answerIndex: 0,
     explanation:
       "Irregular eating and medication timing can contribute to hypoglycemic episodes in children with diabetes."
@@ -10490,10 +10080,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient is actively seizing and has vomitus collecting near the mouth. After protecting the patient from injury, which priority is most appropriate?",
     choices: [
-      "Position and suction as needed while maintaining the airway and supporting oxygenation",
-      "Force oral medication into the patient's mouth",
-      "Restrain the patient's arms and legs",
-      "Give the patient food"
+      "Position and suction as needed, maintaining the airway and oxygen",
+      "Give oral medication to stop the seizure as quickly as possible",
+      "Restrain the patient's arms and legs to protect the airway",
+      "Insert a bite block to keep the teeth apart during the seizure"
     ],
     answerIndex: 0,
     explanation:
@@ -10525,10 +10115,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is an important supportive intervention for a patient experiencing severe abdominal pain?",
     choices: [
-      "Provide reassurance and emotional support while arranging appropriate transport",
-      "Encourage a large meal",
-      "Give unlimited oral fluids",
-      "Delay transport until the pain completely resolves"
+      "Reassure and support the patient while arranging transport",
+      "Encourage the patient to eat a large meal to settle the pain",
+      "Give unlimited oral fluids to keep the patient hydrated",
+      "Delay transport until the pain has completely gone away"
     ],
     answerIndex: 0,
     explanation:
@@ -10542,10 +10132,10 @@ export const EMT_QUESTIONS = [
     question:
       "An anxious patient with severe abdominal pain is awaiting transport. Which supportive action is appropriate?",
     choices: [
-      "Provide reassurance while continuing assessment and preparing for transport",
-      "Give a large meal",
-      "Delay transport indefinitely",
-      "Encourage strenuous activity"
+      "Reassure the patient while continuing assessment and preparing to transport",
+      "Offer a light meal to settle the stomach before the transport begins",
+      "Delay transport until the pain lessens, so the ride is more comfortable",
+      "Encourage the patient to walk around to relieve the cramping pain"
     ],
     answerIndex: 0,
     explanation:
@@ -10560,9 +10150,9 @@ export const EMT_QUESTIONS = [
       "Severe pain involving the lower back or abdomen should raise concern for which potentially life-threatening vascular condition?",
     choices: [
       "Abdominal aortic aneurysm",
-      "Otitis media",
-      "Simple gastritis",
-      "Tension headache"
+      "Middle ear infection (otitis media)",
+      "Simple gastritis from spicy food",
+      "Tension headache from stress"
     ],
     answerIndex: 0,
     explanation:
@@ -10611,9 +10201,9 @@ export const EMT_QUESTIONS = [
       "An EMT observes blood being vomited by a patient. Which emergency should be considered?",
     choices: [
       "Upper gastrointestinal bleeding",
-      "Simple allergic rhinitis",
-      "Isolated asthma",
-      "A urinary tract infection"
+      "Simple seasonal allergic rhinitis",
+      "An isolated mild asthma attack",
+      "A lower urinary tract infection"
     ],
     answerIndex: 0,
     explanation:
@@ -10677,12 +10267,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "An EMT is evaluating a high-energy motor vehicle crash for possible blunt aortic injury. Which collision mechanism should raise concern?",
-    choices: [
-      "A high-energy lateral impact",
-      "A slow walk into a wall",
-      "A paper cut",
-      "A low-energy hand injury"
-    ],
+    choices: ["A high-energy lateral impact", "A slow walk into a glass door", "A minor parking-lot bump", "A low-energy hand injury"],
     answerIndex: 0,
     explanation:
       "High-energy mechanisms that generate substantial deceleration or shearing forces can injure the thoracic aorta."
@@ -10696,9 +10281,9 @@ export const EMT_QUESTIONS = [
       "Which may be an early sign of internal bleeding in a trauma patient who initially appears stable?",
     choices: [
       "Weakness or dizziness, especially with standing",
-      "Improved exercise tolerance",
-      "Increased appetite",
-      "Warm dry skin with normal vital signs"
+      "Improved tolerance of exercise and exertion",
+      "An increased appetite and thirst for food",
+      "Warm, dry skin with normal vital signs"
     ],
     answerIndex: 0,
     explanation:
@@ -10798,9 +10383,9 @@ export const EMT_QUESTIONS = [
       "When an EMT encounters a patient behaving in a bizarre or unusual manner, what should be considered?",
     choices: [
       "An underlying medical condition may be causing the behavior",
-      "The patient definitely has a psychiatric disorder",
-      "The behavior can always be ignored",
-      "The patient should automatically be restrained"
+      "The patient definitely has a primary psychiatric disorder",
+      "The behavior can always be safely ignored by the crew",
+      "The patient should automatically be physically restrained"
     ],
     answerIndex: 0,
     explanation:
@@ -10831,10 +10416,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which feature helps distinguish stable angina from an acute myocardial infarction?",
     choices: [
-      "Stable angina commonly improves with rest or prescribed antianginal therapy",
-      "An MI always improves with rest",
-      "Stable angina always causes cardiac arrest",
-      "An MI never produces dyspnea"
+      "Stable angina usually eases with rest or prescribed nitroglycerin",
+      "An MI always improves with rest, the same way stable angina does",
+      "Stable angina always leads to cardiac arrest within a short time",
+      "An MI never produces shortness of breath along with chest pain"
     ],
     answerIndex: 0,
     explanation:
@@ -10865,10 +10450,10 @@ export const EMT_QUESTIONS = [
     question:
       "Why should a patient with acute abdominal pain generally not be given food or drink unless specifically indicated?",
     choices: [
-      "Oral intake may increase aspiration risk and may interfere with certain emergency procedures",
-      "Food always causes internal bleeding",
-      "Water causes hypertension",
-      "Eating immediately cures abdominal pain"
+      "Intake may raise aspiration risk and interfere with procedures",
+      "Food always causes internal bleeding in abdominal pain",
+      "Water raises blood pressure in patients with abdominal pain",
+      "Eating will mask the pain, making the exam less reliable"
     ],
     answerIndex: 0,
     explanation:
@@ -10883,9 +10468,9 @@ export const EMT_QUESTIONS = [
       "An abdominal emergency patient asks for a drink while awaiting transport. Why might the EMT withhold oral intake?",
     choices: [
       "Aspiration risk and possible need for further intervention",
-      "Water permanently damages the stomach",
-      "Fluids always cause shock",
-      "Drinking causes an MI"
+      "Water can permanently damage the lining of the stomach",
+      "Drinking fluids always causes shock in abdominal patients",
+      "Drinking anything can trigger a myocardial infarction"
     ],
     answerIndex: 0,
     explanation:
@@ -10915,12 +10500,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "A patient with severe abdominal pain instinctively lies on the side with the knees drawn upward. What does this position commonly indicate?",
-    choices: [
-      "A position of comfort for abdominal pain",
-      "A required treatment for shock",
-      "A sign of cardiac arrest",
-      "A treatment for airway obstruction"
-    ],
+    choices: ["A position of comfort for abdominal pain", "A required treatment position for shock", "An early sign of impending cardiac arrest", "A treatment for partial airway obstruction"],
     answerIndex: 0,
     explanation:
       "Patients with abdominal pain may naturally assume a side-lying position with flexed hips and knees because it can reduce discomfort."
@@ -10933,10 +10513,10 @@ export const EMT_QUESTIONS = [
     question:
       "Blood begins soaking through a pressure dressing that is already in place. What should the EMT do?",
     choices: [
-      "Add additional dressings over the existing material and continue pressure",
-      "Remove the original dressing and inspect repeatedly",
-      "Stop all pressure",
-      "Pour water over the wound"
+      "Add more dressings on top and keep up the pressure",
+      "Remove the original dressing and inspect it often",
+      "Stop all pressure to see whether it slows on its own",
+      "Pour clean water over the wound to rinse it off"
     ],
     answerIndex: 0,
     explanation:
@@ -10950,9 +10530,9 @@ export const EMT_QUESTIONS = [
     question:
       "A wound dressing becomes saturated with blood but bleeding is not yet life-threatening enough to require a tourniquet. What is the appropriate next step?",
     choices: [
-      "Place more dressing material over the existing dressing",
-      "Remove the original dressing",
-      "Stop applying pressure",
+      "Add more dressing on top of the soaked one",
+      "Remove the original dressing and start over",
+      "Stop applying pressure to check the wound",
       "Leave the wound completely uncovered"
     ],
     answerIndex: 0,
@@ -10967,10 +10547,10 @@ export const EMT_QUESTIONS = [
     question:
       "Before assisting a patient with prescribed nitroglycerin, an EMT should:",
     choices: [
-      "Confirm that the medication is prescribed to the patient and follow applicable medical direction or protocol",
-      "Give it to every patient with chest pain",
-      "Administer several doses at once",
-      "Give it to patients with severe hypotension"
+      "Confirm it is the patient's prescription and follow protocol",
+      "Give it to every patient with chest pain, whatever the cause",
+      "Give several doses at once for faster relief of the pain",
+      "Give it even with severe hypotension if the pain is severe"
     ],
     answerIndex: 0,
     explanation:
@@ -10984,10 +10564,10 @@ export const EMT_QUESTIONS = [
     question:
       "An EMT is asked to help a patient take their prescribed nitroglycerin. What must occur before administration?",
     choices: [
-      "The EMT must assess the patient and ensure administration is permitted by protocol or medical direction",
-      "The EMT should administer it regardless of blood pressure",
-      "The EMT should give it to anyone with a headache",
-      "The EMT should double the prescribed dose"
+      "Assess the patient and confirm protocol or medical direction permits it",
+      "Administer it regardless of blood pressure, since it is already prescribed",
+      "Give it to any patient who has a headache along with the chest discomfort",
+      "Double the prescribed dose so the medication works faster in the field"
     ],
     answerIndex: 0,
     explanation:
@@ -11035,10 +10615,10 @@ export const EMT_QUESTIONS = [
     question:
       "When communicating with a patient experiencing a behavioral crisis, which approach is generally best?",
     choices: [
-      "Use clear, direct communication and explain what you intend to do",
-      "Argue with the patient",
-      "Make vague threats",
-      "Avoid explaining anything"
+      "Use clear, direct language and explain what you will do",
+      "Argue the facts with the patient until they calm down",
+      "Warn them of consequences if they do not cooperate",
+      "Say as little as possible to avoid upsetting the patient"
     ],
     answerIndex: 0,
     explanation:
@@ -11104,9 +10684,9 @@ export const EMT_QUESTIONS = [
       "Diabetes mellitus is fundamentally a disorder involving which metabolic process?",
     choices: [
       "Glucose and carbohydrate metabolism",
-      "Bone mineralization only",
-      "Lung ventilation only",
-      "Skin pigmentation"
+      "Bone mineralization and nothing else",
+      "Lung ventilation and gas exchange only",
+      "Skin pigmentation and melanin production"
     ],
     answerIndex: 0,
     explanation:
@@ -11121,9 +10701,9 @@ export const EMT_QUESTIONS = [
       "A chronic disease causes abnormal regulation of blood glucose because of problems involving insulin production or action. What disease is being described?",
     choices: [
       "Diabetes mellitus",
-      "Asthma",
-      "Osteoporosis",
-      "Appendicitis"
+      "Asthma with wheezing",
+      "Osteoporosis of bones",
+      "Acute appendicitis"
     ],
     answerIndex: 0,
     explanation:
@@ -11137,9 +10717,9 @@ export const EMT_QUESTIONS = [
     question:
       "Hypovolemic shock develops when:",
     choices: [
-      "Circulating volume becomes insufficient to maintain adequate tissue perfusion",
-      "The patient has too much circulating blood",
-      "The lungs produce excess oxygen",
+      "Circulating volume falls too low to keep tissues perfused",
+      "The patient has too much blood circulating in the body",
+      "The lungs start producing an excess amount of oxygen",
       "The heart beats only once per minute in every case"
     ],
     answerIndex: 0,
@@ -11273,10 +10853,10 @@ export const EMT_QUESTIONS = [
     question:
       "A generalized tonic-clonic seizure typically involves:",
     choices: [
-      "Bilateral abnormal motor activity involving much of the body",
-      "Only movement of one finger",
-      "No alteration in brain activity",
-      "Only abdominal muscle contractions"
+      "Abnormal motor activity on both sides of the body",
+      "Rhythmic movement of only one finger on one hand",
+      "No change in brain electrical activity at all",
+      "Contractions of the abdominal muscles only"
     ],
     answerIndex: 0,
     explanation:
@@ -11291,9 +10871,9 @@ export const EMT_QUESTIONS = [
       "A patient suddenly develops widespread stiffening followed by rhythmic jerking of the limbs. What type of seizure pattern does this suggest?",
     choices: [
       "Generalized tonic-clonic seizure",
-      "Simple absence seizure",
+      "Simple absence (petit mal) seizure",
       "Focal sensory seizure only",
-      "Syncope"
+      "Vasovagal syncope with twitching"
     ],
     answerIndex: 0,
     explanation:
@@ -11308,9 +10888,9 @@ export const EMT_QUESTIONS = [
       "Pelvic inflammatory disease primarily affects which structures rather than the urinary bladder?",
     choices: [
       "The female reproductive organs",
-      "The lungs",
-      "The brain",
-      "The thyroid"
+      "The lungs and lower airways",
+      "The kidneys and ureters",
+      "The lower intestine and rectum"
     ],
     answerIndex: 0,
     explanation:
@@ -11325,9 +10905,9 @@ export const EMT_QUESTIONS = [
       "An infection involves the uterus and fallopian tubes rather than the urinary bladder. Which condition best fits this pattern?",
     choices: [
       "Pelvic inflammatory disease",
-      "Pneumonia",
-      "Cystitis",
-      "Appendicitis"
+      "Lower lobe pneumonia",
+      "Cystitis (bladder infection)",
+      "Acute appendicitis"
     ],
     answerIndex: 0,
     explanation:
@@ -11410,9 +10990,9 @@ export const EMT_QUESTIONS = [
       "A fractured femur can cause substantial hidden blood loss. Approximately how much blood may be lost into the thigh?",
     choices: [
       "About 1 to 2 liters",
-      "About 50 mL",
-      "About 100 mL",
-      "About 10 mL"
+      "About 50 mL at most",
+      "About 100 to 200 mL",
+      "About 10 mL at most"
     ],
     answerIndex: 0,
     explanation:
@@ -11428,8 +11008,8 @@ export const EMT_QUESTIONS = [
     choices: [
       "Approximately 1 to 2 liters",
       "Only a few milliliters",
-      "Less than 10 mL",
-      "Exactly 25 mL"
+      "Less than 10 mL in total",
+      "About 25 to 50 mL at most"
     ],
     answerIndex: 0,
     explanation:
@@ -11495,8 +11075,8 @@ export const EMT_QUESTIONS = [
       "Cardiac cells can spontaneously generate electrical impulses without receiving a command from a nerve. What property allows this?",
     choices: [
       "Automaticity",
-      "Afterload",
-      "Preload",
+      "Conductivity",
+      "Contractility",
       "Compliance"
     ],
     answerIndex: 0,
@@ -11580,9 +11160,9 @@ export const EMT_QUESTIONS = [
       "What is the primary function of the left atrium?",
     choices: [
       "Receive oxygenated blood returning from the lungs",
-      "Pump blood directly into the aorta",
-      "Receive blood from the vena cava",
-      "Pump blood into the pulmonary artery"
+      "Pump oxygenated blood directly into the aorta",
+      "Receive deoxygenated blood from the vena cava",
+      "Pump deoxygenated blood into the pulmonary artery"
     ],
     answerIndex: 0,
     explanation:
@@ -11613,10 +11193,10 @@ export const EMT_QUESTIONS = [
     question:
       "Perfusion is best defined as:",
     choices: [
-      "Adequate blood flow through tissues to meet their metabolic needs",
-      "The amount of oxygen in the atmosphere",
-      "The movement of air into the lungs",
-      "The total amount of blood in the body"
+      "Enough blood flow through tissues to meet their needs",
+      "The amount of oxygen present in the surrounding air",
+      "The movement of air into and out of the lungs",
+      "The total volume of blood circulating in the body"
     ],
     answerIndex: 0,
     explanation:
@@ -11647,10 +11227,10 @@ export const EMT_QUESTIONS = [
     question:
       "Why can ventricular tachycardia produce hypotension?",
     choices: [
-      "The rapid ventricular rate can reduce effective ventricular filling and stroke volume",
-      "It always causes increased blood volume",
-      "It increases the amount of oxygen in the stomach",
-      "It causes the atria to stop producing blood"
+      "The fast rate shortens filling time and lowers stroke volume",
+      "It always causes a large increase in circulating blood volume",
+      "It increases the amount of oxygen absorbed into the stomach",
+      "It causes the atria to stop producing blood for the ventricles"
     ],
     answerIndex: 0,
     explanation:
@@ -11664,10 +11244,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient with ventricular tachycardia becomes hypotensive. Which mechanism can account for the loss of blood pressure?",
     choices: [
-      "Reduced ventricular filling and effective stroke volume",
-      "Increased circulating volume",
-      "Increased gastric pressure",
-      "Increased red blood cell production"
+      "Less ventricular filling and lower stroke volume",
+      "An increase in total circulating blood volume",
+      "Increased pressure inside the stomach and gut",
+      "Increased production of red blood cells"
     ],
     answerIndex: 0,
     explanation:
@@ -11682,10 +11262,10 @@ export const EMT_QUESTIONS = [
     question:
       "You arrive to find an adult who is unresponsive, apneic, and pulseless. Bystanders have not started CPR. What should you do?",
     choices: [
-      "Begin high-quality CPR immediately and use the AED as soon as available",
-      "Wait for a paramedic before starting care",
-      "Give oral glucose",
-      "Place the patient in a recovery position"
+      "Begin high-quality CPR now and use the AED as soon as possible",
+      "Wait for a paramedic to arrive before starting any care at all",
+      "Give oral glucose in case the arrest was caused by hypoglycemia",
+      "Place the patient in the recovery position and keep monitoring"
     ],
     answerIndex: 0,
     explanation:
@@ -11718,9 +11298,9 @@ export const EMT_QUESTIONS = [
       "Which combination is concerning for early intra-abdominal bleeding?",
     choices: [
       "Abdominal pain with increasing distention",
-      "Isolated itchy eyes",
-      "A mild sore throat",
-      "Localized finger pain"
+      "Itchy eyes and sneezing after the crash",
+      "A mild sore throat and hoarse voice",
+      "Localized pain in one finger"
     ],
     answerIndex: 0,
     explanation:
@@ -11750,12 +11330,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Which medication blocks histamine receptors and is commonly used for allergic symptoms?",
-    choices: [
-      "Diphenhydramine",
-      "Albuterol",
-      "Acetaminophen",
-      "Epinephrine"
-    ],
+    choices: ["Diphenhydramine", "Ipratropium bromide", "Acetaminophen", "Epinephrine"],
     answerIndex: 0,
     explanation:
       "Diphenhydramine is an H1 antihistamine that blocks histamine-mediated effects. Epinephrine remains first-line treatment for anaphylaxis."
@@ -11767,12 +11342,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "An antihistamine is needed to block H1 histamine receptors. Which medication fits this description?",
-    choices: [
-      "Diphenhydramine",
-      "Albuterol",
-      "Acetaminophen",
-      "Nitroglycerin"
-    ],
+    choices: ["Diphenhydramine", "Albuterol", "Acetaminophen", "Methylprednisolone"],
     answerIndex: 0,
     explanation:
       "Diphenhydramine is an H1 antihistamine that blocks histamine receptors."
@@ -11818,12 +11388,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "When caring for a patient with a gynecologic emergency, the EMT's primary priorities are to:",
-    choices: [
-      "Maintain the ABCs, manage life threats, and arrange appropriate transport",
-      "Perform a complete pelvic examination in the field",
-      "Delay transport until all pain resolves",
-      "Focus only on obtaining a medical history"
-    ],
+    choices: ["Maintain ABCs, manage life threats, and arrange transport", "Perform a complete pelvic examination out in the field", "Delay transport until all of the patient's pain has resolved", "Focus only on getting a detailed medical history"],
     answerIndex: 0,
     explanation:
       "EMS care focuses on life threats, ABC management, appropriate assessment, supportive care, and timely transport."
@@ -11837,9 +11402,9 @@ export const EMT_QUESTIONS = [
       "A patient has a potentially serious gynecologic emergency. What should remain the EMT's primary focus?",
     choices: [
       "Life threats, ABCs, supportive care, and timely transport",
-      "A complete invasive examination",
-      "Delaying transport for laboratory testing",
-      "Treating pain before assessing vital signs"
+      "A complete invasive pelvic examination performed on scene",
+      "Delaying transport until laboratory tests can be obtained",
+      "Treating the pain fully before assessing any vital signs"
     ],
     answerIndex: 0,
     explanation:
@@ -11854,9 +11419,9 @@ export const EMT_QUESTIONS = [
       "A confused diabetic patient is sweaty, tachycardic, and breathing rapidly. If hypoglycemia is suspected and the patient cannot safely take oral glucose, what assessment is essential?",
     choices: [
       "Obtain a blood glucose measurement if available",
-      "Assume the patient has hyperglycemia",
-      "Give insulin immediately",
-      "Ignore the patient's mental status"
+      "Assume the patient has hyperglycemia instead",
+      "Give the patient's own insulin immediately",
+      "Disregard the patient's altered mental status"
     ],
     answerIndex: 0,
     explanation:
@@ -11921,10 +11486,10 @@ export const EMT_QUESTIONS = [
     question:
       "When administering an epinephrine auto-injector, where is the preferred injection site?",
     choices: [
-      "The lateral thigh",
-      "The abdomen",
-      "The wrist",
-      "The palm"
+      "The lateral (outer) thigh",
+      "The abdomen near the navel",
+      "The inside of the wrist",
+      "The palm of the hand"
     ],
     answerIndex: 0,
     explanation:
@@ -11939,9 +11504,9 @@ export const EMT_QUESTIONS = [
       "An EMT is preparing to administer a prescribed epinephrine auto-injector. Which anatomical location is the intended site?",
     choices: [
       "Lateral thigh",
-      "Forearm",
-      "Abdomen",
-      "Hand"
+      "Upper deltoid",
+      "Lower abdomen",
+      "Back of the hand"
     ],
     answerIndex: 0,
     explanation:
@@ -11955,10 +11520,10 @@ export const EMT_QUESTIONS = [
     question:
       "A dissecting aortic aneurysm occurs when:",
     choices: [
-      "Blood enters a tear in the aortic wall and separates its layers",
-      "The pulmonary artery becomes infected",
-      "The aorta completely disappears",
-      "The heart stops contracting"
+      "Blood enters a tear in the aortic wall and splits its layers",
+      "The pulmonary artery becomes infected and starts to swell",
+      "The aorta ruptures completely and blood leaks into the chest",
+      "The heart stops contracting because of a blocked coronary"
     ],
     answerIndex: 0,
     explanation:
@@ -11988,12 +11553,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Why can a seemingly minor fall cause a serious fracture in an older adult?",
-    choices: [
-      "Age-related bone loss such as osteoporosis can weaken bones",
-      "Older adults have stronger bones than younger adults",
-      "Falls cannot fracture bones in older adults",
-      "Bone density always increases with age"
-    ],
+    choices: ["Age-related bone loss such as osteoporosis can weaken bones", "Older adults have stronger bones than younger adults do overall", "Falls cannot fracture bones in older adults", "Bone density always increases with age"],
     answerIndex: 0,
     explanation:
       "Osteoporosis and other age-related changes can reduce bone strength, allowing relatively low-energy falls to produce fractures."
@@ -12023,10 +11583,10 @@ export const EMT_QUESTIONS = [
     question:
       "When assessing a patient after a sexual assault, the field physical examination should primarily:",
     choices: [
-      "Identify and treat immediate life threats while avoiding unnecessary examination",
+      "Find and treat life threats, avoiding any unneeded exam",
       "Include a complete forensic examination by the EMT",
-      "Focus exclusively on collecting evidence",
-      "Delay all medical treatment until police arrive"
+      "Focus entirely on collecting and bagging the evidence",
+      "Delay all medical treatment until police have arrived"
     ],
     answerIndex: 0,
     explanation:
@@ -12040,10 +11600,10 @@ export const EMT_QUESTIONS = [
     question:
       "A sexual-assault patient has no obvious life-threatening injury. What should the EMT avoid doing in the field?",
     choices: [
-      "Performing an unnecessary extensive physical examination",
-      "Assessing for immediate threats",
-      "Providing reassurance",
-      "Arranging appropriate transport"
+      "An unnecessary, extensive physical examination",
+      "A focused assessment for immediate life threats",
+      "Calm reassurance and emotional support throughout",
+      "Arranging appropriate transport to a hospital"
     ],
     answerIndex: 0,
     explanation:
@@ -12093,9 +11653,9 @@ export const EMT_QUESTIONS = [
       "A patient with altered mental status has a history of chest pain the previous day and now has rapid, shallow breathing. What is the immediate respiratory priority?",
     choices: [
       "Assist ventilations if the patient's breathing is inadequate",
-      "Give oral fluids",
-      "Have the patient walk around",
-      "Delay respiratory care until transport begins"
+      "Give the patient oral fluids to improve their breathing",
+      "Have the patient walk around to deepen their breathing",
+      "Delay respiratory care until transport to the hospital begins"
     ],
     answerIndex: 0,
     explanation:
@@ -12229,10 +11789,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient has a blood glucose level of 300 mg/dL and altered mental status. Which statement is most appropriate?",
     choices: [
-      "The patient has significant hyperglycemia and requires assessment for a hyperglycemic emergency",
-      "Insulin should automatically be administered by every EMT",
-      "The patient definitely has hypoglycemia",
-      "The glucose level is normal"
+      "Significant hyperglycemia; assess for a hyperglycemic emergency",
+      "Every EMT should automatically give insulin for this reading",
+      "The patient definitely has hypoglycemia despite the reading",
+      "The glucose level is within the normal range for most adults"
     ],
     answerIndex: 0,
     explanation:
@@ -12297,10 +11857,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which finding would be least typical of acute myocardial infarction?",
     choices: [
-      "Chest pain that is clearly worsened by breathing",
-      "Unexplained diaphoresis",
-      "Dyspnea",
-      "Pressure-like chest discomfort"
+      "Chest pain clearly worsened by breathing",
+      "Unexplained sweating with cool, pale skin",
+      "Shortness of breath with or without pain",
+      "Pressure-like discomfort in the chest"
     ],
     answerIndex: 0,
     explanation:
@@ -12364,12 +11924,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "A person's ability to compensate for blood loss is strongly influenced by:",
-    choices: [
-      "How quickly the blood is lost",
-      "The patient's hair color",
-      "The ambient noise level",
-      "The patient's height alone"
-    ],
+    choices: ["How quickly the blood is lost", "The patient's hair color", "The ambient noise level at the scene", "The patient's height alone"],
     answerIndex: 0,
     explanation:
       "Rapid blood loss overwhelms compensatory mechanisms more quickly than a comparable volume lost gradually."
@@ -12399,10 +11954,10 @@ export const EMT_QUESTIONS = [
     question:
       "A person is standing near a large explosion. Which injury can result from blast overpressure?",
     choices: [
-      "Rupture of gas-containing organs such as the lungs or gastrointestinal tract",
-      "Only superficial sunburn",
-      "Only broken fingernails",
-      "Hypoglycemia in every case"
+      "Rupture of air-filled organs like the lungs or bowel",
+      "Superficial burns from the heat of the blast only",
+      "Fractures from being thrown, with no internal injury",
+      "Hypoglycemia from the stress response in every case"
     ],
     answerIndex: 0,
     explanation:
@@ -12433,10 +11988,10 @@ export const EMT_QUESTIONS = [
     question:
       "If one occupant of a severely damaged vehicle is found dead after a major collision, the EMT should:",
     choices: [
-      "Consider the possibility that other occupants sustained significant trauma",
+      "Suspect that other occupants have serious injuries",
       "Assume the remaining occupants are uninjured",
-      "Transport only the deceased occupant",
-      "Ignore the crash mechanism"
+      "Transport only the deceased occupant to the hospital",
+      "Ignore the crash mechanism when assessing the others"
     ],
     answerIndex: 0,
     explanation:
@@ -12450,10 +12005,10 @@ export const EMT_QUESTIONS = [
     question:
       "One passenger dies during a high-energy collision while other occupants survive. What should the EMT infer about the surviving occupants?",
     choices: [
-      "They may have significant occult trauma and require careful assessment",
-      "They are automatically uninjured",
-      "They require no vital signs",
-      "The crash mechanism is irrelevant"
+      "They may have serious hidden injuries and need careful assessment",
+      "They are uninjured, since they survived the very same crash",
+      "They do not need vital signs taken as long as they are talking",
+      "The crash mechanism has no bearing on how they should be assessed"
     ],
     answerIndex: 0,
     explanation:
@@ -12485,9 +12040,9 @@ export const EMT_QUESTIONS = [
       "An extremely agitated patient is sweating heavily, has a rapid pulse, and is hallucinating. Which finding pattern is present?",
     choices: [
       "Autonomic activation with altered behavior",
-      "Normal physiologic behavior",
-      "Simple musculoskeletal injury",
-      "Isolated dermatologic disease"
+      "Normal physiologic behavior for stress",
+      "A simple musculoskeletal injury pattern",
+      "An isolated skin disease with no other effects"
     ],
     answerIndex: 0,
     explanation:
@@ -12501,10 +12056,10 @@ export const EMT_QUESTIONS = [
     question:
       "When practical and requested, a sexual-assault patient should be offered:",
     choices: [
-      "The option of being cared for by a provider of the patient's preferred gender",
-      "No medical care",
-      "A complete forensic examination by EMS",
-      "Immediate discharge without assessment"
+      "Care by a provider of their preferred gender",
+      "Transport without any assessment or care",
+      "A full forensic exam performed by the EMS crew",
+      "A shower before transport to feel more comfortable"
     ],
     answerIndex: 0,
     explanation:
@@ -12603,10 +12158,10 @@ export const EMT_QUESTIONS = [
     question:
       "Severe diabetic decompensation can produce coma because of a combination of:",
     choices: [
-      "Severe hyperglycemia, dehydration, and metabolic disturbance",
-      "Low body temperature alone",
-      "Excessive oxygen only",
-      "Minor hypoglycemia in every case"
+      "High glucose, dehydration, and metabolic upset",
+      "Low body temperature alone, with normal glucose",
+      "Too much oxygen in the blood, and nothing else",
+      "Mild hypoglycemia, which is present in every case"
     ],
     answerIndex: 0,
     explanation:
@@ -12621,9 +12176,9 @@ export const EMT_QUESTIONS = [
       "A diabetic patient becomes profoundly dehydrated and develops severe hyperglycemia with altered consciousness. What physiologic process is most concerning?",
     choices: [
       "A hyperglycemic metabolic emergency",
-      "Simple allergic rhinitis",
-      "A minor orthopedic injury",
-      "Normal glucose regulation"
+      "Simple seasonal allergic rhinitis",
+      "A minor orthopedic injury to a limb",
+      "Normal glucose regulation at work"
     ],
     answerIndex: 0,
     explanation:
@@ -12636,12 +12191,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Kussmaul respirations are a compensatory response intended to:",
-    choices: [
-      "Remove carbon dioxide and help reduce metabolic acidosis",
-      "Increase carbon dioxide levels",
-      "Stop oxygen from entering the lungs",
-      "Lower blood glucose directly"
-    ],
+    choices: ["Blow off CO2 to help offset metabolic acidosis", "Raise the carbon dioxide level in the bloodstream", "Keep extra oxygen from entering the lungs", "Lower the blood glucose level directly"],
     answerIndex: 0,
     explanation:
       "Deep, rapid Kussmaul respirations increase ventilation and help remove CO2, partially compensating for metabolic acidosis."
@@ -12671,10 +12221,10 @@ export const EMT_QUESTIONS = [
     question:
       "Angina pectoris occurs when:",
     choices: [
-      "Myocardial oxygen demand exceeds the available oxygen supply",
-      "The brain receives too much oxygen",
-      "The lungs stop exchanging nitrogen",
-      "The stomach becomes distended"
+      "Heart muscle oxygen demand exceeds supply",
+      "The brain receives far too much oxygen",
+      "The lungs stop exchanging nitrogen gas",
+      "The stomach becomes distended with air"
     ],
     answerIndex: 0,
     explanation:
@@ -12689,9 +12239,9 @@ export const EMT_QUESTIONS = [
       "A patient's heart muscle becomes ischemic because its oxygen requirements exceed coronary oxygen delivery. What condition does this mechanism describe?",
     choices: [
       "Angina pectoris",
-      "Pneumothorax",
+      "Spontaneous pneumothorax",
       "Hypoglycemia",
-      "Sepsis"
+      "Septic shock"
     ],
     answerIndex: 0,
     explanation:
@@ -12705,10 +12255,10 @@ export const EMT_QUESTIONS = [
     question:
       "Why is the left ventricle more muscular than the right ventricle?",
     choices: [
-      "It must generate enough pressure to pump blood through the systemic circulation",
-      "It pumps blood only to the lungs",
-      "It receives blood directly from the vena cava",
-      "It has no valves"
+      "It must generate enough pressure to pump blood to the whole body",
+      "It pumps blood only to the lungs, which needs much higher pressure",
+      "It receives blood directly from the venae cavae under high pressure",
+      "It has no valves, so its thicker wall must hold the blood back instead"
     ],
     answerIndex: 0,
     explanation:
@@ -12807,10 +12357,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which definition best describes a behavioral crisis?",
     choices: [
-      "Behavior that significantly interferes with normal functioning or creates an immediate safety concern",
-      "Any patient who is sad",
-      "Only a diagnosed psychiatric disorder",
-      "Any patient who refuses transport"
+      "Behavior that disrupts normal functioning or creates a safety risk",
+      "Any patient who is sad or tearful after hearing bad news",
+      "Only a formally diagnosed psychiatric disorder, such as schizophrenia",
+      "Any patient who refuses transport against medical advice"
     ],
     answerIndex: 0,
     explanation:
@@ -12841,10 +12391,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is an appropriate way to remove a honeybee stinger?",
     choices: [
-      "Remove it promptly by scraping or another appropriate method without squeezing the venom sac",
-      "Leave it embedded indefinitely",
-      "Push it farther into the skin",
-      "Cut the entire limb off"
+      "Scrape it out promptly without squeezing the venom sac",
+      "Leave it in place until a physician can remove it later",
+      "Pinch it with fingers or tweezers and pull it straight out",
+      "Press it firmly to push the venom away from the skin"
     ],
     answerIndex: 0,
     explanation:
@@ -12858,10 +12408,10 @@ export const EMT_QUESTIONS = [
     question:
       "A honeybee stinger remains embedded in a patient's skin. Which technique is appropriate?",
     choices: [
-      "Promptly scrape or otherwise remove the stinger without squeezing the venom sac",
-      "Leave it in place",
-      "Push it deeper",
-      "Apply a tourniquet to the entire limb"
+      "Scrape it out promptly without squeezing the sac",
+      "Leave it in place for the hospital to remove",
+      "Pull it out with tweezers by the venom sac",
+      "Apply a tourniquet above the sting site"
     ],
     answerIndex: 0,
     explanation:
@@ -12908,12 +12458,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Most uncomplicated external extremity bleeding can initially be controlled with:",
-    choices: [
-      "Firm direct pressure",
-      "Oral fluids",
-      "Heat application",
-      "A cervical collar"
-    ],
+    choices: ["Firm direct pressure", "Elevation of the limb alone", "Heat application", "A cold pack on the skin"],
     answerIndex: 0,
     explanation:
       "Direct pressure is the fundamental first-line method for controlling most external hemorrhage."
@@ -13095,12 +12640,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Deoxygenated blood is leaving the right ventricle on its way to the lungs. Which vessel carries it?",
-    choices: [
-      "Pulmonary artery",
-      "Aorta",
-      "Pulmonary vein",
-      "Carotid artery"
-    ],
+    choices: ["Pulmonary artery", "Aorta", "Pulmonary vein", "Superior vena cava"],
     answerIndex: 0,
     explanation:
       "The pulmonary arteries are the arteries that carry deoxygenated blood."
@@ -13198,10 +12738,10 @@ export const EMT_QUESTIONS = [
     question:
       "A pediatric assessment reveals an anterior fontanelle that is normally closing during infancy. Which age range is expected?",
     choices: [
-      "Approximately 9 to 18 months",
+      "About 9 to 18 months",
       "Immediately at birth",
-      "3 to 5 years",
-      "8 to 10 years"
+      "Between 3 and 5 years",
+      "Between 8 and 10 years"
     ],
     answerIndex: 0,
     explanation:
@@ -13214,12 +12754,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Which physical change is characteristic of normal adolescence?",
-    choices: [
-      "Development of secondary sexual characteristics",
-      "Permanent loss of all growth",
-      "Immediate menopause",
-      "Complete cessation of hormone production"
-    ],
+    choices: ["Development of secondary sexual characteristics", "A permanent stop to all further growth in height", "Immediate onset of menopause in females", "Complete cessation of hormone production"],
     answerIndex: 0,
     explanation:
       "Puberty involves hormonal changes and development of secondary sexual characteristics."
@@ -13233,9 +12768,9 @@ export const EMT_QUESTIONS = [
       "An adolescent develops changes such as breast development, voice changes, or increased body hair. What developmental process is occurring?",
     choices: [
       "Development of secondary sexual characteristics",
-      "Menopause",
-      "Aging",
-      "Senescence"
+      "Early menopause triggered by hormonal changes",
+      "Normal aging of the endocrine system",
+      "Senescence of the reproductive organs"
     ],
     answerIndex: 0,
     explanation:
@@ -13267,9 +12802,9 @@ export const EMT_QUESTIONS = [
       "An organ produces insulin and glucagon to regulate blood glucose. Which organ is being described?",
     choices: [
       "Pancreas",
-      "Liver",
-      "Spleen",
-      "Kidney"
+      "The liver",
+      "The spleen",
+      "Kidneys"
     ],
     answerIndex: 0,
     explanation:
@@ -13317,10 +12852,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which statement about middle adulthood is most accurate?",
     choices: [
-      "Cardiovascular disease and cancer become increasingly important health concerns",
-      "Chronic disease risk disappears",
-      "Bone density always increases",
-      "Cancer risk becomes zero"
+      "Cardiovascular disease and cancer become bigger concerns",
+      "Chronic disease risk falls as the body stops changing",
+      "Bone density steadily increases throughout this stage",
+      "Cancer risk drops to near zero until late adulthood"
     ],
     answerIndex: 0,
     explanation:
@@ -13335,9 +12870,9 @@ export const EMT_QUESTIONS = [
       "An EMT is assessing an adult in middle age. Which health concerns become increasingly important during this period?",
     choices: [
       "Cardiovascular disease and cancer",
-      "Only childhood infections",
-      "Only congenital diseases",
-      "No chronic diseases"
+      "Childhood infections such as measles",
+      "Congenital diseases present at birth",
+      "No chronic diseases of any kind"
     ],
     answerIndex: 0,
     explanation:
@@ -13384,12 +12919,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "A sudden decrease in blood pressure may indicate:",
-    choices: [
-      "Reduced vascular tone or inadequate circulating volume",
-      "Improved perfusion in every case",
-      "Increased blood volume",
-      "Guaranteed hypertension"
-    ],
+    choices: ["Reduced vascular tone or too little circulating volume", "Improved perfusion to the tissues in every case", "An increase in the total circulating blood volume", "A guaranteed sign that hypertension is now developing"],
     answerIndex: 0,
     explanation:
       "Hypotension can result from inadequate circulating volume, reduced vascular tone, impaired cardiac output, or other causes."
@@ -13522,9 +13052,9 @@ export const EMT_QUESTIONS = [
       "During which approximate age range is the human body generally considered to be at or near peak physical development?",
     choices: [
       "Late teens through the mid-20s",
-      "Early childhood only",
-      "After age 70",
-      "During infancy"
+      "Early childhood, before age five",
+      "Later adulthood, after age 70",
+      "Infancy, during the first year"
     ],
     answerIndex: 0,
     explanation:
@@ -13539,9 +13069,9 @@ export const EMT_QUESTIONS = [
       "An EMT is considering the period when many measures of physical development and performance are near their peak. Which age range is most appropriate?",
     choices: [
       "Late teens through the mid-20s",
-      "Infancy",
-      "Early childhood",
-      "Late old age"
+      "Infancy, during rapid growth",
+      "Early childhood, ages 3 to 6",
+      "Middle adulthood, ages 41 to 60"
     ],
     answerIndex: 0,
     explanation:
@@ -13554,12 +13084,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Which organs or structures are commonly located in the left upper quadrant of the abdomen?",
-    choices: [
-      "Spleen, stomach, and part of the colon",
-      "Liver, gallbladder, and appendix",
-      "Appendix and right ovary only",
-      "Urinary bladder and rectum only"
-    ],
+    choices: ["Spleen, stomach, and part of the colon", "Liver, gallbladder, and part of the colon", "Appendix, right ovary, and the cecum", "Urinary bladder, rectum, and uterus"],
     answerIndex: 0,
     explanation:
       "The left upper quadrant contains the spleen, much of the stomach, and portions of the pancreas and colon."
@@ -13590,9 +13115,9 @@ export const EMT_QUESTIONS = [
       "Which structures are commonly found in the right upper quadrant of the abdomen?",
     choices: [
       "Liver, gallbladder, and part of the colon",
-      "Spleen and descending colon",
-      "Appendix and sigmoid colon",
-      "Urinary bladder and rectum"
+      "Spleen, stomach, and the descending colon",
+      "Appendix, cecum, and the sigmoid colon",
+      "Urinary bladder, rectum, and the uterus"
     ],
     answerIndex: 0,
     explanation:
@@ -13623,10 +13148,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which structures are commonly associated with the right lower quadrant of the abdomen?",
     choices: [
-      "Appendix and portions of the small and large intestines",
-      "Spleen and stomach",
-      "Liver and gallbladder",
-      "Descending and sigmoid colon only"
+      "Appendix and parts of the small and large intestine",
+      "Spleen and stomach, with the tail of the pancreas",
+      "Liver and gallbladder, with part of the duodenum",
+      "Descending and sigmoid colon, with nothing else"
     ],
     answerIndex: 0,
     explanation:
@@ -13656,12 +13181,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "Which structures are commonly associated with the left lower quadrant of the abdomen?",
-    choices: [
-      "Descending and sigmoid colon",
-      "Liver and gallbladder",
-      "Spleen and stomach",
-      "Appendix and cecum"
-    ],
+    choices: ["Descending and sigmoid colon", "Liver, gallbladder, and duodenum", "Spleen and the stomach", "Appendix and the cecum"],
     answerIndex: 0,
     explanation:
       "The descending and sigmoid portions of the colon are major structures located in the left lower quadrant."
@@ -13675,9 +13195,9 @@ export const EMT_QUESTIONS = [
       "An EMT is evaluating pain in the left lower quadrant. Which portion of the gastrointestinal tract is particularly associated with this area?",
     choices: [
       "Descending and sigmoid colon",
-      "Gallbladder",
-      "Appendix",
-      "Spleen"
+      "Gallbladder and bile ducts",
+      "Appendix and cecum",
+      "Spleen and stomach"
     ],
     answerIndex: 0,
     explanation:
@@ -13709,9 +13229,9 @@ export const EMT_QUESTIONS = [
       "A patient has decreased consciousness, slow shallow breathing, and vomitus in the mouth. Which two immediate concerns should dominate the EMT's assessment?",
     choices: [
       "Inadequate ventilation and aspiration",
-      "Hypertension and fever",
-      "Dehydration and constipation",
-      "Bone fracture and rash"
+      "Severe hypertension and a high fever",
+      "Dehydration and chronic constipation",
+      "A long-bone fracture and a skin rash"
     ],
     answerIndex: 0,
     explanation:
@@ -13743,9 +13263,9 @@ export const EMT_QUESTIONS = [
       "A patient has severe extremity hemorrhage that continues despite direct pressure. The bleeding is from a location where a tourniquet can be applied. What is the priority intervention?",
     choices: [
       "Apply a tourniquet proximal to the wound",
-      "Apply heat",
-      "Give oral fluids first",
-      "Remove all existing dressings"
+      "Apply a hot pack directly over the wound",
+      "Give oral fluids first to prevent shock",
+      "Remove all existing dressings and restart"
     ],
     answerIndex: 0,
     explanation:
@@ -13775,12 +13295,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "A patient has an upper gastrointestinal hemorrhage and begins vomiting large amounts of blood. What term describes the observed finding?",
-    choices: [
-      "Hematemesis",
-      "Hematuria",
-      "Hemoptysis",
-      "Epistaxis"
-    ],
+    choices: ["Hematemesis", "Hematuria", "Hemoptysis", "Hematochezia"],
     answerIndex: 0,
     explanation:
       "Hematemesis is vomiting blood and commonly indicates an upper GI source."
@@ -13792,12 +13307,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "A patient is pulseless and the AED identifies a shockable chaotic ventricular rhythm. Which rhythm has most likely been identified?",
-    choices: [
-      "Ventricular fibrillation",
-      "Sinus rhythm",
-      "Sinus bradycardia",
-      "First-degree AV block"
-    ],
+    choices: ["Ventricular fibrillation", "Accelerated idioventricular rhythm", "Sinus bradycardia", "First-degree AV block"],
     answerIndex: 0,
     explanation:
       "Ventricular fibrillation is a shockable rhythm characterized by chaotic ventricular electrical activity and no effective pulse."
@@ -13811,9 +13321,9 @@ export const EMT_QUESTIONS = [
       "A patient with diabetes is confused, sweaty, and combative. Which immediate test can distinguish one important metabolic cause of these findings?",
     choices: [
       "Point-of-care blood glucose",
-      "Visual acuity",
-      "Hearing test",
-      "Peak flow measurement"
+      "Visual acuity eye chart test",
+      "Bedside whisper hearing test",
+      "Peak expiratory flow reading"
     ],
     answerIndex: 0,
     explanation:
@@ -13827,10 +13337,10 @@ export const EMT_QUESTIONS = [
     question:
       "An older patient sustains a hip fracture after falling from standing height. What explains why a relatively low-energy mechanism can still produce a major fracture?",
     choices: [
-      "Reduced bone density such as osteoporosis",
-      "Increased bone density",
-      "Increased muscle mass",
-      "Greater joint flexibility"
+      "Reduced bone density, such as osteoporosis",
+      "Increased bone density that makes bones brittle",
+      "Increased muscle mass that loads the hip joint",
+      "Greater joint flexibility that lets the hip twist"
     ],
     answerIndex: 0,
     explanation:
@@ -14125,9 +13635,9 @@ export const EMT_QUESTIONS = [
       "An AED is analyzing a cardiac arrest patient's rhythm and subsequently begins charging for a shock. What should the rescuer generally do while the AED is charging?",
     choices: [
       "Continue chest compressions until told to stop for the shock",
-      "Remove all pads from the patient's chest",
+      "Remove all pads from the patient's chest before it discharges",
       "Stop CPR and wait silently for several minutes",
-      "Begin checking the patient's blood pressure"
+      "Begin checking the patient's blood pressure while it charges"
     ],
     answerIndex: 0,
     explanation:
@@ -14233,9 +13743,9 @@ export const EMT_QUESTIONS = [
       "Which group of conditions is included under the term acute coronary syndrome?",
     choices: [
       "Unstable angina and acute myocardial infarction",
-      "Only chronic hypertension",
-      "Only congestive heart failure",
-      "Only ventricular fibrillation"
+      "Only chronic, long-standing hypertension",
+      "Only congestive heart failure with edema",
+      "Only ventricular fibrillation and cardiac arrest"
     ],
     answerIndex: 0,
     explanation:
@@ -14249,12 +13759,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "Which term describes death or injury of heart muscle caused by prolonged interruption of its blood supply?",
-    choices: [
-      "Acute myocardial infarction",
-      "Stable angina",
-      "Dilation",
-      "Dysrhythmia"
-    ],
+    choices: ["Acute myocardial infarction", "Stable exertional angina pectoris", "Dilated cardiomyopathy", "A cardiac dysrhythmia"],
     answerIndex: 0,
     explanation:
       "An acute myocardial infarction occurs when prolonged inadequate coronary blood flow results in myocardial injury or death."
@@ -14287,9 +13792,9 @@ export const EMT_QUESTIONS = [
       "A patient with diabetes and hypertension complains of unusual weakness and nausea. She is alert, cool, and clammy, with a normal-looking pulse and blood pressure. Which cardiac condition should remain high on the differential?",
     choices: [
       "Acute myocardial infarction",
-      "Stable bradycardia",
-      "Dependent edema",
-      "Simple dehydration"
+      "Stable sinus bradycardia",
+      "Dependent edema of the legs",
+      "Simple dehydration from heat"
     ],
     answerIndex: 0,
     explanation:
@@ -14322,10 +13827,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which patient history would make an EMT particularly cautious about administering aspirin for suspected ACS?",
     choices: [
-      "A history of significant gastrointestinal bleeding or aspirin allergy",
-      "A history of seasonal allergies",
-      "A previous ankle sprain",
-      "Wearing corrective eyeglasses"
+      "A history of GI bleeding or aspirin allergy",
+      "A history of seasonal allergies to pollen",
+      "A previous ankle sprain playing sports",
+      "Wearing corrective glasses or contact lenses"
     ],
     answerIndex: 0,
     explanation:
@@ -14341,9 +13846,9 @@ export const EMT_QUESTIONS = [
       "Which underlying disease process is a major cause of acute coronary syndrome?",
     choices: [
       "Atherosclerotic coronary artery disease",
-      "Simple venous dilation",
-      "Isolated bradycardia",
-      "Chest wall muscle strain"
+      "Simple dilation of the peripheral veins",
+      "Isolated bradycardia from a slow sinus node",
+      "Strain of the muscles of the chest wall"
     ],
     answerIndex: 0,
     explanation:
@@ -14359,9 +13864,9 @@ export const EMT_QUESTIONS = [
       "What is atherosclerosis?",
     choices: [
       "Accumulation of fatty and fibrous material within arterial walls",
-      "A temporary increase in heart rate",
-      "Complete absence of cardiac electrical activity",
-      "Fluid accumulation in the alveoli"
+      "A temporary increase in heart rate during physical exertion",
+      "Complete absence of electrical activity in the heart muscle",
+      "Accumulation of fluid within the alveoli of the lungs"
     ],
     answerIndex: 0,
     explanation:
@@ -14375,12 +13880,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "Which combination is particularly suggestive of an acute coronary syndrome in a patient with chest discomfort?",
-    choices: [
-      "Diaphoresis, pale or ashen skin, and anxiety",
-      "Warm dry skin and isolated itching",
-      "Slow breathing and pinpoint pupils",
-      "Localized ankle swelling after an injury"
-    ],
+    choices: ["Diaphoresis, pale or ashen skin, and anxiety", "Warm dry skin and isolated itching", "Slow breathing and pinpoint pupils", "Localized ankle swelling after a twisting injury"],
     answerIndex: 0,
     explanation:
       "ACS can produce autonomic symptoms such as diaphoresis, pallor or ashen appearance, anxiety, nausea, and weakness. These findings should be considered along with the patient's history."
@@ -14537,12 +14037,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "Which statement correctly describes the pulmonary arteries?",
-    choices: [
-      "They carry deoxygenated blood from the right ventricle toward the lungs",
-      "They carry oxygenated blood from the lungs to the left atrium",
-      "They carry oxygenated blood from the left ventricle to the body",
-      "They return systemic blood directly to the right atrium"
-    ],
+    choices: ["They carry deoxygenated blood from the right ventricle to the lungs", "They carry oxygenated blood from the lungs to the left atrium", "They carry oxygenated blood from the left ventricle out to the body", "They return systemic blood directly to the right atrium"],
     answerIndex: 0,
     explanation:
       "The pulmonary arteries carry deoxygenated blood from the right ventricle to the lungs for gas exchange."
@@ -14628,10 +14123,10 @@ export const EMT_QUESTIONS = [
     question:
       "What happens when the electrical impulse reaches the AV node under normal circumstances?",
     choices: [
-      "The impulse is briefly delayed, allowing additional ventricular filling",
-      "The impulse is permanently blocked",
-      "The ventricles immediately stop contracting",
-      "The aortic valve is forced open mechanically"
+      "The impulse is briefly delayed, allowing more ventricular filling",
+      "The impulse is permanently blocked from reaching the ventricles",
+      "The ventricles immediately stop contracting for several seconds",
+      "The aortic valve is forced open mechanically by the impulse"
     ],
     answerIndex: 0,
     explanation:
@@ -14663,12 +14158,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "Which term describes an abnormal or irregular heart rhythm?",
-    choices: [
-      "Dysrhythmia",
-      "Infarction",
-      "Edema",
-      "Dilation"
-    ],
+    choices: ["Dysrhythmia", "Infarction", "Hypertrophy", "Dilation"],
     answerIndex: 0,
     explanation:
       "Dysrhythmia refers to an abnormal heart rhythm."
@@ -14735,12 +14225,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "Which rhythm is characterized by a rapid ventricular rate originating from the ventricles and may deteriorate into ventricular fibrillation?",
-    choices: [
-      "Ventricular tachycardia",
-      "Sinus bradycardia",
-      "Asystole",
-      "Normal sinus rhythm"
-    ],
+    choices: ["Ventricular tachycardia", "Sinus bradycardia", "Ventricular asystole", "Accelerated junctional rhythm"],
     answerIndex: 0,
     explanation:
       "Ventricular tachycardia originates in the ventricles. It can reduce cardiac output and may deteriorate into ventricular fibrillation."
@@ -14791,9 +14276,9 @@ export const EMT_QUESTIONS = [
       "Which rhythm is characterized by rapid, disorganized ventricular activity rather than coordinated ventricular contractions?",
     choices: [
       "Ventricular fibrillation",
-      "Sinus rhythm",
+      "Normal sinus rhythm",
       "Sinus bradycardia",
-      "Stable angina"
+      "Stable angina pectoris"
     ],
     answerIndex: 0,
     explanation:
@@ -14879,12 +14364,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "Which combination is most consistent with cardiogenic shock?",
-    choices: [
-      "Hypotension, weak rapid pulse, cool clammy skin, and poor perfusion",
-      "Hypertension, warm dry skin, and bounding pulses",
-      "Normal perfusion with isolated ankle pain",
-      "Slow pulse with warm flushed skin in every case"
-    ],
+    choices: ["Hypotension, weak fast pulse, cool clammy skin, poor perfusion", "Hypertension, warm dry skin, and strong bounding peripheral pulses", "Normal perfusion with isolated pain in one ankle", "A slow pulse with warm, flushed skin in every case"],
     answerIndex: 0,
     explanation:
       "Cardiogenic shock occurs when the heart cannot generate sufficient cardiac output to adequately perfuse tissues. Findings may include hypotension, weak pulses, cool clammy skin, altered mental status, and respiratory distress."
@@ -14989,9 +14469,9 @@ export const EMT_QUESTIONS = [
       "A patient suddenly develops severe chest or back pain described as tearing. You also notice unequal pulses between the extremities. Which condition should be strongly suspected?",
     choices: [
       "Acute aortic dissection",
-      "Stable angina",
-      "Dependent edema",
-      "Sinus bradycardia"
+      "Stable exertional angina",
+      "Dependent peripheral edema",
+      "Symptomatic sinus bradycardia"
     ],
     answerIndex: 0,
     explanation:
@@ -15096,10 +14576,10 @@ export const EMT_QUESTIONS = [
     question:
       "When assessing a patient with a continuous-flow LVAD, an EMT may have difficulty obtaining a conventional pulse or automated blood pressure. What is the best explanation?",
     choices: [
-      "Continuous-flow support can produce little or no palpable pulse pressure",
-      "The patient necessarily has no circulation",
-      "The LVAD permanently stops the patient's heart",
-      "The device prevents oxygen from reaching the blood"
+      "Continuous-flow support can leave little or no palpable pulse",
+      "The patient necessarily has no circulation of any kind at all",
+      "The LVAD permanently stops the patient's own heart from beating",
+      "The device prevents oxygen from reaching the patient's blood"
     ],
     answerIndex: 0,
     explanation:
@@ -15259,9 +14739,9 @@ export const EMT_QUESTIONS = [
       "Permanent injury or death of myocardial cells caused by prolonged inadequate coronary blood flow is called:",
     choices: [
       "Acute myocardial infarction",
-      "Stable angina",
-      "Dilation",
-      "Artifact"
+      "Stable exertional angina",
+      "Dilated cardiomyopathy",
+      "Pericarditis with effusion"
     ],
     answerIndex: 0,
     explanation:
@@ -15509,12 +14989,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "An abnormal heart rhythm, whether too fast, too slow, or irregular, can be described by which general term?",
-    choices: [
-      "Dysrhythmia",
-      "Infarction",
-      "Edema",
-      "Occlusion"
-    ],
+    choices: ["Dysrhythmia", "Infarction", "Hypertrophy", "Occlusion"],
     answerIndex: 0,
     explanation:
       "Dysrhythmia is a general term for an abnormal cardiac rhythm."
@@ -15529,9 +15004,9 @@ export const EMT_QUESTIONS = [
       "A dangerously elevated blood pressure associated with acute or impending end-organ injury is called:",
     choices: [
       "Hypertensive emergency",
-      "Stable angina",
-      "Cardiogenic shock",
-      "Bradycardia"
+      "Stable exertional angina",
+      "Cardiogenic shock state",
+      "Symptomatic bradycardia"
     ],
     answerIndex: 0,
     explanation:
@@ -15619,9 +15094,9 @@ export const EMT_QUESTIONS = [
       "A clot or portion of a clot travels through the bloodstream and obstructs a distant vessel. This is called:",
     choices: [
       "Thromboembolism",
-      "Dilation",
+      "Vasodilation",
       "Automaticity",
-      "Angina"
+      "Unstable angina"
     ],
     answerIndex: 0,
     explanation:
@@ -15656,8 +15131,8 @@ export const EMT_QUESTIONS = [
     choices: [
       "Ventricular tachycardia",
       "Sinus bradycardia",
-      "Asystole",
-      "Stable angina"
+      "Ventricular asystole",
+      "Stable exertional angina"
     ],
     answerIndex: 0,
     explanation:
@@ -15781,9 +15256,9 @@ export const EMT_QUESTIONS = [
       "A device implanted to mechanically assist the left ventricle in circulating blood is called a:",
     choices: [
       "Left ventricular assist device",
-      "Pulmonary artery catheter",
-      "Aortic valve",
-      "Pacemaker electrode"
+      "Pulmonary artery catheter line",
+      "Prosthetic aortic valve",
+      "Implanted pacemaker electrode"
     ],
     answerIndex: 0,
     explanation:
@@ -15799,9 +15274,9 @@ export const EMT_QUESTIONS = [
       "A condition in which the heart has less ability to increase its performance when the body suddenly demands more blood flow is associated with:",
     choices: [
       "Reduced cardiac reserve with aging",
-      "Increased coronary reserve",
-      "Acute automaticity",
-      "Pulmonary embolism"
+      "Increased coronary artery reserve",
+      "Acute changes in cardiac automaticity",
+      "Pulmonary embolism with right strain"
     ],
     answerIndex: 0,
     explanation:
@@ -15817,9 +15292,9 @@ export const EMT_QUESTIONS = [
       "A patient with a very high blood pressure develops acute injury to a target organ. Which condition best describes this situation?",
     choices: [
       "Hypertensive emergency",
-      "Stable angina",
-      "Cardiogenic shock",
-      "Dependent edema"
+      "Stable exertional angina",
+      "Cardiogenic shock state",
+      "Dependent peripheral edema"
     ],
     answerIndex: 0,
     explanation:
@@ -15835,9 +15310,9 @@ export const EMT_QUESTIONS = [
       "A patient with a continuous-flow LVAD has no easily palpable peripheral pulse, but the device is functioning and the patient shows signs of circulation. Which explanation is most appropriate?",
     choices: [
       "Continuous-flow support may produce minimal pulse pressure",
-      "The patient is automatically in cardiac arrest",
-      "The LVAD has stopped all blood movement",
-      "The patient cannot have a blood pressure"
+      "The patient is automatically in cardiac arrest without a pulse",
+      "The LVAD has stopped all blood movement through the body",
+      "The patient cannot have any measurable blood pressure at all"
     ],
     answerIndex: 0,
     explanation:
@@ -16211,12 +15686,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "What is a primary cardiovascular effect of sympathetic nervous system activation?",
-    choices: [
-      "Decreased heart rate and cardiac output",
-      "Increased heart rate and contractility with peripheral vasoconstriction",
-      "Complete relaxation of systemic blood vessels",
-      "Suppression of cardiac electrical activity",
-    ],
+    choices: ["Slower heart rate and lower cardiac output overall", "Faster rate, stronger contraction, and vasoconstriction", "Complete relaxation of all the systemic blood vessels", "Suppression of the heart's electrical activity"],
     answerIndex: 1,
     explanation:
       "Sympathetic activation generally increases heart rate and contractility and promotes vasoconstriction, helping support blood pressure and perfusion during stress.",
@@ -16301,12 +15771,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "Which major veins return systemic blood directly to the right atrium?",
-    choices: [
-      "Pulmonary veins",
-      "Coronary arteries",
-      "Superior and inferior venae cavae",
-      "Femoral arteries",
-    ],
+    choices: ["The pulmonary veins and arteries", "The coronary sinus veins only", "Superior and inferior venae cavae", "The brachiocephalic arteries"],
     answerIndex: 2,
     explanation:
       "The superior and inferior venae cavae return deoxygenated systemic blood to the right atrium.",
@@ -16321,9 +15786,9 @@ export const EMT_QUESTIONS = [
       "What does systolic blood pressure represent?",
     choices: [
       "The lowest arterial pressure during ventricular relaxation",
-      "The highest arterial pressure generated during ventricular contraction",
-      "The pressure inside the atria during filling",
-      "The pressure inside the pulmonary veins",
+      "The highest arterial pressure during ventricular contraction",
+      "The pressure inside the atria as they fill with blood",
+      "The pressure inside the pulmonary veins during inspiration"
     ],
     answerIndex: 1,
     explanation:
@@ -16393,9 +15858,9 @@ export const EMT_QUESTIONS = [
       "What disease process involves lipid and other material accumulating within arterial walls and forming atherosclerotic plaques?",
     choices: [
       "Atherosclerosis",
-      "Tamponade",
-      "Tachycardia",
-      "Pericarditis",
+      "Cardiac tamponade",
+      "Sinus tachycardia",
+      "Acute pericarditis"
     ],
     answerIndex: 0,
     explanation:
@@ -16428,10 +15893,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is a thromboembolism?",
     choices: [
-      "A blood clot that travels through the circulation and obstructs a vessel",
-      "A normal opening between the atria",
-      "A temporary increase in coronary blood flow",
-      "Fluid accumulation around the heart",
+      "A blood clot that travels in the circulation and blocks a vessel",
+      "A normal opening between the two atria present before birth",
+      "A temporary increase in blood flow through the coronary arteries",
+      "An accumulation of fluid in the sac around the heart"
     ],
     answerIndex: 0,
     explanation:
@@ -16447,9 +15912,9 @@ export const EMT_QUESTIONS = [
       "What is the term for myocardial tissue injury caused by prolonged interruption of coronary blood flow?",
     choices: [
       "Acute myocardial infarction",
-      "Stable angina",
-      "Sinus bradycardia",
-      "Cardiac tamponade",
+      "Stable exertional angina",
+      "Sinus bradycardia at rest",
+      "Pericardial tamponade"
     ],
     answerIndex: 0,
     explanation:
@@ -16482,10 +15947,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which conditions are included within the acute coronary syndrome spectrum?",
     choices: [
-      "Stable angina and hypertension",
+      "Stable angina and chronic hypertension",
       "Unstable angina and myocardial infarction",
-      "Cardiac tamponade and CHF",
-      "Aortic aneurysm and bradycardia",
+      "Cardiac tamponade and congestive heart failure",
+      "Aortic aneurysm and sinus bradycardia"
     ],
     answerIndex: 1,
     explanation:
@@ -16499,12 +15964,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "What is the most common underlying cause of angina related to coronary artery disease?",
-    choices: [
-      "Atherosclerotic coronary artery disease",
-      "Cardiac tamponade",
-      "Pulmonary infection",
-      "Aortic valve rupture",
-    ],
+    choices: ["Atherosclerotic coronary disease", "Cardiac tamponade from chest trauma", "A pulmonary infection", "Rupture of the aortic valve"],
     answerIndex: 0,
     explanation:
       "Atherosclerotic narrowing of the coronary arteries is a common cause of myocardial ischemia and angina.",
@@ -16518,10 +15978,10 @@ export const EMT_QUESTIONS = [
     question:
       "Why does myocardial ischemic pain occur during an episode of angina?",
     choices: [
-      "The myocardium requires more oxygen than the coronary circulation can supply",
-      "The lungs stop exchanging carbon dioxide",
-      "The atria stop receiving venous blood",
-      "The pericardium fills with air",
+      "Heart muscle needs more oxygen than the coronaries supply",
+      "The lungs stop exchanging carbon dioxide during exertion",
+      "The atria stop receiving venous blood from the body",
+      "The pericardium fills with fluid and squeezes the heart"
     ],
     answerIndex: 0,
     explanation:
@@ -16536,10 +15996,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which presentation is most characteristic of typical anginal discomfort?",
     choices: [
-      "Pressure or squeezing in the chest that may radiate to the arm, jaw, back, or epigastrium",
-      "Sharp pain that always improves with exertion",
-      "Isolated pain in one finger",
-      "A rash without any cardiovascular symptoms",
+      "Pressure or squeezing that may spread to the arm, jaw, or back",
+      "Sharp pain that reliably improves with exercise or exertion",
+      "Pain localized to one point that hurts more when pressed",
+      "Burning pain that occurs only after large, spicy meals"
     ],
     answerIndex: 0,
     explanation:
@@ -16590,10 +16050,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which presentation should increase your suspicion for acute myocardial infarction?",
     choices: [
-      "Persistent pressure-like chest discomfort with diaphoresis, nausea, or dyspnea",
-      "Brief pain that occurs only when the chest is touched",
-      "Mild itching with no cardiovascular symptoms",
-      "A chronic ankle injury",
+      "Persistent chest pressure with sweating, nausea, or dyspnea",
+      "Brief pain that occurs only when the chest wall is pressed",
+      "Mild itching of the skin with no cardiovascular symptoms",
+      "A chronic ankle injury from a fall several weeks ago"
     ],
     answerIndex: 0,
     explanation:
@@ -16625,12 +16085,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "In an adult, which heart rate meets the usual definition of tachycardia?",
-    choices: [
-      "Less than 40 beats/min",
-      "Less than 60 beats/min",
-      "Greater than 100 beats/min",
-      "Exactly 80 beats/min",
-    ],
+    choices: ["Less than 40 beats/min", "Less than 60 beats/min", "Greater than 100 beats/min", "Between 60 and 80 beats/min"],
     answerIndex: 2,
     explanation:
       "Tachycardia generally refers to a heart rate greater than 100 beats/min in an adult, although clinical significance depends on the patient and rhythm.",
@@ -16661,12 +16116,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "Which dysrhythmia is characterized by a rapid ventricular rhythm that can occur at approximately 150 to 250 beats/min?",
-    choices: [
-      "Ventricular tachycardia",
-      "Sinus bradycardia",
-      "Asystole",
-      "Atrial standstill",
-    ],
+    choices: ["Ventricular tachycardia", "Sinus bradycardia", "Ventricular asystole", "Idioventricular rhythm"],
     answerIndex: 0,
     explanation:
       "Ventricular tachycardia originates in the ventricles and may produce a rapid, often wide-complex rhythm. It can be pulseless and life-threatening.",
@@ -16679,12 +16129,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "Which rhythm consists of chaotic electrical activity that causes the ventricles to quiver rather than contract effectively?",
-    choices: [
-      "Ventricular fibrillation",
-      "Sinus tachycardia",
-      "First-degree AV block",
-      "Sinus bradycardia",
-    ],
+    choices: ["Ventricular fibrillation", "Accelerated junctional rhythm", "First-degree AV block", "Sinus bradycardia"],
     answerIndex: 0,
     explanation:
       "Ventricular fibrillation is a chaotic ventricular rhythm that produces no effective mechanical contraction and therefore results in cardiac arrest.",
@@ -16733,12 +16178,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question:
       "Which patient is an appropriate candidate for AED analysis?",
-    choices: [
-      "An alert patient with mild chest discomfort",
-      "A responsive patient with a normal pulse",
-      "An unresponsive patient who is not breathing normally and has no pulse",
-      "A patient with stable angina who is speaking normally",
-    ],
+    choices: ["An alert patient with mild chest discomfort and a strong radial pulse", "A responsive patient with a normal pulse who feels lightheaded", "An unresponsive patient who is not breathing normally, with no pulse", "A patient with stable angina who is speaking in full sentences"],
     answerIndex: 2,
     explanation:
       "An AED is used for a patient in cardiac arrest who is unresponsive and has no signs of effective circulation. The device analyzes the rhythm and advises whether a shock is indicated.",
@@ -16770,10 +16210,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which description best fits congestive heart failure?",
     choices: [
-      "The heart cannot pump or fill effectively enough to meet the body's needs, often resulting in fluid congestion",
-      "A complete absence of electrical activity in the heart",
-      "A temporary increase in coronary blood flow",
-      "An isolated infection of the airway",
+      "The heart cannot pump or fill well enough, causing fluid congestion",
+      "A complete absence of electrical activity in the heart muscle",
+      "A temporary increase in coronary blood flow during exercise",
+      "An infection of the heart valves that causes a new murmur"
     ],
     answerIndex: 0,
     explanation:
@@ -16787,12 +16227,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "Which finding is particularly associated with right-sided heart failure?",
-    choices: [
-      "Jugular venous distention and dependent peripheral edema",
-      "Isolated wheezing after exercise",
-      "Sudden unilateral loss of vision",
-      "Dry mucous membranes with no other findings",
-    ],
+    choices: ["Jugular venous distention and dependent peripheral edema", "Isolated wheezing that occurs only after exercise", "Sudden painless loss of vision in one eye", "Dry mucous membranes with no other abnormal findings at all"],
     answerIndex: 0,
     explanation:
       "Right-sided heart failure commonly causes systemic venous congestion, which can produce JVD and dependent peripheral edema.",
@@ -16805,12 +16240,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "Which finding is particularly suggestive of pulmonary congestion from left-sided heart failure?",
-    choices: [
-      "Bilateral crackles and increasing respiratory distress",
-      "Isolated ankle pain",
-      "A normal respiratory examination",
-      "Dry skin with no respiratory symptoms",
-    ],
+    choices: ["Bilateral crackles and worsening respiratory distress", "Isolated swelling in one ankle after a long walk", "A completely normal lung and breathing exam at rest", "Dry skin with no respiratory symptoms present at all"],
     answerIndex: 0,
     explanation:
       "Left-sided heart failure can increase pulmonary venous pressure and cause pulmonary edema, producing dyspnea, crackles, and hypoxemia.",
@@ -16860,10 +16290,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which symptom in a severely hypertensive patient should raise concern for a hypertensive emergency?",
     choices: [
-      "Sudden severe headache accompanied by possible neurologic symptoms",
-      "Mild hunger",
-      "A chronic bruise",
-      "Brief hiccups",
+      "Sudden severe headache with possible neurologic symptoms",
+      "Mild hunger and thirst since the patient's last meal",
+      "A chronic bruise on the forearm from an older fall",
+      "Brief hiccups that resolved on their own without treatment"
     ],
     answerIndex: 0,
     explanation:
@@ -16878,10 +16308,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which combination could be associated with a hypertensive emergency?",
     choices: [
-      "Severe hypertension with headache, nausea, neurologic changes, or visual symptoms",
-      "Normal blood pressure with an isolated paper cut",
-      "Mild hypotension with no symptoms",
-      "A normal pulse after exercise",
+      "Severe hypertension with headache, nausea, neuro changes, or vision symptoms",
+      "A normal blood pressure along with an isolated paper cut on one finger",
+      "Mild hypotension with no symptoms while resting in a seated position",
+      "A normal pulse and blood pressure measured shortly after exercise"
     ],
     answerIndex: 0,
     explanation:
@@ -16896,10 +16326,10 @@ export const EMT_QUESTIONS = [
     question:
       "Why is an untreated hypertensive emergency potentially life-threatening?",
     choices: [
-      "It can cause acute damage to organs such as the brain, heart, kidneys, or aorta",
-      "It always causes immediate cardiac arrest",
-      "It permanently lowers blood pressure",
-      "It prevents the heart from receiving any venous blood",
+      "It can acutely damage the brain, heart, kidneys, or aorta",
+      "It always causes immediate cardiac arrest within minutes",
+      "It permanently lowers the patient's blood pressure",
+      "It stops all venous blood from returning to the heart"
     ],
     answerIndex: 0,
     explanation:
@@ -16915,9 +16345,9 @@ export const EMT_QUESTIONS = [
       "What is an aortic aneurysm?",
     choices: [
       "An abnormal enlargement or weakening of a portion of the aortic wall",
-      "A clot inside a coronary artery",
-      "A complete absence of ventricular electrical activity",
-      "Fluid accumulation inside the lungs",
+      "A clot that has formed inside one of the coronary arteries of the heart",
+      "A complete absence of electrical activity in the ventricles of the heart",
+      "An accumulation of fluid inside the alveoli and tissues of the lungs"
     ],
     answerIndex: 0,
     explanation:
@@ -16931,12 +16361,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "What happens during an aortic dissection?",
-    choices: [
-      "Blood enters a tear in the aortic wall and separates its layers",
-      "The ventricles stop generating any electrical activity",
-      "The coronary arteries permanently dilate",
-      "Fluid enters the alveoli because of infection",
-    ],
+    choices: ["Blood enters a tear in the aortic wall and separates its layers", "The ventricles stop generating any organized electrical activity", "The coronary arteries suddenly and permanently dilate", "Fluid fills the alveoli because of a bacterial lung infection"],
     answerIndex: 0,
     explanation:
       "An aortic dissection begins with a tear in the aortic wall that allows blood to track between layers of the vessel wall. It is a life-threatening emergency.",
@@ -16951,9 +16376,9 @@ export const EMT_QUESTIONS = [
       "Which condition is a major risk factor for aortic dissection?",
     choices: [
       "Long-standing or uncontrolled hypertension",
-      "Occasional mild motion sickness",
-      "Low dietary sodium intake",
-      "A normal resting heart rate",
+      "Occasional mild motion sickness when traveling",
+      "Consistently low dietary sodium intake",
+      "A normal resting heart rate and rhythm"
     ],
     answerIndex: 0,
     explanation:
@@ -16968,10 +16393,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which presentation is particularly concerning for an acute aortic dissection?",
     choices: [
-      "Sudden severe chest or back pain, sometimes described as tearing or ripping",
-      "Gradual mild chest discomfort only after eating",
-      "Chronic ankle swelling without pain",
-      "Brief dizziness after standing with no other symptoms",
+      "Sudden severe chest or back pain, often described as tearing",
+      "Gradual, mild chest discomfort that occurs only after eating",
+      "Chronic ankle swelling that is not accompanied by any pain",
+      "Brief dizziness after standing up, with no other symptoms"
     ],
     answerIndex: 0,
     explanation:
@@ -16986,10 +16411,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is the primary cardiovascular effect of nitroglycerin?",
     choices: [
-      "It promotes vascular smooth-muscle relaxation and vasodilation",
+      "Smooth-muscle relaxation and vasodilation",
       "It directly increases blood clot formation",
       "It causes widespread vasoconstriction",
-      "It permanently increases the heart rate",
+      "It permanently increases the heart rate"
     ],
     answerIndex: 0,
     explanation:
@@ -17041,9 +16466,9 @@ export const EMT_QUESTIONS = [
       "Why is aspirin commonly administered to an appropriate patient with suspected acute coronary syndrome?",
     choices: [
       "It inhibits platelet aggregation and can reduce further clot formation",
-      "It directly dissolves every coronary clot immediately",
-      "It increases blood pressure by causing vasoconstriction",
-      "It acts as a bronchodilator",
+      "It directly dissolves every coronary clot within minutes of being taken",
+      "It increases blood pressure by causing peripheral vasoconstriction",
+      "It acts as a bronchodilator to improve oxygen delivery to the heart"
     ],
     answerIndex: 0,
     explanation:
@@ -17093,12 +16518,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question:
       "An ambulance is transporting a patient with chest pain when the patient suddenly becomes unresponsive and pulseless. What should the crew do first?",
-    choices: [
-      "Have the driver stop the ambulance so resuscitation can begin safely",
-      "Continue driving while waiting for the patient to wake up",
-      "Give the patient nitroglycerin",
-      "Obtain a 12-lead ECG before beginning CPR",
-    ],
+    choices: ["Have the driver stop the ambulance so resuscitation can begin safely", "Continue driving with lights and sirens while waiting for the patient to wake", "Give the patient another dose of nitroglycerin under the tongue", "Obtain a 12-lead ECG to identify the rhythm before beginning CPR"],
     answerIndex: 0,
     explanation:
       "A pulseless patient requires immediate resuscitation. Stopping the vehicle allows the crew to perform CPR and use the AED safely and effectively.",
@@ -17148,10 +16568,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient with shortness of breath has JVD, bilateral crackles, and swelling of both lower legs. What underlying problem could explain these findings?",
     choices: [
-      "Heart failure with impaired cardiac function and systemic/pulmonary congestion",
-      "An isolated finger injury",
-      "Simple hyperventilation with no cardiovascular involvement",
-      "A minor allergic reaction",
+      "Heart failure with impaired pumping and pulmonary and systemic congestion",
+      "An isolated finger injury causing pain and anxiety-related breathlessness",
+      "Simple hyperventilation with no involvement of the cardiovascular system",
+      "A minor allergic reaction causing mild swelling of the lower extremities"
     ],
     answerIndex: 0,
     explanation:
@@ -17222,8 +16642,8 @@ export const EMT_QUESTIONS = [
     choices: [
       "Automaticity",
       "Ischemia",
-      "Occlusion",
-      "Perfusion",
+      "Conductivity",
+      "Contractility"
     ],
     answerIndex: 0,
     explanation:
@@ -17257,9 +16677,9 @@ export const EMT_QUESTIONS = [
       "What condition results from prolonged interruption of coronary blood flow that causes myocardial tissue death?",
     choices: [
       "Acute myocardial infarction",
-      "Stable angina",
-      "Sinus bradycardia",
-      "Pericardial effusion",
+      "Stable exertional angina",
+      "Symptomatic sinus bradycardia",
+      "Chronic pericardial effusion"
     ],
     answerIndex: 0,
     explanation:
@@ -17273,12 +16693,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "What condition is characterized by an abnormal accumulation of fluid in the pericardial space?",
-    choices: [
-      "Pericardial effusion",
-      "Pulmonary edema",
-      "Atherosclerosis",
-      "Aortic dissection",
-    ],
+    choices: ["Pericardial effusion", "Pulmonary edema", "Constrictive pericarditis", "Aortic dissection"],
     answerIndex: 0,
     explanation:
       "Pericardial effusion is fluid accumulation within the pericardial space.",
@@ -17329,9 +16744,9 @@ export const EMT_QUESTIONS = [
       "Which vessels return systemic venous blood to the right atrium?",
     choices: [
       "Superior and inferior venae cavae",
-      "Pulmonary arteries",
-      "Coronary arteries",
-      "Pulmonary veins",
+      "The left and right pulmonary arteries",
+      "The coronary sinus and cardiac veins",
+      "The four pulmonary veins from the lungs"
     ],
     answerIndex: 0,
     explanation:
@@ -17401,9 +16816,9 @@ export const EMT_QUESTIONS = [
       "What term describes a clot or portion of a clot that travels through the bloodstream and eventually obstructs a smaller vessel?",
     choices: [
       "Thromboembolism",
-      "Aneurysm",
-      "Tamponade",
-      "Ischemia",
+      "Aortic aneurysm",
+      "Cardiac tamponade",
+      "Tissue ischemia"
     ],
     answerIndex: 0,
     explanation:
@@ -17417,12 +16832,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "Which rhythm is characterized by chaotic ventricular electrical activity and ineffective ventricular contraction?",
-    choices: [
-      "Ventricular fibrillation",
-      "Sinus rhythm",
-      "Sinus bradycardia",
-      "First-degree AV block",
-    ],
+    choices: ["Ventricular fibrillation", "Accelerated idioventricular rhythm", "Sinus bradycardia", "First-degree AV block"],
     answerIndex: 0,
     explanation:
       "Ventricular fibrillation produces chaotic electrical activity and no effective ventricular contraction, resulting in cardiac arrest.",
@@ -17435,12 +16845,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "Which rhythm is generally considered a rapid ventricular rhythm and may be either pulsed or pulseless?",
-    choices: [
-      "Ventricular tachycardia",
-      "Asystole",
-      "Sinus bradycardia",
-      "Atrial standstill",
-    ],
+    choices: ["Ventricular tachycardia", "Ventricular asystole", "Sinus bradycardia", "Idioventricular rhythm"],
     answerIndex: 0,
     explanation:
       "Ventricular tachycardia originates in the ventricles and can produce either a pulse or cardiac arrest depending on its effect on cardiac output.",
@@ -17527,9 +16932,9 @@ export const EMT_QUESTIONS = [
       "Which medication is a vasodilator commonly used for appropriate patients experiencing ischemic chest discomfort?",
     choices: [
       "Nitroglycerin",
-      "Aspirin",
-      "Glucose",
-      "Naloxone",
+      "Aspirin tablets",
+      "Oral glucose gel",
+      "Naloxone spray"
     ],
     answerIndex: 0,
     explanation:
@@ -17597,12 +17002,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "What condition is suggested by a patient with dyspnea, JVD, peripheral edema, and bilateral pulmonary crackles?",
-    choices: [
-      "Heart failure with both systemic and pulmonary congestion",
-      "Isolated stable angina",
-      "Uncomplicated sinus bradycardia",
-      "Aortic aneurysm without complications",
-    ],
+    choices: ["Heart failure with systemic and pulmonary congestion", "Isolated stable angina brought on by exertion and stress", "Uncomplicated sinus bradycardia at rest in an athlete", "An aortic aneurysm without any complications or rupture"],
     answerIndex: 0,
     explanation:
       "JVD and edema indicate systemic venous congestion, while crackles suggest pulmonary congestion. Together they are strongly concerning for heart failure.",
@@ -17705,12 +17105,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "A patient has new garbled speech but otherwise appears alert. Which assessment is most appropriate for evaluating abnormal speech?",
-    choices: [
-      "Have the patient repeat a simple, familiar phrase",
-      "Ask the patient to close both eyes",
-      "Have the patient squeeze your fingers",
-      "Ask the patient to take several deep breaths"
-    ],
+    choices: ["Have the patient repeat a simple, familiar phrase", "Ask the patient to close both eyes", "Have the patient squeeze your fingers", "Ask the patient to take several slow, deep breaths"],
     answerIndex: 0,
     explanation:
       "Having the patient repeat a familiar phrase can reveal slurred or abnormal speech and is part of a rapid stroke assessment."
@@ -17779,9 +17174,9 @@ export const EMT_QUESTIONS = [
       "A patient experienced slurred speech and unilateral arm weakness that completely resolved before EMS arrived. Which condition best fits this history?",
     choices: [
       "Transient ischemic attack",
-      "Generalized seizure",
-      "Anaphylaxis",
-      "Hyperglycemia"
+      "Generalized tonic-clonic seizure",
+      "Anaphylaxis with hypotension",
+      "Hyperglycemic crisis"
     ],
     answerIndex: 0,
     explanation:
@@ -17851,9 +17246,9 @@ export const EMT_QUESTIONS = [
       "A patient who recently underwent dialysis has severe bleeding from the vascular access site. How should you classify this problem?",
     choices: [
       "A potentially life-threatening hemorrhage requiring immediate control",
-      "A minor wound that can wait until arrival at the hospital",
-      "A normal finding after dialysis",
-      "A problem requiring oral glucose"
+      "A minor wound that can safely wait until arrival at the hospital",
+      "A normal and expected finding after a routine dialysis session",
+      "A problem that is best treated with oral glucose and observation"
     ],
     answerIndex: 0,
     explanation:
@@ -18029,12 +17424,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question:
       "A chemical powder containing a strong alkaline substance has spilled onto a worker's clothing and skin. What should be done before beginning decontamination of the affected area?",
-    choices: [
-      "Remove or brush away dry chemical when appropriate before irrigation",
-      "Apply an ointment immediately",
-      "Cover the chemical with a wet towel",
-      "Have the patient rub the chemical into the skin"
-    ],
+    choices: ["Brush away dry chemical, when appropriate, before irrigating", "Apply a thick ointment over the skin right away first", "Cover the chemical with a wet towel and then wait", "Have the patient rub the chemical deeper into the skin first"],
     answerIndex: 0,
     explanation:
       "Dry caustic chemicals should be carefully removed from the patient and clothing before copious irrigation when appropriate. Avoid contaminating yourself or spreading the substance."
@@ -18049,9 +17439,9 @@ export const EMT_QUESTIONS = [
       "A vehicle battery ruptures and electrolyte contacts a patient's face. The patient denies respiratory distress. What treatment should begin for chemical exposure to the eyes?",
     choices: [
       "Immediately irrigate the eyes with clean water",
-      "Patch both eyes and wait for transport",
-      "Apply an ice pack directly to the eyes",
-      "Give the patient oral glucose"
+      "Patch both eyes closed and wait for transport",
+      "Apply an ice pack directly over both eyes",
+      "Give the patient oral glucose for the shock"
     ],
     answerIndex: 0,
     explanation:
@@ -18066,10 +17456,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient is unconscious after intentionally ingesting a large amount of a sedative medication several hours earlier. Which general treatment is appropriate when the patient is hypoxic or breathing inadequately?",
     choices: [
-      "Support the airway and provide oxygen or ventilations as indicated",
-      "Give oral glucose immediately",
-      "Force the patient to drink water",
-      "Induce vomiting"
+      "Support the airway and give oxygen or ventilations",
+      "Give oral glucose right away for the sedation",
+      "Have the patient drink water to dilute the drug",
+      "Induce vomiting to remove the remaining pills"
     ],
     answerIndex: 0,
     explanation:
@@ -18101,12 +17491,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question:
       "What does the term hyperglycemia mean?",
-    choices: [
-      "An abnormally elevated blood glucose level",
-      "An abnormally low blood glucose level",
-      "Low blood oxygen",
-      "Excessive blood loss"
-    ],
+    choices: ["An abnormally elevated blood glucose level", "A blood glucose level that is abnormally low", "Low blood oxygen", "Excessive blood loss"],
     answerIndex: 0,
     explanation:
       "Hyperglycemia means that the concentration of glucose in the blood is abnormally high."
@@ -18192,10 +17577,10 @@ export const EMT_QUESTIONS = [
     question:
       "An older patient reports abdominal discomfort, vomiting, poor appetite, and several episodes of black, tar-like stool. What condition should be suspected?",
     choices: [
-      "Upper gastrointestinal bleeding",
-      "Kidney stone",
+      "Upper GI bleeding",
+      "A kidney stone",
       "Appendicitis",
-      "Migraine"
+      "Acute pancreatitis"
     ],
     answerIndex: 0,
     explanation:
@@ -18211,9 +17596,9 @@ export const EMT_QUESTIONS = [
       "Which finding would be concerning for gastrointestinal hemorrhage?",
     choices: [
       "Blood coming from the rectum",
-      "Clear urine",
-      "Normal skin temperature",
-      "A mild sore throat"
+      "Clear, pale, and dilute urine",
+      "Normal skin temperature and color",
+      "A mild sore throat with a cough"
     ],
     answerIndex: 0,
     explanation:
@@ -18247,9 +17632,9 @@ export const EMT_QUESTIONS = [
       "A patient reports upper abdominal pain that tends to improve temporarily after eating. Which condition is most consistent with this presentation?",
     choices: [
       "Peptic ulcer disease",
-      "Appendicitis",
-      "Kidney stone",
-      "Heat stroke"
+      "Acute appendicitis",
+      "Kidney stone (renal colic)",
+      "Exertional heat stroke"
     ],
     answerIndex: 0,
     explanation:
@@ -18425,12 +17810,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "After a generalized seizure ends, a patient remains drowsy and has adequate but slow respirations. What is an appropriate priority?",
-    choices: [
-      "Maintain the airway and provide oxygen as indicated",
-      "Force the patient to stand",
-      "Give oral glucose regardless of blood glucose",
-      "Restrain the patient"
-    ],
+    choices: ["Maintain the airway and provide oxygen as indicated", "Force the patient to stand", "Give oral glucose regardless of the blood glucose level", "Restrain the patient"],
     answerIndex: 0,
     explanation:
       "The postictal patient may have impaired airway protection or inadequate oxygenation. Airway management, positioning, oxygen when indicated, and continued assessment are priorities."
@@ -18445,9 +17825,9 @@ export const EMT_QUESTIONS = [
       "Law enforcement is already present when EMS arrives for a behavioral emergency. Before approaching the patient, what should you prioritize?",
     choices: [
       "Confirm that the scene is safe for EMS personnel",
-      "Immediately restrain the patient",
-      "Ignore law enforcement instructions",
-      "Enter the scene alone"
+      "Immediately restrain the patient before any assessment",
+      "Disregard law enforcement instructions at the scene",
+      "Enter the scene alone to build rapport with the patient"
     ],
     answerIndex: 0,
     explanation:
@@ -18461,12 +17841,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "A behavioral emergency patient is becoming increasingly agitated. Which approach is generally most appropriate?",
-    choices: [
-      "Remain calm, establish rapport, and assess for medical causes",
-      "Immediately threaten the patient",
-      "Argue with the patient's beliefs",
-      "Ignore the patient completely"
-    ],
+    choices: ["Stay calm, build rapport, and look for medical causes", "Warn the patient firmly about the consequences", "Challenge the patient's beliefs to reorient them quickly", "Leave the room until the patient calms down"],
     answerIndex: 0,
     explanation:
       "Calm communication and a nonconfrontational approach can reduce agitation. Medical causes of altered behavior must also be considered."
@@ -18480,10 +17855,10 @@ export const EMT_QUESTIONS = [
     question:
       "A teenager tells you, 'I don't know if I can keep going like this.' What should you do next?",
     choices: [
-      "Directly ask whether the patient is thinking about suicide",
-      "Change the subject",
-      "Tell the patient to calm down",
-      "Leave the patient alone"
+      "Ask directly about suicidal thoughts",
+      "Change the subject to something lighter",
+      "Tell the patient to calm down and relax",
+      "Reassure them it will pass and move on"
     ],
     answerIndex: 0,
     explanation:
@@ -18534,10 +17909,10 @@ export const EMT_QUESTIONS = [
     question:
       "An elderly patient has bruises of different ages on the face, neck, and torso. The caregiver gives an explanation that does not seem consistent with the injuries. What should you do?",
     choices: [
-      "Report the suspected abuse through the appropriate authorities and medical channels",
-      "Ignore the findings because the caregiver provided an explanation",
-      "Confront the caregiver aggressively",
-      "Tell the patient to handle the situation independently"
+      "Report the suspected abuse through the appropriate authorities and channels",
+      "Ignore the findings, because the caregiver provided an explanation for them",
+      "Confront the caregiver aggressively about the injuries in front of the patient",
+      "Tell the patient that they will need to handle the situation independently"
     ],
     answerIndex: 0,
     explanation:
@@ -18588,10 +17963,10 @@ export const EMT_QUESTIONS = [
     question:
       "A young athlete becomes confused and semiconscious after prolonged activity in extreme heat. What should you do?",
     choices: [
-      "Remove the patient from the hot environment and begin active cooling",
-      "Have the patient continue exercising",
-      "Wrap the patient in heavy blankets",
-      "Delay cooling until arrival at the hospital"
+      "Remove the patient from the heat and begin active cooling",
+      "Have the patient continue exercising to keep blood flowing",
+      "Wrap the patient in heavy blankets to prevent shivering",
+      "Delay any cooling until arrival at the hospital"
     ],
     answerIndex: 0,
     explanation:
@@ -18605,12 +17980,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question:
       "A patient has been working outdoors in extreme heat for several hours and is now unconscious. Which intervention is appropriate?",
-    choices: [
-      "Move to a cooler environment, remove excess clothing, and begin active cooling",
-      "Place the patient under several blankets",
-      "Have the patient drink water while unconscious",
-      "Delay treatment until a complete history is obtained"
-    ],
+    choices: ["Move to a cooler place, remove extra clothing, and begin active cooling", "Place the patient under several blankets to prevent shivering and heat loss", "Have the patient drink cold water even though they are unconscious", "Delay treatment until a complete history has been obtained from coworkers"],
     answerIndex: 0,
     explanation:
       "Heat emergencies require rapid environmental cooling. An unconscious patient should not be given anything by mouth, and airway and breathing must also be assessed."
@@ -18624,10 +17994,10 @@ export const EMT_QUESTIONS = [
     question:
       "A person is found unconscious outdoors during extremely cold weather. You cannot immediately detect a pulse. What is an important consideration?",
     choices: [
-      "Check for a pulse for up to 60 seconds because severe hypothermia can make the pulse extremely slow",
-      "Assume cardiac arrest after exactly 10 seconds",
-      "Give oral glucose",
-      "Have the patient walk to warm up"
+      "Check the pulse for up to 60 seconds; it may be very slow",
+      "Assume cardiac arrest after exactly 10 seconds with no pulse",
+      "Give oral glucose to treat a likely low blood sugar",
+      "Have the patient walk around to generate body heat"
     ],
     answerIndex: 0,
     explanation:
@@ -18643,9 +18013,9 @@ export const EMT_QUESTIONS = [
       "Several employees in the same workplace develop dizziness and respiratory symptoms around the same time. What should this pattern make you consider?",
     choices: [
       "A shared environmental or toxic exposure",
-      "A single patient's migraine",
-      "Appendicitis",
-      "Kidney stones"
+      "A single employee's migraine headache",
+      "Acute appendicitis in several workers",
+      "Kidney stones in the affected workers"
     ],
     answerIndex: 0,
     explanation:
@@ -18661,9 +18031,9 @@ export const EMT_QUESTIONS = [
       "A patient outside a shelter is coughing severely and producing pink, frothy sputum. Which precaution may be appropriate if an airborne infectious disease is suspected?",
     choices: [
       "Use an appropriate respiratory protective device such as an N95",
-      "Remove all PPE",
-      "Place your face directly next to the patient's mouth",
-      "Ignore respiratory precautions"
+      "Remove all PPE so the patient feels more comfortable with you",
+      "Place your face directly next to the patient's mouth to listen",
+      "Ignore respiratory precautions, since the patient is outdoors"
     ],
     answerIndex: 0,
     explanation:
@@ -18715,9 +18085,9 @@ export const EMT_QUESTIONS = [
       "A patient with a known history of migraine reports severe headache, sensitivity to light, and vomiting. Which condition is most consistent with these symptoms?",
     choices: [
       "Migraine headache",
-      "Kidney stone",
-      "Appendicitis",
-      "Hypoglycemia"
+      "Kidney stone pain",
+      "Acute appendicitis",
+      "Low blood sugar"
     ],
     answerIndex: 0,
     explanation:
@@ -18750,10 +18120,10 @@ export const EMT_QUESTIONS = [
     question:
       "A patient reports a sudden, unusually severe headache described as the worst headache of their life, accompanied by vomiting. What should the EMT do?",
     choices: [
-      "Treat the presentation as a potentially serious neurologic emergency",
-      "Assume it is a routine migraine",
-      "Give the patient food",
-      "Delay transport until the pain resolves"
+      "Treat it as a possible serious neurologic emergency",
+      "Assume it is just a routine migraine and reassure them",
+      "Give the patient something to eat to settle the stomach",
+      "Delay transport until the pain resolves on its own"
     ],
     answerIndex: 0,
     explanation:
@@ -18768,10 +18138,10 @@ export const EMT_QUESTIONS = [
     question:
       "An unconscious patient has one pupil substantially larger than the other and that pupil does not react normally to light. What does this finding raise concern for?",
     choices: [
-      "A serious intracranial or neurologic problem",
-      "Simple dehydration",
-      "Kidney stones",
-      "Mild anemia"
+      "A serious intracranial problem",
+      "Simple dehydration from heat",
+      "A kidney stone causing pain",
+      "Mild anemia from blood loss"
     ],
     answerIndex: 0,
     explanation:
@@ -18805,9 +18175,9 @@ export const EMT_QUESTIONS = [
       "A patient has bluish discoloration of the mucous membranes. What does this finding suggest?",
     choices: [
       "Possible inadequate oxygenation",
-      "High blood glucose",
-      "Excessive insulin",
-      "Kidney stones"
+      "Very high blood glucose levels",
+      "Too much insulin in the blood",
+      "Kidney stones causing back pain"
     ],
     answerIndex: 0,
     explanation:
@@ -18825,7 +18195,7 @@ export const EMT_QUESTIONS = [
       "Opioid poisoning",
       "Heat stroke",
       "Appendicitis",
-      "Migraine"
+      "Migraine attack"
     ],
     answerIndex: 0,
     explanation:
@@ -18841,9 +18211,9 @@ export const EMT_QUESTIONS = [
       "An adolescent at a party becomes progressively lethargic with a respiratory rate of 4 breaths/min. Which type of poisoning should be considered?",
     choices: [
       "Opioid or other respiratory-depressant overdose",
-      "Mild dehydration",
-      "Simple migraine",
-      "Appendicitis"
+      "Mild dehydration from heat and dancing at the party",
+      "Hypoglycemia from skipping meals earlier that day",
+      "Alcohol-induced gastritis causing abdominal pain"
     ],
     answerIndex: 0,
     explanation:
@@ -18876,10 +18246,10 @@ export const EMT_QUESTIONS = [
     question:
       "An unconscious patient is found lying face down and is not breathing normally. What should you do first?",
     choices: [
-      "Move the patient to a supine position while protecting the spine as indicated and assess the airway",
-      "Leave the patient prone until the ambulance arrives",
-      "Give oral glucose",
-      "Ask the patient to stand"
+      "Roll them supine, protecting the spine, and check the airway",
+      "Leave the patient prone until the ambulance crew arrives on scene",
+      "Give oral glucose in case the cause is low blood sugar",
+      "Turn only the head to the side and wait for more help"
     ],
     answerIndex: 0,
     explanation:
@@ -18894,10 +18264,10 @@ export const EMT_QUESTIONS = [
     question:
       "A 16-year-old patient has severe sudden abdominal pain, has missed two menstrual periods, and is pale, cool, tachycardic, and hypotensive. What emergency should be considered?",
     choices: [
-      "A ruptured ectopic pregnancy with internal hemorrhage",
-      "Simple indigestion",
-      "Migraine",
-      "Kidney infection"
+      "A ruptured ectopic pregnancy with internal bleeding",
+      "Acute gastritis with dehydration from vomiting",
+      "A severe migraine with nausea and vasovagal response",
+      "A kidney infection spreading into the bloodstream"
     ],
     answerIndex: 0,
     explanation:
@@ -18913,9 +18283,9 @@ export const EMT_QUESTIONS = [
       "A patient develops significant muscle pain and cramping involving the chest, shoulders, and abdomen after feeling a small spider-like bite. Which envenomation should be considered?",
     choices: [
       "Black widow spider bite",
-      "Bee sting",
-      "Tick bite",
-      "Mosquito bite"
+      "A honeybee sting reaction",
+      "A deer tick bite with fever",
+      "A mosquito bite with itching"
     ],
     answerIndex: 0,
     explanation:
@@ -18948,10 +18318,10 @@ export const EMT_QUESTIONS = [
     question:
       "You arrive for an unresponsive medical patient. Before completing a detailed history, what should guide your immediate assessment?",
     choices: [
-      "The patient's immediate life threats and primary assessment",
-      "The patient's insurance information",
-      "The complete medication history",
-      "The patient's occupation"
+      "Immediate life threats and the primary assessment",
+      "The patient's insurance carrier and policy number",
+      "The complete list of the patient's medications",
+      "The patient's occupation and recent work schedule"
     ],
     answerIndex: 0,
     explanation:
@@ -18966,10 +18336,10 @@ export const EMT_QUESTIONS = [
     question:
       "A confused patient is found at a concert with no reliable history available. Which item may help identify an important medical condition or medication need?",
     choices: [
-      "A medical identification bracelet or necklace",
-      "The patient's favorite music",
-      "The patient's shoe size",
-      "A concert ticket"
+      "A medical ID bracelet or necklace",
+      "The patient's favorite type of music",
+      "The patient's shoe size and brand",
+      "A ticket stub from the concert"
     ],
     answerIndex: 0,
     explanation:
@@ -18984,10 +18354,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which principle should guide the EMT when evaluating a patient whose behavior appears psychiatric?",
     choices: [
-      "Rule out potentially serious medical causes while maintaining scene safety",
-      "Assume psychiatric illness is the only explanation",
-      "Avoid checking vital signs",
-      "Refuse to speak with the patient"
+      "Rule out serious medical causes while keeping the scene safe",
+      "Assume that psychiatric illness is the only explanation",
+      "Avoid checking vital signs so the patient is not upset",
+      "Refuse to speak with the patient until police arrive"
     ],
     answerIndex: 0,
     explanation:
@@ -19039,9 +18409,9 @@ export const EMT_QUESTIONS = [
       "Which condition should be considered when a patient has transient neurologic deficits that completely resolve?",
     choices: [
       "Transient ischemic attack",
-      "Appendicitis",
-      "Pneumonia",
-      "Anaphylaxis"
+      "Complex migraine aura",
+      "Bell's palsy, resolving",
+      "Postictal confusion"
     ],
     answerIndex: 0,
     explanation:
@@ -19092,10 +18462,10 @@ export const EMT_QUESTIONS = [
     question:
       "What condition is characterized by black, tarry stool caused by digested blood?",
     choices: [
-      "Upper gastrointestinal bleeding",
-      "Kidney stone",
+      "Upper GI bleeding",
+      "A kidney stone",
       "Appendicitis",
-      "Migraine"
+      "Internal hemorrhoids"
     ],
     answerIndex: 0,
     explanation:
@@ -19128,10 +18498,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which condition commonly produces severe flank pain that radiates toward the groin and causes the patient to be unable to sit still?",
     choices: [
-      "Renal calculus",
-      "Stroke",
-      "Pneumonia",
-      "Anemia"
+      "Renal calculus (kidney stone)",
+      "Stroke with sensory changes",
+      "Pneumonia of the lower lobe",
+      "Anemia from chronic blood loss"
     ],
     answerIndex: 0,
     explanation:
@@ -19147,9 +18517,9 @@ export const EMT_QUESTIONS = [
       "Which condition may cause painful muscle cramping involving the abdomen, chest, or back after a spider bite?",
     choices: [
       "Black widow envenomation",
-      "Appendicitis",
-      "Migraine",
-      "Heat exhaustion"
+      "Acute appendicitis pain",
+      "Migraine with neck pain",
+      "Heat exhaustion cramps"
     ],
     answerIndex: 0,
     explanation:
@@ -19163,12 +18533,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question:
       "Which medication is the first-line treatment for severe anaphylaxis?",
-    choices: [
-      "Intramuscular epinephrine",
-      "Oral glucose",
-      "Aspirin",
-      "Atropine"
-    ],
+    choices: ["Intramuscular epinephrine", "Oral diphenhydramine", "Inhaled albuterol only", "IV methylprednisolone (Solu-Medrol)"],
     answerIndex: 0,
     explanation:
       "IM epinephrine is the first-line medication for anaphylaxis."
@@ -19200,10 +18565,10 @@ export const EMT_QUESTIONS = [
     question:
       "What immediate intervention is appropriate after a chemical substance splashes into a patient's eyes?",
     choices: [
-      "Continuous irrigation with clean water or appropriate irrigation fluid",
-      "Cover both eyes and wait",
-      "Apply an ice pack",
-      "Give oral medication"
+      "Continuous irrigation with clean water or saline",
+      "Cover both eyes with dry dressings and wait",
+      "Apply an ice pack to limit swelling of the eye",
+      "Neutralize the chemical with an opposite pH solution"
     ],
     answerIndex: 0,
     explanation:
@@ -19254,10 +18619,10 @@ export const EMT_QUESTIONS = [
     question:
       "What type of finding is suggested by blue discoloration of the lips or mucous membranes?",
     choices: [
-      "Possible inadequate oxygenation",
-      "Hyperglycemia",
-      "Anemia only",
-      "Hypertension"
+      "Possible poor oxygenation",
+      "High blood glucose",
+      "Anemia, and only anemia",
+      "High blood pressure"
     ],
     answerIndex: 0,
     explanation:
@@ -19308,10 +18673,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which condition is suggested by a sudden severe headache described as the worst headache of the patient's life?",
     choices: [
-      "A potentially serious intracranial emergency",
-      "Simple dehydration",
-      "Kidney stone",
-      "Mild anemia"
+      "A serious intracranial emergency",
+      "Simple dehydration from heat",
+      "A kidney stone with referred pain",
+      "Mild anemia from a poor diet"
     ],
     answerIndex: 0,
     explanation:
@@ -19344,10 +18709,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which combination most strongly suggests opioid poisoning?",
     choices: [
-      "Depressed mental status, respiratory depression, and pinpoint pupils",
-      "Fever, hives, and wheezing",
-      "Abdominal pain and black stool",
-      "Hot skin and severe hypertension"
+      "Low mental status, slow breathing, pinpoint pupils",
+      "Fever, hives, and wheezing after a meal",
+      "Abdominal pain with black, tarry stools",
+      "Hot skin, dilated pupils, and high blood pressure"
     ],
     answerIndex: 0,
     explanation:
@@ -19363,9 +18728,9 @@ export const EMT_QUESTIONS = [
       "Which condition is characterized by temporary neurologic deficits that resolve completely?",
     choices: [
       "Transient ischemic attack",
-      "Permanent stroke",
-      "Appendicitis",
-      "Anaphylaxis"
+      "Permanent ischemic stroke",
+      "Acute appendicitis",
+      "Anaphylactic reaction"
     ],
     answerIndex: 0,
     explanation:
@@ -19381,9 +18746,9 @@ export const EMT_QUESTIONS = [
       "What type of exposure should be suspected when several people in the same workplace develop similar respiratory and neurologic symptoms at approximately the same time?",
     choices: [
       "A shared toxic or environmental exposure",
-      "A single patient's migraine",
-      "Appendicitis",
-      "Renal colic"
+      "A single worker's migraine headache",
+      "Acute appendicitis in several workers",
+      "Renal colic in the affected workers"
     ],
     answerIndex: 0,
     explanation:
@@ -19415,12 +18780,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "What should be the EMT's first priority when responding to a potentially violent behavioral emergency?",
-    choices: [
-      "Ensure the safety of EMS personnel and the scene",
-      "Immediately restrain the patient",
-      "Enter without law-enforcement coordination",
-      "Begin a detailed medical history"
-    ],
+    choices: ["Ensure the safety of EMS personnel and the scene", "Immediately restrain the patient on arrival", "Enter without any law-enforcement coordination", "Begin a detailed medical history"],
     answerIndex: 0,
     explanation:
       "EMS cannot effectively treat a patient if the scene is unsafe. Coordination with law enforcement and attention to scene safety come first."
@@ -19508,8 +18868,8 @@ export const EMT_QUESTIONS = [
   choices: [
     "Facial droop",
     "Nystagmus",
-    "Ataxia",
-    "Cyanosis",
+    "Gait ataxia",
+    "Cyanosis"
   ],
   answerIndex: 0,
   explanation:
@@ -19523,12 +18883,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question:
     "A patient with a known bee-sting allergy develops throat itching and swelling of the lips shortly after being stung. The patient has a prescribed epinephrine auto-injector. What is the most appropriate EMT action?",
-  choices: [
-    "Assist the patient with the epinephrine auto-injector",
-    "Have the patient drink several glasses of water",
-    "Wait for the swelling to resolve before treating",
-    "Administer oral glucose",
-  ],
+  choices: ["Assist the patient with the epinephrine auto-injector", "Have the patient drink several glasses of water", "Wait for the swelling to resolve on its own before treating", "Administer oral glucose"],
   answerIndex: 0,
   explanation:
     "Throat symptoms and swelling after an allergen exposure are concerning for anaphylaxis. Epinephrine is the first-line treatment, and an EMT should assist the patient with their prescribed auto-injector according to protocol.",
@@ -19561,9 +18916,9 @@ export const EMT_QUESTIONS = [
     "Which patient finding would most strongly suggest that a patient may be experiencing gastrointestinal bleeding?",
   choices: [
     "Blood passed through the rectum",
-    "Clear urine",
-    "A dry cough",
-    "Swelling of both ankles",
+    "Clear, pale, and dilute urine",
+    "A dry cough without sputum",
+    "Swelling of both ankles at night"
   ],
   answerIndex: 0,
   explanation:
@@ -19578,10 +18933,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which finding is particularly concerning for lower gastrointestinal bleeding?",
   choices: [
-    "Bright-red blood associated with a bowel movement",
-    "Clear nasal drainage",
-    "Yellow sputum",
-    "Dark urine without blood",
+    "Bright red blood with a bowel movement",
+    "Black, tarry stool after taking iron",
+    "Coffee-ground vomit after meals",
+    "Dark urine without any visible blood"
   ],
   answerIndex: 0,
   explanation:
@@ -19831,9 +19186,9 @@ export const EMT_QUESTIONS = [
     "The liver produces a digestive substance that is stored and concentrated in another nearby organ before being released into the intestine. Which organ performs this storage function?",
   choices: [
     "Gallbladder",
-    "Kidney",
-    "Appendix",
-    "Pancreas",
+    "Left kidney",
+    "Vermiform appendix",
+    "Pancreas"
   ],
   answerIndex: 0,
   explanation:
@@ -19847,12 +19202,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question:
     "Which patient history most strongly supports a recent episode of syncope?",
-  choices: [
-    "A brief loss of consciousness followed by spontaneous recovery",
-    "Several days of localized abdominal pain",
-    "A persistent productive cough",
-    "A gradual onset of itchy skin",
-  ],
+  choices: ["Brief loss of consciousness with spontaneous recovery", "Several days of localized pain in the lower abdomen", "A persistent cough that brings up thick sputum daily", "A gradual onset of itchy skin on the arms"],
   answerIndex: 0,
   explanation:
     "Syncope is a temporary loss of consciousness caused by transient inadequate cerebral perfusion, typically followed by spontaneous recovery.",
@@ -19992,10 +19342,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which instruction would best evaluate for arm drift during a stroke assessment?",
   choices: [
-    "“Close your eyes, extend both arms in front of you, and hold them there.”",
-    "“Take a deep breath and cough.”",
-    "“Open and close your hands as quickly as possible.”",
-    "“Touch your toes and stand back up.”",
+    "“Close your eyes and hold both arms straight out in front.”",
+    "“Take a slow, deep breath and then cough for me twice.”",
+    "“Open and close your hands as quickly as you can.”",
+    "“Bend down, touch your toes, and stand back up again.”"
   ],
   answerIndex: 0,
   explanation:
@@ -20045,12 +19395,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question:
     "Why is determining the time a stroke patient's symptoms began, or the last time they were known to be normal, so important?",
-  choices: [
-    "It helps determine eligibility for time-sensitive stroke treatment",
-    "It determines the patient's blood type",
-    "It identifies the patient's medication allergies",
-    "It tells the EMT which quadrant of the abdomen is affected",
-  ],
+  choices: ["It helps determine eligibility for time-sensitive stroke treatment", "It determines the patient's blood type", "It identifies the patient's medication allergies", "It tells the EMT which quadrant of the abdomen is being affected"],
   answerIndex: 0,
   explanation:
     "Stroke treatment options can be highly time dependent, so the patient's last known normal time is an essential piece of information.",
@@ -20119,9 +19464,9 @@ export const EMT_QUESTIONS = [
     "An EMT wants to rapidly screen a patient for possible stroke using a tool that evaluates facial movement, arm movement, and speech. Which assessment is being described?",
   choices: [
     "Cincinnati Prehospital Stroke Scale",
-    "Glasgow Coma Scale",
-    "APGAR score",
-    "Trauma score",
+    "The Glasgow Coma Scale total score",
+    "The APGAR score used for newborns",
+    "The Revised Trauma Score (RTS)"
   ],
   answerIndex: 0,
   explanation:
@@ -20225,12 +19570,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "Which federal organization has played the primary federal role in funding the development of the National EMS Education Standards and the National EMS Scope of Practice Model?",
-    choices: [
-      "Federal Emergency Management Agency (FEMA)",
-      "National Highway Traffic Safety Administration (NHTSA)",
-      "Centers for Disease Control and Prevention (CDC)",
-      "Department of Homeland Security (DHS)",
-    ],
+    choices: ["Federal Emergency Management Agency (FEMA)", "National Highway Traffic Safety Administration (NHTSA)", "Occupational Safety and Health Administration (OSHA)", "Department of Homeland Security (DHS)"],
     answerIndex: 1,
     explanation:
       "NHTSA, through its Office of EMS within the U.S. Department of Transportation, has supported the development of major national EMS education and scope-of-practice documents. These documents establish national guidance, while states determine actual licensure and practice requirements."
@@ -20280,10 +19620,10 @@ export const EMT_QUESTIONS = [
     question:
       "Your crew arrives at a busy intersection after a collision involving several vehicles. Before approaching injured occupants, what should you do?",
     choices: [
-      "Immediately begin triage",
-      "Confirm that the scene is safe for responders and patients",
-      "Call the receiving hospital",
-      "Begin assigning patients to ambulances",
+      "Begin triaging the injured occupants right away",
+      "Confirm the scene is safe for responders and patients",
+      "Call the receiving hospital with an early notification",
+      "Begin assigning patients to the arriving ambulances"
     ],
     answerIndex: 1,
     explanation:
@@ -20316,10 +19656,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which lifting technique best reduces the risk of an EMS provider sustaining a back injury?",
     choices: [
-      "Hold the patient away from the body to improve visibility",
-      "Keep the load close and use the legs rather than bending through the back",
-      "Rotate the torso while lifting",
-      "Lift as quickly as possible",
+      "Hold the patient away from the body to improve your view of the path",
+      "Keep the load close and lift with the legs rather than bending the back",
+      "Rotate the torso while lifting so you face the direction of travel",
+      "Lift as quickly as possible to reduce the time the back is under load"
     ],
     answerIndex: 1,
     explanation:
@@ -20388,10 +19728,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is the primary purpose of a continuous quality-improvement program within an EMS agency?",
     choices: [
-      "Identify individual employees to punish for mistakes",
-      "Systematically identify opportunities to improve care and operations",
-      "Replace medical oversight",
-      "Perform only an annual state inspection",
+      "Identify individual employees to discipline for mistakes",
+      "Systematically identify ways to improve care and operations",
+      "Replace the need for physician medical oversight",
+      "Prepare the agency for its annual state inspection only"
     ],
     answerIndex: 1,
     explanation:
@@ -20424,10 +19764,10 @@ export const EMT_QUESTIONS = [
     question:
       "An EMT wants to determine whether a particular intervention is legally permitted during a call. Which sources are most directly relevant?",
     choices: [
-      "The national education standards alone",
-      "State law/licensure requirements and applicable medical-director-approved protocols",
-      "A commercial EMT textbook",
-      "An AHA textbook alone",
+      "The national education standards on their own",
+      "State law and medical director protocols",
+      "A commercial EMT textbook and its workbook",
+      "An American Heart Association textbook alone"
     ],
     answerIndex: 1,
     explanation:
@@ -20441,12 +19781,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "Which group of capabilities was added to the EMT level through the 2021 change notices associated with the National EMS Scope of Practice Model?",
-    choices: [
-      "Endotracheal intubation and 12-lead interpretation",
-      "IM medication administration, certain emergency vaccination activities, and nasopharyngeal specimen collection",
-      "IV catheter placement and blood transfusion",
-      "Surgical airway procedures",
-    ],
+    choices: ["Advanced airway placement and 12-lead ECG interpretation", "IM medications, certain emergency vaccinations, and NP swabs", "IV catheter placement and blood product transfusion", "Surgical airway procedures such as cricothyrotomy"],
     answerIndex: 1,
     explanation:
       "The 2021 change notices expanded the model's EMT scope in several areas, including IM medication administration, vaccination during declared public-health emergencies, and nasopharyngeal specimen collection. Actual authorization remains dependent on state and system rules."
@@ -20460,10 +19795,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which statement best describes the purpose of a patient care report?",
     choices: [
-      "It is primarily a private training worksheet",
-      "It serves as a clinical, legal, continuity-of-care, and potentially billing record",
-      "It is optional if the patient is transported",
-      "It cannot be used in legal proceedings",
+      "It is mainly a private training worksheet for the EMT",
+      "A clinical, legal, continuity, and possibly billing record",
+      "It is optional whenever the patient is transported",
+      "It cannot be used in any legal proceedings later"
     ],
     answerIndex: 1,
     explanation:
@@ -20496,10 +19831,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is one important tradeoff associated with emergency ambulance response using lights and siren?",
     choices: [
-      "It routinely saves more than 15 minutes",
-      "It may save a relatively small amount of time while increasing crash risk",
-      "It eliminates the need for traffic awareness",
-      "It is federally required for every EMS response",
+      "It routinely saves more than 15 minutes on most responses",
+      "It may save only a little time while raising crash risk",
+      "It eliminates the need for the driver's traffic awareness",
+      "It is federally required for every single EMS response"
     ],
     answerIndex: 1,
     explanation:
@@ -20514,10 +19849,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which patient would generally be the strongest candidate for consideration of helicopter EMS?",
     choices: [
-      "A stable patient located a few minutes from an appropriate hospital",
-      "A critically ill or injured patient for whom ground transport would create a substantial delay to definitive care",
-      "A stable patient whose family simply prefers an aircraft",
-      "Every patient involved in a collision",
+      "A stable patient only a few minutes from an appropriate hospital by ground",
+      "A critical patient for whom ground transport would badly delay definitive care",
+      "A stable patient whose family members simply prefer transport by aircraft",
+      "Every patient involved in a motor vehicle collision, whatever their injuries"
     ],
     answerIndex: 1,
     explanation:
@@ -20532,10 +19867,10 @@ export const EMT_QUESTIONS = [
     question:
       "Your crew encounters a vehicle collision with a downed electrical wire. What should you do?",
     choices: [
-      "Push the wire away with a dry wooden object",
-      "Approach once visible arcing stops",
-      "Establish an appropriate safety perimeter and wait for qualified utility personnel to declare the area safe",
-      "Ask the patient to exit the vehicle",
+      "Push the wire away from the vehicle with a dry wooden object",
+      "Approach the vehicle once visible arcing and sparking have stopped",
+      "Set a safety perimeter and wait for the utility to declare it safe",
+      "Ask the patient to step out of the vehicle and walk to you"
     ],
     answerIndex: 2,
     explanation:
@@ -20550,10 +19885,10 @@ export const EMT_QUESTIONS = [
     question:
       "When an EMT suspects a patient may be experiencing human trafficking, which approach is most appropriate when circumstances permit?",
     choices: [
-      "Confront the suspected trafficker",
+      "Confront the suspected trafficker directly",
       "Ignore the concern and document nothing",
-      "Attempt to speak privately with the patient and follow applicable reporting procedures",
-      "Refuse to transport the patient",
+      "Speak with the patient privately and report it",
+      "Refuse to transport the patient at all"
     ],
     answerIndex: 2,
     explanation:
@@ -20568,10 +19903,10 @@ export const EMT_QUESTIONS = [
     question:
       "A vehicle involved in a crash is unstable and leaking fuel. What is the safest initial EMS action?",
     choices: [
-      "Enter immediately before the vehicle catches fire",
-      "Remain at a safe location and request appropriate fire/rescue resources to control the hazards",
-      "Begin treatment inside the vehicle regardless of the hazard",
-      "Move the vehicle yourself",
+      "Enter the vehicle right away, before it has a chance to catch fire",
+      "Stay at a safe spot and request fire and rescue to control the hazards",
+      "Begin treatment inside the vehicle, regardless of the fuel hazard",
+      "Move or stabilize the vehicle yourself before treating the patient"
     ],
     answerIndex: 1,
     explanation:
@@ -20604,10 +19939,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which practice is an example of effective crew resource management in EMS?",
     choices: [
-      "The highest-ranking provider makes every decision without input",
-      "Crew members use closed-loop communication and speak up about safety concerns",
-      "Providers avoid questioning one another",
-      "Only the driver is allowed to identify hazards",
+      "The highest-ranking provider makes every decision without any input",
+      "Crew members use closed-loop communication and speak up about safety",
+      "Providers avoid questioning one another's decisions during a call",
+      "Only the driver is allowed to identify and point out scene hazards"
     ],
     answerIndex: 1,
     explanation:
@@ -20640,10 +19975,10 @@ export const EMT_QUESTIONS = [
     question:
       "An EMT accidentally sustains a needlestick injury. What should happen immediately?",
     choices: [
-      "Finish the shift before reporting it",
-      "Clean the exposure site promptly and report the exposure according to agency procedure",
-      "Apply a tourniquet above the injury",
-      "Recap and save the needle",
+      "Finish the shift first, then report it to a supervisor",
+      "Clean the site promptly and report it per agency procedure",
+      "Apply a tourniquet above the puncture site right away",
+      "Recap the needle and keep it so it can be tested later"
     ],
     answerIndex: 1,
     explanation:
@@ -20658,10 +19993,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is the fundamental assumption behind standard precautions?",
     choices: [
-      "Only visibly ill patients can transmit infection",
-      "Patients with known infections are the only ones requiring PPE",
-      "Blood and relevant body fluids from any patient may contain infectious material",
-      "Vaccination eliminates the need for PPE",
+      "Only patients who look visibly ill are able to transmit infection",
+      "Only patients with known infections require the use of PPE",
+      "Blood and body fluids from any patient may contain infectious material",
+      "Vaccination of the provider eliminates the need for PPE"
     ],
     answerIndex: 2,
     explanation:
@@ -20675,12 +20010,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "An EMS crew is transporting a patient with suspected active pulmonary tuberculosis. Which respiratory protection is appropriate for the EMT?",
-    choices: [
-      "No respiratory protection",
-      "A fit-tested N95 or higher-level respirator",
-      "A cloth face covering",
-      "A surgical mask worn by the EMT only",
-    ],
+    choices: ["No respiratory protection is needed for the EMT", "A fit-tested N95 or higher-level respirator", "A cloth face covering for the EMT and patient", "A surgical mask worn by the EMT only"],
     answerIndex: 1,
     explanation:
       "Suspected pulmonary TB requires airborne precautions. EMS personnel should use an appropriate fit-tested N95 or higher-level respirator according to infection-control policy. A source-control mask may also be placed on the patient when tolerated."
@@ -20711,12 +20041,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "Where should EMS normally receive and treat patients who have completed appropriate decontamination at a hazardous-materials scene?",
-    choices: [
-      "Inside the hot zone",
-      "In the warm zone before decontamination",
-      "In the cold zone after appropriate decontamination",
-      "Inside the ambulance before decontamination",
-    ],
+    choices: ["Inside the hot zone, close to the release", "In the warm zone, before decontamination is done", "In the cold zone after appropriate decontamination", "Inside the ambulance, before decontamination is done"],
     answerIndex: 2,
     explanation:
       "After appropriate decontamination, patients can be transferred into the cold zone for medical evaluation and treatment. Moving contaminated patients into ambulances prematurely can spread contamination."
@@ -20729,12 +20054,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "What is a primary purpose of the U.S. Department of Transportation Emergency Response Guidebook at a hazardous-materials incident?",
-    choices: [
-      "Determine ambulance medication dosages",
-      "Identify hazardous materials and provide initial response guidance and isolation information",
-      "Assign START triage colors",
-      "Calculate ambulance fuel requirements",
-    ],
+    choices: ["Looking up ambulance medication dosages for exposed patients", "Identifying materials and guiding initial response and isolation", "Assigning START triage colors to exposed and injured patients", "Calculating how far the ambulance can travel on its current fuel"],
     answerIndex: 1,
     explanation:
       "The ERG helps first responders identify hazardous materials using information such as UN/NA identification numbers and placards and provides initial guidance regarding hazards, isolation, and protective actions."
@@ -20748,10 +20068,10 @@ export const EMT_QUESTIONS = [
     question:
       "What span of control is generally recommended within ICS?",
     choices: [
-      "One supervisor for 1 to 2 subordinates",
+      "One supervisor for every 1 to 2 subordinates",
       "Approximately 3 to 7 subordinates per supervisor",
-      "At least 10 subordinates per supervisor",
-      "There is no recommended limit",
+      "At least 10 to 15 subordinates per supervisor",
+      "No limit, since span of control is not defined"
     ],
     answerIndex: 1,
     explanation:
@@ -20766,10 +20086,10 @@ export const EMT_QUESTIONS = [
     question:
       "During adult START triage, a patient remains apneic after the airway is repositioned. How is the patient initially categorized?",
     choices: [
-      "Immediate",
-      "Delayed",
-      "Minor",
-      "Expectant/deceased",
+      "Immediate (red), for airway",
+      "Delayed (yellow), for recheck",
+      "Minor (green), no injuries",
+      "Expectant/deceased (black)"
     ],
     answerIndex: 3,
     explanation:
@@ -20802,10 +20122,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which style is most appropriate for a routine EMS radio report?",
     choices: [
-      "Long and highly technical",
-      "Brief, organized, and stated in clear language",
-      "Limited to the patient's name",
-      "Composed entirely of ten-codes",
+      "Long, detailed, and highly technical",
+      "Brief, organized, and in clear language",
+      "Limited to the patient's name and age",
+      "Made up entirely of ten-codes"
     ],
     answerIndex: 1,
     explanation:
@@ -20819,12 +20139,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "How should the narrative section of an EMS patient care report generally be written?",
-    choices: [
-      "As personal opinions and assumptions",
-      "Chronologically and objectively, distinguishing patient statements from provider observations",
-      "Only as a list of vital signs",
-      "With as little detail as possible",
-    ],
+    choices: ["As the provider's personal impressions, opinions, and assumptions", "Chronologically and objectively, separating patient statements from findings", "Only as a list of vital signs and times, with no narrative text at all", "With as little detail as possible, to protect the provider legally"],
     answerIndex: 1,
     explanation:
       "PCR narratives should accurately describe what happened in a logical sequence. Objective findings should be distinguished from patient statements, and unsupported assumptions should be avoided."
@@ -20837,12 +20152,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "After submitting a PCR, an EMT discovers that one vital sign was entered incorrectly. What is the appropriate approach?",
-    choices: [
-      "Silently overwrite the original value",
-      "Delete the entire report",
-      "Follow the agency's amendment procedure and document the correction without concealing the original entry",
-      "Ignore the mistake",
-    ],
+    choices: ["Overwrite the original value so the final report is accurate", "Delete the report and write a new one from the start", "Use the agency's amendment process, keeping the original visible", "Leave it alone, since a single vital sign will not change care"],
     answerIndex: 2,
     explanation:
       "Once a report has been finalized, corrections should be made through the approved amendment or addendum process. The original documentation should remain identifiable so the record maintains its integrity."
@@ -20857,9 +20167,9 @@ export const EMT_QUESTIONS = [
       "Which practice best represents family-centered EMS care?",
     choices: [
       "Automatically exclude family members from every patient encounter",
-      "Respect patient and family perspectives while involving them appropriately in communication and decisions",
-      "Allow family wishes to override all clinical considerations",
-      "Avoid discussing care with family under all circumstances",
+      "Respect patient and family views, involving them appropriately",
+      "Let family wishes override all clinical considerations on scene",
+      "Avoid discussing care with the family under all circumstances"
     ],
     answerIndex: 1,
     explanation:
@@ -20892,10 +20202,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is one major goal of Mobile Integrated Health and Community Paramedicine programs?",
     choices: [
-      "Eliminate the need for emergency ambulances",
-      "Reduce avoidable emergency utilization through appropriate community-based care and coordination",
-      "Provide unrestricted hospital-level intensive care in homes",
-      "Replace all primary-care providers",
+      "Eliminate the need for emergency ambulances entirely",
+      "Cut avoidable emergency use through community-based care and coordination",
+      "Provide unrestricted hospital-level intensive care in patients' homes",
+      "Replace all primary-care providers in the community with paramedics"
     ],
     answerIndex: 1,
     explanation:
@@ -20910,10 +20220,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which EMS action best supports rapid, coordinated care for a suspected acute stroke?",
     choices: [
-      "Transport to any hospital without advance notification",
-      "Recognize stroke symptoms, determine the last-known-well time, perform an appropriate stroke assessment, and provide early notification",
-      "Delay transport until all possible history is obtained",
-      "Wait until hospital arrival to mention the suspected stroke",
+      "Transport to the nearest hospital without any advance notification",
+      "Recognize it, get last-known-well, do a stroke assessment, notify early",
+      "Delay transport until every possible piece of history has been obtained",
+      "Wait until arrival at the hospital to mention the suspected stroke"
     ],
     answerIndex: 1,
     explanation:
@@ -20928,10 +20238,10 @@ export const EMT_QUESTIONS = [
     question:
       "In traditional trauma terminology, what does the phrase 'platinum ten minutes' refer to?",
     choices: [
-      "Ten minutes of mandatory documentation",
-      "A goal of keeping on-scene time for critical trauma patients very short",
-      "Ten minutes of CPR before transport",
-      "A required ten-minute reassessment interval",
+      "Ten minutes of mandatory documentation before leaving",
+      "A goal of very short scene time for critical trauma",
+      "Ten minutes of CPR on scene before beginning transport",
+      "A required ten-minute interval between reassessments"
     ],
     answerIndex: 1,
     explanation:
@@ -20945,12 +20255,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "When approaching a helicopter on the ground, which practice is safest?",
-    choices: [
-      "Approach from the rear where the crew cannot see you",
-      "Approach only after receiving the crew's signal and remain within the pilot's field of view as directed",
-      "Run toward the aircraft to reduce exposure time",
-      "Walk beneath the rotor whenever convenient",
-    ],
+    choices: ["Approach from the rear, where the crew is not distracted", "Approach only on the crew's signal, staying in the pilot's view", "Run toward the aircraft to limit time under the rotors", "Approach from uphill so that you stay well clear of the rotor disc"],
     answerIndex: 1,
     explanation:
       "Personnel should never approach a helicopter until directed by the flight crew. They should remain visible to the crew and follow the specific aircraft and landing-zone safety instructions. The tail rotor is especially hazardous."
@@ -20965,9 +20270,9 @@ export const EMT_QUESTIONS = [
       "Which sequence most closely represents the normal progression of an EMS ambulance call?",
     choices: [
       "Preparation → dispatch → response → scene → transport → hospital → post-run",
-      "Dispatch → billing → patient contact → sleep",
-      "Preparation → transport → dispatch → documentation",
-      "Scene → dispatch → preparation → hospital → transport",
+      "Dispatch → billing → patient contact → transport → hospital → sleep → preparation",
+      "Preparation → transport → dispatch → scene → hospital → response → documentation",
+      "Scene → dispatch → preparation → hospital → transport → response → post-run"
     ],
     answerIndex: 0,
     explanation:
@@ -20981,12 +20286,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "What does 'due regard' mean when operating an ambulance during an emergency response?",
-    choices: [
-      "Traffic laws no longer matter",
-      "Other drivers are entirely responsible for avoiding the ambulance",
-      "The ambulance operator must still operate with reasonable care and attention to foreseeable hazards",
-      "The ambulance may travel through intersections without slowing",
-    ],
+    choices: ["Traffic laws no longer apply during the response", "Other drivers carry all responsibility for avoiding it", "The driver must still use reasonable care for foreseeable hazards", "The ambulance may go through intersections without slowing down"],
     answerIndex: 2,
     explanation:
       "Emergency vehicle privileges do not eliminate the driver's responsibility to operate safely. Drivers must account for traffic, intersections, pedestrians, visibility, road conditions, and other hazards."
@@ -20999,12 +20299,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "Why should the patient compartment be cleaned and appropriately disinfected between patient contacts?",
-    choices: [
-      "Primarily to protect the upholstery",
-      "To reduce the possibility of transmitting infectious organisms between patients and crew",
-      "To prevent battery discharge",
-      "Only to satisfy billing requirements",
-    ],
+    choices: ["Mainly to protect the upholstery and equipment from wear and damage", "To reduce spread of infectious organisms between patients and crew", "To prevent the battery from discharging between calls", "To satisfy insurance and billing requirements for the call"],
     answerIndex: 1,
     explanation:
       "Cleaning and disinfection help interrupt transmission of infectious organisms through contaminated surfaces. The level of cleaning should match the type and extent of contamination."
@@ -21018,10 +20313,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which combination represents reasonable strategies for reducing fatigue-related EMS errors?",
     choices: [
-      "Longer shifts combined with stimulant use",
-      "Ignoring fatigue unless a mistake occurs",
-      "Appropriate scheduling, fatigue awareness, opportunities for sleep or napping when feasible, and structured handoffs",
-      "Requiring every EMS employee to work the same shift pattern",
+      "Longer shifts combined with caffeine or other stimulant use",
+      "Ignoring fatigue unless an actual mistake has already occurred",
+      "Good scheduling, fatigue awareness, rest when possible, handoffs",
+      "Requiring every employee to work exactly the same shift pattern"
     ],
     answerIndex: 2,
     explanation:
@@ -21038,8 +20333,8 @@ export const EMT_QUESTIONS = [
     choices: [
       "NHTSA",
       "FEMA",
-      "CDC",
-      "DHS",
+      "the CDC",
+      "OSHA"
     ],
     answerIndex: 0,
     explanation:
@@ -21125,12 +20420,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "Which technique is most appropriate when lifting a patient?",
-    choices: [
-      "Keep the load close and use the legs",
-      "Twist while lifting",
-      "Hold the load far from the body",
-      "Lift with the back",
-    ],
+    choices: ["Keep the load close and use the legs", "Twist at the waist while lifting", "Hold the load far from the body", "Bend at the waist and lift with the back"],
     answerIndex: 0,
     explanation:
       "Keeping the load close, avoiding twisting, and using the legs helps reduce mechanical stress and the risk of injury."
@@ -21234,10 +20524,10 @@ export const EMT_QUESTIONS = [
     question:
       "Where should an EMT look to determine the legally authorized scope and applicable clinical protocols for practice?",
     choices: [
-      "State requirements and applicable medical-director-approved protocols",
-      "A national textbook alone",
-      "A private study website",
-      "The EMT's personal preference",
+      "State rules and medical director protocols",
+      "A national EMS textbook on its own",
+      "A private study website or review course",
+      "The EMT's own preference and experience"
     ],
     answerIndex: 0,
     explanation:
@@ -21252,10 +20542,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which three areas were among the capabilities added to the EMT scope model through the 2021 change notices?",
     choices: [
-      "IM medication administration, certain emergency vaccination activities, and nasopharyngeal specimen collection",
-      "Endotracheal intubation, cricothyrotomy, and blood transfusion",
-      "12-lead interpretation, pacing, and cardioversion",
-      "Central-line placement, ultrasound, and chest tube insertion",
+      "IM medications, some emergency vaccination tasks, and nasal swab collection",
+      "Endotracheal intubation, surgical cricothyrotomy, and blood transfusion",
+      "12-lead ECG interpretation, transcutaneous pacing, and cardioversion",
+      "Central-line placement, ultrasound exams, and chest tube insertion"
     ],
     answerIndex: 0,
     explanation:
@@ -21306,10 +20596,10 @@ export const EMT_QUESTIONS = [
     question:
       "What is a major disadvantage of routine lights-and-siren ambulance response?",
     choices: [
-      "It increases crash risk while generally providing only modest time savings",
-      "It prevents communication with dispatch",
-      "It is slower than walking",
-      "It is prohibited for trauma calls",
+      "It raises crash risk while saving only modest time",
+      "It prevents radio communication with dispatch",
+      "It is slower than driving with traffic on most roads",
+      "It is prohibited by law for trauma calls"
     ],
     answerIndex: 0,
     explanation:
@@ -21323,12 +20613,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "When is helicopter EMS most likely to provide a meaningful advantage?",
-    choices: [
-      "When it can substantially reduce time to appropriate definitive care for a patient who needs it",
-      "Whenever a family requests it",
-      "For every stable patient",
-      "Only when the destination is within five minutes",
-    ],
+    choices: ["When it greatly shortens time to the definitive care the patient needs", "Whenever the family asks for it, to make their loved one more comfortable", "For every stable patient, so ground units stay available for calls", "Only when the destination is within five minutes by ground"],
     answerIndex: 0,
     explanation:
       "HEMS should be considered when patient condition, distance, transport times, available capabilities, and operational safety make air transport beneficial."
@@ -21342,10 +20627,10 @@ export const EMT_QUESTIONS = [
     question:
       "What should EMS personnel do when a downed electrical wire is present at a crash scene?",
     choices: [
-      "Maintain an appropriate safety perimeter and wait for qualified utility personnel",
-      "Touch the wire with a nonmetallic object",
-      "Approach once sparks disappear",
-      "Enter the vehicle immediately",
+      "Keep a safe perimeter and wait for utility crews",
+      "Move the wire with a dry, nonmetallic object",
+      "Approach once the sparking has stopped",
+      "Enter the vehicle immediately to reach the patient"
     ],
     answerIndex: 0,
     explanation:
@@ -21377,12 +20662,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "What should EMS do when a crash vehicle is unstable and leaking fuel?",
-    choices: [
-      "Stage safely and request appropriate fire/rescue resources",
-      "Immediately enter the vehicle",
-      "Move the vehicle without specialized assistance",
-      "Ignore the leak",
-    ],
+    choices: ["Stage safely and request appropriate fire and rescue resources", "Immediately enter the vehicle to begin patient care", "Move the vehicle yourself without any specialized assistance", "Ignore the fuel leak, since patient care comes first"],
     answerIndex: 0,
     explanation:
       "Fuel leaks and unstable vehicles create hazards that require appropriate scene stabilization before routine patient access."
@@ -21395,12 +20675,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question:
       "In SBAR, what does the abbreviation stand for?",
-    choices: [
-      "Situation, Background, Assessment, Recommendation",
-      "Scene, Breathing, Airway, Response",
-      "Symptoms, Background, Airway, Reassessment",
-      "Subjective, Bystanders, Assessment, Response",
-    ],
+    choices: ["Situation, Background, Assessment, Recommendation", "Scene, Breathing, Airway, Response", "Symptoms, Background, Airway, Reassessment", "Subjective, Bystanders, Assessment, Response time"],
     answerIndex: 0,
     explanation:
       "SBAR stands for Situation, Background, Assessment, and Recommendation."
@@ -21451,9 +20726,9 @@ export const EMT_QUESTIONS = [
       "What should an EMT do first after sustaining a needlestick exposure?",
     choices: [
       "Clean the exposed area promptly and report the exposure",
-      "Wait until the end of the shift",
-      "Recap the needle",
-      "Apply a tourniquet",
+      "Wait until the end of the shift to deal with the exposure",
+      "Recap the needle carefully and return it to the kit",
+      "Apply a tourniquet above the site to slow the spread"
     ],
     answerIndex: 0,
     explanation:
@@ -21467,12 +20742,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "What infection-control principle forms the foundation of standard precautions?",
-    choices: [
-      "Potentially infectious material should be anticipated even when infection is not known",
-      "Only patients with diagnosed infections require precautions",
-      "Vaccinated providers need no PPE",
-      "Only respiratory symptoms require PPE",
-    ],
+    choices: ["Anticipate infectious material even when no infection is known", "Only patients with diagnosed infections need any precautions", "Vaccinated providers do not need to wear any PPE", "Only patients with respiratory symptoms need PPE"],
     answerIndex: 0,
     explanation:
       "Standard precautions are based on the assumption that potentially infectious material may be present even when the patient's infection status is unknown."
@@ -21486,10 +20756,10 @@ export const EMT_QUESTIONS = [
     question:
       "What respiratory protection is appropriate for an EMT caring for a patient with suspected airborne pulmonary TB?",
     choices: [
-      "A fit-tested N95 or higher-level respirator",
-      "A cloth mask",
-      "No mask",
-      "Eye protection alone",
+      "A fit-tested N95 or better",
+      "A cloth or surgical mask",
+      "No mask, only gloves",
+      "Eye protection alone"
     ],
     answerIndex: 0,
     explanation:
@@ -21559,9 +20829,9 @@ export const EMT_QUESTIONS = [
       "What span of control is generally recommended for an ICS supervisor?",
     choices: [
       "Approximately 3 to 7 subordinates",
-      "One subordinate only",
-      "At least 15 subordinates",
-      "No limit",
+      "Only one subordinate per supervisor",
+      "At least 15 to 20 subordinates each",
+      "No set limit on subordinates at all"
     ],
     answerIndex: 0,
     explanation:
@@ -21612,10 +20882,10 @@ export const EMT_QUESTIONS = [
     question:
       "What characteristics should an effective EMS radio report have?",
     choices: [
-      "Brief, organized, clear, and focused on relevant patient information",
-      "Long and filled with unnecessary jargon",
-      "Limited to the patient's name",
-      "Entirely composed of ten-codes",
+      "Brief, organized, clear, and focused on relevant information",
+      "Long and detailed, with plenty of technical jargon included",
+      "Limited to the patient's name, age, and date of birth only",
+      "Made up entirely of ten-codes so that it stays very short"
     ],
     answerIndex: 0,
     explanation:
@@ -21649,9 +20919,9 @@ export const EMT_QUESTIONS = [
       "How should a finalized PCR generally be corrected when an error is discovered?",
     choices: [
       "Use the agency's authorized amendment or addendum process",
-      "Secretly overwrite the original entry",
-      "Delete the report",
-      "Leave the error uncorrected",
+      "Secretly overwrite the original entry with the right value",
+      "Delete the report and write an entirely new one",
+      "Leave the error uncorrected, since the report is final"
     ],
     answerIndex: 0,
     explanation:
@@ -21703,9 +20973,9 @@ export const EMT_QUESTIONS = [
       "Which EMS model uses community-based clinicians for activities such as follow-up, assessment, care coordination, and navigation to appropriate services?",
     choices: [
       "Mobile Integrated Health / Community Paramedicine",
-      "Traditional emergency dispatch",
-      "Emergency department triage",
-      "Hazardous-materials response",
+      "Traditional 911 emergency medical dispatch center",
+      "Emergency department nurse triage at the hospital",
+      "Hazardous-materials response by specialized teams"
     ],
     answerIndex: 0,
     explanation:
@@ -21738,10 +21008,10 @@ export const EMT_QUESTIONS = [
     question:
       "What does the traditional trauma concept of the 'platinum ten' emphasize?",
     choices: [
-      "Minimizing unnecessary on-scene time for critically injured patients",
-      "Performing ten minutes of documentation",
-      "Waiting ten minutes before transport",
-      "Repeating vital signs every ten minutes",
+      "Minimizing unneeded scene time for critically injured patients",
+      "Spending ten minutes on documentation before leaving the scene",
+      "Waiting ten minutes on scene before beginning the transport",
+      "Repeating the full set of vital signs every ten minutes"
     ],
     answerIndex: 0,
     explanation:
@@ -21757,9 +21027,9 @@ export const EMT_QUESTIONS = [
       "What should occur before EMS personnel approach a landed helicopter?",
     choices: [
       "The flight crew should signal that the approach is safe",
-      "The EMT should approach from the rear",
-      "The EMT should run toward the aircraft",
-      "The EMT should walk beneath the rotor disk",
+      "The EMT should approach the aircraft from the rear",
+      "The EMT should run quickly toward the aircraft door",
+      "The EMT should walk directly beneath the rotor disk"
     ],
     answerIndex: 0,
     explanation:
@@ -21775,9 +21045,9 @@ export const EMT_QUESTIONS = [
       "What sequence best represents the major phases of an ambulance response?",
     choices: [
       "Preparation, dispatch, response, scene, transport, hospital, post-run",
-      "Dispatch, billing, sleep, transport",
-      "Scene, preparation, dispatch, billing",
-      "Transport, dispatch, scene, preparation",
+      "Dispatch, response, billing, rest, transport, hospital, and preparation",
+      "Scene, preparation, dispatch, transport, hospital, billing, and response",
+      "Transport, dispatch, scene, response, hospital, preparation, and post-run"
     ],
     answerIndex: 0,
     explanation:
@@ -21809,12 +21079,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question:
       "What is the primary infection-control reason for cleaning the ambulance patient compartment between calls?",
-    choices: [
-      "Reduce cross-contamination and pathogen transmission",
-      "Prevent upholstery damage",
-      "Improve fuel efficiency",
-      "Reduce paperwork",
-    ],
+    choices: ["Reduce pathogen spread between patients", "Prevent damage to the seats and upholstery", "Keep the cabin pleasant for the crew to work in", "Pass the annual vehicle inspection"],
     answerIndex: 0,
     explanation:
       "Cleaning and appropriate disinfection reduce the risk that organisms from one patient or exposure will be transmitted to subsequent patients or crew members."
@@ -21828,10 +21093,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which combination best describes an EMS fatigue-mitigation strategy?",
     choices: [
-      "Appropriate scheduling, fatigue recognition, rest opportunities, and structured handoffs",
-      "Long shifts combined with stimulant use",
-      "Ignoring fatigue unless an error occurs",
-      "Using one identical schedule for every EMS system",
+      "Sensible scheduling, fatigue recognition, rest breaks, and structured handoffs",
+      "Long shifts combined with regular caffeine or stimulant use to stay alert",
+      "Ignoring fatigue entirely unless a crew member actually makes an error",
+      "Using one identical shift schedule for every EMS system nationwide"
     ],
     answerIndex: 0,
     explanation:
@@ -21864,10 +21129,10 @@ export const EMT_QUESTIONS = [
   question:
     "An EMT is transferring a patient's medical information to the hospital that will continue treating the patient. Under HIPAA, which circumstance generally permits this disclosure without obtaining separate authorization from the patient?",
   choices: [
-    "The EMT wants to discuss an interesting call with friends",
+    "The EMT wants to discuss an interesting call with friends after the shift",
     "The disclosure is being made for treatment, payment, or health care operations",
-    "The patient's name is removed from the discussion",
-    "A family member says they want to know what happened",
+    "The patient's name is removed before the call is discussed with others",
+    "A family member calls and says they want to know what happened to the patient"
   ],
   answerIndex: 1,
   explanation:
@@ -21882,10 +21147,10 @@ export const EMT_QUESTIONS = [
   question:
     "A competent adult with chest discomfort refuses ambulance transport after the EMT explains the potential consequences. Which action is most appropriate before the crew leaves?",
   choices: [
-    "Ask the patient's spouse to authorize the refusal",
-    "Accept the refusal without further documentation",
-    "Verify that the patient understands the risks and document the refusal according to protocol",
-    "Transport the patient despite the refusal because chest pain can be serious",
+    "Ask the patient's spouse to sign and authorize the refusal for him",
+    "Accept the refusal without any further documentation of the call",
+    "Verify he understands the risks and document the refusal per protocol",
+    "Transport the patient anyway, since chest pain can be serious"
   ],
   answerIndex: 2,
   explanation:
@@ -21900,10 +21165,10 @@ export const EMT_QUESTIONS = [
   question:
     "You are caring for a patient who has a valid, applicable out-of-hospital DNR or POLST indicating that resuscitation should not be performed. The patient subsequently becomes pulseless. What should the EMT do?",
   choices: [
-    "Start CPR until a family member arrives",
-    "Begin chest compressions but withhold ventilations",
-    "Follow the valid order, provide appropriate comfort-focused care, and follow medical-control or local protocol requirements",
-    "Ignore the document because an EMT must always begin CPR on a pulseless patient",
+    "Start CPR anyway and continue until a family member arrives",
+    "Begin chest compressions but withhold all of the ventilations",
+    "Honor the valid order, give comfort care, and follow protocol",
+    "Ignore the document, since an EMT must always start CPR when pulseless"
   ],
   answerIndex: 2,
   explanation:
@@ -22026,10 +21291,10 @@ export const EMT_QUESTIONS = [
   question:
     "Which description correctly represents the reference position used when describing anatomical locations?",
   choices: [
-    "Standing upright and facing forward, with the arms alongside the body and palms facing forward",
-    "Standing upright with the palms facing backward and the feet together",
-    "Lying flat on the back with the arms resting beside the body",
-    "Standing upright while facing away from the examiner with the arms raised"
+    "Standing upright, facing forward, with arms at the sides and palms facing forward",
+    "Standing upright, facing forward, with the palms facing backward and feet together",
+    "Lying flat on the back with the arms resting beside the body and palms down",
+    "Standing upright facing away from the examiner with both arms raised overhead"
   ],
   answerIndex: 0,
   explanation:
@@ -22099,9 +21364,9 @@ export const EMT_QUESTIONS = [
     "An unconscious patient is breathing normally and has no indication of a spinal injury. Which position is commonly used to help maintain the airway while reducing the likelihood of aspiration?",
   choices: [
     "Left lateral recumbent",
-    "Supine",
-    "Prone",
-    "High Fowler's"
+    "Supine, flat on the back",
+    "Prone, face down",
+    "High Fowler's, sitting up"
   ],
   answerIndex: 0,
   explanation:
@@ -22115,12 +21380,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question:
     "An EMT uses a standardized body orientation in which the patient is upright, facing forward, arms resting at the sides, and palms turned forward. What is this position called?",
-  choices: [
-    "Anatomical position",
-    "Supine position",
-    "Fowler's position",
-    "Prone position"
-  ],
+  choices: ["Anatomical position", "Supine position", "Semi-Fowler's position", "Prone position"],
   answerIndex: 0,
   explanation:
     "This is the standard anatomical position. It serves as the reference orientation for describing locations and relationships between structures of the body. Supine and prone describe lying positions, while Fowler's describes an upright or semi-upright position."
@@ -22404,10 +21664,10 @@ export const EMT_QUESTIONS = [
   question:
     "An EMT is preparing to administer a medication. Which action is NOT normally considered one of the traditional six medication-administration rights?",
   choices: [
-    "Confirming the correct patient",
-    "Confirming the correct medication",
-    "Confirming the correct route",
-    "Confirming the manufacturer's brand name",
+    "Confirming that it is the correct patient",
+    "Confirming that it is the correct medication",
+    "Confirming that it is the correct route",
+    "Confirming the manufacturer's brand name"
   ],
   answerIndex: 3,
   explanation:
@@ -22441,9 +21701,9 @@ export const EMT_QUESTIONS = [
     "An alert adult has chest discomfort that is concerning for acute coronary syndrome. Which medication would an EMT commonly administer when indicated and when no contraindication is present?",
   choices: [
     "Chewable aspirin",
-    "Warfarin",
-    "Furosemide",
-    "Heparin",
+    "Oral warfarin pill",
+    "IV furosemide push",
+    "IV heparin bolus"
   ],
   answerIndex: 0,
   explanation:
@@ -22598,12 +21858,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "An unresponsive trauma patient may have a cervical spine injury. Which technique should an EMT initially use to open the patient's airway?",
-    choices: [
-      "Head-tilt/chin-lift",
-      "Jaw thrust without head extension",
-      "Neck hyperextension",
-      "Flexion of the cervical spine",
-    ],
+    choices: ["Head-tilt/chin-lift with gentle extension", "Jaw thrust without head extension", "Hyperextension of the neck", "Flexion of the cervical spine"],
     answerIndex: 1,
     explanation:
       "When cervical spine injury is suspected, a trained rescuer should initially attempt a jaw thrust without head extension to minimize movement of the cervical spine. However, maintaining a patent airway takes priority. If the airway cannot be opened with a jaw thrust and appropriate adjuncts, head-tilt/chin-lift may be necessary.",
@@ -22615,12 +21870,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     question:
       "When selecting the appropriate length of an oropharyngeal airway, the EMT should generally measure from the:",
-    choices: [
-      "Tip of the nose to the earlobe",
-      "Corner of the mouth to the angle of the jaw",
-      "Chin to the sternal notch",
-      "Bridge of the nose to the chin",
-    ],
+    choices: ["Tip of the nose to the earlobe", "Corner of the mouth to the jaw angle", "Chin to the top of the sternal notch", "Bridge of the nose to the tip of the chin"],
     answerIndex: 1,
     explanation:
       "An OPA is commonly sized by measuring from the corner of the mouth to the angle of the jaw. This provides an estimate of the appropriate airway length. Measuring from the nose to the earlobe is associated with sizing an NPA.",
@@ -22736,10 +21986,10 @@ export const EMT_QUESTIONS = [
   question:
     "Before approaching a patient at an emergency scene, an EMT should first:",
   choices: [
-    "Obtain the patient's blood pressure",
+    "Obtain the patient's blood pressure and pulse rate",
     "Determine whether the scene is safe and identify hazards",
-    "Ask the patient about their medical history",
-    "Begin documenting the patient care report"
+    "Ask the patient about their past medical history first",
+    "Begin writing the patient care report from the ambulance"
   ],
   answerIndex: 1,
   explanation:
@@ -22807,12 +22057,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question:
     "Which statement about the adult Glasgow Coma Scale is accurate?",
-  choices: [
-    "It ranges from 0 to 10 and evaluates only verbal response",
-    "It ranges from 3 to 15 and evaluates eye, verbal, and motor responses",
-    "It ranges from 1 to 20 and evaluates pupil size and reaction",
-    "It ranges from 5 to 25 and replaces the primary assessment"
-  ],
+  choices: ["It ranges from 0 to 10 and evaluates only the patient's verbal response", "It ranges from 3 to 15 and evaluates eye, verbal, and motor responses", "It ranges from 1 to 20 and evaluates pupil size and pupil reaction", "It ranges from 5 to 25 and replaces the primary assessment"],
   answerIndex: 1,
   explanation:
     "The adult Glasgow Coma Scale ranges from 3 to 15. It combines scores for eye opening, verbal response, and motor response. GCS is a more detailed assessment of neurologic function than AVPU, but it does not replace the primary assessment or the EMT's evaluation of airway, breathing, and circulation."
@@ -22881,9 +22126,9 @@ export const EMT_QUESTIONS = [
     "An assessment determines whether a patient knows their identity, location, the approximate time, and the circumstances surrounding the emergency. Which aspect of patient assessment is being evaluated?",
   choices: [
     "Orientation and mental status",
-    "Airway patency",
-    "Peripheral circulation",
-    "Mechanism of injury"
+    "Airway patency and protection",
+    "Peripheral circulation and color",
+    "Mechanism of injury and forces"
   ],
   answerIndex: 0,
   explanation:
@@ -22898,10 +22143,10 @@ export const EMT_QUESTIONS = [
   question:
     "An EMS provider wants a numerical neurologic assessment that separately scores eye opening, verbal response, and motor response, with a combined adult score ranging from 3 to 15. Which tool should be used?",
   choices: [
-    "AVPU",
-    "SAMPLE",
+    "AVPU (alert, voice, pain, unresponsive)",
+    "SAMPLE (history of the present illness)",
     "Glasgow Coma Scale",
-    "OPQRST"
+    "OPQRST (pain assessment)"
   ],
   answerIndex: 2,
   explanation:
@@ -22951,10 +22196,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which group correctly matches the major mechanisms of shock with representative examples?",
     choices: [
-      "Cardiogenic: pump failure; hypovolemic: inadequate circulating volume; distributive: abnormal vasodilation; obstructive: physical obstruction to circulation",
-      "Cardiogenic: blood loss; hypovolemic: allergic reaction; distributive: myocardial infarction; obstructive: dehydration",
+      "Cardiogenic: pump failure; hypovolemic: low volume; distributive: vasodilation; obstructive: blocked flow",
+      "Cardiogenic: blood loss; hypovolemic: allergic reaction; distributive: heart attack; obstructive: dehydration",
       "Hypovolemic: vasodilation; distributive: blood loss; cardiogenic: tension pneumothorax; obstructive: sepsis",
-      "All forms of shock result from the same mechanism and differ only in severity"
+      "Cardiogenic: sepsis; hypovolemic: cardiac tamponade; distributive: dehydration; obstructive: heart failure"
     ],
     answerIndex: 0,
     explanation:
@@ -22986,12 +22231,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "Which finding would be most consistent with compensated shock in an adult?",
-    choices: [
-      "Normal blood pressure accompanied by tachycardia, cool pale skin, and anxiety",
-      "Cardiac arrest with no palpable pulse",
-      "Severe hypotension with complete loss of consciousness in every case",
-      "Warm, dry skin with a slow pulse as the expected presentation"
-    ],
+    choices: ["Normal blood pressure with tachycardia, cool pale skin, and anxiety", "Cardiac arrest with no palpable pulse", "Severe hypotension with complete loss of consciousness in every case", "Warm, dry skin with a slow pulse as the expected presentation"],
     answerIndex: 0,
     explanation:
       "During compensated shock, the body can temporarily maintain blood pressure through compensatory mechanisms such as increased sympathetic activity and vasoconstriction. Tachycardia, cool or pale skin, anxiety or restlessness, and other signs of poor perfusion may appear before obvious hypotension."
@@ -23041,10 +22281,10 @@ export const EMT_QUESTIONS = [
     question:
       "An adult with suspected shock now has worsening signs of poor perfusion and a falling blood pressure. What does this most likely indicate?",
     choices: [
-      "Compensatory mechanisms are becoming insufficient to maintain adequate circulation.",
-      "The patient has automatically recovered from shock.",
-      "The patient has isolated hypertension.",
-      "The findings rule out circulatory compromise."
+      "Compensation is failing to maintain adequate circulation.",
+      "The patient has spontaneously recovered from the shock.",
+      "The patient has isolated hypertension and nothing more.",
+      "The findings rule out any compromise of the circulation."
     ],
     answerIndex: 0,
     explanation:
@@ -23059,10 +22299,10 @@ export const EMT_QUESTIONS = [
     question:
       "An EMT encounters life-threatening bleeding from an extremity. Which intervention is appropriate?",
     choices: [
-      "Apply a manufactured tourniquet when appropriate and tighten it until the life-threatening bleeding stops.",
-      "Apply ice and elevate the extremity as the primary treatment.",
-      "Apply a loose bandage and avoid further pressure.",
-      "Wait for hypotension before attempting hemorrhage control."
+      "Apply a manufactured tourniquet and tighten until the bleeding stops.",
+      "Apply ice and elevate the extremity as the main treatment for it.",
+      "Apply a loose bandage and avoid putting any more pressure on it.",
+      "Wait for hypotension to develop before trying to control the bleeding."
     ],
     answerIndex: 0,
     explanation:
@@ -23077,10 +22317,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which intervention is specifically appropriate for uncontrolled, life-threatening bleeding from an extremity when a tourniquet can be applied?",
     choices: [
-      "Apply a properly positioned tourniquet and tighten it until the bleeding stops.",
-      "Elevate the extremity and apply an ice pack.",
-      "Apply pressure only to a distant pressure point.",
-      "Delay treatment until signs of shock appear."
+      "Apply a properly placed tourniquet and tighten until bleeding stops.",
+      "Elevate the extremity and apply an ice pack to the wound site.",
+      "Apply pressure only to a distant pressure point on the limb.",
+      "Delay treatment until signs of shock begin to appear."
     ],
     answerIndex: 0,
     explanation:
@@ -23113,9 +22353,9 @@ export const EMT_QUESTIONS = [
   question:
     "Which patient with possible acute coronary syndrome deserves particular attention even if significant chest discomfort is absent?",
   choices: [
-    "A healthy 20-year-old with a brief episode of anxiety",
-    "An older adult reporting unexplained shortness of breath and unusual fatigue",
-    "A teenager with isolated ankle pain",
+    "A healthy 20-year-old with a brief, self-limited episode of anxiety",
+    "An older adult reporting unexplained shortness of breath and fatigue",
+    "A teenager with isolated ankle pain after a basketball game",
     "A young athlete with predictable muscle soreness after exercise"
   ],
   answerIndex: 1,
@@ -23131,9 +22371,9 @@ export const EMT_QUESTIONS = [
   question:
     "An alert adult has symptoms concerning for acute coronary syndrome. After completing the assessment, the EMT should follow local protocol regarding aspirin and assistance with prescribed nitroglycerin. Which additional approach is most appropriate?",
   choices: [
-    "Provide oxygen automatically regardless of the patient's oxygenation",
-    "Keep the patient comfortable, reassess frequently, and arrange appropriate transport",
-    "Delay transport until the chest discomfort completely resolves",
+    "Give oxygen automatically, regardless of the patient's oxygen saturation",
+    "Keep the patient comfortable, reassess often, and arrange proper transport",
+    "Delay transport until the chest discomfort has completely resolved",
     "Have the patient walk to the ambulance to assess exercise tolerance"
   ],
   answerIndex: 1,
@@ -23168,9 +22408,9 @@ export const EMT_QUESTIONS = [
     "A patient with a history of heart failure is sitting upright and struggling to breathe. You hear widespread crackles, and the patient has jugular venous distention and peripheral edema. Which condition best explains this presentation?",
   choices: [
     "Acute decompensated heart failure with pulmonary congestion",
-    "Isolated upper-airway obstruction",
-    "Simple dehydration",
-    "Uncomplicated allergic rhinitis"
+    "Isolated upper-airway obstruction from a lodged foreign body",
+    "Simple dehydration from poor fluid intake over several days",
+    "Uncomplicated allergic rhinitis with nasal and sinus congestion"
   ],
   answerIndex: 0,
   explanation:
@@ -23220,12 +22460,7 @@ export const EMT_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question:
     "An EMT suspects ACS in an alert adult. Which approach best reflects appropriate BLS management?",
-  choices: [
-    "Perform ongoing assessment, follow local protocol for indicated medications, keep the patient comfortable, and arrange appropriate transport",
-    "Wait for the patient's symptoms to disappear before beginning transport",
-    "Administer an advanced cardiac medication outside the EMT's authorized scope",
-    "Require the patient to walk to the ambulance before treatment begins"
-  ],
+  choices: ["Assess, give protocol-indicated medications, keep them comfortable, transport", "Wait for the patient's symptoms to disappear before beginning transport", "Give an advanced cardiac medication outside the EMT's authorized scope", "Have the patient walk to the ambulance before treatment begins"],
   answerIndex: 0,
   explanation:
     "BLS management focuses on assessment, appropriate supportive care, authorized interventions according to protocol, reassessment, and timely transport. EMTs should not independently perform interventions outside their scope or local medical direction."
@@ -23293,10 +22528,10 @@ export const EMT_QUESTIONS = [
     question:
       "Which finding would most strongly suggest that an apparently minor fall could involve a significant traumatic injury?",
     choices: [
-      "The patient is a healthy adult who stumbled while walking",
-      "The patient fell from a substantial height and landed directly on the head and neck",
-      "The patient sat down after tripping but did not strike anything",
-      "The patient slipped while walking slowly and immediately stood up"
+      "The patient is a healthy adult who stumbled while walking on flat ground",
+      "The patient fell from a substantial height and landed on the head and neck",
+      "The patient sat down after tripping but did not strike anything on the way",
+      "The patient slipped while walking slowly and immediately stood back up"
     ],
     answerIndex: 1,
     explanation:
@@ -23311,10 +22546,10 @@ export const EMT_QUESTIONS = [
     question:
       "An alert patient has a penetrating wound to the chest that produces an audible sucking sound with each breath. What is the most appropriate initial treatment?",
     choices: [
-      "Pack the wound deeply with gauze",
-      "Apply a vented chest seal and monitor closely for worsening respiratory distress",
-      "Cover the wound with dry gauze and leave it completely uncovered",
-      "Apply a bulky pressure dressing tightly around the entire chest"
+      "Pack the wound deeply with gauze to stop the air leak",
+      "Apply a vented chest seal and watch for worsening distress",
+      "Cover the wound loosely with dry gauze that lets air pass freely",
+      "Wrap a bulky pressure dressing tightly around the entire chest"
     ],
     answerIndex: 1,
     explanation:
@@ -23473,10 +22708,10 @@ export const EMT_QUESTIONS = [
     question:
       "A 2-year-old is unusually limp, barely interacts with the crew, and has a weak cry. What is the most appropriate interpretation of these findings during an initial visual assessment?",
     choices: [
-      "The child is probably tired and can be reassessed after obtaining a full set of vital signs",
-      "The findings are concerning for significant illness and warrant prompt assessment and appropriate supportive care",
-      "The findings primarily indicate that the child is hungry",
-      "The findings are expected in a child who is anxious around EMS personnel",
+      "The child is probably tired and can be reassessed after a full set of vital signs",
+      "These findings suggest significant illness and need prompt assessment and care",
+      "These findings mainly indicate that the child is hungry and needs a feeding",
+      "These findings are expected in a young child who is anxious around EMS crews"
     ],
     answerIndex: 1,
     explanation:
@@ -23490,12 +22725,7 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question:
       "You arrive for an infant who is becoming unresponsive after a prolonged respiratory illness. Which statement best describes the usual mechanism of pediatric cardiac arrest?",
-    choices: [
-      "It is most commonly caused by an isolated coronary artery event",
-      "It commonly develops secondary to respiratory failure or circulatory shock",
-      "It is usually caused by a primary ventricular dysrhythmia",
-      "It is almost always caused by traumatic injury",
-    ],
+    choices: ["It is most commonly caused by an isolated coronary artery event", "It commonly develops secondary to respiratory failure or circulatory shock", "It is usually caused by a primary ventricular dysrhythmia such as VF", "It is almost always caused by traumatic injury, including abuse"],
     answerIndex: 1,
     explanation:
       "Pediatric cardiac arrest commonly develops from respiratory failure and/or shock rather than the primary cardiac causes that are more typical of adult sudden cardiac arrest. Recognizing and treating respiratory compromise and shock early is therefore especially important in pediatric patients.",
@@ -23564,9 +22794,9 @@ export const EMT_QUESTIONS = [
       "A rapid pediatric visual assessment specifically examines appearance, work of breathing, and circulation to the skin. What assessment tool is being described?",
     choices: [
       "Pediatric Assessment Triangle",
-      "SAMPLE history",
-      "AVPU assessment",
-      "OPQRST assessment",
+      "SAMPLE history for children",
+      "AVPU responsiveness scale",
+      "OPQRST pain assessment"
     ],
     answerIndex: 0,
     explanation:
@@ -23599,10 +22829,10 @@ export const EMT_QUESTIONS = [
     question:
       "A pediatric cardiac arrest develops after severe respiratory compromise and shock rather than from a primary cardiac event. What general pattern of pediatric arrest does this represent?",
     choices: [
-      "A secondary arrest associated with respiratory failure and/or shock",
-      "A typical adult-style primary coronary arrest",
-      "An arrest caused exclusively by trauma",
-      "A benign pediatric syncopal event",
+      "A secondary arrest from respiratory failure and/or shock",
+      "A typical adult-style primary coronary artery arrest",
+      "An arrest that is caused only by blunt or penetrating trauma",
+      "A benign pediatric fainting episode with no lasting harm"
     ],
     answerIndex: 0,
     explanation:
@@ -23652,10 +22882,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "You are preparing an airway adjunct for an unresponsive adult with no gag reflex. Which measurement is most appropriate when selecting an oropharyngeal airway?",
     choices: [
-      "From the nostril to the earlobe",
+      "From the nostril to the earlobe on the same side",
       "From the corner of the mouth to the angle of the jaw",
-      "From the chin to the sternum",
-      "From the forehead to the tip of the nose"
+      "From the tip of the chin straight down to the sternum",
+      "From the middle of the forehead to the tip of the nose"
     ],
     answerIndex: 1,
     explanation: "An OPA is generally sized from the corner of the mouth to the angle of the jaw. A properly sized device helps keep the tongue from obstructing the pharynx without extending too deeply. Measuring from the nose to the earlobe is associated with NPA sizing."
@@ -23701,9 +22931,9 @@ export const EMT_QUESTIONS = [
     question: "A patient with depressed consciousness has a patent airway but cannot tolerate an OPA because of a gag reflex. Which adjunct may be considered instead?",
     choices: [
       "Nasopharyngeal airway",
-      "Larger OPA",
-      "Smaller OPA",
-      "Bite block"
+      "A larger oral airway",
+      "A smaller oral airway",
+      "A bite block only"
     ],
     answerIndex: 0,
     explanation: "An NPA is generally better tolerated by patients who retain a gag reflex. It should only be used when there is no contraindication, such as significant nasal trauma or certain suspected skull-base injuries."
@@ -23716,10 +22946,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "During suctioning of an adult patient's airway, the patient becomes increasingly cyanotic. What is the most appropriate immediate response?",
     choices: [
-      "Continue suctioning until all secretions are removed",
-      "Increase suction pressure and continue",
+      "Continue suctioning until all of the secretions have been removed",
+      "Increase the suction pressure and continue suctioning without pausing",
       "Stop suctioning and provide oxygenation or ventilation as indicated",
-      "Place the patient prone and resume suctioning"
+      "Place the patient prone and then resume suctioning the airway"
     ],
     answerIndex: 2,
     explanation: "Suctioning can remove oxygen and should be performed for limited periods. If hypoxia develops, stop the procedure and restore oxygenation or ventilation. Removing every secretion is less important than maintaining adequate oxygenation."
@@ -23780,10 +23010,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with severe respiratory distress is alert, cooperative, breathing spontaneously, and has adequate tidal volume. Which feature makes CPAP potentially appropriate when permitted by protocol?",
     choices: [
-      "The patient is unable to protect the airway",
-      "The patient can cooperate with the mask and continue spontaneous breathing",
-      "The patient is apneic",
-      "The patient has no respiratory effort"
+      "The patient is unable to protect their own airway at all",
+      "The patient can cooperate with the mask and breathe on their own",
+      "The patient is apneic and is not breathing on their own",
+      "The patient has no spontaneous respiratory effort of their own"
     ],
     answerIndex: 1,
     explanation: "CPAP requires a patient who can cooperate with the device and generate spontaneous respirations. It can improve oxygenation and reduce the work of breathing in selected patients with respiratory distress."
@@ -23813,7 +23043,7 @@ export const EMT_QUESTIONS = [
     question: "An unresponsive adult has occasional irregular gasps but no normal breathing. How should you interpret these respirations?",
     choices: [
       "Adequate spontaneous ventilation",
-      "Agonal respirations that should not be considered normal breathing",
+      "Agonal breaths, not normal breathing",
       "Hyperventilation caused by anxiety",
       "A mild partial airway obstruction"
     ],
@@ -23875,12 +23105,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "primaryAssessment",
     question: "A patient with suspected spinal trauma becomes apneic after a failed jaw-thrust maneuver. What principle should guide your next airway intervention?",
-    choices: [
-      "Never move the head under any circumstances",
-      "Airway and ventilation take priority, so an effective airway-opening maneuver should be performed",
-      "Wait for a cervical collar before ventilating",
-      "Place the patient prone before attempting ventilation"
-    ],
+    choices: ["Never move the head under any circumstances", "Airway and breathing come first, so open the airway effectively", "Wait for a cervical collar to be applied before giving any ventilation", "Roll the patient prone before attempting to ventilate"],
     answerIndex: 1,
     explanation: "Maintaining a patent airway and adequate ventilation is immediately life-saving. Spinal precautions are important, but they should not prevent an EMT from correcting a life-threatening airway or ventilation problem."
 
@@ -23910,10 +23135,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "What compression depth is appropriate for an average adult during CPR?",
     choices: [
-      "At least 1 inch but less than 1.5 inches",
-      "At least 2 inches while avoiding depths greater than 2.4 inches",
-      "Approximately 3 inches",
-      "About one-half the anterior-posterior chest diameter"
+      "At least 1 inch but less than 1.5 inches deep",
+      "At least 2 inches, while avoiding more than 2.4 inches",
+      "Approximately 3 to 3.5 inches with each compression",
+      "About one-half of the anterior-posterior chest depth"
     ],
     answerIndex: 1,
     explanation: "For an average adult, AHA guidance recommends a depth of at least 2 inches (5 cm) while avoiding excessive depths greater than 2.4 inches (6 cm). Adequate depth is necessary for effective blood flow."
@@ -23926,10 +23151,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Where should an EMT position the hands when performing adult chest compressions?",
     choices: [
-      "Over the left lateral chest",
-      "Over the xiphoid process",
-      "On the lower half of the sternum in the center of the chest",
-      "On the upper third of the sternum"
+      "Over the left lateral chest, beside the nipple",
+      "Over the xiphoid process at the base of the sternum",
+      "On the lower half of the sternum, center of the chest",
+      "On the upper third of the sternum, below the notch"
     ],
     answerIndex: 2,
     explanation: "Adult compressions are performed in the center of the chest on the lower half of the sternum. This allows the rescuer to generate effective compression of the heart while avoiding direct pressure on the xiphoid process."
@@ -24038,10 +23263,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Approximately how deep should compressions be delivered to an infant during CPR?",
     choices: [
-      "About 0.5 inch",
-      "About 1 inch",
-      "At least one-third of the chest depth, approximately 1.5 inches",
-      "At least 2.5 inches"
+      "About 1 inch (one-quarter of the chest depth)",
+      "About 2 inches (the same depth as for an adult)",
+      "At least one-third of chest depth, about 1.5 inches",
+      "At least 2.5 inches, to overcome the soft infant ribs"
     ],
     answerIndex: 2,
     explanation: "Infant compressions should be approximately one-third of the anterior-posterior chest diameter, which is roughly 1.5 inches (4 cm). The depth should be sufficient to produce effective circulation without using adult-sized compression depth."
@@ -24101,12 +23326,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "treatmentTransport",
     question: "A patient with prescribed nitroglycerin has chest discomfort and a systolic blood pressure of 86 mm Hg. What is the most appropriate action?",
-    choices: [
-      "Assist with nitroglycerin because the pain is severe",
-      "Withhold nitroglycerin and follow medical direction or protocol",
-      "Give two doses simultaneously",
-      "Have the patient stand before administering it"
-    ],
+    choices: ["Assist with the nitroglycerin anyway, because the pain is severe", "Withhold nitroglycerin and follow medical direction or protocol", "Give two doses at once to relieve the pain more quickly", "Have the patient stand up before administering the dose"],
     answerIndex: 1,
     explanation: "Nitroglycerin can lower blood pressure. Significant hypotension is a reason to withhold it and seek appropriate medical direction or follow the applicable protocol. The exact blood-pressure threshold can vary by authorized protocol."
   },
@@ -24151,9 +23371,9 @@ export const EMT_QUESTIONS = [
     question: "An AED pad would otherwise be positioned directly over a visible implanted pacemaker below the clavicle. What should the EMT do?",
     choices: [
       "Place the pad directly over the device",
-      "Do not use the AED",
-      "Position the pad so it is not directly over the implanted device",
-      "Wait for a physician before applying the pads"
+      "Do not use the AED on this patient at all",
+      "Place the pad so it is not over the device",
+      "Wait for a physician before applying pads"
     ],
     answerIndex: 2,
     explanation: "An implanted pacemaker or defibrillator is not a reason to withhold defibrillation. The AED pad should not be placed directly over the implanted device. Move the pad to an appropriate nearby position while maintaining effective pad placement."
@@ -24181,12 +23401,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "primaryAssessment",
     question: "An adult in cardiac arrest has a shock advised by the AED. Which action would be inappropriate immediately after the shock?",
-    choices: [
-      "Resuming chest compressions",
-      "Continuing CPR according to the AED prompts",
-      "Pausing for an extended pulse check before restarting CPR",
-      "Maintaining attention to the AED's next instruction"
-    ],
+    choices: ["Resuming chest compressions", "Continuing CPR according to the AED prompts", "Pausing for a long pulse check before restarting CPR", "Maintaining attention to the AED's next instruction"],
     answerIndex: 2,
     explanation: "An extended pulse check after a shock unnecessarily interrupts CPR. Compressions should resume promptly, and the AED will guide the next rhythm analysis."
   },
@@ -24231,12 +23446,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "treatmentTransport",
     question: "Where should an extremity tourniquet generally be positioned when the wound location is clearly identifiable?",
-    choices: [
-      "Directly over the wound",
-      "Distal to the wound",
-      "Proximal to the wound and not directly over a joint",
-      "Around the wrist regardless of wound location"
-    ],
+    choices: ["Directly over the wound", "Distal to the wound", "Proximal to the wound and not directly over a joint", "Around the wrist, regardless of where the wound is located"],
     answerIndex: 2,
     explanation: "A tourniquet is positioned proximal to the wound so it can occlude arterial blood flow to the injured area. It should not be placed directly over a joint. Commercial tourniquets should be used according to their instructions."
   },
@@ -24264,10 +23474,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient has a penetrating chest wound with air moving through the wound during inspiration. Which intervention is most appropriate?",
     choices: [
-      "Pack the wound deeply with gauze",
+      "Pack the wound deeply with sterile gauze",
       "Apply an appropriate occlusive chest dressing",
-      "Leave the wound completely uncovered",
-      "Apply a tourniquet around the chest"
+      "Leave the wound completely uncovered to vent",
+      "Wrap a tight bandage all the way around the chest"
     ],
     answerIndex: 1,
     explanation: "An open chest wound should be covered with an appropriate occlusive dressing or commercially available chest seal according to training and protocol. The goal is to limit air entering the pleural space through the wound while monitoring for worsening respiratory compromise."
@@ -24328,10 +23538,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "Which finding is generally more concerning for progressing hemorrhagic shock?",
     choices: [
-      "Normal mental status with warm skin",
+      "Normal mental status with warm, dry, and pink skin",
       "Increasing confusion accompanied by weak peripheral pulses",
-      "Mild thirst after a long day",
-      "A normal pulse rate with normal skin color"
+      "Mild thirst after a long day of working outdoors",
+      "A normal pulse rate with normal skin color and temperature"
     ],
     answerIndex: 1,
     explanation: "Progressive altered mental status and weak peripheral pulses can indicate worsening tissue hypoperfusion. EMTs should recognize shock early rather than waiting for severe hypotension."
@@ -24344,10 +23554,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient has abdominal organs protruding through a traumatic wound. Which intervention is appropriate?",
     choices: [
-      "Push the organs back into the abdomen",
-      "Cover the exposed organs with an appropriate sterile dressing and protect them from drying",
-      "Scrub the organs with antiseptic solution",
-      "Apply firm direct pressure directly onto the organs"
+      "Push the organs gently back inside the abdomen through the wound",
+      "Cover them with a moist sterile dressing to keep them from drying",
+      "Scrub the organs with antiseptic solution to prevent infection",
+      "Apply firm direct pressure onto the organs to control bleeding"
     ],
     answerIndex: 1,
     explanation: "Eviscerated abdominal organs should not be pushed back into the abdominal cavity in the field. They should be protected with an appropriate sterile dressing, commonly kept moist according to EMS teaching and protocol, and the patient should be transported promptly."
@@ -24426,10 +23636,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient suddenly develops facial weakness and difficulty speaking. Which historical detail is especially important to determine?",
     choices: [
-      "The patient's favorite food",
-      "The last time the patient was known to be at their normal neurologic baseline",
+      "What the patient last ate",
+      "When the patient was last known normal",
       "The patient's blood type",
-      "Whether the patient exercised that morning"
+      "Whether the patient exercised today"
     ],
     answerIndex: 1,
     explanation: "The last-known-well time is critical in suspected stroke because hospital treatment decisions depend heavily on when the patient was last known to be neurologically normal. EMS should obtain the most precise time available."
@@ -24441,12 +23651,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "primaryAssessment",
     question: "A confused patient has no known medical history. Which simple diagnostic assessment can identify a rapidly reversible cause of altered mental status?",
-    choices: [
-      "Blood glucose measurement",
-      "Carotid auscultation",
-      "Abdominal percussion",
-      "Visual acuity testing"
-    ],
+    choices: ["Blood glucose measurement", "Carotid artery auscultation", "Abdominal percussion exam", "Visual acuity testing"],
     answerIndex: 0,
     explanation: "Hypoglycemia can cause altered mental status and can mimic neurologic emergencies. Blood glucose assessment is therefore an important early component of evaluating altered mental status when available within the provider's scope."
   },
@@ -24506,10 +23711,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with a severe allergic reaction develops wheezing and a sensation of throat tightness. What should the EMT recognize?",
     choices: [
-      "A mild localized reaction",
-      "A potentially life-threatening anaphylactic reaction",
-      "A normal response to anxiety",
-      "An isolated dermatologic condition"
+      "A mild, localized reaction at the contact site",
+      "A possibly life-threatening anaphylactic reaction",
+      "A normal physical response to fear and anxiety",
+      "An isolated skin condition with no airway risk"
     ],
     answerIndex: 1,
     explanation: "Airway or breathing involvement after an allergen exposure is concerning for anaphylaxis. Epinephrine is the first-line treatment for anaphylaxis when indicated and authorized."
@@ -24523,8 +23728,8 @@ export const EMT_QUESTIONS = [
     question: "Where should an epinephrine auto-injector generally be administered?",
     choices: [
       "Lateral thigh",
-      "Forearm",
-      "Abdomen",
+      "Inner forearm",
+      "Lower abdomen",
       "Upper back"
     ],
     answerIndex: 0,
@@ -24537,12 +23742,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "primaryAssessment",
     question: "You arrive while a patient is actively experiencing a generalized seizure. What should you do first?",
-    choices: [
-      "Force a bite block between the teeth",
-      "Restrain the patient's limbs",
-      "Protect the patient from nearby hazards and injury",
-      "Immediately give the patient oral medication"
-    ],
+    choices: ["Force a bite block between the patient's teeth", "Restrain the patient's arms and legs firmly", "Protect the patient from nearby hazards and injury", "Immediately give the patient an oral medication"],
     answerIndex: 2,
     explanation: "During an active seizure, the priority is preventing injury. Clear dangerous objects, protect the patient's head, and monitor the airway and duration of the seizure. Do not restrain the patient or place objects in the mouth."
   },
@@ -24554,10 +23754,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A generalized seizure continues for more than 5 minutes. Why is this especially concerning?",
     choices: [
-      "It is always caused by hypoglycemia",
-      "It meets a common clinical definition of status epilepticus and requires urgent treatment",
-      "It means the seizure is almost certainly psychogenic",
-      "It is expected and can safely be observed indefinitely"
+      "It is always caused by hypoglycemia and needs oral glucose",
+      "It meets a common definition of status epilepticus; treat urgently",
+      "It means the seizure is almost certainly psychogenic in origin",
+      "It is expected and can safely be observed indefinitely at home"
     ],
     answerIndex: 1,
     explanation: "A seizure lasting 5 minutes or longer is commonly treated as status epilepticus, a medical emergency requiring rapid intervention. EMT priorities include airway and breathing support, monitoring, rapid transport, and early ALS involvement when appropriate."
@@ -24586,10 +23786,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A pregnant patient in late gestation becomes pale and hypotensive while lying supine. What mechanism should you suspect?",
     choices: [
-      "Compression of the inferior vena cava by the gravid uterus",
-      "A sudden increase in cerebral blood flow",
-      "Compression of the carotid arteries",
-      "An isolated upper-airway obstruction"
+      "Compression of the vena cava by the uterus",
+      "A sudden increase in blood flow to the brain",
+      "Compression of the carotid arteries in the neck",
+      "An isolated obstruction of the upper airway"
     ],
     answerIndex: 0,
     explanation: "In late pregnancy, the gravid uterus can compress major abdominal vessels when the patient lies supine, reducing venous return and cardiac output. Repositioning to reduce this compression can improve maternal circulation."
@@ -24620,10 +23820,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "Which sequence correctly describes the three stages of labor?",
     choices: [
-      "Contractions to cervical dilation, delivery of the infant, delivery of the placenta",
+      "Cervical dilation, delivery of the infant, delivery of the placenta",
       "Delivery of the placenta, cervical dilation, delivery of the infant",
-      "Crowning, contractions, delivery of the placenta",
-      "Rupture of membranes, delivery of the placenta, cervical dilation"
+      "Crowning, then contractions, then delivery of the placenta",
+      "Rupture of membranes, delivery of the placenta, then cervical dilation"
     ],
     answerIndex: 0,
     explanation: "The first stage involves cervical dilation from the onset of regular labor. The second stage extends from complete dilation through delivery of the infant. The third stage ends with delivery of the placenta."
@@ -24669,10 +23869,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "You are dispatched to a reported overdose. As you approach the location, you hear shouting and breaking glass inside. What should you do?",
     choices: [
-      "Enter immediately because the patient may be critically ill",
+      "Enter immediately, because the patient may be critically ill",
       "Enter through a different door without notifying anyone",
-      "Stage at a safe location and request appropriate law-enforcement assistance",
-      "Send one EMT inside alone to assess the patient"
+      "Stage at a safe location and request law enforcement assistance",
+      "Send one EMT inside alone to assess the patient quickly"
     ],
     answerIndex: 2,
     explanation: "Scene safety takes priority over patient contact. An active or potentially violent scene should be secured before EMS personnel enter. An injured EMS provider cannot provide care and creates an additional emergency."
@@ -24733,9 +23933,9 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question: "A competent adult with chest pain refuses transport after you explain the potential consequences. What is the most important consideration before accepting the refusal?",
     choices: [
-      "Whether the patient's neighbor approves",
-      "Whether the patient has decision-making capacity and understands the risks",
-      "Whether a police officer signs the refusal",
+      "Whether the patient's neighbor approves of the decision",
+      "Whether the patient has capacity and understands the risks",
+      "Whether a police officer is willing to sign the refusal",
       "Whether the patient promises to call a family member"
     ],
     answerIndex: 1,
@@ -24781,10 +23981,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question: "While lifting a loaded stretcher, which technique best reduces the risk of back injury?",
     choices: [
-      "Bend primarily at the waist",
-      "Keep the load far away from the body",
-      "Use the legs while maintaining a stable, neutral back position",
-      "Twist while lifting to turn toward the stretcher"
+      "Bend primarily at the waist with the legs kept straight",
+      "Keep the load far away from the body for better balance",
+      "Use the legs while keeping a stable, neutral back position",
+      "Twist the torso while lifting to turn toward the stretcher"
     ],
     answerIndex: 2,
     explanation: "Safe lifting involves a stable stance, maintaining the load close to the body, using the legs, and avoiding twisting while lifting. Coordinating the movement with the partner is also important."
@@ -24797,10 +23997,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question: "An EMT discovers an error in a paper patient care report. What is the appropriate way to correct the documentation?",
     choices: [
-      "Erase the original entry completely",
-      "Use correction fluid to cover the error",
-      "Preserve the original entry and make the correction according to agency documentation policy",
-      "Destroy the original report and create a replacement"
+      "Erase the original entry completely and write the correct information",
+      "Cover the error with correction fluid and write the new entry over it",
+      "Keep the original entry visible and correct it per agency policy",
+      "Destroy the original report and fill out a new replacement report"
     ],
     answerIndex: 2,
     explanation: "Legal medical documentation should preserve the original information and maintain a clear audit trail. For paper records, agencies commonly require a single line through the error with the correction and initials or other required notation. Electronic systems generally use formal correction or addendum functions."
@@ -24814,9 +24014,9 @@ export const EMT_QUESTIONS = [
     question: "Which person would generally be an appropriate recipient of a patient's protected medical information after transport?",
     choices: [
       "A reporter who heard about the call",
-      "A curious neighbor",
-      "The receiving emergency department team involved in the patient's care",
-      "The EMT's friends"
+      "A neighbor who asks how the patient is",
+      "The receiving ED team caring for them",
+      "The patient's employer, to excuse work"
     ],
     answerIndex: 2,
     explanation: "Patient information may be shared with appropriate members of the healthcare team for legitimate care purposes. EMS providers should not disclose patient information to curious bystanders, friends, or media simply because they are interested in the incident."
@@ -24845,10 +24045,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "Which action best demonstrates appropriate scene-size-up practice at an unknown hazardous scene?",
     choices: [
-      "Begin patient contact before identifying hazards",
-      "Determine hazards, use appropriate PPE, identify the number of patients, and request resources as needed",
-      "Ignore bystanders because they cannot provide useful information",
-      "Assume the scene is safe once the ambulance is parked"
+      "Begin patient contact before any of the hazards have been identified",
+      "Identify hazards, use proper PPE, count patients, and request resources",
+      "Ignore bystanders, because they cannot provide any useful information",
+      "Assume the scene is safe once the ambulance has been parked nearby"
     ],
     answerIndex: 1,
     explanation: "Scene size-up involves identifying hazards, selecting appropriate PPE, determining the number of patients, considering mechanism or nature of illness, and requesting additional resources when necessary. Scene safety must be reassessed throughout the call."
@@ -24861,10 +24061,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which statement best describes the purpose of the National Registry's EMT examination blueprint?",
     choices: [
-      "It establishes the exact treatment protocol used in every state",
-      "It identifies the major domains and job-related content used to construct the certification examination",
-      "It replaces all state EMS protocols",
-      "It determines the medications every EMT may administer regardless of jurisdiction"
+      "It establishes the exact treatment protocol that is used in every state",
+      "It identifies the main domains and job content used to build the exam",
+      "It replaces each state's EMS protocols with one national standard",
+      "It sets the medications every EMT may give, regardless of jurisdiction"
     ],
     answerIndex: 1,
     explanation: "The National Registry test plan identifies the content domains and job-related knowledge and skills assessed on the certification examination. State and local authorities remain responsible for scope and protocols within their jurisdictions."
@@ -24893,10 +24093,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient receiving BVM ventilation develops obvious abdominal distention. Which change may reduce this complication?",
     choices: [
-      "Ventilate more rapidly",
-      "Use excessive ventilation pressure",
-      "Deliver controlled ventilations that produce visible chest rise without excessive volume or force",
-      "Stop monitoring the chest and focus only on the oxygen cylinder"
+      "Ventilate more rapidly so each breath is smaller",
+      "Squeeze harder to overcome resistance in the airway",
+      "Give controlled breaths just big enough for chest rise",
+      "Stop watching the chest and focus on the oxygen tank"
     ],
     answerIndex: 2,
     explanation: "Excessive ventilation pressure or volume can force air into the stomach. Controlled ventilations that produce visible chest rise while avoiding unnecessary pressure reduce the likelihood of gastric insufflation."
@@ -24908,12 +24108,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "primaryAssessment",
     question: "A patient is unresponsive and has only occasional gasping respirations. You cannot definitely palpate a pulse within the initial assessment period. What should you do?",
-    choices: [
-      "Treat the gasps as normal breathing",
-      "Begin CPR and use the AED as soon as available",
-      "Place the patient in a recovery position",
-      "Give oral glucose"
-    ],
+    choices: ["Treat the gasps as normal breathing and keep watching", "Begin CPR and use the AED as soon as available", "Place the patient in a recovery position", "Give oral glucose in case of hypoglycemia"],
     answerIndex: 1,
     explanation: "Agonal gasps are not effective normal breathing. When an adult is unresponsive and not breathing normally and a definite pulse cannot be identified promptly, the patient should be treated as being in cardiac arrest and resuscitation should begin."
   },
@@ -24956,12 +24151,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "treatmentTransport",
     question: "A patient with a severe extremity hemorrhage has a commercial tourniquet applied, but bleeding continues. What should the EMT consider?",
-    choices: [
-      "Loosen the tourniquet repeatedly",
-      "Ensure the tourniquet is appropriately tightened and consider additional tourniquet application according to training and protocol",
-      "Remove the tourniquet and use ice",
-      "Cover the tourniquet with a loose dressing without reassessing bleeding"
-    ],
+    choices: ["Loosen the tourniquet repeatedly to let blood reach the limb", "Make sure it is tight enough; add a second tourniquet per protocol", "Remove the tourniquet and use ice to slow the bleeding instead", "Cover the tourniquet with a loose dressing without reassessing"],
     answerIndex: 1,
     explanation: "Persistent life-threatening bleeding indicates inadequate hemorrhage control. The EMT should reassess tourniquet placement and tension and follow current hemorrhage-control training, which may include adding a second tourniquet when appropriate."
   },
@@ -24972,12 +24162,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "primaryAssessment",
     question: "A patient with a suspected opioid overdose is breathing adequately after initial assessment. Which finding would indicate deterioration requiring immediate ventilatory support?",
-    choices: [
-      "Respiratory rate falls to 6 per minute with shallow respirations",
-      "The patient becomes more alert",
-      "The patient begins speaking clearly",
-      "The patient maintains normal chest movement"
-    ],
+    choices: ["Respiratory rate drops to 6 per minute with shallow breaths", "The patient becomes more alert and starts to talk", "The patient begins speaking clearly in full, complete sentences", "The patient keeps normal, regular chest movement"],
     answerIndex: 0,
     explanation: "A respiratory rate of 6 with shallow respirations represents inadequate ventilation. If respiratory effort is insufficient, the EMT must support ventilation rather than relying on positioning or supplemental oxygen alone."
   },
@@ -24989,10 +24174,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "Which finding would favor hypoglycemia over diabetic ketoacidosis?",
     choices: [
-      "Several days of excessive thirst",
-      "Deep rapid respirations",
-      "Rapid onset of sweating, confusion, and altered behavior",
-      "Fruity breath odor"
+      "Several days of excessive thirst and urination",
+      "Deep, rapid respirations with a regular rhythm",
+      "Rapid onset of sweating, confusion, and odd behavior",
+      "A fruity odor on the breath and dry mucous membranes"
     ],
     answerIndex: 2,
     explanation: "Hypoglycemia often develops rapidly and can produce sweating, altered behavior, confusion, and other sympathetic findings. DKA generally develops over a longer period and is associated with hyperglycemia, dehydration, metabolic acidosis, and compensatory deep respirations."
@@ -25053,10 +24238,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "At a hazardous scene, a bystander tells you that there may be a second patient inside a damaged vehicle. What should you do?",
     choices: [
-      "Enter immediately regardless of hazards",
-      "Assess the hazards and request the appropriate specialized resources before entering when necessary",
-      "Ignore the information because the first patient is already being treated",
-      "Send an unprotected bystander into the vehicle"
+      "Enter the vehicle immediately to search, regardless of the hazards present",
+      "Assess the hazards and request specialized resources before entering if needed",
+      "Disregard the report, since the first patient is already receiving treatment",
+      "Send the bystander, who is not wearing protective gear, into the vehicle to look"
     ],
     answerIndex: 1,
     explanation: "Scene size-up includes identifying hazards, determining the number of patients, and requesting resources appropriate to the situation. EMS providers should not enter a hazardous environment without appropriate protection and resources."
@@ -25132,12 +24317,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "primaryAssessment",
     question: "Why is the brachial artery commonly used when assessing the pulse of an infant?",
-    choices: [
-      "It is normally the strongest pulse in every infant",
-      "It can be located relatively easily on the medial upper arm",
-      "The carotid artery is never palpable in infants",
-      "Peripheral pulses cannot exist in infants"
-    ],
+    choices: ["It is normally the strongest pulse in every infant", "It can be located relatively easily on the medial upper arm", "The carotid artery is never palpable at all in infants", "Peripheral pulses cannot be felt in infants under one year"],
     answerIndex: 1,
     explanation: "The brachial artery on the medial upper arm provides a practical central pulse location in infants. The neck is small and the carotid pulse can be more difficult to locate reliably."
   },
@@ -25196,12 +24376,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "primaryAssessment",
     question: "Why can agonal respirations be especially dangerous if an EMT mistakes them for normal breathing?",
-    choices: [
-      "They indicate severe asthma but usually preserve circulation",
-      "They can cause the EMT to delay CPR for a patient in cardiac arrest",
-      "They indicate that the patient has regained a pulse",
-      "They are evidence of adequate oxygenation"
-    ],
+    choices: ["They indicate severe asthma but usually preserve circulation", "They can lead the EMT to delay CPR for a patient in arrest", "They indicate that the patient has regained a pulse", "They are evidence of adequate oxygenation"],
     answerIndex: 1,
     explanation: "Agonal gasps can occur during the early minutes of cardiac arrest. Treating them as normal breathing can delay recognition of arrest and initiation of CPR."
   },
@@ -25244,12 +24419,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "secondaryAssessment",
     question: "Which symptom combination could represent an atypical acute coronary syndrome presentation even without chest pressure?",
-    choices: [
-      "Sudden unusual fatigue, nausea, and dyspnea",
-      "Itching after exposure to poison ivy",
-      "Localized pain after twisting an ankle",
-      "Nasal congestion and seasonal sneezing"
-    ],
+    choices: ["Sudden unusual fatigue, nausea, and dyspnea", "Itching after exposure to poison ivy", "Localized pain after twisting an ankle on a curb", "Nasal congestion and seasonal sneezing"],
     answerIndex: 0,
     explanation: "ACS can present with dyspnea, nausea, weakness, fatigue, syncope, or other nonspecific symptoms, particularly in older adults, women, and people with diabetes. EMTs should maintain clinical suspicion rather than relying exclusively on classic chest pain."
   },
@@ -25277,10 +24447,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Why is aspirin given to a patient with suspected acute coronary syndrome?",
     choices: [
-      "It rapidly dissolves the coronary clot",
+      "It rapidly dissolves the clot inside the coronary artery",
       "It reduces platelet aggregation and limits thrombus growth",
-      "It directly increases myocardial contractility",
-      "It lowers blood glucose"
+      "It directly increases the contractility of the heart muscle",
+      "It lowers the blood glucose level to protect the heart"
     ],
     answerIndex: 1,
     explanation: "Aspirin inhibits platelet aggregation, helping limit progression of a coronary thrombus. It does not directly dissolve an established clot or function as a positive inotrope."
@@ -25309,10 +24479,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected ACS reports that he takes aspirin 81 mg every morning. Your protocol permits an ACS aspirin dose and no contraindications are present. Which statement is most accurate?",
     choices: [
-      "The patient's daily aspirin automatically prohibits another dose",
-      "Aspirin should be given only after nitroglycerin",
-      "The patient's existing aspirin use does not automatically preclude the protocol dose",
-      "Aspirin should never be given to patients with coronary disease"
+      "The patient's daily aspirin automatically prohibits giving another dose",
+      "Aspirin should be given only after the first dose of nitroglycerin",
+      "His existing aspirin use does not automatically preclude the protocol dose",
+      "Aspirin should never be given to patients with known coronary disease"
     ],
     answerIndex: 2,
     explanation: "Daily low-dose aspirin use does not automatically contraindicate administration of the protocol-directed ACS dose. The EMT should follow local protocol and assess for allergy, active bleeding, and other contraindications."
@@ -25340,12 +24510,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "treatmentTransport",
     question: "Which medication history is most important to identify before assisting a patient with prescribed nitroglycerin?",
-    choices: [
-      "Recent use of a phosphodiesterase-5 inhibitor",
-      "Use of an over-the-counter multivitamin",
-      "Use of topical antibiotic ointment",
-      "A remote history of seasonal allergies"
-    ],
+    choices: ["Recent use of a phosphodiesterase-5 inhibitor", "Daily use of an over-the-counter multivitamin", "Recent use of a topical antibiotic ointment", "A remote history of seasonal allergies"],
     answerIndex: 0,
     explanation: "PDE-5 inhibitors such as sildenafil and tadalafil can significantly potentiate the hypotensive effects of nitrates. The appropriate withholding interval depends on the medication and local protocol."
   },
@@ -25357,10 +24522,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected ACS reports taking tadalafil recently. His blood pressure is currently adequate. What should the EMT do regarding nitroglycerin?",
     choices: [
-      "Give nitroglycerin at half the usual dose",
-      "Give nitroglycerin because his blood pressure is normal",
+      "Give nitroglycerin at half the usual dose to reduce the risk",
+      "Give nitroglycerin, since his blood pressure is currently normal",
       "Withhold nitroglycerin and follow protocol or contact medical direction",
-      "Give two doses simultaneously to overcome the interaction"
+      "Give two doses at once to overcome the interaction with tadalafil"
     ],
     answerIndex: 2,
     explanation: "PDE-5 inhibitors can produce dangerous hypotension when combined with nitrates. The EMT should not attempt to compensate by giving a reduced nitrate dose. The appropriate withholding interval depends on the specific drug and protocol."
@@ -25389,10 +24554,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient develops a headache shortly after receiving prescribed nitroglycerin. Which explanation is most appropriate?",
     choices: [
-      "Nitroglycerin commonly causes vasodilation that can produce headache",
-      "The headache proves that the patient is having a stroke",
-      "Nitroglycerin causes severe hypoglycemia",
-      "The headache indicates that the medication has failed"
+      "Nitroglycerin commonly causes vasodilation that can produce a headache",
+      "The headache proves that the patient is having a hemorrhagic stroke",
+      "Nitroglycerin causes severe hypoglycemia, which presents as headache",
+      "The headache indicates that the medication has failed to work"
     ],
     answerIndex: 0,
     explanation: "Headache is a common effect of nitrate-induced vasodilation. The EMT should still monitor blood pressure and the patient's overall condition."
@@ -25420,12 +24585,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "primaryAssessment",
     question: "Which finding provides the strongest evidence that a patient in cardiac arrest has achieved ROSC?",
-    choices: [
-      "The AED displays a normal rhythm but no pulse is checked",
-      "The patient has a definite pulse and begins breathing spontaneously",
-      "The patient's pupils become smaller",
-      "The chest rises during BVM ventilation"
-    ],
+    choices: ["The AED displays an organized rhythm, but no one has checked a pulse", "The patient has a definite pulse and begins breathing spontaneously", "The patient's pupils become smaller and react a little to the light", "The chest rises and falls with each breath during BVM ventilation"],
     answerIndex: 1,
     explanation: "ROSC means that spontaneous circulation has returned. A definite pulse together with spontaneous breathing or other signs of life strongly supports ROSC. Chest rise during BVM ventilation only demonstrates that ventilation is occurring."
   },
@@ -25537,10 +24697,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A 9-month-old suddenly becomes unable to cry or cough after choking on food. What should the EMT do?",
     choices: [
-      "Perform abdominal thrusts",
+      "Perform abdominal thrusts as you would for an adult",
       "Alternate 5 back blows with 5 chest thrusts",
-      "Perform blind finger sweeps",
-      "Give water to help move the food"
+      "Perform blind finger sweeps to search for the food",
+      "Give sips of water to help move the food down"
     ],
     answerIndex: 1,
     explanation: "For a responsive infant with severe foreign-body airway obstruction, current guidance recommends repeated cycles of 5 back blows followed by 5 chest thrusts. Abdominal thrusts are not used in infants, and blind finger sweeps should be avoided."
@@ -25553,10 +24713,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Why are abdominal thrusts avoided in infants with severe foreign-body airway obstruction?",
     choices: [
-      "Infants have no diaphragm",
+      "Infants do not yet have a working diaphragm to push against",
       "Abdominal thrusts can cause significant internal injury in an infant",
-      "Abdominal thrusts are ineffective in all age groups",
-      "Infants cannot develop complete airway obstruction"
+      "Abdominal thrusts are ineffective for choking in every age group",
+      "Infants cannot develop a complete airway obstruction from food"
     ],
     answerIndex: 1,
     explanation: "Because of an infant's anatomy, abdominal thrusts carry a significant risk of internal injury. Current pediatric guidance recommends back blows and chest thrusts instead."
@@ -25585,10 +24745,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A restaurant patron is coughing forcefully and can speak in complete sentences after choking on food. What is the best initial action?",
     choices: [
-      "Immediately perform abdominal thrusts",
-      "Encourage continued coughing and monitor for deterioration",
-      "Perform five back blows",
-      "Give the patient water"
+      "Perform abdominal thrusts right away to remove the food",
+      "Encourage continued coughing and watch for deterioration",
+      "Give five firm back blows between the shoulder blades",
+      "Give the patient water to help wash the food down"
     ],
     answerIndex: 1,
     explanation: "An effective cough and ability to speak indicate that air is still moving. The patient should be encouraged to continue coughing while being closely observed. Interventions are indicated if the obstruction becomes severe."
@@ -25601,10 +24761,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which finding most strongly indicates a severe foreign-body airway obstruction in a conscious adult?",
     choices: [
-      "Forceful coughing with a strong voice",
-      "Ability to speak normally",
+      "Forceful coughing with a strong, clear voice",
+      "Ability to speak normally in full sentences",
       "Inability to speak or produce an effective cough",
-      "Mild throat irritation"
+      "Mild throat irritation with occasional coughing"
     ],
     answerIndex: 2,
     explanation: "Severe airway obstruction is characterized by ineffective or absent air movement, inability to speak, and inability to produce an effective cough. A forceful cough indicates that air is still moving."
@@ -25669,10 +24829,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Where should a tourniquet generally be positioned on an extremity when the wound location permits?",
     choices: [
-      "Directly over the nearest joint",
-      "Distal to the wound",
+      "Directly over the nearest joint to the wound",
+      "Distal to the wound, between it and the hand or foot",
       "Proximal to the wound and not over a joint",
-      "Around the patient's abdomen"
+      "Around the patient's abdomen above the pelvis"
     ],
     answerIndex: 2,
     explanation: "A tourniquet should be placed proximal to the life-threatening extremity wound and not over a joint. The device is tightened until the hemorrhage is controlled."
@@ -25765,10 +24925,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which change would most strongly indicate worsening hemorrhagic shock?",
     choices: [
-      "Persistent mild anxiety",
-      "Cool skin",
+      "Persistent mild anxiety that does not change",
+      "Cool skin on the hands and feet",
       "A progressively falling systolic blood pressure",
-      "Heart rate of 108 beats/minute"
+      "A heart rate of 108 beats per minute"
     ],
     answerIndex: 2,
     explanation: "Hypotension is a late and concerning sign of shock because compensatory mechanisms may maintain blood pressure until significant physiologic deterioration has occurred."
@@ -25829,9 +24989,9 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Why is a patient with a flail chest at increased risk for respiratory compromise?",
     choices: [
-      "The injury can interfere with effective chest-wall mechanics and may be associated with pulmonary contusion",
-      "The ribs become stronger and prevent lung expansion",
-      "The injury always causes cardiac tamponade",
+      "It disrupts chest wall mechanics and may come with lung contusion",
+      "The ribs become stronger and prevent the lungs from expanding",
+      "The injury always causes cardiac tamponade as well",
       "Flail chest prevents blood from reaching the brain"
     ],
     answerIndex: 0,
@@ -25845,10 +25005,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "An EMT applies a nonvented occlusive dressing to an open chest wound. The patient's respiratory distress and hypotension rapidly worsen. What should the EMT consider doing immediately?",
     choices: [
-      "Reinforce the seal more tightly",
-      "Lift an edge of the dressing to allow air to escape",
-      "Apply a second dressing over the first",
-      "Give the patient oral fluids"
+      "Reinforce the seal more tightly with extra tape",
+      "Lift one edge of the dressing to let air escape",
+      "Apply a second occlusive dressing over the first",
+      "Give the patient oral fluids to raise the pressure"
     ],
     answerIndex: 1,
     explanation: "Worsening respiratory distress and shock after sealing an open chest wound may indicate tension physiology. Temporarily lifting an edge of the dressing can allow trapped air to escape. The patient requires urgent reassessment and rapid transport."
@@ -25861,10 +25021,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "What is the primary purpose of an occlusive dressing over an open chest wound?",
     choices: [
-      "To prevent air from entering the pleural space through the wound",
-      "To absorb all blood from the chest cavity",
-      "To immobilize the cervical spine",
-      "To reduce internal bleeding from the heart"
+      "To keep air from entering the pleural space through the wound",
+      "To absorb all of the blood that collects in the chest cavity",
+      "To help immobilize the cervical spine during transport",
+      "To reduce internal bleeding coming from the heart itself"
     ],
     answerIndex: 0,
     explanation: "An open chest wound can allow air to enter the pleural space. An occlusive dressing helps seal the wound. A vented dressing can allow air to escape while limiting additional air entry."
@@ -25941,10 +25101,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient meets criteria for spinal motion restriction. Which statement about the long backboard is most consistent with modern EMS practice?",
     choices: [
-      "It should routinely remain under the patient throughout transport",
-      "It is primarily a device for extrication and movement rather than routine transport",
-      "It eliminates the need for ongoing neurologic assessment",
-      "It should be used for every patient with back pain"
+      "It should routinely stay under the patient for the entire transport",
+      "It is mainly a device for extrication and movement, not routine transport",
+      "It eliminates the need for any ongoing neurologic assessment en route",
+      "It should be used for every patient who reports any back pain"
     ],
     answerIndex: 1,
     explanation: "Modern EMS practice generally treats the long backboard primarily as an extrication and movement tool. Patients requiring spinal motion restriction can generally be secured to the ambulance stretcher using appropriate methods."
@@ -25989,10 +25149,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A severely injured patient has hypertension, bradycardia, and irregular respirations. What does this combination suggest?",
     choices: [
-      "Hypovolemic shock",
+      "Early hypovolemic shock from bleeding",
       "Elevated intracranial pressure",
-      "Simple dehydration",
-      "Isolated femur fracture"
+      "Simple dehydration from fluid loss",
+      "An isolated closed femur fracture"
     ],
     answerIndex: 1,
     explanation: "Hypertension, bradycardia, and abnormal respirations are classically associated with Cushing's response and markedly increased intracranial pressure. This is an ominous finding that may indicate impending herniation."
@@ -26006,9 +25166,9 @@ export const EMT_QUESTIONS = [
     question: "Which change would be most concerning in a patient with a severe head injury?",
     choices: [
       "Increasing level of alertness",
-      "Improved orientation",
+      "Improved orientation to place and time",
       "Progressive decline in mental status",
-      "Decreased pain after splinting"
+      "Decreased pain after the leg is splinted"
     ],
     answerIndex: 2,
     explanation: "A declining level of consciousness after head trauma may indicate worsening intracranial pathology and requires prompt reassessment and appropriate transport."
@@ -26069,10 +25229,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Why is preventing hypothermia especially important in a patient with extensive burns?",
     choices: [
-      "Burned skin loses its normal ability to regulate heat and extensive exposure increases heat loss",
-      "Hypothermia immediately causes all burns to become full thickness",
-      "Warmth increases the depth of every burn",
-      "Burn patients cannot develop hypothermia"
+      "Burned skin can't regulate heat, and large exposed areas lose heat fast",
+      "Hypothermia immediately turns all burns into full-thickness burns",
+      "Keeping the patient warm increases the depth of every burn",
+      "Burn patients cannot develop hypothermia at all"
     ],
     answerIndex: 0,
     explanation: "Extensive burns disrupt the skin's barrier and thermoregulatory functions, increasing heat loss. Hypothermia is therefore an important secondary complication to prevent."
@@ -26101,10 +25261,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A forearm fracture is splinted. The hand was warm and had normal sensation before splinting but is now pale and numb. What should the EMT suspect?",
     choices: [
-      "Improved circulation",
-      "Neurovascular compromise related to the injury or splint",
-      "Normal post-splinting physiology",
-      "A resolved fracture"
+      "Improved circulation to the hand after splinting",
+      "Neurovascular compromise from the injury or splint",
+      "Normal post-splinting changes that will pass soon",
+      "A fracture that has resolved now that it is splinted"
     ],
     answerIndex: 1,
     explanation: "New changes in distal perfusion or sensation after splinting indicate possible neurovascular compromise. The splint should be reassessed and adjusted according to protocol while maintaining fracture support."
@@ -26118,9 +25278,9 @@ export const EMT_QUESTIONS = [
     question: "Which injury is the classic indication for a traction splint when no contraindications are present?",
     choices: [
       "Isolated midshaft femur fracture",
-      "Isolated ankle fracture",
-      "Hip dislocation",
-      "Unstable pelvic fracture"
+      "Isolated fracture of the ankle",
+      "Dislocation of the hip joint",
+      "Unstable fracture of the pelvis"
     ],
     answerIndex: 0,
     explanation: "Traction splints are designed primarily for isolated midshaft femur fractures. Associated injuries to the pelvis, hip, knee, or lower leg can contraindicate their use."
@@ -26165,10 +25325,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "When is gentle realignment of a severely deformed extremity most strongly considered during EMT care?",
     choices: [
-      "Whenever the deformity looks unusual",
-      "When distal circulation is absent and protocol permits an attempt to restore perfusion",
-      "Only after the patient reaches the hospital",
-      "To make every fracture look anatomically normal"
+      "Whenever the deformity simply looks unusual or uncomfortable to the patient",
+      "When the distal pulse is absent and protocol permits realignment",
+      "Only after the patient reaches the hospital and an X-ray is obtained",
+      "To make every fracture look anatomically normal before splinting it"
     ],
     answerIndex: 1,
     explanation: "If a severely deformed extremity has absent distal circulation, current EMS education commonly teaches gentle realignment when permitted by protocol, followed by splinting and reassessment. The goal is restoration of perfusion, not cosmetic correction."
@@ -26232,12 +25392,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "operations",
     question: "In the traditional START system, which sequence best describes the major assessment priorities?",
-    choices: [
-      "Pain, temperature, blood glucose",
-      "Respirations, perfusion, mental status",
-      "Blood pressure, ECG, temperature",
-      "History, medications, allergies"
-    ],
+    choices: ["Pain, temperature, blood glucose", "Respirations, perfusion, mental status", "Blood pressure, ECG rhythm, temperature", "History, medications, and allergies"],
     answerIndex: 1,
     explanation: "START is commonly remembered using RPM: respirations, perfusion, and mental status. It is designed for rapid triage rather than comprehensive individual assessment."
   },
@@ -26281,10 +25436,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Why is mass-casualty triage different from a routine patient assessment?",
     choices: [
-      "It attempts to identify the most comfortable patients first",
-      "It prioritizes limited resources toward patients who are most likely to benefit from immediate intervention",
-      "It eliminates the need to reassess patients",
-      "It is intended to provide definitive hospital diagnoses"
+      "It tries to identify the most comfortable patients first so they can wait",
+      "It directs limited resources to patients most likely to benefit right away",
+      "It eliminates the need to reassess patients once a triage tag is applied",
+      "It is intended to provide definitive hospital diagnoses for each patient"
     ],
     answerIndex: 1,
     explanation: "Mass-casualty triage is designed to prioritize limited resources when the number of patients exceeds available resources. Patients must be reassessed because their condition can change."
@@ -26297,10 +25452,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which statement best describes the purpose of the NREMT-oriented EMS education standards?",
     choices: [
-      "They replace every state's EMS protocol",
-      "They establish national educational expectations for EMS provider preparation",
+      "They replace every state's EMS treatment protocols with one standard",
+      "They set national educational expectations for EMS provider preparation",
       "They prescribe the exact treatment protocol for every EMS agency",
-      "They eliminate the need for medical direction"
+      "They eliminate the need for physician medical direction in EMS"
     ],
     answerIndex: 1,
     explanation: "National EMS Education Standards establish educational expectations for EMS provider preparation. They do not replace state scope-of-practice rules, local protocols, or medical direction."
@@ -26333,10 +25488,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which statement best distinguishes cardiac arrest from myocardial infarction?",
     choices: [
-      "Cardiac arrest is a failure of effective circulation, while myocardial infarction involves myocardial tissue injury from inadequate blood flow",
+      "Arrest is loss of effective circulation; MI is heart muscle injury from poor flow",
       "Cardiac arrest and myocardial infarction are two names for the same condition",
-      "Myocardial infarction always causes immediate cardiac arrest",
-      "Cardiac arrest is caused only by coronary artery blockage"
+      "Myocardial infarction always causes an immediate cardiac arrest",
+      "Cardiac arrest is caused only by blockage of a coronary artery"
     ],
     answerIndex: 0,
     explanation: "Cardiac arrest is a state in which the heart is not producing effective circulation. Myocardial infarction results from inadequate coronary blood flow causing myocardial injury and can lead to cardiac arrest but does not always do so."
@@ -26366,9 +25521,9 @@ export const EMT_QUESTIONS = [
     question: "A patient with suspected ACS has a normal oxygen saturation and no signs of respiratory distress. Which statement is most appropriate regarding oxygen?",
     choices: [
       "Oxygen must always be given to every patient with chest pain",
-      "Oxygen should be given routinely regardless of saturation",
-      "Oxygen should be administered when indicated by hypoxemia or respiratory compromise and according to protocol",
-      "Oxygen should never be given to a cardiac patient"
+      "Oxygen should be given routinely, whatever the saturation",
+      "Give oxygen for hypoxemia or respiratory compromise, per protocol",
+      "Oxygen should never be given to any patient with a cardiac problem"
     ],
     answerIndex: 2,
     explanation: "Routine oxygen for every ACS patient is not recommended when oxygenation is adequate. Oxygen is appropriate when hypoxemia or respiratory compromise is present, consistent with current guidance and local protocol."
@@ -26461,10 +25616,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with an open chest wound is being transported after an occlusive dressing has been applied. Which change should prompt immediate reassessment of the dressing and chest condition?",
     choices: [
-      "Improved respiratory effort",
-      "Improved skin color",
-      "Sudden worsening respiratory distress and hypotension",
-      "A decrease in anxiety"
+      "Improved respiratory effort after sealing",
+      "Improved skin color and warmth",
+      "Sudden worse distress with hypotension",
+      "A decrease in the patient's anxiety"
     ],
     answerIndex: 2,
     explanation: "Sudden deterioration after sealing an open chest wound raises concern for tension physiology. The dressing should be reassessed and appropriate emergency measures taken according to protocol."
@@ -26509,10 +25664,10 @@ export const EMT_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Why should a mass-casualty triage category not be considered permanent?",
     choices: [
-      "Triage categories are based on a patient's condition at a particular point in time",
-      "Patients are reassigned randomly",
-      "Triage categories are determined only by age",
-      "The first category is always incorrect"
+      "Categories reflect the patient's condition at one point in time",
+      "Patients are randomly reassigned to keep the areas balanced",
+      "Triage categories are determined only by the patient's age",
+      "The first category assigned is usually incorrect"
     ],
     answerIndex: 0,
     explanation: "Triage is dynamic. A patient's condition can improve or deteriorate, so reassessment is necessary as resources and circumstances permit."
@@ -26524,12 +25679,7 @@ export const EMT_QUESTIONS = [
     level: "EMT",
     blueprintCategory: "operations",
     question: "Which statement best describes why an EMT should distinguish national EMS education from local protocol?",
-    choices: [
-      "National education standards are irrelevant after certification",
-      "Local protocols may specify treatments and operational details that vary between EMS systems",
-      "Local protocols can authorize any procedure regardless of scope",
-      "National standards require every EMS agency to use identical medication doses"
-    ],
+    choices: ["National education standards no longer apply once an EMT has been certified", "Local protocols may specify treatments and operational details that vary between systems", "Local protocols can authorize any procedure for an EMT regardless of the national scope", "National standards require every EMS agency in the country to use identical medication doses"],
     answerIndex: 1,
     explanation: "National education establishes core expectations, while state scope, agency protocols, and medical direction determine what a provider may actually perform in a particular system."
   },

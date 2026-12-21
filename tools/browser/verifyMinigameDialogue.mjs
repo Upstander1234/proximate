@@ -282,10 +282,12 @@ async function main() {
         dialogueLog: [], dialogueMemory: [],
       });
       await page.waitForTimeout(250);
-      // set lift to the target (50) via the slider, then confirm the view —
-      // this is confirmView()'s own trigger regardless of hit/miss.
-      const slider = page.locator('input[type="range"]').first();
-      await slider.fill("50");
+      // nudge the blade handle with the keyboard (net lift stays at 50), then
+      // confirm the view: confirmView()'s own trigger regardless of hit/miss.
+      const blade = page.locator('[aria-label="Laryngoscope blade handle"]').first();
+      await blade.focus();
+      await page.keyboard.press("ArrowUp");
+      await page.keyboard.press("ArrowDown");
       await page.waitForTimeout(80);
       await clickText(page, "Confirm view");
       await page.waitForTimeout(150);

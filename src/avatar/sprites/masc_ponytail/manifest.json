@@ -1,0 +1,97 @@
+{
+  "id": "masc_ponytail",
+  "label": "Paramedic (Low ponytail)",
+  "width": 479,
+  "height": 1024,
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "top": "upper",
+    "bottom": "lower"
+  },
+  "order": [
+    "skin",
+    "eyes",
+    "bottom",
+    "top",
+    "fixed",
+    "hair"
+  ],
+  "framing": {
+    "left": "10%",
+    "bottom": "0%",
+    "height": "100%"
+  },
+  "overlay": null,
+  "family": "masc",
+  "familyLabel": "Paramedic (illustrated, masculine)",
+  "hairStyle": "ponytail",
+  "hairLabel": "Low ponytail",
+  "glasses": false,
+  "outfitKind": "polkashirt",
+  "outfitLabel": "Polka-dot shirt and cargos",
+  "figureBox": [
+    119,
+    37,
+    399,
+    1018
+  ],
+  "provenance": {
+    "license": "owner-supplied",
+    "author": "project owner",
+    "sourceUrl": "",
+    "file": "polka_shirt_masc.jpg",
+    "added": "2026-11-25"
+  },
+  "layers": [
+    {
+      "name": "skin",
+      "file": "skin.webp",
+      "base": "#d6a28c",
+      "Lb": 0.687,
+      "pixels": 22262
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.webp",
+      "base": "#74784f",
+      "Lb": 0.451,
+      "pixels": 27
+    },
+    {
+      "name": "bottom",
+      "file": "bottom.webp",
+      "base": "#353236",
+      "Lb": 0.204,
+      "pixels": 67114
+    },
+    {
+      "name": "top",
+      "file": "top.webp",
+      "base": "#464b62",
+      "Lb": 0.299,
+      "pixels": 49278
+    },
+    {
+      "name": "fixed",
+      "file": "fixed.webp",
+      "base": "#a09c9c",
+      "Lb": 0.618,
+      "pixels": 19194
+    },
+    {
+      "name": "hair",
+      "file": "hair.webp",
+      "base": "#624638",
+      "Lb": 0.303,
+      "pixels": 16896
+    }
+  ],
+  "hairFrom": {
+    "license": "owner-generated (Gemini, art brief section C)",
+    "author": "project owner",
+    "file": "masc_hair_ponytail.png",
+    "added": "2026-12-01"
+  }
+}

@@ -1,0 +1,3349 @@
+{
+ "family": "medic",
+ "members": [
+  {
+   "id": "kit_halfup_uniform_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_uniform_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_dress_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_dress_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_crop_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_crop_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_police_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_police_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_fire_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_fire_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_security_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_security_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_ranger_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_ranger_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_blazer_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_blazer_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_chefedit_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_chefedit_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_date_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_date_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_denimskirt_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_denimskirt_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_denimskirt2_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_denimskirt2_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_elegant_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_elegant_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_flannel_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_flannel_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_flight_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_flight_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_flightsuit_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_flightsuit_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_hangout_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_hangout_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_hoodie_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_hoodie_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_jogging_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_jogging_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_pajamas_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_pajamas_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_pajamasbraid_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_pajamasbraid_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_pinkdress_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_pinkdress_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_police_long_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_police_long_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_polkadress_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_polkadress_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_rave_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_rave_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_scrubs_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_scrubs_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_tattoodenim_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_tattoodenim_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_uniform_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_uniform_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_dress_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_dress_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_crop_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_crop_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_police_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_police_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_fire_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_fire_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_security_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_security_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_ranger_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_ranger_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_blazer_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_blazer_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_chefedit_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_chefedit_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_date_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_date_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_denimskirt_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_denimskirt_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_denimskirt2_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_denimskirt2_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_elegant_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_elegant_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_flannel_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_flannel_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_flight_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_flight_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_flightsuit_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_flightsuit_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_hangout_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_hangout_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_hoodie_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_hoodie_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_jogging_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_jogging_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_pajamas_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_pajamas_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_pajamasbraid_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_pajamasbraid_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_pinkdress_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_pinkdress_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_police_long_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_police_long_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_polkadress_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_polkadress_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_rave_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_rave_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_scrubs_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_scrubs_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_tattoodenim_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_tattoodenim_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_uniform_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_uniform_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_dress_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_dress_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_crop_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_crop_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_police_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_police_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_fire_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_fire_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_security_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_security_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_ranger_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_ranger_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_blazer_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_blazer_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_chefedit_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_chefedit_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_date_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_date_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_denimskirt_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_denimskirt_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_denimskirt2_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_denimskirt2_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_elegant_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_elegant_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_flannel_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_flannel_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_flight_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_flight_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_flightsuit_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_flightsuit_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_hangout_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_hangout_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_hoodie_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_hoodie_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_jogging_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_jogging_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_pajamas_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_pajamas_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_pajamasbraid_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_pajamasbraid_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_pinkdress_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_pinkdress_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_police_long_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_police_long_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_polkadress_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_polkadress_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_rave_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_rave_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_scrubs_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_scrubs_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_tattoodenim_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_tattoodenim_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_uniform_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_uniform_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_dress_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_dress_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_crop_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_crop_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_police_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_police_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_fire_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_fire_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_security_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_security_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_ranger_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_ranger_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_blazer_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_blazer_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_chefedit_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_chefedit_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_date_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_date_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_denimskirt_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_denimskirt_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_denimskirt2_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_denimskirt2_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_elegant_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_elegant_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_flannel_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_flannel_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_flight_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_flight_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_flightsuit_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_flightsuit_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_hangout_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_hangout_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_hoodie_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_hoodie_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_jogging_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_jogging_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_pajamas_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_pajamas_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_pajamasbraid_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_pajamasbraid_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_pinkdress_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_pinkdress_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_police_long_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_police_long_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_polkadress_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_polkadress_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_rave_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_rave_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_scrubs_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_scrubs_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_tattoodenim_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_tattoodenim_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_uniform_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_uniform_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_dress_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_dress_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_crop_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_crop_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_police_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_police_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_fire_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_fire_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_security_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_security_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_ranger_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_ranger_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_blazer_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_blazer_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_chefedit_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_chefedit_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_date_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_date_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_denimskirt_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_denimskirt_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_denimskirt2_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_denimskirt2_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_elegant_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_elegant_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_flannel_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_flannel_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_flight_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_flight_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_flightsuit_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_flightsuit_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_hangout_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_hangout_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_hoodie_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_hoodie_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_jogging_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_jogging_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_pajamas_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_pajamas_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_pajamasbraid_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_pajamasbraid_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_pinkdress_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_pinkdress_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_police_long_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_police_long_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_polkadress_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_polkadress_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_rave_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_rave_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_scrubs_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_scrubs_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_tattoodenim_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_tattoodenim_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_uniform_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_uniform_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_dress_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_dress_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_crop_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_crop_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_police_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_police_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_fire_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_fire_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_security_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_security_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_ranger_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_ranger_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_blazer_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_blazer_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_chefedit_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_chefedit_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_date_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_date_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_denimskirt_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_denimskirt_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_denimskirt2_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_denimskirt2_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_elegant_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_elegant_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_flannel_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_flannel_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_flight_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_flight_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_flightsuit_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_flightsuit_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_hangout_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_hangout_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_hoodie_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_hoodie_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_jogging_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_jogging_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_pajamas_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_pajamas_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_pajamasbraid_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_pajamasbraid_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_pinkdress_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_pinkdress_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_police_long_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_police_long_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_polkadress_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_polkadress_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_rave_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_rave_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_scrubs_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_scrubs_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_tattoodenim_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_tattoodenim_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_uniform_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_uniform_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "uniform",
+   "outfitLabel": "EMS uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_dress_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_dress_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "dress",
+   "outfitLabel": "Sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_crop_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_crop_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "crop",
+   "outfitLabel": "Crop top and cargos",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_police_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_police_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "police",
+   "outfitLabel": "Police uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_fire_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_fire_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "fire",
+   "outfitLabel": "Fire station uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_security_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_security_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "security",
+   "outfitLabel": "Security uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_ranger_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_ranger_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "ranger",
+   "outfitLabel": "Park ranger uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_blazer_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_blazer_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "blazer",
+   "outfitLabel": "Blazer and slacks",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_chefedit_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_chefedit_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "chefedit",
+   "outfitLabel": "Chef whites",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_date_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_date_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "date",
+   "outfitLabel": "Off-shoulder blouse and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_denimskirt_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_denimskirt_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "denimskirt",
+   "outfitLabel": "Denim skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_denimskirt2_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_denimskirt2_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "denimskirt2",
+   "outfitLabel": "Denim skirt (white top)",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_elegant_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_elegant_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "elegant",
+   "outfitLabel": "Lace blouse and pencil skirt",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_flannel_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_flannel_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "flannel",
+   "outfitLabel": "Flannel and jeans",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_flight_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_flight_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "flight",
+   "outfitLabel": "Vest dress with bow",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_flightsuit_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_flightsuit_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "flightsuit",
+   "outfitLabel": "Flight suit",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_hangout_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_hangout_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "hangout",
+   "outfitLabel": "Denim shirt dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_hoodie_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_hoodie_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "hoodie",
+   "outfitLabel": "Hoodie and joggers",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_jogging_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_jogging_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "jogging",
+   "outfitLabel": "Track set",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_pajamas_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_pajamas_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "pajamas",
+   "outfitLabel": "Pajamas",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_pajamasbraid_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_pajamasbraid_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "pajamasbraid",
+   "outfitLabel": "Pajamas (braid)",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_pinkdress_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_pinkdress_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "pinkdress",
+   "outfitLabel": "Pink wrap dress",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_police_long_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_police_long_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "police_long",
+   "outfitLabel": "Police long-sleeve uniform",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_polkadress_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_polkadress_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "polkadress",
+   "outfitLabel": "Polka-dot sundress",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_rave_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_rave_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "rave",
+   "outfitLabel": "Rave outfit",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_scrubs_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_scrubs_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "scrubs",
+   "outfitLabel": "Scrubs",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_tattoodenim_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_tattoodenim_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "tattoodenim",
+   "outfitLabel": "Denim skirt and tattoos",
+   "glasses": false
+  },
+  {
+   "id": "kit_halfup_underwear_g",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_halfup_underwear_n",
+   "hairStyle": "halfup",
+   "hairLabel": "Half-up bun",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponytail_underwear_g",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponytail_underwear_n",
+   "hairStyle": "ponytail",
+   "hairLabel": "High ponytail",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_braid_underwear_g",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_braid_underwear_n",
+   "hairStyle": "braid",
+   "hairLabel": "Side braid",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_odango_underwear_g",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_odango_underwear_n",
+   "hairStyle": "odango",
+   "hairLabel": "Twin buns, long",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_twinbraids_underwear_g",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_twinbraids_underwear_n",
+   "hairStyle": "twinbraids",
+   "hairLabel": "Twin braids",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_twintails_underwear_g",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_twintails_underwear_n",
+   "hairStyle": "twintails",
+   "hairLabel": "Twin tails",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_messybun_underwear_g",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_messybun_underwear_n",
+   "hairStyle": "messybun",
+   "hairLabel": "Messy bun",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_shaggy_underwear_g",
+   "hairStyle": "shaggy",
+   "hairLabel": "Shaggy",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_shaggy_underwear_n",
+   "hairStyle": "shaggy",
+   "hairLabel": "Shaggy",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_highpony_underwear_g",
+   "hairStyle": "highpony",
+   "hairLabel": "High ponytail",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_highpony_underwear_n",
+   "hairStyle": "highpony",
+   "hairLabel": "High ponytail",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_longstraight_underwear_g",
+   "hairStyle": "longstraight",
+   "hairLabel": "Long straight",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_longstraight_underwear_n",
+   "hairStyle": "longstraight",
+   "hairLabel": "Long straight",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_frenchbraid_underwear_g",
+   "hairStyle": "frenchbraid",
+   "hairLabel": "French braid",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_frenchbraid_underwear_n",
+   "hairStyle": "frenchbraid",
+   "hairLabel": "French braid",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_wildlong_underwear_g",
+   "hairStyle": "wildlong",
+   "hairLabel": "Wild long",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_wildlong_underwear_n",
+   "hairStyle": "wildlong",
+   "hairLabel": "Wild long",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_ponylocks_underwear_g",
+   "hairStyle": "ponylocks",
+   "hairLabel": "Voluminous high ponytail",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_ponylocks_underwear_n",
+   "hairStyle": "ponylocks",
+   "hairLabel": "Voluminous high ponytail",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_bob_underwear_g",
+   "hairStyle": "bob",
+   "hairLabel": "Bob",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_bob_underwear_n",
+   "hairStyle": "bob",
+   "hairLabel": "Bob",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_pixie_underwear_g",
+   "hairStyle": "pixie",
+   "hairLabel": "Pixie cut",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_pixie_underwear_n",
+   "hairStyle": "pixie",
+   "hairLabel": "Pixie cut",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_curlybun_underwear_g",
+   "hairStyle": "curlybun",
+   "hairLabel": "Curly top bun",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_curlybun_underwear_n",
+   "hairStyle": "curlybun",
+   "hairLabel": "Curly top bun",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_minitails_underwear_g",
+   "hairStyle": "minitails",
+   "hairLabel": "Mini pigtails",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_minitails_underwear_n",
+   "hairStyle": "minitails",
+   "hairLabel": "Mini pigtails",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_spacebuns_underwear_g",
+   "hairStyle": "spacebuns",
+   "hairLabel": "Space buns",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_spacebuns_underwear_n",
+   "hairStyle": "spacebuns",
+   "hairLabel": "Space buns",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_longwavy_underwear_g",
+   "hairStyle": "longwavy",
+   "hairLabel": "Long wavy",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_longwavy_underwear_n",
+   "hairStyle": "longwavy",
+   "hairLabel": "Long wavy",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  },
+  {
+   "id": "kit_longpony_underwear_g",
+   "hairStyle": "longpony",
+   "hairLabel": "Long high ponytail",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": true
+  },
+  {
+   "id": "kit_longpony_underwear_n",
+   "hairStyle": "longpony",
+   "hairLabel": "Long high ponytail",
+   "outfitKind": "underwear",
+   "outfitLabel": "Underwear (body)",
+   "glasses": false
+  }
+ ]
+}

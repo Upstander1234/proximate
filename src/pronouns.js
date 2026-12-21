@@ -52,3 +52,10 @@ export function applyPron(text, pr){
   return text.replace(/\{(Subj|subj|Obj|obj|Poss|poss|possPron|PossPron|reflex|Reflex|is|was|has|does)\}/g,
     (_,k)=> (pr[k]!=null?pr[k]:_));
 }
+
+// The player's own pronouns in Zero-To-Hero (g.playerPronouns: "he" | "she" | "they", chosen on the story's
+// character screen). Older saves stored "he/him"-style text or nothing; both resolve, defaulting to "they".
+export function playerPron(g){
+  const raw=(g?.playerPronouns||"").toLowerCase().split("/")[0].trim();
+  return pron({pronouns:PRONOUN_SETS[raw]?raw:"they"});
+}

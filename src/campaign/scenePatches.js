@@ -4,6 +4,8 @@
 // (the painting's lighting dims everything, so true whites would glow).
 //
 // Each entry: scene id -> SVG markup (no <svg> wrapper). Coordinates are pixels in the source image.
+// Since 2026-12-01 these are BAKED into the painting files by tools/avatar/bakePatches.mjs (unpatched sources in
+// tools/avatar/scenes/raw/), so the campaign's scenes get them too; edit here, then rerun the bake.
 
 const HAND = "'Patrick Hand', 'Bradley Hand', 'Segoe Print', cursive";
 const soft = `<filter id="sp-soft"><feGaussianBlur stdDeviation="0.6"/></filter>
@@ -76,4 +78,45 @@ function station() {
   return `<defs>${soft}</defs>${board}${poster}${note}${label}`;
 }
 
-export const SCENE_PATCHES = { station };
+// County EMS Station 4 garage (ems_station.jpg): the right ambulance's rear stood open on a whole room (a window,
+// shelves, a doorway) inside the box. Close its rear doors. Opening measured on the raw painting: x 1104-1346,
+// y 303-682. Colours sampled beside it: body (240,228,207), pink stripe y 514-559 (533-558 where sampled, wider at the door edge) (237,157,145), orange stripe
+// y 567-587 (233,140,74); the closed door to its right has a dark window about 60x70 px at y 400-470.
+function ems() {
+  const x0 = 1104, x1 = 1346, y0 = 303, y1 = 682, mid = Math.round((x0 + x1) / 2);
+  const win = (x) => `<rect x="${x}" y="400" width="62" height="72" rx="9" fill="#4b4442" stroke="#2f2826" stroke-width="3"/>
+    <path d="M${x + 6} ${406} l20 0 l-14 40 l-6 0 z" fill="#6e6664" opacity=".6"/>`;
+  return `<defs>${soft}<linearGradient id="sp-door" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3e8d3"/><stop offset="1" stop-color="#e2d3ba"/></linearGradient></defs>
+    <g filter="url(#sp-soft)">
+    <rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="url(#sp-door)" stroke="#8c7c68" stroke-width="3"/>
+    <rect x="${x0}" y="514" width="${x1 - x0}" height="46" fill="#ed9d91"/>
+    <rect x="${x0}" y="563" width="${x1 - x0}" height="23" fill="#e98c4a"/>
+    <line x1="${mid}" y1="${y0}" x2="${mid}" y2="${y1}" stroke="#7d6d5b" stroke-width="3"/>
+    ${win(mid - 92)}${win(mid + 30)}
+    <rect x="${mid - 22}" y="604" width="14" height="5" rx="2" fill="#5a5048"/>
+    <rect x="${mid + 8}" y="604" width="14" height="5" rx="2" fill="#5a5048"/>
+    <rect x="${x0 + 10}" y="${y0 + 8}" width="${x1 - x0 - 20}" height="5" fill="#fffaf0" opacity=".45"/>
+    </g>`;
+}
+
+// Coffee shop: the chalkboard menu came out as garbled glyphs. Board interior x 1205-1585, y 140-385.
+function coffee() {
+  const b = { x: 1203, y: 138, w: 384, h: 248 };
+  const lines = [["TODAY", 28, 38, "#e9ece4"], ["Drip coffee", 88, 28, "#d9ddd2"], ["Latte", 130, 28, "#d9ddd2"], ["Cold brew", 172, 28, "#d9ddd2"], ["Fresh pastries", 214, 28, "#d9ddd2"]];
+  return `<defs>${soft}<linearGradient id="sp-cb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f3b36"/><stop offset="1" stop-color="#26312d"/></linearGradient></defs>
+    <rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="url(#sp-cb)"/>
+    <g font-family="${HAND}" filter="url(#sp-soft)" text-anchor="middle">
+      ${lines.map(([t, dy, sz, c]) => `<text x="${b.x + b.w / 2}" y="${b.y + dy + 26}" font-size="${sz}" fill="${c}" opacity=".88">${t}</text>`).join("")}
+      <path d="M${b.x + 110} ${b.y + 66}q${80} 6 ${160} 0" stroke="#d9ddd2" stroke-width="2.5" fill="none" opacity=".7" stroke-linecap="round"/>
+    </g>`;
+}
+
+// Library: the wall plaque above the shelves came out as garbled pseudo-Japanese. The plaque is seen at an angle, so
+// the patch is a quad (interior corners 1553,322 1663,311 1663,349 1553,358) and the lettering is tilted to match.
+function library() {
+  return `<defs>${soft}</defs><polygon points="1553,322 1663,311 1663,349 1553,358" fill="#e9e6e0"/>
+    <text transform="translate(1608 342) rotate(-5.7)" text-anchor="middle" font-family="${HAND}" font-size="20" fill="#4a5058" opacity=".85" filter="url(#sp-soft)">LIBRARY</text>`;
+}
+
+export const SCENE_PATCHES = { station, ems4: ems, coffee, library };

@@ -1,0 +1,8 @@
+{
+  "why": "Made by the old transfer system from named PNGs (VignetteHub / Linh) before the FLUX pipeline; the garment art is torn or patchy. Hidden from the game until redone.",
+  "outfits": ["date", "elegant", "flight", "hangout", "jogging", "pajamas", "pajamasbraid", "police_long"],
+  "fluxReplacements": {
+    "date": "vh_datenight__r0", "elegant": "vh_chicdress__r0", "flight": "vh_flightattendant__r0",
+    "hangout": "vh_casualskirt__r0", "pajamas": "vh_pajamaspink__r0", "police_long": "vh_policef__r0"
+  }
+}

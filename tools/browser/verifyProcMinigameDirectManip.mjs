@@ -7,6 +7,7 @@
 // Run: node tools/browser/verifyProcMinigameDirectManip.mjs   (needs `npm run dev`)
 
 import { launch, clickText, waitForPhase, setState, getState } from "./driver.mjs";
+import { CHEST, CHEST_VIEW, greenPoint } from "../../src/chestWall.js";
 
 const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
 const findings = [];
@@ -66,18 +67,23 @@ async function main() {
   try {
     await freshCharacter(page);
 
-    // 1. needleD — click a real decompression site landmark directly.
+    // 1. needleD: drag the needle so its tip rests in the green strip of the
+    // 2nd ICS midclavicular (src/chestWall.js). A green release goes straight
+    // to the depth step; nothing is labeled on the chest.
     await openProc(page, "needleD");
-    if (await clickSvgText(page, "2nd ICS")) {
+    const chest = page.locator('svg[aria-label="Chest wall"]');
+    const cbox = await chest.boundingBox().catch(() => null);
+    if (cbox) {
+      const px = (p) => ({ x: cbox.x + (p.x / CHEST_VIEW.w) * cbox.width, y: cbox.y + (p.y / CHEST_VIEW.h) * cbox.height });
+      const grabAt = (tip) => px({ x: tip.x + 12, y: tip.y - 12 });
+      const from = grabAt({ x: 5, y: 168 }), to = grabAt(greenPoint(2, CHEST.mcl));
+      await page.mouse.move(from.x, from.y); await page.mouse.down();
+      await page.mouse.move(to.x, to.y, { steps: 8 }); await page.mouse.up();
       await page.waitForTimeout(200);
-      const s = await getState(page);
-      if (s.accessMinigame?.action?.id !== "needleD") bad("needleD site click did not advance the minigame.");
-      else {
-        const bodyTxt = await page.evaluate(() => document.body.innerText);
-        if (!/Insert just over the TOP/.test(bodyTxt)) bad(`needleD site click should advance to the depth step. Body: ${bodyTxt.slice(0, 200)}`);
-        else ok("needleD: clicking the 2nd ICS landmark directly advances the procedure.");
-      }
-    } else bad("needleD site landmark label not found in the rendered scene.");
+      const bodyTxt = await page.evaluate(() => document.body.innerText);
+      if (!/Depth \d+%/.test(bodyTxt)) bad(`needleD green release should advance to the depth step. Body: ${bodyTxt.slice(0, 200)}`);
+      else ok("needleD: needle tip released on the 2nd ICS green strip advances to depth.");
+    } else bad("needleD chest wall scene not rendered.");
 
     // 2. headTilt — click the correct grip zone directly on the head.
     await openProc(page, "headTilt");

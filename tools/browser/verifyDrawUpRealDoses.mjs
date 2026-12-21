@@ -5,7 +5,7 @@
 // is rejected as a wrong dose.
 //
 // Run: node tools/browser/verifyDrawUpRealDoses.mjs   (needs `npm run dev`)
-import { launch, clickText, waitForPhase, toTitleScreen } from "./driver.mjs";
+import { launch, clickText, waitForPhase, toTitleScreen, toNameScreen, dragSlider } from "./driver.mjs";
 const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5174";
 
 async function freshCharacter(page) {
@@ -17,21 +17,13 @@ async function freshCharacter(page) {
   await waitForPhase(page, "disclaimer", 5000);
   await clickText(page, "I understand");
   await waitForPhase(page, "saves", 5000);
-  await clickText(page, "New save");
-  await waitForPhase(page, "disclaimer", 5000);
-  await clickText(page, "I understand");
-  await waitForPhase(page, "namesave", 5000);
+  await toNameScreen(page);
   await page.fill('input[placeholder="First"]', "Draw");
   await page.fill('input[placeholder="Last"]', "Up");
   await clickText(page, "Start");
   await waitForPhase(page, "loading", 5000).catch(() => {});
   await waitForPhase(page, "gmodePick", 5000);
 }
-const setRange = (page, v) => page.evaluate((val) => {
-  const el = document.querySelector('input[type="range"]');
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, String(val));
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-}, v);
 
 async function openPrep(page) {
   await page.evaluate(() => window.__proximateTestSetState({
@@ -56,8 +48,8 @@ async function drawOnce(page, mult) {
     }
   }
   if (conc == null) return { ok: false, why: "vial not found", order: m[1] };
-  const max = Number(await page.locator('input[type="range"]').getAttribute("max"));
-  await setRange(page, Math.min(max, (amount / conc) * mult));
+  const max = Number(await page.locator('[role="slider"][aria-label="Plunger"]').getAttribute("aria-valuemax"));
+  await dragSlider(page, "Plunger", Math.min(max, (amount / conc) * mult));
   for (let i = 0; i < 3; i++) await page.locator('svg g circle[r="10"]').first().click({ force: true }).catch(() => {});
   await clickText(page, "Confirm and cap");
   const body = await page.locator("body").innerText();

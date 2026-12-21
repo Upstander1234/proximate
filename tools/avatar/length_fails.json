@@ -1,0 +1,258 @@
+{
+ "need": [
+  [
+   "blazerdress__long",
+   "longer",
+   21682,
+   "Blazer and black dress"
+  ],
+  [
+   "blazerdress__short",
+   "shorter",
+   21682,
+   "Blazer and black dress"
+  ],
+  [
+   "blazerskirt__maxi",
+   "longer",
+   18661,
+   "Blazer and skirt"
+  ],
+  [
+   "blazerskirt__mini",
+   "shorter",
+   18661,
+   "Blazer and skirt"
+  ],
+  [
+   "cheongsam__long",
+   "longer",
+   13593,
+   "Cheongsam"
+  ],
+  [
+   "cheongsam__short",
+   "shorter",
+   13593,
+   "Cheongsam"
+  ],
+  [
+   "denimmini__maxi",
+   "longer",
+   35012,
+   "Denim jacket and mini skirt"
+  ],
+  [
+   "denimpinafore__long",
+   "longer",
+   24803,
+   "Denim pinafore"
+  ],
+  [
+   "denimpinafore__short",
+   "shorter",
+   24803,
+   "Denim pinafore"
+  ],
+  [
+   "denimskirt2__maxi",
+   "longer",
+   29059,
+   "Denim skirt (white top)"
+  ],
+  [
+   "denimskirt__maxi",
+   "longer",
+   29247,
+   "Denim skirt"
+  ],
+  [
+   "dungarees__long",
+   "longer",
+   28775,
+   "Short dungarees"
+  ],
+  [
+   "elegant__maxi",
+   "longer",
+   4891,
+   "Lace blouse and pencil skirt"
+  ],
+  [
+   "elegant__mini",
+   "shorter",
+   4891,
+   "Lace blouse and pencil skirt"
+  ],
+  [
+   "frillydress__long",
+   "longer",
+   10331,
+   "Frilly lace dress"
+  ],
+  [
+   "halterdress__long",
+   "longer",
+   8433,
+   "Green halter dress"
+  ],
+  [
+   "sportyskirt__maxi",
+   "longer",
+   26167,
+   "Sporty skirt"
+  ],
+  [
+   "tattoodenim__maxi",
+   "longer",
+   29213,
+   "Denim skirt and tattoos"
+  ],
+  [
+   "teedress__long",
+   "longer",
+   13753,
+   "T-shirt dress"
+  ]
+ ],
+ "drop": [
+  [
+   "aodaibrocade__long",
+   "longer",
+   312,
+   "Brocade ao dai"
+  ],
+  [
+   "aodaifloral__long",
+   "longer",
+   9,
+   "Floral ao dai"
+  ],
+  [
+   "aodaipink__long",
+   "longer",
+   314,
+   "Pink ao dai"
+  ],
+  [
+   "cheongsampink__long",
+   "longer",
+   326,
+   "Pink cheongsam"
+  ],
+  [
+   "denimmini__mini",
+   "shorter",
+   35012,
+   "Denim jacket and mini skirt"
+  ],
+  [
+   "denimskirt2__mini",
+   "shorter",
+   29059,
+   "Denim skirt (white top)"
+  ],
+  [
+   "denimskirt__mini",
+   "shorter",
+   29247,
+   "Denim skirt"
+  ],
+  [
+   "dungarees__short",
+   "shorter",
+   28775,
+   "Short dungarees"
+  ],
+  [
+   "flaredskirt__maxi",
+   "longer",
+   0,
+   "Sweater and floral skirt"
+  ],
+  [
+   "flight__long",
+   "longer",
+   0,
+   "Vest dress with bow"
+  ],
+  [
+   "floralwrapq__long",
+   "longer",
+   0,
+   "Floral wrap dress"
+  ],
+  [
+   "gothicdress__long",
+   "longer",
+   0,
+   "Gothic dress"
+  ],
+  [
+   "greenwrap__long",
+   "longer",
+   0,
+   "Green wrap dress"
+  ],
+  [
+   "leather__long",
+   "longer",
+   5,
+   "Leather jacket"
+  ],
+  [
+   "parka__long",
+   "longer",
+   0,
+   "Winter parka"
+  ],
+  [
+   "pencilskirt__maxi",
+   "longer",
+   109,
+   "Office pencil skirt"
+  ],
+  [
+   "pinkdress__long",
+   "longer",
+   0,
+   "Pink wrap dress"
+  ],
+  [
+   "polkadress__long",
+   "longer",
+   0,
+   "Polka-dot sundress"
+  ],
+  [
+   "raincoat__long",
+   "longer",
+   2,
+   "Raincoat"
+  ],
+  [
+   "raincoatq__long",
+   "longer",
+   0,
+   "Raincoat (alt)"
+  ],
+  [
+   "sportyskirt__mini",
+   "shorter",
+   26167,
+   "Sporty skirt"
+  ],
+  [
+   "tattoodenim__mini",
+   "shorter",
+   29213,
+   "Denim skirt and tattoos"
+  ],
+  [
+   "yukata__long",
+   "longer",
+   2823,
+   "Yukata"
+  ]
+ ]
+}

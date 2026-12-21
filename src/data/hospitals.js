@@ -31,8 +31,8 @@ import { shortestPath } from "../mapGraph.js";
 export const HOSPITAL_TYPES = {
   community: {id: "community", name: "Nearest Community Hospital",
     tag: "General ED — no specialty team in-house", distMult: 1.0},
-  trauma: {id: "trauma", name: "Regional Trauma Center",
-    tag: "Trauma surgeons and OR in-house, team activates on your ETA", distMult: 1.4},
+  trauma: {id: "trauma", name: "Trauma Center",
+    tag: "Trauma team activates on your ETA", distMult: 1.4},
   cardiac: {id: "cardiac", name: "Cardiac Center",
     tag: "Cath lab, 24/7 STEMI activation", distMult: 1.3},
   // Comprehensive stroke centers and cardiac (STEMI) receiving centers are
@@ -43,7 +43,7 @@ export const HOSPITAL_TYPES = {
   // to score against it today; the picker still offers it, same as any
   // other destSpecialty-less scenario).
   stroke: {id: "stroke", name: "Stroke Center",
-    tag: "CT + tPA/thrombectomy team, 24/7 activation", distMult: 1.3},
+    tag: "CT and stroke team, 24/7 activation (tier shown per hospital)", distMult: 1.3},
 };
 export const HOSPITAL_ORDER = ["community", "trauma", "cardiac", "stroke"];
 

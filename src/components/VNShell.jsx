@@ -10,8 +10,9 @@
 // own rules and don't need the "funnel everything through setG" workaround
 // App.jsx's inline phase branches use for the same reason.
 import { useState, useEffect } from "react";
+import { VN_MIN_HEIGHT } from "./aiStatus.js";
 import { C, MONO } from "../theme.js";
-import { onImgError, posePath } from "../assets.js";
+import { onImgError, posePath, realArt } from "../assets.js";
 
 // Full-viewport background art. Renders position:fixed so it fills the
 // screen regardless of Shell's own padding/max-width container — VN
@@ -102,7 +103,7 @@ export function VNSprite({ src, layers, side = "center", faded = false, pose = n
               ))}
             </div>
           : <img src={src} onError={onImgError} alt="" style={{ height: "min(50vh,460px)", maxWidth: "44vw", objectFit: "contain", ...filterStyle }} />}
-        {pose && <img src={posePath(pose)} onError={onImgError} alt={pose} title={pose}
+        {pose && realArt(posePath(pose)) && <img src={posePath(pose)} onError={onImgError} alt={pose} title={pose}
           style={{ position: "absolute", bottom: 6, right: "8%", width: 58, height: 58,
             borderRadius: 8, border: `2px solid ${C.line}`, background: "#0A0A0A",
             objectFit: "cover", boxShadow: "0 4px 14px rgba(0,0,0,0.55)" }} />}
@@ -142,7 +143,7 @@ export function VNHeader({ title, onBack, backLabel = "← Back" }) {
 export function VNScene({ bg, dim, topPad = 40, children }) {
   return (<>
     <VNBackdrop bg={bg} dim={dim} />
-    <div style={{ position: "relative", zIndex: 1, minHeight: "calc(100vh - 40px)", display: "flex",
+    <div style={{ position: "relative", zIndex: 1, minHeight: VN_MIN_HEIGHT, boxSizing: "border-box", display: "flex", // Shell adds 2 x clamp(12px,2vw,24px) padding plus paddingTop 44
       flexDirection: "column", justifyContent: "flex-end", paddingTop: topPad, paddingBottom: 0 }}>
       {children}
     </div>

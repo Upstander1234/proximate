@@ -1,9 +1,10 @@
 # UI chrome
 
 Covers `UI_ART` in `src/assets.js` — the sixteen reusable interface-chrome
-elements. Distinct from the five per-concept files already in this folder
-(`AchievementButton.md`, `AchievementScreen.md`, `LearningModeSelection.md`,
-`MasterOfYourScopeMode.md`, `ZeroToHeroMode.md`) — those are specs for whole
+elements. Distinct from the per-concept files already in this folder
+(`AchievementButton.md`, `AchievementScreen.md`, `ZeroToHeroMode.md`; the
+learning-mode picker and Master of Your Scope specs were removed with that
+mode on 2026-12-01) — those are specs for whole
 SCREENS/FEATURES; this file is for the small reusable CHROME pieces those
 screens (and every other screen) are built from.
 

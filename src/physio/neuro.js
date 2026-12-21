@@ -845,7 +845,15 @@ export function updateCerebral(pat, dt) {
     // preserves that while letting an actively perfusion-failing patient stay
     // classified at the state their own physiology already earned.
     if (pat.brainInjury > 0.5 && target !== "coma") target = "unconscious";
-    if (target !== pat.consciousness) {
+    // Bug R: the 30 s dwell also delayed the PRESENTING state, so a patient
+    // found unconscious (OD-003: sedation 0.62 from the first ticks) talked
+    // for the first 30-40 s. Within the patient's first minute the target
+    // applies directly; the dwell is for transitions during care.
+    pat._consAge = (pat._consAge || 0) + dt;
+    if (target !== pat.consciousness && pat._consAge <= 1) {
+      pat.consciousness = target;
+      pat.consciousnessTimer = 0;
+    } else if (target !== pat.consciousness) {
       pat.consciousnessTimer += dt;
       if (pat.consciousnessTimer > 0.5) {
         pat.consciousness = target;

@@ -45,8 +45,8 @@ export const PROCS={
   // "pads" itself is retired (see actions.js's own comment at PROC_ACTS) —
   // DEVICES.pads (devices.js) is the one real definition now, consumed by
   // deviceActs()'s attach_pads / DeviceMinigame.
-  aedAnalyze:{pkModel:"curve",name:"AED — analyze rhythm",lvl:0,bag:"monitor",cost:10,onset:0,dur:0,fx:{}},
-  aedShock:{pkModel:"curve",name:"AED — deliver shock",lvl:0,bag:"monitor",cost:5,onset:0,dur:0,fx:{},rhythmFix:1},
+  aedAnalyze:{pkModel:"curve",name:"AED, analyze rhythm",lvl:0,bag:"monitor",cost:10,onset:0,dur:0,fx:{}},
+  aedShock:{pkModel:"curve",name:"AED, deliver shock",lvl:0,bag:"monitor",cost:5,onset:0,dur:0,fx:{},rhythmFix:1},
   recovery:{pkModel:"curve",name:"Recovery position",lvl:0,cost:10,onset:0,dur:9999,fx:{},airwayFix:1},
   abdThrust:{pkModel:"curve",name:"Back blows / abdominal thrusts",lvl:0,cost:15,onset:0,dur:0,fx:{}},
   // CLASSIFICATION — LEGITIMATELY DIRECT (audited, not a placeholder).
@@ -73,8 +73,8 @@ export const PROCS={
     hold:(v)=>v.rr>10&&"They are protecting their own airway. It will be gagged straight back out."},
   bvm:{pkModel:"curve",name:"Bag-valve-mask",lvl:1,bag:"airway",cost:18,onset:20,dur:9999,fx:{fio2:1}, ventilation:{rr:10,vt:.5},
     note:"One breath every 6 seconds, just enough for visible CHEST RISE — then LET THEM EXHALE. Stacking breaths retains CO₂ and kills venous return."},
-  o2nc:{pkModel:"curve",name:"Oxygen — nasal cannula",lvl:1,bag:"airway",cost:10,onset:60,dur:9999,fx:{fio2:.32}},
-  o2nrb:{pkModel:"curve",name:"Oxygen — NRB 15 L/min",lvl:1,bag:"airway",cost:12,onset:45,dur:9999,fx:{fio2:.85}},
+  o2nc:{pkModel:"curve",name:"Oxygen, nasal cannula",lvl:1,bag:"airway",cost:10,onset:60,dur:9999,fx:{fio2:.32}},
+  o2nrb:{pkModel:"curve",name:"Oxygen, NRB 15 L/min",lvl:1,bag:"airway",cost:12,onset:45,dur:9999,fx:{fio2:.85}},
   // RESOLVED — physiology queue item 13. pat.airwayFluid (0-1, patient.js) is
   // fed today by pediatricDrowning (aspirated water in the conducting airway,
   // separate from its own alveolar shuntFraction) and generically by severe
@@ -92,7 +92,7 @@ export const PROCS={
   // physiology queue item 23 for GI hemorrhage) — wire them into
   // pat.airwayFluid the same way once they exist, rather than guessing at
   // conditions that don't.
-  suction:{pkModel:"curve",name:"Suction — upper airway",lvl:1,bag:"airway",cost:15,onset:0,dur:0,fx:{},reducesAirwayFluid:0.6},
+  suction:{pkModel:"curve",name:"Suction, upper airway",lvl:1,bag:"airway",cost:15,onset:0,dur:0,fx:{},reducesAirwayFluid:0.6},
   manualBP:{pkModel:"curve",name:"Blood pressure — manual",lvl:1,pocket:"scope",cost:28},
   cspine:{pkModel:"curve",name:"Manual C-spine stabilization",lvl:0,cost:10,onset:0,dur:9999,fx:{},
     note:"Hold the head in neutral in-line alignment until a collar and board are on."},
@@ -130,13 +130,13 @@ export const PROCS={
     hold:(v)=>v.sbp<90&&"Hypotensive. CPAP is contraindicated.",
     note:"First line in pulmonary edema. Hold if hypotensive or suspected pneumothorax."},
   pulseox:{pkModel:"curve",name:"Pulse oximeter",lvl:2,bag:"monitor",cost:10},
-  autoBP:{pkModel:"curve",name:"Blood pressure — automated (background)",lvl:2,bag:"monitor",cost:4},
+  autoBP:{pkModel:"curve",name:"Blood pressure, automated (background)",lvl:2,bag:"monitor",cost:4},
   // "glucometer" itself is retired — it was never registered as a real
   // action (no P("glucometer",...) anywhere in actions.js), so this entry,
   // its App.jsx run() branch, and every s.given.glucometer/categories.js
   // reference to it were all dead on arrival. The real, reachable action is
   // "gluc" (actions.js), which already routes through GlucometerMinigame.
-  ecgAcquire:{pkModel:"curve",name:"12-lead — acquire and transmit",lvl:2,bag:"monitor",cost:25,
+  ecgAcquire:{pkModel:"curve",name:"12-lead, acquire and transmit",lvl:2,bag:"monitor",cost:25,
     note:"Acquires and displays the 12-lead. You are looking at the strip yourself, so read it."},
   // Cost audit: was 25s — LESS than plain extremity splinting (splint,
   // above, at 40s), which is backwards. A traction splint (Sager/Hare-type)
@@ -272,7 +272,7 @@ export const PROCS={
   // distinct mechanism from every other rhythm procedure in this file, which
   // is the actual teaching point: this fixes the DEVICE, not the heart.
   // Real EMS/ACLS guidance for suspected inappropriate ICD shocks.
-  icdMagnet:{pkModel:"curve",name:"Magnet — suspend ICD therapy",lvl:4,bag:"monitor",cost:5,onset:0,dur:9999,fx:{},icdMagnet:1,
+  icdMagnet:{pkModel:"curve",name:"Magnet (suspend ICD therapy)",lvl:4,bag:"monitor",cost:5,onset:0,dur:9999,fx:{},icdMagnet:1,
     note:"A ring magnet over the device suspends shock (not pacing) therapy. Confirm this is truly inappropriate first — you are disabling their protection against a real VF."},
   // HEAD-OF-BED / REVERSE TRENDELENBURG ELEVATION (queue item 70) — TP 1244
   // (TBI) step 22/23 and TP 1232 (stroke) both ask for 30-degree head
@@ -289,10 +289,13 @@ export const PROCS={
   // former fx:{tv:.3} was wrong.
   ett:{pkModel:"curve",name:"Endotracheal intubation",lvl:4,bag:"airway",cost:25,onset:15,dur:9999,fx:{},
     artificialAirway:{deadSpaceFraction:.50,resistanceFactor:.55,seal:1},airwayFix:1},
-  laryngoscopy:{pkModel:"curve",name:"Direct laryngoscopy — Magill forceps",lvl:4,bag:"airway",cost:25,onset:0,dur:0,fx:{},airwayFix:1,
+  laryngoscopy:{pkModel:"curve",name:"Direct laryngoscopy (Magill forceps)",lvl:4,bag:"airway",cost:25,onset:0,dur:0,fx:{},airwayFix:1,
     note:"Visualise the obstruction and pull it out — after compressions, not instead of them."},
-  cric:{pkModel:"curve",name:"Cricothyrotomy",lvl:4,bag:"airway",cost:25,onset:15,dur:9999,fx:{fio2:1}, ventilation:{rr:10,vt:.45},airwayFix:1,
+  // siteBleed: the neck incision oozes until closed. rate is in the units of
+  // activeBleedRate (L/min). No literature anchor: a small steady ooze.
+  cric:{pkModel:"curve",siteBleed:{loc:"cricSite",rate:0.005},name:"Cricothyrotomy",lvl:4,bag:"airway",cost:25,onset:15,dur:9999,fx:{fio2:1}, ventilation:{rr:10,vt:.45},airwayFix:1,
     note:"Can't intubate, can't oxygenate. The decision is harder than the procedure."},
+  sutureCric:{pkModel:"curve",closesSite:"cricSite",name:"Suture the cric site",lvl:4,bag:"airway",cost:30,onset:0,dur:9999,fx:{}},
   needleD:{pkModel:"curve",name:"Needle decompression",lvl:4,bag:"trauma",cost:20,onset:15,dur:9999,fx:{},ptxFix:1,
     note:"Relieves trapped AIR under tension. Does nothing for a hemothorax — that needs a chest tube."},
     valsalva:{pkModel:"curve",name:"Valsalva maneuver",lvl:4,cost:15,onset:0,dur:60,fx:{},vagalManeuver:1,

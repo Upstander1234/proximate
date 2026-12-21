@@ -100,6 +100,8 @@ async function main() {
     if (st.cleared) throw new Error("airway already cleared before any action was taken — test fixture is wrong");
 
     await clickText(page, "PROCEDURES");
+    // Actions without an observed indication sit behind "More" (src/indications.js).
+    if (!(await page.getByText("Chest compressions").first().isVisible().catch(() => false))) await clickText(page, "More (");
     await clickText(page, "Chest compressions");
     console.log("5. Real click PROCEDURES tab -> \"Chest compressions\" (starts the busy timer — cost 60s, 4x time scale). OK");
 

@@ -16,10 +16,10 @@ export const BATCH = [
     question:
       "Before exiting your vehicle at any call, what is the single most important step an EMR should take?",
     choices: [
-      "Put on the full turnout gear used by firefighters",
-      "Perform a scene size-up to identify hazards and determine if the scene is safe to enter",
-      "Call medical direction for permission to proceed",
-      "Announce your arrival over the loudspeaker",
+      "Put on the full turnout gear that firefighters wear at structure fires",
+      "Size up the scene for hazards and decide whether it is safe to enter",
+      "Call medical direction for permission to proceed with the call",
+      "Announce your arrival over the vehicle's loudspeaker before exiting"
     ],
     answerIndex: 1,
     explanation:
@@ -32,12 +32,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "Which of the following best describes standard precautions (body substance isolation) as applied by an EMR?",
-    choices: [
-      "Only wearing gloves when the patient reports a known infectious disease",
-      "Treating all patients' blood and body fluids as if they are potentially infectious",
-      "Wearing full PPE only for patients who appear visibly ill",
-      "Wearing PPE only when directed to do so by an arriving paramedic",
-    ],
+    choices: ["Only wearing gloves when the patient reports a known infectious disease", "Treating every patient's blood and body fluids as potentially infectious", "Wearing full PPE only for patients who appear visibly ill or feverish", "Wearing PPE only when directed to do so by an arriving paramedic"],
     answerIndex: 1,
     explanation:
       "Standard precautions mean treating every patient's blood and body fluids as potentially infectious, since a patient's infectious status is often unknown at the time of contact. Waiting for a disclosed diagnosis, a sick appearance, or another provider's instruction all delay protection that should already be in place.",
@@ -49,12 +44,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "You are dispatched to a residence for 'difficulty breathing.' On arrival, you hear yelling and see broken furniture visible through the front window, and law enforcement has not arrived. What should you do?",
-    choices: [
-      "Enter immediately since the patient may be in respiratory distress",
-      "Stage a safe distance away and wait for law enforcement to secure the scene",
-      "Knock loudly and ask the occupants to calm down before entering",
-      "Send one EMR in to check while the partner waits outside",
-    ],
+    choices: ["Enter immediately, since the patient may be in severe respiratory distress", "Stage at a safe distance and wait for law enforcement to secure the scene", "Knock loudly and ask the occupants to calm down before entering", "Send one EMR in to check while the partner waits outside"],
     answerIndex: 1,
     explanation:
       "Signs of ongoing violence mean the scene is not yet safe. EMRs should stage away from the scene and wait for law enforcement rather than entering, knocking to negotiate, or splitting up to reduce risk to only one provider.",
@@ -83,12 +73,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "At a motor vehicle crash with visible spilled fuel and a strong gasoline odor, which action reflects the best size-up decision for an EMR?",
-    choices: [
-      "Park close to the vehicle so equipment can be unloaded quickly",
-      "Park a safe distance away, uphill and upwind if possible, and approach cautiously",
-      "Ignore the odor since gasoline smells are common and rarely dangerous",
-      "Use a lit road flare to mark the fuel spill for other responders",
-    ],
+    choices: ["Park close to the vehicle so equipment can be unloaded quickly", "Park a safe distance away, uphill and upwind if possible, and approach cautiously", "Ignore the odor, since gasoline smells are common at crashes and rarely dangerous", "Use a lit road flare to mark the fuel spill clearly for other arriving responders"],
     answerIndex: 1,
     explanation:
       "A fuel spill is a fire and explosion hazard. Parking at a safe distance, uphill and upwind when possible, protects the crew. Parking close or lighting a flare near spilled fuel creates serious danger, and the odor should never be dismissed.",
@@ -118,10 +103,10 @@ export const BATCH = [
     question:
       "An EMR arrives at a home for a 'seizure' call and finds a large, unrestrained dog barking aggressively near the front door. What is the safest action?",
     choices: [
-      "Push past the dog quickly since the patient needs help",
+      "Push past the dog quickly, since the patient needs help right away",
       "Ask a family member to secure the dog in another room before entering",
-      "Try to pet the dog to calm it down",
-      "Refuse to enter the property under any circumstances",
+      "Try to pet the dog and calm it down before stepping through the door",
+      "Refuse to enter the property under any circumstances and leave the scene"
     ],
     answerIndex: 1,
     explanation:
@@ -134,12 +119,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "Why is scene size-up described as an ongoing process rather than a one-time check?",
-    choices: [
-      "Because hazards and patient conditions can change throughout the call, requiring continuous reassessment",
-      "Because EMS regulations require a hazard check to be repeated every five minutes exactly",
-      "Because the first assessment is always inaccurate",
-      "Because dispatch information is never reliable",
-    ],
+    choices: ["Because hazards and patient conditions can change throughout the call, requiring continuous reassessment", "Because EMS regulations require a hazard check to be repeated every five minutes exactly on every call", "Because the first assessment of a scene is almost always inaccurate and has to be redone", "Because dispatch information is never reliable, so the scene has to be checked repeatedly"],
     answerIndex: 0,
     explanation:
       "Conditions on scene, such as weather, crowd behavior, traffic, or the patient's condition, can change during a call, so situational awareness must continue throughout. There is no fixed five-minute rule, the first assessment is not inherently inaccurate, and dispatch information, while sometimes incomplete, is still useful.",
@@ -186,10 +166,10 @@ export const BATCH = [
     question:
       "Why should EMRs generally avoid entering a scene that involves a downed power line, even if a patient is visibly injured nearby?",
     choices: [
-      "Electrical current can travel through the ground and energize objects and people near the line, creating a lethal hazard",
-      "Downed power lines are only dangerous if they are still sparking",
-      "Power lines are the responsibility of law enforcement, not a safety concern for EMS",
-      "Patients near downed lines rarely have survivable injuries, so entry is not worthwhile",
+      "Current can spread through the ground and energize nearby objects and people",
+      "Downed power lines are dangerous only if they are still visibly sparking",
+      "Power lines are a police responsibility and not a safety concern for EMS",
+      "Patients near downed lines rarely survive, so entering is not worthwhile"
     ],
     answerIndex: 0,
     explanation:
@@ -203,10 +183,10 @@ export const BATCH = [
     question:
       "During size-up of a residential structure fire with smoke showing, which action is appropriate for an EMR who is not trained in fire suppression?",
     choices: [
-      "Stage at a safe distance and prepare to treat patients once the fire crew brings them out",
-      "Enter the structure to search for victims",
-      "Attempt to extinguish the fire with a garden hose",
-      "Direct fire crews on how to enter the building",
+      "Stage at a safe distance and prepare to treat patients the fire crew brings out",
+      "Enter the structure to search for any victims before fire crews arrive on scene",
+      "Try to put out the fire with a garden hose while waiting for the fire department",
+      "Direct the arriving fire crews on how and where to enter the burning building"
     ],
     answerIndex: 0,
     explanation:
@@ -237,10 +217,10 @@ export const BATCH = [
     question:
       "Which statement best reflects the EMR's role when arriving at a suspected hazardous materials incident?",
     choices: [
-      "The EMR should identify the specific chemical involved before calling for help",
-      "The EMR should recognize the hazard, avoid contact, and request appropriately trained hazmat resources",
-      "The EMR should enter and begin decontaminating patients immediately",
-      "The EMR should wait inside the hazard area for instructions",
+      "Identify the specific chemical involved before calling for any help",
+      "Recognize the hazard, avoid contact, and request trained hazmat resources",
+      "Enter the area and begin decontaminating patients immediately",
+      "Wait inside the hazard area for instructions from the hazmat team"
     ],
     answerIndex: 1,
     explanation:
@@ -253,12 +233,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "Which of the following is the best example of the EMR practicing 'recognize and retreat' at a hazardous materials scene?",
-    choices: [
-      "Noticing a placard indicating a corrosive substance on a damaged truck and moving the crew upwind and away while requesting hazmat response",
-      "Reading the placard, then approaching to check on the driver",
-      "Removing the placard so bystanders are not alarmed",
-      "Waiting near the truck until hazmat arrives",
-    ],
+    choices: ["Seeing a corrosive placard, moving the crew upwind and away, calling hazmat", "Reading the placard, then approaching the truck to check on the driver", "Removing the placard so that bystanders are not alarmed by the hazard", "Waiting right beside the truck until the hazmat team arrives on scene"],
     answerIndex: 0,
     explanation:
       "Recognizing a hazard placard and immediately withdrawing to a safe location while calling for specialized resources is the correct EMR-level response. Approaching the truck, tampering with the placard, or waiting nearby all place the crew at risk.",
@@ -271,10 +246,10 @@ export const BATCH = [
     question:
       "An EMR arrives at a scene where bystanders report a person collapsed inside a confined space such as a grain silo or manhole. What should the EMR do?",
     choices: [
-      "Enter the space immediately to begin assessment",
-      "Stay out of the confined space and call for personnel trained and equipped for confined space rescue",
-      "Send a bystander in to check on the patient",
-      "Lower a rope and instruct the patient to climb out",
+      "Enter the space right away to begin assessment",
+      "Stay out and call for trained confined space rescue",
+      "Send a bystander in to check on the patient first",
+      "Lower a rope and tell the patient to climb out"
     ],
     answerIndex: 1,
     explanation:
@@ -288,10 +263,10 @@ export const BATCH = [
     question:
       "What is the primary reason EMRs are trained to recognize hazardous materials placards and labels rather than to handle hazardous materials incidents themselves?",
     choices: [
-      "So they can safely identify a potential hazard early and call for appropriately trained resources rather than attempt mitigation beyond their scope",
-      "So they can transport hazardous materials to the hospital",
-      "So they can remove the labels once the scene is deemed safe",
-      "Placard recognition has no real purpose at the EMR level",
+      "To identify a hazard early and call trained resources rather than act beyond scope",
+      "To transport hazardous materials safely to the hospital along with the patient",
+      "To remove the labels once the scene is safe, so the vehicle can be towed",
+      "Placard recognition has no real purpose at the EMR level of training"
     ],
     answerIndex: 0,
     explanation:
@@ -305,10 +280,10 @@ export const BATCH = [
     question:
       "During size-up of a two-car collision, one EMR notices the mechanism of injury includes significant intrusion into the passenger compartment. Why does this matter even before physical contact with the patient?",
     choices: [
-      "Significant intrusion raises the index of suspicion for serious internal injuries, which should guide the assessment approach",
-      "It only matters for insurance purposes",
-      "It determines which hospital the patient will be transported to",
-      "It has no bearing on patient assessment",
+      "Intrusion raises suspicion of serious internal injury and guides assessment",
+      "It matters mainly for the insurance claim and the police crash report",
+      "It decides which hospital the patient will be taken to, regardless of exam",
+      "It has no bearing on assessment, since injuries are found on exam anyway"
     ],
     answerIndex: 0,
     explanation:
@@ -322,10 +297,10 @@ export const BATCH = [
     question:
       "Which of the following best describes when an EMR should don eye protection during patient care?",
     choices: [
-      "Only during childbirth calls",
-      "Whenever there is a reasonable likelihood of splash or spray from blood or body fluids, such as during airway suctioning",
-      "Only if the patient specifically requests it",
-      "Eye protection is never necessary for EMRs",
+      "Only during childbirth calls, where fluid exposure is greatest",
+      "Whenever splash or spray of blood or body fluids is likely",
+      "Only if the patient specifically asks the responder to wear it",
+      "Only when the patient is known to have an infectious disease"
     ],
     answerIndex: 1,
     explanation:
@@ -340,10 +315,10 @@ export const BATCH = [
       "An EMR is called to a scene where a crowd has gathered and appears to be growing agitated around the patient. What is the most appropriate action?",
     choices: [
       "Continue treatment while requesting law enforcement to help manage the crowd",
-      "Ignore the crowd since patient care is the only priority",
-      "Ask the patient to calm the crowd down",
-      "Leave the patient to argue with the crowd directly",
-      ],
+      "Ignore the crowd entirely, since patient care is the only priority on scene",
+      "Ask the patient to speak to the crowd and calm everyone down for you",
+      "Leave the patient and go argue with the crowd directly to settle them down"
+    ],
     answerIndex: 0,
     explanation:
       "An agitated crowd is a real safety concern, so requesting law enforcement support while continuing appropriate care (or safely withdrawing if the situation escalates) is the correct balance. Ignoring the crowd, asking the patient to intervene, or confronting the crowd directly all increase risk unnecessarily.",
@@ -359,10 +334,10 @@ export const BATCH = [
     question:
       "What is the primary role of the Emergency Medical Responder within the EMS system?",
     choices: [
-      "To provide initial care using a limited amount of equipment while awaiting the arrival of additional EMS resources",
-      "To perform advanced airway procedures such as endotracheal intubation",
-      "To make definitive diagnoses and direct hospital treatment",
-      "To administer intravenous medications for all patients",
+      "Give initial care with limited equipment until more EMS resources arrive",
+      "Perform advanced airway procedures such as endotracheal intubation",
+      "Make definitive diagnoses and direct the patient's hospital treatment",
+      "Give intravenous medications to all patients before transport begins"
     ],
     answerIndex: 0,
     explanation:
@@ -375,12 +350,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes why the EMR level exists within the EMS system?",
-    choices: [
-      "To provide rapid, basic, lifesaving care in the critical minutes before more advanced EMS providers arrive",
-      "To replace the need for ambulances in most emergencies",
-      "To serve exclusively as a dispatcher role",
-      "To provide long-term rehabilitation care after hospital discharge",
-    ],
+    choices: ["To give rapid, basic lifesaving care in the minutes before ALS arrives", "To replace the need for ambulances in most emergencies in the community", "To serve exclusively as a dispatcher for the local EMS system", "To provide long-term rehabilitation care after a hospital discharge"],
     answerIndex: 0,
     explanation:
       "EMRs are often the first trained individuals on scene, such as police officers, firefighters, or workplace responders, and their basic lifesaving interventions in the first minutes can significantly affect outcomes. EMRs do not replace ambulances, are not dispatchers by definition, and do not provide rehabilitation care.",
@@ -392,12 +362,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "When a transporting ambulance crew arrives at a scene where an EMR has been providing care, what should the EMR do?",
-    choices: [
-      "Provide a concise verbal handoff report and assist as directed by the incoming crew",
-      "Leave the scene immediately without speaking to the crew",
-      "Continue independently treating the patient without involving the new crew",
-      "Refuse to release care until a supervisor arrives",
-    ],
+    choices: ["Give a concise verbal handoff report and assist as the incoming crew directs", "Leave the scene immediately without speaking to the crew", "Continue independently treating the patient without involving the new crew", "Refuse to release care until a supervisor arrives"],
     answerIndex: 0,
     explanation:
       "A clear, concise handoff report ensures continuity of care, and the EMR should assist as directed since the incoming crew typically has a higher level of training. Leaving without reporting, continuing to work independently, or refusing to transfer care all disrupt the patient's continuity of care.",
@@ -410,10 +375,10 @@ export const BATCH = [
     question:
       "An EMR is on scene alone with a critically injured patient when a BLS ambulance crew arrives. According to the standard EMS system hierarchy, who generally assumes responsibility for patient care?",
     choices: [
-      "The arriving BLS crew, since they typically have equal or higher training and equipment for transport",
-      "The EMR must continue to direct all care until a physician arrives",
-      "Whichever provider arrived at the academy first, regardless of training level",
-      "The patient decides who is in charge",
+      "The arriving BLS crew, since they typically have equal or higher training and transport",
+      "The EMR, who must keep directing all care until a physician arrives on the scene",
+      "Whichever provider graduated from the academy first, regardless of training level",
+      "The patient, who decides which of the providers on scene will be in charge"
     ],
     answerIndex: 0,
     explanation:
@@ -444,10 +409,10 @@ export const BATCH = [
     question:
       "Why is it important for an EMR to understand their own scope of practice clearly?",
     choices: [
-      "So the EMR avoids performing skills beyond their training, which protects both the patient and the provider",
+      "So the EMR avoids skills beyond their training, protecting patient and provider",
       "So the EMR can perform any skill they feel confident doing, regardless of training",
-      "Scope of practice is not something EMRs need to know",
-      "So the EMR can bill for services performed",
+      "So the EMR understands that scope of practice does not apply to their level",
+      "So the EMR can bill the patient correctly for each of the services performed"
     ],
     answerIndex: 0,
     explanation:
@@ -461,10 +426,10 @@ export const BATCH = [
     question:
       "An EMR who is a police officer responds to a medical call before an ambulance arrives. Which statement best describes their responsibility?",
     choices: [
-      "They should provide care within their EMR training and scope, just as any other EMR would, until relieved by higher-level care",
-      "They should provide only law enforcement functions and ignore the patient's medical needs",
-      "They may perform any medical procedure they have seen performed on television",
-      "They are exempt from providing care because law enforcement is not part of EMS",
+      "Give care within EMR training and scope, like any EMR, until relieved",
+      "Provide only law enforcement functions and ignore the medical needs",
+      "Perform any medical procedure they have seen done on television",
+      "They are exempt from giving care, since police are not part of EMS"
     ],
     answerIndex: 0,
     explanation:
@@ -477,12 +442,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following individuals is a typical example of someone who might function as an EMR?",
-    choices: [
-      "A firefighter, police officer, lifeguard, or industrial safety responder trained to the EMR level",
-      "A hospital emergency department physician",
-      "A pharmacist filling prescriptions",
-      "A hospital billing coordinator",
-    ],
+    choices: ["A firefighter, police officer, or lifeguard trained to the EMR level", "A hospital emergency department physician working a scheduled shift", "A pharmacist filling prescriptions at a busy community pharmacy", "A hospital billing coordinator who reviews ambulance claims"],
     answerIndex: 0,
     explanation:
       "EMRs are commonly firefighters, police officers, lifeguards, ski patrol members, or industrial responders who are often first on scene and trained to provide basic emergency care. Physicians, pharmacists, and billing coordinators are not typical EMR roles.",
@@ -495,10 +455,10 @@ export const BATCH = [
     question:
       "What should an EMR do if they are unsure whether a particular skill is within their scope of practice?",
     choices: [
-      "Perform the skill anyway if it seems like it would help",
-      "Refrain from performing the skill and seek guidance from local protocols, medical direction, or a higher-level provider",
-      "Ask the patient whether they are comfortable with the EMR performing it",
-      "Only perform the skill if no one else is watching",
+      "Perform the skill anyway if it seems like it would help the patient",
+      "Hold off and seek guidance from protocols, medical direction, or ALS",
+      "Ask the patient whether they are comfortable with the EMR doing it",
+      "Perform the skill only if no one else on scene is watching"
     ],
     answerIndex: 1,
     explanation:
@@ -512,10 +472,10 @@ export const BATCH = [
     question:
       "How does the EMR level typically differ from the EMT level in terms of transport capability?",
     choices: [
-      "EMRs generally do not transport patients themselves, while EMTs typically operate ambulances that can transport patients",
-      "EMRs and EMTs have identical transport responsibilities",
-      "EMRs are always required to transport patients in their personal vehicles",
-      "There is no meaningful difference in transport roles between the two levels",
+      "EMRs generally don't transport patients; EMTs usually staff transporting ambulances",
+      "EMRs and EMTs have exactly the same transport responsibilities in every system",
+      "EMRs are always required to transport patients in their own personal vehicles",
+      "There is no meaningful difference in transport roles between the two levels"
     ],
     answerIndex: 0,
     explanation:
@@ -549,10 +509,10 @@ export const BATCH = [
     question:
       "An unresponsive adult is found in cardiac arrest with no one present who can speak for the patient. Under what legal principle can the EMR provide lifesaving care?",
     choices: [
-      "Implied consent, which assumes a reasonable person would want emergency care if able to express it",
-      "Written consent, which must always be obtained even in emergencies",
-      "Parental consent, which is required for every patient",
-      "No care can be provided until consent is obtained",
+      "Implied consent: a reasonable person would want emergency care",
+      "Written consent, which must always be obtained, even in emergencies",
+      "Parental consent, which is required before treating any patient",
+      "None; no care can be given until consent is actually obtained"
     ],
     answerIndex: 0,
     explanation:
@@ -617,10 +577,10 @@ export const BATCH = [
     question:
       "A patient tells the EMR they do not want their teenage child to know about their diagnosis, which the EMR overheard during history-taking. What is the most appropriate action?",
     choices: [
-      "Respect the patient's wishes regarding confidentiality and avoid disclosing that information unnecessarily",
-      "Tell the teenager anyway since they are a family member",
-      "Post about the case in a public EMS discussion forum to seek advice",
-      "Announce the information over the radio for documentation purposes",
+      "Respect the patient's wishes and avoid disclosing it unnecessarily",
+      "Tell the teenager anyway, since they are a member of the family",
+      "Post about the case in a public EMS discussion forum for advice",
+      "Announce the information over the radio for documentation purposes"
     ],
     answerIndex: 0,
     explanation:
@@ -633,12 +593,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "An EMR arrives at a cardiac arrest and the patient's family presents a valid, properly executed Do Not Resuscitate (DNR) order. What should the EMR generally do?",
-    choices: [
-      "Honor the valid DNR and follow local protocol regarding resuscitation efforts",
-      "Ignore the DNR and begin CPR regardless",
-      "Perform CPR only if the family changes their mind later",
-      "Refuse to assess the patient at all",
-    ],
+    choices: ["Honor the valid DNR and follow local protocol on resuscitation", "Ignore the DNR and begin CPR on the patient regardless", "Perform CPR only if the family changes their mind about it later", "Refuse to assess the patient at all because of the DNR"],
     answerIndex: 0,
     explanation:
       "A valid DNR order should generally be honored according to local protocols, meaning resuscitation efforts such as CPR are withheld, though comfort care may still be provided. Ignoring a valid order, making resuscitation contingent on the family changing their mind mid-call in an inconsistent way, or refusing to assess the patient at all are not appropriate responses.",
@@ -651,10 +606,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the legal concept of 'duty to act' as it applies to an on-duty EMR?",
     choices: [
-      "An on-duty EMR generally has an obligation to respond and provide care within their training when dispatched or encountering an emergency in their role",
-      "Duty to act means an EMR must treat every patient exactly the way the patient requests",
-      "Duty to act only applies to physicians",
-      "Duty to act means an EMR can never refuse to perform a skill outside their training",
+      "An on-duty EMR must respond and give care within training when dispatched or on duty",
+      "Duty to act means an EMR must treat every patient exactly as the patient requests",
+      "Duty to act applies only to physicians and never to any EMS responders at all",
+      "Duty to act means an EMR can never refuse to perform a skill outside their training"
     ],
     answerIndex: 0,
     explanation:
@@ -668,10 +623,10 @@ export const BATCH = [
     question:
       "For a minor patient with a life-threatening emergency and no parent or guardian immediately available, under what principle can an EMR typically proceed with necessary care?",
     choices: [
-      "Implied consent, since immediate lifesaving treatment should not be delayed while waiting for a guardian",
-      "The EMR must wait for a guardian no matter how severe the emergency",
-      "Consent is never needed for minors under any circumstances",
-      "Only a judge can authorize treatment of a minor",
+      "Implied consent, since lifesaving care should not wait for a guardian",
+      "The EMR must wait for a guardian, however severe the emergency is",
+      "Consent is never needed for minors under any circumstances at all",
+      "Only a judge can authorize the emergency treatment of a minor"
     ],
     answerIndex: 0,
     explanation:
@@ -702,10 +657,10 @@ export const BATCH = [
     question:
       "Which of the following situations best represents a competent adult's right to refuse care?",
     choices: [
-      "A conscious, oriented adult with decision-making capacity declines transport after being informed of the risks",
-      "An unconscious patient in cardiac arrest",
+      "An oriented adult with decision-making capacity declines transport after hearing the risks",
+      "An unconscious patient in cardiac arrest whose family is not yet present on scene",
       "A confused patient with a severe head injury who does not understand the situation",
-      "A young child who says they do not want an exam",
+      "A young child who tells you clearly that they do not want an exam or treatment"
     ],
     answerIndex: 0,
     explanation:
@@ -718,12 +673,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following actions could expose an EMR to a claim of negligence?",
-    choices: [
-      "Failing to provide care that a similarly trained EMR would reasonably be expected to provide, resulting in harm to the patient",
-      "Providing care exactly according to protocol",
-      "Documenting the call accurately",
-      "Honoring a valid patient refusal after explaining the risks",
-    ],
+    choices: ["Failing to give care a similar EMR would be expected to give, causing harm", "Providing care exactly according to the agency's written protocol", "Documenting the call accurately and completely in the written report", "Honoring a valid refusal after explaining the risks to the patient"],
     answerIndex: 0,
     explanation:
       "Negligence generally involves a failure to meet the standard of care that a similarly trained provider would meet, resulting in harm. Following protocol correctly, documenting accurately, and honoring a properly informed refusal are all appropriate actions, not examples of negligence.",
@@ -736,10 +686,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the ethical principle of 'do no harm' as it applies to EMR practice?",
     choices: [
-      "EMRs should weigh the potential benefits and risks of any intervention and avoid actions that are more likely to harm the patient than help",
-      "EMRs should never touch a patient under any circumstances",
-      "EMRs should always perform every possible intervention regardless of risk",
-      "The principle applies only to physicians, not EMRs",
+      "Weigh risks and benefits and avoid actions more likely to harm than help",
+      "EMRs should never touch a patient under any circumstances at all",
+      "EMRs should perform every possible intervention, whatever the risk",
+      "The principle applies only to physicians, not to EMRs or EMTs"
     ],
     answerIndex: 0,
     explanation:
@@ -789,12 +739,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following is an example of a clear, effective handoff report to an arriving EMT crew?",
-    choices: [
-      "'This is a 45-year-old male, chief complaint of chest pain onset 20 minutes ago, alert and oriented, vitals stable, we applied oxygen and he's more comfortable now.'",
-      "'He's over there, good luck.'",
-      "'I don't really know what's going on, you'll have to ask him yourself.'",
-      "'He seemed fine to me, I didn't check anything.'",
-    ],
+    choices: ["'45-year-old male, chest pain for 20 minutes, alert, vitals stable, on oxygen, improving.'", "'He's over there by the car, I think it's his heart. I didn't get vitals, so good luck.'", "'I don't really know what's going on with him, so you'll have to ask him yourself.'", "'He seemed fine to me when I got here, so I didn't check anything on him at all.'"],
     answerIndex: 0,
     explanation:
       "An effective handoff report is concise but includes patient age, sex, chief complaint, key history, current status, and interventions performed. Vague statements, deferring entirely to the patient, or admitting no assessment was done fail to provide the necessary continuity of care.",
@@ -807,10 +752,10 @@ export const BATCH = [
     question:
       "Why should EMRs use clear, plain language rather than excessive radio codes when communicating with dispatch, when local policy allows or requires it?",
     choices: [
-      "Plain language reduces the risk of miscommunication between agencies that may use different code systems",
+      "Plain language reduces miscommunication between agencies that use different codes",
       "Radio codes are always faster and clearer than plain language in every situation",
-      "Plain language is against FCC regulations",
-      "Codes are required by federal law for all radio traffic",
+      "Plain language on the radio is prohibited under FCC regulations for EMS",
+      "Codes are required by federal law for all EMS radio traffic in every state"
     ],
     answerIndex: 0,
     explanation:
@@ -858,10 +803,10 @@ export const BATCH = [
     question:
       "An EMR is asked by dispatch to confirm the exact address of an incident. Why is this confirmation important?",
     choices: [
-      "Incorrect address information can delay the arrival of additional resources needed for the patient",
-      "Address confirmation has no real impact on patient care",
-      "It is only relevant for billing purposes",
-      "Dispatch already knows the address with certainty in every case",
+      "A wrong address can delay additional resources the patient needs",
+      "Confirming the address has no real impact on patient care at all",
+      "It is relevant only for billing the patient after the call",
+      "Dispatch always knows the exact address with certainty in every case"
     ],
     answerIndex: 0,
     explanation:
@@ -878,10 +823,10 @@ export const BATCH = [
     question:
       "Why is accurate documentation of care provided by an EMR important?",
     choices: [
-      "It creates a legal record of assessment and treatment and supports continuity of care for arriving providers",
-      "It is only useful for the EMR's personal memory and has no other function",
-      "Documentation is optional and rarely reviewed",
-      "It is primarily used to rank EMRs against one another",
+      "It is a legal record of care and supports continuity for arriving providers",
+      "It serves only the EMR's personal memory and has no other function at all",
+      "Documentation is optional for EMRs and is rarely reviewed by anyone",
+      "It is used mainly to rank EMRs against one another on performance"
     ],
     answerIndex: 0,
     explanation:
@@ -912,10 +857,10 @@ export const BATCH = [
     question:
       "Which of the following should be included in basic EMR documentation of a patient encounter?",
     choices: [
-      "Time of arrival, assessment findings, care provided, and patient response to treatment",
-      "The EMR's personal opinions about the patient's lifestyle choices",
-      "Unrelated details about other calls that day",
-      "Guesses about a diagnosis that has not been confirmed",
+      "Time of arrival, assessment findings, care provided, and the patient's response",
+      "The EMR's personal opinions about the patient's lifestyle choices and habits",
+      "Unrelated details about the other calls the EMR responded to that same day",
+      "Guesses about a diagnosis that has not been confirmed by any assessment"
     ],
     answerIndex: 0,
     explanation:
@@ -928,12 +873,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "An EMR makes an error while writing a patient care report on paper. What is the most appropriate way to correct it?",
-    choices: [
-      "Draw a single line through the error, initial it, and write the correction nearby",
-      "Use correction fluid to completely erase the mistake",
-      "Tear up the report and start over without noting the original error",
-      "Leave the error uncorrected since it does not matter",
-    ],
+    choices: ["Draw one line through the error, initial it, and write the correction", "Use correction fluid to completely cover and erase the mistake", "Tear up the report and start over without noting the original error", "Leave the error uncorrected, since a small mistake does not matter"],
     answerIndex: 0,
     explanation:
       "A single line through an error with an initial and correction preserves the original entry while showing it was changed, which supports the integrity of the legal record. Using correction fluid to obscure text, destroying the original report, or ignoring an error all compromise the accuracy and legal defensibility of documentation.",
@@ -946,10 +886,10 @@ export const BATCH = [
     question:
       "Which of the following best describes objective documentation versus subjective documentation?",
     choices: [
-      "Objective documentation records measurable, observed findings, while subjective documentation records what the patient reports feeling or experiencing",
-      "Objective and subjective documentation mean the same thing",
+      "Objective notes record measured, observed findings; subjective notes record what the patient reports",
+      "Objective and subjective documentation mean exactly the same thing in a patient care report",
       "Objective documentation is always false, and subjective documentation is always true",
-      "Only subjective documentation is legally admissible",
+      "Only subjective documentation is legally admissible if the patient care report goes to court"
     ],
     answerIndex: 0,
     explanation:
@@ -963,10 +903,10 @@ export const BATCH = [
     question:
       "Why should EMR documentation avoid biased or judgmental language about a patient, such as describing them as 'drunk' rather than describing observed signs?",
     choices: [
-      "Documentation should be factual and objective, describing observed signs rather than conclusions or labels",
+      "Documentation should be factual, describing observed signs, not labels",
       "Judgmental language is acceptable as long as it is accurate",
       "Documentation style does not matter as long as care was appropriate",
-      "Labels are preferred because they are shorter to write",
+      "Labels are preferred, since they are shorter and faster to write"
     ],
     answerIndex: 0,
     explanation:
@@ -1000,10 +940,10 @@ export const BATCH = [
     question:
       "In the START (Simple Triage and Rapid Treatment) system commonly used at mass casualty incidents, what is the primary purpose of triage?",
     choices: [
-      "To quickly categorize patients by the severity of their condition so resources can be allocated to those most likely to benefit",
-      "To identify which patients have insurance",
-      "To determine the exact final diagnosis for each patient",
-      "To decide who receives care first based on age alone",
+      "To sort patients by severity so resources go where they help most",
+      "To identify which patients have insurance coverage for transport",
+      "To determine the exact final diagnosis for each patient on scene",
+      "To decide who receives care first, based on age alone"
     ],
     answerIndex: 0,
     explanation:
@@ -1017,10 +957,10 @@ export const BATCH = [
     question:
       "In basic START triage, a patient who is not breathing even after the airway is repositioned would typically be categorized as which priority?",
     choices: [
-      "Deceased/expectant",
-      "Immediate",
-      "Delayed",
-      "Minor",
+      "Deceased/expectant (black)",
+      "Immediate (red), for airway",
+      "Delayed (yellow), for recheck",
+      "Minor (green), as no injury"
     ],
     answerIndex: 0,
     explanation:
@@ -1034,10 +974,10 @@ export const BATCH = [
     question:
       "At a mass casualty incident, why does START triage generally instruct responders to spend only a very short time with each patient during initial sorting?",
     choices: [
-      "The goal of initial triage is rapid categorization of all patients, not detailed treatment, so that the sickest patients across the whole scene can be identified quickly",
-      "Detailed treatment should always come before triage",
-      "Time limits are set arbitrarily and have no clinical rationale",
-      "Only the first patient found matters",
+      "Initial triage sorts all patients fast, so the sickest across the scene are found",
+      "Detailed treatment should always come before triage begins on any patient",
+      "The time limits are arbitrary and have no real clinical rationale behind them",
+      "Only the first patient found matters, since they were nearest to the event"
     ],
     answerIndex: 0,
     explanation:
@@ -1085,10 +1025,10 @@ export const BATCH = [
     question:
       "An EMR is the first arriving trained provider at a bus crash with an unknown number of patients. What is an appropriate initial action related to scene management?",
     choices: [
-      "Provide a brief scene size-up report to dispatch, including an estimate of patient numbers, before beginning individual patient care",
-      "Immediately begin detailed treatment on the first patient encountered and ignore scene-level reporting",
-      "Wait for a supervisor to arrive before doing anything",
-      "Attempt to count every patient precisely before reporting anything to dispatch",
+      "Give dispatch a brief size-up report with an estimated patient count before patient care",
+      "Begin detailed treatment on the first patient you reach and skip the scene report",
+      "Wait for a supervisor to arrive on scene before taking any action at all",
+      "Count every patient precisely before reporting anything at all to dispatch"
     ],
     answerIndex: 0,
     explanation:
@@ -1102,10 +1042,10 @@ export const BATCH = [
     question:
       "Which of the following is the best example of recognizing that a scene requires resources beyond a single EMR's capability?",
     choices: [
-      "A single EMR at a structure fire with multiple trapped occupants requesting fire suppression, additional EMS units, and possibly a specialized rescue team",
-      "A single EMR treating one patient with a minor laceration and requesting no additional help",
-      "An EMR calling for ten extra ambulances to a call involving one stable patient",
-      "An EMR declining to request help because they feel confident handling everything alone",
+      "An EMR at a fire with several trapped people requests fire, more EMS, and rescue",
+      "An EMR treating one minor laceration who requests no additional help at all",
+      "An EMR calling ten extra ambulances to a call with one stable patient",
+      "An EMR who declines help because they feel confident handling it alone"
     ],
     answerIndex: 0,
     explanation:
@@ -1138,12 +1078,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "What is a Critical Incident Stress Debriefing (CISD) generally intended to provide?",
-    choices: [
-      "A structured opportunity for responders to discuss and process a particularly difficult or traumatic call with peer support and mental health resources",
-      "A formal disciplinary review of provider performance",
-      "A mandatory public press conference about the incident",
-      "A financial audit of the EMS agency",
-    ],
+    choices: ["A structured chance to process a traumatic call with peer support", "A formal disciplinary review of each provider's performance on the call", "A mandatory press conference explaining the incident to the public", "A financial audit of the agency's costs during the incident response"],
     answerIndex: 0,
     explanation:
       "CISD is a structured process intended to help responders process a traumatic event with peer support and access to mental health resources, not to discipline, publicize, or audit anything. It is a supportive process, not a punitive or administrative one.",
@@ -1155,12 +1090,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following is a healthy coping strategy for managing cumulative stress in EMS work?",
-    choices: [
-      "Maintaining supportive relationships, regular exercise, adequate sleep, and seeking professional support when needed",
-      "Avoiding all discussion of difficult calls with anyone, ever",
-      "Increasing alcohol use to relax after difficult shifts",
-      "Working as many consecutive shifts as possible without rest",
-    ],
+    choices: ["Peer support, exercise, good sleep, and professional help as needed", "Avoiding any discussion of difficult calls with anyone at all, ever", "Increasing alcohol use to relax after particularly difficult shifts", "Working as many back-to-back shifts as possible to stay occupied"],
     answerIndex: 0,
     explanation:
       "Supportive relationships, regular exercise, adequate rest, and professional support when needed are recognized healthy coping strategies for managing occupational stress. Complete avoidance of discussion, increased alcohol use, and working without adequate rest are all unhealthy patterns that can worsen stress over time.",
@@ -1190,10 +1120,10 @@ export const BATCH = [
     question:
       "Why is peer support valuable for EMRs dealing with occupational stress?",
     choices: [
-      "Peers who share similar experiences may better understand the emotional impact of the work and can offer relatable support",
+      "Peers with similar experiences may better understand the impact and offer relatable support",
       "Peer support replaces the need for any professional mental health treatment in every case",
-      "Peer support is only useful for physical injuries, not emotional stress",
-      "Peer support is discouraged in most EMS agencies",
+      "Peer support is useful only for physical injuries and not for emotional stress",
+      "Peer support is actively discouraged in most EMS agencies due to confidentiality"
     ],
     answerIndex: 0,
     explanation:
@@ -1207,10 +1137,10 @@ export const BATCH = [
     question:
       "Which of the following best describes burnout as it relates to EMS providers?",
     choices: [
-      "A state of physical, emotional, and mental exhaustion caused by prolonged exposure to occupational stress",
-      "A one-time reaction that occurs only after a single difficult call",
-      "A condition that only affects new providers",
-      "A term with no real meaning in EMS work",
+      "Physical, emotional, and mental exhaustion from prolonged job stress",
+      "A one-time reaction that happens only after a single difficult call",
+      "A condition that affects only new providers in their first year",
+      "A term that has no real meaning in the context of EMS work"
     ],
     answerIndex: 0,
     explanation:
@@ -1371,9 +1301,9 @@ export const BATCH = [
       "Which of the following best describes an appropriate response if an EMR feels their personal safety is at risk while on scene?",
     choices: [
       "Retreat to a safe location and request law enforcement assistance",
-      "Continue providing care regardless of the threat",
-      "Confront the threatening individual directly",
-      "Ignore the feeling since instincts are rarely accurate",
+      "Continue providing care to the patient regardless of the threat",
+      "Confront the threatening individual directly to calm the situation",
+      "Ignore the feeling, since instincts on scene are rarely accurate"
     ],
     answerIndex: 0,
     explanation:
@@ -1387,10 +1317,10 @@ export const BATCH = [
     question:
       "An EMR is called to assist a patient who has been using illicit drugs and appears agitated and possibly violent. What is the safest initial approach?",
     choices: [
-      "Maintain a safe distance, avoid escalating the situation, and request law enforcement if there is any concern for violence",
-      "Approach quickly and physically restrain the patient alone",
-      "Argue with the patient to convince them to calm down",
-      "Leave without notifying anyone",
+      "Keep a safe distance, avoid escalating, and call police if needed",
+      "Approach quickly and restrain the patient physically by yourself",
+      "Argue with the patient firmly to convince them to calm down",
+      "Leave the scene without notifying dispatch or anyone else"
     ],
     answerIndex: 0,
     explanation:
@@ -1404,10 +1334,10 @@ export const BATCH = [
     question:
       "Why should an EMR avoid parking directly behind a crashed vehicle on a roadway with active traffic, when a safer position is available?",
     choices: [
-      "A vehicle parked to create a physical block or buffer, positioned appropriately, better protects the crew and patient from oncoming traffic than parking directly in the traffic lane behind the crash",
-      "Parking location has no effect on scene safety",
-      "It is always faster to park directly behind the crash regardless of position",
-      "Traffic control is solely the patient's responsibility",
+      "A vehicle positioned as a block or buffer protects the crew and patient from traffic",
+      "Parking location has no real effect on scene safety, as long as the lights are on",
+      "Parking directly behind the crash is faster and keeps equipment closer to the patient",
+      "Traffic control is handled entirely by law enforcement, so position does not matter"
     ],
     answerIndex: 0,
     explanation:
@@ -1421,10 +1351,10 @@ export const BATCH = [
     question:
       "An EMR notices unusual, unlabeled chemical containers near a patient who is unresponsive with no obvious trauma. What should the EMR suspect and do?",
     choices: [
-      "Suspect possible chemical exposure, avoid contact with the substance and the immediate area, and call for hazmat resources",
-      "Assume the patient simply fainted and approach normally",
-      "Open the containers to identify the substance",
-      "Move the containers out of the way before treating the patient",
+      "Suspect a chemical exposure, stay clear of it, and call hazmat",
+      "Assume the patient simply fainted and approach them normally",
+      "Open the containers carefully to identify the substance inside",
+      "Move the containers out of the way before treating the patient"
     ],
     answerIndex: 0,
     explanation:
@@ -1455,10 +1385,10 @@ export const BATCH = [
     question:
       "During size-up of an unresponsive patient found on the sidewalk with no bystanders, which consideration is most important before approaching?",
     choices: [
-      "Scanning the surrounding area for signs of danger, such as violence or environmental hazards, since the cause of collapse is unknown",
-      "Immediately assuming the patient collapsed from a simple fainting spell",
-      "Skipping size-up since no bystanders are present to provide information",
-      "Waiting for the patient to wake up and explain what happened before approaching",
+      "Scan the area for danger, such as violence or hazards, since the cause is unknown",
+      "Assume right away that the patient collapsed from a simple fainting spell",
+      "Skip the size-up, since no bystanders are present to give you information",
+      "Wait for the patient to wake up and explain what happened before approaching"
     ],
     answerIndex: 0,
     explanation:
@@ -1472,10 +1402,10 @@ export const BATCH = [
     question:
       "Which of the following best illustrates the concept of a 'safe zone' or staging area at an incident with ongoing hazards?",
     choices: [
-      "A location upwind and at a safe distance from the hazard where responders can gather and prepare before controlled entry",
-      "The exact center of the hazard area",
-      "Any location, regardless of wind direction or distance from the hazard",
-      "A location determined solely by the first bystander who arrives",
+      "Upwind, at a safe distance, where responders gather before controlled entry",
+      "The exact center of the hazard area, so responders can reach patients fastest",
+      "Any location at all, regardless of wind direction or distance from the hazard",
+      "A location chosen solely by the first bystander who arrives on the scene"
     ],
     answerIndex: 0,
     explanation:
@@ -1488,12 +1418,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "An EMR is dispatched to a farm for a person trapped under heavy machinery. What is the appropriate initial action?",
-    choices: [
-      "Assess the scene for ongoing hazards, ensure the machinery is shut down and stabilized by trained personnel before extrication, and request appropriate rescue resources",
-      "Attempt to free the patient immediately using bare hands",
-      "Start the machinery to see how it works before approaching",
-      "Wait inside the vehicle without communicating anything to dispatch",
-    ],
+    choices: ["Assess hazards, have trained crews stabilize the machine, request rescue", "Try to free the patient right away by lifting the machinery by hand", "Start the machinery to see how it works before approaching the patient", "Wait inside the vehicle without telling dispatch what you have found"],
     answerIndex: 0,
     explanation:
       "Ensuring machinery is shut down and stabilized by appropriately trained personnel before extrication, along with requesting rescue resources, protects both the patient and responders from further injury. Attempting extrication with bare hands, engaging unfamiliar machinery, or failing to communicate with dispatch are all unsafe or unhelpful actions.",
@@ -1509,10 +1434,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the relationship between an EMR's actions and medical direction (oversight by a physician medical director)?",
     choices: [
-      "EMRs generally operate under protocols established with medical direction oversight, even if they do not speak with a physician on every call",
-      "EMRs never operate under any physician oversight",
+      "EMRs work under physician-approved protocols, even without calling a doctor each time",
+      "EMRs never operate under any kind of physician oversight in any EMS system at all",
       "EMRs must call a physician before every single intervention, no matter how basic",
-      "Medical direction only applies to paramedics",
+      "Medical direction applies only to paramedics, never to EMRs or EMTs in the field"
     ],
     answerIndex: 0,
     explanation:
@@ -1525,12 +1450,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which best explains why EMRs are trained primarily in basic life support skills rather than advanced procedures?",
-    choices: [
-      "EMR training is designed to prepare responders to deliver timely, high-impact basic interventions with limited equipment before more advanced help arrives",
-      "Basic skills are considered unimportant compared to advanced skills",
-      "EMRs are simply less capable than other providers in every respect",
-      "There is no particular reason for the difference in training level",
-    ],
+    choices: ["It prepares them to give timely, high-impact care before help arrives", "Basic skills are considered less important than advanced procedures", "EMRs are simply less capable than other providers in every respect", "There is no particular reason for the difference in training level"],
     answerIndex: 0,
     explanation:
       "EMR training focuses on basic, high-impact interventions that can be performed quickly with limited equipment, reflecting their typical role as first responders rather than transport-capable providers. Basic skills are not unimportant, EMRs are not simply 'less capable' in a broad sense, and there is a clear rationale behind the difference in scope.",
@@ -1543,10 +1463,10 @@ export const BATCH = [
     question:
       "Which of the following best represents professionalism expected of an EMR on scene?",
     choices: [
-      "Maintaining a calm, respectful demeanor and appropriate appearance while providing care",
-      "Using casual language and slang regardless of the situation",
-      "Making judgmental comments to bystanders about the patient",
-      "Ignoring safety equipment because it looks unprofessional",
+      "Staying calm and respectful, with an appropriate appearance",
+      "Using casual language and slang, whatever the situation",
+      "Making judgmental comments about the patient to bystanders",
+      "Skipping safety equipment because it looks unprofessional"
     ],
     answerIndex: 0,
     explanation:
@@ -1560,10 +1480,10 @@ export const BATCH = [
     question:
       "An EMR is asked by a bystander to give a medication the bystander brought from home to the patient. What should the EMR do?",
     choices: [
-      "Decline unless administering that specific medication is within the EMR's scope of practice and permitted by protocol",
-      "Administer any medication a bystander provides without question",
-      "Give the medication only if the bystander seems confident about it",
-      "Give the medication secretly without documenting it",
+      "Decline unless giving that medication is within scope and allowed by protocol",
+      "Give any medication a bystander provides, without question, to save time",
+      "Give the medication only if the bystander seems confident about what it is",
+      "Give the medication quietly, without documenting it in the patient care report"
     ],
     answerIndex: 0,
     explanation:
@@ -1576,12 +1496,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes the concept of continuing education for an EMR?",
-    choices: [
-      "Ongoing training that helps maintain and update the EMR's skills and knowledge after initial certification",
-      "A one-time course required only before initial certification, never again afterward",
-      "An optional activity with no bearing on certification",
-      "Training relevant only to paramedics, not EMRs",
-    ],
+    choices: ["Ongoing training that maintains and updates skills after initial certification", "A one-time course required only before initial certification and never again", "An optional activity that has no bearing on maintaining an EMR's certification", "Training that is relevant only to paramedics and not to EMRs or EMTs"],
     answerIndex: 0,
     explanation:
       "Continuing education helps EMRs maintain and update their knowledge and skills over time, and is generally required to maintain certification, not a one-time event. It is not optional in most systems, and continuing education requirements apply to EMRs just as they do to other EMS levels.",
@@ -1597,10 +1512,10 @@ export const BATCH = [
     question:
       "An EMR suspects that a patient's injuries may be the result of abuse. What is the most appropriate initial action?",
     choices: [
-      "Document objective findings accurately and report the suspicion through the appropriate channel, such as law enforcement or a mandated reporting process, per local protocol",
-      "Confront the suspected abuser directly and accuse them",
-      "Ignore the suspicion since it is not the EMR's place to notice such things",
-      "Discuss the suspicion openly with unrelated bystanders",
+      "Document findings objectively and report the suspicion through proper channels",
+      "Confront the suspected abuser directly and accuse them in front of the patient",
+      "Ignore the suspicion, since it is not the EMR's place to notice such things",
+      "Discuss the suspicion openly with bystanders to learn more about the family"
     ],
     answerIndex: 0,
     explanation:
@@ -1614,10 +1529,10 @@ export const BATCH = [
     question:
       "Which of the following best distinguishes 'assault' from 'battery' in the legal sense as it might apply to unwanted patient contact?",
     choices: [
-      "Assault generally refers to placing a person in fear of imminent harmful contact, while battery refers to actual unwanted physical contact",
-      "Assault and battery mean exactly the same thing in every context",
-      "Battery only applies to physical injuries caused by weapons",
-      "Assault only applies to law enforcement personnel",
+      "Assault is creating fear of harmful contact; battery is actual unwanted contact",
+      "Assault and battery mean exactly the same thing in every legal context",
+      "Battery applies only to physical injuries caused by a weapon of some kind",
+      "Assault applies only to law enforcement officers, not to EMS providers"
     ],
     answerIndex: 0,
     explanation:
@@ -1682,10 +1597,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects the ethical obligation of honesty in EMS documentation and reporting?",
     choices: [
-      "Recording findings and interventions accurately, even when an error was made during care",
-      "Omitting an error from documentation to avoid consequences",
-      "Recording only the interventions that succeeded",
-      "Adjusting vital signs in the report to appear more favorable",
+      "Recording findings and care accurately, even when an error was made",
+      "Leaving an error out of the documentation to avoid consequences",
+      "Recording only the interventions that worked for the patient",
+      "Adjusting vital signs in the report so that they look better"
     ],
     answerIndex: 0,
     explanation:
@@ -1704,10 +1619,10 @@ export const BATCH = [
     question:
       "You are responding to a reported single-vehicle crash on a rural two-lane highway at night. Dispatch reports the vehicle is partially in the roadway. What should you be thinking about before arrival?",
     choices: [
-      "How to position your vehicle to protect the scene from oncoming traffic and whether additional resources such as law enforcement for traffic control are needed",
-      "What snacks are available at the nearest gas station",
-      "Whether the patient will be pleased with your uniform",
-      "How quickly you can leave the scene once you arrive",
+      "Positioning to protect the scene from traffic, and whether law enforcement is needed",
+      "Which hospital the patient will want, since rural transports are long and difficult",
+      "Whether the patient has insurance, which affects the choice of destination hospital",
+      "How quickly you can leave once you arrive, to limit your crew's time on the roadway"
     ],
     answerIndex: 0,
     explanation:
@@ -1723,10 +1638,10 @@ export const BATCH = [
     question:
       "On arrival at the crash from the previous scenario, you see the vehicle fully off the roadway in a ditch with no fluid leaks visible and no other hazards apparent. What is the most appropriate next step?",
     choices: [
-      "Complete the remainder of scene size-up, then approach and begin patient assessment",
-      "Immediately begin advanced airway procedures without any assessment",
-      "Leave the scene since no obvious danger exists",
-      "Wait for a helicopter before doing anything else",
+      "Complete the rest of the scene size-up, then approach and begin assessment",
+      "Immediately begin advanced airway procedures without any assessment first",
+      "Leave the scene, since no obvious danger or urgent need appears to exist",
+      "Wait for a helicopter to arrive before doing anything else on scene"
     ],
     answerIndex: 0,
     explanation:
@@ -1742,10 +1657,10 @@ export const BATCH = [
     question:
       "After assessing the patient from the crash scenario and finding them alert with a minor laceration, an ambulance crew arrives. What should you do next?",
     choices: [
-      "Provide a concise handoff report describing findings and any care provided, then assist as directed",
-      "Leave immediately without speaking to the crew",
-      "Insist on continuing to lead care since you arrived first",
-      "Refuse to share any information about your assessment",
+      "Give a concise handoff of findings and care given, then assist as directed",
+      "Leave the scene immediately without speaking to the arriving crew at all",
+      "Insist on continuing to lead patient care, since you arrived on scene first",
+      "Refuse to share any information about your assessment with the crew"
     ],
     answerIndex: 0,
     explanation:
@@ -1762,10 +1677,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the term 'hot zone' in the context of a hazardous materials incident?",
     choices: [
-      "The area of highest contamination or greatest hazard, which untrained responders such as most EMRs should not enter",
-      "The area where all patients are automatically considered deceased",
-      "A designated smoking area for responders",
-      "An area with no relationship to hazard level, chosen for convenience",
+      "The area of greatest hazard, which untrained responders like most EMRs avoid",
+      "The area where all patients are automatically considered to be deceased",
+      "A designated area away from the incident set aside for responders to rest",
+      "An area with no relationship to hazard level, chosen for its convenience"
     ],
     answerIndex: 0,
     explanation:
@@ -1779,10 +1694,10 @@ export const BATCH = [
     question:
       "At a hazardous materials incident, where should EMRs generally expect to provide patient care, if care is provided at all before transfer to more specialized resources?",
     choices: [
-      "In the cold zone, after patients have been decontaminated by appropriately trained and equipped personnel",
-      "In the hot zone, immediately upon patient contact",
-      "In the warm zone, without any protective equipment",
-      "Wherever is most convenient regardless of contamination status",
+      "In the cold zone, after trained personnel have decontaminated the patients",
+      "In the hot zone, immediately on first contact with each of the patients",
+      "In the warm zone, working without any protective equipment of any kind",
+      "Wherever is most convenient, whatever the patient's contamination status"
     ],
     answerIndex: 0,
     explanation:
@@ -1795,12 +1710,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best explains why an incident command structure benefits a scene with multiple responding agencies, even at a basic EMR-awareness level?",
-    choices: [
-      "It provides clear organization, reporting lines, and resource coordination, reducing confusion and improving safety",
-      "It has no practical benefit and exists only for paperwork",
-      "It is only relevant for fire departments, not EMS",
-      "It replaces the need for any communication between agencies",
-    ],
+    choices: ["Clear organization, reporting lines, and coordination for safety", "It has no practical benefit and exists mainly for the paperwork", "It is relevant only for fire departments, not for EMS responders", "It replaces the need for any direct communication between agencies"],
     answerIndex: 0,
     explanation:
       "A basic incident command structure provides clear organization and resource coordination across multiple agencies, improving both efficiency and safety. It is not merely paperwork, applies to EMS as well as fire and law enforcement, and depends on, rather than replaces, communication between agencies.",
@@ -1813,10 +1723,10 @@ export const BATCH = [
     question:
       "In a basic incident command structure, why is it important for an EMR to know who their supervisor or team leader is on a large scene?",
     choices: [
-      "Clear reporting relationships reduce confusion, ensure accountability, and support coordinated resource use",
-      "Knowing a supervisor's identity has no operational purpose",
-      "It is only relevant for administrative paperwork after the incident",
-      "It replaces the need for the EMR to follow any protocols",
+      "Clear reporting lines reduce confusion and support accountability and coordination",
+      "Knowing who your supervisor is has no operational purpose on a large scene",
+      "It is relevant only for the administrative paperwork after the incident ends",
+      "It replaces the need for the EMR to follow any protocols during the incident"
     ],
     answerIndex: 0,
     explanation:
@@ -1830,10 +1740,10 @@ export const BATCH = [
     question:
       "Which of the following is the most appropriate EMR action upon recognizing that an incident has grown into a mass casualty situation beyond initial dispatch information?",
     choices: [
-      "Notify dispatch of the situation, begin triage of patients, and request additional resources as needed",
-      "Begin detailed treatment on a single patient and ignore the broader situation",
-      "Leave the scene entirely without notifying anyone",
-      "Wait for someone else to notice the scale of the incident",
+      "Notify dispatch, begin triage of patients, and request additional resources",
+      "Begin detailed treatment on a single patient and ignore the wider incident",
+      "Leave the scene entirely without notifying dispatch or anyone else on scene",
+      "Wait for someone else on scene to notice the true scale of the incident"
     ],
     answerIndex: 0,
     explanation:
@@ -1850,10 +1760,10 @@ export const BATCH = [
     question:
       "Which of the following is an appropriate reason to contact medical direction (online medical control) if available at the EMR level, per local protocol?",
     choices: [
-      "To seek guidance on an unusual situation not clearly addressed by protocol",
-      "To ask for restaurant recommendations",
-      "To discuss the EMR's personal schedule",
-      "To request permission for every routine bandage applied",
+      "To get guidance on an unusual situation not clearly covered by protocol",
+      "To ask the physician for restaurant recommendations near the hospital",
+      "To discuss the EMR's personal work schedule and upcoming shift changes",
+      "To request permission before applying each routine bandage on scene"
     ],
     answerIndex: 0,
     explanation:
@@ -1867,10 +1777,10 @@ export const BATCH = [
     question:
       "Why might an EMS system use standardized patient care report forms rather than free-form notes?",
     choices: [
-      "Standardized forms help ensure important information is consistently captured and improve legibility and completeness across providers",
-      "Standardized forms are required only for administrative convenience with no patient care benefit",
-      "Free-form notes are always more accurate than standardized forms",
-      "Standardized forms eliminate the need for any narrative description of the call",
+      "Standard forms capture key information consistently and improve legibility and completeness",
+      "Standard forms exist only for administrative convenience, with no patient care benefit",
+      "Free-form notes are always more accurate and complete than standardized forms",
+      "Standardized forms eliminate the need for any narrative description of the call"
     ],
     answerIndex: 0,
     explanation:
@@ -1884,10 +1794,10 @@ export const BATCH = [
     question:
       "An EMR provides care to a patient who later refuses transport against medical advice. What documentation is especially important in this situation?",
     choices: [
-      "Documentation that the risks of refusal were explained and that the patient demonstrated understanding and capacity to refuse",
-      "No documentation is needed since the patient refused care",
-      "Only the patient's name needs to be recorded",
-      "A brief note stating 'patient refused' with nothing further",
+      "That the risks were explained and the patient understood and had capacity",
+      "No documentation is needed, since the patient refused any further care",
+      "Only the patient's name, so the call can be closed out quickly",
+      "A brief note stating 'patient refused,' with nothing further added"
     ],
     answerIndex: 0,
     explanation:
@@ -1901,10 +1811,10 @@ export const BATCH = [
     question:
       "Which of the following is the best practice for an EMR communicating patient information over an open radio channel that may be monitored by the public?",
     choices: [
-      "Avoid stating unnecessary identifying or sensitive patient details over an open channel when possible",
-      "Freely announce the patient's full name, address, and diagnosis over the radio",
-      "Radio confidentiality does not matter since only EMS personnel listen",
-      "Use the radio to discuss unrelated personal matters during patient calls",
+      "Avoid stating unnecessary identifying or sensitive details over an open channel",
+      "Announce the patient's full name, address, and diagnosis freely over the radio",
+      "Ignore radio confidentiality, since only EMS personnel ever listen to it",
+      "Use the radio to discuss unrelated personal matters during patient calls"
     ],
     answerIndex: 0,
     explanation:
@@ -1918,10 +1828,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects appropriate professional communication with a patient's family at the scene?",
     choices: [
-      "Providing calm, clear, and honest information appropriate to the situation while avoiding unnecessary alarm",
-      "Refusing to speak with family members under any circumstances",
-      "Providing exaggerated or inaccurate information to avoid difficult conversations",
-      "Ignoring family members entirely while providing care",
+      "Giving calm, clear, and honest information suited to the situation, without undue alarm",
+      "Refusing to speak with any family members under any circumstances during the call",
+      "Giving exaggerated or inaccurate information to avoid having difficult conversations",
+      "Ignoring the family members entirely while care is being provided to the patient"
     ],
     answerIndex: 0,
     explanation:
@@ -1954,12 +1864,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following is a potential long-term consequence of unmanaged chronic occupational stress in EMS providers?",
-    choices: [
-      "Burnout, which can include emotional exhaustion and reduced job performance over time",
-      "Immediate improvement in job performance",
-      "Complete immunity to any future stress",
-      "No effect on the provider whatsoever",
-    ],
+    choices: ["Burnout, with emotional exhaustion and lower job performance", "A steady improvement in job performance and focus over time", "Lasting immunity to any future stress on the job after a few years", "No measurable effect on the provider's health or work whatsoever"],
     answerIndex: 0,
     explanation:
       "Chronic, unmanaged occupational stress can contribute to burnout, including emotional exhaustion and declining job performance over time. It does not improve performance, does not create immunity to future stress, and clearly can have meaningful effects on the provider.",
@@ -1972,10 +1877,10 @@ export const BATCH = [
     question:
       "An EMR notices a coworker showing signs of significant stress after a difficult call, such as withdrawing from conversation and appearing unusually irritable. What is an appropriate action?",
     choices: [
-      "Check in with the coworker privately, offer support, and encourage use of available resources such as peer support or an employee assistance program",
-      "Ignore the behavior since it is not the EMR's business",
-      "Publicly point out the behavior in front of other coworkers",
-      "Assume the coworker is simply being difficult on purpose",
+      "Check in privately, offer support, and point to peer or EAP resources",
+      "Ignore the behavior, since a coworker's stress is not your business",
+      "Point out the behavior in front of the crew so others can help",
+      "Assume the coworker is being difficult on purpose and avoid them"
     ],
     answerIndex: 0,
     explanation:
@@ -1988,12 +1893,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes the purpose of an Employee Assistance Program (EAP) as it might relate to EMS provider wellness?",
-    choices: [
-      "A confidential resource that can connect employees with counseling and support services for personal or work-related stress",
-      "A program that evaluates providers solely for disciplinary purposes",
-      "A mandatory public disclosure of an employee's personal struggles",
-      "A financial bonus program unrelated to wellness",
-    ],
+    choices: ["A confidential resource connecting employees with counseling and support", "A program that evaluates providers strictly for disciplinary purposes", "A mandatory public disclosure of each employee's personal struggles", "A financial bonus program that is unrelated to provider wellness"],
     answerIndex: 0,
     explanation:
       "An EAP typically offers confidential counseling and support resources for personal or work-related stress, supporting provider wellness. It is not a disciplinary tool, does not involve mandatory public disclosure, and is unrelated to financial bonus programs.",
@@ -2009,10 +1909,10 @@ export const BATCH = [
     question:
       "An EMR responds to a call for a patient with a productive cough and fever during a known outbreak of a respiratory illness. Which PPE is most appropriate in addition to gloves?",
     choices: [
-      "A properly fitted mask, and eye protection if splash or spray is anticipated, per current infection control guidance",
-      "No additional PPE is needed beyond gloves",
-      "Only a helmet",
-      "Only ear protection",
+      "A fitted mask, plus eye protection if splash is expected",
+      "Gloves alone, since the patient is not actively bleeding",
+      "A gown and shoe covers, since contact is the main route",
+      "A face shield alone, worn without any mask underneath it"
     ],
     answerIndex: 0,
     explanation:
@@ -2026,10 +1926,10 @@ export const BATCH = [
     question:
       "Why should an EMR wash hands or use hand sanitizer after removing gloves, even if no visible contamination occurred?",
     choices: [
-      "Hands can become contaminated during glove removal, and hand hygiene reduces the risk of spreading pathogens even without visible contamination",
-      "Hand hygiene is only necessary if blood is visibly present on the gloves",
-      "Removing gloves eliminates all risk of contamination automatically",
-      "Hand hygiene is a purely cosmetic practice with no infection control value",
+      "Hands can be contaminated during removal, so hygiene reduces spread",
+      "Hand hygiene is needed only if blood is visible on the gloves",
+      "Removing gloves eliminates all risk of contamination by itself",
+      "Hand hygiene is a cosmetic habit with no infection control value"
     ],
     answerIndex: 0,
     explanation:
@@ -2042,12 +1942,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "At a scene involving a structure with visible unstable debris, such as after a partial building collapse, what should an EMR do?",
-    choices: [
-      "Stay clear of the unstable structure and wait for trained personnel to assess and stabilize it before approaching any patients inside",
-      "Enter carefully to check for patients as long as no fire is visible",
-      "Ask bystanders to enter and check for patients instead",
-      "Approach quickly since time is the only priority",
-    ],
+    choices: ["Stay clear and wait for trained crews to assess and stabilize the structure", "Enter carefully to check for patients as long as no fire is visible", "Ask bystanders to enter and check for patients instead of you", "Approach quickly, since reaching the patients fast is the only priority"],
     answerIndex: 0,
     explanation:
       "Unstable structural debris poses a serious collapse risk, so EMRs should stay clear and wait for personnel trained in structural collapse response before approaching. Entering carefully without proper training, sending untrained bystanders in, or rushing in without regard for structural risk all endanger everyone involved.",
@@ -2060,10 +1955,10 @@ export const BATCH = [
     question:
       "Which of the following best describes an appropriate use of a bystander at an emergency scene by an EMR?",
     choices: [
-      "Asking a willing, uninjured bystander to help direct traffic away from the scene or fetch equipment, within reason and without exposing them to hazards",
-      "Asking a bystander to perform an advanced medical procedure they have never been trained to do",
-      "Asking every bystander to leave immediately regardless of usefulness",
-      "Ignoring all bystanders entirely, even when their help could be safely useful",
+      "Have a willing bystander direct traffic or fetch gear, without exposing them to hazards",
+      "Ask a bystander to perform an advanced medical procedure they were never trained to do",
+      "Order every bystander to leave the scene right away, whether or not they could help",
+      "Ignore all bystanders entirely, even when their help could be used safely"
     ],
     answerIndex: 0,
     explanation:
@@ -2077,10 +1972,10 @@ export const BATCH = [
     question:
       "An EMR arrives at a scene and notices a strong odor of natural gas near a residence. What should be the priority action?",
     choices: [
-      "Avoid using anything that could create a spark (including some electronic devices), retreat to a safe distance, and notify appropriate personnel such as fire department and utility company",
-      "Turn on a light switch inside the home to see better",
-      "Light a match to check the source of the smell",
-      "Enter and search every room before calling anyone",
+      "Avoid sparks, retreat to a safe distance and notify fire and the utility",
+      "Turn on a light inside the home so you can look for the source of the leak",
+      "Use a lighter for a moment to check where the smell is strongest",
+      "Enter and search every room for occupants before calling anyone for help"
     ],
     answerIndex: 0,
     explanation:
@@ -2097,10 +1992,10 @@ export const BATCH = [
     question:
       "Which of the following best illustrates the concept of a 'chain of survival' as it relates to the EMR's role in cardiac arrest?",
     choices: [
-      "The EMR's early recognition, early CPR, and early defibrillation are critical links that improve the patient's chance of survival before advanced care arrives",
-      "The chain of survival applies only to hospital staff, not EMRs",
-      "The EMR's actions have no measurable impact on cardiac arrest outcomes",
-      "The chain of survival refers only to equipment maintenance schedules",
+      "Early recognition, CPR and defibrillation by the EMR improve survival",
+      "The chain of survival applies only to hospital staff, not to EMRs",
+      "The EMR's actions have no measurable impact on arrest outcomes",
+      "It refers to the maintenance schedule for AEDs and other equipment"
     ],
     answerIndex: 0,
     explanation:
@@ -2114,10 +2009,10 @@ export const BATCH = [
     question:
       "An EMR is asked by a patient's family to provide a prognosis or diagnosis. What is the most appropriate response?",
     choices: [
-      "Explain that providing a definitive diagnosis or prognosis is outside the EMR's scope, while reassuring the family that appropriate care is being provided and further evaluation will occur at the hospital",
-      "Confidently provide a specific diagnosis and prognosis regardless of training",
-      "Refuse to speak to the family at all",
-      "Tell the family whatever seems likely to keep them calm, even if inaccurate",
+      "Explain that diagnosis and prognosis are outside the EMR's scope, and reassure them",
+      "Give a specific diagnosis and prognosis based on your field impression",
+      "Decline to speak to the family at all until the patient reaches the hospital",
+      "Tell the family whatever will keep them calm, even if it may not be accurate"
     ],
     answerIndex: 0,
     explanation:
@@ -2131,10 +2026,10 @@ export const BATCH = [
     question:
       "Which best describes the appropriate use of an automated external defibrillator (AED) by an EMR?",
     choices: [
-      "Applying the AED to an unresponsive, pulseless, non-breathing patient according to training and allowing the device to analyze the rhythm",
-      "Applying the AED to any conscious patient who requests it",
-      "Using the AED only if a physician is present in person",
-      "Skipping AED use because it is outside EMR scope",
+      "On an unresponsive, pulseless, non-breathing patient, letting it analyze",
+      "On any conscious patient with chest pain who asks for it to be applied",
+      "Only when a physician is physically present to supervise its use",
+      "Never, since AED use is outside the scope of practice for an EMR"
     ],
     answerIndex: 0,
     explanation:
@@ -2148,10 +2043,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects an EMR working effectively as part of a healthcare team?",
     choices: [
-      "Communicating clearly, respecting the roles of other providers, and integrating smoothly into the overall care of the patient",
+      "Communicating clearly, respecting others' roles, and fitting into overall care",
       "Working entirely independently and disregarding other providers' input",
-      "Competing with other responders for control of the scene",
-      "Refusing to follow directions from a more highly trained provider once they arrive",
+      "Competing with the other responders for control of the scene and patient",
+      "Refusing to follow a more highly trained provider's directions after arrival"
     ],
     answerIndex: 0,
     explanation:
@@ -2165,10 +2060,10 @@ export const BATCH = [
     question:
       "Which statement best reflects appropriate EMR conduct regarding self-care and readiness for duty?",
     choices: [
-      "Reporting for duty rested, sober, and physically and mentally prepared to provide safe patient care",
-      "Reporting for duty regardless of impairment since patients need help immediately",
-      "Skipping meals and rest indefinitely to maximize availability",
-      "Assuming fitness for duty is irrelevant to patient safety",
+      "Reporting for duty rested, sober, and physically and mentally prepared to work",
+      "Reporting for duty regardless of impairment, since patients need help right away",
+      "Skipping meals and rest indefinitely in order to maximize your availability",
+      "Assuming that personal fitness for duty is irrelevant to patient safety"
     ],
     answerIndex: 0,
     explanation:
@@ -2204,12 +2099,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best represents an appropriate boundary between EMR scope and paramedic scope of practice?",
-    choices: [
-      "EMRs provide basic, immediate interventions, while paramedics can perform more advanced procedures such as medication administration and advanced airway management",
-      "EMRs and paramedics have identical scopes of practice everywhere",
-      "Paramedics have less training than EMRs",
-      "There is no meaningful difference between EMR and paramedic scope",
-    ],
+    choices: ["EMRs give basic, immediate care; paramedics add drugs and advanced airways", "EMRs and paramedics have identical scopes of practice in every single state", "Paramedics have less training than EMRs but a broader set of skills", "There is no meaningful difference between EMR and paramedic scope"],
     answerIndex: 0,
     explanation:
       "EMRs provide basic, immediate care, while paramedics are trained for advanced interventions like medication administration and advanced airway procedures, reflecting a real and meaningful difference in scope and training level. Paramedics have more, not less, training than EMRs, and the scopes are not identical.",
@@ -2221,12 +2111,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes appropriate management of a patient refusal for a minor with a parent present who refuses reasonable care for a non-emergency condition, after risks have been explained?",
-    choices: [
-      "Document the refusal thoroughly, including that risks were explained, and follow local protocol regarding parental refusal",
-      "Override the parent's decision immediately without discussion",
-      "Provide care without informing the parent",
-      "Ignore the situation entirely and provide no documentation",
-    ],
+    choices: ["Document thoroughly, including risks explained, per local protocol", "Override the parent's decision right away without any discussion", "Provide care quietly without informing the parent at all", "Ignore the situation entirely and leave without any documentation"],
     answerIndex: 0,
     explanation:
       "Thorough documentation of the refusal and the explanation of risks, along with following local protocol regarding parental decision-making, is the appropriate approach for a non-emergency refusal by a parent. Overriding the parent without discussion, providing care without informing them, or failing to document the encounter are all inappropriate.",
@@ -2239,10 +2124,10 @@ export const BATCH = [
     question:
       "Which of the following best explains why EMRs should avoid making promises to patients about specific outcomes, such as guaranteeing they will be 'fine'?",
     choices: [
-      "The EMR cannot know the ultimate outcome, and an inaccurate guarantee could create false expectations and potential liability if the outcome differs",
-      "Patients never care about reassurance from responders",
-      "It is always acceptable to promise any outcome to keep a patient calm",
-      "Promises have no legal or ethical relevance",
+      "You cannot know the outcome, and a false guarantee raises expectations and liability",
+      "Patients rarely care about reassurance from responders, so it is wasted effort",
+      "It is always acceptable to promise any outcome if it keeps the patient calm",
+      "Promises made on scene have no legal or ethical relevance for an EMR"
     ],
     answerIndex: 0,
     explanation:
@@ -2256,10 +2141,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the reason EMRs are taught to look for a secondary or hidden hazard even after an initial hazard has been addressed?",
     choices: [
-      "Multiple hazards can exist at the same scene, and addressing one does not guarantee the scene is entirely safe",
-      "Only one hazard can exist at any scene at a time",
-      "Secondary hazards are extremely rare and not worth considering",
-      "Once one hazard is addressed, no further scene assessment is needed",
+      "Several hazards can coexist, so fixing one does not make the scene safe",
+      "Only one hazard can exist at any scene at any one time",
+      "Secondary hazards are extremely rare and are not worth considering",
+      "Once one hazard is addressed, no further scene assessment is needed"
     ],
     answerIndex: 0,
     explanation:
@@ -2273,10 +2158,10 @@ export const BATCH = [
     question:
       "An EMR is treating a patient at a scene when a family member becomes verbally abusive toward the EMR. What is the most appropriate response?",
     choices: [
-      "Remain calm and professional, continue to focus on patient care, and request law enforcement assistance if the behavior escalates or threatens safety",
-      "Respond with equally abusive language",
-      "Stop providing care to the patient entirely out of frustration",
-      "Physically confront the family member",
+      "Stay calm and professional, focus on care, and call police if it escalates",
+      "Respond in the same tone so the family member knows to back off",
+      "Stop caring for the patient entirely until the family member calms down",
+      "Physically remove the family member from the room yourself"
     ],
     answerIndex: 0,
     explanation:
@@ -2289,12 +2174,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes an appropriate use of standing protocols (standing orders) by an EMR?",
-    choices: [
-      "Following pre-approved treatment guidelines for specific situations without needing to contact medical direction for each one, as authorized by the medical director",
-      "Ignoring all protocols and improvising care based on personal preference",
-      "Treating standing protocols as merely optional suggestions with no real authority",
-      "Requiring a phone call to a physician before every single protocol-covered action",
-    ],
+    choices: ["Following pre-approved guidelines without calling medical direction", "Ignoring protocols and improvising care based on personal preference", "Treating standing protocols as optional suggestions with no authority", "Calling a physician before every single protocol-covered action"],
     answerIndex: 0,
     explanation:
       "Standing protocols allow an EMR to follow pre-approved treatment guidelines authorized by the medical director without needing individual contact for each covered situation, improving efficiency while maintaining appropriate oversight. Ignoring protocols to improvise, treating them as merely optional, or requiring a call for every covered action are all incorrect.",
@@ -2307,10 +2187,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects appropriate handling of patient valuables or personal property at a scene?",
     choices: [
-      "Making reasonable efforts to secure the patient's property or hand it to a trusted family member, and documenting what was done with it",
-      "Taking the property for personal use",
-      "Leaving all property behind unattended regardless of risk of loss",
-      "Ignoring the property entirely without any consideration",
+      "Secure it or give it to a trusted family member, and document what was done",
+      "Take the property for safekeeping without telling anyone or documenting it",
+      "Leave all property behind unattended, whatever the risk of loss",
+      "Ignore the property entirely, since it is not part of patient care"
     ],
     answerIndex: 0,
     explanation:
@@ -2324,10 +2204,10 @@ export const BATCH = [
     question:
       "Which of the following best describes appropriate EMR behavior at the scene of a suspected crime, such as an assault?",
     choices: [
-      "Provide patient care as the priority while minimizing disturbance to the scene as much as reasonably possible, and note anything unusual for law enforcement",
-      "Move all evidence out of the way before treating the patient",
-      "Refuse to treat the patient until law enforcement completes their investigation",
-      "Discard any items found near the patient without regard for their significance",
+      "Treat the patient first, disturb the scene little, and note anything unusual",
+      "Move all evidence out of the way before you begin treating the patient",
+      "Withhold treatment until the police have finished their investigation",
+      "Discard any items near the patient without regard to their significance"
     ],
     answerIndex: 0,
     explanation:
@@ -2340,12 +2220,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following is the most appropriate justification for an EMR wearing a high-visibility vest at a roadway incident?",
-    choices: [
-      "It increases the EMR's visibility to passing motorists, reducing the risk of being struck",
-      "It is purely a fashion requirement with no safety purpose",
-      "It is only required for law enforcement personnel",
-      "It has no relationship to responder safety",
-    ],
+    choices: ["It makes the EMR more visible to drivers, lowering the risk of being hit", "It is purely a fashion requirement and serves no real safety purpose", "It is required only for law enforcement personnel at the scene", "It has no relationship to responder safety on the roadway"],
     answerIndex: 0,
     explanation:
       "High-visibility clothing at roadway incidents genuinely improves a responder's visibility to motorists, reducing the risk of being struck. It is a real safety measure, not purely cosmetic, and is appropriate for EMS personnel as well as law enforcement.",
@@ -2357,12 +2232,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes why EMRs should be familiar with their local EMS system's protocols even though a physician is not always directly present?",
-    choices: [
-      "Protocols represent medical direction's pre-established guidance, allowing appropriate care to be delivered consistently and safely without needing physician contact for every situation",
-      "Protocols are not important since EMRs can decide their own approach freely",
-      "Protocols only apply during formal training and not during actual patient care",
-      "Protocols exist solely to slow down patient care",
-    ],
+    choices: ["They carry the medical director's guidance, so care is safe without calling", "They are not important, since EMRs can choose their own approach on each call", "They apply only during formal training, not during actual patient care", "They exist mainly to slow patient care down so errors are less likely"],
     answerIndex: 0,
     explanation:
       "Protocols represent the medical director's pre-established guidance and allow consistent, safe care without needing direct physician contact for every situation, which is central to how EMR-level care functions. Protocols are not optional or unimportant, they apply during actual patient care, and they exist to support, not slow, appropriate care.",
@@ -2375,10 +2245,10 @@ export const BATCH = [
     question:
       "Which best illustrates the ethical principle of beneficence as applied to EMR practice?",
     choices: [
-      "Acting in the best interest of the patient by providing appropriate, needed care",
-      "Acting solely in the EMR's own interest regardless of the patient",
-      "Avoiding all patient contact to prevent any possible harm",
-      "Ignoring patient wishes entirely in favor of the EMR's preferences",
+      "Acting in the patient's best interest by providing appropriate, needed care",
+      "Acting solely in the EMR's own interest, regardless of the patient's needs",
+      "Avoiding all patient contact so that no harm of any kind can occur",
+      "Ignoring the patient's wishes entirely in favor of the EMR's preferences"
     ],
     answerIndex: 0,
     explanation:
@@ -2391,12 +2261,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which best illustrates the ethical principle of autonomy as applied to EMR practice?",
-    choices: [
-      "Respecting a competent patient's right to make their own informed decisions about their care, including refusal",
-      "Making all medical decisions for the patient regardless of their wishes",
-      "Ignoring a patient's expressed wishes if the EMR disagrees",
-      "Autonomy applies only to physicians, not EMRs",
-    ],
+    choices: ["Respecting a competent patient's right to informed choices, including refusal", "Making all medical decisions for the patient, regardless of what they want", "Ignoring a patient's stated wishes whenever the EMR disagrees with them", "Autonomy applies only to physicians and never to EMRs in the field"],
     answerIndex: 0,
     explanation:
       "Autonomy means respecting a competent patient's right to make informed decisions about their own care, including the right to refuse. Overriding patient wishes, disregarding expressed decisions, or assuming this principle only applies to physicians are all incorrect.",
@@ -2447,10 +2312,10 @@ export const BATCH = [
     question:
       "Which of the following best describes why an EMR should avoid discussing the details of a call on social media, even without using the patient's name?",
     choices: [
-      "Enough contextual detail can still allow someone to identify the patient, violating confidentiality even without a name",
-      "Social media posts are never seen by anyone connected to the patient",
-      "It is acceptable as long as the post is deleted within 24 hours",
-      "Confidentiality rules do not apply to information shared outside of official documentation",
+      "Enough context can still identify the patient, breaching confidentiality without a name",
+      "Social media posts are never seen by anyone who is connected to the patient",
+      "Posting is acceptable as long as the post is deleted again within 24 hours",
+      "Confidentiality rules do not apply to anything shared outside official documentation"
     ],
     answerIndex: 0,
     explanation:
@@ -2463,12 +2328,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best reflects appropriate conduct if an EMR makes a genuine clinical error during patient care?",
-    choices: [
-      "Acknowledge and document the error honestly, notify appropriate personnel per protocol, and focus on patient safety",
-      "Hide the error and hope it goes unnoticed",
-      "Blame another provider for the error",
-      "Alter the documentation to conceal what happened",
-    ],
+    choices: ["Acknowledge and document it, notify per protocol, focus on safety", "Hide the error and hope that no one notices it later", "Blame another provider so the team is not held responsible", "Change the documentation so that the report looks correct afterward"],
     answerIndex: 0,
     explanation:
       "Honest acknowledgment, appropriate notification, and a continued focus on patient safety reflect professional and ethical handling of an error. Hiding the error, blaming another provider, or altering documentation to conceal what happened are all serious ethical and legal violations.",
@@ -2498,10 +2358,10 @@ export const BATCH = [
     question:
       "Which of the following best explains the value of after-action review (debriefing on operational, not emotional, aspects) following a challenging EMS call?",
     choices: [
-      "It allows the team to identify what worked well and what could be improved for future calls",
-      "It exists solely to assign blame to individual providers",
-      "It has no real value and is a waste of time",
-      "It is only relevant for mass casualty incidents",
+      "It helps the team find what worked well and what to improve next time",
+      "It exists solely to assign blame to individual providers after the call",
+      "It has no real value to the team and is mostly a waste of time",
+      "It is relevant only for mass casualty incidents and not routine calls"
     ],
     answerIndex: 0,
     explanation:
@@ -2514,12 +2374,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "An EMR is dispatched to a call and, upon arrival, determines that the patient's condition does not match what was initially reported by dispatch. What should the EMR do?",
-    choices: [
-      "Reassess based on actual findings, update dispatch as needed, and provide care and requests for resources appropriate to the true situation",
-      "Provide care based solely on the original dispatch information, ignoring actual findings",
-      "Refuse to treat the patient since the information did not match",
-      "Leave without updating dispatch",
-    ],
+    choices: ["Reassess from actual findings, update dispatch, and treat the real situation", "Give care based only on the original dispatch information, ignoring actual findings", "Refuse to treat the patient, since the information given did not match the call", "Leave the scene without updating dispatch about the patient's actual condition"],
     answerIndex: 0,
     explanation:
       "Reassessing based on actual findings and updating dispatch as needed ensures that care and resource requests match the real situation, not outdated initial information. Rigidly following original dispatch information, refusing to treat the patient, or leaving without an update are all inappropriate responses to new information.",
@@ -2532,10 +2387,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects the concept of 'primum non nocere' (first, do no harm) when an EMR is deciding whether to attempt an unfamiliar procedure under pressure?",
     choices: [
-      "The EMR should not attempt a procedure they are not trained or equipped to perform safely, even under pressure to act",
-      "The EMR should attempt any procedure if bystanders are pressuring them to act",
-      "The principle only applies to physicians making surgical decisions",
-      "The EMR should always attempt every possible intervention regardless of training",
+      "The EMR shouldn't try a procedure they can't do safely, even under pressure",
+      "The EMR should try any procedure if bystanders are pressuring them to act",
+      "The principle applies only to physicians who are making surgical decisions",
+      "The EMR should always attempt every possible intervention, whatever the training"
     ],
     answerIndex: 0,
     explanation:
@@ -2548,12 +2403,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "Which of the following best describes an appropriate initial EMR response upon discovering an unresponsive patient in a vehicle with the engine running inside a closed garage?",
-    choices: [
-      "Suspect possible carbon monoxide exposure, avoid entering without ensuring adequate ventilation or protection, and remove the patient to fresh air as safely and quickly as possible while calling for additional resources",
-      "Enter and remain in the garage for an extended assessment without addressing ventilation",
-      "Assume the patient is simply asleep and take no special precautions",
-      "Turn off the engine and leave immediately without assessing the patient",
-    ],
+    choices: ["Suspect carbon monoxide, protect yourself, get the patient to fresh air, call for help", "Enter and stay in the closed garage for a full assessment without addressing ventilation", "Assume the patient is asleep and take no special precautions before beginning care", "Turn off the engine and leave immediately without assessing the patient at all"],
     answerIndex: 0,
     explanation:
       "A running engine in a closed garage strongly suggests possible carbon monoxide exposure, which is dangerous to responders as well as the patient, so ventilation and safe removal to fresh air are priorities, along with calling for additional resources. Prolonged unprotected exposure, assuming the patient is simply sleeping, or leaving without any assessment are all inappropriate responses to this hazard.",
@@ -2565,12 +2415,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "Why is it important for an EMR to continuously reassess scene safety throughout a call, even after initially declaring the scene safe?",
-    choices: [
-      "Conditions can change, such as a crowd becoming agitated or a fire growing, so ongoing awareness protects both the EMR and the patient",
-      "Once a scene is declared safe, it can never become unsafe again",
-      "Continuous reassessment is only required for law enforcement, not EMRs",
-      "It is unnecessary and simply wastes time during patient care",
-    ],
+    choices: ["Conditions can change, such as a crowd turning or a fire growing, so stay aware", "Once a scene is declared safe, it cannot become unsafe again during the same call", "Ongoing reassessment is required only for law enforcement officers, not for EMRs", "It is unnecessary and simply wastes time that should be spent on patient care"],
     answerIndex: 0,
     explanation:
       "Conditions such as crowd behavior, weather, or an evolving fire can change during a call, so ongoing situational awareness protects the EMR and patient throughout. It is incorrect to assume a scene can never become unsafe once declared safe, that this only applies to law enforcement, or that it is an unnecessary use of time.",
@@ -2599,12 +2444,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes an appropriate approach when an EMR disagrees with a directive from an arriving higher-level provider regarding patient care?",
-    choices: [
-      "Voice the concern respectfully and clearly, but generally defer to the higher-level provider's clinical judgment absent an obvious, serious safety issue",
-      "Refuse to follow any directive from the higher-level provider",
-      "Silently comply without ever expressing any concern, even for a clear safety issue",
-      "Take over care from the higher-level provider without discussion",
-    ],
+    choices: ["Raise the concern respectfully but defer unless there is a clear safety risk", "Refuse to follow any directive from the higher-level provider on scene", "Comply silently without ever raising a concern, even for a clear safety issue", "Take over care from the higher-level provider without any discussion"],
     answerIndex: 0,
     explanation:
       "Respectfully voicing a concern while generally deferring to the higher-level provider's judgment, unless there is a clear and serious safety issue, reflects appropriate teamwork and professional communication. Refusing directives outright, staying silent even about serious safety issues, or unilaterally taking over care are all inappropriate.",
@@ -2617,10 +2457,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the purpose of a post-incident equipment and supply check after a call?",
     choices: [
-      "Ensuring equipment is cleaned, restocked, and ready for the next call, supporting readiness and patient safety",
-      "It is purely a bureaucratic requirement with no bearing on patient care",
-      "It only matters for expensive equipment, not routine supplies",
-      "It should be skipped whenever the crew feels tired",
+      "Making sure gear is cleaned, restocked, and ready for the next call",
+      "It is purely a bureaucratic requirement with no effect on patient care",
+      "It matters only for expensive equipment and not for routine supplies",
+      "It can be skipped whenever the crew feels tired after a long call"
     ],
     answerIndex: 0,
     explanation:
@@ -2633,12 +2473,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "An EMR is dispatched to a call at a location known for prior violent incidents. Dispatch advises law enforcement is en route but has not yet arrived. What is the appropriate action?",
-    choices: [
-      "Stage at a safe distance until law enforcement confirms the scene is secure",
-      "Proceed directly to the patient since medical needs are urgent",
-      "Ignore the dispatch information since it may be outdated",
-      "Ask a bystander to check on the patient instead",
-    ],
+    choices: ["Stage at a safe distance until police confirm the scene is secure", "Proceed directly to the patient, since the medical need is so urgent", "Disregard the dispatch information, since it may already be outdated", "Ask a bystander to go and check on the patient for you instead"],
     answerIndex: 0,
     explanation:
       "Given a known history of violence and law enforcement not yet on scene, staging until the scene is confirmed secure protects the EMR from a real, known risk. Proceeding directly despite the risk, dismissing relevant safety information, or sending an untrained bystander into a potentially dangerous scene are all inappropriate.",
@@ -2651,10 +2486,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects why cultural competence and sensitivity matter in EMR patient interactions?",
     choices: [
-      "Understanding and respecting a patient's cultural background can improve communication, trust, and the overall quality of care",
-      "Cultural background has no effect on patient interactions",
-      "Cultural sensitivity is only relevant in hospital settings, not prehospital care",
-      "Providers should treat every patient identically regardless of any individual context or need",
+      "Respecting a patient's cultural background can improve communication, trust, and care",
+      "Cultural background has no effect on how patients communicate with responders",
+      "Cultural sensitivity matters only in hospital settings and not in prehospital care",
+      "Providers should treat every patient identically, regardless of individual needs"
     ],
     answerIndex: 0,
     explanation:
@@ -2668,10 +2503,10 @@ export const BATCH = [
     question:
       "Which of the following best describes an EMR's obligation when caring for a patient who does not speak the same language and no interpreter is immediately available?",
     choices: [
-      "Use available resources, such as a phone-based interpretation service, translation app, or gestures, while continuing to provide appropriate care to the best of the EMR's ability",
-      "Refuse to provide any care until a human interpreter physically arrives",
-      "Assume the patient understands everything without any attempt at communication",
-      "Speak louder in the same language, assuming volume will overcome the barrier",
+      "Use what is available, such as a phone interpreter or app, and keep giving care",
+      "Withhold all care until a human interpreter can physically arrive on scene",
+      "Assume the patient understands everything and skip trying to communicate",
+      "Speak louder and slower in English, assuming volume will overcome it"
     ],
     answerIndex: 0,
     explanation:
@@ -2685,10 +2520,10 @@ export const BATCH = [
     question:
       "An EMR is called to a residence and, upon arrival, a family member states there is a firearm in the home but it is secured and not a threat. What should the EMR do?",
     choices: [
-      "Remain aware of the information, proceed cautiously, and continue to reassess safety throughout the call",
+      "Keep it in mind, proceed carefully, and keep reassessing safety",
       "Refuse to enter under any circumstances because a firearm is present",
-      "Ask the family member to hand over the firearm to the EMR for safekeeping",
-      "Ignore the information entirely since it was disclosed voluntarily",
+      "Ask the family member to hand the firearm to the EMR for safekeeping",
+      "Ignore the information entirely, since it was offered voluntarily"
     ],
     answerIndex: 0,
     explanation:
@@ -2702,10 +2537,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects the EMR's obligation to maintain situational awareness of their own physical and emotional state during a call?",
     choices: [
-      "Recognizing personal fatigue, stress, or emotional strain that could affect judgment or performance, and seeking support or backup when needed",
-      "Assuming personal state never affects performance during a call",
-      "Ignoring physical exhaustion since patient needs always come first regardless of provider condition",
-      "Suppressing all emotional responses permanently to appear professional",
+      "Recognizing fatigue, stress, or strain that could affect judgment, and getting help",
+      "Assuming that your personal state never affects performance during a call",
+      "Ignoring physical exhaustion, since patient needs always come first",
+      "Suppressing all emotional responses permanently so as to appear professional"
     ],
     answerIndex: 0,
     explanation:
@@ -2719,10 +2554,10 @@ export const BATCH = [
     question:
       "Which of the following best describes an appropriate reason for an EMR to request a specialized resource, such as a technical rescue team, rather than attempting a rescue themselves?",
     choices: [
-      "The situation requires equipment or training beyond the EMR's scope, such as high-angle rope rescue or confined space entry",
-      "The EMR simply does not want to help",
-      "Specialized resources should be requested only when convenient, regardless of the actual situation",
-      "Requesting specialized resources is always unnecessary and wastes time",
+      "The situation needs equipment or training beyond EMR scope, such as rope rescue",
+      "The EMR simply does not want to help with the rescue and prefers to wait",
+      "Specialized resources are requested only when convenient, whatever the situation",
+      "Specialized resources are never necessary and always waste valuable time"
     ],
     answerIndex: 0,
     explanation:
@@ -2756,10 +2591,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects the appropriate role of an EMR when law enforcement has already restrained a combative patient for safety reasons?",
     choices: [
-      "Continue to monitor the patient's medical condition closely, including airway and breathing, while law enforcement maintains restraint for safety",
-      "Ignore the patient's medical status since law enforcement is now responsible",
-      "Attempt to remove the restraints without discussing it with law enforcement",
-      "Refuse to assess the patient at all while restrained",
+      "Keep monitoring the patient's condition, especially airway and breathing",
+      "Ignore the patient's medical status, since police are now responsible",
+      "Remove the restraints yourself without discussing it with the officers",
+      "Refuse to assess the patient at all while they are restrained"
     ],
     answerIndex: 0,
     explanation:
@@ -2773,10 +2608,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects appropriate professional boundaries for an EMR regarding a patient encountered on duty?",
     choices: [
-      "Maintaining a professional relationship focused on providing appropriate care, without pursuing personal relationships with patients met while on duty",
-      "Freely pursuing personal relationships with any patient encountered on a call",
-      "Sharing personal contact information with patients as standard practice",
-      "There are no meaningful professional boundary concerns in EMS work",
+      "Keep a professional, care-focused relationship and avoid personal ones",
+      "Freely pursue personal relationships with patients met on calls",
+      "Share personal contact information with patients as standard practice",
+      "There are no meaningful professional boundary concerns in EMS work"
     ],
     answerIndex: 0,
     explanation:
@@ -2789,12 +2624,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes the value of simulation and scenario-based training for EMRs?",
-    choices: [
-      "It allows EMRs to practice skills, decision-making, and teamwork in a controlled environment before facing similar real situations",
-      "Simulation training has no real value compared to real calls",
-      "Simulation training is only useful for advanced providers, not EMRs",
-      "Simulation training replaces the need for any real-world experience",
-    ],
+    choices: ["It lets EMRs practice skills, decisions, and teamwork safely before real calls", "Simulation training has no real value at all compared to actual calls", "Simulation training is useful only for advanced providers, not for EMRs", "Simulation training fully replaces the need for any real-world experience"],
     answerIndex: 0,
     explanation:
       "Simulation training allows EMRs to practice skills, decisions, and teamwork safely before encountering similar real situations, which has genuine educational value. It does not lack value compared to real calls, is useful at the EMR level as well as advanced levels, and does not replace, but rather supplements, real-world experience.",
@@ -2807,10 +2637,10 @@ export const BATCH = [
     question:
       "Which of the following best describes an appropriate approach for an EMR encountering a scene where the patient is a fellow first responder who was injured in the line of duty?",
     choices: [
-      "Provide the same objective, professional assessment and care as with any other patient, while being mindful of the emotional impact on all involved",
-      "Provide a lower standard of care because the patient is a fellow responder",
-      "Refuse to treat the patient due to personal connection",
-      "Skip standard assessment steps because the patient is assumed to already know their own condition",
+      "Give the same objective, professional care as for anyone, mindful of the emotions involved",
+      "Give a lower standard of care, since the patient is a fellow responder",
+      "Refuse to treat the patient because of the personal connection involved",
+      "Skip standard assessment steps, assuming the patient already knows their condition"
     ],
     answerIndex: 0,
     explanation:
@@ -2824,10 +2654,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the appropriate response of an EMR who witnesses a colleague performing a skill incorrectly in a way that could harm the patient?",
     choices: [
-      "Intervene appropriately in the moment if patient safety is at risk, and address the concern through proper channels afterward",
-      "Say nothing to avoid conflict, even if patient safety is at risk",
-      "Wait until after the call to mention it, even if the patient is currently at risk",
-      "Publicly humiliate the colleague in front of the patient and bystanders",
+      "Step in if the patient is at risk, then raise it through proper channels later",
+      "Say nothing to avoid conflict, even though the patient's safety is at risk",
+      "Wait until after the call to mention it, even with the patient at risk now",
+      "Publicly humiliate the colleague in front of the patient and bystanders"
     ],
     answerIndex: 0,
     explanation:
@@ -2841,10 +2671,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects an EMR's responsibility when providing care to a patient with a physical disability that affects communication, such as a patient who is deaf?",
     choices: [
-      "Use appropriate communication methods, such as writing, gestures, or interpretation resources, to ensure the patient understands and can participate in decisions about their care",
-      "Assume the patient cannot understand anything and provide care without any attempt at communication",
-      "Speak to family members exclusively and never attempt to communicate directly with the patient",
-      "Refuse to treat the patient due to the communication challenge",
+      "Use writing, gestures, or interpreters so the patient can understand and decide",
+      "Assume the patient understands nothing and give care without trying to communicate",
+      "Speak only to family members and never try to communicate with the patient",
+      "Refuse to treat the patient because of the challenge in communicating with them"
     ],
     answerIndex: 0,
     explanation:
@@ -2874,12 +2704,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best reflects an appropriate understanding of 'moral distress' as it may apply to EMRs?",
-    choices: [
-      "The discomfort that can occur when a provider knows the ethically appropriate action but feels constrained from taking it by circumstances, protocol, or resource limits",
-      "A condition that only affects physicians, never EMS providers",
-      "A term with no real relevance to prehospital care",
-      "A permanent and untreatable condition once experienced",
-    ],
+    choices: ["Knowing the right action but being unable to take it due to constraints", "A condition that affects physicians but not EMS providers in the field", "A term that has little real relevance to prehospital care in practice", "A permanent condition that cannot be treated once it has been experienced"],
     answerIndex: 0,
     explanation:
       "Moral distress describes the discomfort of knowing the ethically appropriate action but being constrained from taking it by circumstances, protocol, or resource limitations, and it is recognized as relevant across healthcare, including EMS. It is not limited to physicians, is relevant to prehospital care, and is not necessarily permanent or untreatable, especially with appropriate support.",
@@ -2892,10 +2717,10 @@ export const BATCH = [
     question:
       "Which of the following is the most appropriate reason an EMR should avoid working excessive consecutive shifts without adequate rest?",
     choices: [
-      "Fatigue can impair judgment, reaction time, and patient care quality, increasing risk to both patient and provider",
-      "There is no connection between fatigue and patient care quality",
-      "Working without rest always improves focus and performance",
-      "Rest is only necessary for administrative staff, not field providers",
+      "Fatigue impairs judgment, reaction time, and care, raising risk to all",
+      "There is no connection between fatigue and the quality of patient care",
+      "Working without rest always improves a provider's focus and performance",
+      "Rest is necessary only for administrative staff and not field providers"
     ],
     answerIndex: 0,
     explanation:
@@ -2908,12 +2733,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes why an EMR should notify dispatch promptly when a scene is determined to be unsafe, even if the EMR has already retreated to safety?",
-    choices: [
-      "Prompt notification allows dispatch to warn other responding units and arrange for appropriate resources such as law enforcement before anyone else arrives",
-      "Notification serves no purpose once the EMR is already safe",
-      "It is only necessary to notify dispatch after the call is fully completed",
-      "Other units will automatically know about the hazard without being told",
-    ],
+    choices: ["Dispatch can warn other units and send resources such as police", "Notification serves no purpose once the EMR has reached a safe position", "Dispatch only needs to be told once the call is fully completed", "Other units will automatically know about the hazard without being told"],
     answerIndex: 0,
     explanation:
       "Prompt notification allows dispatch to warn other units and arrange resources such as law enforcement before those units arrive, protecting responders who have not yet reached the scene. This has clear purpose beyond the EMR's own safety, should not be delayed until after the call, and other units cannot know about a hazard unless it is communicated.",
@@ -2926,10 +2746,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects a reasonable approach for an EMR balancing thoroughness of documentation with the need to remain available for the next call?",
     choices: [
-      "Completing accurate, sufficiently detailed documentation as promptly as reasonably possible without sacrificing essential content",
-      "Skipping documentation entirely whenever calls are busy",
-      "Completing documentation weeks after the call from memory alone",
-      "Documenting only the patient's name and nothing else during busy periods",
+      "Complete accurate, detailed enough documentation as soon as reasonably possible",
+      "Skip the documentation entirely whenever calls are busy and resources are short",
+      "Complete the documentation weeks after the call, working from memory alone",
+      "Document only the patient's name and nothing else during any busy periods"
     ],
     answerIndex: 0,
     explanation:
@@ -2943,10 +2763,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects an appropriate approach for an EMR when transferring care of a patient whose condition has changed significantly during the encounter (for example, from stable to deteriorating)?",
     choices: [
-      "Clearly communicate the change in condition and any new findings or interventions to the receiving crew during handoff",
-      "Report only the patient's initial condition and omit any changes",
-      "Assume the receiving crew will figure out the change on their own",
-      "Delay mentioning the change until after transport has already begun",
+      "Clearly report the change in condition and any new findings or treatments",
+      "Report only the patient's initial condition and leave out any of the changes",
+      "Assume the receiving crew will figure out the change in condition on their own",
+      "Delay mentioning the change until after the transport has already begun"
     ],
     answerIndex: 0,
     explanation:
@@ -2960,10 +2780,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the purpose of quality improvement (QI) review in an EMS system, as it relates to EMR-provided care?",
     choices: [
-      "Reviewing calls to identify opportunities to improve patient care, protocols, and training across the system",
-      "Punishing individual providers for any deviation from a perfect outcome",
-      "QI review has no meaningful purpose in EMS",
-      "QI review is conducted only to satisfy insurance requirements",
+      "Reviewing calls to find ways to improve care, protocols, and training",
+      "Punishing individual providers for any outcome short of perfect",
+      "QI review has no meaningful purpose within an EMS system at all",
+      "QI review is done only to satisfy insurance company requirements"
     ],
     answerIndex: 0,
     explanation:
@@ -2977,10 +2797,10 @@ export const BATCH = [
     question:
       "Which of the following best summarizes the EMR's overall responsibility within the broader EMS system?",
     choices: [
-      "To provide safe, timely, basic emergency care within scope of practice, communicate effectively, and support a smooth transition to higher levels of care",
-      "To make final decisions about hospital destination for every patient",
-      "To function entirely independently of the rest of the EMS system",
-      "To avoid documentation and communication whenever possible to save time",
+      "Give safe, timely basic care in scope, communicate, and hand off smoothly",
+      "Make the final hospital destination decision for every patient",
+      "Work entirely independently of the rest of the EMS system",
+      "Skip documentation and communication whenever possible to save time"
     ],
     answerIndex: 0,
     explanation:

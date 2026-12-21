@@ -3,6 +3,11 @@ import { cyan } from "./util.js";
 import { PROCS } from "./data/procedures.js";
 import { pupilState } from "./physio/pupils.js";
 import { sideFinding } from "./physio/auscultation.js";
+import { SCEN } from "./data/scenarios.js";
+import { buildCustomScenario } from "./data/customScenario.js";
+import { pron } from "./pronouns.js";
+
+const patientPron=(s)=>pron(s.scen==="custom"?(s.customParams?buildCustomScenario(s.customParams):null):SCEN[s.scen]);
 
 export const LIB=[
   {id:"loc",region:"head",tab:"assess",label:"Level of consciousness (AVPU)",gerund:"Assessing responsiveness",cost:10,lvl:0,probe:"loc",
@@ -35,7 +40,7 @@ export const LIB=[
   // indirectly from skinDO2/alphaTone, which would need a proper
   // expected-vasoconstriction-for-this-MAP baseline this batch does not
   // have and should not improvise under time pressure.
-  {id:"skin",region:"head",tab:"assess",label:"Skin — color, temp, moisture",gerund:"Assessing skin",cost:15,lvl:0,probe:"skin",
+  {id:"skin",region:"head",tab:"assess",label:"Skin (color, temp, moisture)",gerund:"Assessing skin",cost:15,lvl:0,probe:"skin",
     // Queue item 58: pat.urticaria (isolated histamine-driven hives/pruritus,
     // no bronch/edema/hemodynamic component) checked FIRST, ahead of the
     // shock findings below — a hives-only patient is otherwise hemodynamically
@@ -46,7 +51,17 @@ export const LIB=[
     run:(s,v)=>{const skinDO2=s.patient?.skinDO2??1;
       const warmShock=(s.patient?.vasodilation??0)>0.15;
       const hypotensive=v.sbp<LIM.sbpShock;
-      const cool=skinDO2<0.78;
+      // Was <0.78, which sits ON the healthy resting value (measured 0.75-0.86
+      // at 60 s across ten calm scenarios), so a well patient flipped between
+      // "cool and clammy" and "warm, dry" by noise. A real compensating bleed
+      // (fall) measures 0.44.
+      const cool=skinDO2<0.65;
+      // Bug F: severe visceral pain (MI, dissection, renal colic) drives
+      // sympathetic cholinergic sweating and cutaneous pallor with a normal
+      // pressure. Engine sympathetic tone does not separate these patients at
+      // 60 s (0.20-0.33 everywhere, baroreflex-withdrawn by their high BP), but
+      // presented pain does (chest/ami 7.4-8.6 vs 0-5.4 in calm scenarios).
+      const painDiaphoretic=(v.pain??0)>=7;
       const urticaria=s.patient?.urticaria??0;
       // Queue item 61: v.angioedema is now a real, live field (was decorative
       // "no angioedema" text unconditionally, since nothing tracked it) — a
@@ -54,17 +69,19 @@ export const LIB=[
       // differently from one who does not, and the finding tracks epi
       // treatment (v.angioedema falls) instead of being permanently fixed.
       const angioedema=v.angioedema??0;
-      if(urticaria>0.15&&angioedema>0.2) return {say:"Raised, red welts scattered across the skin, and her lips and tongue are visibly swollen.",kind:"crit",
+      if(urticaria>0.15&&angioedema>0.2) return {say:`Raised, red welts scattered across the skin, and ${patientPron(s).poss} lips and tongue are visibly swollen.`,kind:"crit",
         find:`Skin: urticaria present, angioedema (lips/tongue) present${angioedema>0.4?", severe":""}.`};
       if(urticaria>0.15) return {say:"Raised, red welts scattered across the skin — hives. Warm, no swelling of the lips, tongue or airway.",kind:"warn",
         find:`Skin: urticaria present (no angioedema)${urticaria>0.4?", diffuse":""}.`};
-      if(angioedema>0.2) return {say:"No hives, but her lips and tongue are visibly swollen.",kind:"crit",
+      if(angioedema>0.2) return {say:`No hives, but ${patientPron(s).poss} lips and tongue are visibly swollen.`,kind:"crit",
         find:`Skin: no urticaria, angioedema (lips/tongue) present${angioedema>0.4?", severe":""}.`};
       if(hypotensive&&warmShock) return {say:"Warm. Flushed, even. Not what you'd expect from a pressure this low.",kind:"warn",
         find:"Skin: warm, flushed despite hypotension — distributive (warm) shock."};
       if(hypotensive) return {say:"Gray. Cool. Wringing wet.",kind:"warn",find:"Skin: gray, cool, diaphoretic."};
       if(cool) return {say:"Cool and clammy to the touch — pale, a little damp. Blood pressure's not showing it yet.",kind:"warn",
         find:"Skin: cool, clammy, pale — early compensated-shock sign, sbp still normal."};
+      if(painDiaphoretic) return {say:"Pale, almost gray, and sweaty. Cool to the touch.",kind:"warn",
+        find:"Skin: pale, diaphoretic with a normal pressure (pain-driven sympathetic response)."};
       return {say:"Warm, dry.",kind:"obs",find:null};}},
   {id:"cyan",region:"head",tab:"assess",label:"Check for cyanosis (lips, nail beds)",gerund:"Checking cyanosis",cost:12,lvl:0,
     run:(s,v)=>{const c=cyan(v.spo2);
@@ -118,7 +135,7 @@ export const LIB=[
   // into a full positive screen with drift, droop, and (since both also set
   // strokeAphasia) a speech deficit — matching Cincinnati's three positive
   // findings together.
-  {id:"strokeScreen",region:"head",tab:"assess",label:"Stroke screen — face, arm, speech (FAST)",gerund:"Running a stroke screen",cost:15,lvl:0,probe:"strokeScreen",
+  {id:"strokeScreen",region:"head",tab:"assess",label:"FAST stroke screen (face, arm, speech)",gerund:"Running a stroke screen",cost:15,lvl:0,probe:"strokeScreen",
     // Queue item 66: pat.dystonia checked FIRST, ahead of the FAST logic
     // below — an acute dystonic reaction (sustained involuntary head/neck/
     // face spasm, forced gaze deviation) is a well-documented real stroke
@@ -147,7 +164,7 @@ export const LIB=[
     // Reads the live airway fluid (pat.airwayFluid: secretions, vomit, blood,
     // aspirated water) and failed-laryngoscopy trauma instead of a fixed string.
     run:(s)=>{
-      if(s.vomited&&!s.rolled) return {say:"Full of vomit. He is not protecting it.",kind:"crit"};
+      if(s.vomited&&!s.rolled){const pr=patientPron(s);return {say:`Full of vomit. ${pr.Subj} ${pr.is} not protecting it.`,kind:"crit"};}
       const fl=s.patient?.airwayFluid||0, teeth=s.patient?.teethBroken||0;
       const tx=teeth?` ${teeth===1?"A tooth is chipped":"Teeth are broken"}.`:"";
       if(fl>=0.4) return {say:`Fluid pooled in the airway, gurgling.${tx} Needs suction.`,kind:"crit",find:"Airway filled with fluid."};
@@ -211,12 +228,12 @@ export const LIB=[
       const sev=(x)=>x==="absent"||x==="diminished"||x==="none";
       const say=R===L?`${W[R][0].toUpperCase()+W[R].slice(1)} on both sides.`:`Right: ${W[R]}. Left: ${W[L]}.`;
       return {say,kind:(sev(R)||sev(L))?"crit":"warn",find:R===L?`Lungs: ${W[R]} bilaterally.`:`Lungs: R ${W[R]}, L ${W[L]}.`};}},
-  {id:"rr",region:"torso",tab:"assess",label:"Respirations — rate, DEPTH, effort",gerund:"Counting respirations",cost:25,lvl:0,
-    run:(s,v)=>({say:`${v.rr} a minute.`+(v.rr<8?" Too slow. Normal is 12–20. And they are difficult to rouse — this is respiratory FAILURE, not distress."
-      :v.rr>20?` Above normal (12–20). But rate is not adequacy — check the depth and the mental status.`:" Within the normal range, 12–20."),
+  {id:"rr",region:"torso",tab:"assess",label:"Respirations: rate, depth, effort",gerund:"Counting respirations",cost:25,lvl:0,
+    // The say line reports what was counted; interpretation lives in evid/find.
+    run:(s,v)=>({say:`${v.rr} a minute.`,
       kind:v.rr<8?"crit":v.rr>24?"warn":"obs",find:`RR ${v.rr}.`,meas:{RR:`${v.rr}`},
       evid:v.rr<8?"RR 8 with decreased LOC — respiratory failure. Positive pressure ventilation is indicated.":null})},
-  {id:"palp",region:"abdo",tab:"assess",label:"Palpate four quadrants",gerund:"Palpating abdomen",cost:25,once:1,lvl:1,probe:"abdo",
+  {id:"palp",region:"abdo",tab:"assess",label:"Palpate four quadrants",gerund:"Palpating abdomen",cost:25,lvl:1,probe:"abdo",
     // Hepatic congestion (queue item 1, Phase 3): a real, global-vitals-based
     // finding, NOT the localized-trauma-pain misattribution this action's own
     // history already flagged as the reason to leave it scripted (pat.pain is
@@ -238,23 +255,26 @@ export const LIB=[
   // pregnant, undelivered patient — every other patient gets an honest "not
   // applicable" rather than a fabricated number.
   {id:"fetalHeartTones",region:"abdo",tab:"assess",label:"Fetal heart tones (Doppler)",gerund:"Checking fetal heart tones",cost:20,lvl:1,
+    // Bug N: offered only to women of childbearing age (not only to known
+    // pregnancies, which would give the diagnosis away).
+    show:(g)=>g.patient?.sex==="female"&&(g.patient?.ageProfile?.age??30)>=12&&(g.patient?.ageProfile?.age??30)<=55,
     run:(s)=>{
       const preg=s.patient?._pregnancy;
       if(!preg) return {say:"No fetus to assess — patient is not pregnant.",find:"N/A — not pregnant."};
-      if(preg.delivered) return {say:"Mother has delivered — assess the newborn directly.",find:"N/A — already delivered."};
+      if(preg.delivered) return {say:"The baby has already been delivered.",find:"N/A — already delivered."};
       const fhr=Math.round(s.patient.fetalHR??140);
-      if(fhr<110) return {say:`${fhr} beats per minute. That's low — normal is 110 to 160.`,kind:"warn",
+      if(fhr<110) return {say:`${fhr} beats per minute.`,kind:"warn",
         find:`Fetal HR ${fhr} — sustained bradycardia.`,
         evid:"Fetal bradycardia (<110 bpm) — a real sign of fetal distress from reduced placental perfusion. Position, oxygenate, transport."};
-      return {say:`${fhr} beats per minute. Within the normal 110-160 range.`,find:`Fetal HR ${fhr}.`};
+      return {say:`${fhr} beats per minute.`,find:`Fetal HR ${fhr}.`};
     }},
-  {id:"bpR",region:"armR",tab:"assess",label:"Blood pressure — RIGHT arm",gerund:"Right-arm pressure",cost:25,lvl:1,
+  {id:"bpR",region:"armR",tab:"assess",label:"Blood pressure, RIGHT arm",gerund:"Right-arm pressure",cost:25,lvl:1,
     run:(s,v)=>{const d=Math.abs(v.sbp-v.sbpL),o={meas:{"BP (R)":`${v.sbp}/${v.dbp}`}};
       if(s.vitals["BP (L)"]&&d>=20){o.evid=`Systolic differential of ${d} mmHg between arms.`;
         o.find=`BP differential ${d} mmHg.`;o.say=`${v.sbp} here — nothing like the other side.`;o.kind="warn";}
       else o.say=`${v.sbp}/${v.dbp} on the right.`;
       return o;}},
-  {id:"radR",region:"armR",tab:"assess",label:"Radial pulse — right",gerund:"Right radial",cost:15,lvl:0,
+  {id:"radR",region:"armR",tab:"assess",label:"Radial pulse, right",gerund:"Right radial",cost:15,lvl:0,
     run:(s,v)=>v.sbp>=LIM.sbpRadial?{say:`Present. ${v.hr}.`,meas:{HR:`${v.hr}`}}
       :{say:"You cannot find it. A radial needs about 90 systolic to be felt. Its ABSENCE is a finding — go central.",kind:"warn",
         evid:"Radial absent, carotid present — hypoperfusion, SBP under 90."}},
@@ -297,29 +317,29 @@ export const LIB=[
     // oxygen. PaO2 is the real clinical basis for this test (and for the
     // PaO2/FiO2 ratio ARDS is actually staged on).
     run:(s,v)=>{
-      if (v._fio2 < 0.8) return {say:"Not yet on sustained high-flow oxygen. Apply a non-rebreather or BVM at high flow, let it run a minute or two, then recheck.",kind:"obs"};
+      if (v._fio2 < 0.8) return {say:"Not on sustained high-flow oxygen. Nothing to compare yet.",kind:"obs"};
       if (v._roomAirPao2 == null) return {say:"No room-air baseline on record — this patient was never seen on room air, so there is nothing to compare against.",kind:"obs"};
       const delta = v._o2TestDelta;
-      if (delta == null) return {say:"Still gathering a comparison — give it a moment on high-flow oxygen.",kind:"obs"};
-      if (delta < 150) return {say:`Blood oxygen barely moved on sustained high-flow oxygen (room-air baseline ~${Math.round(v._roomAirPao2)} mmHg, now ~${v._pao2} mmHg). That is refractory hypoxemia — blood is bypassing ventilated alveoli entirely. Oxygen cannot fix that; think tension physiology, a mucus plug, ARDS, or severe pulmonary edema.`,
+      if (delta == null) return {say:"No comparison yet.",kind:"obs"};
+      if (delta < 150) return {say:`Blood oxygen barely moved on sustained high-flow oxygen (room-air baseline ~${Math.round(v._roomAirPao2)} mmHg, now ~${v._pao2} mmHg).`,
           kind:"warn",find:`O2 test: refractory (ΔPaO2 ${delta.toFixed(0)} mmHg).`,
           evid:"Refractory to supplemental oxygen — a real, positive shunt finding, not a hypoventilation problem."};
-      return {say:`Blood oxygen genuinely improved on sustained high-flow oxygen (room-air baseline ~${Math.round(v._roomAirPao2)} mmHg, now ~${v._pao2} mmHg). That is a real, oxygen-responsive picture — some gas exchange is still happening, this is ventilation/perfusion mismatch, not pure shunt.`,
+      return {say:`Blood oxygen genuinely improved on sustained high-flow oxygen (room-air baseline ~${Math.round(v._roomAirPao2)} mmHg, now ~${v._pao2} mmHg).`,
         kind:"obs",find:`O2 test: responsive (ΔPaO2 +${delta.toFixed(0)} mmHg).`};
     }},
   {id:"gluc",region:"armR",tab:"assess",label:"Blood glucose",gerund:"Checking glucose",cost:25,once:1,lvl:2,pocket:"glucometer",probe:"glucometer",
     run:(s,v)=>({say:`${v.glu} mg/dL.`,find:`Glucose ${v.glu}.`,meas:{Glu:`${v.glu}`}})},
   {id:"gluc",region:"armL",tab:"assess",label:"Blood glucose",gerund:"Checking glucose",cost:25,once:1,lvl:2,pocket:"glucometer",probe:"glucometer",
     run:(s,v)=>({say:`${v.glu} mg/dL.`,find:`Glucose ${v.glu}.`,meas:{Glu:`${v.glu}`}})},
-  {id:"bpL",region:"armL",tab:"assess",label:"Blood pressure — LEFT arm",gerund:"Left-arm pressure",cost:25,lvl:1,
+  {id:"bpL",region:"armL",tab:"assess",label:"Blood pressure, LEFT arm",gerund:"Left-arm pressure",cost:25,lvl:1,
     run:(s,v)=>{const d=Math.abs(v.sbp-v.sbpL),o={meas:{"BP (L)":`${v.sbpL}/${Math.round(v.sbpL*.62)}`}};
       if(s.vitals["BP (R)"]&&d>=20){o.evid=`Systolic differential of ${d} mmHg between arms.`;
         o.find=`BP differential ${d} mmHg.`;o.say=`${v.sbpL} systolic. You run it again. It does not change.`;o.kind="warn";}
       else o.say=`${v.sbpL}/${Math.round(v.sbpL*.62)} on the left.`;
       return o;}},
-  {id:"radL",region:"armL",tab:"assess",label:"Radial pulse — left",gerund:"Left radial",cost:15,once:1,lvl:0,probe:"radL",
+  {id:"radL",region:"armL",tab:"assess",label:"Radial pulse, left",gerund:"Left radial",cost:15,once:1,lvl:0,probe:"radL",
     run:(s,v)=>({say:`Present. ${v.hr}.`,meas:{HR:`${v.hr}`}})},
-  {id:"pedL",region:"legL",tab:"assess",label:"Pedal pulse / calf — left",gerund:"Left leg",cost:25,once:1,lvl:0,probe:"pedL",
+  {id:"pedL",region:"legL",tab:"assess",label:"Pedal pulse / calf, left",gerund:"Left leg",cost:25,once:1,lvl:0,probe:"pedL",
     // Distal pulses vasoconstrict away first in shock — the same "rule of
     // palpable pulses" this file's own radial/carotid thresholds already
     // encode (LIM.sbpRadial=90, sbpCarotid=60), one step further out. Pedal
@@ -337,9 +357,9 @@ export const LIB=[
       const legDO2=s.patient?.limbDO2?.legL??1;
       if(legDO2<0.3) return {say:"Can't find it. Cold below the point of pain. No pedal, no popliteal.",kind:"crit",find:"Pedal pulse absent — left leg."};
       return v.sbp>=LIM.sbpRadial+10?{say:"Present. Calf soft.",find:"Pedal pulse present."}
-        :{say:"Can't find it. Radial's still there, so this is peripheral shunting, not a dead leg.",kind:"warn",find:"Pedal pulse absent."};
+        :{say:"Can't find it. The radial pulse is still there.",kind:"warn",find:"Pedal pulse absent."};
     }},
-  {id:"pedR",region:"legR",tab:"assess",label:"Pedal pulse — right",gerund:"Right pedal",cost:20,once:1,lvl:0,probe:"pedR",
+  {id:"pedR",region:"legR",tab:"assess",label:"Pedal pulse, right",gerund:"Right pedal",cost:20,once:1,lvl:0,probe:"pedR",
     // pedL already had a probe hook (probes.pedL) for a scenario to override;
     // pedR had none, so no scenario could ever attach a right-leg-specific
     // finding here (e.g. a unilateral fracture/vascular injury) — added for
@@ -378,7 +398,7 @@ export const LIB=[
   // Alcohol and hydrocarbon odors still have no backing physiology state —
   // still filed as queue item 35 — so a scenario can opt in with its own
   // probes.breathOdor override for those, which wins over every case below.
-  {id:"breathingCheck",region:"head",tab:"assess",label:"Check breathing — present/absent, odor",gerund:"Checking breathing",cost:2,lvl:0,probe:"breathOdor",
+  {id:"breathingCheck",region:"head",tab:"assess",label:"Check breathing (present/absent, odor)",gerund:"Checking breathing",cost:2,lvl:0,probe:"breathOdor",
     run:(s,v)=>{
       if(v.rr<1) return {say:"Nothing. No chest rise, no air movement.",kind:"crit",
         find:"Apneic — not breathing.",evid:"Patient is apneic. Ventilate now."};
@@ -395,7 +415,7 @@ export const LIB=[
   // effort report rather than merged with it — no request to consolidate
   // those two.
   {id:"countRespirations",region:"torso",tab:"assess",label:"Count respirations",gerund:"Counting respirations",cost:20,lvl:0,
-    run:(s,v)=>({say:`Respirations ${v.rr} a minute`+(v.rr<8?", too slow — normal is 12–20":v.rr>20?", above the normal 12–20 range":", within the normal 12–20 range")+".",
+    run:(s,v)=>({say:`Respirations ${v.rr} a minute.`,
       kind:v.rr<8?"crit":v.rr>24?"warn":"obs",find:`RR ${v.rr}.`,meas:{RR:`${v.rr}`}})},
   // Capillary refill — press a nail bed and time the color returning. A crude
   // but fast perfusion read: brisk (<2s) when perfused, sluggish (>4s) in shock.
@@ -409,7 +429,7 @@ export const LIB=[
     run:(s,v)=>{const skinDO2=s.patient?.skinDO2??1;
       const warmShock=(s.patient?.vasodilation??0)>0.15;
       const shocky=(v.sbp<LIM.sbpShock||v.hr===0)&&!warmShock;
-      const delayed=!shocky&&!warmShock&&skinDO2<0.78;
+      const delayed=!shocky&&!warmShock&&skinDO2<0.65; // 0.78 sat on the resting value; see the skin action
       if(shocky) return {say:"The color crawls back — past four seconds. Poor peripheral perfusion.",kind:"warn",
         find:"Cap refill >4s — poor perfusion.",evid:"Delayed capillary refill (>4s) — peripheral hypoperfusion."};
       if(delayed) return {say:"Two, three seconds — a little sluggish. Not brisk, not alarming yet.",kind:"warn",
@@ -498,7 +518,9 @@ export const P=(id,region,tab,x={})=>{
 export const PROC_ACTS=[
   P("headTilt","head","airway",{once:1}),P("jawThrust","head","airway",{once:1}),
   P("opa","head","airway",{once:1}),P("npa","head","airway",{once:1}),P("sga","head","airway",{once:1}),
-  P("ett","head","airway",{once:1}),P("cric","head","airway",{once:1}),P("laryngoscopy","head","airway",{once:1}),
+  P("ett","head","airway",{once:1}),P("cric","head","airway",{once:1}),
+  P("sutureCric","head","procedures",{once:1,show:(g)=>g?.patient?.woundBleedByLocation?.cricSite>0}),
+  P("laryngoscopy","head","airway",{once:1}),
   P("bvm","head","airway",{once:1}),P("mouthMask","head","airway",{once:1}),P("mouthMouth","head","airway",{once:1}),
   P("cpap","head","airway",{once:1}),P("vent","head","airway",{once:1}),
   P("o2nc","head","airway",{once:1}),P("o2nrb","head","airway",{once:1}),
@@ -524,12 +546,15 @@ export const PROC_ACTS=[
   P("ecgAcquire","torso","procedures",{once:1}),
   P("needleD","torso","procedures",{once:1}),P("chestTube","torso","procedures",{once:1}),
   P("ultrasound","torso","procedures"),P("paCath","torso","procedures",{once:1}),P("warm","torso","procedures",{once:1}),
-  P("moveToShade","torso","procedures",{once:1}),P("activeCooling","torso","procedures",{once:1}),
+  // Bug N: shade/cooling were offered to every patient, including indoor chest
+  // pain. Shade needs a hot environment; cooling needs heat or a fever.
+  P("moveToShade","torso","procedures",{once:1,show:(g)=>(g.patient?.ambientTemp??22)>=30}),
+  P("activeCooling","torso","procedures",{once:1,show:(g)=>(g.patient?.ambientTemp??22)>=30||(g.patient?.coreTemp??37)>=38.5}),
   P("headElevate","head","procedures",{once:1}),
   P("cspine","head","airway",{once:1}),
   P("cCollar","neck","procedures",{once:1}),
   P("pelvicBinder","abdo","procedures",{once:1}),P("pack","abdo","procedures"),P("directPressure","abdo","procedures"),
-  P("fundalMassage","abdo","procedures"),
+  P("fundalMassage","abdo","procedures",{show:(g)=>!!g.patient?._pregnancy}), // bug N: obstetric patients only
   // F42: label alone used to be overridden here while gerund stayed the
   // generic PROCS[id].name (P()'s own default, which the busy/progress
   // indicator reads — App.jsx's busy state is built from a.gerund, not
@@ -543,25 +568,28 @@ export const PROC_ACTS=[
   // site/gauge up front without being wrong the moment the player picks
   // something else — label/gerund are generic "region" text; the minigame's
   // own title bar shows the real chosen site and gauge once picked.
-  P("iv","armR","iv",{once:1,label:"IV — right arm",gerund:"IV — right arm"}),
-  P("io","armR","iv",{once:1,label:"IO — right humeral head",gerund:"IO — right humeral head"}),
-  P("iv","armL","iv",{once:1,label:"IV — left arm",gerund:"IV — left arm"}),
-  P("io","armL","iv",{once:1,label:"IO — left humeral head",gerund:"IO — left humeral head"}),
-  P("iv","legR","iv",{once:1,label:"IV — right leg",gerund:"IV — right leg"}),
-  P("io","legR","iv",{once:1,label:"IO — right tibial",gerund:"IO — right tibial"}),
-  P("iv","legL","iv",{once:1,label:"IV — left leg",gerund:"IV — left leg"}),
-  P("io","legL","iv",{once:1,label:"IO — left tibial",gerund:"IO — left tibial"}),
+  P("iv","armR","iv",{once:1,label:"IV, right arm",gerund:"IV, right arm"}),
+  P("io","armR","iv",{once:1,label:"IO, right humeral head",gerund:"IO, right humeral head"}),
+  P("iv","armL","iv",{once:1,label:"IV, left arm",gerund:"IV, left arm"}),
+  P("io","armL","iv",{once:1,label:"IO, left humeral head",gerund:"IO, left humeral head"}),
+  P("iv","legR","iv",{once:1,label:"IV, right leg",gerund:"IV, right leg"}),
+  P("io","legR","iv",{once:1,label:"IO, right tibial",gerund:"IO, right tibial"}),
+  P("iv","legL","iv",{once:1,label:"IV, left leg",gerund:"IV, left leg"}),
+  P("io","legL","iv",{once:1,label:"IO, left tibial",gerund:"IO, left tibial"}),
   // F6: sternal IO — a real, commonly-taught adult IO site (e.g. the FAST1
   // system), landmarked on the manubrium. Lives under "torso" like the other
   // chest procedures rather than a limb, since it isn't one.
-  P("io","torso","iv",{once:1,label:"IO — sternal (manubrium)",gerund:"IO — sternal (manubrium)"}),
+  P("io","torso","iv",{once:1,label:"IO, sternal (manubrium)",gerund:"IO, sternal (manubrium)"}),
   // Sternal IO is classified under tab: "iv" so it populates g.ivSites and enables all IV/IO medications.
-  P("artLine","armR","procedures",{once:1,label:"Arterial line — right radial",gerund:"Arterial line — right radial"}),
-  P("artLine","armL","procedures",{once:1,label:"Arterial line — left radial",gerund:"Arterial line — left radial"}),
+  P("artLine","armR","procedures",{once:1,label:"Arterial line, right radial",gerund:"Arterial line, right radial"}),
+  P("artLine","armL","procedures",{once:1,label:"Arterial line, left radial",gerund:"Arterial line, left radial"}),
   // EtCO₂ belongs at the mouth, not the arms. It samples exhaled gas — via a
   // nasal cannula on a spontaneously breathing patient (no advanced airway
   // required) or inline on an SGA/ETT for continuous waveform capnography.
-  P("etco2","head","assess",{label:"EtCO₂ — capnography (mouth)"}),
+  P("etco2","head","assess",{label:"EtCO₂, capnography (mouth)"}),
+  // Bug Q: autoBP lost its action when bpR/bpL replaced manualBP, so an
+  // applied cuff could never cycle. The run() in App.jsx already requires the cuff.
+  P("autoBP","armR","assess",{label:"Cycle the NIBP cuff (automated)"}),
   // pack/directPressure registered on limbs too, not just abdo — bleeding
   // control (BleedingControlMinigame, App.jsx) starts with direct pressure
   // on ANY wound and can escalate to packing there before a tourniquet is
@@ -578,3 +606,84 @@ export const PROC_ACTS=[
   P("traction","legL","procedures",{once:1}),P("reboa","legL","procedures",{once:1}),
 ];
 
+
+// ── Manual blood pressure through BpMinigame ────────────────────────────────
+// bpR/bpL (the menu entries) and the legacy manualBP proc all open the
+// minigame once the cuff is on. There is one cuff device (devices.js bpcuff,
+// no side recorded); it is treated as the one on whichever arm was picked.
+// Without a cuff, or on the _skipMinigame re-entry, this returns null and the
+// action runs its normal path.
+export const BP_MINIGAME_IDS = ["manualBP", "bpR", "bpL"];
+export function bpMinigameSite(a, devices) {
+  if (!a || a._skipMinigame || !devices?.bpcuff || !BP_MINIGAME_IDS.includes(a.id)) return null;
+  return a.id === "bpL" ? "armL" : a.id === "bpR" ? "armR" : (a.region || "armR");
+}
+// Same shape as resolveAccessMinigame's failed-attempt key, `${mg.kind}@${mg.site}`
+// with kind "bp", so the count the gate reads is the count a miss writes.
+export const bpAttemptsKey = (site) => `bp@${site}`;
+export const bpVitalKey = (actionId) => (actionId === "bpL" ? "BP (L)" : "BP (R)");
+// bpL.run's own diastolic estimate for the left arm.
+export const leftArmDbp = (sbpL) => Math.round(sbpL * 0.62);
+// BpMinigame reads pat.vitals().sbp/.dbp and passes pat to MinigameVitalsStrip
+// (vitals() and consciousness). For the left arm, hand it a read-only view
+// whose vitals() reports the left-arm pressure; the patient is never written.
+export function bpMinigamePat(pat, actionId) {
+  if (actionId !== "bpL" || !pat) return pat;
+  return {
+    vitals() { const v = pat.vitals(); return { ...v, sbp: v.sbpL, dbp: leftArmDbp(v.sbpL) }; },
+    get consciousness() { return pat.consciousness; },
+  };
+}
+// What a successful minigame charts: the player's own marked numbers, under the
+// arm that was measured. An arm-to-arm systolic difference of 20 or more
+// (computed from the two recorded readings) gives the same evidence/finding
+// lines as bpR/bpL run().
+export function manualBpResult(actionId, sbp, dbp, vitals) {
+  const key = bpVitalKey(actionId), other = key === "BP (L)" ? "BP (R)" : "BP (L)";
+  const arm = key === "BP (L)" ? "left" : "right";
+  const o = { meas: { [key]: `${sbp}/${dbp}` }, kind: "obs",
+    say: `${sbp} over ${dbp} on the ${arm}, by auscultation.`, find: `BP ${sbp}/${dbp} (manual, ${arm} arm).` };
+  const prevSbp = parseInt(String(vitals?.[other]?.value ?? ""), 10);
+  const d = Math.abs(sbp - prevSbp);
+  if (Number.isFinite(d) && d >= 20) {
+    o.evid = `Systolic differential of ${d} mmHg between arms.`;
+    o.find = `BP differential ${d} mmHg.`;
+    o.say = arm === "left" ? `${sbp} systolic. You run it again. It does not change.` : `${sbp} here, nothing like the other side.`;
+    o.kind = "warn";
+  }
+  return o;
+}
+
+// ── SpO2 in the debrief ─────────────────────────────────────────────────────
+// "Measured" means a reading was charted (g.vitals["SpO₂"]), by the player or
+// crew, even if the probe came off later.
+export const SPO2_KEY = "SpO₂";
+export const spo2Measured = (vitals) => !!vitals?.[SPO2_KEY];
+export const DEBRIEF_VITAL_ROWS = ["HR", "BP (R)", "BP (L)", SPO2_KEY, "RR", "EtCO₂", "Glu"];
+export const debriefVitalRows = (vitals) =>
+  spo2Measured(vitals) ? DEBRIEF_VITAL_ROWS : DEBRIEF_VITAL_ROWS.filter((k) => k !== SPO2_KEY);
+// Sandbox rating bands shown to the player: the SpO2 band reads the engine's
+// true value, so it is dropped from the shown count when never measured.
+export const shownSandboxBands = (bands, vitals) =>
+  spo2Measured(vitals) ? bands : bands.filter(([k]) => k !== SPO2_KEY);
+
+// ── Zero-To-Hero fumble / stumble ───────────────────────────────────────────
+// Log kinds the medical-menu Overview picks up.
+export const OVERVIEW_LOG_KINDS = ["obs", "warn", "crit"];
+export const ZTH_STUMBLE_LINE = "You stumble, dangerously exhausted. That didn't land.";
+export const ZTH_FUMBLE_LINE = "Your hands aren't quite there yet. That didn't land the way you meant to.";
+// A mishap is a log line only ("you": activity log, never the Overview).
+export const zthMishap = (stumbled, fumbled) =>
+  stumbled ? { say: ZTH_STUMBLE_LINE, kind: "you" } : fumbled ? { say: ZTH_FUMBLE_LINE, kind: "you" } : null;
+// start() stamps done[doneKey] when an action is clicked. When the busy timer
+// resolves: a landed action is re-stamped at completion; a fumbled or stumbled
+// one gives back whatever entry existed before this attempt (or none), so the
+// region keeps its real status and a `once` action can be tried again.
+export function doneAfterBusy(done, busy, now) {
+  const dk = busy?.doneKey;
+  if (!dk) return done;
+  if (!busy.mishap) return { ...done, [dk]: { at: now } };
+  const d = { ...done };
+  if (busy.prevDone) d[dk] = busy.prevDone; else delete d[dk];
+  return d;
+}

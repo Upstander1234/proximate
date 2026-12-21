@@ -2027,11 +2027,31 @@ function updateFullLoopODE(pat, dt) {
     edpU0: 115 * chamberScale,
   });
 
+  const FULL_ODE_WARMUP_SEC = 10;
   const targetTotalMl = (pat.totalBloodVol || 4.9) * 1000;
 
   if (!pat._fullX) {
     pat._fullX = initState(p, targetTotalMl);
-    pat._fullT = 0;
+    // initState() is a static guess, not a point on the limit cycle: from it
+    // aortic pressure sags to MAP ~41 within the first 0.4 s and needs ~5 s to
+    // recover. At the game's 0.4 s tick that read as a real collapse (patient
+    // "unconscious", crew "stopped responding": open bug C). Settle the loop
+    // before anything reads it. FULL_ODE_WARMUP_SEC is the measured settling
+    // time of that transient plus margin, not a tuned value.
+    // The last 4 s (>= 1.2 cycles down to the 20 bpm floor the window uses) are
+    // sampled into pat._fullWin so the first published EDV/ESV/Pao come from
+    // whole beats; otherwise a 0.1 s first tick seeds the EMAs with SV ~0.
+    const preSec = 4;
+    pat._fullX = integrateRK4(pat._fullX, 0, FULL_ODE_WARMUP_SEC - preSec, 0.0003, p).x;
+    const warmWin = [];
+    for (let t = FULL_ODE_WARMUP_SEC - preSec; t < FULL_ODE_WARMUP_SEC - 1e-9; t += 0.05) {
+      pat._fullX = integrateRK4(pat._fullX, t, t + 0.05, 0.0003, p).x;
+      const prW = pressuresFromState(pat._fullX, t + 0.05, p);
+      warmWin.push([t + 0.05, pat._fullX[IDX.VLV], prW.Plv, pat._fullX[IDX.VRV], prW.Prv, prW.Pao]);
+    }
+    pat._fullWin = warmWin;
+    pat._fullT = FULL_ODE_WARMUP_SEC;
+    pat._fullPhase = ((FULL_ODE_WARMUP_SEC / (60 / effHr)) % 1 + 1) % 1;  // keep phase continuous with the warm-up
   } else {
     // Hemorrhage/resuscitation (and ordinary Starling fluid shifts, which
     // nudge pat.totalBloodVol by a small amount essentially every tick, even
@@ -2127,22 +2147,39 @@ function updateFullLoopODE(pat, dt) {
     // immediately after, so they measure THIS tick only and never accumulate
     // floating-point error across a long session.
     pat._fullX[IDX.WMR] = 0; pat._fullX[IDX.WAR] = 0;
+    // TICK-SIZE FIX (open bug A, 2026-12-01). The peaks below used to be taken
+    // over THIS TICK's samples only. The game ticks dt = 0.1*speed s, far
+    // shorter than one beat, so max(VLV)-min(VLV) over a 0.1 s window was a
+    // sliver of the cycle and SV collapsed toward 0 (186 of 188 scenarios lost
+    // more than half their CO at dt=0.1 vs dt=1). Samples now go into a
+    // trailing window (pat._fullWin) that always spans at least ~1.2 cardiac
+    // cycles AND the whole current tick, and the peaks are taken over that
+    // window. For a tick >= 1.2 cycles (every suite) the window is exactly this
+    // tick, so results are unchanged there.
+    const cyclePeriod = 60 / Math.max(effHr || 0, 20);
+    const winSpan = Math.max(dtSec, 1.2 * cyclePeriod);
+    const win = Array.isArray(pat._fullWin) ? pat._fullWin : [];
     while (tCursor < tEnd - 1e-9) {
       const tNext = Math.min(tCursor + sampleDt, tEnd);
       const res = integrateRK4(pat._fullX, tCursor, tNext, 0.0003, p);
       pat._fullX = res.x;
       tCursor = tNext;
       const prS = pressuresFromState(pat._fullX, tCursor, p);
-      if (prS.Pao > paoMax) paoMax = prS.Pao;
-      if (prS.Pao < paoMin) paoMin = prS.Pao;
-      const vlv = pat._fullX[IDX.VLV];
+      win.push([tCursor, pat._fullX[IDX.VLV], prS.Plv, pat._fullX[IDX.VRV], prS.Prv, prS.Pao]);
+    }
+    let cut = 0;
+    while (cut < win.length && win[cut][0] < tEnd - winSpan - 1e-9) cut++;
+    if (cut) win.splice(0, cut);
+    pat._fullWin = win;
+    for (const [, vlv, plv, vrv, prv, pao] of win) {
+      if (pao > paoMax) paoMax = pao;
+      if (pao < paoMin) paoMin = pao;
       if (vlv > vlvMax) vlvMax = vlv;
       if (vlv < vlvMin) vlvMin = vlv;
-      const vrv = pat._fullX[IDX.VRV];
       if (vrv > vrvMax) vrvMax = vrv;
       if (vrv < vrvMin) vrvMin = vrv;
-      lvTrace.push({ V: +vlv.toFixed(1), Plv: +prS.Plv.toFixed(1) });
-      rvTrace.push({ V: +vrv.toFixed(1), Plv: +prS.Prv.toFixed(1) });
+      lvTrace.push({ V: +vlv.toFixed(1), Plv: +plv.toFixed(1) });
+      rvTrace.push({ V: +vrv.toFixed(1), Plv: +prv.toFixed(1) });
     }
     pat.pvLoop = lvTrace;
     pat.rvPvLoop = rvTrace;

@@ -1,11 +1,11 @@
 export const PI={
-  CPMI:{n:"Chest Pain — STEMI"}, CPSC:{n:"Chest Pain — Suspected Cardiac",hint:"NSTEMI, pericarditis, DISSECTION"},
-  CPNC:{n:"Chest Pain — Not Cardiac"}, CHFF:{n:"Pulmonary Edema / CHF"},
+  CPMI:{n:"Chest Pain (STEMI)"}, CPSC:{n:"Chest Pain (Suspected Cardiac)",hint:"NSTEMI, pericarditis, DISSECTION"},
+  CPNC:{n:"Chest Pain (Not Cardiac)"}, CHFF:{n:"Pulmonary Edema / CHF"},
   SOBB:{n:"Respiratory Distress / Bronchospasm",hint:"asthma, COPD"},
   RDOT:{n:"Respiratory Distress / Other",hint:"pneumonia, PE, pneumothorax"},
   RARF:{n:"Respiratory Arrest / Failure",base:1},
   CHOK:{n:"Airway Obstruction",base:1}, DYSR:{n:"Cardiac Dysrhythmia"},
-  CANT:{n:"Cardiac Arrest — Non-traumatic",base:1}, TRMA:{n:"Traumatic Injury"},
+  CANT:{n:"Cardiac Arrest (Non-traumatic)",base:1}, TRMA:{n:"Traumatic Injury"},
   ODPO:{n:"Overdose / Poisoning"}, HOTN:{n:"Hypotension",base:1},
   SHOK:{n:"Shock",base:1}, ALOC:{n:"ALOC",base:1},
   ANPH:{n:"Anaphylaxis",base:1}, ALRX:{n:"Allergic Reaction"},
@@ -29,7 +29,7 @@ export const PI={
   // No existing code fit a severe, non-traumatic pain syndrome whose primary
   // teaching point IS the pain itself (sickle cell vaso-occlusive crisis) —
   // ABDP is abdomen-specific and this pain is often extremity/back/joint.
-  PMGT:{n:"Pain Management — Non-Traumatic"},
+  PMGT:{n:"Pain Management (Non-Traumatic)"},
   HEAT:{n:"Heat Illness / Hyperthermia"},
   // Deliberately NOT CHOK: croup/epiglottitis are infectious upper airway
   // obstructions, not a foreign body — treating one as a foreign body
@@ -67,7 +67,7 @@ export const POCKETS={shears:{name:"Trauma shears",note:"Cut to what you cannot 
   penlight:{name:"Penlight",note:"Pupils."},scope:{name:"Stethoscope",note:"Heart, lungs, manual BP."},
   marker:{name:"Sharpie",note:"Times and doses, on the patient."},tq:{name:"Tourniquet",note:"One, folded."},
   glucometer:{name:"Glucometer",note:"Sixty seconds to rule out the great mimic.",min:2},
-  pocketMask:{name:"Pocket mask",note:"The one thing that lets a layperson ventilate."}};
+  pocketMask:{name:"Pocket mask",note:"Barrier mask with a one-way valve."}};
 export const BAGS={monitor:{name:"Monitor",carry:"hand",note:"12-lead, cuff, SpO₂, EtCO₂, pads"},
   drug:{name:"Drug box",carry:"hand",note:"IV/IO kit, fluids, formulary"},
   airway:{name:"Airway bag",carry:"back",note:"O₂, BVM, OPA/NPA, SGA, suction"},
@@ -91,7 +91,7 @@ export const RN={head:"Head & face",neck:"Neck",torso:"Chest",abdo:"Abdomen",arm
 export const TASKS=[
   {id:"cpr",name:"Compressions",lvl:0,dur:25,readback:'"Compressions, copy."',report:'"Compressions running. Good depth, minimal pauses."',dose:"cpr"},
   {id:"lucas",name:"Apply mechanical CPR device (LUCAS)",lvl:1,dur:45,readback:'"Applying the LUCAS."',report:'"LUCAS is on and cycling. Your hands are free."',dose:"lucas"},
-  {id:"bvm",name:"Ventilate — one every six seconds",lvl:1,dur:25,readback:'"Bagging, one every six. Copy."',report:'"Chest is rising and falling. I am letting {obj} exhale."',dose:"bvm"},
+  {id:"bvm",name:"Ventilate with the BVM",lvl:1,dur:25,readback:'"Bagging, one every six. Copy."',report:'"Chest is rising and falling. I am letting {obj} exhale."',dose:"bvm"},
   {id:"mouthMask",name:"Ventilate with the pocket mask",lvl:0,dur:25,readback:'"Pocket mask, copy."',report:'"I can see the chest going up."',dose:"mouthMask"},
   {id:"suction",name:"Suction the airway",lvl:1,dur:20,readback:'"Suctioning."',report:'"Clear."',sets:{suctioned:1}},
   {id:"vitals",name:"Full set of vitals",lvl:1,dur:25,readback:'"Full set, copy."',vitals:1},
@@ -131,7 +131,7 @@ export const TASKS=[
   // procedure id would silently do nothing when a crew member "completed" it.
   {id:"o2",name:"Administer oxygen — NRB",lvl:1,dur:12,readback:'"High-flow O2, copy."',report:'"Non-rebreather on, fifteen liters."',dose:"o2nrb"},
   {id:"glucoseCheck",name:"Check blood glucose",lvl:2,dur:25,readback:'"Checking sugar."',glucoseCheck:1},
-  {id:"oralGlucose",name:"Oral glucose",lvl:2,dur:25,readback:'"Glucose gel, copy."',report:'"He took it. Should come up in a few minutes."',dose:"oralGlucose"},
+  {id:"oralGlucose",name:"Oral glucose",lvl:2,dur:25,readback:'"Glucose gel, copy."',report:'"{Subj} took it. Should come up in a few minutes."',dose:"oralGlucose"},
   {id:"dextrose",name:"Dextrose 10% IV/IO",lvl:3,dur:25,readback:'"D-ten, going in."',report:'"D-ten is in. Rechecking sugar."',dose:"d10"},
   {id:"glucagonIM",name:"Glucagon IM",lvl:3,dur:15,readback:'"Glucagon, IM, copy."',report:'"One milligram, IM. No line for D-ten."',dose:"glucagon"},
   {id:"ondansetron",name:"Ondansetron 4mg",lvl:3,dur:15,readback:'"Zofran, copy."',report:'"Four milligrams on board."',dose:"ondansetron"},
@@ -139,7 +139,7 @@ export const TASKS=[
   // Queue item 69 (laCounty.js's own conservative-fluid TP 1244 rule):
   // a smaller, permissive-hypotension bolus, distinct task/dose id from
   // salineBolus above so the two can never be confused or double-counted.
-  {id:"salineMinorTask",name:"Normal saline 250mL — permissive hypotension",lvl:3,dur:20,readback:'"Two-fifty of saline, slow and steady."',report:'"Two-fifty in. Watching pressure, not chasing a number."',dose:"salineMinor"},
+  {id:"salineMinorTask",name:"Normal saline 250mL",lvl:3,dur:20,readback:'"Two-fifty of saline, slow and steady."',report:'"Two-fifty in. Watching pressure, not chasing a number."',dose:"salineMinor"},
   // Queue item 70 (laCounty.js's TP 1244/TP 1232 head-of-bed elevation
   // step, previously a documented no-op — no mechanism existed for it to
   // do anything). `dose:"headElevate"` reuses the same procedures.js entry
@@ -150,19 +150,19 @@ export const TASKS=[
   // already-shipped procedures.js entries that feed thermo.js's heat
   // balance — reused here, not invented.
   {id:"warmBlanket",name:"Apply warming blanket",lvl:1,dur:15,readback:'"Blankets on."',report:'"Wrapped and warm. Watching for shivering."',dose:"warm"},
-  {id:"activeCoolingTask",name:"Active cooling (ice packs / misting)",lvl:1,dur:15,readback:'"Cooling him down."',report:'"Ice packs on, misting and fanning."',dose:"activeCooling"},
+  {id:"activeCoolingTask",name:"Active cooling (ice packs / misting)",lvl:1,dur:15,readback:'"Cooling {obj} down."',report:'"Ice packs on, misting and fanning."',dose:"activeCooling"},
   // Queue item 55 — a genuinely separate, milder task for TP 1204's fever-
   // without-sepsis step (mere undressing/blanket removal, not the ice-pack
   // protocol above) — see procedures.js's own `passiveCooling` entry for
   // the mechanism/magnitude reasoning.
-  {id:"passiveCoolingTask",name:"Passive cooling (remove excess clothing/blankets)",lvl:1,dur:15,readback:'"Getting these blankets off him."',report:'"Blankets off, watching for shivering."',dose:"passiveCooling"},
+  {id:"passiveCoolingTask",name:"Passive cooling (remove excess clothing/blankets)",lvl:1,dur:15,readback:'"Getting these blankets off {obj}."',report:'"Blankets off, watching for shivering."',dose:"passiveCooling"},
   // Migrated onto the same attachDevice mechanism as leads/pulse-ox/BP cuff/
   // capno above (was dose:"pads" against the now-retired legacy PROCS.pads
   // entry — a real, previously-undiscovered duplicate of DEVICES.pads/the
   // player's own attach_pads action, which had already moved to the real
   // DeviceMinigame prep/peel/position sequence; the crew path never followed).
   {id:"applyPads",name:"Apply defib pads",lvl:0,dur:15,readback:'"Pads on."',report:'"Pads placed."',attachDevice:"pads"},
-  {id:"defibrillate",name:"Defibrillate — 200J",lvl:4,dur:10,readback:'"Clear! Shocking."',report:'"Shock delivered."',dose:"defib"},
+  {id:"defibrillate",name:"Defibrillate - 200J",lvl:4,dur:10,readback:'"Clear! Shocking."',report:'"Shock delivered."',dose:"defib"},
   {id:"epiArrest",name:"Epinephrine 1mg IV/IO",lvl:3,dur:20,readback:'"Epi, one milligram, copy."',report:'"Epi is in."',dose:"epiIV"},
   {id:"amiodarone",name:"Amiodarone 300mg IV/IO",lvl:4,dur:20,readback:'"Amiodarone, three hundred, copy."',report:'"Amiodarone is in."',dose:"amiodarone"},
   {id:"calciumChloride",name:"Calcium chloride 1g IV/IO",lvl:4,dur:20,readback:'"Calcium chloride, copy."',report:'"One gram of calcium is in."',dose:"calcium"},
@@ -180,7 +180,7 @@ export const TASKS=[
   // can set"). This IS that procedure, previously missing entirely — the
   // mechanism (aortocaval-compression relief) already existed with no way
   // to trigger it from real play.
-  {id:"leftTilt",name:"Displace uterus leftward",lvl:0,dur:10,readback:'"Tilting her left."',report:'"She is tilted, off her back."',sets:{leftLateralTilt:1}},
+  {id:"leftTilt",name:"Displace uterus leftward",lvl:0,dur:10,readback:'"Tilting {obj} left."',report:'"{Subj} {is} tilted, off {poss} back."',sets:{leftLateralTilt:1}},
   {id:"fundalMassage",name:"Fundal massage",lvl:2,dur:20,readback:'"Massaging the fundus."',report:'"Uterus is firming up under my hand."',dose:"fundalMassage"},
   {id:"epiIM",name:"Epinephrine 0.5mg IM",lvl:2,dur:15,readback:'"Epi IM, copy."',report:'"Epi is in, lateral thigh."',dose:"epiIM"},
   {id:"albuterolNeb",name:"Albuterol neb",lvl:2,dur:20,readback:'"Albuterol, copy."',report:'"Neb is running."',dose:"albuterol"},
@@ -200,7 +200,7 @@ export const TASKS=[
   // automatic rule for it — this engine's `iv` task doesn't distinguish
   // IV from IO access, so there's no honest predicate for "an IO was just
   // placed" to gate this on automatically. See laCounty.js's own comment.
-  {id:"lidocaineIO",name:"Lidocaine — IO infusion pain",lvl:4,dur:15,readback:'"Lidocaine for the IO."',report:'"Lidocaine is in, should take the edge off."',dose:"lidocaine"},
+  {id:"lidocaineIO",name:"Lidocaine via the IO",lvl:4,dur:15,readback:'"Lidocaine for the IO."',report:'"Lidocaine is in, should take the edge off."',dose:"lidocaine"},
   // Batch 4 (final) — TP 1236(-P), Inhalation Injury. `cpap` is a real,
   // already-shipped procedures.js entry (its own hold() already declares
   // hypotension a contraindication for the player-facing action; the
@@ -218,7 +218,7 @@ export const TASKS=[
   {id:"naloxoneArrest",name:"Naloxone IV/IO",lvl:3,dur:15,readback:'"Narcan, copy."',report:'"Narcan is in."',dose:"naloxone_iv"},
   // Batch 6 — TP 1211 (Cardiac Chest Pain), TP 1212(-P) (Bradycardia),
   // TP 1213(-P) (Tachycardia), TP 1214 (Pulmonary Edema/CHF).
-  {id:"aspirinTask",name:"Aspirin 325mg PO",lvl:2,dur:15,readback:'"Aspirin, chewed, copy."',report:'"He chewed and swallowed the aspirin."',dose:"aspirin"},
+  {id:"aspirinTask",name:"Aspirin 325mg PO",lvl:2,dur:15,readback:'"Aspirin, chewed, copy."',report:'"{Subj} chewed and swallowed the aspirin."',dose:"aspirin"},
   {id:"nitroTask",name:"Nitroglycerin 0.4mg SL",lvl:3,dur:10,readback:'"Nitro, copy."',report:'"Nitro under the tongue, dissolving."',dose:"nitro"},
   // Fentanyl picked over morphine as the one crew-directable pain-management
   // task — the protocol names both as equivalent first-line options
@@ -293,18 +293,18 @@ export const TASKS=[
   {id:"morphinePain",name:"Morphine 4mg IV/IM",lvl:3,dur:15,readback:'"Morphine, copy."',report:'"Four of morphine is in. Watching the respirations."',dose:"morphine"},
   {id:"ketorolacTask",name:"Ketorolac 15mg IV",lvl:4,dur:15,readback:'"Toradol, copy."',report:'"Fifteen of ketorolac is in."',dose:"ketorolac"},
   {id:"acetaminophenTask",name:"Acetaminophen 1g IV",lvl:4,dur:20,readback:'"IV Tylenol, copy."',report:'"One gram of acetaminophen is running."',dose:"acetaminophenIV"},
-  {id:"nitrousTask",name:"Nitrous oxide — patient-administered",lvl:2,dur:15,readback:'"Nitrous, copy."',report:'"He has the mask and is breathing it himself."',dose:"nitrous"},
-  {id:"ketamineSedation",name:"Ketamine IV/IO (severe agitation)",lvl:4,dur:20,readback:'"Ketamine, copy."',report:'"Ketamine is in. Watching the airway."',dose:"ketamine"},
+  {id:"nitrousTask",name:"Nitrous oxide, patient-administered",lvl:2,dur:15,readback:'"Nitrous, copy."',report:'"{Subj} {has} the mask and {is} breathing it {reflex}."',dose:"nitrous"},
+  {id:"ketamineSedation",name:"Ketamine IV/IO",lvl:4,dur:20,readback:'"Ketamine, copy."',report:'"Ketamine is in. Watching the airway."',dose:"ketamine"},
   {id:"norepiTask",name:"Norepinephrine IV",lvl:4,dur:20,readback:'"Norepi, copy."',report:'"Norepi is running, titrating to the pressure."',dose:"norepi"},
   {id:"assessLoc",name:"Assess level of consciousness (AVPU)",lvl:0,dur:10,readback:'"Checking responsiveness."',assessId:"loc"},
-  {id:"assessSkin",name:"Assess skin — color, temp, moisture",lvl:0,dur:15,readback:'"Checking his skin."',assessId:"skin"},
+  {id:"assessSkin",name:"Assess skin: color, temp, moisture",lvl:0,dur:15,readback:'"Checking {poss} skin."',assessId:"skin"},
   {id:"assessPupils",name:"Check pupils",lvl:0,dur:10,readback:'"Checking pupils."',assessId:"pupils"},
   {id:"assessStroke",name:"Run a stroke screen (FAST)",lvl:0,dur:15,readback:'"Running a stroke screen."',assessId:"strokeScreen"},
-  {id:"assessJvd",name:"Check for jugular venous distension",lvl:1,dur:20,readback:'"Checking her neck veins."',assessId:"jvd"},
-  {id:"assessBreathing",name:"Check breathing — present/absent, odor",lvl:0,dur:2,readback:'"Checking breathing."',assessId:"breathingCheck"},
-  {id:"assessResp",name:"Count respirations",lvl:0,dur:20,readback:'"Counting his respirations."',assessId:"countRespirations"},
+  {id:"assessJvd",name:"Check for jugular venous distension",lvl:1,dur:20,readback:'"Checking {poss} neck veins."',assessId:"jvd"},
+  {id:"assessBreathing",name:"Check breathing (present/absent, odor)",lvl:0,dur:2,readback:'"Checking breathing."',assessId:"breathingCheck"},
+  {id:"assessResp",name:"Count respirations",lvl:0,dur:20,readback:'"Counting {poss} respirations."',assessId:"countRespirations"},
   {id:"assessCapRefill",name:"Check capillary refill",lvl:0,dur:2,readback:'"Checking cap refill."',assessId:"capRefill"},
-  {id:"assessReflexes",name:"Check deep tendon reflexes",lvl:1,dur:20,readback:'"Checking her reflexes."',assessId:"reflexes"},
+  {id:"assessReflexes",name:"Check deep tendon reflexes",lvl:1,dur:20,readback:'"Checking {poss} reflexes."',assessId:"reflexes"},
   // QUEUE ITEMS 51/52 — TP 1209 (Behavioral/Psychiatric Crisis)'s own two
   // real drug-administration branches, now that ctx.v.agitation (neuro.js)
   // gives the protocol engine a real severity to gate on. Olanzapine is the
@@ -313,8 +313,8 @@ export const TASKS=[
   // shared physical drug — the SAME administration mechanism, a different
   // clinical indication in the task's own label — matching how this file's
   // saline/atropine entries are already shared across several protocols).
-  {id:"olanzapineOdt",name:"Olanzapine 10mg ODT (agitation)",lvl:4,dur:15,readback:'"Olanzapine, ODT, copy."',report:'"Olanzapine dissolving tablet is in."',dose:"olanzapine"},
-  {id:"midazolamAgitation",name:"Midazolam 5mg IM/IN (severe agitation)",lvl:4,dur:15,readback:'"Versed for agitation, copy."',report:'"Five of Versed given for agitation."',dose:"midazolam"},
+  {id:"olanzapineOdt",name:"Olanzapine 10mg ODT",lvl:4,dur:15,readback:'"Olanzapine, ODT, copy."',report:'"Olanzapine dissolving tablet is in."',dose:"olanzapine"},
+  {id:"midazolamAgitation",name:"Midazolam 5mg IM/IN",lvl:4,dur:15,readback:'"Versed for agitation, copy."',report:'"Five of Versed given for agitation."',dose:"midazolam"},
   // Queue item 60, part 3 — a real crew-directable FBAO-clearance task.
   // Before this, the fbao-clearance mechanism (App.jsx's s.cleared, keyed
   // to the literal condition "fbao") was reachable ONLY through the
@@ -338,7 +338,7 @@ export const TASKS=[
   // visualization — the definitive removal, matching the scope tier
   // (bag:"airway", lvl 4) fbao's own scenario-local "clearFB" player extra
   // already requires.
-  {id:"fbaoMagillClear",name:"Direct laryngoscopy + Magill forceps (visualized FBAO)",lvl:4,dur:30,fbaoMagill:true,readback:'"Laryngoscopy and forceps, copy."',report:'"Blade in, forceps out. It\'s clear."'},
+  {id:"fbaoMagillClear",name:"Direct laryngoscopy + Magill forceps",lvl:4,dur:30,fbaoMagill:true,readback:'"Laryngoscopy and forceps, copy."',report:'"Blade in, forceps out. It\'s clear."'},
 ];
 
 // Concise, cumulative capability lists for the partner-select screen (§1).

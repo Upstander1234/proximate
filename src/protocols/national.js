@@ -131,7 +131,7 @@
 
 import {
   pulseless, apnoeic, hypoxic, lowSpo2, soiledAir,
-  noVitals, notMonitored, noLeads, altered,
+  noVitals, notMonitored, noLeads, altered, hypoxicHypovent,
 } from "./engine.js";
 
 // ── Shared predicates ──────────────────────────────────────────────────
@@ -291,28 +291,30 @@ const NERVE_AGENT_SEVERE = (ctx) => apnoeic(ctx) || ACTIVE_SEIZURE(ctx) || (ctx.
 //    "at least two sets of pertinent vital signs" for stable patients; the
 //    Shock/Sepsis chapter's own quality measure (p.5700) gives q15 minutes
 //    for stable patients. Seconds on the call clock (ctx.s.t). ──
-const VITALS_EVERY_CRITICAL = 300;
-const VITALS_EVERY_STABLE = 900;
-const lastVitalsAt = (ctx) => ctx.s.vitals?.HR?.at ?? -Infinity;
-const CRITICAL = (ctx) => SHOCK(ctx) || pulseless(ctx) || hypoxic(ctx) || altered(ctx) || apnoeic(ctx);
+// Exported so county protocols can reuse the same intervals and logic
+// without duplicating constants.
+export const VITALS_EVERY_CRITICAL = 300;
+export const VITALS_EVERY_STABLE = 900;
+export const lastVitalsAt = (ctx) => ctx.s.vitals?.HR?.at ?? -Infinity;
+export const CRITICAL = (ctx) => SHOCK(ctx) || pulseless(ctx) || hypoxic(ctx) || altered(ctx) || apnoeic(ctx);
 // Drugs whose effect must be re-measured (p.4689: "vital signs before and
 // after medication administration"); airway/CPR/O2 support doses excluded.
-const REASSESS_DRUGS = new Set([
+export const REASSESS_DRUGS = new Set([
   "naloxone_iv", "epiIM", "albuterol", "nebEpi", "nitro", "fentanyl", "atropine",
   "adenosine", "saline", "salineMinor", "d10", "glucagon", "oralGlucose", "midazolam",
   "magnesium", "ondansetron", "diphen", "pushEpi", "calcium", "bicarb", "txa",
 ]);
-const DRUG_SINCE_VITALS = (ctx) => {
+export const DRUG_SINCE_VITALS = (ctx) => {
   const last = lastVitalsAt(ctx);
   return (ctx.s.doses || []).some((d) => REASSESS_DRUGS.has(d.id) && (d.at ?? 0) > last);
 };
-const lastDoseAt = (ctx, id) => (ctx.s.doses || []).reduce((m, d) => (d.id === id ? Math.max(m, d.at ?? 0) : m), -Infinity);
-const since = (ctx, id, secs) => ctx.s.t - lastDoseAt(ctx, id) >= secs;
-const OVER_65 = (ctx) => (PATIENT_AGE(ctx) ?? 0) > 65;
-const OPIOID_SAFE = (ctx) => !SHOCK(ctx) && ctx.v.rr >= 12 && !(ctx.v.spo2 > 0 && ctx.v.spo2 < 94);
-const TQ_PLACED = (ctx) => Object.keys(ctx.s.done || {}).some((k) => k.startsWith("tq@"));
-const LOW_GLUCOSE_TREATED = (ctx) => ["d10", "oralGlucose", "glucagon"].some((id) => gaveDose(ctx, id));
-const CARDIAC_COMPLAINT = (ctx) => GENERIC_PAIN(ctx) || BRADYCARDIC(ctx) || ctx.v.hr > 100 || ["svt", "afib", "flutter", "VT"].includes(ctx.v.rhythm);
+export const lastDoseAt = (ctx, id) => (ctx.s.doses || []).reduce((m, d) => (d.id === id ? Math.max(m, d.at ?? 0) : m), -Infinity);
+export const since = (ctx, id, secs) => ctx.s.t - lastDoseAt(ctx, id) >= secs;
+export const OVER_65 = (ctx) => (PATIENT_AGE(ctx) ?? 0) > 65;
+export const OPIOID_SAFE = (ctx) => !SHOCK(ctx) && ctx.v.rr >= 12 && !(ctx.v.spo2 > 0 && ctx.v.spo2 < 94);
+export const TQ_PLACED = (ctx) => Object.keys(ctx.s.done || {}).some((k) => k.startsWith("tq@"));
+export const LOW_GLUCOSE_TREATED = (ctx) => ["d10", "oralGlucose", "glucagon"].some((id) => gaveDose(ctx, id));
+export const CARDIAC_COMPLAINT = (ctx) => GENERIC_PAIN(ctx) || BRADYCARDIC(ctx) || ctx.v.hr > 100 || ["svt", "afib", "flutter", "VT"].includes(ctx.v.rhythm);
 
 export default {
   id: "national", name: "NASEMSO National Model EMS Clinical Guidelines",
@@ -322,7 +324,7 @@ export default {
     { id: "airway", when: soiledAir, task: "suction", note: "clear the soiled airway first" },
     { id: "cpr", when: pulseless, task: "cpr", note: "no pulse — compressions" },
     { id: "vent", when: apnoeic, task: "bvm", note: "inadequate breathing — bag them" },
-    { id: "ventHypoxic", when: (ctx) => hypoxic(ctx) && !apnoeic(ctx), task: "bvm", note: "SpO2 under 90 despite O2 — assist ventilations" },
+    { id: "ventHypoxic", when: (ctx) => hypoxicHypovent(ctx) && !apnoeic(ctx), task: "bvm", note: "SpO2 under 90 despite O2 — assist ventilations" },
     // p.14: "administer oxygen with a target of achieving 94-98% saturation"
     // — this guideline's own repeated general threshold.
     { id: "o2", when: (ctx) => !apnoeic(ctx) && lowSpo2(ctx), task: "o2", note: "hypoxic — high-flow oxygen" },

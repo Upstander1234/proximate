@@ -128,6 +128,7 @@ export default {
     ett: 4,                // Paramedic — "advanced airway maneuvers" (Ref. 1302)
     laryngoscopy: 4,       // Paramedic — same "advanced airway maneuvers" grant
     cric: 5,               // surgical cricothyrotomy not authorized in this scope
+    sutureCric: 5,
     needleD: 4,            // Paramedic — Ref. 803 §II.C.1
     valsalva: 4,           // Paramedic — Ref. 803 §II.C.5
     chestTube: 5,          // only "monitor thoracostomy tubes" is granted (Ref. 803 §II.C.6), not insertion

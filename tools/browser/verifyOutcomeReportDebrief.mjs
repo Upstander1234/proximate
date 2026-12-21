@@ -128,6 +128,8 @@ async function main() {
     // (real crew-direction narrative, confirmed in the DOM) doesn't change
     // that. Real click the tab first.
     await clickText(page, "GENERAL");
+    // Without a checked pulse or an arrest rhythm on screen the button sits behind "More" (src/indications.js).
+    if (!(await page.getByText("Declare death on scene").first().isVisible().catch(() => false))) await clickText(page, "More (");
     await clickText(page, "Declare death on scene");
     await clickText(page, "Yes — declare death");
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "debrief", null, { timeout: 5000 });

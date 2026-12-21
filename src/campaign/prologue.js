@@ -42,7 +42,7 @@ export const COINCIDENCE_TEXT=`Every character, agency, hospital, and school in 
 export const LETTER_GREETING=`Dear Applicant,`;
 export const LETTER_BODY=`On behalf of the Admissions Committee, it is my pleasure to offer you admission to Northwood University…`;
 export const LETTER_PROGRAM_LABEL=`PROGRAM OF STUDY: UNDECLARED`;
-export const LETTER_FOOTER=`Undeclared. Everyone else on the floor seems to already know — pre-law, biomed, whatever their parents did. You checked the box because you had to check something.`;
+export const LETTER_FOOTER=`Undeclared. Everyone else on the floor seems to already know: pre-law, biomed, whatever their parents did. You checked the box because you had to check something.`;
 
 // campaignLaptop's lead-in, before the video starts — the apartment
 // scene-setting and the player's own internal reaction, previously two
@@ -307,7 +307,7 @@ export const STATION_INTERLUDE2_FOOD=(ctx)=>{
 export const STATION_INTERLUDE2_LATE_OPTS=(ctx)=>{
   const {partnerName,radioName,interludePr,capFirst,adjustFriendship}=ctx;
   return [
-    {id:"askPartner",label:`Ask ${partnerName} why she joined PATROL.`,
+    {id:"askPartner",label:`Ask ${partnerName} why ${interludePr.subj} joined PATROL.`,
       text:`${capFirst(interludePr.subj)} pauses, then speaks softly. "Honestly? I was just like you. Someone collapsed in front of me sophomore year, and I froze. I joined because I never wanted to feel that useless again."`,
       apply:(s)=>({relationships:{...s.relationships,partner_patrol:adjustFriendship(s.relationships.partner_patrol,3)}})},
     {id:"chatRadio",label:`Chat with ${radioName}.`,

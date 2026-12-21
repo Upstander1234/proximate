@@ -9,10 +9,10 @@ export const BATCH = [
     question:
       "You arrive to find a 34-year-old male with a gunshot wound to the left flank. He is diaphoretic, tachycardic at 128, and has a palpable radial pulse with a blood pressure of 84/50. He is alert and oriented. Which resuscitation target is most appropriate for AEMT-level fluid management in this patient?",
     choices: [
-      "Administer crystalloid rapidly until the systolic blood pressure reaches 120 mmHg",
-      "Withhold all fluid until the patient becomes unresponsive",
-      "Titrate crystalloid to maintain a palpable radial pulse and adequate mentation (permissive hypotension), not a normal blood pressure",
-      "Administer a single 2-liter bolus regardless of response, then stop",
+      "Give crystalloid rapidly until the systolic pressure reaches 120 mmHg",
+      "Withhold all IV fluid until the patient finally becomes unresponsive",
+      "Titrate fluid to a radial pulse and clear mentation, not a normal BP",
+      "Give a single 2-liter bolus, whatever the response, and then stop"
     ],
     answerIndex: 2,
     explanation:
@@ -25,10 +25,7 @@ export const BATCH = [
     question:
       "What is the physiologic rationale behind permissive hypotension in a patient with uncontrolled internal hemorrhage?",
     choices:
-      ["Normal blood pressure improves clot formation at the bleeding site",
-      "Restoring a normal blood pressure before hemorrhage is surgically controlled can disrupt early clot formation and increase blood loss",
-      "Lower blood pressure reduces the patient's pain",
-      "Permissive hypotension prevents the need for any IV access"],
+      ["A normal blood pressure improves clot formation at the bleeding site", "Raising BP before surgical control can disrupt clots and worsen bleeding", "A lower blood pressure mainly reduces the patient's pain and anxiety", "Permissive hypotension removes the need for any IV access at all"],
     answerIndex: 1,
     explanation:
       "Raising blood pressure to normal before the bleeding source is controlled can dislodge a fragile early clot and dilute clotting factors, worsening hemorrhage. Permissive hypotension keeps pressure just high enough to perfuse vital organs while minimizing this risk. It has nothing to do with pain control, and IV access is still obtained for potential fluid or blood administration.",
@@ -41,10 +38,10 @@ export const BATCH = [
     question:
       "A trauma patient with a closed head injury and no evidence of ongoing hemorrhage has a GCS of 9 and a blood pressure of 88/52. How should AEMT fluid resuscitation strategy differ from a patient with uncontrolled hemorrhage and no head injury?",
     choices: [
-      "Permissive hypotension should still be used since both patients have low blood pressure",
-      "Fluid should be withheld completely because head-injured patients cannot tolerate any volume",
-      "Blood pressure should be supported closer to normal, since hypotension worsens cerebral perfusion in traumatic brain injury",
-      "The target blood pressure is irrelevant as long as an IV is established",
+      "Permissive hypotension should still be used, since both injuries lower the pressure",
+      "Fluid should be withheld completely, since head-injured patients tolerate no volume",
+      "Pressure should be supported closer to normal, since hypotension worsens brain injury",
+      "The target pressure is irrelevant as long as an IV line has been established"
     ],
     answerIndex: 2,
     explanation:
@@ -56,12 +53,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Which IV catheter gauge and site combination is generally preferred for rapid volume resuscitation in a hypotensive trauma patient?",
-    choices: [
-      "A 22-gauge catheter in the hand",
-      "A large-bore (14-16 gauge) catheter in the antecubital fossa",
-      "A 24-gauge catheter in the forearm",
-      "Any gauge, as long as it is in a lower extremity vein",
-    ],
+    choices: ["A 22-gauge catheter in the hand", "A large-bore (14-16 gauge) catheter in the antecubital fossa", "A 24-gauge catheter in the forearm", "Any gauge at all, as long as it is in a lower extremity vein"],
     answerIndex: 1,
     explanation:
       "A large-bore catheter (14-16 gauge) in a large vein such as the antecubital fossa allows the fastest flow rate for volume resuscitation, since flow is proportional to the fourth power of the catheter radius and inversely related to length. Smaller gauges restrict flow rate significantly, and lower extremity access is generally avoided in trauma when other options exist due to injury risk and slower return.",
@@ -74,10 +66,10 @@ export const BATCH = [
     question:
       "You attempt peripheral IV access twice on a critically hypotensive trauma patient without success. Transport time to the trauma center is 4 minutes. What is the most appropriate next action?",
     choices: [
-      "Continue attempting peripheral IV access for as long as it takes",
-      "Establish IO access promptly rather than delaying further for additional peripheral attempts",
+      "Keep attempting peripheral IV access for as long as it takes",
+      "Establish IO access promptly instead of more peripheral attempts",
       "Abandon vascular access entirely and transport without any line",
-      "Wait until arrival at the hospital to attempt access again",
+      "Wait until arrival at the hospital to attempt access again"
     ],
     answerIndex: 1,
     explanation:
@@ -90,10 +82,10 @@ export const BATCH = [
     question:
       "Which of the following is a correct anatomical landmark for proximal tibial IO insertion in an adult?",
     choices: [
-      "2 cm distal to the lateral malleolus",
-      "2 cm medial and 1-2 cm proximal to the tibial tuberosity, on the flat anteromedial surface",
-      "Directly over the patella",
-      "The midshaft of the fibula",
+      "2 cm distal to the lateral malleolus, on the outer ankle",
+      "1-2 cm medial and 1-2 cm proximal to the tibial tuberosity",
+      "Directly over the center of the patella, through the bone",
+      "The midshaft of the fibula, on the lateral side of the leg"
     ],
     answerIndex: 1,
     explanation:
@@ -123,10 +115,10 @@ export const BATCH = [
     question:
       "After establishing IO access and beginning an infusion, the patient reports severe pain at the site and the surrounding tissue becomes visibly swollen and firm. What should you suspect and do?",
     choices: [
-      "This is a normal expected reaction; continue the infusion",
-      "Suspect extravasation and discontinue the infusion at that site immediately",
-      "Increase the infusion rate to flush the needle clear",
-      "Reposition the needle without removing it",
+      "A normal, expected reaction to IO infusion, so continue the infusion",
+      "Suspect extravasation and stop the infusion at that site immediately",
+      "Increase the infusion rate to flush the needle clear of any clot",
+      "Reposition the needle by adjusting its depth without removing it"
     ],
     answerIndex: 1,
     explanation:
@@ -138,12 +130,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "What is the primary purpose of flushing an IO catheter with a rapid bolus of normal saline immediately after insertion?",
-    choices: [
-      "To sedate the patient",
-      "To disrupt the bone marrow architecture and clear a path for fluid flow into the vascular space",
-      "To confirm the patient's blood type",
-      "To numb the insertion site",
-    ],
+    choices: ["To sedate the patient before medications are given", "To clear the marrow space so fluid can flow into the circulation", "To confirm the patient's blood type for the hospital", "To numb the insertion site so that the patient feels less pain"],
     answerIndex: 1,
     explanation:
       "A rapid flush after IO insertion helps clear marrow contents from the needle and surrounding space, creating a channel that improves subsequent flow rates into the vascular system. It has no sedative, diagnostic, or analgesic purpose (though some protocols use lidocaine flush for pain, this specific saline flush purpose is mechanical).",
@@ -154,12 +141,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A trauma patient requires rapid crystalloid infusion through a peripheral IV, but gravity flow alone is too slow. What is an appropriate way to increase infusion rate without changing the catheter?",
-    choices: [
-      "Use a pressure infusion bag or push-pull technique with a syringe",
-      "Lower the IV bag below the level of the patient's heart",
-      "Kink the tubing to increase resistance",
-      "Switch to a smaller-bore extension set",
-    ],
+    choices: ["Use a pressure infusion bag or push-pull technique with a syringe", "Lower the IV bag below the level of the patient's heart to speed flow", "Kink the tubing briefly to build up pressure, then release it", "Switch to a longer, smaller-bore extension set on the same catheter"],
     answerIndex: 0,
     explanation:
       "A pressure infusion bag (or manual push-pull technique using a syringe and stopcock) increases the driving pressure behind the fluid, substantially increasing flow rate through an existing catheter. Lowering the bag below heart level or adding resistance would slow, not speed, infusion, and a smaller-bore extension set would further restrict flow.",
@@ -223,10 +205,10 @@ export const BATCH = [
     question:
       "Why is blood pressure considered a late and unreliable indicator of shock in younger, healthy trauma patients?",
     choices: [
-      "Blood pressure rises early in shock and only falls near death",
-      "Compensatory mechanisms such as tachycardia and vasoconstriction can maintain blood pressure until a substantial volume of blood is lost",
+      "Blood pressure rises early in shock and falls only near death",
+      "Tachycardia and vasoconstriction hold BP up until major blood loss",
       "Blood pressure cannot be measured accurately in trauma patients",
-      "Younger patients do not experience shock",
+      "Younger patients do not develop shock from blood loss"
     ],
     answerIndex: 1,
     explanation:
@@ -240,9 +222,9 @@ export const BATCH = [
       "What crystalloid solution is most commonly used for prehospital volume resuscitation in trauma?",
     choices: [
       "5% dextrose in water (D5W)",
-      "Normal saline (0.9% sodium chloride) or a balanced crystalloid such as lactated Ringer's",
-      "Hypertonic 3% saline as first-line therapy",
-      "Whole blood collected at the scene",
+      "Normal saline or lactated Ringer's",
+      "Hypertonic 3% saline as first-line",
+      "Albumin or other colloid solution"
     ],
     answerIndex: 1,
     explanation:
@@ -255,10 +237,10 @@ export const BATCH = [
     question:
       "Why might lactated Ringer's be preferred over normal saline in large-volume resuscitation?",
     choices: [
-      "It contains dextrose for energy",
-      "Its electrolyte composition more closely resembles plasma, reducing the risk of hyperchloremic metabolic acidosis seen with large volumes of normal saline",
-      "It is more effective at clotting blood",
-      "It requires a smaller catheter to infuse",
+      "It contains dextrose that supplies energy to hypoperfused tissue",
+      "Its electrolytes resemble plasma, so it causes less hyperchloremic acidosis",
+      "It contains clotting factors that help control ongoing bleeding",
+      "It has lower viscosity, so it flows faster through a smaller catheter"
     ],
     answerIndex: 1,
     explanation:
@@ -273,9 +255,9 @@ export const BATCH = [
       "A trauma patient in hemorrhagic shock has received 2 liters of crystalloid with only transient improvement in blood pressure before it drops again. What does this response most likely indicate?",
     choices: [
       "The patient has fully compensated and needs no further intervention",
-      "Ongoing, uncontrolled hemorrhage requiring definitive surgical control and likely blood product transfusion, not more crystalloid alone",
-      "The IV catheter is too large",
-      "The patient is fluid overloaded",
+      "Ongoing bleeding needing surgical control and blood, not more crystalloid",
+      "The IV catheter is too large, so the fluid is leaking around it",
+      "The patient is fluid overloaded and needs a diuretic right away"
     ],
     answerIndex: 1,
     explanation:
@@ -288,10 +270,10 @@ export const BATCH = [
     question:
       "What is a known risk of over-resuscitating a trauma patient with large volumes of crystalloid?",
     choices: [
-      "Improved oxygen-carrying capacity",
-      "Dilutional coagulopathy and disruption of early clot formation",
-      "Decreased risk of hypothermia",
-      "Increased hemoglobin concentration",
+      "Improved oxygen-carrying capacity of the blood",
+      "Dilutional coagulopathy and disruption of early clots",
+      "A decreased risk of hypothermia during transport",
+      "An increased hemoglobin concentration in the blood"
     ],
     answerIndex: 1,
     explanation:
@@ -304,10 +286,10 @@ export const BATCH = [
     question:
       "For a normotensive trauma patient with a significant mechanism of injury but no obvious signs of shock, what is the most appropriate prehospital fluid strategy?",
     choices: [
-      "Aggressive fluid bolus to prevent shock before it occurs",
-      "Establish IV access and administer fluid only if signs of shock develop, rather than routine prophylactic boluses",
-      "Withhold IV access entirely since the patient is stable",
-      "Immediately begin a vasopressor infusion",
+      "An aggressive fluid bolus to prevent shock before it develops",
+      "Get IV access, and give fluids only if signs of shock appear",
+      "Withhold IV access entirely, since the patient is stable",
+      "Begin a vasopressor infusion right away as a precaution"
     ],
     answerIndex: 1,
     explanation:
@@ -354,10 +336,10 @@ export const BATCH = [
     question:
       "A patient with a suspected pelvic fracture from a motorcycle crash has a blood pressure of 84/50 and significant pelvic instability on gentle assessment. What is an appropriate AEMT-level intervention in addition to IV access and fluid titration?",
     choices: [
-      "Aggressively spring the pelvis repeatedly to confirm instability",
-      "Apply a commercial pelvic binder or improvised pelvic wrap to stabilize the pelvis and reduce hemorrhage volume",
-      "Place the patient in a seated position to reduce bleeding",
-      "Withhold spinal motion restriction since the pelvis is the priority",
+      "Spring the pelvis firmly several times to confirm that it is unstable",
+      "Apply a pelvic binder or improvised wrap to stabilize and limit bleeding",
+      "Place the patient in a seated position to help reduce the bleeding",
+      "Withhold spinal motion restriction, since the pelvis is the priority now"
     ],
     answerIndex: 1,
     explanation:
@@ -370,10 +352,10 @@ export const BATCH = [
     question:
       "Why should the pelvis be assessed for stability only once during the primary assessment rather than repeatedly?",
     choices: [
-      "Repeated assessment is more accurate",
-      "Repeated manipulation of an unstable pelvis can dislodge early clot formation and worsen hemorrhage",
+      "Repeated assessment gives a more accurate result",
+      "Repeated motion can dislodge clots and worsen bleeding",
       "It has no effect on the patient either way",
-      "Repeated assessment reduces the patient's pain",
+      "Repeated assessment helps reduce the patient's pain"
     ],
     answerIndex: 1,
     explanation:
@@ -386,10 +368,10 @@ export const BATCH = [
     question:
       "Where should a pelvic binder be positioned on the patient's body?",
     choices: [
-      "Directly over the umbilicus",
-      "At the level of the greater trochanters (roughly at the level of the pubic symphysis/hip joints)",
-      "High on the abdomen, near the lower ribs",
-      "Around the mid-thighs only",
+      "Directly over the umbilicus, around the waist",
+      "At the level of the greater trochanters",
+      "High on the abdomen, just below the ribs",
+      "Around the mid-thighs, above the knees"
     ],
     answerIndex: 1,
     explanation:
@@ -403,10 +385,10 @@ export const BATCH = [
     question:
       "A patient with a suspected unstable pelvic fracture and hypotension has no commercial pelvic binder available. What is an acceptable improvised alternative?",
     choices: [
-      "A folded bedsheet wrapped circumferentially around the pelvis at the level of the greater trochanters and secured snugly",
-      "A cervical collar placed around the waist",
-      "Two long backboard straps crossed over the chest",
-      "There is no acceptable alternative; transport without stabilization",
+      "A folded sheet wrapped snugly around the pelvis at the greater trochanters",
+      "A cervical collar placed around the waist and fastened over the iliac crests",
+      "Two long backboard straps crossed over the chest and pulled very tight",
+      "None; there is no acceptable alternative, so transport without stabilization"
     ],
     answerIndex: 0,
     explanation:
@@ -419,10 +401,10 @@ export const BATCH = [
     question:
       "A patient sustained blunt trauma to the abdomen and is now tachycardic and hypotensive with a rigid, distended abdomen. What is the AEMT's most important prehospital action?",
     choices: [
-      "Perform a detailed abdominal palpation to localize the exact injured organ",
-      "Provide high-flow oxygen, establish IV access, treat for shock, and transport promptly to a trauma center since definitive care requires surgery",
-      "Administer oral fluids to assess for peritoneal irritation",
-      "Delay transport until a diagnosis is confirmed",
+      "Palpate the abdomen in detail to find the exact injured organ first",
+      "Oxygen, IV access, treat for shock, and transport fast to a trauma center",
+      "Give small sips of oral fluids to check for peritoneal irritation",
+      "Delay transport until the diagnosis has been confirmed on scene"
     ],
     answerIndex: 1,
     explanation:
@@ -434,12 +416,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "What finding on abdominal assessment is most concerning for significant intra-abdominal hemorrhage?",
-    choices: [
-      "Mild diffuse tenderness with soft abdomen",
-      "A rigid, distended abdomen with guarding in a hypotensive patient",
-      "Normal bowel sounds on auscultation",
-      "Superficial bruising only, with a soft, non-tender abdomen",
-    ],
+    choices: ["Mild diffuse tenderness with soft abdomen", "A rigid, distended abdomen with guarding in a hypotensive patient", "Normal bowel sounds on auscultation", "Superficial bruising only, with a soft and non-tender abdomen"],
     answerIndex: 1,
     explanation:
       "A rigid, distended abdomen with guarding, especially accompanied by hypotension, is a classic and concerning sign of significant intra-abdominal hemorrhage or peritoneal irritation requiring urgent transport. Mild tenderness with a soft abdomen or superficial bruising alone is less specific and less immediately concerning.",
@@ -451,10 +428,10 @@ export const BATCH = [
     question:
       "A patient has an evisceration of abdominal contents through an open wound. What is the correct prehospital management?",
     choices: [
-      "Attempt to push the exposed organs back into the abdominal cavity",
-      "Cover the exposed organs with a moist, sterile dressing and an occlusive outer layer, without attempting to replace them",
-      "Leave the wound completely uncovered to allow air exposure",
-      "Apply direct ice packs to the exposed organs",
+      "Gently push the exposed organs back into the abdominal cavity",
+      "Moist sterile dressing with an occlusive cover; do not replace them",
+      "Leave the wound uncovered so that air can reach the organs",
+      "Apply ice packs directly to the organs to reduce swelling"
     ],
     answerIndex: 1,
     explanation:
@@ -467,10 +444,10 @@ export const BATCH = [
     question:
       "Why is a moist dressing preferred over a dry dressing for an abdominal evisceration?",
     choices: [
-      "Moist dressings prevent the exposed bowel from drying out, which can compromise tissue viability",
-      "Moist dressings have antibiotic properties",
-      "Dry dressings are more expensive",
-      "There is no difference in outcome",
+      "It keeps the exposed bowel from drying out and losing viability",
+      "Moist dressings contain antibiotics that prevent infection",
+      "Dry dressings are more expensive and harder to find",
+      "It makes it easier to push the bowel back into the abdomen"
     ],
     answerIndex: 0,
     explanation:
@@ -534,10 +511,10 @@ export const BATCH = [
     question:
       "A patient with a chest seal in place over an open chest wound develops worsening respiratory distress, absent breath sounds on that side, and hypotension. What should the AEMT do?",
     choices: [
-      "Add a second chest seal directly over the first",
-      "Briefly lift or burp the edge of the seal to release trapped air, then reseal",
-      "Remove all dressings and leave the wound open",
-      "Increase the patient's oxygen flow and do nothing else",
+      "Add a second chest seal directly over the first one",
+      "Briefly lift (burp) the seal's edge to release air, then reseal",
+      "Remove all of the dressings and leave the wound open to air",
+      "Increase the oxygen flow rate and do nothing else for now"
     ],
     answerIndex: 1,
     explanation:
@@ -551,9 +528,9 @@ export const BATCH = [
       "A patient has a flail segment of the chest wall with paradoxical motion during breathing. What is the most appropriate prehospital management?",
     choices: [
       "Bind the flail segment tightly with a rigid splint to eliminate all chest wall motion",
-      "Provide supportive ventilation and analgesia as needed, and allow the segment to move rather than binding it rigidly",
-      "Apply a tourniquet proximal to the injury",
-      "Have the patient perform deep, forceful coughing repeatedly to reset the segment",
+      "Support ventilation and give analgesia as needed, without rigidly binding the segment",
+      "Apply a tight circumferential band around the chest to stop the paradoxical motion",
+      "Have the patient cough deeply and forcefully over and over to reset the segment"
     ],
     answerIndex: 1,
     explanation:
@@ -567,9 +544,9 @@ export const BATCH = [
       "What underlying injury most commonly accompanies flail chest and contributes to hypoxia?",
     choices: [
       "Pulmonary contusion of the underlying lung tissue",
-      "Isolated skin laceration",
-      "Simple rib fracture with no other injury",
-      "Peripheral nerve injury",
+      "An isolated laceration of the overlying skin",
+      "A simple rib fracture with no other injury present",
+      "An injury to a peripheral nerve along the ribs"
     ],
     answerIndex: 0,
     explanation:
@@ -599,10 +576,10 @@ export const BATCH = [
     question:
       "Why is cardiac tamponade particularly dangerous even with relatively small amounts of pericardial fluid accumulation?",
     choices: [
-      "The pericardium is highly elastic and can expand indefinitely",
-      "The pericardium is a relatively non-distensible sac, so even a small volume of blood can rapidly increase pressure and impair cardiac filling",
-      "It always causes immediate cardiac arrest regardless of volume",
-      "It has no effect on cardiac output",
+      "The pericardium is very elastic and can expand without limit",
+      "The sac barely stretches, so small volumes quickly impair filling",
+      "It always causes immediate cardiac arrest, whatever the volume",
+      "It has no effect on cardiac output until the sac ruptures"
     ],
     answerIndex: 1,
     explanation:
@@ -615,10 +592,10 @@ export const BATCH = [
     question:
       "What is the AEMT's primary prehospital management for suspected cardiac tamponade?",
     choices: [
-      "Perform pericardiocentesis in the field",
-      "Support airway, breathing, and circulation, and transport rapidly since definitive treatment requires drainage at a hospital",
-      "Apply a tourniquet to the chest",
-      "Administer high-dose aspirin",
+      "Perform pericardiocentesis in the field with a long needle",
+      "Support ABCs and transport rapidly; drainage happens at the hospital",
+      "Give a large fluid bolus and then wait on scene for improvement",
+      "Give high-dose aspirin to reduce clotting within the pericardium"
     ],
     answerIndex: 1,
     explanation:
@@ -647,10 +624,10 @@ export const BATCH = [
     question:
       "What prehospital monitoring is particularly important for a patient with suspected cardiac contusion?",
     choices: [
-      "Continuous cardiac (ECG) monitoring for dysrhythmias",
-      "Serial blood glucose checks only",
-      "Pupil response every 30 seconds",
-      "Urine output measurement",
+      "Continuous ECG monitoring for dysrhythmias",
+      "Serial blood glucose checks and nothing else",
+      "Pupil response checks every 30 seconds",
+      "Hourly measurement of the urine output"
     ],
     answerIndex: 0,
     explanation:
@@ -680,12 +657,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with a traumatic head injury has a GCS of 6. What airway management priority applies at the AEMT scope of practice?",
-    choices: [
-      "AEMTs can perform surgical cricothyrotomy if needed",
-      "Ensure a patent airway using basic and adjunct techniques, provide adequate oxygenation and ventilation, and request ALS or transport promptly if advanced airway management is needed",
-      "Withhold all airway intervention since the patient is breathing spontaneously",
-      "Insert a nasopharyngeal airway regardless of suspected basilar skull fracture",
-    ],
+    choices: ["AEMTs can perform a surgical cricothyrotomy if needed", "Open the airway with basic adjuncts, ventilate, and get ALS or transport", "Withhold all airway care as long as the patient is breathing on their own", "Insert a nasal airway even if a basilar skull fracture is suspected"],
     answerIndex: 1,
     explanation:
       "Surgical airway management is outside AEMT scope. AEMTs should manage the airway with basic techniques and adjuncts (oropharyngeal/supraglottic airways as trained), ensure adequate oxygenation and ventilation, and escalate to ALS or transport promptly if advanced management is needed. A GCS of 6 indicates a compromised airway requiring active management, not withholding intervention, and a nasopharyngeal airway is relatively contraindicated with suspected basilar skull fracture.",
@@ -697,10 +669,10 @@ export const BATCH = [
     question:
       "Which finding on physical exam is most suggestive of a basilar skull fracture?",
     choices: [
-      "Bilateral periorbital ecchymosis (raccoon eyes) and/or Battle's sign (mastoid bruising)",
-      "A single laceration to the scalp with no other findings",
-      "Symmetric, reactive pupils",
-      "Normal otoscopic exam",
+      "Raccoon eyes and/or Battle's sign (mastoid bruising)",
+      "A single scalp laceration with no other findings",
+      "Pupils that are equal, round, and reactive to light",
+      "A normal otoscopic exam of both ear canals"
     ],
     answerIndex: 0,
     explanation:
@@ -712,12 +684,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Why is a nasopharyngeal airway relatively contraindicated in a patient with suspected basilar skull fracture?",
-    choices: [
-      "It is too uncomfortable for the patient",
-      "There is a risk, though rare, of inadvertent intracranial placement through a fracture in the cribriform plate",
-      "It cannot be inserted in an unconscious patient",
-      "It interferes with oxygen delivery",
-    ],
+    choices: ["It is too uncomfortable for a patient with a head injury to tolerate", "Rarely, it can enter the skull through a cribriform plate fracture", "It cannot be inserted at all in a patient who is unconscious", "It interferes with oxygen delivery by nasal cannula or mask"],
     answerIndex: 1,
     explanation:
       "Although the actual risk is low, there is a theoretical and rarely reported risk of a nasopharyngeal airway being inadvertently passed intracranially through a fracture of the cribriform plate in patients with basilar or midface fractures, so caution or an alternative airway adjunct is generally used. Comfort, ability to insert in unconscious patients, and oxygen delivery are not the reasons for this caution.",
@@ -730,10 +697,10 @@ export const BATCH = [
     question:
       "A patient with a severe traumatic brain injury has a respiratory rate of 8 and shallow tidal volume, with a SpO2 of 88%. What is the appropriate AEMT intervention?",
     choices: [
-      "Assist ventilations with a bag-valve mask and supplemental oxygen at an appropriate rate to correct hypoxia and hypoventilation",
-      "Allow the patient to continue breathing spontaneously without support",
-      "Hyperventilate aggressively at 30 breaths per minute to lower intracranial pressure",
-      "Withhold oxygen because it can worsen brain injury",
+      "Assist ventilation by BVM with oxygen at a proper rate to fix hypoxia",
+      "Let the patient keep breathing on their own without any support",
+      "Hyperventilate at 30 breaths per minute to lower intracranial pressure",
+      "Withhold oxygen, since oxygen can worsen the patient's brain injury"
     ],
     answerIndex: 0,
     explanation:
@@ -746,10 +713,10 @@ export const BATCH = [
     question:
       "What target range for end-tidal CO2 (when available) is generally recommended for a ventilated traumatic brain injury patient without signs of herniation?",
     choices: [
-      "Approximately 20-25 mmHg",
+      "Approximately 20-25 mmHg (hypocapnia)",
       "Approximately 35-40 mmHg (normocapnia)",
-      "Approximately 55-60 mmHg",
-      "There is no recommended target",
+      "Approximately 55-60 mmHg (hypercapnia)",
+      "No target, since EtCO2 is not useful"
     ],
     answerIndex: 1,
     explanation:
@@ -762,12 +729,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with a severe head injury develops a unilaterally dilated, sluggish pupil, extensor posturing, and a further drop in GCS during transport. What does this pattern most strongly suggest?",
-    choices: [
-      "Normal resolution of the injury",
-      "Signs of brain herniation, a neurological emergency",
-      "A simple concussion with no further concern",
-      "Hypoglycemia as the sole cause",
-    ],
+    choices: ["Normal resolution of the injury over time", "Signs of brain herniation, a neurological emergency", "A simple concussion with no further cause for concern", "Hypoglycemia as the sole cause of the changes"],
     answerIndex: 1,
     explanation:
       "A newly dilated, sluggish pupil, abnormal posturing (such as extensor/decerebrate posturing), and declining GCS together suggest brain herniation from rising intracranial pressure, a true neurological emergency requiring rapid transport and, if trained/authorized, brief controlled hyperventilation as a temporizing measure. This is not a normal resolution, simple concussion, or something explained by hypoglycemia alone, though glucose should always be checked as part of the assessment.",
@@ -779,10 +741,10 @@ export const BATCH = [
     question:
       "What is the recommended head-of-bed or spinal board positioning for a hemodynamically stable patient with a traumatic brain injury and no evidence of spinal shock?",
     choices: [
-      "Flat, supine positioning at all times regardless of ICP concerns",
-      "Elevate the head of the bed/board approximately 30 degrees if the patient is hemodynamically stable, to promote venous drainage and reduce intracranial pressure",
-      "Trendelenburg (head down) positioning",
-      "Prone positioning",
+      "Flat and supine at all times, regardless of ICP concerns",
+      "Head elevated about 30 degrees if stable, to help venous drainage",
+      "Trendelenburg (head down) to improve blood flow to the brain",
+      "Prone, to protect the airway if the patient vomits"
     ],
     answerIndex: 1,
     explanation:
@@ -795,10 +757,10 @@ export const BATCH = [
     question:
       "A trauma patient has a GCS of 14 after a fall, with a brief loss of consciousness reported by bystanders. What is the appropriate approach to glucose assessment in this patient?",
     choices: [
-      "Glucose assessment is unnecessary since the patient's altered mental status is clearly due to trauma",
-      "Check blood glucose as part of the assessment of altered mental status, since hypoglycemia can mimic or coexist with traumatic brain injury",
-      "Only check glucose if the patient is a known diabetic",
-      "Administer oral glucose regardless of the blood glucose reading",
+      "Skip glucose assessment, since the altered mental status is clearly due to the trauma",
+      "Check blood glucose, since hypoglycemia can mimic or coexist with a traumatic brain injury",
+      "Check glucose only if the patient or a bystander reports a known history of diabetes",
+      "Give oral glucose right away regardless of the reading, since it cannot cause harm"
     ],
     answerIndex: 1,
     explanation:
@@ -831,12 +793,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient involved in a diving accident has neck pain, tingling in all four extremities, and is unable to move his legs. What is the most appropriate initial spinal management?",
-    choices: [
-      "Wait to apply spinal motion restriction until a definitive diagnosis is confirmed by imaging",
-      "Apply full spinal motion restriction, including a cervical collar and appropriate immobilization, based on mechanism and clinical findings",
-      "Allow the patient to move freely since he can still speak",
-      "Only stabilize the neck if the patient reports pain there specifically",
-    ],
+    choices: ["Wait to restrict spinal motion until imaging confirms the diagnosis", "Full spinal motion restriction, based on mechanism and findings", "Let the patient move freely, since he is still able to speak normally", "Stabilize the neck only if the patient specifically reports pain there"],
     answerIndex: 1,
     explanation:
       "A high-risk mechanism (diving) combined with neurological deficits (bilateral extremity numbness/weakness) strongly indicates spinal cord injury, warranting spinal motion restriction with a cervical collar and appropriate immobilization technique. Imaging is not available or needed to initiate field spinal precautions, ability to speak does not rule out cervical injury, and restriction should not be limited only to patients reporting neck pain when neurological deficits are present.",
@@ -847,12 +804,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Under current evidence-based guidelines, which of the following patients would generally NOT require spinal motion restriction based on clinical clearance criteria (assuming no other injuries)?",
-    choices: [
-      "A patient with a normal mental status, no midline spinal tenderness, no neurological deficit, no distracting injury, and no intoxication after a low-energy mechanism",
-      "A patient with midline cervical tenderness after a motor vehicle collision",
-      "An intoxicated patient with neck pain after a fall",
-      "A patient with numbness in both hands after a diving injury",
-    ],
+    choices: ["Alert and sober, with no midline pain, deficit, or distracting injury", "A patient with midline cervical tenderness after a motor vehicle collision", "An intoxicated patient with neck pain after a fall down a flight of stairs", "A patient with numbness in both hands after a shallow-water diving injury"],
     answerIndex: 0,
     explanation:
       "Modern selective spinal motion restriction protocols allow clinical clearance without immobilization when the patient has a normal mental status, no midline spinal tenderness, no neurological deficit, no distracting painful injury, and no intoxication, in the setting of an appropriate mechanism. The other scenarios each have a red flag (midline tenderness, intoxication with pain, neurological deficit) that would warrant spinal motion restriction.",
@@ -864,10 +816,10 @@ export const BATCH = [
     question:
       "What is the primary rationale behind moving away from routine long backboard immobilization for all trauma patients?",
     choices: [
-      "Backboards are too expensive to use routinely",
-      "Prolonged time on a rigid backboard can cause pressure injuries, pain, and respiratory compromise without proven benefit for most patients",
-      "Backboards are no longer manufactured",
-      "Patients prefer not to be immobilized",
+      "Backboards are costly to stock and replace on every unit, so agencies cut them",
+      "Long board time causes pressure injury, pain and breathing problems without proven benefit",
+      "Backboards stopped being manufactured, so agencies were forced to change their practice",
+      "Patients dislike immobilization, so refusals of care became too common to justify boards"
     ],
     answerIndex: 1,
     explanation:
@@ -880,10 +832,10 @@ export const BATCH = [
     question:
       "Which technique is generally preferred for transporting a patient who meets criteria for spinal motion restriction, once moved off a rigid extrication board?",
     choices: [
-      "The patient should remain strapped to a rigid long backboard for the entire transport regardless of comfort or pressure risk",
-      "A cervical collar with the patient secured on a padded stretcher/cot, using the backboard primarily as an extrication and transfer device rather than a prolonged transport surface",
-      "No cervical collar is needed if the patient is cooperative",
-      "The patient should sit upright unrestrained",
+      "Keep the patient strapped to a rigid backboard for the whole ride, whatever the comfort or pressure risk",
+      "A collar with the patient secured on a padded cot, using the board mainly to extricate and transfer",
+      "No cervical collar is needed as long as the patient is cooperative",
+      "The patient should sit upright on the cot with no restraint at all"
     ],
     answerIndex: 1,
     explanation:
@@ -896,10 +848,10 @@ export const BATCH = [
     question:
       "A properly sized cervical collar should accomplish which of the following?",
     choices: [
-      "Allow full range of motion of the neck while providing comfort",
-      "Restrict flexion, extension, and lateral movement of the cervical spine while the patient is otherwise stabilized",
-      "Compress the airway to prevent movement",
-      "Be applied only after full immobilization on a board is complete",
+      "Allow full range of neck motion while keeping the patient comfortable",
+      "Limit flexion, extension, and lateral movement of the cervical spine",
+      "Compress the airway slightly to discourage the patient from moving",
+      "Be applied only after full immobilization on a long board is complete"
     ],
     answerIndex: 1,
     explanation:
@@ -912,12 +864,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with a suspected cervical spine injury has a poorly fitting, too-large cervical collar. What is the risk of continuing to use this collar without correcting the fit?",
-    choices: [
-      "No risk; any collar is equally effective",
-      "A too-large collar may allow excessive motion or even cause hyperextension of the neck, worsening potential injury",
-      "The patient will be more comfortable",
-      "It improves airway patency",
-    ],
+    choices: ["No risk; any collar size gives the same stabilization", "It may allow motion or hyperextend the neck, worsening injury", "It improves comfort, which reduces patient movement", "It improves airway patency by lifting the chin well forward"],
     answerIndex: 1,
     explanation:
       "An improperly sized cervical collar, especially one that is too large, can fail to adequately restrict motion or may even force the neck into hyperextension, potentially worsening a spinal cord injury. Correct sizing is essential; a poor fit is not equally effective, does not necessarily improve comfort, and does not improve airway patency.",
@@ -928,12 +875,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "What is the purpose of manual in-line spinal stabilization during airway management of a trauma patient?",
-    choices: [
-      "To completely immobilize the cervical spine with zero motion, which is achievable with manual technique",
-      "To minimize movement of the cervical spine during airway maneuvers while still allowing necessary access to the airway",
-      "To replace the need for a cervical collar entirely",
-      "To improve the patient's oxygen saturation directly",
-    ],
+    choices: ["To completely immobilize the cervical spine with zero motion, which is achievable with manual technique", "To minimize cervical spine movement during airway maneuvers while still allowing airway access", "To replace the need for a cervical collar entirely", "To improve the patient's oxygen saturation directly"],
     answerIndex: 1,
     explanation:
       "Manual in-line stabilization minimizes cervical spine movement during airway procedures (which often require collar removal or loosening) while still allowing the provider access needed to manage the airway; it is understood that manual technique reduces but does not eliminate all motion. It does not replace the collar for ongoing stabilization once the airway is secured, and it has no direct effect on oxygen saturation.",
@@ -980,12 +922,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Why does neurogenic shock typically present with bradycardia rather than the tachycardia seen in hemorrhagic shock?",
-    choices: [
-      "The heart is directly injured in every case of spinal cord injury",
-      "Disruption of sympathetic outflow leaves unopposed parasympathetic (vagal) tone, slowing the heart rate despite hypotension",
-      "Bradycardia is unrelated to the spinal injury and is coincidental",
-      "The patient is intentionally holding their breath",
-    ],
+    choices: ["The heart itself is directly injured in every spinal cord injury", "Lost sympathetic outflow leaves vagal tone unopposed", "Bradycardia is unrelated to the spinal injury and is coincidental", "The patient is holding their breath, which slows the heart down"],
     answerIndex: 1,
     explanation:
       "Loss of sympathetic nervous system outflow below the level of injury leaves parasympathetic (vagal) tone unopposed, resulting in bradycardia despite hypotension, a key distinguishing feature from hemorrhagic shock where tachycardia is expected as a compensatory response. The heart itself is not necessarily directly injured, and this is a direct physiologic consequence of the spinal injury, not coincidence or breath-holding.",
@@ -998,10 +935,10 @@ export const BATCH = [
     question:
       "A trauma patient has hypotension, bradycardia, and warm skin consistent with neurogenic shock, but you cannot rule out concurrent hemorrhage. What is the appropriate initial management approach?",
     choices: [
-      "Assume the hypotension is entirely neurogenic and withhold fluid resuscitation",
-      "Treat for hemorrhagic shock first with careful fluid titration while continuing to assess for and rule out other sources of blood loss, since neurogenic shock is often a diagnosis of exclusion in the field",
-      "Apply a tourniquet regardless of the source of hypotension",
-      "Give no treatment and transport without intervention",
+      "Assume it is entirely neurogenic and withhold all fluid resuscitation",
+      "Treat for hemorrhage first with careful fluids while looking for blood loss",
+      "Apply a tourniquet to both legs to raise the blood pressure",
+      "Give no treatment and transport without any intervention"
     ],
     answerIndex: 1,
     explanation:
@@ -1015,9 +952,9 @@ export const BATCH = [
       "A patient with a spinal cord injury has lost the ability to control body temperature effectively below the level of injury (poikilothermia). What environmental management consideration is important?",
     choices: [
       "No special consideration is needed",
-      "Actively work to prevent hypothermia, since impaired thermoregulation makes these patients prone to losing body heat",
-      "Actively cool the patient regardless of ambient temperature",
-      "Ignore temperature management since it does not affect outcomes",
+      "Actively prevent hypothermia, since they lose heat easily",
+      "Actively cool the patient, whatever the ambient temperature",
+      "Ignore temperature, since it does not affect outcomes"
     ],
     answerIndex: 1,
     explanation:
@@ -1031,9 +968,9 @@ export const BATCH = [
       "What is the most appropriate splinting principle when immobilizing a suspected long bone fracture of the femur?",
     choices: [
       "Splint the fracture site only, without addressing the joints above and below",
-      "Immobilize the joint above and the joint below the fracture site to prevent movement at the fracture",
-      "Apply firm circumferential pressure directly over the fracture site with no padding",
-      "Allow the limb to remain in whatever position it is found, without any support",
+      "Immobilize the joint above and the joint below the fracture to prevent movement",
+      "Apply firm circumferential pressure directly over the fracture with no padding",
+      "Leave the limb in whatever position it is found, without any support at all"
     ],
     answerIndex: 1,
     explanation:
@@ -1045,12 +982,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Before and after applying a splint to an injured extremity, what assessment must be performed and documented?",
-    choices: [
-      "Blood glucose level",
-      "Distal pulse, motor function, and sensation (PMS/neurovascular status)",
-      "Pupil response",
-      "Bowel sounds",
-    ],
+    choices: ["Blood glucose level and skin temperature", "Distal pulse, motor function and sensation (PMS)", "Pupil response and level of consciousness", "Capillary refill in the uninjured limb only, for comparison"],
     answerIndex: 1,
     explanation:
       "Distal pulse, motor function, and sensation must be assessed and documented before and after splinting any extremity injury to identify any neurovascular compromise caused by the injury itself or introduced by the splinting process. Blood glucose, pupil response, and bowel sounds are not the relevant assessments for extremity splinting.",
@@ -1062,12 +994,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "After splinting a forearm fracture, the patient's fingers become cold, pale, and pulseless distal to the injury. What should the AEMT do?",
-    choices: [
-      "Leave the splint in place and continue transport without further action",
-      "Loosen or readjust the splint to attempt to restore distal circulation, and reassess",
-      "Apply a tourniquet above the splint",
-      "Elevate the limb and wait 30 minutes before reassessing",
-    ],
+    choices: ["Leave the splint in place and continue transport without taking any further action", "Loosen or readjust the splint to attempt to restore distal circulation, and reassess", "Apply a tourniquet above the splint to prevent bleeding into the forearm", "Elevate the limb and wait 30 minutes before reassessing the fingers"],
     answerIndex: 1,
     explanation:
       "New loss of distal pulse, pallor, and coolness after splinting suggests the splint itself may be compromising circulation, requiring the provider to loosen or readjust the splint and reassess neurovascular status, escalating care if circulation is not restored. Leaving it unchanged, applying an unnecessary tourniquet, or waiting 30 minutes to reassess would allow potentially reversible ischemia to progress.",
@@ -1079,10 +1006,10 @@ export const BATCH = [
     question:
       "A patient has an obviously angulated fracture of the lower leg with an absent distal pulse. What is the appropriate management before splinting, if trained and within local protocol?",
     choices: [
-      "Leave the limb in the angulated position and splint as found regardless of pulse status",
-      "Gently attempt to realign the limb toward anatomical position to try to restore distal circulation before splinting, per local protocol",
-      "Amputate the distal limb immediately",
-      "Apply ice directly to the fracture site and wait",
+      "Leave it angulated and splint it as found, whatever the pulse status",
+      "Gently realign toward anatomic position to restore circulation, per protocol",
+      "Amputate the distal part of the limb right away to save the patient",
+      "Apply ice directly to the fracture site and wait for the pulse to return"
     ],
     answerIndex: 1,
     explanation:
@@ -1095,10 +1022,10 @@ export const BATCH = [
     question:
       "A patient has a suspected femur fracture with significant deformity, swelling, and pain. Which splinting device is generally most appropriate?",
     choices: [
-      "A rigid board splint applied without traction",
-      "A traction splint, which applies steady longitudinal pull to help realign the fracture, reduce pain, and limit further soft tissue and vascular injury",
-      "A simple sling and swathe",
-      "No splinting device, only manual stabilization for transport",
+      "A rigid board splint applied without any traction",
+      "A traction splint, to realign and reduce pain and further injury",
+      "A simple sling and swathe, secured to the patient's chest",
+      "No splint at all, only manual stabilization during transport"
     ],
     answerIndex: 1,
     explanation:
@@ -1112,9 +1039,9 @@ export const BATCH = [
       "What is a contraindication to applying a traction splint?",
     choices: [
       "An isolated closed midshaft femur fracture",
-      "A suspected fracture involving the knee joint, lower leg, ankle, or associated pelvic injury",
-      "Significant thigh swelling from a femur fracture",
-      "Patient reports significant pain in the thigh",
+      "Injury to the knee, lower leg, ankle, or pelvis",
+      "Significant thigh swelling from the fracture",
+      "The patient reports severe pain in the thigh"
     ],
     answerIndex: 1,
     explanation:
@@ -1127,10 +1054,10 @@ export const BATCH = [
     question:
       "Why should jewelry and constrictive clothing be removed from an injured extremity before splinting, if time and condition allow?",
     choices: [
-      "It has no clinical relevance",
-      "Swelling after injury can cause jewelry or tight clothing to constrict circulation, similar to a tourniquet effect, as the limb enlarges",
+      "It has no clinical relevance, but it protects valuables",
+      "Swelling can make them constrict circulation like a tourniquet",
       "It is required for legal documentation purposes only",
-      "It improves the appearance of the injury for photographs",
+      "It makes the injury easier to photograph for the hospital"
     ],
     answerIndex: 1,
     explanation:
@@ -1144,10 +1071,10 @@ export const BATCH = [
     question:
       "A construction worker has been pinned beneath heavy debris for over 45 minutes and is about to be extricated. What AEMT-level preparation is important BEFORE extrication, given the risk of crush syndrome?",
     choices: [
-      "No special preparation is needed; treat only after extrication",
-      "Establish IV access and begin fluid resuscitation, if trained and per protocol, before the crushing force is released, anticipating reperfusion injury and hyperkalemia",
-      "Apply a tourniquet to every trapped limb regardless of bleeding",
-      "Immediately release the crushing weight before any other preparation",
+      "No special preparation; begin treatment only after extrication",
+      "IV access and fluids before release, per protocol, anticipating hyperkalemia",
+      "Apply a tourniquet to every trapped limb, whether or not it is bleeding",
+      "Release the weight immediately, before any other preparation is made"
     ],
     answerIndex: 1,
     explanation:
@@ -1176,10 +1103,10 @@ export const BATCH = [
     question:
       "What is myoglobin, and why is its release relevant in crush injury?",
     choices: [
-      "A clotting factor that prevents bleeding",
-      "A muscle protein released from damaged muscle tissue that can precipitate in the renal tubules and cause acute kidney injury",
-      "A hormone that raises blood pressure",
-      "An enzyme that has no clinical significance",
+      "A clotting factor released from muscle that helps control bleeding",
+      "A muscle protein from damaged muscle that can cause acute kidney injury",
+      "A hormone from injured muscle that raises the blood pressure",
+      "An enzyme released by muscle that has no clinical significance"
     ],
     answerIndex: 1,
     explanation:
@@ -1208,10 +1135,10 @@ export const BATCH = [
     question:
       "Why is the presence of a distal pulse NOT sufficient to rule out compartment syndrome?",
     choices: [
-      "Pulses are unrelated to compartment syndrome",
-      "Compartment pressure can be high enough to compromise capillary and venous flow to muscle and nerve tissue while arterial pressure is still high enough to maintain a palpable distal pulse until late in the process",
-      "Compartment syndrome never affects circulation",
-      "A pulse always confirms normal tissue perfusion",
+      "Pulses are unrelated to the pressure within a muscle compartment",
+      "Tissue flow can fail while arterial pressure still keeps the pulse",
+      "Compartment syndrome affects nerves only, never circulation",
+      "A palpable pulse always confirms normal tissue perfusion"
     ],
     answerIndex: 1,
     explanation:
@@ -1225,9 +1152,9 @@ export const BATCH = [
       "What is the definitive treatment for compartment syndrome, which is beyond the AEMT scope of practice and requires prompt hospital transport?",
     choices: [
       "Surgical fasciotomy to relieve compartment pressure",
-      "Application of ice packs",
-      "Elevating the limb well above heart level",
-      "Tight circumferential wrapping of the limb",
+      "Repeated application of ice packs to reduce swelling",
+      "Elevating the limb well above the level of the heart",
+      "Tight circumferential wrapping of the entire limb"
     ],
     answerIndex: 0,
     explanation:
@@ -1259,10 +1186,10 @@ export const BATCH = [
     question:
       "A patient sustained a partial-thickness burn covering approximately 20% of total body surface area from a house fire. Using the rule of nines, which combination of body regions could account for this percentage in an adult?",
     choices: [
-      "One entire arm alone",
-      "The anterior trunk (18%) partially involved, or the entire head (9%) plus one entire arm (9%)",
-      "A single hand only",
-      "The genital region alone",
+      "One entire arm alone (front and back)",
+      "The entire head plus one entire arm",
+      "Both hands and both feet together",
+      "The genital region plus one hand"
     ],
     answerIndex: 1,
     explanation:
@@ -1275,10 +1202,10 @@ export const BATCH = [
     question:
       "In addition to burn size, what other factor is critical when assessing burn severity in a house fire patient?",
     choices: [
-      "The patient's shoe size",
-      "Signs of inhalation injury, such as singed nasal hair, soot around the mouth/nose, hoarseness, or carbonaceous sputum",
-      "The color of the patient's clothing",
-      "The time of day the fire occurred",
+      "Whether the patient has eaten or had anything to drink in the last 6 hours",
+      "Signs of inhalation injury such as soot, singed nasal hair or hoarseness",
+      "The type of fabric the patient's clothing was made of, such as cotton or nylon",
+      "The patient's skin tone, since it changes how deep the burns appear to be"
     ],
     answerIndex: 1,
     explanation:
@@ -1292,10 +1219,10 @@ export const BATCH = [
     question:
       "A patient burned in an enclosed structure fire has a hoarse voice, audible stridor, and soot around the mouth and nose. What is the AEMT's priority concern?",
     choices: [
-      "Delayed airway swelling that could progress to complete obstruction, requiring close monitoring and possible early advanced airway management",
-      "This patient's airway is not a concern since he is currently speaking",
-      "Only the burn wounds themselves need attention",
-      "Transport can be delayed until swelling develops further",
+      "Airway swelling that may progress; monitor and plan an early airway",
+      "No airway concern, since he is currently able to speak in sentences",
+      "Only the burn wounds need attention right now, not the airway",
+      "Transport can wait until the swelling develops further and is clear"
     ],
     answerIndex: 0,
     explanation:
@@ -1308,10 +1235,10 @@ export const BATCH = [
     question:
       "What is the primary reason carbon monoxide poisoning must be suspected in patients rescued from a structure fire, even without visible burns?",
     choices: [
-      "Carbon monoxide has no clinical significance",
-      "Carbon monoxide binds hemoglobin with much greater affinity than oxygen, displacing oxygen and causing tissue hypoxia that pulse oximetry may not reliably detect",
-      "Carbon monoxide only affects the skin",
-      "Carbon monoxide is easily visible as a colored gas",
+      "It is mainly a concern for firefighters, since patients are outside quickly",
+      "CO binds hemoglobin far more tightly than oxygen, and pulse oximetry may miss it",
+      "It mostly causes skin burns, so patients without burns are unlikely to be affected",
+      "It is visible as dark smoke, so a clean-faced patient was probably not exposed"
     ],
     answerIndex: 1,
     explanation:
@@ -1340,10 +1267,10 @@ export const BATCH = [
     question:
       "A patient sustained a full-thickness circumferential burn to the entire forearm. What complication should the AEMT monitor for closely during transport?",
     choices: [
-      "Improved circulation as swelling develops",
-      "Progressive swelling beneath the non-elastic burned/eschar tissue that can compromise distal circulation, similar to compartment syndrome",
-      "No monitoring is needed since the burn is superficial",
-      "Spontaneous resolution without any risk",
+      "Improved circulation as the swelling pushes blood to the hand",
+      "Swelling under the stiff eschar that can cut off distal circulation",
+      "Nothing, since a full-thickness burn has no nerve endings left",
+      "Spontaneous resolution of the burn without any added risk"
     ],
     answerIndex: 1,
     explanation:
@@ -1355,12 +1282,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "What is the recommended initial prehospital cooling method for a moderate thermal burn?",
-    choices: [
-      "Immerse the entire burned area in ice water for at least 30 minutes",
-      "Cool the burn briefly with room-temperature or cool (not ice-cold) running water or saline, then cover with a dry, sterile dressing",
-      "Apply butter or grease to the burn",
-      "Apply ice directly to the burned skin",
-    ],
+    choices: ["Immerse the burned area in ice water for at least 30 minutes", "Cool briefly with cool (not ice) water, then apply a dry dressing", "Apply butter or grease to the burn to seal it from the air", "Apply ice directly to the burned skin until the area goes numb"],
     answerIndex: 1,
     explanation:
       "Cooling a burn briefly with cool (not ice-cold) water or saline can help limit ongoing thermal injury, followed by covering with a dry, sterile dressing; prolonged ice or ice-water application can cause hypothermia (especially with larger burns) and additional tissue injury from cold. Butter, grease, and direct ice application are not appropriate burn treatments.",
@@ -1373,10 +1295,10 @@ export const BATCH = [
     question:
       "A patient has sustained burns covering 35% of total body surface area. Why is early, aggressive fluid resuscitation particularly important in major burn patients, distinct from typical hemorrhage management?",
     choices: [
-      "Major burns cause massive fluid shifts and capillary leak leading to significant intravascular volume loss, even without external hemorrhage",
-      "Burn patients never need IV fluids",
-      "Fluid resuscitation is only needed if the patient is also bleeding externally",
-      "Burns have no effect on fluid balance",
+      "Major burns cause fluid shifts and capillary leak that deplete blood volume",
+      "Burn patients never need IV fluids, since the skin still holds fluid in",
+      "Fluid resuscitation is needed only if the patient is also bleeding externally",
+      "Burns have no meaningful effect on the body's fluid balance or blood volume"
     ],
     answerIndex: 0,
     explanation:
@@ -1389,10 +1311,10 @@ export const BATCH = [
     question:
       "What is the modified Revised Trauma Score primarily used to assess in prehospital trauma triage?",
     choices: [
-      "The patient's insurance status",
-      "A composite physiologic severity score based on Glasgow Coma Scale, systolic blood pressure, and respiratory rate to help guide triage and destination decisions",
-      "Only the patient's age",
-      "The exact mechanism of injury",
+      "The likelihood of spinal injury based on mechanism alone",
+      "Physiologic severity from GCS, systolic BP and respiratory rate",
+      "The patient's age-adjusted risk of in-hospital complications",
+      "The exact mechanism of injury and the energy involved"
     ],
     answerIndex: 1,
     explanation:
@@ -1405,10 +1327,10 @@ export const BATCH = [
     question:
       "Under CDC field triage guidelines, which of the following is considered an anatomic criterion that should prompt transport to a trauma center regardless of vital signs?",
     choices: [
-      "A minor laceration to the forearm requiring sutures",
-      "Penetrating trauma to the head, neck, torso, or extremities proximal to the elbow or knee",
-      "A single stable, non-displaced finger fracture",
-      "A minor sunburn",
+      "A minor forearm laceration that will need sutures at the hospital",
+      "Penetrating injury to head, neck, torso, or limbs above elbow or knee",
+      "A single stable, non-displaced fracture of one finger on one hand",
+      "A minor sunburn on the face and shoulders from working outdoors"
     ],
     answerIndex: 1,
     explanation:
@@ -1438,16 +1360,11 @@ export const BATCH = [
     domain: "Trauma",
     level: "AEMT",
     question:
-      "Which of the following mechanisms of injury is considered a Step 3 criterion under CDC field triage guidelines that should raise suspicion for serious injury even without obvious physiologic or anatomic findings?",
-    choices: [
-      "A ground-level fall in a healthy young adult with no complaints",
-      "Falls from a significant height, high-speed motor vehicle crashes with significant intrusion, or motorcycle crash greater than 20 mph",
-      "A minor bicycle tip-over at walking speed",
-      "Stepping off a single curb",
-    ],
+      "Under the 2021 national field triage guidelines, which mechanism of injury is a yellow (moderate-risk) criterion that should raise suspicion for serious injury even without obvious physiologic or anatomic findings?",
+    choices: ["A ground-level fall in a healthy young adult with no complaints at all", "A fall over 10 feet, crash with major intrusion, or motorcycle ejection", "A minor bicycle tip-over at walking speed with a scraped knee", "Stepping off a single curb and twisting an ankle on the way down"],
     answerIndex: 1,
     explanation:
-      "Significant falls, high-speed crashes with vehicle intrusion, and motorcycle crashes above a certain speed are Step 3 mechanism-of-injury criteria that should raise index of suspicion for serious, possibly occult injury and prompt consideration of trauma center transport. A ground-level fall in a healthy young adult without complaints, a minor bicycle tip-over, or stepping off a curb are low-energy mechanisms that do not meet these criteria on their own.",
+      "The 2021 guidelines list high-risk mechanisms such as a fall from more than 10 feet, a vehicle crash with significant intrusion or ejection, and a rider thrown from a motorcycle as yellow (moderate-risk) criteria that raise suspicion for serious, possibly hidden injury and prompt consideration of trauma center transport. A ground-level fall in a healthy young adult, a minor bicycle tip-over, or stepping off a curb are low-energy mechanisms that do not meet these criteria on their own.",
   },
   {
     id: "aemt-trauma-4088",
@@ -1455,12 +1372,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Why are special patient or system considerations (Step 4 of CDC field triage) important, using age as an example?",
-    choices: [
-      "Age has no bearing on trauma outcomes",
-      "Older adults may have significant injury with less dramatic vital sign changes due to comorbidities and medications, so lower thresholds for trauma center transport are often applied",
-      "Only pediatric patients require special consideration",
-      "Special considerations only apply to pregnant patients",
-    ],
+    choices: ["Age matters little once the patient's vital signs are known to be normal on scene", "Older adults can be badly hurt with milder vital-sign changes, so thresholds are lower", "Only pediatric patients need special consideration at this step of field triage", "Special considerations at this step apply only to pregnant patients past 20 weeks"],
     answerIndex: 1,
     explanation:
       "Older adults often have blunted physiologic responses to injury (due to medications like beta-blockers, baseline comorbidities, and reduced physiologic reserve), meaning they can have serious injury without meeting typical Step 1 physiologic thresholds, so many systems apply lower thresholds (such as systolic blood pressure under 110) for trauma center transport in this population. Age clearly affects outcomes and trauma triage decisions, special considerations extend beyond only pediatric patients, and they are not limited only to pregnancy.",
@@ -1473,10 +1385,10 @@ export const BATCH = [
     question:
       "A 78-year-old patient on a beta-blocker fell from standing height and has a systolic blood pressure of 105 with a heart rate of 78. Why might this presentation be more concerning than it initially appears?",
     choices: [
-      "It is not concerning; both vital signs are within normal limits for any patient",
-      "Beta-blockers can blunt the expected tachycardic response to hemorrhage, and a systolic blood pressure of 105 may already represent significant hypotension for this patient given age-related considerations",
-      "Older patients cannot experience significant injury from ground-level falls",
-      "This presentation is only concerning if the patient reports pain",
+      "It is not concerning, since both values are normal for any adult patient",
+      "Beta-blockers blunt tachycardia, and 105 may already be low for this patient",
+      "Older patients cannot be seriously injured in a fall from standing height",
+      "It is concerning only if the patient reports significant pain somewhere"
     ],
     answerIndex: 1,
     explanation:
@@ -1489,10 +1401,10 @@ export const BATCH = [
     question:
       "Why are older adult trauma patients at increased risk for intracranial hemorrhage even after relatively minor head trauma?",
     choices: [
-      "Older adults have thicker skulls that better protect the brain",
-      "Age-related brain atrophy increases space within the skull, which can allow more movement of the brain and stretching of bridging veins, and many older patients take anticoagulant or antiplatelet medications that increase bleeding risk",
-      "Older adults are less likely to fall",
-      "This is not actually true; older adults have the same risk as younger adults",
+      "Older adults have thicker skulls, so bleeding is trapped and builds pressure faster",
+      "Brain atrophy stretches bridging veins, and many take anticoagulant or antiplatelet drugs",
+      "Older adults fall more slowly, so small impacts transmit more force to the brain",
+      "Their blood vessels are more elastic, so they tear more easily than in younger adults"
     ],
     answerIndex: 1,
     explanation:
@@ -1505,10 +1417,10 @@ export const BATCH = [
     question:
       "Why is it important to ask a geriatric trauma patient specifically about anticoagulant medications such as warfarin or direct oral anticoagulants?",
     choices: [
-      "It has no bearing on prehospital management",
-      "Anticoagulant use significantly increases bleeding risk and severity, and this information should be communicated to the receiving facility to guide urgent management",
-      "Only to complete paperwork requirements",
-      "Anticoagulants only affect medication dosing, not bleeding risk",
+      "It has little bearing on prehospital management of trauma",
+      "They raise bleeding risk and severity, and the hospital needs to know",
+      "It is needed only to complete the medication section of the report",
+      "They affect only medication dosing, not the risk of bleeding"
     ],
     answerIndex: 1,
     explanation:
@@ -1522,10 +1434,10 @@ export const BATCH = [
     question:
       "A pregnant trauma patient at 32 weeks gestation is being transported on a backboard. What positioning modification is important to prevent supine hypotensive syndrome?",
     choices: [
-      "Keep the patient perfectly flat and supine at all times",
-      "Tilt the backboard/patient to the left side approximately 15-30 degrees, or manually displace the uterus to the left, to relieve pressure on the inferior vena cava",
-      "Position the patient in a fully seated, upright position",
-      "Tilt the patient to the right side",
+      "Keep her perfectly flat and supine at all times to protect the spine",
+      "Tilt the board left 15-30 degrees, or push the uterus to the left",
+      "Sit her fully upright so the uterus moves off the abdominal vessels",
+      "Tilt the board to the right 15-30 degrees to protect the liver"
     ],
     answerIndex: 1,
     explanation:
@@ -1538,10 +1450,10 @@ export const BATCH = [
     question:
       "Why can a pregnant trauma patient lose a significant amount of blood volume before showing obvious signs of hypotension?",
     choices: [
-      "Pregnancy has no effect on blood volume",
-      "Pregnancy causes a physiologic increase in blood volume (plasma volume expansion), so the mother can lose a larger volume before her own vital signs reflect significant blood loss, even as fetal perfusion is already compromised",
-      "Pregnant patients are immune to hemorrhagic shock",
-      "The fetus absorbs all lost blood",
+      "Pregnancy lowers metabolic demand, so blood loss matters less",
+      "Pregnancy expands blood volume, so maternal vitals change late",
+      "Hormones of pregnancy make vessels resistant to hemorrhage",
+      "The fetus returns blood to the mother when she bleeds"
     ],
     answerIndex: 1,
     explanation:
@@ -1554,10 +1466,10 @@ export const BATCH = [
     question:
       "In a pregnant trauma patient, what is generally the single best action to improve fetal outcome in the prehospital setting?",
     choices: [
-      "Perform an immediate field ultrasound",
-      "Optimize maternal oxygenation, circulation, and perfusion, since maternal stability is the primary determinant of fetal outcome",
-      "Focus exclusively on the fetus and disregard maternal vital signs",
-      "Withhold oxygen to avoid fetal harm",
+      "Perform a field ultrasound to check on the fetus",
+      "Optimize the mother's oxygenation and perfusion",
+      "Focus only on the fetus and set maternal vitals aside",
+      "Withhold oxygen to avoid harming the fetus"
     ],
     answerIndex: 1,
     explanation:
@@ -1570,10 +1482,10 @@ export const BATCH = [
     question:
       "A pregnant trauma patient in the third trimester sustained blunt abdominal trauma from a motor vehicle collision. Even with a normal initial abdominal exam and stable vital signs, what serious complication must be considered?",
     choices: [
-      "No further concern is needed if vital signs are normal",
-      "Placental abruption, which can occur even without dramatic external signs and can rapidly progress to fetal compromise and maternal hemorrhage",
-      "The pregnancy is not affected by blunt trauma",
-      "Only penetrating trauma can cause placental injury",
+      "No further concern is needed as long as her vital signs stay normal",
+      "Placental abruption, which can be subtle at first and progress quickly",
+      "No effect on the pregnancy, since the uterus fully cushions the fetus",
+      "Placental injury, but only if there was penetrating abdominal trauma"
     ],
     answerIndex: 1,
     explanation:
@@ -1586,10 +1498,10 @@ export const BATCH = [
     question:
       "In pediatric trauma, why do children often maintain a normal blood pressure until they have lost a much larger percentage of their blood volume compared to adults?",
     choices: [
-      "Children have unusually low cardiac output at baseline",
-      "Children have highly effective compensatory mechanisms (tachycardia, vasoconstriction) that can maintain blood pressure until decompensation, which can then occur rapidly and severely",
-      "Children do not experience hemorrhagic shock",
-      "Blood pressure is not measurable in children",
+      "Children have a low baseline cardiac output, so their pressure stays stable",
+      "Strong compensation (tachycardia, vasoconstriction) holds BP until a sudden crash",
+      "Children's smaller total blood volume protects them from hemorrhagic shock",
+      "Pediatric BP cuffs overestimate pressure, so true hypotension is hidden from view"
     ],
     answerIndex: 1,
     explanation:
@@ -1603,10 +1515,10 @@ export const BATCH = [
     question:
       "A 6-year-old child weighing approximately 20 kg has sustained significant blunt trauma and shows signs of hemorrhagic shock. What is a reasonable initial fluid bolus volume to consider, using a weight-based approach?",
     choices: [
-      "1 liter regardless of weight",
-      "Approximately 20 mL/kg, or about 400 mL, titrated to clinical response",
-      "5 liters",
-      "No fluid should be given to pediatric trauma patients",
+      "About 1 liter, given rapidly regardless of the child's weight",
+      "About 20 mL/kg, or roughly 400 mL, titrated to response",
+      "About 5 liters, given as fast as the line allows",
+      "None, since fluid is never given to pediatric trauma patients"
     ],
     answerIndex: 1,
     explanation:
@@ -1619,10 +1531,10 @@ export const BATCH = [
     question:
       "Which anatomic feature makes children more prone to significant internal organ injury from blunt abdominal trauma compared to adults?",
     choices: [
-      "Children have thicker abdominal musculature than adults",
-      "Children have proportionally less protective fat and muscle, more flexible ribs, and organs positioned more anteriorly and closer together, offering less protection",
-      "Children's organs are located outside the abdominal cavity",
-      "Children have no abdominal organs at risk",
+      "Thicker abdominal muscles that concentrate force onto the organs",
+      "Less fat and muscle, flexible ribs, and organs closer to the surface",
+      "Organs that sit higher in the chest, outside the protection of the ribs",
+      "Larger organs relative to body size, with thicker protective capsules"
     ],
     answerIndex: 1,
     explanation:
@@ -1635,10 +1547,10 @@ export const BATCH = [
     question:
       "Why is airway management technique different in infants and young children compared to adults during positioning for basic airway maneuvers?",
     choices: [
-      "No difference exists",
-      "The relatively large occiput in infants and young children can cause flexion of the neck when lying flat, so padding under the shoulders/torso (rather than the head) can help maintain a neutral airway position",
-      "Infants require hyperextension of the neck at all times",
-      "Children's airways are identical in size to adult airways",
+      "No difference exists; use the same positioning as in adults",
+      "The large occiput flexes the neck when flat, so pad under the shoulders",
+      "Infants need full hyperextension of the neck to open the airway",
+      "Children's airways are proportionally wider, so positioning matters less"
     ],
     answerIndex: 1,
     explanation:
@@ -1671,10 +1583,10 @@ export const BATCH = [
     question:
       "What is the primary reason tranexamic acid (TXA), where within local protocol and scope, is considered early in severe trauma hemorrhage rather than later in the hospital course?",
     choices: [
-      "TXA has no time sensitivity",
-      "TXA works by inhibiting fibrinolysis (clot breakdown), and evidence shows the greatest benefit when given as early as possible after injury, with reduced or absent benefit if delayed significantly",
-      "TXA directly replaces lost blood volume",
-      "TXA is only effective when given more than 24 hours after injury",
+      "TXA works equally well at any point in the first 24 hours, so timing is flexible",
+      "TXA blocks clot breakdown, and benefit is greatest when given as early as possible",
+      "TXA replaces lost blood volume, so it is most useful before fluids are given",
+      "TXA is effective only after 24 hours, once the initial clot has fully formed"
     ],
     answerIndex: 1,
     explanation:
@@ -1687,10 +1599,10 @@ export const BATCH = [
     question:
       "What is the mechanism of action of a junctional tourniquet, and in what anatomical locations is it used?",
     choices: [
-      "It is used only on fingers and toes",
-      "It applies direct compression to a junctional area (such as the groin, axilla, or pelvis) where a standard limb tourniquet cannot be effectively applied",
-      "It works by cooling the wound",
-      "It is inserted directly into a vein",
+      "It is used only on fingers and toes after partial amputation injuries",
+      "It compresses junctional areas (groin, axilla) where limb tourniquets fail",
+      "It controls bleeding by cooling the wound so the vessels constrict quickly",
+      "It is inserted directly into a vein to block blood flow from the inside"
     ],
     answerIndex: 1,
     explanation:
@@ -1703,10 +1615,10 @@ export const BATCH = [
     question:
       "A patient has a deep laceration to the proximal thigh near the groin with brisk arterial bleeding that a standard limb tourniquet cannot adequately control due to its proximity to the junction. What alternative hemorrhage control method should be considered?",
     choices: [
-      "A junctional tourniquet or wound packing with a hemostatic dressing and direct pressure",
+      "A junctional tourniquet, or hemostatic packing with pressure",
       "No intervention is possible; transport only",
-      "A standard finger tourniquet",
-      "Elevation of the limb alone",
+      "A standard limb tourniquet placed over the groin crease",
+      "Elevation of the leg alone, without direct pressure"
     ],
     answerIndex: 0,
     explanation:
@@ -1718,12 +1630,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "What is the correct technique for wound packing with a hemostatic dressing in a deep, actively bleeding wound?",
-    choices: [
-      "Loosely place the dressing over the wound opening without entering the wound",
-      "Firmly pack the dressing directly into the wound cavity, maintaining constant direct pressure on top of the packed material for the required time",
-      "Pack the wound, then remove pressure immediately",
-      "Apply the dressing only to intact skin near the wound",
-    ],
+    choices: ["Loosely lay the dressing over the opening without entering the wound itself", "Pack it firmly into the wound cavity, then hold direct pressure for the set time", "Pack the wound, then release all pressure right away so that it can clot", "Apply the dressing only to the intact skin around the wound, not inside it"],
     answerIndex: 1,
     explanation:
       "Effective wound packing involves firmly packing the hemostatic dressing directly into the wound cavity to make contact with the bleeding source, then maintaining continuous, firm direct pressure on top of the packed material for the recommended duration to allow clot formation. Loose placement over the opening, removing pressure immediately, or applying the dressing only to intact skin away from the wound would not effectively control the hemorrhage.",
@@ -1737,9 +1644,9 @@ export const BATCH = [
       "A patient with severe extremity trauma has a tourniquet applied for over 2 hours during a prolonged extrication and transport. What complication should providers anticipate upon tourniquet release at the hospital?",
     choices: [
       "No complications are associated with prolonged tourniquet time",
-      "Ischemia-reperfusion injury with potential release of metabolic byproducts (similar to crush syndrome), which is why tourniquet time must be clearly documented and communicated",
-      "Improved limb function immediately upon release",
-      "The tourniquet should be removed by the AEMT immediately regardless of ongoing hemorrhage risk",
+      "Ischemia-reperfusion injury, like crush syndrome; document and report the time",
+      "Better limb function right away once the tourniquet is finally released",
+      "The AEMT should remove it at once, regardless of ongoing bleeding risk"
     ],
     answerIndex: 1,
     explanation:
@@ -1751,12 +1658,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Once a tourniquet has been properly applied in the field and bleeding is controlled, under what circumstance should the AEMT generally consider loosening or converting it during a prolonged transport, if within protocol?",
-    choices: [
-      "Never; tourniquets should always remain in place regardless of transport time or protocol guidance",
-      "Only under specific protocol guidance with close monitoring, typically considered for very prolonged transport times, and only if bleeding can be otherwise controlled",
-      "Immediately after application, to check if bleeding has stopped",
-      "Whenever the patient requests it",
-    ],
+    choices: ["Never; it stays on whatever the transport time or protocol guidance", "Only per protocol, with monitoring, on long transports if bleeding allows", "Right after application, to check whether the bleeding has actually stopped yet", "Whenever the patient asks for it to be loosened because of the pain"],
     answerIndex: 1,
     explanation:
       "Tourniquet conversion (loosening/removal) is generally only considered under specific protocol guidance for prolonged transport times, with close monitoring for rebleeding and only if hemorrhage can be otherwise controlled if it recurs; this is not a routine or immediate action. Removing it immediately after application or based solely on patient request, without regard to bleeding control and protocol, would be inappropriate and risks life-threatening rebleeding.",
@@ -1768,10 +1670,10 @@ export const BATCH = [
     question:
       "What does the acronym MARCH represent in the context of tactical/trauma casualty assessment priorities?",
     choices: [
-      "Movement, Airway, Respiration, Circulation, Head injury",
-      "Massive hemorrhage, Airway, Respiration/Breathing, Circulation, Hypothermia/Head injury",
-      "Medication, Allergies, Reactions, Complications, History",
-      "Motor, Airway, Reflexes, Consciousness, Hemorrhage",
+      "Movement, Airway, Respiration, Circulation, and Head injury",
+      "Massive bleeding, Airway, Respiration, Circulation, Hypothermia/Head",
+      "Medication, Allergies, Reactions, Complications, and History",
+      "Motor, Airway, Reflexes, Consciousness, and Hemorrhage control"
     ],
     answerIndex: 1,
     explanation:
@@ -1784,10 +1686,10 @@ export const BATCH = [
     question:
       "Why does the MARCH framework prioritize massive hemorrhage control before airway management, unlike the traditional ABC approach?",
     choices: [
-      "Airway is never a priority in trauma",
-      "In many trauma scenarios, especially penetrating trauma, uncontrolled massive hemorrhage can cause death within minutes, faster than most airway compromises, making immediate hemorrhage control the first priority",
-      "Hemorrhage control is easier to perform than airway management",
-      "There is no meaningful difference between MARCH and ABC",
+      "Airway problems are rare in trauma, so they can wait until transport",
+      "Massive hemorrhage can kill within minutes, faster than most airway problems",
+      "Hemorrhage control is simply easier and quicker than any airway maneuver",
+      "There is no practical difference between the MARCH and ABC approaches"
     ],
     answerIndex: 1,
     explanation:
@@ -1819,10 +1721,10 @@ export const BATCH = [
     question:
       "What is the primary purpose of a rapid trauma assessment (rapid trauma survey) in a patient with a significant mechanism of injury?",
     choices: [
-      "To obtain a detailed past medical history before addressing any injuries",
-      "To quickly identify and address life-threatening injuries across all body regions before performing a more detailed secondary exam",
-      "To replace the primary assessment entirely",
-      "To calculate the patient's exact body surface area burned",
+      "To get a detailed past medical history before addressing any of the injuries",
+      "To find and treat life threats in all body regions before a detailed exam",
+      "To replace the primary assessment entirely for patients with major mechanisms",
+      "To calculate the exact percentage of body surface area that has been burned"
     ],
     answerIndex: 1,
     explanation:
@@ -1836,9 +1738,9 @@ export const BATCH = [
       "During a rapid trauma assessment, you find crepitus, instability, and bruising over the lower ribs on the right side. What life-threatening internal injury should you have a high index of suspicion for?",
     choices: [
       "Isolated skin bruising with no further concern",
-      "Underlying liver injury (given proximity to the right lower ribs) with potential internal hemorrhage",
-      "A fractured clavicle",
-      "A simple ankle sprain",
+      "Liver injury with possible internal hemorrhage",
+      "A fractured clavicle from the same impact",
+      "A simple muscle strain of the chest wall"
     ],
     answerIndex: 1,
     explanation:
@@ -1883,12 +1785,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "In the secondary assessment of a trauma patient, what does the mnemonic DCAP-BTLS help the provider remember to look for during inspection and palpation of each body region?",
-    choices: [
-      "Deformities, Contusions, Abrasions, Punctures/penetrations, Burns, Tenderness, Lacerations, Swelling",
-      "Drugs, Chemicals, Allergies, Past history, Bleeding, Treatment, Labs, Symptoms",
-      "Diagnosis, Cause, Age, Prognosis,Ба, Treatment, Level, Status",
-      "Deficits, Circulation, Airway, Pulse, Breathing, Temperature, Level of consciousness, Skin",
-    ],
+    choices: ["Deformities, Contusions, Abrasions, Punctures/penetrations, Burns, Tenderness, Lacerations, Swelling", "Drugs, Chemicals, Allergies, Past history, Bleeding, Treatment, Labs, Symptoms", "Diagnosis, Cause, Age, Prognosis, Baseline, Treatment, Level, Status", "Deficits, Circulation, Airway, Pulse, Breathing, Temperature, Level of consciousness, Skin color"],
     answerIndex: 0,
     explanation:
       "DCAP-BTLS is a mnemonic used during physical exam of each body region to systematically look for Deformities, Contusions, Abrasions, Punctures/penetrations, Burns, Tenderness, Lacerations, and Swelling, helping ensure a thorough and consistent trauma exam. The other options do not correctly represent this mnemonic.",
@@ -1899,12 +1796,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "What is the purpose of exposing a trauma patient fully during the assessment, while also being mindful of hypothermia prevention and patient dignity?",
-    choices: [
-      "Exposure is not necessary if the patient reports where it hurts",
-      "Full exposure allows identification of injuries that may not be immediately obvious or reported by the patient, such as entrance/exit wounds hidden by clothing or in skin folds",
-      "Exposure is only performed for documentation photographs",
-      "Exposure should be avoided entirely in trauma patients",
-    ],
+    choices: ["Exposure is unnecessary if the patient can say exactly where it hurts", "It finds injuries the patient may not notice, such as hidden wounds", "Exposure is performed mainly for documentation photographs for police", "Exposure should be avoided in trauma patients to prevent hypothermia"],
     answerIndex: 1,
     explanation:
       "Full exposure during trauma assessment allows the provider to identify injuries that may not be visible or reported, such as posterior wounds, entrance/exit wounds from penetrating trauma hidden by clothing, or injuries in areas the patient cannot see or feel due to altered mental status or distracting injuries; balancing this with warming measures and covering the patient promptly after exam addresses hypothermia and dignity concerns. Relying only on patient-reported pain misses occult injuries, exposure is not for photography purposes, and it should not be avoided given its clinical importance.",
@@ -1917,10 +1809,10 @@ export const BATCH = [
     question:
       "A trauma patient has an obvious entrance gunshot wound to the anterior chest but no exit wound identified on initial exam. What must the AEMT do to complete a thorough assessment?",
     choices: [
-      "Assume there is no exit wound and skip further exam",
-      "Log-roll the patient (respecting spinal precautions as indicated) to examine the posterior body for a possible exit wound or additional injury",
-      "Only examine the anterior surface, since the posterior is less important",
-      "Wait until arrival at the hospital to check the patient's back",
+      "Assume there is no exit wound and skip any further exam",
+      "Log-roll (with spinal care as needed) to check the back for an exit",
+      "Examine only the anterior surface, since the back matters less",
+      "Wait until arrival at the hospital to check the patient's back"
     ],
     answerIndex: 1,
     explanation:
@@ -1932,12 +1824,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Which of the following best describes the concept of the 'golden hour' in trauma care?",
-    choices: [
-      "A literal 60-minute window after which all trauma patients will die regardless of care",
-      "A conceptual framework emphasizing that time to definitive care (particularly surgical intervention for hemorrhage) significantly affects outcomes, motivating efficient prehospital assessment and rapid transport",
-      "The hour of the day when trauma calls are most common",
-      "A rule requiring exactly one hour of on-scene time before transport",
-    ],
+    choices: ["A literal 60-minute window, after which all seriously injured patients will die", "A concept that time to definitive care, often surgery, strongly affects outcomes", "The hour of the day when trauma calls are most common for EMS agencies", "A rule that requires exactly one hour on scene before any trauma transport"],
     answerIndex: 1,
     explanation:
       "The 'golden hour' concept emphasizes that time from injury to definitive care, especially surgical control of hemorrhage, significantly affects trauma outcomes, motivating providers to minimize unnecessary on-scene time and prioritize efficient assessment, treatment, and rapid transport; it is a conceptual framework, not a literal, rigid cutoff. It is not tied to a specific time of day, and it does not mandate spending a full hour on scene.",
@@ -1949,10 +1836,10 @@ export const BATCH = [
     question:
       "What is meant by the term 'platinum 10 minutes' in trauma care?",
     choices: [
-      "The concept that scene time for a critical trauma patient should generally be minimized, ideally to around 10 minutes when feasible, focusing only on essential life-saving interventions",
-      "A requirement that all patients be transported within exactly 10 minutes of dispatch",
-      "The time it takes for platinum-based medications to take effect",
-      "A billing term unrelated to patient care",
+      "Keeping scene time for critical trauma to about 10 minutes, doing only life-saving steps",
+      "A requirement that every patient be transported within exactly 10 minutes of dispatch",
+      "The time it takes for platinum-based chemotherapy medications to take effect",
+      "A billing term for short transports that has nothing to do with patient care"
     ],
     answerIndex: 0,
     explanation:
@@ -1965,10 +1852,10 @@ export const BATCH = [
     question:
       "Which prehospital intervention should generally be deferred until en route (rather than performed on scene) for a critically unstable trauma patient with a short transport time available, to minimize scene time?",
     choices: [
-      "Control of massive, life-threatening external hemorrhage",
-      "Non-critical splinting of a stable, isolated extremity injury without neurovascular compromise",
-      "Airway management for an obstructed airway",
-      "Recognition and treatment of a tension pneumothorax",
+      "Control of massive, life-threatening external hemorrhage from a limb",
+      "Non-critical splinting of a stable limb with good neurovascular status",
+      "Airway management for a patient with an obstructed airway on scene",
+      "Recognition and treatment of a suspected tension pneumothorax"
     ],
     answerIndex: 1,
     explanation:
@@ -2003,10 +1890,10 @@ export const BATCH = [
     question:
       "A trauma patient has sustained blast injury from an explosion. What is the primary blast injury mechanism, and which body systems are most commonly affected?",
     choices: [
-      "Primary blast injury results from the pressure wave itself, most commonly affecting air-filled organs such as the lungs, ears, and gastrointestinal tract",
-      "Primary blast injury only affects the skin surface",
-      "Primary blast injury is caused solely by flying debris",
-      "Primary blast injury has no effect on internal organs",
+      "The pressure wave itself, damaging air-filled organs (lungs, ears, gut)",
+      "Burns to the skin surface from the heat and flash of the explosion",
+      "Flying debris and fragments striking and penetrating the body",
+      "Being thrown against walls or the ground by the blast wind"
     ],
     answerIndex: 0,
     explanation:
@@ -2019,10 +1906,10 @@ export const BATCH = [
     question:
       "Which finding after a blast exposure should specifically raise concern for pulmonary (blast lung) injury?",
     choices: [
-      "A normal chest exam with no complaints",
-      "Progressive respiratory distress, hemoptysis (coughing up blood), or hypoxia developing after the explosion, even without external chest trauma",
-      "A minor scrape on the forearm",
-      "Normal breath sounds bilaterally with no distress",
+      "A normal chest exam with no complaints, since blast lung is always obvious at once",
+      "Worsening respiratory distress, hemoptysis or hypoxia, even without chest wounds",
+      "A minor scrape on the forearm, which shows the patient was close to the explosion",
+      "Normal bilateral breath sounds, which rule out lung injury after an explosion"
     ],
     answerIndex: 1,
     explanation:
@@ -2035,10 +1922,10 @@ export const BATCH = [
     question:
       "A patient with blast lung injury requires positive pressure ventilation. What special consideration applies compared to a typical patient requiring ventilatory support?",
     choices: [
-      "No special consideration is needed",
-      "Positive pressure ventilation can increase the risk of air embolism and barotrauma in a lung already injured by the blast wave, so ventilation should be performed cautiously with attention to pressures and volumes as trained",
-      "Positive pressure ventilation is always contraindicated in trauma patients",
-      "Blast lung injury has no relationship to ventilation strategy",
+      "No special consideration is needed beyond the standard ventilation rate and volume",
+      "Positive pressure risks air embolism and barotrauma, so use cautious pressures and volumes",
+      "Positive pressure ventilation is contraindicated in every trauma patient with chest injury",
+      "Blast injury requires higher tidal volumes to reopen the alveoli collapsed by the blast wave"
     ],
     answerIndex: 1,
     explanation:
@@ -2051,10 +1938,10 @@ export const BATCH = [
     question:
       "A patient has sustained a partial traumatic amputation of the lower leg with an actively bleeding stump. What is the appropriate prehospital management of the amputated tissue if it becomes fully detached during care?",
     choices: [
-      "Discard the amputated part immediately",
-      "Wrap the amputated part in sterile gauze moistened with saline, place it in a sealed bag, and keep it cool (on ice, but not in direct contact with the tissue) for transport with the patient",
-      "Place the amputated part directly on ice with no wrapping",
-      "Soak the amputated part in warm water",
+      "Leave the amputated part at the scene, since it cannot be reattached after injury",
+      "Wrap the part in moist sterile gauze, seal it in a bag, and keep it cool (not on direct ice)",
+      "Place the amputated part directly on ice without wrapping, so it cools as fast as possible",
+      "Soak the amputated part in warm water to keep the tissue alive until it reaches surgery"
     ],
     answerIndex: 1,
     explanation:
@@ -2066,12 +1953,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "For the residual limb (stump) of a traumatic amputation with ongoing bleeding, what is the appropriate initial hemorrhage control approach?",
-    choices: [
-      "Direct pressure and/or a tourniquet if bleeding is severe and uncontrolled, similar to other severe extremity hemorrhage",
-      "No intervention is needed since the limb is already amputated",
-      "Elevate the stump and apply ice with no other intervention",
-      "Wrap the stump tightly with a circumferential dressing that fully occludes venous return only",
-    ],
+    choices: ["Direct pressure, or a tourniquet if severe bleeding is uncontrolled", "No intervention, since the limb is already amputated and the vessels will clamp down", "Elevate the stump and apply ice with no other hemorrhage control intervention", "Wrap the stump tightly in a circumferential dressing that blocks only venous return"],
     answerIndex: 0,
     explanation:
       "A traumatic amputation stump with severe, uncontrolled bleeding should be managed the same as other severe extremity hemorrhage, with direct pressure and escalation to a tourniquet if needed, since significant hemorrhage from a major amputation can rapidly become life-threatening. Amputation does not mean bleeding control is unnecessary, elevation and ice alone are insufficient for severe hemorrhage, and a dressing that occludes only venous return without controlling arterial bleeding would be inadequate and could worsen bleeding.",
@@ -2102,10 +1984,10 @@ export const BATCH = [
     question:
       "A trauma patient is trapped in a vehicle for an extended extrication time and develops signs of worsening shock. What ongoing AEMT responsibility applies throughout the extended extrication process?",
     choices: [
-      "No patient care is provided until extrication is complete",
-      "Continued assessment, IV access, fluid titration, and monitoring should occur throughout the extrication process, working alongside rescue personnel",
-      "The patient should be sedated heavily to avoid movement",
-      "Extrication should be halted entirely until the patient stabilizes on their own",
+      "No patient care is given until extrication is fully complete",
+      "Keep assessing, start IV access, titrate fluids, and monitor throughout",
+      "The patient should be heavily sedated to prevent any movement at all",
+      "Extrication should stop until the patient stabilizes on their own"
     ],
     answerIndex: 1,
     explanation:
@@ -2117,12 +1999,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "What is the significance of a widening pulse pressure combined with bradycardia and altered mental status (Cushing's triad) in a trauma patient?",
-    choices: [
-      "It indicates mild dehydration",
-      "It suggests significantly increased intracranial pressure and impending brain herniation, a neurological emergency",
-      "It is a normal finding after minor head trauma",
-      "It indicates the patient is in hemorrhagic shock",
-    ],
+    choices: ["It indicates mild dehydration from blood loss", "Raised intracranial pressure and impending herniation", "It is a normal finding after a minor head injury in adults", "It indicates the patient is in hemorrhagic shock"],
     answerIndex: 1,
     explanation:
       "Cushing's triad (widening pulse pressure/hypertension, bradycardia, and irregular respirations or altered mental status) reflects the body's compensatory response to significantly increased intracranial pressure and suggests impending herniation, a true neurological emergency requiring rapid transport and management of ICP as trained. This is not a sign of dehydration, is not a normal or benign finding, and is the opposite pattern (bradycardia and often hypertension, rather than tachycardia and hypotension) from hemorrhagic shock.",
@@ -2134,10 +2011,10 @@ export const BATCH = [
     question:
       "Why must the AEMT distinguish Cushing's triad (elevated ICP) from hemorrhagic shock, given that both can occur in the same multi-trauma patient?",
     choices: [
-      "The distinction is unimportant since management is identical",
-      "The management priorities differ: elevated ICP requires supporting perfusion pressure to the brain and monitoring for herniation, while hemorrhagic shock requires aggressive hemorrhage control and careful, often more permissive, fluid titration; misidentifying one for the other could lead to inappropriate treatment",
-      "Only hemorrhagic shock requires any treatment at all",
-      "Cushing's triad only occurs in patients over 65 years old",
+      "It is unimportant, because the field management of both is identical",
+      "Their priorities differ: brain perfusion pressure versus hemorrhage control",
+      "Only hemorrhagic shock needs active treatment before reaching the hospital",
+      "Cushing's triad occurs mostly in older adults, so it is rarely relevant"
     ],
     answerIndex: 1,
     explanation:
@@ -2150,12 +2027,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient sustained an isolated ankle injury after twisting it during a recreational sports activity, with swelling, pain, and inability to bear weight, but normal distal pulse, motor, and sensation. What is the appropriate AEMT management?",
-    choices: [
-      "Immobilize the ankle in the position found (or per protocol), assess and document PMS before and after splinting, apply ice if available, and elevate as tolerated, without over-treating a low-acuity isolated injury",
-      "Treat this as a life-threatening emergency requiring rapid trauma center transport with lights and sirens",
-      "Perform full spinal motion restriction regardless of assessment findings",
-      "Withhold any splinting since the injury appears minor",
-    ],
+    choices: ["Splint as found, check PMS before and after, ice and elevate; do not over-treat", "Treat it as life-threatening, with lights and sirens to the nearest trauma center", "Apply full spinal motion restriction regardless of the assessment findings", "Withhold any splinting, since the injury appears minor and pulses are normal"],
     answerIndex: 0,
     explanation:
       "An isolated, low-mechanism extremity injury with intact neurovascular status is managed with appropriate splinting, PMS assessment before and after, ice, and elevation, reflecting proportionate, evidence-based care rather than over-treatment; this does not require trauma center-level urgency or spinal motion restriction absent any indication from mechanism or assessment. Withholding splinting for a painful, deformed, weight-bearing-limited injury would leave the patient without appropriate pain control and stabilization.",
@@ -2167,10 +2039,10 @@ export const BATCH = [
     question:
       "What is the primary benefit of splinting an extremity injury even when transport time is short?",
     choices: [
-      "It has no real benefit and is done only out of habit",
-      "It reduces pain, prevents further soft tissue, nerve, and vascular injury from movement of unstable bone/joint segments, and facilitates safer patient movement",
-      "It is required only for legal reasons",
-      "It replaces the need for any further hospital treatment",
+      "Little benefit on short transports, so it can be skipped to save time",
+      "It reduces pain and prevents further nerve, vessel and tissue injury during movement",
+      "It is done mainly for legal protection, to show that the injury was addressed",
+      "It can replace hospital treatment, since a good splint lets the bone heal in place"
     ],
     answerIndex: 1,
     explanation:
@@ -2183,10 +2055,10 @@ export const BATCH = [
     question:
       "A patient has an open fracture with visible bone protruding through intact skin nearby, along with active bleeding from the wound. What is the priority order of management?",
     choices: [
-      "Splint first, then control bleeding",
-      "Control life-threatening hemorrhage first, then cover the wound with a sterile dressing, then splint the extremity without repositioning the exposed bone",
-      "Wash the wound thoroughly with tap water before any other intervention",
-      "Apply a tourniquet regardless of bleeding severity before assessing the wound",
+      "Splint first, then control the bleeding once the limb is stable",
+      "Control bleeding, apply a sterile dressing, splint without reducing",
+      "Wash the wound out with tap water before doing anything else",
+      "Apply a tourniquet first, whatever the severity of the bleeding"
     ],
     answerIndex: 1,
     explanation:
@@ -2198,12 +2070,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Why are open fractures considered at higher risk for complications compared to closed fractures?",
-    choices: [
-      "Open fractures have communication with the external environment, increasing risk of infection, and often involve greater soft tissue and vascular injury",
-      "Open fractures are always less painful than closed fractures",
-      "Open fractures heal faster than closed fractures",
-      "There is no meaningful difference in risk between open and closed fractures",
-    ],
+    choices: ["Open wounds raise infection risk and often mean more tissue damage", "Open fractures are usually less painful than closed fractures", "Open fractures heal faster, since the bone ends are easier to align", "There is no meaningful difference in risk between the two types"],
     answerIndex: 0,
     explanation:
       "Open fractures have a break in the skin communicating with the fracture site, creating a direct path for contamination and significantly increasing infection risk, and are often associated with greater soft tissue disruption, blood loss, and vascular/nerve injury compared to closed fractures. Open fractures are not necessarily less painful, do not heal faster, and carry meaningfully higher risk than closed fractures.",
@@ -2216,10 +2083,10 @@ export const BATCH = [
     question:
       "A patient with multiple traumatic injuries has a GCS of 15, stable vital signs, and only minor superficial injuries after careful assessment following a low-speed, low-energy mechanism. According to trauma triage principles, what is the appropriate transport decision?",
     choices: [
-      "Transport to the nearest appropriate facility per local protocol, since this patient does not meet trauma center criteria",
-      "Mandatory trauma center transport regardless of findings, since any trauma call requires it",
-      "No transport is needed since the patient appears stable",
-      "Transport should be delayed for extended on-scene evaluation",
+      "Transport to the nearest appropriate facility per protocol, since trauma criteria are not met",
+      "Transport to a trauma center regardless of findings, since every trauma call requires it",
+      "Do not transport the patient at all, since the patient appears stable after assessment",
+      "Delay transport for an extended on-scene evaluation before choosing any destination"
     ],
     answerIndex: 0,
     explanation:
@@ -2230,16 +2097,11 @@ export const BATCH = [
     domain: "Trauma",
     level: "AEMT",
     question:
-      "What is the significance of a patient's respiratory rate under 10 or over 29 breaths per minute (or need for ventilatory support) in CDC field triage criteria?",
-    choices: [
-      "It has no significance for trauma triage decisions",
-      "It is a Step 1 physiologic criterion indicating the patient should generally be transported to the highest level of trauma care available within the trauma system",
-      "It only matters if the patient also has a fever",
-      "It indicates the patient should be transported to a burn center specifically",
-    ],
+      "What is the significance of a respiratory rate under 10 or over 29 breaths per minute (or a need for ventilatory support) in the national field triage guidelines?",
+    choices: ["It has no significance for trauma triage or destination decisions", "A physiologic criterion for the highest level of trauma care", "It matters only if the patient also has a fever or signs of infection", "It means the patient should be taken to a burn center instead"],
     answerIndex: 1,
     explanation:
-      "A respiratory rate under 10 or over 29 breaths per minute (or the need for ventilatory support) is a Step 1 physiologic criterion under CDC field triage guidelines, reflecting significant physiologic derangement that generally warrants transport to the highest level of trauma care within the local trauma system. It has clear significance for triage decisions, is unrelated to fever, and does not specifically indicate burn center transport.",
+      "Under the 2021 National Guideline for the Field Triage of Injured Patients, a respiratory rate under 10 or over 29 breaths per minute, or a need for ventilatory support, is a red (high-risk) physiologic criterion that generally warrants transport to the highest level of trauma care available in the local system. It is unrelated to fever and does not specifically indicate burn center transport.",
   },
   {
     id: "aemt-trauma-4136",
@@ -2247,12 +2109,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient has sustained a significant electrical injury from contact with a high-voltage power line. What internal injury pattern is important to anticipate, given that surface burns often significantly underrepresent the extent of injury?",
-    choices: [
-      "Electrical injury only causes superficial skin injury",
-      "Deep tissue and muscle damage along the current's pathway, potential cardiac dysrhythmias, and possible entry/exit wound patterns with much greater internal injury than external appearance suggests",
-      "Electrical injury has no effect on internal organs",
-      "Electrical injury only affects the point of contact and nowhere else",
-    ],
+    choices: ["Superficial skin burns only, since high voltage travels over the surface of the skin", "Deep muscle damage along the current path, dysrhythmias, and far more internal injury", "Injury limited to the hand that touched the line, without any internal organ effects", "Injury only at the exit wound, since the current exits where the damage is greatest"],
     answerIndex: 1,
     explanation:
       "Electrical injury can cause significant deep tissue and muscle damage along the pathway the current traveled through the body, with cardiac dysrhythmias (including potentially lethal ones) and a risk of the true extent of internal injury being far greater than external skin findings suggest; entry and exit wounds should be sought and cardiac monitoring is important. Electrical injury clearly affects deep tissue and internal organs, not just the skin, and injury is not confined only to the exact point of contact.",
@@ -2264,10 +2121,10 @@ export const BATCH = [
     question:
       "Why is continuous cardiac monitoring important for a patient who has sustained a significant electrical shock, even if they initially appear stable?",
     choices: [
-      "Cardiac monitoring is not necessary in electrical injuries",
-      "Electrical current can disrupt normal cardiac electrical conduction and precipitate dysrhythmias, including delayed-onset dysrhythmias, that may not be apparent on initial assessment",
-      "Cardiac monitoring is only needed if visible burns are present",
-      "Electrical injuries never affect the heart",
+      "It is not necessary, since electrical injuries rarely affect the heart's conduction",
+      "Current can disrupt conduction and cause dysrhythmias, including delayed ones",
+      "It is needed only when visible burns are present at the entry and exit sites",
+      "It is needed only if the patient lost consciousness at the time of the shock"
     ],
     answerIndex: 1,
     explanation:
@@ -2281,10 +2138,10 @@ export const BATCH = [
     question:
       "A patient found down near a downed power line is unresponsive and pulseless. Before approaching, what is the AEMT's first priority?",
     choices: [
-      "Rush in immediately to begin CPR",
-      "Ensure the scene is safe by confirming the power source has been de-energized or by staying a safe distance away until confirmed by trained utility/fire personnel",
-      "Touch the patient briefly to check responsiveness before assessing scene safety",
-      "Instruct a bystander to move the power line",
+      "Rush in right away and begin CPR on the patient",
+      "Confirm the power is off, or stay back until it is",
+      "Touch the patient briefly to check responsiveness",
+      "Have a bystander move the line with a dry stick"
     ],
     answerIndex: 1,
     explanation:
@@ -2296,12 +2153,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "What is the significance of an entrance and exit wound in an electrical injury regarding the assumed pathway of current through the body?",
-    choices: [
-      "Entrance and exit wounds have no clinical significance",
-      "The presumed pathway between the entrance and exit points can help predict which internal structures (such as the heart, if the current crossed the chest) may have been affected by the current",
-      "Entrance and exit wounds only matter for documentation, not clinical management",
-      "Electrical current cannot be traced by wound location",
-    ],
+    choices: ["Entrance and exit wounds have no clinical significance", "The path between them suggests affected organs, such as the heart", "They matter only for documentation, not for clinical management", "Current cannot be traced by wound location, so the path is unknown"],
     answerIndex: 1,
     explanation:
       "The presumed pathway of current between an entrance and exit wound can help predict which internal structures, including the heart if the pathway crosses the chest (such as hand-to-hand or hand-to-foot pathways), may have been affected, informing clinical suspicion and monitoring priorities. This has genuine clinical significance beyond documentation, and while current pathway cannot be precisely traced, wound location provides useful clinical information.",
@@ -2331,10 +2183,10 @@ export const BATCH = [
     question:
       "A patient with multiple rib fractures reports significant chest wall pain with breathing, leading to shallow, guarded respirations. What complication is this pain-related hypoventilation likely to cause if not addressed?",
     choices: [
-      "Improved gas exchange from reduced chest wall motion",
-      "Atelectasis (alveolar collapse) and hypoxia from inadequate lung expansion due to pain-limited breathing",
-      "No clinical consequence",
-      "Immediate cardiac arrest in all cases",
+      "Improved gas exchange because the chest wall moves less",
+      "Atelectasis and hypoxia from pain-limited, shallow breathing",
+      "No clinical consequence, since the ribs heal on their own",
+      "Immediate cardiac arrest in nearly every case of rib fractures"
     ],
     answerIndex: 1,
     explanation:
@@ -2347,10 +2199,10 @@ export const BATCH = [
     question:
       "Why might appropriate pain management be an important component of prehospital rib fracture management, within AEMT scope and protocol?",
     choices: [
-      "Pain management has no effect on respiratory function",
-      "Adequate pain control can improve the patient's ability to breathe deeply and cough effectively, reducing the risk of atelectasis and hypoxia associated with pain-limited (splinted) breathing",
-      "Pain management should never be provided to trauma patients",
-      "Pain management is only relevant for psychological comfort with no physiologic benefit",
+      "Pain control has no effect on respiratory function in rib fractures",
+      "Better pain control lets them breathe deeply and cough, preventing atelectasis",
+      "Pain medication should never be given to any trauma patient in the field",
+      "It matters only for psychological comfort, with no physiologic benefit"
     ],
     answerIndex: 1,
     explanation:
@@ -2364,10 +2216,10 @@ export const BATCH = [
     question:
       "A patient with multiple rib fractures and adequate pain control is being transported. What positioning, if not contraindicated by other injuries, may improve patient comfort and ventilation?",
     choices: [
-      "Flat, fully supine positioning only",
-      "A position of comfort, often semi-upright if hemodynamically stable and not contraindicated by spinal precautions, which may ease work of breathing",
-      "Fully prone positioning",
-      "Trendelenburg (head-down) positioning",
+      "Flat, fully supine, to keep the chest wall still",
+      "Position of comfort, often semi-upright, if not contraindicated",
+      "Fully prone, so the injured ribs are splinted by the stretcher",
+      "Trendelenburg (head down), to support blood pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -2380,10 +2232,10 @@ export const BATCH = [
     question:
       "A trauma patient has an obvious traumatic globe (eye) injury with extrusion of intraocular contents. What is the correct prehospital management?",
     choices: [
-      "Apply firm, direct pressure to the eye to control bleeding",
-      "Cover the injured eye loosely with a rigid eye shield (or improvised protective cup) without applying pressure, and cover the uninjured eye as well to reduce sympathetic eye movement",
-      "Attempt to reposition any extruded contents back into the eye",
-      "Irrigate the eye vigorously with tap water",
+      "Apply firm, direct pressure to the eye to control the bleeding",
+      "Cover loosely with a rigid shield, no pressure, and cover the other eye",
+      "Gently push any extruded contents back into the eye before covering it",
+      "Irrigate the eye with tap water to remove debris, then leave it uncovered"
     ],
     answerIndex: 1,
     explanation:
@@ -2396,10 +2248,10 @@ export const BATCH = [
     question:
       "Why is applying direct pressure specifically contraindicated for a suspected globe rupture, unlike most other bleeding wounds?",
     choices: [
-      "Direct pressure is actually recommended for globe injuries",
-      "Pressure on a ruptured globe can force intraocular contents further out of the eye, causing additional and potentially permanent vision-threatening damage",
-      "The eye cannot bleed significantly, so pressure is unnecessary",
-      "Pressure has no effect on the eye either way",
+      "Direct pressure is actually recommended to control globe bleeding",
+      "Pressure can push eye contents out, causing permanent vision loss",
+      "The eye cannot bleed much, so pressure is simply unnecessary",
+      "Pressure has no effect on the eye, so it neither helps nor harms"
     ],
     answerIndex: 1,
     explanation:
@@ -2431,10 +2283,10 @@ export const BATCH = [
     question:
       "Why is an air embolism a specific concern with an open venous injury in the neck?",
     choices: [
-      "Air embolism is not a real concern with neck injuries",
-      "Negative intrathoracic pressure during inspiration can draw air into an open, low-pressure venous injury near the heart, potentially causing a life-threatening air embolism that travels to the heart or lungs",
-      "Air embolism only occurs from arterial injuries",
-      "This concern only applies to injuries below the diaphragm",
+      "It is not a real concern, since neck veins collapse when injured",
+      "Negative pressure on inspiration can draw air into the open vein",
+      "It occurs only with arterial injuries, never venous ones",
+      "It applies mainly to venous injuries below the diaphragm"
     ],
     answerIndex: 1,
     explanation:
@@ -2446,12 +2298,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A trauma patient has a large scalp laceration with brisk, visible bleeding but no palpable skull deformity or depression. What is the appropriate hemorrhage control approach?",
-    choices: [
-      "Direct pressure over the wound, being mindful to avoid excessive pressure if an underlying skull fracture is suspected or cannot be excluded",
-      "A tourniquet applied around the head",
-      "No intervention, since scalp wounds do not bleed significantly",
-      "Packing the wound deeply with no regard for underlying bone",
-    ],
+    choices: ["Direct pressure, avoiding excess force if a fracture is possible", "A tourniquet applied around the head just above the wound", "No intervention, since scalp wounds rarely bleed very much", "Deep packing of the wound, ignoring the skull bone beneath it"],
     answerIndex: 0,
     explanation:
       "Scalp wounds are highly vascular and can bleed significantly; direct pressure is the appropriate initial approach, applied carefully and with awareness that an underlying skull fracture could be present (in which case excessive firm pressure over a depressed or unstable area should be avoided). A tourniquet has no application to the head, scalp wounds can bleed heavily and require intervention, and deep packing without regard for possible underlying skull injury would be inappropriate.",
@@ -2462,12 +2309,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "What finding on a scalp wound exam should raise concern for an underlying open (depressed) skull fracture?",
-    choices: [
-      "A simple, superficial linear laceration with no palpable irregularity",
-      "A palpable step-off, depression, or visible bone/brain matter within the wound",
-      "Mild surrounding swelling only",
-      "Normal, symmetric pupils",
-    ],
+    choices: ["A simple, superficial linear laceration with no palpable irregularity", "A palpable step-off or depression, or visible bone or brain in the wound", "Mild surrounding swelling only", "Normal, symmetric pupils"],
     answerIndex: 1,
     explanation:
       "A palpable step-off or depression in the skull, or visualization of bone fragments or brain matter within a scalp wound, raises strong concern for an open or depressed skull fracture, warranting extremely gentle wound management (covering loosely without firm direct pressure over the depressed area) and urgent trauma center transport. A simple superficial laceration without irregularity, mild swelling alone, or normal pupils do not specifically suggest this injury.",
@@ -2480,10 +2322,10 @@ export const BATCH = [
     question:
       "A patient has an object impaled in the anterior thigh after a fall onto a metal fence post. What is the correct prehospital management of the impaled object?",
     choices: [
-      "Remove the object immediately to allow better wound assessment",
-      "Stabilize the object in place with bulky dressings to prevent movement, and control any surrounding hemorrhage, transporting with the object left in place unless it obstructs the airway or interferes with CPR",
-      "Cut the object flush with the skin surface and transport without further stabilization",
-      "Push the object further in to secure it",
+      "Remove it right away to allow a better wound assessment",
+      "Stabilize it in place with bulky dressings and control bleeding",
+      "Cut it flush with the skin and transport without stabilizing it",
+      "Push the object further in so that it cannot move in transport"
     ],
     answerIndex: 1,
     explanation:
@@ -2496,10 +2338,10 @@ export const BATCH = [
     question:
       "Why is an impaled object generally left in place rather than removed in the prehospital setting?",
     choices: [
-      "The object has no relationship to bleeding control",
-      "The object may be partially tamponading (occluding) underlying blood vessels or structures, and removal could result in sudden, severe, and difficult-to-control hemorrhage",
-      "Leaving the object in place is simply more convenient for providers",
-      "Removal is always safe regardless of location",
+      "It has no relationship to bleeding control, but is hard to remove",
+      "It may be tamponading vessels, and removal can cause severe bleeding",
+      "Leaving it in place is mostly more convenient for the crew",
+      "Removal is always safe, but the hospital prefers to remove it"
     ],
     answerIndex: 1,
     explanation:
@@ -2512,10 +2354,10 @@ export const BATCH = [
     question:
       "A patient has an impaled object in the cheek that is actively compromising the airway. What is the appropriate exception to the 'leave in place' rule for impaled objects?",
     choices: [
-      "The object should still never be removed regardless of airway compromise",
-      "If the impaled object is directly obstructing the airway and threatening the patient's ability to breathe, it may need to be removed to secure the airway, per protocol",
-      "The patient should be intubated around the object with no other consideration",
-      "The object should be pushed further into the cheek to clear the airway",
+      "It should never be removed, even if the airway is compromised",
+      "If it blocks the airway, it may be removed to secure it, per protocol",
+      "Intubate around the object without any other consideration at all",
+      "Push the object further into the cheek so that the airway clears"
     ],
     answerIndex: 1,
     explanation:
@@ -2528,10 +2370,10 @@ export const BATCH = [
     question:
       "What is the appropriate approach to stabilizing an impaled object using bulky dressings?",
     choices: [
-      "Build up dressings on all sides of the object to prevent any movement, securing them without applying pressure that would move the object itself",
-      "Wrap the dressing tightly around and over the top of the object to compress it downward",
+      "Build dressings up on all sides to hold it still, without pushing on the object",
+      "Wrap the dressing tightly around and over the top of the object to press it down",
       "Use minimal dressing material, just enough to loosely cover the entry point",
-      "Remove the object first, then apply dressings to the wound",
+      "Remove the object first, then apply the bulky dressings directly to the wound"
     ],
     answerIndex: 0,
     explanation:
@@ -2564,10 +2406,10 @@ export const BATCH = [
     question:
       "A patient with a traumatic dental avulsion (a tooth completely knocked out) asks whether the tooth can be saved. What prehospital guidance is appropriate, if within local protocol and the patient can safely follow instructions?",
     choices: [
-      "The tooth should be scrubbed vigorously to remove all debris before storage",
-      "Handle the tooth by the crown (not the root), rinse gently if contaminated, and store it in an appropriate medium such as milk or a tooth preservation solution, or have the patient hold it in their cheek if alert and cooperative, per local protocol, for prompt dental/hospital evaluation",
-      "The tooth should be discarded since replantation is never successful",
-      "The tooth should be wrapped dry in a tissue with no storage medium",
+      "Scrub it clean to remove debris, then store it dry in a sealed plastic bag",
+      "Hold it by the crown, rinse gently, store it in milk or preservation solution",
+      "Discard it, since replantation of a fully avulsed tooth almost never succeeds",
+      "Hold it by the root to protect the crown, and wrap it in dry gauze for transport"
     ],
     answerIndex: 1,
     explanation:
@@ -2580,10 +2422,10 @@ export const BATCH = [
     question:
       "Why should an avulsed tooth never be handled by grasping the root surface?",
     choices: [
-      "It makes no difference how the tooth is handled",
-      "The root surface contains delicate periodontal ligament cells that are essential for successful replantation, and handling or damaging this surface reduces the chance of the tooth reattaching successfully",
-      "Handling the root causes immediate pain to the patient even though the tooth is no longer attached",
-      "The crown is more fragile than the root and must be protected instead",
+      "It makes no difference how the tooth is handled, as long as it is kept",
+      "Root ligament cells are needed for reattachment, and handling damages them",
+      "Handling the root causes pain even though the tooth is no longer attached",
+      "The crown is more fragile than the root, so it must be protected instead"
     ],
     answerIndex: 1,
     explanation:
@@ -2597,10 +2439,10 @@ export const BATCH = [
     question:
       "A conscious, cooperative adult patient with an avulsed tooth has no risk of aspiration or altered mental status. Per some local protocols, what is one acceptable transport storage option for the tooth?",
     choices: [
-      "Having the patient hold the tooth in their own cheek (buccal vestibule), keeping it moist with saliva, if they are alert and able to safely do so without risk of swallowing or aspirating it",
-      "Placing the tooth loose in the patient's pocket",
-      "Taping the tooth to the outside of the ambulance",
-      "Placing the tooth directly on ice with no storage medium",
+      "Have the patient hold it in their cheek to keep it moist with saliva",
+      "Place it loose in the patient's pocket so that it stays with them",
+      "Wrap it in a dry tissue and tape it to the patient's chest for transport",
+      "Place it directly on ice, with no liquid storage medium around it"
     ],
     answerIndex: 0,
     explanation:
@@ -2612,12 +2454,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A trauma patient has multiple long bone fractures and is showing early signs of fat embolism syndrome (respiratory distress, petechial rash, altered mental status) several hours into a prolonged transport or interfacility transfer. What is the underlying pathophysiology of this syndrome?",
-    choices: [
-      "Fat globules from bone marrow can enter the venous circulation after long bone fracture and travel to the lungs (and potentially other organs), causing a systemic inflammatory and embolic response",
-      "It is caused by dietary fat intake immediately before injury",
-      "It has no relationship to bone fractures",
-      "It is caused entirely by psychological stress",
-    ],
+    choices: ["Marrow fat enters the veins after a long-bone fracture and embolizes to the lungs", "Dietary fat eaten shortly before the injury enters the blood when vessels are torn", "Fat from crushed subcutaneous tissue is absorbed slowly through the skin over days", "Stress hormones released by the injury mobilize body fat into the bloodstream"],
     answerIndex: 0,
     explanation:
       "Fat embolism syndrome occurs when fat globules from injured bone marrow (typically from long bone or pelvic fractures) enter the venous circulation and travel to the lungs and other organs, triggering both mechanical obstruction of small vessels and a systemic inflammatory response, classically presenting with respiratory distress, petechial rash, and altered mental status, usually 24-72 hours after injury though it can be recognized earlier in some cases. It is unrelated to recent dietary intake and is not psychologically caused, and it has a clear, direct relationship to long bone fracture.",
@@ -2629,10 +2466,10 @@ export const BATCH = [
     question:
       "What is the AEMT's primary role if fat embolism syndrome is suspected during a prolonged transport?",
     choices: [
-      "Provide supportive care (oxygenation, ventilatory support as needed, monitoring) and communicate findings promptly to the receiving facility, since definitive management occurs in the hospital",
-      "Administer a specific antidote available in the AEMT drug bag",
-      "Withhold oxygen since it can worsen the syndrome",
-      "There is no appropriate prehospital action; simply continue transport unchanged",
+      "Supportive care with oxygen and ventilation, and early hospital notice",
+      "Give the specific antidote for fat embolism carried in the AEMT kit",
+      "Withhold oxygen, since high oxygen levels can worsen the syndrome",
+      "No prehospital action is possible, so simply continue the transport"
     ],
     answerIndex: 0,
     explanation:

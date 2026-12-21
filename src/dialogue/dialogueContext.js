@@ -12,6 +12,8 @@
 import { patientPersonality, patientSeedKey } from "./personality.js";
 import { deriveEmotionalState } from "./emotionalState.js";
 import { SCEN } from "../data/scenarios.js";
+import { buildCustomScenario } from "../data/customScenario.js";
+import { pronounKeyFor } from "../pronouns.js";
 
 // F0 item 15's third character class: "A family/bystander can know what
 // they personally witnessed, their relationship to the patient, their own
@@ -114,6 +116,7 @@ function computeTrend(s, painNow, consNow, vNow) {
 // one in scope from arrestWarning()/etc, so this never re-runs the engine).
 export function buildDialogueContext(s, v) {
   if (!s || !v) return null;
+  const scen = s.scen === "custom" ? (s.customParams ? buildCustomScenario(s.customParams) : null) : SCEN[s.scen];
   const personality = patientPersonality(patientSeedKey(s));
   const consciousness = v._cons || "awake";
   const painLevel = Math.round(v.pain || 0);
@@ -131,6 +134,10 @@ export function buildDialogueContext(s, v) {
     patient: {
       name: s.patientName || null,
       age: s.patient?.age ?? null,
+      sex: s.patient?.sex || null,
+      // The scenario's grammar, separate from the engine's anatomical sex
+      // (which has no "they"). Null when no scenario resolves.
+      pronounKey: scen ? pronounKeyFor(scen) : null,
       consciousness,
       painLevel,
       distress,

@@ -1,0 +1,119 @@
+{
+ "coords": "base pixels 479x1024; left/right are the viewer's",
+ "regions": [
+  {
+   "id": 1,
+   "name": "torso",
+   "parent": "body",
+   "area": 0
+  },
+  {
+   "id": 2,
+   "name": "chest",
+   "parent": "torso",
+   "area": 36161
+  },
+  {
+   "id": 3,
+   "name": "abdomen",
+   "parent": "torso",
+   "area": 25151
+  },
+  {
+   "id": 4,
+   "name": "pelvis",
+   "parent": "torso",
+   "area": 25981
+  },
+  {
+   "id": 5,
+   "name": "left_arm",
+   "parent": "body",
+   "area": 40
+  },
+  {
+   "id": 6,
+   "name": "left_upper_arm",
+   "parent": "left_arm",
+   "area": 3251
+  },
+  {
+   "id": 7,
+   "name": "left_forearm",
+   "parent": "left_arm",
+   "area": 5978
+  },
+  {
+   "id": 8,
+   "name": "left_hand",
+   "parent": "left_arm",
+   "area": 1050
+  },
+  {
+   "id": 9,
+   "name": "right_arm",
+   "parent": "body",
+   "area": 2
+  },
+  {
+   "id": 10,
+   "name": "right_upper_arm",
+   "parent": "right_arm",
+   "area": 11182
+  },
+  {
+   "id": 11,
+   "name": "right_forearm",
+   "parent": "right_arm",
+   "area": 4690
+  },
+  {
+   "id": 12,
+   "name": "left_leg",
+   "parent": "body",
+   "area": 0
+  },
+  {
+   "id": 13,
+   "name": "left_thigh",
+   "parent": "left_leg",
+   "area": 21342
+  },
+  {
+   "id": 14,
+   "name": "left_knee",
+   "parent": "left_leg",
+   "area": 7799
+  },
+  {
+   "id": 15,
+   "name": "right_leg",
+   "parent": "body",
+   "area": 104
+  },
+  {
+   "id": 16,
+   "name": "right_thigh",
+   "parent": "right_leg",
+   "area": 21372
+  },
+  {
+   "id": 17,
+   "name": "right_knee",
+   "parent": "right_leg",
+   "area": 8024
+  },
+  {
+   "id": 18,
+   "name": "head",
+   "parent": "body",
+   "area": 26671
+  },
+  {
+   "id": 19,
+   "name": "neck",
+   "parent": "head",
+   "area": 6533
+  }
+ ]
+}

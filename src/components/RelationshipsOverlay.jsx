@@ -43,7 +43,8 @@ export default function RelationshipsOverlay({ g, setG }) {
             const src = portraitFor({ role: r.role, gender: r.gender, name: r.name });
             const tier = friendshipTier(r.friendship);
             return (<div key={id} className="flex items-center gap-3 p-3 rounded" style={{ background: C.panelHi, border: `1px solid ${C.line}` }}>
-              <img src={src} onError={onImgError} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", border: `1px solid ${C.line}` }} />
+              {src ? <img src={src} onError={onImgError} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", border: `1px solid ${C.line}` }} />
+                : <div style={{ width: 44, height: 44, borderRadius: 8, border: `1px solid ${C.line}`, display: "flex", alignItems: "center", justifyContent: "center", color: C.dim, fontWeight: 600 }}>{(r.name || "?").charAt(0)}</div>}
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{firstName(r.name) || r.name}</div>
                 <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>{r.role || "—"}</div>

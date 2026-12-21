@@ -8,12 +8,14 @@
 // artist's shading and highlights carry over. An optional overlay (SVG in the image's pixel space) draws clean text
 // and badges on top; {{NAME}} and {{RANK}} slots are filled per character.
 //
-// Layers bundle inline because an SVG shown through <img> cannot fetch external images.
+// An SVG shown through <img> cannot fetch external images, so a sprite's layers must be data URLs by the time it is
+// drawn. They ship as separate files and are fetched and converted on first use (inlining all of them made the main
+// bundle 53 MiB). Until then spriteSvg returns "", and onSpriteChange listeners re-render once the layers arrive.
 import { colorOf } from "./model.ts";
 import { GARMENT_BY_ID } from "./art2/wear.ts";
 
 const manifests = import.meta.glob("./sprites/*/manifest.json", { eager: true, import: "default" });
-const layerFiles = import.meta.glob("./sprites/*/*.{png,webp}", { eager: true, query: "?inline", import: "default" });
+const layerFiles = import.meta.glob("./sprites/*/*.{png,webp}", { eager: true, query: "?url", import: "default" });
 const overlays = import.meta.glob("./sprites/*/overlay.svg", { eager: true, query: "?raw", import: "default" });
 
 // Body decals (tattoos): drawn right after the skin, clipped to the outfit's "legs" mask layer (see tattoos/manifest.json)
@@ -25,7 +27,9 @@ export const SPRITES = {};
 for (const [path, m] of Object.entries(manifests)) {
   const dir = path.slice(0, path.lastIndexOf("/") + 1);
   const files = Object.fromEntries(m.layers.map((l) => [l.name, layerFiles[dir + l.file]]));
-  SPRITES[m.id] = { ...m, files, overlaySvg: overlays[dir + "overlay.svg"] ?? "" };
+  // the build inlines very small files itself; a sprite made only of those needs no fetch
+  const loaded = Object.values(files).every((f) => !f || f.startsWith("data:"));
+  SPRITES[m.id] = { ...m, files, overlaySvg: overlays[dir + "overlay.svg"] ?? "", loaded };
 }
 
 const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255); };
@@ -95,6 +99,19 @@ export function loadKitIndex() {
   }).catch(() => { kitIndexState = "done"; });
 }
 const kitLoading = new Set();
+const fetchData = (url) => (url.startsWith("data:") ? Promise.resolve(url) : fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status} ${url}`); return r.blob(); }).then(blobData));
+async function loadBundled(sp, read) {
+  const files = {};
+  await Promise.all(Object.entries(sp.files).map(async ([name, url]) => { if (url) files[name] = await read(url); }));
+  Object.assign(sp, { files, loaded: true });
+}
+function loadSprite(sp) {
+  if (sp.remote) return loadKitMember(sp);
+  if (kitLoading.has(sp.id) || typeof document === "undefined") return; kitLoading.add(sp.id);
+  loadBundled(sp, fetchData).then(notifyKit).catch(() => {}).finally(() => kitLoading.delete(sp.id));
+}
+/** Load every bundled sprite up front: for tools and checks that render synchronously. Node passes its own file reader. */
+export const preloadSprites = (read = fetchData) => Promise.all(Object.values(SPRITES).filter((sp) => !sp.remote && !sp.loaded).map((sp) => loadBundled(sp, read)));
 function loadKitMember(sp) {
   if (sp.loaded || kitLoading.has(sp.id)) return; kitLoading.add(sp.id);
   const dir = KIT + sp.id + "/"; const toData = (blob) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
@@ -109,18 +126,29 @@ export function spriteOutfits(family) {
   const seen = new Map(); for (const m of f.members) { const k = m.outfitKind ?? "uniform"; if (!seen.has(k)) seen.set(k, { id: k, label: m.outfitLabel ?? k }); }
   return [...seen.values()];
 }
-export function spriteStyles(family) {
+// With `outfit`, only styles that have a member drawn for that outfit kind are listed. In wardrobe mode the preview is
+// drawn on the "underwear" kit; a style that exists only as a uniform sprite (afro, box braids, the p_* set...) has no
+// such member, so resolveSprite fell back to the first underwear style and the picker showed 40 entries that all drew
+// the same half-up hair. Falls back to the unfiltered list when nothing matches (a family without kits).
+export function spriteStyles(family, outfit) {
   const f = SPRITE_FAMILIES[family]; if (!f) return [];
-  const seen = new Map(); for (const m of f.members) if (m.hairStyle && !seen.has(m.hairStyle)) seen.set(m.hairStyle, { id: m.hairStyle, label: m.hairLabel ?? m.hairStyle, noGlasses: f.members.some((x) => x.hairStyle === m.hairStyle && x.glasses === false) });
-  return [...seen.values()];
+  const build = (members) => {
+    const seen = new Map(); for (const m of members) if (m.hairStyle && !seen.has(m.hairStyle)) seen.set(m.hairStyle, { id: m.hairStyle, label: m.hairLabel ?? m.hairStyle, noGlasses: members.some((x) => x.hairStyle === m.hairStyle && x.glasses === false) });
+    return [...seen.values()];
+  };
+  const all = build(f.members);
+  if (!outfit) return all;
+  const own = build(f.members.filter((m) => (m.outfitKind ?? "uniform") === outfit));
+  return own.length > 1 ? own : all;
 }
-export function resolveSprite(a) {
-  if (!a?.sprite) return undefined;
+/** Which sprite draws this avatar (`want`), and the bundled drawing that may stand in while it loads. No loading here. */
+function chooseSprite(a) {
+  if (!a?.sprite) return {};
   loadKitIndex();
   // an exact member id (not a family id) is drawn as is (tools, contact sheets)
-  if (SPRITES[a.sprite] && !SPRITE_FAMILIES[a.sprite]) { const sp = SPRITES[a.sprite]; if (sp.remote && !sp.loaded) { loadKitMember(sp); return undefined; } return sp; }
+  if (SPRITES[a.sprite] && !SPRITE_FAMILIES[a.sprite]) return { want: SPRITES[a.sprite] };
   const fam = SPRITE_FAMILIES[a.sprite] ?? SPRITE_FAMILIES[SPRITES[a.sprite]?.family];
-  if (!fam) return SPRITES[a.sprite];
+  if (!fam) return { want: SPRITES[a.sprite] };
   // dimensions, in priority order: outfit, hairstyle, glasses. Each narrows the pool only if something matches.
   const narrow = (pool, f) => { const p = pool.filter(f); return p.length ? p : pool; };
   let pool = fam.members;
@@ -128,18 +156,32 @@ export function resolveSprite(a) {
   pool = narrow(pool, (m) => m.hairStyle === (a.spriteHair ?? fam.members.find((x) => x.id === fam.id)?.hairStyle));
   const wantGlasses = (a.face?.glasses ?? "none") !== "none";
   pool = narrow(pool, (m) => (m.glasses !== false) === wantGlasses);
-  // bundled originals are the real drawings: prefer them; a kit member is used once its layers have arrived
-  const local = pool.find((m) => !m.remote); if (local && (local.outfitKind ?? "uniform") === (a.spriteOutfit ?? "uniform") && (local.hairStyle === (a.spriteHair ?? local.hairStyle))) return local;
-  const remote = pool.find((m) => m.remote);
-  if (remote) { if (remote.loaded) return remote; loadKitMember(remote); }
-  return local ?? fam.members.find((m) => !m.remote && (m.outfitKind ?? "uniform") === (a.spriteOutfit ?? "uniform")) ?? fam.members.find((m) => !m.remote);
+  // bundled originals are the real drawings: prefer them
+  const local = pool.find((m) => !m.remote); if (local && (local.outfitKind ?? "uniform") === (a.spriteOutfit ?? "uniform") && (local.hairStyle === (a.spriteHair ?? local.hairStyle))) return { want: local };
+  const standIn = local ?? fam.members.find((m) => !m.remote && (m.outfitKind ?? "uniform") === (a.spriteOutfit ?? "uniform")) ?? fam.members.find((m) => !m.remote);
+  return { want: pool.find((m) => m.remote) ?? standIn, standIn };
+}
+export const hasSprite = (a) => !!chooseSprite(a).want;
+// The last drawing shown per family and outfit: it stays on screen while a new pick loads (same outfit only, so a
+// change of clothes never shows the previous ones).
+const lastShown = new Map();
+const shownKey = (sp) => `${sp.family ?? sp.id}|${sp.outfitKind ?? "uniform"}`;
+/** The sprite ready to draw now, or undefined while its layers are still loading (or `a` names none). */
+export function resolveSprite(a) {
+  const { want, standIn } = chooseSprite(a);
+  if (!want) return undefined;
+  if (want.loaded) { lastShown.set(shownKey(want), want); return want; }
+  loadSprite(want);
+  return lastShown.get(shownKey(want)) ?? (standIn?.loaded ? standIn : undefined);
 }
 
 // ---- the wardrobe (tools/avatar/transfer/exportwardrobe.py): outfits split into slots the player mixes freely, DoL
 // style. Drawn over the hairstyle's own underwear body: underwear, legwear, bottom, top or dress, outer layer,
 // then accessories, one per body location (several locations at once). Items load on first use, like the kit.
 const WARD = KIT.replace(/kit\/$/, "wardrobe/");
-export const WARDROBE = { state: "idle", slots: [], items: new Map(), body: null, base: "underwear" };
+export const WARDROBE = { state: "idle", slots: [], items: new Map(), body: null, bodyFill: null, base: "underwear", base2: null };
+// The blank base (public/avatars/base): bald, bare, original pose, face baked in. When it has loaded, the wardrobe path draws it
+// instead of the underwear kit's skin, and layers go base -> tattoos -> accessories -> clothing -> hair (see spriteSvg).
 export function loadWardrobe() {
   if (WARDROBE.state !== "idle" || typeof fetch === "undefined" || typeof document === "undefined") return;
   WARDROBE.state = "loading";
@@ -147,6 +189,16 @@ export function loadWardrobe() {
     if (!ix) { WARDROBE.state = "done"; return; }
     WARDROBE.slots = ix.slots; WARDROBE.base = ix.base; for (const it of ix.items) WARDROBE.items.set(it.id, { ...it, files: {}, loaded: false });
     WARDROBE.body = await fetch(WARD + ix.body).then((r) => r.blob()).then(blobData).catch(() => null);
+    if (ix.bodyFill) WARDROBE.bodyFill = await fetch(WARD + ix.bodyFill).then((r) => r.blob()).then(blobData).catch(() => null);
+    try {
+      const bm = await fetch(WARD.replace(/wardrobe\/$/, "base/") + "manifest.json").then((r) => (r.ok ? r.json() : null));
+      if (bm) {
+        const dir = WARD.replace(/wardrobe\/$/, "base/");
+        const src = await fetch(dir + bm.file).then((r) => r.blob()).then(blobData);
+        const face = bm.face ? await fetch(dir + bm.face).then((r) => r.blob()).then(blobData) : null;   // eyes, brows, nose, mouth: never recoloured
+        WARDROBE.base2 = { src, face, base: bm.base, Lb: bm.Lb };
+      }
+    } catch { WARDROBE.base2 = null; }
     WARDROBE.state = "done"; notifyKit();
   }).catch(() => { WARDROBE.state = "done"; });
 }
@@ -154,21 +206,42 @@ const blobData = (blob) => new Promise((res) => { const fr = new FileReader(); f
 const wardLoading = new Set();
 function loadWardItem(it) {
   if (it.loaded || wardLoading.has(it.id)) return; wardLoading.add(it.id);
-  Promise.all(it.layers.map((l) => fetch(WARD + l.file).then((r) => r.blob()).then(blobData).then((d) => { it.files[l.name] = d; })))
+  const files = [...it.layers.map((l) => [l.name, l.file]), ...Object.entries(it.wrist || {}).map(([acc, f]) => [`wrist:${acc}`, f]), ...(it.bandMask ? [["bandmask", it.bandMask]] : [])];
+  Promise.all(files.map(([name, file]) => fetch(WARD + file).then((r) => r.blob()).then(blobData).then((d) => { it.files[name] = d; })))
     .then(() => { it.loaded = true; notifyKit(); }).catch(() => {}).finally(() => wardLoading.delete(it.id));
 }
 /** Wardrobe items for a slot (the editor's picker list). */
 export const wardrobeItems = (slot) => [...WARDROBE.items.values()].filter((it) => it.slot === slot);
 const WEAR_ORDER = ["underwear", "legwear", "bottom", "top", "dress", "outer"];
 const OVER_HAIR = new Set(["acc_head", "acc_face"]);   // drawn after hair, eyes and outlines (glasses, caps, clips)
-function wardrobeLayers(a, id, w, h, overHair = false, skinRef = null) {
+// Layer order under the hair: base -> tattoos -> accessories (unless worn over) -> clothing -> accessories worn over. Wrist pieces are drawn after the clothing because the
+// arms they sit on are part of the garment (a top brings its own arm); every other accessory goes under it.
+function wardrobeLayers(a, id, w, h, overHair = false, skinRef = null, cut = (x) => x, bareBase = false) {
   const wd = a.wardrobe || {}; let defs = "", body = "";
-  const slots = (overHair ? [] : WEAR_ORDER.filter((s) => !(wd.dress?.id && (s === "top" || s === "bottom"))))
-    .concat((WARDROBE.slots || []).filter((s) => s.startsWith("acc_") && OVER_HAIR.has(s) === overHair));
+  const accs = (WARDROBE.slots || []).filter((s) => s.startsWith("acc_") && OVER_HAIR.has(s) === overHair);
+  // Each worn accessory carries `over` (set in the Dresser): true draws it on top of the clothing, otherwise under it.
+  const below = accs.filter((s) => s !== "acc_wrists" && !wd[s]?.over), above = accs.filter((s) => s !== "acc_wrists" && wd[s]?.over);
+  const slots = overHair ? accs : below
+    .concat(WEAR_ORDER.filter((s) => !(wd.dress?.id && (s === "top" || s === "bottom"))), above, accs.filter((s) => s === "acc_wrists"));
   for (const slot of slots) {
     const pick = wd[slot]; const it = pick?.id && WARDROBE.items.get(pick.id); if (!it) continue;
     if (!it.loaded) { loadWardItem(it); continue; }
+    // wrist pieces were drawn on the underwear body's arm; a top brings its own arm in its own pose. A top can carry
+    // the accessory drawn on its own wrist (index.json `wrist`, e.g. the tee's watch); otherwise the band is clipped to
+    // the top's arm so it never floats off the wrist. 2026-12-01.
+    let armMask = "";
+    if (slot === "acc_wrists") {
+      const wearer = ["outer", "top", "dress"].map((s) => WARDROBE.items.get(wd[s]?.id)).find((x) => x?.loaded);
+      const own = wearer?.files[`wrist:${pick.id}`];
+      if (own) { body += `<image data-layer="${slot}" href="${own}" width="${w}" height="${h}"/>`; continue; }
+      const arm = wearer?.layers.find((l) => l.bind === "skin");
+      if (arm && wearer.files[arm.name]) {
+        defs += `<mask id="${id}arm" mask-type="alpha"><image href="${wearer.files[arm.name]}" width="${w}" height="${h}"/></mask>`;
+        armMask = ` mask="url(#${id}arm)"`;
+      }
+    }
     for (const l of it.layers) {
+      if (bareBase && slot === "underwear" && l.bind === "skin") continue;   // the blank base already is the body
       const tgt = l.bind === "slot" ? pick.main : l.bind === "slotTrim" ? (pick.trimSet ? pick.trim : undefined) : l.bind === "skin" ? colorOf.skin(a) : undefined;
       let filt = "";
       // skin pieces (arms, thigh shading) share the body's own skin ramp, so one skin tone matches everywhere
@@ -178,43 +251,81 @@ function wardrobeLayers(a, id, w, h, overHair = false, skinRef = null) {
         defs += `<filter id="${fid}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".299 .587 .114 0 0  .299 .587 .114 0 0  .299 .587 .114 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${r}"/><feFuncG type="table" tableValues="${g}"/><feFuncB type="table" tableValues="${b}"/></feComponentTransfer></filter>`;
         filt = ` filter="url(#${fid})"`;
       }
-      body += `<image href="${it.files[l.name]}" width="${w}" height="${h}"${filt}/>`;
+      // The underwear item's fill/line stop at the crotch (its fill carries a stray strip down between the thighs that
+      // showed under every skirt), and a top's or outer's own skin pieces stop at the thighs (its leg slivers are
+      // fragments of whatever trousers it was drawn with, and read as slabs once the legs are bare).
+      // with the blank base, trousers or a dress hide the briefs: above a low waistband the player sees skin, not underwear
+      const legClip = (slot === "underwear" && l.bind !== "skin") ? ` clip-path="url(#${id}${bareBase && (wd.bottom?.id || wd.dress?.id) ? "bra" : "crotch"})"` : (l.bind === "skin" && (slot === "top" || slot === "outer")) ? ` clip-path="url(#${id}thighs)"` : "";
+      // with the blank base the legs come from the base: a top's, outer's or dress's own leg slivers (fragments of the trousers it was
+      // drawn with) are cut away, so they cannot show as bare patches on a worn pair of jeans. Hanging hands lie outside the zone.
+      const noLegs = bareBase && l.bind === "skin" && (slot === "top" || slot === "outer" || slot === "dress") ? ` mask="url(#${id}nolegs)"` : "";
+      const img0 = `<image data-layer="${slot}" href="${it.files[l.name]}" width="${w}" height="${h}"${filt}${armMask}${noLegs}/>`;
+      const img = slot === "underwear" ? cut(img0) : img0;
+      body += legClip ? `<g${legClip}>${img}</g>` : img;
     }
   }
   return { defs, body };
 }
+const LEG_ZONE = { x: 88, y: 690, w: 215 };   // where the base's legs are: garment skin pieces are removed here (blank base mode)
+const BRA_END_Y = 560;   // rows below this belong to the briefs (the bra ends near row 512, the briefs start near 600)
+const CROTCH_Y = 720, THIGH_Y = 850;   // sprite rows (1024 high): where the underwear item stops / where a top's own skin pieces stop
 const GARMENT_LAYER = /^(top|bottom|topline|bottomline|toptrim|bottomtrim|fixed)$/;
 
 /** SVG markup for a sprite avatar. opts: { name, rank } fill the overlay's text slots. */
 export function spriteSvg(a, outfit = a.outfit ?? [], opts = {}) {
   const ward = !!a.wardrobe; if (ward) loadWardrobe();
   const sp = resolveSprite(ward ? { ...a, spriteOutfit: WARDROBE.base } : a); const id = `sp${Math.random().toString(36).slice(2, 8)}`;
+  if (!sp) return "";   // still loading
   let defs = "", body = "";
+  const nb = ward && WARDROBE.base2 && !a.oldBase ? WARDROBE.base2 : null;   // the blank base, once loaded
+  const hairHidden = ward && Object.values(a.wardrobe).some((w) => w?.id && WARDROBE.items.get(w.id)?.hidesHair);
+  // the kit's ink layer also holds the old face's line art; with the blank base only the strokes beside the hair are kept
+  if (nb && sp.files.hair && !hairHidden) defs += `<filter id="${id}hd" x="-5%" y="-5%" width="110%" height="110%"><feMorphology operator="dilate" radius="4"/></filter><mask id="${id}hm" mask-type="alpha"><image href="${sp.files.hair}" width="${sp.width}" height="${sp.height}" filter="url(#${id}hd)"/></mask>`;
   // wardrobe: the body's own arms are hidden when a top/dress/outer brings its own (arm positions differ per outfit)
   const clip = ward && WARDROBE.body && ["top", "dress", "outer"].some((s) => a.wardrobe[s]?.id);
   if (clip) defs += `<mask id="${id}body" mask-type="alpha"><image href="${WARDROBE.body}" width="${sp.width}" height="${sp.height}"/></mask>`;
+  // ...and its torso and legs are hidden between the waist and hem of a worn bottom or dress (index.json `band`), so
+  // only the garment's own legs show: garments were drawn on slimmer poses and the body's thigh stuck out beside jeans.
+  // Only with a top on, since the body's arms (hidden by then) can hang inside that band.
+  // The body is hidden only where it would stick out beside the worn bottom/dress, never through its openings or below its
+  // hem: each banded item carries a mask (tools/avatar/makeBandMasks.py; alpha = body visible).
+  const bandIt = clip ? ["dress", "bottom"].map((sl) => WARDROBE.items.get(a.wardrobe[sl]?.id)).find((it) => it?.loaded && it.files?.bandmask) : null;
+  const band = !!bandIt;
+  if (band) defs += `<mask id="${id}band" mask-type="alpha"><image href="${bandIt.files.bandmask}" width="${sp.width}" height="${sp.height}"/></mask>`;
+  const cut = (inner) => (band ? `<g mask="url(#${id}band)">${inner}</g>` : inner);
+  if (nb) defs += `<mask id="${id}nolegs" maskUnits="userSpaceOnUse" x="0" y="0" width="${sp.width}" height="${sp.height}"><rect width="${sp.width}" height="${sp.height}" fill="#fff"/><rect x="${LEG_ZONE.x}" y="${LEG_ZONE.y}" width="${LEG_ZONE.w}" height="${sp.height - LEG_ZONE.y}" fill="#000"/></mask>`;
+  if (nb) defs += `<clipPath id="${id}bra"><rect x="0" y="0" width="${sp.width}" height="${BRA_END_Y}"/></clipPath>`;
+  if (ward) defs += `<clipPath id="${id}crotch"><rect x="0" y="0" width="${sp.width}" height="${CROTCH_Y}"/></clipPath><clipPath id="${id}thighs"><rect x="0" y="0" width="${sp.width}" height="${THIGH_Y}"/></clipPath>`;
   for (const name of sp.order) {
     const layer = sp.layers.find((l) => l.name === name); if (!layer || !sp.files[name]) continue;
     if (ward && GARMENT_LAYER.test(name)) continue;
     // head coverings such as a hijab hide every hairstyle under them
-    if (ward && name === "hair" && Object.values(a.wardrobe).some((w) => w?.id && WARDROBE.items.get(w.id)?.hidesHair)) continue;
+    if (ward && name === "hair" && hairHidden) continue;
+    if (nb && name === "eyes") continue;                       // the blank base carries its own face
+    if (nb && name === "ink" && (hairHidden || !sp.files.hair)) continue;
     const tgt = bound(sp.bind[name], a, outfit); let filt = "";
-    if (tgt && /^#[0-9a-f]{6}$/i.test(tgt) && !close(tgt, layer.base)) {
-      const [r, g, b] = ramp(tgt, layer.Lb);
+    const meta = nb && name === "skin" ? nb : layer;           // tint ramp reference: the blank base's own colour for the base image
+    if (tgt && /^#[0-9a-f]{6}$/i.test(tgt) && !close(tgt, meta.base)) {
+      const [r, g, b] = ramp(tgt, meta.Lb);
       defs += `<filter id="${id}${name}" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values=".299 .587 .114 0 0  .299 .587 .114 0 0  .299 .587 .114 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="${r}"/><feFuncG type="table" tableValues="${g}"/><feFuncB type="table" tableValues="${b}"/></feComponentTransfer></filter>`;
       filt = ` filter="url(#${id}${name})"`;
     }
     const msk = clip && (name === "skin" || name === "ink") ? ` mask="url(#${id}body)"` : "";
-    body += `<image href="${sp.files[name]}" width="${sp.width}" height="${sp.height}"${filt}${msk}/>`;
+    const kimg = `<image data-layer="${nb && name === "skin" ? "base" : name}" href="${nb && name === "skin" ? nb.src : sp.files[name]}" width="${sp.width}" height="${sp.height}"${filt}${msk}/>`;
+    const kout = msk ? cut(kimg) : kimg;
+    body += nb && name === "ink" ? `<g mask="url(#${id}hm)">${kout}</g>` : kout;
     if (name === "skin" && a.tattoos?.length) {
       for (const t of TATTOOS) {
         if (!a.tattoos.includes(t.id) || t.family !== sp.family || !sp.files[t.mask] || !t.src) continue;
         defs += `<mask id="${id}m${t.id}" mask-type="alpha"><image href="${sp.files[t.mask]}" width="${sp.width}" height="${sp.height}"/></mask>`;
-        body += `<image href="${t.src}" width="${sp.width}" height="${sp.height}" mask="url(#${id}m${t.id})"/>`;
+        body += cut(`<g><image data-layer="tattoo" href="${t.src}" width="${sp.width}" height="${sp.height}" mask="url(#${id}m${t.id})"/></g>`);
       }
     }
+    // flat skin under the chest and belly where the kit's skin has gaps (open necklines showed black holes there)
+    if (nb && name === "skin" && nb.face) body += `<image data-layer="face" href="${nb.face}" width="${sp.width}" height="${sp.height}"/>`;   // the face sits on the skin, under clothing and hair
+    if (ward && !nb && name === "skin" && WARDROBE.bodyFill) body += cut(`<image href="${WARDROBE.bodyFill}" width="${sp.width}" height="${sp.height}"${filt}/>`);
     // the wardrobe goes over the skin and tattoos, under the hair, eyes and outlines
-    if (ward && name === "skin") { const w = wardrobeLayers(a, id, sp.width, sp.height, false, layer); defs += w.defs; body += w.body; }
+    if (ward && name === "skin") { const w = wardrobeLayers(a, id, sp.width, sp.height, false, nb || layer, cut, !!nb); defs += w.defs; body += w.body; }
   }
   if (ward) { const w = wardrobeLayers(a, id, sp.width, sp.height, true); defs += w.defs; body += w.body; }
   const nm = String(opts.name ?? a.name ?? "").toUpperCase().slice(0, 14);
@@ -227,4 +338,4 @@ export function spriteSvg(a, outfit = a.outfit ?? [], opts = {}) {
 }
 
 /** How a sprite sits in a scene portrait (the art may be cropped differently from the procedural doll). */
-export const spriteFraming = (a) => resolveSprite(a)?.framing || null;
+export const spriteFraming = (a) => chooseSprite(a).want?.framing || null;

@@ -28,7 +28,7 @@
 // when localAiEnabled is false — proving the toggle is a genuine short-circuit
 // on the one live Tier-3 call site, not just a UI checkbox.
 
-import { launch, clickText, waitForPhase, getState } from "./driver.mjs";
+import { launch, clickText, waitForPhase, getState, toTitleScreen } from "./driver.mjs";
 
 const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
 
@@ -38,8 +38,8 @@ async function main() {
     await page.goto(BASE_URL);
     await page.evaluate(() => { try { localStorage.clear(); } catch {} });
     await page.goto(BASE_URL);
-    await waitForPhase(page, "boot", 5000);
-    await clickText(page, "CONTINUE WITHOUT AI");
+    await page.waitForTimeout(600);
+    await toTitleScreen(page);
     await waitForPhase(page, "title", 5000);
 
     // ---- PART 1: AiReadyNotice.jsx (item 7) --------------------------------

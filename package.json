@@ -12,6 +12,10 @@
     "smoke:campaign": "node tools/browser/campaignSmoke.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
+    "@babylonjs/core": "^9.39.0",
+    "@babylonjs/havok": "^1.3.14",
+    "@babylonjs/loaders": "^9.39.0",
     "@huggingface/transformers": "^4.2.0",
     "@mlc-ai/web-llm": "^0.2.84",
     "@tailwindcss/vite": "^4.3.2",
@@ -22,7 +26,6 @@
     "react-dom": "^19.2.7",
     "sql.js": "^1.17.0",
     "tailwindcss": "^4.3.2",
-    "three": "^0.185.1",
     "ws": "^8.21.1"
   },
   "devDependencies": {

@@ -18,37 +18,67 @@
 // game's own folder.
 const BASE = `${import.meta.env.BASE_URL}assets`;
 
+// ── Art that must not be shown (2026-12-01 click-through) ─────────────
+// PLACEHOLDER_ART: files still holding the flat "PORTRAIT captain male 01" card from generate_placeholders.py, found
+// exactly by tools/avatar/scanPlaceholders.py (rerun it after adding art; a replaced file drops off the list).
+// OFF_STYLE_ART: real pictures that do not belong in this game's look: robots in diving helmets for a police officer,
+// a sheriff's deputy and a campus EMR, a fantasy barbarian for a supervisor, photo-real and chibi heads at mixed
+// scales, one on a white box. Showing nothing reads better than showing either; the dialogue still names the speaker.
+import PLACEHOLDER_ART_LIST from "./assets/placeholderArt.json";
+const PLACEHOLDER_ART = new Set(PLACEHOLDER_ART_LIST);
+const OFF_STYLE_ART = new Set(["campus_emr_female_01", "campus_emr_male_01", "campus_emr_nonbinary_01", "civilian_female_01",
+  "civilian_female_02", "civilian_female_03", "civilian_female_04", "civilian_male_01", "civilian_male_02", "civilian_male_03",
+  "civilian_male_04", "civilian_nonbinary_01", "civilian_nonbinary_02", "police_officer_male_01", "sheriff_deputy_male_01",
+  "supervisor_female_01", "supervisor_male_01", "supervisor_nonbinary_01"].map((k) => `characters/portraits/${k}.png`));
+/** The url when it is real art, null when it is a placeholder card or off-style (callers then draw nothing). */
+export function realArt(url) {
+  if (!url) return null;
+  const rel = url.slice(url.indexOf("assets/") + 7);
+  return PLACEHOLDER_ART.has(rel) || OFF_STYLE_ART.has(rel) ? null : url;
+}
+
 // ── Backgrounds & overlays ────────────────────────────────────────────
+// 2026-11-30: every file under backgrounds/*.png was still a flat colour placeholder card. Keys whose subject matches a
+// finished life-sim scene (backgrounds/life/, see LifeScenes.md) now point at that painting; the rest are regenerated in
+// the same style (tools/avatar/transfer/makescene.py) at their own paths.
 export const BACKGROUNDS = {
-  stationMain: `${BASE}/backgrounds/station_main.png`,
-  stationOffice: `${BASE}/backgrounds/station_office.png`,
-  stationGarage: `${BASE}/backgrounds/station_garage.png`,
-  stationDispatch: `${BASE}/backgrounds/station_dispatch.png`,
-  stationTraining: `${BASE}/backgrounds/station_training.png`,
-  stationBreakroom: `${BASE}/backgrounds/station_breakroom.png`,
-  cityMap: `${BASE}/backgrounds/city_map.png`,
-  stationExterior: `${BASE}/backgrounds/station_exterior.png`,
+  // the hospital ED (handoff and debrief screens)
+  hospital: `${BASE}/backgrounds/life/hospital.jpg`,
+  stationMain: `${BASE}/backgrounds/life/ems_station.jpg`,
+  stationOffice: `${BASE}/backgrounds/life/station_office.jpg`,
+  stationGarage: `${BASE}/backgrounds/life/ems_station.jpg`,
+  stationDispatch: `${BASE}/backgrounds/life/dispatch.jpg`,
+  stationTraining: `${BASE}/backgrounds/life/station_training.jpg`,
+  stationBreakroom: `${BASE}/backgrounds/life/station_breakroom.jpg`,
+  cityMap: `${BASE}/backgrounds/life/town_map.jpg`,
+  stationExterior: `${BASE}/backgrounds/life/volunteer_rescue.jpg`,
   // Zero-To-Hero campaign visual-novel backgrounds (F31) — the prologue's
   // scenes (dorm move-in, the apartment laptop scene, the PATROL station,
   // the campus quad at night, the library) had no background art at all
   // before this batch, despite each scene's own narration explicitly
   // describing a place. See src/assets/backgrounds/README.md for the full
   // spec of each.
-  dormRoom: `${BASE}/backgrounds/dorm_room.png`,
-  apartmentStudio: `${BASE}/backgrounds/apartment_studio.png`,
-  campusQuadNight: `${BASE}/backgrounds/campus_quad_night.png`,
+  dormRoom: `${BASE}/backgrounds/life/dorm_room.jpg`,
+  apartmentStudio: `${BASE}/backgrounds/life/apartment.jpg`,
+  campusQuadNight: `${BASE}/backgrounds/life/campus_quad_night.jpg`,
   // F33 follow-up: the heat-stroke incident (campaignHeatStrokeSim/
   // Aftermath) is broad daylight ("oppressively hot; cicadas drone") and
   // had been deliberately reusing campusQuadNight as an acknowledged
   // placeholder shortcut — a real daytime quad background instead.
-  campusQuadDay: `${BASE}/backgrounds/campus_quad_day.png`,
-  campusLibrary: `${BASE}/backgrounds/campus_library.png`,
-  patrolStation: `${BASE}/backgrounds/patrol_station.png`,
+  campusQuadDay: `${BASE}/backgrounds/life/campus_quad_day.jpg`,
+  campusLibrary: `${BASE}/backgrounds/life/library.jpg`,
+  patrolStation: `${BASE}/backgrounds/life/patrol_station.jpg`,
   // A real, viewable campus map (the "crooked campus map" Scene 5's own
   // narration already hangs on the station wall) — a stylized top-down
   // layout of Northwood University with every location the prologue
   // script actually names, labeled via CampusMapOverlay (App.jsx).
-  campusMap: `${BASE}/backgrounds/campus_map.png`,
+  campusMap: `${BASE}/backgrounds/life/campus_map.jpg`,
+  // 2026-12-01, local FLUX.2 klein picks (tools/avatar/scenes): the title screen, the drive to a call, pulling up on
+  // scene and the hospital handoff (phaseBackdrops.js), which had borrowed the town map until now
+  stationDusk: `${BASE}/backgrounds/life/station_dusk.jpg`,
+  responseWindshield: `${BASE}/backgrounds/life/response_windshield.jpg`,
+  arrivedStreet: `${BASE}/backgrounds/life/arrived_street.jpg`,
+  hospitalBay: `${BASE}/backgrounds/life/hospital_bay.jpg`,
 };
 export const OVERLAYS = {
   night: `${BASE}/backgrounds/overlays/night.png`,
@@ -114,7 +144,7 @@ export const POSES = ["idle", "arms_crossed", "pointing", "thinking", "celebrati
 // an incidental action, not an actor in a different costume/role entirely).
 // See src/assets/characters/Jason.md for the full spec.
 export const JASON_PERSONAS = ["firefighter", "as_friend", "as_patient", "as_himself"];
-export function jasonSpritePath(persona) { return `${BASE}/characters/jason/${persona}.png`; }
+export function jasonSpritePath(persona) { return realArt(`${BASE}/characters/jason/${persona}.png`); }
 
 /** Path to a character's base portrait. `variant` (1-based) picks which of
  * the numbered look-alikes to use — e.g. rotate 1-4 across NPCs of the same
@@ -180,7 +210,7 @@ export function portraitFor(person) {
   const gender = person.gender === "female" ? "female"
     : person.gender === "nonbinary" ? "nonbinary" : "male";
   const variant = variantFor(person.id || person.name || person.fullName || role);
-  return portraitPath(role, gender, variant);
+  return realArt(portraitPath(role, gender, variant));   // null until that role has real art: no sprite is drawn
 }
 
 // ── Player character portrait (F32b, expanded to a layered system) ─────
@@ -340,6 +370,9 @@ export function playerPortraitLayers(gender, appearance) {
   const earringStyle = app.earrings ? s(app.earrings) : "none";
   const necklaceStyle = app.necklace ? s(app.necklace) : "none";
   const hatStyle = app.hat ? s(app.hat) : "none";
+  // placeholder-card layers are dropped (every eye colour is still a card: a striped band across the face), and with
+  // no real body (the nonbinary bodies are cards) there is no doll to draw at all (2026-12-01)
+  if (!realArt(playerBasePath(genderTag, s(app.skinTone)))) return null;
   return [
     playerBasePath(genderTag, s(app.skinTone)),
     playerOutfitLayerPath(s(app.outfit), s(app.outfitColor)),
@@ -349,7 +382,7 @@ export function playerPortraitLayers(gender, appearance) {
     playerEyesLayerPath(s(app.eyeColor)),
     playerGlassesLayerPath(glassesStyle, app.glassesColor ? s(app.glassesColor) : null),
     playerHatLayerPath(hatStyle, app.hatColor ? s(app.hatColor) : null),
-  ].filter(Boolean);
+  ].map(realArt).filter(Boolean);
 }
 
 // ── Vehicles ─────────────────────────────────────────────────────────
@@ -379,7 +412,7 @@ export const VEHICLE_ART = {
   // appeared. See src/assets/vehicles/README.md for the full note.
   motorcycle: `${BASE}/vehicles/police_motorcycle.png`,
 };
-export function vehicleArt(type) { return VEHICLE_ART[type] || PLACEHOLDERS.generic; }
+export function vehicleArt(type) { return realArt(VEHICLE_ART[type]); }   // null while the vehicle is still a placeholder card
 
 // ── Equipment ────────────────────────────────────────────────────────
 export const EQUIPMENT_ART = Object.fromEntries(["defibrillator", "iv_bag", "o2_tank",
@@ -407,12 +440,10 @@ export const ICON_ART = Object.fromEntries(["fire", "water", "fuel", "experience
   "stress", "energy", "clock", "star", "warning", "checkmark", "locked"]
   .map(k => [k, `${BASE}/icons/${k}.png`]));
 
-// ── Learning-mode key art (F16, per the pre-existing MasterOfYourScopeMode.md
-// / ZeroToHeroMode.md specs in src/assets/ui/ — those specs existed before
-// this map did) ───────────────────────────────────────────────────────
+// ── Zero-To-Hero key art (spec: src/assets/ui/ZeroToHeroMode.md; the Master of Your Scope mode and its
+// banner were removed 2026-12-01) ─────────────────────────────────────
 export const MODE_ART = {
-  zth: `${BASE}/ui/mode_zero_to_hero.png`,
-  mos: `${BASE}/ui/mode_master_of_scope.png`,
+  zth: `${BASE}/ui/mode_zero_to_hero.jpg`,
 };
 
 // ── Achievement badges ───────────────────────────────────────────────
@@ -439,8 +470,9 @@ export const PLACEHOLDERS = {
 /** Attach to an <img onError={...}> to gracefully fall back instead of
  * showing a broken-image icon if a path is ever wrong or not yet added. */
 export function onImgError(e) {
-  if (e.target.src.endsWith(PLACEHOLDERS.missingPortrait)) return; // avoid loop
-  e.target.src = PLACEHOLDERS.missingPortrait;
+  // 2026-12-01: hide it. The old fallback swapped in missing_portrait.png, itself a placeholder card, so a wrong path
+  // showed a large yellow "missing portrait" panel (the Zero-To-Hero intro did, for a banner that did not exist).
+  e.target.style.display = "none";
 }
 
 // ── Minigame equipment photos ─────────────────────────────────────────

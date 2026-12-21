@@ -12,10 +12,10 @@ export const BATCH = [
     question:
       "What is the primary indication for establishing IV access in a stable patient with cardiac-related chest pain?",
     choices: [
-      "To administer routine antibiotics",
-      "To provide a route for medications and fluids if the patient deteriorates",
-      "To replace the need for oxygen administration",
-      "To obtain a blood sample for on-scene cholesterol testing",
+      "To administer routine antibiotics for possible infection",
+      "To provide a route for medications and fluids if needed",
+      "To replace the need for supplemental oxygen administration",
+      "To draw blood for on-scene cholesterol testing"
     ],
     answerIndex: 1,
     explanation:
@@ -62,9 +62,9 @@ export const BATCH = [
       "After IO needle placement, which finding best confirms correct placement before infusion begins?",
     choices: [
       "The patient reports mild discomfort at the insertion site",
-      "The needle stands firmly upright without support and aspirates marrow or flushes easily without infiltration",
-      "Blood return is absent through the needle",
-      "The needle can be freely rotated 360 degrees",
+      "Needle stands firmly on its own and flushes easily, no swelling",
+      "No blood returns at all when aspirating through the needle",
+      "The needle rotates freely through a full 360 degrees"
     ],
     answerIndex: 1,
     explanation:
@@ -108,10 +108,10 @@ export const BATCH = [
     question:
       "What is the typical mechanism of action of nitroglycerin in the treatment of cardiac chest pain?",
     choices: [
-      "It increases myocardial contractility",
+      "It increases myocardial contractility to improve cardiac output",
       "It causes vasodilation, reducing preload and myocardial oxygen demand",
-      "It slows the heart rate by blocking AV node conduction",
-      "It increases systemic vascular resistance",
+      "It slows the heart rate by blocking conduction through the AV node",
+      "It increases systemic vascular resistance to raise coronary pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -125,10 +125,10 @@ export const BATCH = [
     question:
       "Which of the following is a standard contraindication to nitroglycerin administration?",
     choices: [
-      "Use of a phosphodiesterase-5 inhibitor (e.g., sildenafil) within the past 24-48 hours",
-      "History of hypertension controlled with medication",
-      "Mild anxiety about the pain",
-      "Prior nitroglycerin use earlier the same day with relief",
+      "A PDE-5 inhibitor (such as sildenafil) taken within 24 to 48 hours",
+      "A history of hypertension that is controlled with daily medication",
+      "Mild anxiety about the chest pain and what it might mean",
+      "Prior nitroglycerin use earlier the same day that relieved the pain"
     ],
     answerIndex: 0,
     explanation:
@@ -176,7 +176,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "The standard adult chewable aspirin dose given for suspected acute coronary syndrome is typically:",
-    choices: ["81 mg", "162-324 mg", "650 mg", "1000 mg"],
+    choices: ["81 mg, a single baby aspirin", "162 to 324 mg, chewed", "650 mg, two adult tablets", "1000 mg, swallowed whole"],
     answerIndex: 1,
     explanation:
       "Protocols commonly call for 162-324 mg (two to four 81 mg chewable tablets) for suspected ACS. 81 mg alone is a subtherapeutic single low-dose tablet for this acute indication, and 650 mg or 1000 mg exceed standard field dosing.",
@@ -203,10 +203,10 @@ export const BATCH = [
     question:
       "A patient in sinus bradycardia at 42 beats per minute is confused, hypotensive, and diaphoretic. This presentation is best classified as:",
     choices: [
-      "Stable bradycardia requiring only observation",
+      "Stable bradycardia that requires only observation",
       "Symptomatic (unstable) bradycardia requiring intervention",
-      "A normal finding in a well-conditioned athlete",
-      "An artifact from a loose monitor lead",
+      "A normal finding in a well-conditioned endurance athlete",
+      "An artifact caused by a loose or dislodged monitor lead"
     ],
     answerIndex: 1,
     explanation:
@@ -234,9 +234,9 @@ export const BATCH = [
       "A patient is found in sinus tachycardia at 128 bpm with signs of dehydration and no chest pain. What is the most appropriate initial AEMT treatment approach?",
     choices: [
       "Immediate synchronized cardioversion",
-      "Administer isotonic IV fluid and treat the underlying cause",
-      "Administer amiodarone",
-      "Perform vagal maneuvers to slow the rate",
+      "Isotonic IV fluid and treat the underlying cause",
+      "Amiodarone IV infusion to slow the heart rate",
+      "Vagal maneuvers to slow the heart rate down"
     ],
     answerIndex: 1,
     explanation:
@@ -267,12 +267,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Atrial fibrillation on a cardiac monitor is best characterized by which finding?",
-    choices: [
-      "A regular rhythm with wide QRS complexes",
-      "An irregularly irregular rhythm with no discernible P waves",
-      "A regular rhythm with a prolonged PR interval",
-      "A sawtooth pattern with a constant ventricular rate",
-    ],
+    choices: ["A regular rhythm with wide QRS complexes and no P waves", "An irregularly irregular rhythm with no discernible P waves", "A regular rhythm with a prolonged PR interval on every beat", "A sawtooth pattern of flutter waves with a constant ventricular rate"],
     answerIndex: 1,
     explanation:
       "Atrial fibrillation shows chaotic atrial activity with no discrete P waves and an irregularly irregular ventricular response. A wide-complex regular rhythm suggests VT, a prolonged PR interval suggests first-degree block, and a sawtooth pattern with constant rate describes atrial flutter, not fibrillation.",
@@ -286,10 +281,10 @@ export const BATCH = [
     question:
       "A patient in atrial fibrillation with a heart rate of 150 bpm is alert but reports lightheadedness and mild shortness of breath, with a blood pressure of 96/58 mmHg. The most appropriate AEMT-level management is:",
     choices: [
-      "Immediate defibrillation",
-      "Supportive care, IV access, oxygen as needed, and prompt transport",
-      "Synchronized cardioversion by the AEMT",
-      "Administration of amiodarone by the AEMT",
+      "Immediate defibrillation with an AED",
+      "Supportive care, IV, O2 as needed, and transport",
+      "Synchronized cardioversion by the AEMT on scene",
+      "Amiodarone given IV by the AEMT en route"
     ],
     answerIndex: 1,
     explanation:
@@ -388,10 +383,10 @@ export const BATCH = [
     question:
       "Once an advanced airway (such as a supraglottic airway) is in place during adult cardiac arrest, ventilations should be delivered:",
     choices: [
-      "Continuously at 1 breath every 6 seconds, asynchronous with compressions",
-      "In a strict 30:2 ratio with pauses for ventilation",
-      "Only after compressions are stopped every 2 minutes",
-      "At 1 breath every 2 seconds continuously",
+      "1 breath every 6 seconds, asynchronous with compressions",
+      "In a strict 30:2 ratio, with pauses for each ventilation",
+      "Only when compressions are stopped every 2 minutes",
+      "1 breath every 2 seconds, continuously, during CPR"
     ],
     answerIndex: 0,
     explanation:
@@ -405,10 +400,10 @@ export const BATCH = [
     question:
       "What is the primary purpose of an automated external defibrillator (AED) in cardiac arrest management?",
     choices: [
-      "To analyze the rhythm and deliver a shock for shockable rhythms like VF or pulseless VT",
+      "To analyze the rhythm and shock rhythms like VF or pulseless VT",
       "To continuously monitor blood pressure during CPR",
       "To deliver synchronized cardioversion for unstable tachycardia",
-      "To pace the heart in symptomatic bradycardia",
+      "To pace the heart in patients with symptomatic bradycardia"
     ],
     answerIndex: 0,
     explanation:
@@ -423,10 +418,10 @@ export const BATCH = [
     question:
       "During CPR, the AED advises 'shock advised.' What is the correct sequence of actions?",
     choices: [
-      "Continue compressions while the shock is delivered",
-      "Ensure everyone is clear of the patient, deliver the shock, then immediately resume compressions",
-      "Deliver the shock, then check for a pulse before resuming compressions",
-      "Deliver the shock, then wait two minutes before any further action",
+      "Continue chest compressions while the shock is being delivered to the patient",
+      "Ensure everyone is clear, deliver the shock, then immediately resume compressions",
+      "Deliver the shock, then check for a pulse before resuming any compressions",
+      "Deliver the shock, then wait two full minutes before taking any further action"
     ],
     answerIndex: 1,
     explanation:
@@ -458,9 +453,9 @@ export const BATCH = [
       "Manual defibrillation differs from AED use primarily in that manual defibrillation:",
     choices: [
       "Requires the operator to interpret the rhythm and select energy settings",
-      "Cannot be used for ventricular fibrillation",
-      "Does not require pad or paddle placement on the chest",
-      "Is only used for synchronized cardioversion",
+      "Cannot be used to treat ventricular fibrillation in an adult patient",
+      "Does not require placing any pads or paddles on the patient's chest",
+      "Is used only for synchronized cardioversion and never for defibrillation"
     ],
     answerIndex: 0,
     explanation:
@@ -510,10 +505,10 @@ export const BATCH = [
     question:
       "A patient with an implanted pacemaker requires AED pad placement. What is the correct approach?",
     choices: [
-      "Place the pad directly over the pacemaker generator",
-      "Place the pad at least one inch away from the visible pacemaker generator",
-      "Avoid using the AED entirely because a pacemaker is present",
-      "Place both pads on the same side of the chest",
+      "Place the pad directly over the pacemaker generator for good contact",
+      "Place the pad at least one inch away from the pacemaker generator",
+      "Avoid using the AED entirely, because a pacemaker is present",
+      "Place both pads together on the same side of the chest"
     ],
     answerIndex: 1,
     explanation:
@@ -597,11 +592,11 @@ export const BATCH = [
     level: "AEMT",
     clinicalJudgment: false,
     question:
-      "According to the National EMS Scope of Practice Model, which cardiac arrest medication is generally within AEMT scope where local protocol and medical direction allow?",
-    choices: ["Epinephrine (per protocol/formulary)", "Amiodarone", "Lidocaine for VT", "Calcium channel blockers"],
+      "Where state protocol and medical direction allow it, which cardiac arrest medication may be within AEMT scope?",
+    choices: ["Epinephrine, per protocol and formulary", "Amiodarone for VF or pulseless VT", "Lidocaine IV for ventricular tachycardia", "Calcium channel blockers for rate control"],
     answerIndex: 0,
     explanation:
-      "Some AEMT formularies, under medical direction, include epinephrine administration during cardiac arrest per protocol. Amiodarone, lidocaine for ventricular dysrhythmias, and calcium channel blockers are Paramedic-level medications in the National EMS Scope of Practice Model.",
+      "The National EMS Scope of Practice Model lists epinephrine for anaphylaxis at the AEMT level, and some states and medical directors extend AEMT practice to epinephrine during cardiac arrest under protocol. Amiodarone, lidocaine for ventricular dysrhythmias, and calcium channel blockers are Paramedic-level medications.",
   },
   {
     id: "aemt-cardiology-2038",
@@ -610,7 +605,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which skill is explicitly outside AEMT scope of practice and reserved for Paramedic level under the National EMS Scope of Practice Model?",
-    choices: ["Peripheral IV access", "Manual (non-AED) rhythm interpretation and synchronized cardioversion", "Oral glucose administration", "AED use"],
+    choices: ["Peripheral IV access with isotonic crystalloid fluid boluses", "Manual rhythm interpretation and synchronized cardioversion", "Oral glucose for an alert hypoglycemic patient", "AED use and assisting with prescribed nitroglycerin"],
     answerIndex: 1,
     explanation:
       "Manual 12-lead/rhythm interpretation for treatment decisions and synchronized cardioversion are Paramedic-level skills, not AEMT scope. Peripheral IV access, oral glucose, and AED use are all within AEMT (or lower) scope of practice.",
@@ -622,7 +617,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Transcutaneous pacing for symptomatic bradycardia is best classified as:",
-    choices: ["An AEMT-scope skill", "A Paramedic-level skill", "An EMT-scope skill", "An EMR-scope skill"],
+    choices: ["An AEMT-level scope skill", "A Paramedic-level skill", "An EMT-level scope skill", "An EMR-level scope skill"],
     answerIndex: 1,
     explanation:
       "Transcutaneous pacing requires advanced rhythm interpretation and is a Paramedic-level skill, not within AEMT, EMT, or EMR scope of practice.",
@@ -636,10 +631,10 @@ export const BATCH = [
     question:
       "An AEMT encounters a patient in symptomatic bradycardia with hypotension and altered mental status. ALS is not immediately available. What is the most appropriate AEMT action?",
     choices: [
-      "Attempt transcutaneous pacing independently",
-      "Provide supportive care, establish IV access, administer oxygen as needed, and arrange rapid transport or ALS intercept",
-      "Administer atropine independently without medical direction",
-      "Withhold all treatment until ALS arrives on scene",
+      "Attempt transcutaneous pacing on your own before ALS arrives",
+      "Supportive care, IV, oxygen as needed, and rapid transport or ALS",
+      "Give atropine independently without contacting medical direction",
+      "Withhold all treatment until ALS arrives on scene to take over"
     ],
     answerIndex: 1,
     explanation:
@@ -680,10 +675,10 @@ export const BATCH = [
     question:
       "An AEMT suspects cardiogenic shock in a patient with pulmonary edema and hypotension. Which fluid administration approach is most appropriate?",
     choices: [
-      "Administer a large, rapid fluid bolus to raise blood pressure quickly",
-      "Administer fluids cautiously in small increments while closely monitoring lung sounds, per protocol/medical direction",
-      "Withhold all IV fluids regardless of presentation",
-      "Administer only hypertonic saline in large volumes",
+      "Give a large, rapid fluid bolus to raise the blood pressure quickly",
+      "Give small fluid boluses carefully while watching lung sounds, per protocol",
+      "Withhold all IV fluids, whatever the patient's presentation or response",
+      "Give only hypertonic saline, in large volumes, to raise the pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -697,12 +692,7 @@ export const BATCH = [
     clinicalJudgmentStep: "generate_solutions",
     question:
       "A trauma patient in hypovolemic shock has a blood pressure of 78/50 mmHg and cool, pale skin. What is the most appropriate AEMT fluid therapy approach?",
-    choices: [
-      "Administer isotonic crystalloid boluses per protocol while controlling external hemorrhage and expediting transport",
-      "Administer D5W as the primary resuscitation fluid",
-      "Withhold IV fluids until arrival at the hospital",
-      "Administer a single large bolus targeting a systolic pressure over 160 mmHg",
-    ],
+    choices: ["Crystalloid boluses per protocol, with bleeding control and fast transport", "Give D5W as the primary fluid for the volume resuscitation", "Withhold all IV fluids until arrival at the receiving hospital", "Give one large, rapid bolus aiming for a systolic pressure above 160 mmHg"],
     answerIndex: 0,
     explanation:
       "Isotonic crystalloids (such as normal saline) given per protocol, combined with hemorrhage control and rapid transport, are the standard AEMT approach to hypovolemic shock from trauma. D5W is not an appropriate resuscitation fluid, withholding fluids delays needed treatment, and targeting an excessively high pressure can worsen bleeding (permissive hypotension is generally preferred in uncontrolled hemorrhage).",
@@ -770,10 +760,10 @@ export const BATCH = [
     question:
       "An AEMT is caring for a patient in a hypertensive emergency with a severe headache. Which action is most appropriate within AEMT scope?",
     choices: [
-      "Administer a rapid-acting oral antihypertensive to sharply lower the pressure immediately",
-      "Provide supportive care, position of comfort, oxygen if indicated, minimize stimulation, and transport promptly for physician-directed management",
-      "Administer nitroglycerin at a high dose to aggressively lower blood pressure",
-      "Delay transport until the blood pressure normalizes on scene",
+      "Give a rapid-acting oral antihypertensive to lower the pressure sharply right away",
+      "Supportive care, comfort position, O2 if needed, low stimulation, prompt transport",
+      "Give high-dose nitroglycerin to aggressively lower the blood pressure on scene",
+      "Delay transport until the blood pressure comes back to normal on the scene"
     ],
     answerIndex: 1,
     explanation:
@@ -804,7 +794,7 @@ export const BATCH = [
     clinicalJudgmentStep: "analyze_cues",
     question:
       "A patient with severely elevated blood pressure also has slurred speech and left-sided facial droop. In addition to standard hypertensive emergency care, the AEMT should also treat this as a suspected:",
-    choices: ["Stroke, with rapid transport to an appropriate stroke-capable facility", "Simple panic attack", "Muscle strain", "Dental abscess"],
+    choices: ["Stroke, with rapid transport to a stroke-capable facility", "A panic attack causing facial muscle tension and slurring", "Bell's palsy, which is managed with routine transport", "Hypoglycemia alone, which requires no stroke assessment"],
     answerIndex: 0,
     explanation:
       "Facial droop and slurred speech alongside severe hypertension are classic stroke findings and warrant treatment as a time-critical stroke with rapid transport to an appropriate facility. A panic attack, muscle strain, and dental abscess do not explain these focal neurological findings.",
@@ -830,10 +820,10 @@ export const BATCH = [
     question:
       "A 68-year-old diabetic female reports only nausea, fatigue, and mild shortness of breath with no chest pain. Her skin is cool and diaphoretic. The AEMT should:",
     choices: [
-      "Rule out a cardiac cause because chest pain is absent",
-      "Maintain a high suspicion for an atypical cardiac event and perform a full cardiac-focused assessment",
-      "Assume the symptoms are due to a viral illness without further assessment",
-      "Withhold oxygen since chest pain is absent",
+      "Rule out a cardiac cause, since a heart attack always produces chest pain",
+      "Keep a high suspicion for an atypical cardiac event and assess accordingly",
+      "Assume the symptoms come from a viral illness and skip further assessment",
+      "Withhold oxygen and cardiac care, since chest pain is absent in this patient"
     ],
     answerIndex: 1,
     explanation:
@@ -846,12 +836,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "The OPQRST mnemonic used in chest pain assessment stands for:",
-    choices: [
-      "Onset, Provocation/Palliation, Quality, Radiation, Severity, Time",
-      "Onset, Pulse, Quality, Rhythm, Skin, Temperature",
-      "Oxygen, Pressure, Quantity, Rate, Sound, Type",
-      "Onset, Position, Quality, Reaction, Signs, Treatment",
-    ],
+    choices: ["Onset, Provocation/Palliation, Quality, Radiation, Severity, Time", "Onset, Pulse, Quality, Rhythm, Skin condition, Temperature trend", "Oxygen, Pressure, Quantity, Rate, Sound, Type of pain felt", "Onset, Position, Quality, Reaction, Signs, Treatment given"],
     answerIndex: 0,
     explanation:
       "OPQRST stands for Onset, Provocation/Palliation, Quality, Radiation, Severity, and Time, a standard tool for characterizing pain. The other options are not the accepted meaning of this mnemonic.",
@@ -863,12 +848,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "The SAMPLE history mnemonic includes which of the following elements?",
-    choices: [
-      "Signs/symptoms, Allergies, Medications, Past history, Last oral intake, Events leading up",
-      "Signs/symptoms, Airway, Motion, Pulse, Lungs, Extremities",
-      "Sensation, Activity, Medications, Perfusion, Level of consciousness, Effort",
-      "Skin, Airway, Mental status, Pulse, Lungs, Exam",
-    ],
+    choices: ["Signs/symptoms, Allergies, Medications, Past history, Last oral intake, Events leading up", "Signs/symptoms, Airway, Motion, Pulse, Lungs, Extremities, as part of the primary survey", "Sensation, Activity, Medications, Perfusion, Level of consciousness, Effort of breathing", "Skin, Airway, Mental status, Pulse, Lungs, Exam of the extremities and back"],
     answerIndex: 0,
     explanation:
       "SAMPLE stands for Signs/symptoms, Allergies, Medications, Pertinent past medical history, Last oral intake, and Events leading up to the incident, used to gather a focused patient history. The other options do not correctly expand this mnemonic.",
@@ -882,10 +862,10 @@ export const BATCH = [
     question:
       "A patient in cardiac arrest is found with obvious rigor mortis and dependent lividity. What is the most appropriate action?",
     choices: [
-      "Begin resuscitation efforts immediately per standard protocol",
-      "Withhold resuscitation, as these are obvious signs of death, and follow local protocol for such determinations",
-      "Apply the AED regardless of these findings",
-      "Perform chest compressions only, without ventilation",
+      "Begin resuscitation right away according to the standard arrest protocol",
+      "Withhold resuscitation for obvious death, following local protocol",
+      "Apply the AED and analyze the rhythm, whatever these findings show",
+      "Perform chest compressions only, without any ventilation, until help comes"
     ],
     answerIndex: 1,
     explanation:
@@ -918,10 +898,10 @@ export const BATCH = [
     question:
       "A cardiac arrest patient achieves ROSC during transport. What is the most appropriate immediate next step?",
     choices: [
-      "Stop all monitoring since the emergency is resolved",
-      "Continue frequent reassessment of airway, breathing, circulation, and vital signs, and be prepared to resume resuscitation if the patient deteriorates",
-      "Immediately discontinue IV access",
-      "Remove all airway adjuncts regardless of the patient's respiratory status",
+      "Stop all monitoring, since the emergency has resolved",
+      "Reassess ABCs and vitals often; be ready to resume CPR",
+      "Discontinue the IV access, since it is no longer needed",
+      "Remove all airway adjuncts, whatever the breathing status"
     ],
     answerIndex: 1,
     explanation:
@@ -935,10 +915,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the role of high-flow oxygen administration in a patient with suspected acute coronary syndrome and a normal oxygen saturation?",
     choices: [
-      "Routine high-flow oxygen is administered to all ACS patients regardless of saturation",
-      "Oxygen is generally titrated to maintain adequate saturation rather than given routinely at high-flow to normoxic patients",
-      "Oxygen should never be given to a chest pain patient",
-      "Oxygen replaces the need for aspirin",
+      "Give routine high-flow oxygen to all ACS patients, whatever the saturation",
+      "Titrate oxygen to adequate saturation rather than giving it routinely",
+      "Oxygen should never be given to any patient with chest pain",
+      "Oxygen replaces the need for aspirin in suspected ACS"
     ],
     answerIndex: 1,
     explanation:
@@ -953,10 +933,10 @@ export const BATCH = [
     question:
       "A patient with chest pain has an oxygen saturation of 96% on room air and no respiratory distress. What is the most appropriate oxygen management?",
     choices: [
-      "Apply a non-rebreather mask at 15 lpm regardless of saturation",
-      "No supplemental oxygen is required at this time; continue monitoring saturation",
-      "Withhold all future oxygen therapy even if saturation drops",
-      "Apply a nasal cannula at 6 lpm as a precaution",
+      "Apply a non-rebreather mask at 15 L/min regardless of the saturation",
+      "No supplemental oxygen is needed now; continue monitoring saturation",
+      "Withhold all future oxygen therapy, even if the saturation later drops",
+      "Apply a nasal cannula at 6 L/min as a routine precaution for chest pain"
     ],
     answerIndex: 1,
     explanation:
@@ -970,10 +950,10 @@ export const BATCH = [
     question:
       "Which of the following best describes 'preload' in cardiac physiology?",
     choices: [
-      "The volume of blood returning to the heart and filling the ventricles before contraction",
+      "The volume of blood filling the ventricles before contraction",
       "The resistance the heart must pump against to eject blood",
-      "The heart's intrinsic electrical rate",
-      "The oxygen content of arterial blood",
+      "The heart's own intrinsic electrical firing rate at rest",
+      "The oxygen content of the blood in the arterial system"
     ],
     answerIndex: 0,
     explanation:
@@ -988,9 +968,9 @@ export const BATCH = [
       "Which of the following best describes 'afterload' in cardiac physiology?",
     choices: [
       "The resistance the left ventricle must overcome to eject blood into the aorta",
-      "The volume of blood filling the ventricle before contraction",
-      "The rate of the SA node",
-      "The amount of blood ejected per beat",
+      "The volume of blood filling the ventricle at the end of diastole before contraction",
+      "The rate at which the SA node generates impulses at rest",
+      "The amount of blood ejected from the left ventricle with each beat"
     ],
     answerIndex: 0,
     explanation:
@@ -1022,10 +1002,10 @@ export const BATCH = [
     question:
       "A patient's heart rate drops from 130 to 40 bpm while blood pressure falls from 110/70 to 70/40 mmHg. Based on the cardiac output relationship, this drop in rate most likely explains the hypotension because:",
     choices: [
-      "Cardiac output fell because heart rate decreased sharply while stroke volume could not fully compensate",
+      "Output fell because the rate dropped sharply and stroke volume couldn't make up",
       "Stroke volume alone determines blood pressure, independent of heart rate",
-      "Heart rate has no effect on cardiac output",
-      "The blood pressure drop is unrelated to the heart rate change",
+      "Heart rate has no effect on cardiac output in any patient",
+      "The blood pressure drop is unrelated to the change in heart rate"
     ],
     answerIndex: 0,
     explanation:
@@ -1050,12 +1030,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "The SA node is normally considered the heart's primary pacemaker because it:",
-    choices: [
-      "Has the fastest intrinsic rate of spontaneous depolarization",
-      "Is located in the ventricles",
-      "Only fires when the AV node fails",
-      "Has the slowest intrinsic rate of any pacemaker site",
-    ],
+    choices: ["Has the fastest intrinsic rate of spontaneous depolarization", "Is located deep within the walls of the ventricles", "Only fires after the AV node fails to generate an impulse", "Has the slowest intrinsic rate of any pacemaker site in the heart"],
     answerIndex: 0,
     explanation:
       "The SA node has the fastest intrinsic firing rate of the heart's pacemaker tissues, which is why it normally sets the heart rate. It is located in the right atrium, not the ventricles, does not only fire when the AV node fails, and does not have the slowest rate — it has the fastest.",
@@ -1067,7 +1042,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "If the SA node fails, which structure typically serves as the next backup pacemaker, generally at a slower intrinsic rate?",
-    choices: ["The AV node/junctional tissue", "The right atrium wall", "The tricuspid valve", "The vena cava"],
+    choices: ["The AV node and junctional tissue", "The muscle of the right atrial wall", "The leaflets of the tricuspid valve", "The superior and inferior vena cava"],
     answerIndex: 0,
     explanation:
       "The AV node/junctional tissue serves as the heart's secondary pacemaker with a slower intrinsic rate than the SA node if the SA node fails. The atrial wall, tricuspid valve, and vena cava are not pacemaker tissues.",
@@ -1098,10 +1073,10 @@ export const BATCH = [
     question:
       "Stable angina is typically distinguished from unstable angina/ACS by which characteristic?",
     choices: [
-      "Stable angina occurs predictably with exertion and resolves with rest or nitroglycerin",
-      "Stable angina always requires hospitalization",
-      "Stable angina causes permanent heart muscle damage",
-      "Stable angina is unrelated to coronary artery disease",
+      "It comes predictably with exertion and eases with rest or nitroglycerin",
+      "Stable angina always requires admission to the hospital for treatment",
+      "Stable angina causes permanent damage to the heart muscle each time",
+      "Stable angina is unrelated to any coronary artery disease at all"
     ],
     answerIndex: 0,
     explanation:
@@ -1295,10 +1270,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the pathophysiology of atrial fibrillation?",
     choices: [
-      "Multiple chaotic electrical impulses in the atria prevent organized atrial contraction",
-      "A single ectopic ventricular focus fires repetitively",
-      "Complete absence of any electrical activity in the heart",
-      "A structural blockage in the coronary arteries",
+      "Chaotic atrial impulses prevent any organized atrial contraction",
+      "A single ectopic focus in the ventricles fires again and again",
+      "Complete absence of any electrical activity anywhere in the heart",
+      "A structural blockage within one or more of the coronary arteries"
     ],
     answerIndex: 0,
     explanation:
@@ -1312,12 +1287,7 @@ export const BATCH = [
     clinicalJudgmentStep: "analyze_cues",
     question:
       "A patient with a history of atrial fibrillation reports sudden onset of slurred speech and right-sided weakness. This combination should raise concern for:",
-    choices: [
-      "An embolic stroke related to a clot originating in the fibrillating atria",
-      "A simple case of fatigue",
-      "A normal effect of the irregular heart rhythm alone",
-      "Dehydration",
-    ],
+    choices: ["An embolic stroke from a clot formed in the fibrillating atria", "A simple case of fatigue after a long and busy day", "An expected, harmless effect of the irregular heart rhythm", "Dehydration from poor fluid intake over the past several days"],
     answerIndex: 0,
     explanation:
       "Atrial fibrillation predisposes patients to clot formation in the atria, which can embolize and cause an ischemic stroke, explaining sudden focal neurological deficits. Fatigue, a normal rhythm effect, and dehydration do not explain sudden slurred speech and unilateral weakness, which are focal stroke findings.",
@@ -1329,12 +1299,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which lead placement is standard for a basic 3-lead cardiac monitor used for rhythm recognition?",
-    choices: [
-      "Right arm, left arm, and left leg (or their torso equivalents)",
-      "Only on the abdomen",
-      "Only on the back",
-      "Both wrists and both ankles simultaneously",
-    ],
+    choices: ["Right arm, left arm, and left leg (or torso equivalents)", "Only on the abdomen, in a triangle around the navel", "Only on the back, between and below the shoulder blades", "On both wrists and both ankles at the same time"],
     answerIndex: 0,
     explanation:
       "A standard 3-lead monitor uses right arm, left arm, and left leg placement (or their torso equivalents) to generate a basic rhythm strip. Abdominal-only or back-only placement is not standard, and simultaneous wrist/ankle placement describes a different, more complex limb-lead configuration, not the basic 3-lead setup.",
@@ -1365,10 +1330,10 @@ export const BATCH = [
     question:
       "The cardiac monitor shows what appears to be an irregular, bizarre rhythm, but the patient is awake, talking, and has a strong radial pulse. What is the most appropriate initial action?",
     choices: [
-      "Assess the patient directly and check lead/electrode contact before assuming a true dysrhythmia",
-      "Immediately apply AED pads and prepare to shock",
-      "Begin chest compressions immediately",
-      "Disregard the patient assessment entirely and trust the monitor exclusively",
+      "Assess the patient directly and check lead contact before assuming a dysrhythmia",
+      "Immediately apply AED pads and prepare to deliver a shock for the rhythm",
+      "Begin chest compressions right away, since the rhythm looks unstable",
+      "Disregard the patient assessment entirely and trust the monitor exclusively"
     ],
     answerIndex: 0,
     explanation:
@@ -1381,7 +1346,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following medications is commonly carried by patients for self-administration in known coronary artery disease and may be relevant to gather in a SAMPLE history?",
-    choices: ["Prescribed sublingual nitroglycerin", "Inhaled albuterol", "Oral antibiotics", "Topical antifungal cream"],
+    choices: ["Prescribed sublingual nitroglycerin", "Inhaled albuterol rescue inhaler", "Oral antibiotics for an infection", "Topical antifungal skin cream"],
     answerIndex: 0,
     explanation:
       "Patients with known coronary artery disease are often prescribed their own sublingual nitroglycerin for self-administered chest pain relief, which is relevant history to gather. Albuterol relates to respiratory conditions, antibiotics to infection, and antifungal cream to skin conditions, none of which are specific to cardiac history.",
@@ -1394,12 +1359,7 @@ export const BATCH = [
     clinicalJudgmentStep: "analyze_cues",
     question:
       "A patient took their own prescribed nitroglycerin twice with no relief before EMS arrival. If AEMT protocol allows up to 3 total doses including patient-administered doses, what should the AEMT do?",
-    choices: [
-      "Administer no further nitroglycerin since the maximum has effectively been reached, and reassess blood pressure and pain per protocol",
-      "Administer 3 additional doses regardless of the prior doses taken",
-      "Automatically call for cardioversion",
-      "Ignore the patient's prior medication history entirely",
-    ],
+    choices: ["Give no more nitro, since the maximum is reached; reassess BP and pain", "Give 3 more doses, regardless of the doses the patient already took", "Call for cardioversion, since nitroglycerin has failed to help", "Disregard the patient's prior doses and start the count over"],
     answerIndex: 0,
     explanation:
       "If the protocol's total dose limit includes patient-administered doses, the AEMT should account for those already taken rather than exceeding the maximum, while still reassessing the patient's status and blood pressure. Administering additional doses without regard to the prior count could exceed safe limits, cardioversion is unrelated and outside AEMT scope, and disregarding prior medication history is unsafe practice.",
@@ -1441,10 +1401,10 @@ export const BATCH = [
     question:
       "A patient presents with chest pain and a heart rate of 45 bpm on the monitor along with hypotension. Considering this bradycardia, which additional caution applies to nitroglycerin administration?",
     choices: [
-      "Nitroglycerin should be used cautiously or withheld, as it may worsen hypotension in the setting of bradycardia",
-      "Nitroglycerin is safe to give without any additional considerations",
-      "Nitroglycerin will correct the bradycardia",
-      "Bradycardia has no bearing on nitroglycerin safety",
+      "Use nitroglycerin cautiously or withhold it, since it may worsen hypotension",
+      "Nitroglycerin is safe to give here without any additional considerations",
+      "Nitroglycerin will correct the bradycardia by improving coronary flow",
+      "Bradycardia has no bearing at all on whether nitroglycerin is safe"
     ],
     answerIndex: 0,
     explanation:
@@ -1475,7 +1435,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the maximum number of nitroglycerin doses typically allowed under standard field protocols (absent specific medical direction otherwise)?",
-    choices: ["1 dose only", "Up to 3 doses total, reassessing blood pressure between each", "Unlimited doses as needed", "10 doses"],
+    choices: ["One dose only, then reassess", "Up to 3 doses, checking BP between", "Unlimited doses as needed for pain", "Up to 10 doses over 30 minutes"],
     answerIndex: 1,
     explanation:
       "Most standard protocols allow up to 3 total doses of nitroglycerin, with blood pressure reassessment between each dose. A single dose limit is too restrictive for typical protocols, and unlimited or 10 doses would risk dangerous hypotension without appropriate limits.",
@@ -1507,10 +1467,10 @@ export const BATCH = [
     question:
       "An AEMT strongly suspects aortic dissection based on the patient's presentation. Which treatment consideration is most important?",
     choices: [
-      "Aspirin and nitroglycerin should be used cautiously or avoided per protocol/medical direction, given the different underlying pathology from typical ACS",
-      "Administer standard-dose aspirin and nitroglycerin exactly as for typical ACS with no special consideration",
-      "Perform immediate defibrillation",
-      "No special treatment considerations are needed",
+      "Use aspirin and nitroglycerin cautiously or avoid them per protocol, since it isn't typical ACS",
+      "Give standard-dose aspirin and nitroglycerin exactly as for typical ACS, with no special concern",
+      "Perform immediate defibrillation before any other treatment is considered",
+      "No special treatment considerations are needed for suspected dissection"
     ],
     answerIndex: 0,
     explanation:
@@ -1524,10 +1484,10 @@ export const BATCH = [
     question:
       "Which of the following best describes pulsus paradoxus and its clinical significance?",
     choices: [
-      "An exaggerated drop in systolic blood pressure during inspiration, associated with conditions like cardiac tamponade",
-      "A normal finding with no clinical significance",
-      "An increase in heart rate during exhalation only",
-      "A sign specific to hypertensive emergencies",
+      "An exaggerated drop in systolic pressure on inspiration, as in tamponade",
+      "A normal finding in most patients, with no real clinical significance",
+      "An increase in heart rate during exhalation, seen in healthy young adults",
+      "A sign specific to hypertensive emergencies with very high pressures"
     ],
     answerIndex: 0,
     explanation:
@@ -1541,12 +1501,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "Beck's triad, associated with cardiac tamponade, includes which combination of findings?",
-    choices: [
-      "Jugular venous distention, muffled heart sounds, and hypotension",
-      "Fever, cough, and wheezing",
-      "Bradycardia, hypertension, and irregular respirations",
-      "Chest pain, diaphoresis, and nausea",
-    ],
+    choices: ["Jugular venous distention, muffled heart sounds, and hypotension", "Fever, a productive cough, and diffuse expiratory wheezing sounds", "Bradycardia, hypertension, and irregular respirations", "Chest pain, diaphoresis, and nausea with vomiting"],
     answerIndex: 0,
     explanation:
       "Beck's triad classically consists of jugular venous distention, muffled/distant heart sounds, and hypotension, suggesting cardiac tamponade. Fever/cough/wheezing suggests a respiratory infection process, bradycardia/hypertension/irregular respirations describes Cushing's triad (elevated intracranial pressure), and chest pain/diaphoresis/nausea are general ACS symptoms, not the specific tamponade triad.",
@@ -1571,12 +1526,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A patient's radial pulse is palpable but their carotid pulse feels stronger and more regular. What is the most likely explanation for assessing both sites in a hypotensive patient?",
-    choices: [
-      "Central pulses (like carotid) may remain palpable after peripheral pulses are lost as blood pressure drops",
-      "The radial pulse is always more reliable than the carotid",
-      "Checking multiple pulse sites provides no additional information",
-      "Peripheral pulses always disappear before central pulses regardless of blood pressure",
-    ],
+    choices: ["Central pulses may persist after peripheral ones are lost as pressure falls", "The radial pulse is always a more reliable indicator than the carotid pulse", "Checking multiple pulse sites provides no additional clinical information", "Peripheral pulses always disappear first, regardless of the blood pressure"],
     answerIndex: 0,
     explanation:
       "As blood pressure and perfusion drop, peripheral pulses (radial) tend to become weak or disappear before central pulses (carotid, femoral), so central pulses can remain palpable longer. This makes checking both informative, not useless, and shows the general rule (not an absolute) that peripheral pulses weaken first, which is the opposite of the incorrect option stated.",
@@ -1589,12 +1539,7 @@ export const BATCH = [
     clinicalJudgmentStep: "take_action",
     question:
       "An AEMT is preparing to transport a stable chest pain patient. Which position is generally most comfortable and appropriate for a conscious cardiac patient without respiratory distress?",
-    choices: [
-      "Position of comfort, often semi-Fowler's, unless contraindicated",
-      "Strict supine position regardless of comfort",
-      "Trendelenburg position with legs elevated above the head",
-      "Prone position",
-    ],
+    choices: ["Position of comfort, often semi-Fowler's, unless contraindicated", "Strict supine position, regardless of the patient's comfort", "Trendelenburg position with the legs elevated above the head", "Prone position"],
     answerIndex: 0,
     explanation:
       "A conscious cardiac patient is generally transported in a position of comfort, often semi-Fowler's, which can ease cardiac workload and breathing. Forcing a strict supine or prone position may increase discomfort, and Trendelenburg (legs elevated above the head) is not appropriate for a cardiac patient and can worsen cardiac workload.",
@@ -1608,10 +1553,10 @@ export const BATCH = [
     question:
       "A hypotensive shock patient with no signs of pulmonary edema or cardiac cause is being transported. Which positioning consideration is generally appropriate if protocol allows and no contraindications exist?",
     choices: [
-      "Passive leg raise or supine positioning to support venous return, avoiding full Trendelenburg",
-      "Sitting fully upright at 90 degrees",
-      "Prone positioning",
-      "Position has no effect on venous return or perfusion",
+      "Supine or passive leg raise to support venous return, not full Trendelenburg",
+      "Sitting fully upright at 90 degrees to make breathing as easy as possible",
+      "Prone positioning to take pressure off the chest and improve ventilation",
+      "No particular position, since position has no effect on venous return"
     ],
     answerIndex: 0,
     explanation:
@@ -1659,12 +1604,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What does capillary refill time assess in a patient assessment?",
-    choices: [
-      "Peripheral perfusion status",
-      "Blood glucose level",
-      "Level of consciousness",
-      "Airway patency",
-    ],
+    choices: ["Peripheral perfusion status", "Blood glucose regulation over time", "Level of consciousness", "Airway patency and tone"],
     answerIndex: 0,
     explanation:
       "Capillary refill time is a quick assessment of peripheral perfusion, with delayed refill suggesting poor perfusion such as in shock. It does not measure blood glucose, level of consciousness, or airway patency, which are assessed through other specific means.",
@@ -1678,10 +1618,10 @@ export const BATCH = [
     question:
       "A patient's capillary refill time is greater than 4 seconds with cool, mottled extremities. This finding suggests:",
     choices: [
-      "Adequate peripheral perfusion",
+      "Adequate peripheral perfusion in a healthy adult",
       "Poor peripheral perfusion, consistent with shock",
-      "A normal finding in all adult patients",
-      "Hyperthermia",
+      "A normal finding in all adults over age 40",
+      "Hyperthermia from a febrile illness or heat"
     ],
     answerIndex: 1,
     explanation:
@@ -1695,10 +1635,10 @@ export const BATCH = [
     question:
       "In infants and young children, capillary refill and skin findings are especially important because:",
     choices: [
-      "Children can maintain a normal blood pressure until late in shock due to strong compensatory mechanisms",
-      "Children never develop shock",
+      "Children can keep a normal blood pressure until late in shock by compensating",
+      "Children never develop shock, so skin findings are used only for comfort",
       "Blood pressure is the earliest and most reliable indicator of shock in children",
-      "Capillary refill is not useful in pediatric assessment",
+      "Capillary refill is not useful in pediatric assessment, unlike skin findings"
     ],
     answerIndex: 0,
     explanation:
@@ -1724,10 +1664,10 @@ export const BATCH = [
     question:
       "Lactated Ringer's solution is an isotonic crystalloid sometimes used in the prehospital setting. Compared to normal saline, it:",
     choices: [
-      "Contains additional electrolytes such as potassium, calcium, and lactate",
-      "Contains only sterile water with no electrolytes",
-      "Is a hypertonic solution used for cerebral edema",
-      "Cannot be used for volume resuscitation",
+      "It adds electrolytes such as potassium, calcium, and lactate",
+      "It contains only sterile water, with no electrolytes at all",
+      "It is a hypertonic solution used for treating cerebral edema",
+      "It cannot be used for volume resuscitation in shock"
     ],
     answerIndex: 0,
     explanation:
@@ -1758,7 +1698,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A macrodrip IV administration set commonly delivers how many drops per milliliter?",
-    choices: ["10, 15, or 20 gtt/mL depending on the set", "60 gtt/mL", "100 gtt/mL", "1 gtt/mL"],
+    choices: ["10, 15, or 20 gtt/mL depending on the set", "60 gtt/mL, the standard for all IV sets", "100 gtt/mL for rapid fluid boluses", "1 gtt/mL for precise medication delivery"],
     answerIndex: 0,
     explanation:
       "Macrodrip sets commonly come in 10, 15, or 20 gtt/mL calibrations depending on the manufacturer. 60 gtt/mL describes a microdrip set, and 100 or 1 gtt/mL are not standard macrodrip calibrations.",
@@ -1803,10 +1743,10 @@ export const BATCH = [
     question:
       "An AEMT identifies signs of IV infiltration during an infusion. What is the most appropriate action?",
     choices: [
-      "Stop the infusion, remove the catheter, and apply pressure/dressing, then reattempt at a different site",
-      "Increase the flow rate to flush the infiltration",
-      "Leave the IV running and reassess again in one hour",
-      "Elevate the extremity and continue infusing at the same rate",
+      "Stop the infusion, remove the catheter, dress it, and try a new site",
+      "Increase the flow rate to flush the infiltrated fluid out of the tissue",
+      "Leave the IV running and reassess the site again in about one hour",
+      "Elevate the extremity and keep infusing at the same rate as before"
     ],
     answerIndex: 0,
     explanation:
@@ -1820,10 +1760,10 @@ export const BATCH = [
     question:
       "Which sign at an IV site suggests a possible air embolism has occurred during infusion, requiring immediate attention?",
     choices: [
-      "Sudden shortness of breath, chest pain, and hypotension during infusion",
-      "Mild bruising at the site",
-      "Slow but steady fluid flow",
-      "A properly secured catheter with no complaints",
+      "Sudden shortness of breath, chest pain, and hypotension",
+      "Mild bruising around the catheter insertion site",
+      "Slow but steady fluid flow through the drip chamber",
+      "A well-secured catheter and a patient with no complaints"
     ],
     answerIndex: 0,
     explanation:
@@ -1854,10 +1794,10 @@ export const BATCH = [
     question:
       "Which of the following is also a contraindication to IO insertion at a given site?",
     choices: [
-      "Prior IO attempt or infection at that same site within the last 24-48 hours",
-      "The patient being in cardiac arrest",
-      "The patient being unresponsive",
-      "The patient having intact skin at the site",
+      "A prior IO attempt in that bone within 24-48 hours, or infection at the site",
+      "The patient being in cardiac arrest with no other vascular access in place",
+      "The patient being unresponsive and unable to report pain at the insertion site",
+      "The patient having clean, intact skin over the planned insertion site"
     ],
     answerIndex: 0,
     explanation:
@@ -1872,10 +1812,10 @@ export const BATCH = [
     question:
       "An IO line has been established in a conscious patient. Prior to infusing fluid, many protocols recommend administering which medication through the line to reduce infusion pain?",
     choices: [
-      "A slow lidocaine flush per protocol, if the patient is responsive to pain",
-      "Additional epinephrine",
-      "A second dose of nitroglycerin",
-      "Atropine",
+      "A slow lidocaine flush per protocol, if responsive to pain",
+      "An additional dose of epinephrine to support the blood pressure",
+      "A second dose of nitroglycerin to treat any chest discomfort",
+      "A dose of atropine to prevent a vagal response to the IO needle"
     ],
     answerIndex: 0,
     explanation:
@@ -1889,10 +1829,10 @@ export const BATCH = [
     question:
       "Compared to gravity alone, why is a pressure infusion bag or pump often used for IO fluid administration?",
     choices: [
-      "The intraosseous space has higher resistance to flow than a vein, requiring added pressure for adequate flow rates",
-      "IO needles are wider than standard IV catheters",
-      "Gravity cannot flow fluid through any IO device under any circumstance",
-      "Pressure bags are required by law for every IV as well",
+      "The IO space resists flow more than a vein, so added pressure is needed",
+      "IO needles are much wider than standard IV catheters, so they need pressure",
+      "Gravity cannot move fluid through any IO device under any circumstance",
+      "Pressure bags are required by law for every IV line as well as for IO"
     ],
     answerIndex: 0,
     explanation:
@@ -1907,10 +1847,10 @@ export const BATCH = [
     question:
       "After IO fluid administration begins, the AEMT notices the calf is becoming increasingly swollen, tense, and firm compared to baseline. This is most concerning for:",
     choices: [
-      "Extravasation of fluid into the surrounding tissue, with risk of compartment syndrome",
-      "A normal and expected finding with IO use",
-      "Successful, uncomplicated IO infusion",
-      "An allergic reaction to the IO device",
+      "Fluid leaking into tissue, with compartment syndrome risk",
+      "A normal and expected finding with IO infusion",
+      "Successful, uncomplicated IO infusion of the fluid",
+      "An allergic reaction to the material of the IO needle"
     ],
     answerIndex: 0,
     explanation:
@@ -1924,10 +1864,10 @@ export const BATCH = [
     question:
       "Which patient population commonly uses the proximal humerus as an alternative IO insertion site?",
     choices: [
-      "Adult patients when tibial access is not feasible or a faster flow rate is needed",
-      "Only infants under 1 year of age",
-      "Only patients with lower extremity amputations",
-      "The proximal humerus is never used for IO access",
+      "Adults, when tibial access is not possible or faster flow is needed",
+      "Only infants under 1 year of age, whose humerus is easiest to reach",
+      "Only patients who have amputations of both lower extremities",
+      "No population; the proximal humerus is never used for IO access"
     ],
     answerIndex: 0,
     explanation:
@@ -1960,9 +1900,9 @@ export const BATCH = [
       "During cardiac arrest management, what is the primary purpose of administering IV or IO fluids if the patient shows signs of hypovolemia as a suspected cause?",
     choices: [
       "To address a reversible cause (hypovolemia) contributing to the arrest",
-      "To directly restart the heart's electrical activity",
-      "To replace the need for chest compressions",
-      "To treat suspected infection",
+      "To directly restart the heart's electrical activity during the arrest",
+      "To replace the need for continuous chest compressions during the arrest",
+      "To treat a suspected underlying infection as the cause of the arrest"
     ],
     answerIndex: 0,
     explanation:
@@ -1977,10 +1917,10 @@ export const BATCH = [
     question:
       "A cardiac arrest patient's IO line is being used to administer medications, but the AEMT observes no blood or marrow on aspiration and fluid flushes with visible subcutaneous swelling. What should the AEMT conclude?",
     choices: [
-      "The IO is likely dislodged or malpositioned and should not be used further",
+      "The IO is likely dislodged or malpositioned and should not be used",
       "The IO is functioning normally and should continue to be used",
-      "This is an expected finding and no action is needed",
-      "The swelling indicates successful medullary infusion",
+      "This is an expected finding with IO lines, and no action is needed",
+      "The swelling indicates successful infusion into the medullary space"
     ],
     answerIndex: 0,
     explanation:
@@ -1993,12 +1933,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "In the 'Hs and Ts' of reversible cardiac arrest causes, what does the 'T' for 'Tamponade' refer to?",
-    choices: [
-      "Cardiac tamponade, in which fluid or blood compresses the heart and prevents adequate filling",
-      "A tension pneumothorax collapsing the lung",
-      "Toxic exposure to a medication overdose",
-      "Thrombosis of a coronary artery",
-    ],
+    choices: ["Fluid or blood around the heart preventing filling", "A tension pneumothorax collapsing one lung and the vena cava", "Toxic exposure from a medication overdose or a poison", "Thrombosis blocking a coronary or pulmonary artery"],
     answerIndex: 0,
     explanation:
       "Cardiac tamponade refers to fluid or blood accumulating in the pericardial sac, compressing the heart and preventing adequate ventricular filling, which can cause PEA or arrest. Tension pneumothorax, toxins, and thrombosis are separate distinct items within the Hs and Ts list, not what 'Tamponade' specifically refers to.",
@@ -2024,10 +1959,10 @@ export const BATCH = [
     question:
       "Which of the following best describes 'hyperkalemia' as a reversible cause of cardiac arrest?",
     choices: [
-      "Elevated blood potassium levels that can cause life-threatening dysrhythmias",
-      "Elevated blood glucose levels",
-      "Low blood oxygen levels",
-      "Elevated body temperature",
+      "High blood potassium that can cause lethal dysrhythmias",
+      "High blood glucose that causes dehydration and acidosis",
+      "Low blood oxygen that causes the heart muscle to fail",
+      "High body temperature that causes the heart to race"
     ],
     answerIndex: 0,
     explanation:
@@ -2067,10 +2002,10 @@ export const BATCH = [
     question:
       "A patient in cardiac arrest is found to be severely hypothermic. How should resuscitation efforts typically be modified, per general guidance?",
     choices: [
-      "Continue resuscitation efforts longer than usual, since hypothermia can be protective and resuscitation should not be stopped based on standard criteria alone",
-      "Stop resuscitation immediately since hypothermia is always fatal",
-      "Withhold CPR entirely because hypothermia makes CPR ineffective",
-      "Treat exactly the same as a normothermic arrest with no modifications",
+      "Continue efforts longer than usual, since hypothermia can be protective",
+      "Stop resuscitation right away, since severe hypothermia is always fatal",
+      "Withhold CPR entirely, because hypothermia makes compressions useless",
+      "Treat it exactly like a normothermic arrest, with no modifications"
     ],
     answerIndex: 0,
     explanation:
@@ -2083,12 +2018,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Rough handling of a severely hypothermic cardiac arrest patient is discouraged primarily because it can:",
-    choices: [
-      "Trigger a lethal dysrhythmia such as ventricular fibrillation",
-      "Cause immediate return of spontaneous circulation",
-      "Improve peripheral circulation",
-      "Have no clinical significance",
-    ],
+    choices: ["Trigger a lethal dysrhythmia such as ventricular fibrillation", "Cause an immediate return of spontaneous circulation", "Improve peripheral circulation and speed rewarming", "Have no real clinical significance for the patient's outcome"],
     answerIndex: 0,
     explanation:
       "A hypothermic, irritable myocardium is prone to triggering ventricular fibrillation with rough handling or excessive movement, so gentle handling is emphasized. Rough handling does not cause ROSC or improve circulation, and it is clinically significant, not insignificant.",
@@ -2126,12 +2056,7 @@ export const BATCH = [
     clinicalJudgmentStep: "generate_solutions",
     question:
       "A patient with a suspected tension pneumothorax is in cardiac arrest. Which action is most important to recognize as needed, even if performing it may be outside strict AEMT scope in some jurisdictions?",
-    choices: [
-      "Needle decompression, which may require rapid ALS intercept if outside local AEMT scope",
-      "Immediate defibrillation regardless of the underlying rhythm",
-      "Administration of nitroglycerin",
-      "Withholding all further intervention since nothing can be done",
-    ],
+    choices: ["Needle decompression, which may need an ALS intercept if out of scope", "Immediate defibrillation, whatever the underlying rhythm may turn out to be", "Administration of sublingual nitroglycerin to the patient", "Withholding all further intervention, since nothing can be done"],
     answerIndex: 0,
     explanation:
       "Tension pneumothorax causing arrest is reversible with needle decompression, a skill that in many systems is Paramedic-level; recognizing the need and expediting ALS intercept or transport is a key AEMT action. Defibrillation is not indicated unless the rhythm is shockable, nitroglycerin is not indicated for this mechanism, and assuming nothing can be done ignores the reversible nature of this cause.",
@@ -2161,12 +2086,7 @@ export const BATCH = [
     clinicalJudgmentStep: "generate_solutions",
     question:
       "Given that pediatric arrest is often respiratory in origin, what is a key priority in managing a pediatric cardiac arrest?",
-    choices: [
-      "Early and effective oxygenation/ventilation alongside high-quality compressions",
-      "Skipping ventilations entirely and performing compression-only CPR",
-      "Prioritizing IV access before any airway management",
-      "Delaying compressions until an advanced airway is placed",
-    ],
+    choices: ["Early and effective oxygenation and ventilation alongside high-quality compressions", "Skipping ventilations entirely and performing compression-only CPR for the whole arrest", "Prioritizing IV or IO access before any airway management is attempted at all", "Delaying compressions until an advanced airway has been placed and confirmed"],
     answerIndex: 0,
     explanation:
       "Because pediatric arrest often stems from a respiratory cause, effective oxygenation and ventilation alongside high-quality compressions are prioritized, unlike compression-only approaches sometimes used in bystander adult CPR. Skipping ventilations, prioritizing IV access over airway, or delaying compressions for an advanced airway would all be inappropriate in this population.",
@@ -2214,10 +2134,10 @@ export const BATCH = [
     question:
       "Pediatric AED pads are not available for a 4-year-old child in cardiac arrest with a shockable rhythm identified by the AED. What should the AEMT do?",
     choices: [
-      "Use adult pads, ensuring they do not touch each other, positioned appropriately (e.g., anterior-posterior if needed for a small chest)",
-      "Withhold defibrillation entirely since pediatric pads are unavailable",
-      "Wait for ALS to arrive before applying any pads",
-      "Cut the adult pads in half to create makeshift pediatric pads",
+      "Use adult pads, not touching, front-and-back if the chest is small",
+      "Withhold defibrillation, since pediatric pads are not available",
+      "Wait for ALS to arrive before applying any pads to the child",
+      "Cut the adult pads in half to make them fit the child's chest"
     ],
     answerIndex: 0,
     explanation:
@@ -2231,10 +2151,10 @@ export const BATCH = [
     question:
       "Which of the following best describes 'orthostatic hypotension' and its typical assessment?",
     choices: [
-      "A significant drop in blood pressure with a positional change from lying/sitting to standing",
-      "A permanently elevated blood pressure regardless of position",
-      "An irregular heart rhythm unrelated to position",
-      "A finding only relevant in cardiac arrest patients",
+      "A significant drop in blood pressure on moving from lying or sitting to standing",
+      "A permanently elevated blood pressure, regardless of the patient's position",
+      "An irregular heart rhythm that is unrelated to the patient's position",
+      "A finding that is relevant only in patients who are in cardiac arrest"
     ],
     answerIndex: 0,
     explanation:
@@ -2265,12 +2185,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following is a common cause of syncope (transient loss of consciousness) related to a cardiac cause?",
-    choices: [
-      "A significant dysrhythmia causing temporarily inadequate cerebral perfusion",
-      "A simple ankle sprain",
-      "Mild seasonal allergies",
-      "A superficial laceration",
-    ],
+    choices: ["A significant dysrhythmia briefly reducing blood flow to the brain", "A simple ankle sprain causing sharp pain while the patient was standing", "Mild seasonal allergies causing nasal congestion and a headache", "A superficial laceration with a small amount of bleeding from the hand"],
     answerIndex: 0,
     explanation:
       "Cardiac syncope often results from a dysrhythmia (very fast, very slow, or otherwise inadequate rhythm) causing a temporary drop in cerebral perfusion and loss of consciousness. An ankle sprain, allergies, and a superficial laceration are unrelated to cardiac syncope.",
@@ -2283,12 +2198,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "A patient reports a brief episode of loss of consciousness while exercising, with full recovery within seconds. This description should raise concern for:",
-    choices: [
-      "A possible cardiac dysrhythmia or structural cardiac cause requiring further evaluation",
-      "Normal fatigue from exercise requiring no further evaluation",
-      "A guaranteed diagnosis of a seizure disorder",
-      "Dehydration as the only possible cause, ruling out cardiac causes entirely",
-    ],
+    choices: ["A possible cardiac dysrhythmia or structural cardiac cause requiring further evaluation", "Normal fatigue from strenuous exercise, which requires no further evaluation at all", "A guaranteed diagnosis of a seizure disorder that needs a neurologist, not a cardiologist", "Dehydration as the only possible cause, which rules out any cardiac cause entirely"],
     answerIndex: 0,
     explanation:
       "Exertional syncope is a red flag for an underlying cardiac cause (dysrhythmia or structural heart disease) and warrants thorough evaluation rather than being dismissed. It should not be assumed to be simple fatigue, should not be presumed to be a seizure without other supporting findings, and dehydration should not be assumed as the sole cause while ignoring the cardiac risk this presentation carries.",
@@ -2301,10 +2211,10 @@ export const BATCH = [
     question:
       "A 'silent' myocardial infarction refers to:",
     choices: [
-      "An MI occurring with minimal or atypical symptoms, sometimes going unrecognized by the patient",
-      "An MI that produces no changes on a cardiac monitor",
-      "An MI that only occurs in patients under age 30",
-      "An MI that resolves completely without any treatment or consequence",
+      "An MI with minimal or atypical symptoms that may go unrecognized",
+      "An MI that produces no changes at all on a cardiac monitor",
+      "An MI that occurs only in patients who are under age 30",
+      "An MI that resolves completely without treatment or consequence"
     ],
     answerIndex: 0,
     explanation:
@@ -2318,10 +2228,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the general purpose of prehospital 12-lead ECG acquisition when performed by a Paramedic or transmitted to a receiving facility?",
     choices: [
-      "To help identify ST-elevation myocardial infarction and guide early activation of cardiac catheterization resources",
+      "To help identify STEMI and activate the cath lab early",
       "To replace the need for any further hospital evaluation",
-      "To determine the patient's blood type",
-      "To diagnose diabetes",
+      "To check electrolyte levels before any medications",
+      "To decide whether the patient needs pain medication"
     ],
     answerIndex: 0,
     explanation:
@@ -2334,7 +2244,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Under the National EMS Scope of Practice Model, interpretation of ST-segment changes on a 12-lead ECG for treatment decisions is generally considered:",
-    choices: ["AEMT-level scope", "Paramedic-level scope", "EMR-level scope", "EMT-level scope"],
+    choices: ["Within AEMT-level scope", "Paramedic-level scope", "Within EMR-level scope", "Within EMT-level scope"],
     answerIndex: 1,
     explanation:
       "ST-segment interpretation for clinical decision-making is a Paramedic-level skill requiring advanced training in 12-lead ECG interpretation, and is not within AEMT, EMT, or EMR scope of practice.",
@@ -2348,10 +2258,10 @@ export const BATCH = [
     question:
       "An AEMT applies a cardiac monitor and sees a rhythm they cannot confidently identify, though the patient is stable and asymptomatic. What is the most appropriate action?",
     choices: [
-      "Document the rhythm strip, continue monitoring, and treat based on the patient's clinical presentation rather than assumptions about the exact rhythm",
-      "Immediately defibrillate as a precaution",
-      "Administer nitroglycerin as a general precaution regardless of presentation",
-      "Refuse to document the rhythm since it cannot be identified",
+      "Record the strip, keep monitoring, and treat the patient's presentation",
+      "Defibrillate right away as a precaution against a lethal rhythm",
+      "Give nitroglycerin as a general precaution, whatever the presentation",
+      "Leave the rhythm out of the report, since it cannot be identified"
     ],
     answerIndex: 0,
     explanation:
@@ -2365,10 +2275,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the general treatment priority order in managing a stable patient with chest pain of suspected cardiac origin?",
     choices: [
-      "Scene safety and primary assessment, then oxygen if indicated, IV access, aspirin, and nitroglycerin per protocol, with ongoing reassessment",
-      "Nitroglycerin first, before any assessment of vital signs",
-      "IV access before assessing airway, breathing, and circulation",
-      "Transport decisions made before any patient assessment",
+      "Safety and primary assessment, then O2 if needed, IV, aspirin, and nitro",
+      "Nitroglycerin first, before any vital signs have been assessed",
+      "IV access first, before assessing airway, breathing, and circulation",
+      "Transport decisions made first, before any patient assessment begins"
     ],
     answerIndex: 0,
     explanation:
@@ -2453,10 +2363,10 @@ export const BATCH = [
     question:
       "The term 'pulseless electrical activity' (PEA) specifically describes a situation where:",
     choices: [
-      "Organized electrical activity is present on the monitor, but no palpable pulse is generated",
-      "There is complete absence of electrical activity",
-      "The rhythm is ventricular fibrillation",
-      "The patient has a normal, strong pulse with an abnormal rhythm",
+      "Organized electrical activity on the monitor with no palpable pulse",
+      "A complete absence of any electrical activity in the heart",
+      "A monitor rhythm showing ventricular fibrillation",
+      "A normal, strong pulse with an abnormal rhythm on the monitor"
     ],
     answerIndex: 0,
     explanation:
@@ -2491,10 +2401,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the difference between defibrillation and synchronized cardioversion?",
     choices: [
-      "Defibrillation delivers an unsynchronized shock for chaotic rhythms, while cardioversion is timed to the QRS complex for organized but unstable tachycardias",
-      "They are identical procedures with no meaningful difference",
-      "Cardioversion is used only for asystole",
-      "Defibrillation requires timing to the T wave specifically",
+      "Defibrillation is unsynchronized for chaotic rhythms; cardioversion is timed to the QRS",
+      "They are identical procedures, just named differently by different manufacturers",
+      "Cardioversion is used only for asystole, while defibrillation treats all other rhythms",
+      "Defibrillation must be timed to the T wave, while cardioversion is never timed"
     ],
     answerIndex: 0,
     explanation:
@@ -2508,10 +2418,10 @@ export const BATCH = [
     question:
       "Synchronized cardioversion, as opposed to defibrillation, is generally reserved for which provider level and rhythm type?",
     choices: [
-      "Paramedic-level providers managing unstable but organized tachydysrhythmias with a pulse",
-      "AEMT-level providers managing any bradycardia",
-      "AEMT-level providers managing pulseless arrest",
-      "EMT-level providers managing chest pain",
+      "Paramedics treating unstable organized tachycardia with a pulse",
+      "AEMTs treating symptomatic bradycardia with poor perfusion",
+      "AEMTs treating pulseless arrest when ALS is delayed",
+      "EMTs treating chest pain with a fast, regular pulse"
     ],
     answerIndex: 0,
     explanation:
@@ -2526,10 +2436,10 @@ export const BATCH = [
     question:
       "An AEMT is caring for a stable but symptomatic patient in SVT with a blood pressure of 108/70 mmHg who is alert. ALS is 10 minutes away. What is the most appropriate AEMT-level action while awaiting ALS?",
     choices: [
-      "Provide supportive care, IV access, oxygen if indicated, continuous monitoring, and prepare for rapid ALS intercept or transport",
-      "Perform synchronized cardioversion independently",
-      "Administer adenosine independently",
-      "Withhold all care until ALS arrives",
+      "Supportive care, IV access, oxygen if needed, monitoring, and an ALS intercept",
+      "Perform synchronized cardioversion independently before ALS arrives",
+      "Give adenosine independently, since the patient is stable enough to tolerate it",
+      "Withhold all care until ALS arrives, since SVT is outside the AEMT scope"
     ],
     answerIndex: 0,
     explanation:
@@ -2543,10 +2453,10 @@ export const BATCH = [
     question:
       "Which of the following best describes 'torsades de pointes,' a distinct ventricular dysrhythmia often mentioned at an awareness level?",
     choices: [
-      "A polymorphic ventricular tachycardia with a QRS complex that appears to twist around the baseline",
-      "A completely normal sinus rhythm variant",
-      "A supraventricular rhythm with narrow complexes",
-      "Synonymous with asystole",
+      "Polymorphic VT with QRS complexes that twist around the baseline",
+      "A normal sinus rhythm variant that is seen in healthy athletes",
+      "A supraventricular rhythm with narrow, regular QRS complexes",
+      "Another name for asystole with occasional P waves"
     ],
     answerIndex: 0,
     explanation:
@@ -2595,10 +2505,10 @@ export const BATCH = [
     question:
       "Which of the following best distinguishes cardiac chest pain from pleuritic chest pain on history alone?",
     choices: [
-      "Pleuritic pain typically worsens with deep breathing or coughing, while classic cardiac pain does not vary significantly with respiration",
-      "Cardiac pain always worsens specifically with deep breathing",
-      "Pleuritic pain always radiates to the jaw",
-      "There is no meaningful difference between the two",
+      "Pleuritic pain worsens with breathing or coughing; classic cardiac pain does not",
+      "Cardiac pain typically gets much worse with each deep breath the patient takes",
+      "Pleuritic pain characteristically radiates to the jaw and down the left arm",
+      "There is no meaningful difference that history alone can reliably show"
     ],
     answerIndex: 0,
     explanation:
@@ -2660,10 +2570,10 @@ export const BATCH = [
     question:
       "Excessive ventilation rate or volume during resuscitation is discouraged primarily because it can:",
     choices: [
-      "Increase intrathoracic pressure and reduce venous return, lowering cardiac output",
-      "Always improve oxygenation with no downside",
-      "Have no effect on hemodynamics",
-      "Prevent gastric insufflation entirely",
+      "Raise chest pressure and cut venous return, lowering output",
+      "Improve oxygenation reliably, with no real downside at all",
+      "Have no measurable effect on blood pressure or cardiac output",
+      "Prevent gastric inflation entirely during cardiac arrest"
     ],
     answerIndex: 0,
     explanation:
@@ -2678,10 +2588,10 @@ export const BATCH = [
     question:
       "During prolonged resuscitation, the AEMT team is preparing to rotate compressors and reassess the rhythm. What is the most efficient way to minimize interruption to compressions during this transition?",
     choices: [
-      "Plan the rotation and rhythm check to occur simultaneously, with the new compressor ready to take over immediately",
-      "Stop compressions for several minutes to fully discuss the plan before rotating",
-      "Have all rescuers step away from the patient during the discussion",
-      "Perform the rotation only after compressions have already been paused for an unrelated reason",
+      "Plan the rotation to happen with the rhythm check, with the next compressor ready",
+      "Stop compressions for several minutes to discuss the full plan before rotating",
+      "Have all rescuers step away from the patient while the plan is being discussed",
+      "Rotate only after compressions have already been paused for some other reason"
     ],
     answerIndex: 0,
     explanation:
@@ -2695,10 +2605,10 @@ export const BATCH = [
     question:
       "What is the primary reason for minimizing interruptions in chest compressions during CPR?",
     choices: [
-      "Interruptions rapidly reduce coronary and cerebral perfusion pressure built up during compressions",
-      "Interruptions have no effect on outcomes",
-      "Interruptions are only a concern in pediatric patients",
-      "Interruptions improve the accuracy of rhythm analysis with no downside",
+      "Pauses quickly drop the coronary and cerebral perfusion built up",
+      "Interruptions in compressions have no effect on outcomes",
+      "Interruptions are a concern only in pediatric patients",
+      "Interruptions improve rhythm analysis accuracy with no downside"
     ],
     answerIndex: 0,
     explanation:
@@ -2713,10 +2623,10 @@ export const BATCH = [
     question:
       "During a pulse check pause in CPR, the AEMT is uncertain whether a pulse is present after several seconds of palpation. What is the most appropriate action?",
     choices: [
-      "Resume compressions promptly rather than prolonging the pulse check beyond about 10 seconds",
-      "Continue checking for up to 2 full minutes to be certain",
-      "Assume a pulse is present and stop all further CPR",
-      "Call off resuscitation entirely due to the uncertainty",
+      "Resume compressions promptly instead of checking for longer than 10 seconds",
+      "Keep checking for up to 2 full minutes to be completely certain of a pulse",
+      "Assume a pulse is present and stop all further CPR on the patient",
+      "Call off the resuscitation entirely because of the uncertainty"
     ],
     answerIndex: 0,
     explanation:
@@ -2748,10 +2658,10 @@ export const BATCH = [
     question:
       "Bystanders report a patient collapsed and is now making occasional gasping sounds every 20-30 seconds with no other movement. The AEMT should recognize this as:",
     choices: [
-      "Likely agonal respirations in cardiac arrest, warranting immediate assessment for pulse and initiation of CPR if pulseless",
-      "Normal snoring that requires no action",
-      "Clear evidence the patient does not need CPR",
-      "A sign of a simple seizure with no cardiac significance",
+      "Likely agonal breathing in arrest; check pulse and start CPR if none",
+      "Normal snoring in a sleeping patient that requires no action",
+      "Clear evidence that the patient is breathing and does not need CPR",
+      "A simple seizure with no cardiac significance that will pass"
     ],
     answerIndex: 0,
     explanation:
@@ -2765,10 +2675,10 @@ export const BATCH = [
     question:
       "Which of the following best describes appropriate documentation after a cardiac arrest resuscitation attempt?",
     choices: [
-      "Times of key interventions (CPR start, shocks, medications, ROSC or termination) along with rhythms observed and patient response",
-      "Only the final outcome, with no intervening details",
-      "No documentation is required for cardiac arrest calls",
-      "Only the crew's personal opinions about the likely cause",
+      "Times of CPR, shocks, drugs, and ROSC or termination, with rhythms and response",
+      "Only the final outcome of the resuscitation, with no intervening details",
+      "No documentation is required for cardiac arrest calls by protocol",
+      "Only the crew's personal opinions about what likely caused the arrest"
     ],
     answerIndex: 0,
     explanation:
@@ -2782,12 +2692,7 @@ export const BATCH = [
     clinicalJudgmentStep: "take_action",
     question:
       "A family member at the scene of a cardiac arrest presents a valid, signed physician-ordered DNR (do-not-resuscitate) document consistent with local protocol requirements. What is the most appropriate action?",
-    choices: [
-      "Honor the valid DNR per local protocol, withholding resuscitative efforts, and provide comfort/support to the family",
-      "Ignore the document and begin full resuscitation regardless",
-      "Begin resuscitation and stop only once at the hospital",
-      "Refuse to assess the patient at all",
-    ],
+    choices: ["Honor the valid DNR, withhold resuscitation, and support the family", "Ignore the document and begin full resuscitation regardless of it", "Begin resuscitation and stop only once at the hospital", "Refuse to assess the patient or speak with the family"],
     answerIndex: 0,
     explanation:
       "A valid, properly executed DNR consistent with local protocol should be honored, with resuscitative efforts withheld and supportive/comfort care provided to the family. Ignoring the valid document, starting resuscitation with the intent to only stop at the hospital, or entirely refusing to assess the patient would all be inappropriate responses.",
@@ -2801,10 +2706,10 @@ export const BATCH = [
     question:
       "At the scene of a cardiac arrest, family members provide conflicting information: one states the patient has a DNR, but no written document can be located or verified. What is the most appropriate approach absent a valid, verifiable order?",
     choices: [
-      "Begin resuscitation per standard protocol, since an unverifiable/unlocatable DNR generally cannot be honored",
-      "Withhold resuscitation entirely based on verbal report alone",
-      "Flip a coin to decide",
-      "Delay any action indefinitely until the document is found",
+      "Begin resuscitation, since a DNR that cannot be verified generally cannot be honored",
+      "Withhold resuscitation entirely, based on the family member's verbal report alone",
+      "Let the family members vote among themselves on whether to start resuscitation",
+      "Delay any action indefinitely until the written DNR document has been found"
     ],
     answerIndex: 0,
     explanation:
@@ -2836,10 +2741,10 @@ export const BATCH = [
     question:
       "An AEMT is transporting a post-ROSC patient with an unsecured airway who begins to have irregular, shallow respirations. What is the most appropriate priority action?",
     choices: [
-      "Support ventilation as needed and closely monitor airway and breathing status throughout transport",
-      "Ignore the change since ROSC has already been achieved",
-      "Immediately stop all monitoring to save time",
-      "Discontinue oxygen therapy since the patient has a pulse",
+      "Support ventilation as needed and closely watch the airway and breathing",
+      "Ignore the change, since ROSC has already been achieved on the scene",
+      "Stop all monitoring right away to save time and focus on driving",
+      "Discontinue oxygen therapy, since the patient now has a pulse again"
     ],
     answerIndex: 0,
     explanation:
@@ -2853,10 +2758,10 @@ export const BATCH = [
     question:
       "Post-cardiac-arrest care generally emphasizes which of the following priorities?",
     choices: [
-      "Optimizing oxygenation, ventilation, and perfusion while closely monitoring for rearrest",
-      "Discontinuing all monitoring once a pulse returns",
-      "Immediately discharging the patient from care if they are conscious",
-      "Avoiding any further reassessment since the emergency has passed",
+      "Optimizing oxygenation, ventilation, and perfusion while watching for rearrest",
+      "Discontinuing all monitoring once a pulse returns, since the arrest is over",
+      "Releasing the patient from care right away if they regain consciousness",
+      "Avoiding further reassessment, since the emergency has now passed"
     ],
     answerIndex: 0,
     explanation:
@@ -2871,10 +2776,10 @@ export const BATCH = [
     question:
       "An elderly patient with a history of heart failure presents with progressive shortness of breath, bilateral leg swelling, and crackles in both lung bases over several days. This presentation is most consistent with:",
     choices: [
-      "Decompensated congestive heart failure with fluid overload",
-      "Acute anaphylaxis",
-      "Simple viral upper respiratory infection",
-      "Acute hypovolemic shock from bleeding",
+      "Decompensated heart failure with fluid overload",
+      "Acute anaphylaxis from a new medication",
+      "A simple viral upper respiratory infection",
+      "Acute hypovolemic shock from hidden bleeding"
     ],
     answerIndex: 0,
     explanation:
@@ -2889,10 +2794,10 @@ export const BATCH = [
     question:
       "A patient in decompensated heart failure with pulmonary edema and adequate blood pressure needs supportive care during transport. Which position and oxygen approach is most appropriate?",
     choices: [
-      "Upright/semi-Fowler's position with oxygen titrated to maintain adequate saturation",
-      "Full Trendelenburg position with high-flow oxygen",
-      "Supine flat position with oxygen withheld entirely",
-      "Prone position with no oxygen support",
+      "Upright or semi-Fowler's, with oxygen titrated to an adequate saturation",
+      "Full Trendelenburg position with high-flow oxygen by non-rebreather mask",
+      "Supine and flat, with supplemental oxygen withheld entirely during transport",
+      "Prone position with no supplemental oxygen support of any kind given"
     ],
     answerIndex: 0,
     explanation:
@@ -2906,12 +2811,7 @@ export const BATCH = [
     clinicalJudgmentStep: "generate_solutions",
     question:
       "A patient with decompensated heart failure and pulmonary edema also has a blood pressure of 92/58 mmHg. Which fluid administration approach is most appropriate?",
-    choices: [
-      "Extreme caution with IV fluids, given the risk of worsening pulmonary edema despite the lower blood pressure; follow protocol/medical direction closely",
-      "A large, rapid isotonic fluid bolus to address the low blood pressure",
-      "Administering hypertonic saline in large volumes",
-      "No IV access should ever be established in this patient",
-    ],
+    choices: ["Great caution with fluids, since they can worsen pulmonary edema; follow protocol", "A large, rapid isotonic fluid bolus to correct the low blood pressure right away", "Large volumes of hypertonic saline to raise the blood pressure quickly", "No IV access at all, since fluids can never be given in heart failure patients"],
     answerIndex: 0,
     explanation:
       "Even with borderline low blood pressure, aggressive fluid administration risks worsening pulmonary edema in decompensated heart failure, so extreme caution and close adherence to protocol/medical direction is warranted rather than a large bolus. A large rapid bolus or hypertonic saline could worsen fluid overload, while establishing IV access itself is still appropriate for potential medication administration even if large-volume fluids are avoided.",
@@ -2923,12 +2823,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Jugular venous distention (JVD) when a patient is positioned at approximately 45 degrees is generally associated with:",
-    choices: [
-      "Elevated central venous pressure, such as from heart failure or tamponade",
-      "Dehydration",
-      "A completely normal finding in all patients regardless of position",
-      "Hypovolemic shock exclusively",
-    ],
+    choices: ["Elevated central venous pressure, as from heart failure or tamponade", "Dehydration", "A completely normal finding in all patients regardless of position", "Hypovolemic shock exclusively"],
     answerIndex: 0,
     explanation:
       "JVD at 45 degrees suggests elevated central venous pressure, seen in conditions like heart failure, tamponade, or tension pneumothorax. It is not associated with dehydration, is not a universally normal finding at this position, and is not exclusive to hypovolemic shock (which typically causes flat, not distended, neck veins).",
@@ -2959,10 +2854,10 @@ export const BATCH = [
     question:
       "Which of the following best summarizes the AEMT's overall role in cardiac emergencies relative to a Paramedic?",
     choices: [
-      "AEMTs provide foundational interventions such as IV/IO access, fluids, AED use, aspirin, and nitroglycerin, while advanced rhythm interpretation, cardioversion, pacing, and expanded drug therapy remain Paramedic-level",
-      "AEMTs and Paramedics have identical scopes of practice for all cardiac interventions",
-      "AEMTs perform 12-lead interpretation and cardioversion independently",
-      "AEMTs have no role in cardiac emergency care",
+      "AEMTs give IV/IO access, fluids, AED, aspirin and nitro; advanced rhythm care is paramedic-level",
+      "AEMTs and paramedics have identical scopes for every cardiac intervention used in the field",
+      "AEMTs interpret 12-leads and perform cardioversion on their own, without paramedic support",
+      "AEMTs have no role in cardiac emergencies and must wait for a paramedic to arrive on scene"
     ],
     answerIndex: 0,
     explanation:

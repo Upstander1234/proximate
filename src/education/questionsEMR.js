@@ -15,12 +15,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with severe shortness of breath is sitting upright and leaning forward with their hands braced on their knees. What does this position most strongly suggest?",
-    choices: [
-      "The patient is attempting to improve their breathing mechanics",
-      "The patient is experiencing isolated abdominal pain",
-      "The patient has normal respiratory function",
-      "The patient is attempting to prevent a spinal injury"
-    ],
+    choices: ["The patient is attempting to improve their breathing mechanics", "The patient is experiencing isolated, severe abdominal pain", "The patient has normal respiratory function and is just resting", "The patient is attempting to protect a possible spinal injury"],
     answerIndex: 0,
     explanation: "Tripoding can indicate significant respiratory distress because the patient is positioning the body to improve the mechanics of breathing and accessory-muscle use. The other choices do not explain this characteristic position."
   },
@@ -32,9 +27,9 @@ export const EMR_QUESTIONS = [
     question: "You arrive to find a patient sitting upright, breathing rapidly, and speaking only two or three words at a time. Which finding should increase your concern that the patient's respiratory problem is severe?",
     choices: [
       "The patient is unable to speak in complete sentences",
-      "The patient is wearing a jacket",
-      "The patient reports being thirsty",
-      "The patient is sitting near an open window"
+      "The patient is wearing a heavy jacket indoors",
+      "The patient reports being thirsty and dry-mouthed",
+      "The patient is sitting near an open window for air"
     ],
     answerIndex: 0,
     explanation: "Difficulty speaking in complete sentences can indicate significant respiratory compromise because the patient is unable to sustain speech while ventilating. The other findings do not directly indicate respiratory severity."
@@ -46,10 +41,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A conscious adult with respiratory distress has an oxygen saturation of 99% and no signs of hypoxemia. Which approach is most appropriate?",
     choices: [
-      "Apply a non-rebreather mask at maximum flow regardless of the patient's condition",
-      "Withhold all assessment because the oxygen saturation is normal",
-      "Continue assessing the cause and severity of the respiratory distress while avoiding unnecessary oxygen solely because of the complaint",
-      "Have the patient exercise to determine whether oxygen saturation falls"
+      "Apply a non-rebreather at maximum flow, whatever the patient's condition",
+      "Withhold all further assessment, since the oxygen saturation is normal",
+      "Keep assessing the cause and severity, and skip oxygen not needed",
+      "Have the patient exercise to see whether the oxygen saturation falls"
     ],
     answerIndex: 2,
     explanation: "A normal oxygen saturation does not eliminate a serious cause of dyspnea, but it also does not by itself establish a need for supplemental oxygen. The EMR should continue assessment and provide oxygen when clinically indicated."
@@ -61,10 +56,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "An unresponsive trauma patient has abnormal breathing and a pulse. Which intervention should take priority after opening the airway?",
     choices: [
-      "Obtain a complete medical history",
+      "Obtain a complete medical history from bystanders",
       "Provide effective positive-pressure ventilations",
-      "Give the patient oral fluids",
-      "Place the patient in a seated position"
+      "Give the patient small amounts of oral fluids",
+      "Sit the patient upright to make breathing easier"
     ],
     answerIndex: 1,
     explanation: "An apneic or inadequately breathing patient with a pulse requires ventilation. History and oral intake are secondary to correcting the immediate oxygenation and ventilation problem."
@@ -75,12 +70,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "An unconscious patient has snoring respirations. What is the most likely cause of the abnormal airway sound?",
-    choices: [
-      "Partial obstruction by relaxed soft tissues of the upper airway",
-      "Fluid accumulation in the lungs caused by heart failure",
-      "Complete obstruction of the lower airway by bronchospasm",
-      "A normal finding in an unconscious patient"
-    ],
+    choices: ["Partial obstruction by relaxed soft tissues of the upper airway", "Fluid accumulation in the lungs caused by heart failure", "Complete obstruction of the lower airway caused by bronchospasm", "A normal finding in an unconscious patient"],
     answerIndex: 0,
     explanation: "Snoring respirations commonly result from partial upper-airway obstruction caused by relaxed tissues in an unconscious patient. It should prompt airway-opening maneuvers and reassessment."
   },
@@ -107,9 +97,9 @@ export const EMR_QUESTIONS = [
     question: "While ventilating a patient with a BVM, you notice the chest is barely rising. What should you do first?",
     choices: [
       "Increase the ventilation rate substantially",
-      "Reassess the airway and improve the mask seal and airway position",
-      "Stop ventilations and wait for spontaneous breathing",
-      "Give the patient water"
+      "Reassess the airway and improve mask seal and position",
+      "Stop ventilating and wait for spontaneous breathing",
+      "Give the patient water to clear the throat"
     ],
     answerIndex: 1,
     explanation: "Poor chest rise suggests ineffective ventilation. The EMR should reassess airway position, obstruction, and mask seal before simply increasing the rate."
@@ -121,10 +111,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A non-rebreather mask is applied to a patient who needs high-concentration oxygen. What should you verify after turning on the oxygen?",
     choices: [
-      "The reservoir bag remains appropriately inflated during breathing",
-      "The reservoir bag stays completely collapsed",
-      "The patient breathes only through the mouth",
-      "The oxygen flow is turned off between breaths"
+      "The reservoir bag stays adequately inflated with breathing",
+      "The reservoir bag stays completely collapsed during breaths",
+      "The patient breathes only through the mouth under the mask",
+      "The oxygen flow is switched off between each of the breaths"
     ],
     answerIndex: 0,
     explanation: "A non-rebreather requires sufficient oxygen flow to maintain the reservoir. A collapsed reservoir can reduce the intended oxygen delivery."
@@ -182,9 +172,9 @@ export const EMR_QUESTIONS = [
     question: "An EMR is assisting with an epinephrine auto-injector for a patient experiencing anaphylaxis. Where is the medication normally administered?",
     choices: [
       "The outer thigh",
-      "The abdomen",
-      "The neck",
-      "The forearm"
+      "The lower abdomen",
+      "The side of the neck",
+      "The inner forearm"
     ],
     answerIndex: 0,
     explanation: "Epinephrine auto-injectors are designed for intramuscular administration in the outer thigh. The EMR must follow training, authorization, and applicable protocol."
@@ -212,10 +202,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected acute coronary syndrome says the chest discomfort disappeared after resting for several minutes. What is the best interpretation?",
     choices: [
-      "The episode cannot have been cardiac because it resolved",
-      "The patient still requires appropriate evaluation because symptom improvement does not exclude a serious cardiac cause",
-      "The patient should immediately resume strenuous activity",
-      "No further assessment is necessary"
+      "It cannot have been cardiac, since it went away with rest",
+      "Still needs evaluation; improvement does not rule out cardiac",
+      "The patient can safely resume strenuous activity now",
+      "No further assessment is needed, since the pain is gone"
     ],
     answerIndex: 1,
     explanation: "Cardiac ischemic symptoms can improve with rest, but resolution does not rule out an acute coronary syndrome. The patient still requires assessment and appropriate transport."
@@ -242,10 +232,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with chest discomfort has their own prescribed nitroglycerin. Before assisting according to applicable protocol, what should the EMR do?",
     choices: [
-      "Verify that the medication belongs to the patient and follow authorization and protocol",
-      "Give the medication to any patient with chest pain",
-      "Administer multiple doses simultaneously",
-      "Substitute another patient's prescription"
+      "Confirm it is the patient's own medication and follow protocol",
+      "Give the medication to any patient who reports chest pain",
+      "Give several doses at the same time for a faster effect",
+      "Use another person's prescription if the patient has none"
     ],
     answerIndex: 0,
     explanation: "Assistance with prescribed medication must follow authorization, training, and protocol. A patient's medication should not be administered indiscriminately or replaced with another person's prescription."
@@ -288,9 +278,9 @@ export const EMR_QUESTIONS = [
     question: "An adult has a severe external hemorrhage from the thigh. Direct pressure does not control the bleeding. What intervention should be considered?",
     choices: [
       "A tourniquet for life-threatening extremity hemorrhage",
-      "A cold drink by mouth",
-      "Removing all pressure from the wound",
-      "Waiting until the patient becomes unconscious"
+      "A cold drink by mouth to slow the patient's heart rate",
+      "Removing all pressure from the wound to let it clot",
+      "Waiting until the patient becomes unconscious to act"
     ],
     answerIndex: 0,
     explanation: "A tourniquet is an appropriate intervention for life-threatening extremity hemorrhage when direct pressure is ineffective or impractical. Hemorrhage control should not be delayed."
@@ -301,12 +291,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "After applying a tourniquet to a patient's leg for life-threatening hemorrhage, what should the EMR do next?",
-    choices: [
-      "Loosen it periodically to allow blood to reach the limb",
-      "Document the intervention and continue monitoring the patient while arranging definitive care",
-      "Remove it once the bleeding slows",
-      "Cover it completely so its presence cannot be seen"
-    ],
+    choices: ["Loosen it every so often to let some blood reach the injured limb", "Document it and keep monitoring while arranging definitive care", "Remove it once the bleeding has slowed down noticeably", "Cover it completely so that its presence cannot be seen"],
     answerIndex: 1,
     explanation: "Once a tourniquet has controlled life-threatening bleeding, it should not be repeatedly loosened. The intervention and relevant timing should be communicated and documented according to local practice."
   },
@@ -333,9 +318,9 @@ export const EMR_QUESTIONS = [
     question: "A patient with suspected internal bleeding becomes increasingly confused and weak during transport preparation. What does this change indicate?",
     choices: [
       "Possible worsening perfusion requiring immediate reassessment",
-      "Expected improvement",
-      "A reason to delay transport for a lengthy history",
-      "A finding unrelated to the patient's condition"
+      "Expected improvement as the patient adjusts to the injury",
+      "A reason to delay transport for a lengthy medical history",
+      "A finding that is unrelated to the patient's condition"
     ],
     answerIndex: 0,
     explanation: "A worsening mental status can indicate deteriorating cerebral perfusion and shock. The patient should be reassessed and transport should not be unnecessarily delayed."
@@ -347,10 +332,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Which action is most appropriate while caring for a patient with suspected serious shock?",
     choices: [
-      "Keep the patient warm, monitor closely, address immediately correctable threats, and arrange prompt transport",
-      "Encourage the patient to walk around",
-      "Give unrestricted oral fluids regardless of consciousness or injury",
-      "Delay transport until every possible cause is identified"
+      "Keep warm, monitor, fix correctable threats, and transport promptly",
+      "Encourage the patient to walk around to keep the blood moving",
+      "Give unrestricted fluids by mouth, whatever the consciousness or injury",
+      "Delay transport until every possible cause has been identified"
     ],
     answerIndex: 0,
     explanation: "Shock requires rapid recognition, supportive care, prevention of heat loss, and timely definitive evaluation. EMRs should not delay transport while attempting to establish a definitive diagnosis."
@@ -363,10 +348,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient has an open lower-leg fracture with visible bone and heavy bleeding. Which sequence is most appropriate?",
     choices: [
-      "Push the bone into the wound, then apply a splint",
-      "Control life-threatening bleeding, cover the wound, and immobilize without attempting to replace the bone",
-      "Attempt to straighten the leg forcefully before treating the bleeding",
-      "Leave the wound exposed and move the patient immediately"
+      "Push the bone back into the wound, then apply a splint to the leg",
+      "Control major bleeding, cover the wound, and splint without replacing bone",
+      "Straighten the leg forcefully before attending to the bleeding",
+      "Leave the wound exposed and move the patient to the ambulance right away"
     ],
     answerIndex: 1,
     explanation: "Open fractures require bleeding control, protection of the wound, and appropriate immobilization. The protruding bone should not be forced back into the wound."
@@ -394,9 +379,9 @@ export const EMR_QUESTIONS = [
     question: "A trauma patient reports numbness in both hands after a fall from a ladder. Why is this finding important?",
     choices: [
       "It may indicate neurologic involvement associated with spinal injury",
-      "It proves the patient has only a hand injury",
-      "It indicates that circulation is definitely normal",
-      "It is expected after every fall"
+      "It proves that the patient has injured only the hands and nothing else",
+      "It shows that circulation to the extremities is definitely normal",
+      "It is an expected and harmless finding after every fall from a height"
     ],
     answerIndex: 0,
     explanation: "Numbness or tingling after significant trauma can indicate neurologic impairment and possible spinal cord involvement. The finding warrants appropriate spinal assessment and precautions."
@@ -408,10 +393,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "After a motor vehicle collision, a patient initially reports no pain but later develops weakness in both legs. What should the EMR do?",
     choices: [
-      "Treat the new neurologic deficit as potentially serious and reassess the patient",
-      "Ignore the change because there was no initial complaint",
-      "Have the patient walk to test the legs",
-      "Assume the symptom is anxiety"
+      "Treat the new deficit as possibly serious and reassess",
+      "Ignore the change, since there was no initial complaint",
+      "Have the patient walk around to test the legs",
+      "Assume the symptom is due only to anxiety"
     ],
     answerIndex: 0,
     explanation: "New weakness after trauma is a potentially serious neurologic finding. Changing findings require reassessment rather than dismissal."
@@ -423,10 +408,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "Why should an EMR assess more than the exact location identified by a trauma patient as painful?",
     choices: [
-      "Patients may have distracting injuries, altered awareness, or injuries they do not recognize",
-      "Patients are never able to identify injuries accurately",
-      "Only hidden injuries matter",
-      "A focused assessment is never appropriate"
+      "They may have distracting or unrecognized injuries, or altered awareness",
+      "Patients are never able to identify their own injuries accurately at all",
+      "Only hidden injuries matter, so the painful area can be ignored",
+      "A focused assessment is never appropriate for any trauma patient"
     ],
     answerIndex: 0,
     explanation: "A patient's chief complaint does not necessarily identify every injury. Significant trauma requires an assessment appropriate to the mechanism and patient's condition."
@@ -437,12 +422,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient involved in a high-speed collision denies neck pain but is confused. Why should the EMR remain concerned about possible spinal injury?",
-    choices: [
-      "Altered mental status may prevent the patient from reliably reporting symptoms",
-      "Confusion proves there is no spinal injury",
-      "Spinal injuries always cause immediate paralysis",
-      "Neck assessment is unnecessary when pain is absent"
-    ],
+    choices: ["Altered mental status may keep the patient from reporting symptoms reliably", "Confusion proves that there is no spinal injury present in this patient", "Spinal injuries always cause immediate paralysis below the level of injury", "Assessing the neck is unnecessary when the patient says they have no pain"],
     answerIndex: 0,
     explanation: "An altered patient may not be able to reliably report pain or neurologic symptoms. The mechanism and overall presentation must therefore be considered."
   },
@@ -468,10 +448,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A knife wound to the chest has a dressing that becomes soaked with blood. What should the EMR do?",
     choices: [
-      "Remove all dressings and repeatedly inspect the wound",
-      "Manage the wound according to current penetrating-trauma and occlusive-dressing protocols while monitoring breathing",
-      "Push the dressing into the chest wound",
-      "Encourage the patient to walk"
+      "Remove all the dressings and repeatedly inspect the wound.",
+      "Manage it per occlusive-dressing protocol and watch breathing.",
+      "Push the dressing deep into the chest wound to stop bleeding.",
+      "Have the patient walk to the ambulance to save time."
     ],
     answerIndex: 1,
     explanation: "Penetrating chest trauma can rapidly compromise ventilation. The wound should be managed according to current protocol while the patient's respiratory status is continuously reassessed."
@@ -482,12 +462,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "Which finding after a head injury should be treated as particularly concerning?",
-    choices: [
-      "Increasing confusion or decreasing level of consciousness",
-      "A patient who remembers the event clearly",
-      "A small superficial abrasion with no other symptoms",
-      "A patient who asks for a blanket"
-    ],
+    choices: ["Increasing confusion or decreasing level of consciousness", "A patient who remembers the event clearly", "A small superficial abrasion with no other signs or symptoms", "A patient who asks for a blanket"],
     answerIndex: 0,
     explanation: "A declining level of consciousness or worsening confusion can indicate intracranial injury or other serious deterioration and requires prompt reassessment."
   },
@@ -498,9 +473,9 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient has a large scalp laceration after falling from a roof. What should the EMR recognize about scalp bleeding?",
     choices: [
-      "Scalp wounds can bleed significantly and require appropriate hemorrhage control",
-      "Scalp wounds never produce significant bleeding",
-      "Bleeding should be ignored if the patient is conscious",
+      "Scalp wounds can bleed heavily and need bleeding control",
+      "Scalp wounds never produce any significant bleeding",
+      "Bleeding should be ignored if the patient is still conscious",
       "A tourniquet should routinely be placed around the neck"
     ],
     answerIndex: 0,
@@ -514,9 +489,9 @@ export const EMR_QUESTIONS = [
     question: "A patient has a penetrating injury to the abdomen and appears pale and increasingly weak. Which concern is most appropriate?",
     choices: [
       "Internal hemorrhage and developing shock",
-      "A minor skin injury",
-      "An isolated orthopedic problem",
-      "Normal physiologic recovery"
+      "A minor skin injury with little bleeding",
+      "An isolated orthopedic injury to the hip",
+      "Normal physiologic recovery after injury"
     ],
     answerIndex: 0,
     explanation: "Penetrating abdominal trauma can cause major internal hemorrhage that may not be externally visible. Pallor and worsening weakness increase concern for shock."
@@ -543,12 +518,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient who appears intoxicated is difficult to awaken. Which approach is most appropriate?",
-    choices: [
-      "Assume the condition is alcohol intoxication and provide no further assessment",
-      "Assess airway, breathing, circulation, and other possible causes of altered mental status",
-      "Leave the patient alone because intoxication is not a medical problem",
-      "Give the patient coffee"
-    ],
+    choices: ["Assume the condition is alcohol intoxication and provide no further assessment", "Assess airway, breathing, circulation, and other causes of altered mental status", "Leave the patient alone because intoxication is not a medical problem", "Give the patient strong coffee to help wake them up"],
     answerIndex: 1,
     explanation: "Altered mental status should never automatically be attributed to intoxication. Hypoglycemia, trauma, stroke, overdose, hypoxia, and other emergencies can produce similar findings."
   },
@@ -560,9 +530,9 @@ export const EMR_QUESTIONS = [
     question: "A patient who was initially alert becomes difficult to arouse while you are providing care. What is the best immediate response?",
     choices: [
       "Continue the original assessment without interruption",
-      "Recognize a potentially significant deterioration and immediately reassess airway, breathing, and circulation",
-      "Assume the patient is tired",
-      "Wait until the hospital is reached"
+      "Treat it as deterioration and reassess the ABCs right away",
+      "Assume the patient is tired and let them rest quietly",
+      "Wait until arrival at the hospital to reassess them"
     ],
     answerIndex: 1,
     explanation: "A change in mental status can signal deterioration. Immediate reassessment of ABCs is appropriate before continuing less urgent tasks."
@@ -588,12 +558,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient suddenly develops facial drooping and difficulty speaking. What should the EMR do?",
-    choices: [
-      "Recognize a possible stroke and prioritize rapid assessment and transport",
-      "Have the patient walk to determine whether the symptoms improve",
-      "Give the patient food immediately",
-      "Wait several hours to see whether the symptoms disappear"
-    ],
+    choices: ["Recognize a possible stroke and prioritize rapid assessment and transport", "Have the patient walk around to determine whether the symptoms improve", "Give the patient something sweet to eat right away in case of low sugar", "Wait several hours to see whether the symptoms disappear on their own"],
     answerIndex: 0,
     explanation: "Sudden focal neurologic deficits are concerning for stroke. Time-sensitive evaluation is important, so recognition and prompt transport should be prioritized."
   },
@@ -604,10 +569,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient having a generalized seizure stops convulsing and is now breathing spontaneously but remains confused. What should the EMR do next?",
     choices: [
-      "Protect the airway, assess breathing and circulation, and monitor the postictal patient",
-      "Force the patient to stand",
-      "Place an object in the patient's mouth",
-      "Assume the seizure is still occurring"
+      "Protect the airway, check breathing and circulation, and monitor",
+      "Help the patient stand and walk to see whether they can recover",
+      "Place a padded object in the mouth to protect the tongue",
+      "Assume the seizure is still occurring and hold the limbs down"
     ],
     answerIndex: 0,
     explanation: "After a generalized seizure, the patient may be postictal and confused. Airway, breathing, circulation, injury, and recurrence should be assessed while maintaining patient safety."
@@ -649,10 +614,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which change in a patient's mental status should prompt the EMR to reassess the patient's condition rather than simply continue routine care?",
     choices: [
-      "A patient becoming progressively less responsive",
-      "A patient asking what time it is",
-      "A patient changing seats",
-      "A patient requesting a blanket"
+      "A patient becoming steadily less responsive",
+      "A patient asking what time it is right now",
+      "A patient moving to a different seat",
+      "A patient asking for a blanket to keep warm"
     ],
     answerIndex: 0,
     explanation: "A declining level of responsiveness is a significant change that may indicate worsening oxygenation, perfusion, metabolic disturbance, poisoning, or another emergency."
@@ -663,12 +628,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Why should an EMR avoid assuming that altered behavior in an older adult is simply part of aging?",
-    choices: [
-      "Acute confusion can indicate a serious medical problem",
-      "Older adults cannot develop altered mental status",
-      "Behavioral changes are always psychiatric",
-      "Age makes medical assessment unnecessary"
-    ],
+    choices: ["Acute confusion can indicate a serious medical problem", "Older adults cannot develop any altered mental status", "Behavioral changes are always psychiatric", "Age makes medical assessment unnecessary"],
     answerIndex: 0,
     explanation: "Acute changes in cognition or behavior can result from infection, hypoxia, hypoglycemia, stroke, medication effects, and other serious conditions. They should be assessed rather than dismissed."
   },
@@ -679,10 +639,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A pregnant patient reports heavy vaginal bleeding and feels faint. What should the EMR recognize?",
     choices: [
-      "Potential significant hemorrhage requiring prompt EMS management and transport",
-      "A normal finding in late pregnancy",
-      "A reason to have the patient walk around",
-      "A condition that can be safely observed at home"
+      "Possible major hemorrhage needing prompt EMS care and transport",
+      "A normal finding that is expected late in any pregnancy",
+      "A good reason to have the patient get up and walk around",
+      "A condition that can be safely watched by the family at home"
     ],
     answerIndex: 0,
     explanation: "Heavy vaginal bleeding with weakness or presyncope can indicate significant obstetric hemorrhage. Prompt assessment, supportive care, and transport are important."
@@ -694,10 +654,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A pregnant patient in labor reports an increasing urge to push and you see the presenting part of the infant. What should the EMR do?",
     choices: [
-      "Prepare for imminent delivery and provide appropriate support while arranging additional EMS resources",
-      "Attempt to delay delivery by pushing the fetus back",
-      "Have the patient walk to the ambulance",
-      "Ignore the delivery because only the hospital can manage labor"
+      "Prepare for imminent delivery and support it while calling more EMS",
+      "Try to delay the delivery by gently pushing the infant back inside",
+      "Have the patient walk out to the ambulance before the delivery",
+      "Ignore the delivery, since only a hospital can manage labor"
     ],
     answerIndex: 0,
     explanation: "A visible presenting part indicates imminent delivery. The EMR should prepare for delivery, support the mother and newborn, and request appropriate resources."
@@ -725,10 +685,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "You are dispatched to a vehicle crash involving downed electrical wires. What should you do before approaching the vehicle?",
     choices: [
-      "Approach quickly because the patient may need immediate help",
-      "Establish scene safety and wait for the electrical hazard to be controlled by the appropriate authority",
-      "Touch the vehicle to determine whether it is energized",
-      "Ask the patient to exit immediately"
+      "Approach quickly, since the patient may need immediate help",
+      "Ensure safety and wait for the power hazard to be controlled",
+      "Touch the vehicle briefly to find out whether it is energized",
+      "Ask the patient to get out of the vehicle immediately"
     ],
     answerIndex: 1,
     explanation: "Downed electrical wires create a potentially lethal hazard. Responder safety and scene control must be established before approaching the patient."
@@ -740,10 +700,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "At a hazardous-materials incident, you are unsure whether the substance is safe to approach. What is the safest initial action?",
     choices: [
-      "Approach closely to identify the substance by smell",
-      "Remain at a safe distance and request appropriate specialized resources",
-      "Touch the substance while wearing ordinary gloves",
-      "Ask the closest patient what the substance feels like"
+      "Approach closely enough to identify the substance by its smell",
+      "Remain at a safe distance and request specialized resources",
+      "Touch the substance while wearing ordinary exam gloves",
+      "Ask the closest patient what the substance feels like on skin"
     ],
     answerIndex: 1,
     explanation: "Unknown hazardous substances should not be approached or sampled by an EMR. Maintaining distance and requesting appropriate resources protects responders and the public."
@@ -755,10 +715,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "You arrive at a possible crime scene and find an injured patient. Which principle should guide your actions?",
     choices: [
-      "Patient care takes priority while unnecessary disturbance of potential evidence should be avoided",
-      "Evidence always takes priority over lifesaving care",
-      "The EMR should conduct the criminal investigation",
-      "The EMR should refuse to treat the patient"
+      "Patient care comes first, while avoiding needless disturbance of evidence",
+      "Preserving evidence always takes priority over lifesaving care",
+      "The EMR should begin the criminal investigation while police are en route",
+      "The EMR should withhold treatment until police have processed the scene"
     ],
     answerIndex: 0,
     explanation: "The patient's immediate medical needs take priority. When possible, EMS should avoid unnecessary disturbance of evidence and preserve the scene for law enforcement."
@@ -770,10 +730,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "During an MCI, several patients are walking toward you while others remain on the ground. What is the primary purpose of triage?",
     choices: [
-      "Identify patient priorities so limited resources can be directed where they are most needed",
-      "Treat the first patient encountered to completion",
-      "Transport patients according to who arrived first",
-      "Allow every patient to choose their transport priority"
+      "Set patient priorities so limited resources go where most needed",
+      "Treat the first patient encountered all the way to completion",
+      "Transport patients in the order in which they arrived on scene",
+      "Let every patient choose their own transport priority"
     ],
     answerIndex: 0,
     explanation: "Mass-casualty triage is intended to prioritize patients when resources are limited. It is not the same as completing a normal individual patient assessment."
@@ -786,9 +746,9 @@ export const EMR_QUESTIONS = [
     question: "Under the START triage system, an adult casualty is breathing 34 times per minute. How would this respiratory rate affect the initial triage classification?",
     choices: [
       "It meets the respiratory-rate criterion for immediate priority",
-      "It automatically makes the patient minor priority",
-      "It automatically makes the patient deceased",
-      "It has no relevance to triage"
+      "It automatically places the patient in the minor (green) category",
+      "It automatically places the patient in the deceased category",
+      "It has no relevance to the patient's START triage category"
     ],
     answerIndex: 0,
     explanation: "In START, an adult respiratory rate greater than 30/min is an immediate-priority criterion. START is a specific triage algorithm and should be used when directed by the incident system."
@@ -801,9 +761,9 @@ export const EMR_QUESTIONS = [
     question: "An ambulance arrives at an MCI with capacity for only one patient. Which patient should generally be selected first for transport?",
     choices: [
       "The patient with the highest triage priority who is ready for transport",
-      "The patient who arrived at the treatment area first",
-      "The patient with the least serious injury",
-      "The patient who requests transport most loudly"
+      "The patient who arrived at the treatment area first, regardless of priority",
+      "The patient with the least serious injury, since they are easiest to move",
+      "The patient who is requesting transport the most loudly and persistently"
     ],
     answerIndex: 0,
     explanation: "Transport decisions during an MCI should follow the incident command and triage system, prioritizing patients according to established priorities and available resources."
@@ -814,12 +774,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "Why is an objective EMS report preferable to a statement such as 'the patient was being dramatic'?",
-    choices: [
-      "Objective observations communicate what was actually observed without unsupported interpretation",
-      "Opinions are always more accurate than observations",
-      "Documentation is only needed for billing",
-      "Objective findings are less useful than assumptions"
-    ],
+    choices: ["Objective observations record what was seen, without unsupported opinion", "Opinions are usually more accurate and useful than plain observations", "Documentation is needed mainly for billing, so wording matters little", "Objective findings are less useful to the hospital than reasonable assumptions"],
     answerIndex: 0,
     explanation: "EMS documentation should distinguish observable findings from unsupported judgments. Objective documentation improves communication, continuity of care, and legal defensibility."
   },
@@ -830,10 +785,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "Which documentation entry is the most objective?",
     choices: [
-      "Patient was being difficult",
-      "Patient appeared drunk",
-      "Patient was confused and had an odor of alcohol on the breath",
-      "Patient was acting crazy"
+      "Patient was being difficult and uncooperative",
+      "Patient appeared drunk and was likely intoxicated",
+      "Patient was confused, with alcohol odor on breath",
+      "Patient was acting crazy and would not sit still"
     ],
     answerIndex: 2,
     explanation: "The third statement records observable findings without assuming a diagnosis or making a judgment about the patient's behavior."
@@ -845,9 +800,9 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "You discover that an item of emergency equipment is missing during a readiness check. What should you do?",
     choices: [
-      "Ignore it unless a patient needs the item",
-      "Report the deficiency and follow the service's process for replacing or correcting it",
-      "Document that the equipment was present anyway",
+      "Ignore it unless a patient actually needs that item during a call",
+      "Report the deficiency and follow the service's process to replace it",
+      "Document that the equipment was present anyway to pass the check",
       "Borrow an unrelated item and label it as the missing equipment"
     ],
     answerIndex: 1,
@@ -860,10 +815,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "During a response, your partner tells you to enter a scene that you believe is unsafe because of an active threat. What should you do?",
     choices: [
-      "Enter immediately because patient care always overrides responder safety",
-      "Remain out of the hazard area and communicate the safety concern while appropriate resources address the threat",
-      "Enter alone so your partner does not have to take the risk",
-      "Ignore the threat because it may disappear"
+      "Enter right away, because patient care always outweighs responder safety",
+      "Stay out of the hazard area and voice the concern while the threat is handled",
+      "Enter alone so that your partner does not have to take on the risk",
+      "Ignore the threat, since it may go away on its own before you get there"
     ],
     answerIndex: 1,
     explanation: "EMS personnel should not unnecessarily enter an uncontrolled hazardous scene. Responder safety is essential to maintaining the ability to provide care."
@@ -875,10 +830,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "A patient refuses EMS evaluation after you explain your findings and recommended transport. Which action is most appropriate?",
     choices: [
-      "Force the patient into the ambulance",
-      "Follow the applicable refusal process, including assessment of decision-making capacity and appropriate documentation",
-      "Leave without documenting anything",
-      "Tell the patient that refusal is illegal"
+      "Place the patient in the ambulance anyway, since transport was recommended",
+      "Follow the refusal process, including capacity assessment and documentation",
+      "Leave without documenting, since no care was provided to the patient",
+      "Tell the patient that refusing recommended care is illegal and not allowed"
     ],
     answerIndex: 1,
     explanation: "Patient refusal requires an appropriate assessment and documentation process. EMS personnel should follow applicable law, medical direction, and agency protocol rather than coercing a capable patient."
@@ -905,10 +860,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "At an MCI, why should responders avoid independently sending patients to hospitals without coordination?",
     choices: [
-      "Uncoordinated transport can overload some facilities and disrupt the overall incident response",
-      "Hospitals cannot receive MCI patients",
-      "Transport is never allowed during an MCI",
-      "Patients must always remain at the scene"
+      "It can overload some hospitals and disrupt the response",
+      "Hospitals cannot receive MCI patients until it is over",
+      "Transport is never allowed until the scene is cleared",
+      "Patients must always remain at the scene until triaged twice"
     ],
     answerIndex: 0,
     explanation: "MCI transport requires coordination so patients are distributed appropriately and the overall system can maintain capacity. Incident command and medical-transport coordination guide these decisions."
@@ -920,10 +875,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "You arrive at a violent scene before law enforcement has secured it. What is the most appropriate action?",
     choices: [
-      "Enter immediately because EMS is always allowed to enter an unsafe scene",
-      "Stage in a safe location until law enforcement or appropriate authorities indicate the scene is safe",
-      "Enter through a different door without notifying anyone",
-      "Send one responder inside alone"
+      "Enter immediately, because EMS is always permitted to enter an unsafe scene",
+      "Stage in a safe location until law enforcement indicates the scene is secure",
+      "Enter quietly through a different door without notifying anyone on scene",
+      "Send one responder inside alone to assess the patient while the rest wait"
     ],
     answerIndex: 1,
     explanation: "EMS should stage until an unsafe or violent scene has been appropriately secured. Entering an uncontrolled threat can create additional victims."
@@ -935,10 +890,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "A patient gives a medication name that you do not recognize. What should the EMR do?",
     choices: [
-      "Invent the medication's purpose based on the name",
-      "Document the information as reported and seek clarification through appropriate resources",
-      "Tell the patient the medication is irrelevant",
-      "Administer a replacement medication"
+      "Guess the medication's purpose from its name and document that guess",
+      "Document it as reported and seek clarification through appropriate resources",
+      "Tell the patient the medication is irrelevant and leave it out of the report",
+      "Give the patient a similar replacement medication from the EMR kit instead"
     ],
     answerIndex: 1,
     explanation: "Uncertain medication information should be clarified rather than guessed. Accurate medication history can affect assessment, treatment, and handoff."
@@ -950,10 +905,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "During a multiple-casualty incident, a patient initially classified as delayed develops worsening respiratory distress while waiting in the treatment area. What should the EMR do?",
     choices: [
-      "Reassess the patient, recognize the change in priority, and communicate the updated status to the appropriate personnel.",
-      "Leave the original triage category unchanged until the patient reaches the hospital.",
-      "Move the patient to the minor treatment area to reduce congestion.",
-      "Wait for another provider to notice the deterioration."
+      "Reassess, recognize the change in priority, and report the new status.",
+      "Leave the original category unchanged until the patient reaches the hospital.",
+      "Move the patient to the minor treatment area to reduce crowding.",
+      "Wait for another provider to notice the patient's decline."
     ],
     answerIndex: 0,
     explanation: "A patient's priority can change as their condition changes. The EMR should recognize deterioration, reassess, communicate the new priority, and help ensure resources and transport reflect the patient's current condition. The other choices fail to account for dynamic patient status."
@@ -979,12 +934,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "At an MCI, a patient who was initially walking and classified as minor becomes confused and has increasingly labored breathing. Which finding most strongly supports changing the patient's triage priority?",
-    choices: [
-      "The patient reports being frightened.",
-      "The patient's mental status and breathing have deteriorated.",
-      "The patient asks when transportation will arrive.",
-      "The patient has a superficial abrasion on one forearm."
-    ],
+    choices: ["The patient reports being frightened.", "The patient's mental status and breathing have deteriorated.", "The patient asks when transportation will arrive.", "The patient has a superficial abrasion on one forearm and wrist."],
     answerIndex: 1,
     explanation: "New altered mental status and respiratory deterioration indicate a potentially life-threatening change and warrant reassessment and possible reprioritization. Fear, questions about transport, and a superficial abrasion do not by themselves establish a comparable change."
   },
@@ -996,10 +946,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Which statement best describes medication administration at the EMR level?",
     choices: [
-      "An EMR may administer any medication requested by a patient.",
-      "An EMR may administer medications only when permitted by applicable scope, medical direction, and protocol.",
-      "An EMR may independently select intravenous medications for any emergency.",
-      "An EMR is prohibited from participating in medication-related care."
+      "An EMR may give any medication that a patient asks for.",
+      "Only when allowed by scope, medical direction, and protocol.",
+      "An EMR may choose IV medications on their own for any emergency.",
+      "An EMR is prohibited from any medication-related care at all."
     ],
     answerIndex: 1,
     explanation: "The national scope model establishes a minimum framework, while state law and local medical direction determine actual practice. EMRs have limited medication-related responsibilities and should never independently select medications outside their authorized scope."
@@ -1011,10 +961,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "An EMR arrives with a patient who has a prescribed medication and asks for help using it. What should determine whether the EMR assists?",
     choices: [
-      "Whether the EMR personally believes the medication would be helpful.",
-      "Whether the medication is authorized within the EMR's scope and applicable medical direction or protocol.",
-      "Whether the patient promises that the medication has never caused a side effect.",
-      "Whether the medication is available without a prescription."
+      "Whether the EMR personally believes the medication would be helpful for the patient.",
+      "Whether the medication falls within the EMR's scope and local protocol or direction.",
+      "Whether the patient promises that the medication has never caused any side effects.",
+      "Whether the medication is also sold over the counter without any prescription."
     ],
     answerIndex: 1,
     explanation: "Medication assistance must remain within the provider's authorized scope and applicable protocols. Personal judgment, patient assurances, and prescription status alone do not establish authorization."
@@ -1071,12 +1021,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient involved in a high-speed collision is awake and speaking normally, with initially normal vital signs. Which conclusion is most appropriate?",
-    choices: [
-      "Normal initial vital signs completely exclude serious injury.",
-      "The patient should be considered uninjured unless pain develops.",
-      "Serious injury may still be present despite initially normal vital signs.",
-      "The mechanism should be ignored once the patient can walk."
-    ],
+    choices: ["Normal initial vital signs completely exclude serious injury.", "The patient should be considered uninjured unless pain develops.", "Serious injury may exist even with normal initial vital signs.", "The mechanism should be ignored once the patient can walk."],
     answerIndex: 2,
     explanation: "Compensatory mechanisms can temporarily maintain vital signs despite significant injury. Mechanism, physical findings, symptoms, and serial reassessment must all be considered."
   },
@@ -1132,12 +1077,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Why can a normal pulse-oximeter reading be misleading in a patient with suspected carbon monoxide exposure?",
-    choices: [
-      "Carbon monoxide can cause the device to overestimate oxygen saturation.",
-      "Carbon monoxide always causes a falsely low reading.",
-      "Pulse oximeters directly measure carbon monoxide concentration.",
-      "Carbon monoxide exposure has no effect on oxygen transport."
-    ],
+    choices: ["Carbon monoxide can make the device overestimate oxygen saturation.", "Carbon monoxide always causes a falsely low reading.", "Pulse oximeters directly measure the carbon monoxide concentration.", "Carbon monoxide exposure has no effect on oxygen transport."],
     answerIndex: 0,
     explanation: "Standard pulse oximetry cannot reliably distinguish oxyhemoglobin from carboxyhemoglobin and may therefore appear reassuring despite significant carbon monoxide exposure. Clinical context and exposure history remain important."
   },
@@ -1164,10 +1104,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "During assisted ventilation of an adult with a pulse, the patient's chest visibly rises with each properly delivered ventilation. What should the EMR avoid?",
     choices: [
-      "Monitoring the patient's chest rise.",
-      "Reassessing the patient's condition.",
-      "Delivering excessively rapid or excessive-volume ventilations.",
-      "Maintaining an open airway."
+      "Monitoring the patient's chest rise with each breath.",
+      "Reassessing the patient's condition throughout care.",
+      "Giving ventilations that are too fast or too large.",
+      "Maintaining an open airway with proper head position."
     ],
     answerIndex: 2,
     explanation: "Ventilations should be delivered appropriately rather than excessively. Hyperventilation can increase intrathoracic pressure and reduce venous return and cardiac output."
@@ -1181,9 +1121,9 @@ export const EMR_QUESTIONS = [
     question: "Which patient is the best candidate for an appropriately sized nasopharyngeal airway?",
     choices: [
       "An unconscious patient with severe facial trauma involving the nose.",
-      "A patient with an intact gag reflex who cannot adequately maintain airway patency.",
-      "A patient with a completely obstructed upper airway.",
-      "A patient who is breathing normally and has no airway problem."
+      "A patient with a gag reflex who cannot adequately keep the airway open.",
+      "A patient with a completely obstructed upper airway from a foreign body.",
+      "A patient who is breathing normally and has no airway problem at all."
     ],
     answerIndex: 1,
     explanation: "An NPA can often be tolerated by a patient with an intact gag reflex and may help maintain airway patency. Significant nasal or midface trauma can make an NPA inappropriate, depending on the injury."
@@ -1195,10 +1135,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "What is a major advantage of an NPA compared with an OPA?",
     choices: [
-      "An NPA can be tolerated by some patients who retain a gag reflex.",
-      "An NPA supplies oxygen without an oxygen source.",
-      "An NPA measures ventilation.",
-      "An NPA eliminates the need to monitor the airway."
+      "An NPA can be tolerated by some patients who still have a gag reflex.",
+      "An NPA supplies supplemental oxygen without needing any oxygen source.",
+      "An NPA measures the patient's ventilation rate and tidal volume.",
+      "An NPA eliminates the need to monitor and reassess the airway."
     ],
     answerIndex: 0,
     explanation: "An NPA may be tolerated by conscious or semiconscious patients with a gag reflex, whereas an OPA is generally intended for patients without a gag reflex. Neither airway device independently supplies oxygen."
@@ -1227,9 +1167,9 @@ export const EMR_QUESTIONS = [
     question: "Why can a caregiver's observations be particularly valuable when evaluating a young child?",
     choices: [
       "Caregivers can describe changes from the child's normal behavior and function.",
-      "Caregivers can replace the physical examination.",
-      "Caregivers are always more accurate than objective findings.",
-      "Caregivers determine the EMS provider's scope of practice."
+      "Caregivers' descriptions can replace the need for a physical examination.",
+      "Caregivers are always more accurate than any objective assessment finding.",
+      "Caregivers decide what is within the EMS provider's scope of practice."
     ],
     answerIndex: 0,
     explanation: "Young children may be unable to provide a reliable history, making caregiver observations about baseline behavior, intake, activity, and recent changes valuable. These observations supplement rather than replace assessment."
@@ -1319,10 +1259,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "An EMR sustains a needlestick contaminated with a patient's blood. What is the most appropriate immediate response?",
     choices: [
-      "Clean the affected area and promptly report the occupational exposure according to the EMS agency's procedures.",
-      "Continue the shift and mention it only if symptoms develop.",
-      "Cover the injury without cleaning it.",
-      "Use a tourniquet around the injured area."
+      "Clean the area and promptly report the exposure per agency procedure.",
+      "Keep working the shift and mention it only if symptoms develop later.",
+      "Cover the puncture with a bandage without cleaning it first.",
+      "Apply a tourniquet above the puncture to keep blood from spreading."
     ],
     answerIndex: 0,
     explanation: "Blood exposures require prompt cleansing and reporting so appropriate occupational exposure evaluation and follow-up can occur. Delaying reporting can interfere with timely management."
@@ -1349,12 +1289,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "An EMR notices that a handwritten patient-care record contains an incorrect blood pressure. What is the appropriate general documentation practice?",
-    choices: [
-      "Erase the original value completely.",
-      "Obscure the original value so it cannot be read.",
-      "Correct the entry according to agency documentation policy while preserving the original record.",
-      "Destroy the report and create a new one."
-    ],
+    choices: ["Erase the original value completely and rewrite it.", "Cover the original value so that it cannot be read.", "Correct it per agency policy, keeping the original visible.", "Destroy the report and write a fresh one entirely from memory."],
     answerIndex: 2,
     explanation: "Corrections should preserve the integrity of the original documentation rather than erase or conceal it. Exact procedures may vary by agency, but falsifying or obscuring the original record is inappropriate."
   },
@@ -1381,10 +1316,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which finding is most consistent with significant respiratory distress?",
     choices: [
-      "Normal respiratory effort with comfortable speech.",
+      "Normal respiratory effort with comfortable speech in full sentences.",
       "Tripod positioning with accessory muscle use and difficulty speaking.",
-      "A normal respiratory rate with no visible effort.",
-      "Quiet breathing while sleeping normally."
+      "A normal respiratory rate with no visible effort or muscle use at all.",
+      "Quiet, regular breathing while the patient is sleeping comfortably."
     ],
     answerIndex: 1,
     explanation: "Tripod positioning, accessory muscle use, and inability to speak comfortably can indicate increased work of breathing and respiratory distress. The other findings are not typical indicators of significant distress."
@@ -1411,10 +1346,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which statement best distinguishes respiratory distress from respiratory failure?",
     choices: [
-      "Respiratory distress always means cardiac arrest.",
-      "Respiratory distress involves increased work to maintain breathing, whereas respiratory failure means breathing is no longer adequately supporting the patient.",
-      "Respiratory failure is less serious than respiratory distress.",
-      "The terms describe exactly the same physiologic state."
+      "Distress always means cardiac arrest, while failure means the patient is still breathing.",
+      "Distress is more work to keep breathing; failure is breathing no longer adequate.",
+      "Failure is less serious than distress, since the patient has stopped struggling.",
+      "They describe the same physiologic state, just at different points in time."
     ],
     answerIndex: 1,
     explanation: "Respiratory distress describes increased effort or difficulty maintaining adequate breathing. Respiratory failure occurs when ventilation or oxygenation can no longer adequately meet physiologic needs and urgent support is required."
@@ -1427,10 +1362,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which combination most strongly suggests possible internal bleeding after blunt abdominal trauma?",
     choices: [
-      "Normal mental status, warm skin, and no abdominal findings.",
-      "Abdominal tenderness with increasing weakness and signs of poor perfusion.",
-      "A superficial hand abrasion with no other symptoms.",
-      "An isolated minor bruise that is not painful."
+      "Normal mental status, warm skin, and no abdominal findings at all.",
+      "Abdominal tenderness with increasing weakness and poor perfusion.",
+      "A superficial hand abrasion with no other symptoms or complaints.",
+      "An isolated minor bruise on the abdomen that is not painful."
     ],
     answerIndex: 1,
     explanation: "Internal bleeding may produce abdominal findings and progressive signs of shock without visible external hemorrhage. The EMR should consider the mechanism and overall clinical picture."
@@ -1441,12 +1376,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "Why can a trauma patient with internal bleeding have little or no visible blood at the scene?",
-    choices: [
-      "Blood may accumulate inside body cavities or tissues rather than outside the body.",
-      "Internal bleeding cannot cause significant blood loss.",
-      "Internal bleeding occurs only after transport begins.",
-      "Blood loss inside the body always immediately becomes visible externally."
-    ],
+    choices: ["Blood may collect inside body cavities or tissues instead of outside.", "Internal bleeding cannot cause significant blood loss.", "Internal bleeding occurs only after transport begins.", "Blood loss inside the body always immediately becomes visible externally."],
     answerIndex: 0,
     explanation: "Internal hemorrhage occurs within body cavities or tissues, so substantial blood loss can occur without external bleeding. Mechanism and signs of shock are therefore important."
   },
@@ -1457,10 +1387,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "An amputated finger is recovered at the scene. Which handling method is most appropriate?",
     choices: [
-      "Place it directly on ice.",
-      "Wrap it appropriately, protect it in a sealed container, and keep it cool without direct contact with ice.",
-      "Leave it exposed to air so it remains dry.",
-      "Scrub it vigorously with soap before transport."
+      "Place it directly on ice to keep it as cold as possible.",
+      "Wrap it, seal it in a container, and keep it cool, not on ice.",
+      "Leave it exposed to air so that it stays dry until arrival.",
+      "Scrub it with soap and water to clean it before transport."
     ],
     answerIndex: 1,
     explanation: "The amputated part should be protected from contamination and temperature extremes. Direct contact with ice can cause additional tissue injury, so the part should be kept cool without freezing it."
@@ -1488,10 +1418,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A conscious patient with severe dyspnea from suspected acute heart failure is most likely to tolerate which position?",
     choices: [
-      "Upright or otherwise positioned to maximize comfort and breathing.",
-      "Flat supine regardless of symptoms.",
-      "Prone with the face against the stretcher.",
-      "Head-down with the feet elevated."
+      "Upright, or however best eases their breathing.",
+      "Flat on the back, regardless of the symptoms.",
+      "Prone, with the face against the stretcher.",
+      "Head-down, with the feet raised above the heart."
     ],
     answerIndex: 0,
     explanation: "Patients with severe cardiopulmonary dyspnea often breathe more comfortably upright. Positioning should support breathing while avoiding unnecessary compromise of airway, circulation, or safety."
@@ -1502,12 +1432,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Why can lying completely flat worsen symptoms in some patients with acute pulmonary edema?",
-    choices: [
-      "Supine positioning can increase venous return and worsen pulmonary congestion in some patients.",
-      "Supine positioning always causes airway obstruction.",
-      "Supine positioning eliminates blood flow to the brain.",
-      "Supine positioning always lowers oxygen consumption to zero."
-    ],
+    choices: ["Lying flat can raise venous return and worsen lung congestion in some patients.", "Lying flat always causes a complete obstruction of the upper airway in these patients.", "Lying flat completely stops blood flow from reaching the brain in heart failure.", "Lying flat always lowers the body's oxygen consumption to almost nothing."],
     answerIndex: 0,
     explanation: "In acute pulmonary edema, increased venous return associated with lying flat can worsen pulmonary vascular congestion and dyspnea. Positioning should therefore be individualized to the patient's condition and tolerance."
   },
@@ -1518,12 +1443,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which finding would make anaphylaxis particularly concerning for impending airway compromise?",
-    choices: [
-      "Localized itching with normal breathing.",
-      "Hoarseness, stridor, and progressive swelling of the face or tongue.",
-      "A small area of redness after an insect bite.",
-      "A mild rash without respiratory or circulatory symptoms."
-    ],
+    choices: ["Localized itching on the arm with normal breathing.", "Hoarseness, stridor, and swelling of the face or tongue.", "A small area of redness and swelling after an insect bite.", "A mild rash without any respiratory or circulatory symptoms."],
     answerIndex: 1,
     explanation: "Hoarseness, stridor, and progressive swelling of the upper airway can indicate developing airway obstruction. Anaphylaxis can progress rapidly and requires prompt recognition and appropriate treatment within scope."
   },
@@ -1534,10 +1454,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Why is airway assessment especially important in severe anaphylaxis?",
     choices: [
-      "Airway swelling can progress rapidly and make later airway management more difficult.",
-      "Anaphylaxis affects only the skin.",
-      "Airway swelling cannot occur until after hospital arrival.",
-      "Airway assessment is unnecessary if a rash is present."
+      "Airway swelling can progress fast and make later airway care harder.",
+      "Anaphylaxis affects only the skin and never the airway.",
+      "Airway swelling cannot occur until after the patient reaches the hospital.",
+      "Airway assessment is unnecessary as long as a rash is present."
     ],
     answerIndex: 0,
     explanation: "Anaphylaxis can produce rapidly progressive upper-airway edema. Early recognition matters because a deteriorating airway can become increasingly difficult to manage."
@@ -1550,10 +1470,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "What is the primary therapeutic effect of naloxone in suspected opioid toxicity?",
     choices: [
-      "It antagonizes opioid effects and can improve opioid-related respiratory depression.",
-      "It permanently eliminates opioids from the body.",
-      "It induces deeper sedation.",
-      "It directly increases blood glucose."
+      "It blocks opioid effects and can reverse opioid breathing depression.",
+      "It permanently eliminates all of the opioid from the patient's body.",
+      "It induces deeper sedation so that the patient can rest more safely.",
+      "It directly raises blood glucose levels in an overdose patient."
     ],
     answerIndex: 0,
     explanation: "Naloxone is an opioid antagonist that can reverse or reduce opioid effects, particularly respiratory depression. Its effect may be temporary, so continued assessment and supportive care remain important."
@@ -1564,12 +1484,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected opioid overdose receives naloxone and begins breathing normally. What is most important next?",
-    choices: [
-      "Assume the emergency is completely resolved and leave.",
-      "Continue monitoring because opioid effects may recur and the patient's condition can change.",
-      "Give the patient food immediately.",
-      "Have the patient walk around to prove recovery."
-    ],
+    choices: ["Assume the emergency is fully resolved and leave the scene.", "Keep monitoring, since opioid effects may return and things can change.", "Give the patient something to eat right away to aid recovery.", "Have the patient walk around to prove that they have fully recovered."],
     answerIndex: 1,
     explanation: "Naloxone may wear off before the opioid effect has completely resolved, depending on the substances involved. Continued monitoring and supportive care are therefore important."
   },
@@ -1612,10 +1527,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "An EMR arrives at a scene where a person is displaying a firearm and threatening others. What is the safest initial action?",
     choices: [
-      "Approach quickly and attempt to remove the weapon.",
+      "Approach quickly and try to take the weapon away.",
       "Enter only after the person promises to cooperate.",
-      "Move to a safe location and request appropriate law-enforcement assistance.",
-      "Ask a bystander to disarm the person."
+      "Move to safety and request law enforcement help.",
+      "Ask a bystander to disarm the person for you."
     ],
     answerIndex: 2,
     explanation: "An active weapons threat creates an unsafe scene. EMS personnel should not attempt to disarm a threatening person and should wait for appropriate scene security before entering."
@@ -1626,12 +1541,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "Why should EMS personnel avoid attempting to physically disarm a threatening person?",
-    choices: [
-      "EMS personnel are trained only to treat medical conditions after a scene is safe.",
-      "Attempting to disarm someone can escalate the threat and place responders and patients at risk.",
-      "Weapons are never dangerous in medical emergencies.",
-      "Law enforcement cannot participate in EMS scenes."
-    ],
+    choices: ["EMS personnel are trained only to treat medical conditions after a scene is safe.", "Attempting to disarm someone can escalate the threat and place everyone at risk.", "Weapons are rarely dangerous in medical emergencies, so disarming is not worth the time.", "Law enforcement cannot participate in EMS scenes until patient care is finished."],
     answerIndex: 1,
     explanation: "Scene safety is a fundamental EMS responsibility. Attempting to disarm an armed person can escalate violence and exceeds the normal EMS role in scene security."
   },
@@ -1643,10 +1553,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "An EMR sees a placard indicating a hazardous-material release near several symptomatic patients. What should the EMR do?",
     choices: [
-      "Enter immediately to begin treatment without protection.",
-      "Approach from a safe location and follow the hazardous-material response plan while awaiting appropriate resources.",
-      "Carry symptomatic patients away without considering contamination.",
-      "Remove protective equipment to communicate more easily."
+      "Enter right away to begin treatment, even without any protection.",
+      "Stay at a safe location and follow the hazmat plan while help comes.",
+      "Carry the sick patients away without any thought of contamination.",
+      "Remove your protective equipment so you can communicate more easily."
     ],
     answerIndex: 1,
     explanation: "Hazardous-material scenes can endanger rescuers and cause secondary contamination. EMS should maintain appropriate distance, use appropriate PPE and procedures, and rely on specialized resources for hazard control and decontamination."
@@ -1657,12 +1567,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "Why is secondary contamination a concern during hazardous-material incidents?",
-    choices: [
-      "A contaminated patient can potentially expose rescuers and equipment after leaving the hazard area.",
-      "Contamination disappears automatically once a patient is moved.",
-      "Only the original patient can be harmed by a hazardous substance.",
-      "PPE increases contamination risk."
-    ],
+    choices: ["A contaminated patient can still expose rescuers and gear after removal.", "Contamination disappears automatically once a patient has been moved.", "Only the original patient can be harmed by a hazardous substance.", "Wearing PPE increases the risk of contamination for rescuers."],
     answerIndex: 0,
     explanation: "Contaminated patients can transfer hazardous substances to personnel, equipment, and other areas. Appropriate isolation and decontamination procedures protect responders and additional patients."
   },
@@ -1674,10 +1579,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "What is the main purpose of unified command during a complex incident involving multiple agencies?",
     choices: [
-      "To allow each agency to pursue independent objectives.",
-      "To establish coordinated incident objectives and reduce conflicting actions.",
-      "To eliminate the need for communication between agencies.",
-      "To transfer all patient-care decisions to law enforcement."
+      "To allow each agency to pursue its own independent objectives.",
+      "To set coordinated incident objectives and reduce conflicting actions.",
+      "To eliminate the need for direct communication between the agencies.",
+      "To transfer all patient-care decisions to the law enforcement agency."
     ],
     answerIndex: 1,
     explanation: "Unified command allows participating agencies to coordinate objectives and operations while retaining their respective responsibilities. It improves interoperability and reduces conflicting actions."
@@ -1688,12 +1593,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which situation best demonstrates why unified command is useful?",
-    choices: [
-      "A routine call involving one EMS crew and no hazards.",
-      "A large incident requiring fire, EMS, law enforcement, and other agencies to coordinate resources.",
-      "A patient who refuses transport at home.",
-      "A routine equipment inventory."
-    ],
+    choices: ["A routine call with one EMS crew and no hazards present at all.", "A large incident where fire, EMS, police, and others must coordinate.", "A patient who refuses transport at home with several family members present.", "A routine equipment inventory at the start of the shift at the station."],
     answerIndex: 1,
     explanation: "Complex incidents often involve multiple agencies with overlapping operational responsibilities. Unified command creates a shared structure for coordinating those resources."
   },
@@ -1705,9 +1605,9 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "What is an emergency move?",
     choices: [
-      "A routine movement performed for convenience.",
-      "A rapid movement used when remaining in the current location creates an immediate danger.",
-      "A movement that is performed only after a complete secondary assessment.",
+      "A routine movement performed for the convenience of the crew.",
+      "A rapid move used when staying in place creates immediate danger.",
+      "A movement performed only after a complete secondary assessment.",
       "A movement used whenever a patient requests a different position."
     ],
     answerIndex: 1,
@@ -1719,12 +1619,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "A vehicle begins to catch fire while an injured occupant remains inside. Why might an emergency move be justified?",
-    choices: [
-      "The danger of remaining in the burning vehicle outweighs the potential risks associated with moving the patient.",
-      "Emergency moves are always safer than normal patient movement.",
-      "Spinal injury concerns no longer matter under any circumstances.",
-      "The patient can always be moved without assistance."
-    ],
+    choices: ["The danger of staying in the burning car outweighs the risk of moving them.", "Emergency moves are always safer than normal patient movement techniques.", "Spinal injury concerns no longer matter under any circumstances at a crash.", "The patient can always be moved from a vehicle without any assistance."],
     answerIndex: 0,
     explanation: "When an immediate environmental threat threatens life, rapid removal may be necessary despite the risk of movement. The provider must balance the immediate hazard against the risks of moving the patient."
   },
@@ -1735,12 +1630,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A conscious adult with a severe airway obstruction suddenly becomes unable to speak or cough effectively. Under current resuscitation guidance, what intervention sequence is appropriate?",
-    choices: [
-      "Alternate five back blows and five abdominal thrusts until the obstruction clears or the patient becomes unresponsive.",
-      "Give the patient water and encourage swallowing.",
-      "Perform continuous abdominal thrusts without reassessment.",
-      "Place the patient flat and wait for spontaneous resolution."
-    ],
+    choices: ["Alternate five back blows and five abdominal thrusts until it clears.", "Give the patient water and encourage them to swallow it down quickly.", "Perform continuous abdominal thrusts without reassessing.", "Lay the patient flat and wait for the object to come loose."],
     answerIndex: 0,
     explanation: "The 2025 AHA guidelines recommend alternating five back blows followed by five abdominal thrusts for conscious adults and children with severe foreign-body airway obstruction. If the patient becomes unresponsive, the resuscitation approach changes to cardiac-arrest care. "
   },
@@ -1751,10 +1641,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A conscious adult with a partial airway obstruction is coughing forcefully and can speak. What should the EMR recognize?",
     choices: [
-      "The patient's forceful cough indicates effective air movement, so the EMR should encourage continued coughing and closely monitor.",
-      "The patient requires immediate abdominal thrusts regardless of the effectiveness of the cough.",
-      "The patient should be given water to wash the obstruction down.",
-      "The patient should immediately be placed supine."
+      "The forceful cough shows good air exchange, so encourage coughing and monitor closely.",
+      "The patient needs immediate abdominal thrusts regardless of how effective the cough is.",
+      "The patient should be given a glass of water to help wash the obstruction down.",
+      "The patient should immediately be laid supine so the airway can be inspected."
     ],
     answerIndex: 0,
     explanation: "A forceful cough indicates that air is moving and can help clear the obstruction. The patient should be encouraged to continue coughing while being monitored for progression to severe obstruction."
@@ -1766,12 +1656,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "An EMR finds an unresponsive adult who is not breathing normally. What should the EMR do after determining that cardiac arrest is present?",
-    choices: [
-      "Begin CPR and use an AED as soon as it is available.",
-      "Wait several minutes for spontaneous recovery.",
-      "Provide oral medication.",
-      "Give oxygen only and reassess later."
-    ],
+    choices: ["Begin CPR and use an AED as soon as it is available.", "Wait several minutes to see if they recover on their own.", "Provide an oral medication first.", "Give oxygen only and reassess later."],
     answerIndex: 0,
     explanation: "Early high-quality CPR and prompt defibrillation when indicated are core interventions for cardiac arrest. Waiting or providing oxygen alone does not adequately treat cardiac arrest."
   },
@@ -1782,10 +1667,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "An AED announces that it is analyzing the patient's rhythm. What should rescuers do?",
     choices: [
-      "Continue touching the patient to feel for a pulse.",
+      "Keep touching the patient to feel for a returning pulse.",
       "Avoid touching the patient while the AED analyzes the rhythm.",
-      "Remove the AED pads.",
-      "Begin moving the patient immediately."
+      "Remove the AED pads so the device can recalibrate.",
+      "Begin moving the patient to the stretcher immediately."
     ],
     answerIndex: 1,
     explanation: "Everyone should be clear of the patient during AED rhythm analysis so the device can accurately analyze the rhythm and to avoid unnecessary contact with the patient."
@@ -1814,9 +1699,9 @@ export const EMR_QUESTIONS = [
     question: "A patient regains a pulse and begins breathing after CPR. Which finding would be most concerning during continued monitoring?",
     choices: [
       "The patient remains confused and has worsening breathing.",
-      "The patient asks where they are.",
-      "The patient is tired after the resuscitation.",
-      "The patient reports soreness in the chest."
+      "The patient wakes up and asks where they are right now.",
+      "The patient feels tired and weak after the resuscitation.",
+      "The patient reports soreness in the chest from compressions."
     ],
     answerIndex: 0,
     explanation: "Persistent or worsening altered mental status and respiratory difficulty after return of circulation can indicate ongoing physiologic instability or recurrent deterioration. The patient requires continued monitoring and supportive care."
@@ -1828,10 +1713,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Why should an EMR continue monitoring a patient after return of spontaneous circulation?",
     choices: [
-      "Cardiac arrest can recur and the underlying cause may remain unresolved.",
-      "ROSC guarantees permanent recovery.",
-      "Monitoring is needed only for documentation.",
-      "Patients cannot deteriorate after a pulse returns."
+      "Arrest can recur, and the underlying cause may not be fixed.",
+      "ROSC guarantees a permanent recovery for the patient.",
+      "Monitoring after ROSC is needed only for documentation.",
+      "Patients cannot deteriorate once a pulse has returned."
     ],
     answerIndex: 0,
     explanation: "Return of circulation does not mean the underlying cause has been corrected or that the patient is stable. Re-arrest and other complications remain possible."
@@ -1844,10 +1729,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient requiring bag-mask ventilation has an airway that appears open, but the chest suddenly stops rising. Which problem should be considered first?",
     choices: [
-      "Airway obstruction or loss of effective airway positioning.",
-      "Improved lung function.",
-      "Spontaneous circulation returning.",
-      "A need to stop ventilation permanently."
+      "Airway obstruction or loss of proper head position.",
+      "Improved lung function that needs less ventilation.",
+      "Return of spontaneous circulation in the patient.",
+      "A sign that ventilation should stop permanently."
     ],
     answerIndex: 0,
     explanation: "Sudden loss of chest rise during ventilation suggests ineffective ventilation. Airway obstruction, displacement, or poor positioning should be reassessed promptly."
@@ -1859,10 +1744,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "An EMR suspects an upper-airway obstruction during bag-mask ventilation. What should the provider do?",
     choices: [
-      "Continue delivering the same ineffective ventilations indefinitely.",
-      "Reassess the airway and take appropriate steps within scope to relieve the obstruction.",
-      "Increase the rate dramatically.",
-      "Stop all airway interventions."
+      "Keep delivering the same ineffective ventilations for as long as needed.",
+      "Reassess the airway and take steps within scope to relieve the obstruction.",
+      "Increase the ventilation rate dramatically to force air past the blockage.",
+      "Stop all airway interventions and wait for ALS providers to arrive."
     ],
     answerIndex: 1,
     explanation: "An ineffective ventilation pattern requires reassessment and correction of the cause. Simply ventilating faster does not solve an obstruction and can introduce additional complications."
@@ -1876,9 +1761,9 @@ export const EMR_QUESTIONS = [
     question: "Why is a physical examination particularly important when a patient cannot communicate reliably?",
     choices: [
       "Physical findings may provide information the patient cannot describe verbally.",
-      "Noncommunicative patients do not require history-taking.",
-      "Physical examination replaces all other forms of assessment.",
-      "Noncommunicative patients are assumed to have no pain."
+      "Noncommunicative patients do not require any history-taking from others present.",
+      "A physical examination replaces every other form of assessment in these patients.",
+      "Patients who cannot communicate are assumed to be in no pain or discomfort."
     ],
     answerIndex: 0,
     explanation: "When a patient cannot provide a reliable history, physical findings, vital signs, scene information, medications, and collateral history become especially important in identifying problems."
@@ -1889,12 +1774,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "An unconscious patient cannot report abdominal pain. Which approach is most appropriate?",
-    choices: [
-      "Skip the abdomen because the patient cannot describe symptoms.",
-      "Perform an appropriate physical assessment and look for objective findings.",
-      "Assume abdominal findings are normal.",
-      "Ask a bystander to perform the abdominal examination."
-    ],
+    choices: ["Skip the abdomen, since the patient cannot describe any symptoms.", "Do an appropriate physical assessment and look for objective findings.", "Assume the abdominal findings are normal unless bleeding is visible.", "Ask a bystander to perform the abdominal examination for you."],
     answerIndex: 1,
     explanation: "Patients unable to communicate still require an appropriate physical assessment. Objective findings may reveal injuries or illness that the patient cannot report."
   },
@@ -1906,10 +1786,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "An agitated patient in a behavioral crisis is pacing and shouting but has not threatened anyone. Which approach is most appropriate initially?",
     choices: [
-      "Use calm, respectful communication while maintaining appropriate personal safety.",
-      "Shout louder to establish control.",
-      "Corner the patient so they cannot leave.",
-      "Immediately challenge the patient's statements."
+      "Use calm, respectful communication while keeping yourself safe.",
+      "Shout louder than the patient to establish control of the scene.",
+      "Corner the patient so that they cannot leave the area.",
+      "Challenge the patient's statements right away to reorient them."
     ],
     answerIndex: 0,
     explanation: "Calm communication, appropriate distance, and a nonthreatening approach can reduce escalation while maintaining safety. Confrontational or cornering behavior can increase risk."
@@ -1920,12 +1800,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which environmental consideration is especially important when approaching a potentially violent patient?",
-    choices: [
-      "Maintaining access to an exit and avoiding unnecessary entrapment.",
-      "Standing directly between the patient and the only exit.",
-      "Turning away from the patient during the assessment.",
-      "Blocking the patient's path with equipment."
-    ],
+    choices: ["Maintaining access to an exit and avoiding unnecessary entrapment.", "Standing directly between the patient and the only exit in the room.", "Turning away from the patient for parts of the assessment to seem calm.", "Blocking the patient's path with equipment so they cannot leave."],
     answerIndex: 0,
     explanation: "Maintaining an exit route and avoiding entrapment are important responder-safety principles. The provider should remain aware of changes in behavior and scene dynamics."
   },
@@ -1952,10 +1827,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "When communicating with a patient who has significant hearing loss, which approach is generally most effective?",
     choices: [
-      "Face the patient, communicate clearly, and use written or other assistive methods when appropriate.",
-      "Speak rapidly while facing away from the patient.",
-      "Shout directly into the patient's ear.",
-      "Speak exclusively with family members even when the patient can participate."
+      "Face the patient, speak clearly, and use writing or other aids when appropriate.",
+      "Speak rapidly while facing away from the patient so they focus on listening.",
+      "Shout directly into the patient's ear so that every word is heard clearly.",
+      "Speak only with family members, even when the patient is able to participate."
     ],
     answerIndex: 0,
     explanation: "Facing the patient, speaking clearly, and using appropriate written or assistive communication can improve understanding. The patient's communication preferences and abilities should be respected."
@@ -1966,12 +1841,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Why should an EMR communicate directly with a patient who has a hearing impairment whenever possible?",
-    choices: [
-      "The patient may be fully capable of understanding and making decisions despite the hearing impairment.",
-      "Family members automatically become the patient's decision-makers.",
-      "Hearing impairment means the patient cannot consent.",
-      "Direct communication is unnecessary when an interpreter is unavailable."
-    ],
+    choices: ["The patient may fully understand and make decisions despite hearing loss.", "Family members automatically become the patient's decision-makers.", "A hearing impairment means that the patient cannot give consent.", "Direct communication is unnecessary when no interpreter is available."],
     answerIndex: 0,
     explanation: "Hearing impairment does not inherently eliminate decision-making capacity. EMS should communicate directly with the patient using appropriate accommodations whenever possible."
   },
@@ -1983,10 +1853,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which finding most strongly suggests that a patient is moving from respiratory distress toward respiratory failure?",
     choices: [
-      "Increasing anxiety while remaining alert and speaking normally.",
+      "Increasing anxiety while the patient remains alert and is still speaking normally.",
       "Increasing fatigue followed by altered mental status and inadequate respiratory effort.",
-      "A mild cough with normal breathing.",
-      "A respiratory rate that remains appropriate with normal effort."
+      "A mild, occasional cough with otherwise normal breathing and normal skin color.",
+      "A respiratory rate that stays within the normal range with normal breathing effort."
     ],
     answerIndex: 1,
     explanation: "Fatigue, altered mental status, and declining respiratory effort can indicate that the patient is no longer able to sustain adequate ventilation. This is a major deterioration requiring immediate support."
@@ -1998,10 +1868,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which combination is most concerning for impending respiratory failure?",
     choices: [
-      "Mild shortness of breath with normal speech and normal mental status.",
-      "Severe work of breathing followed by decreasing respiratory effort and increasing drowsiness.",
-      "A brief cough after drinking water.",
-      "Normal breathing with mild nasal congestion."
+      "Mild shortness of breath with normal speech and a normal mental status throughout.",
+      "Severe work of breathing followed by decreasing respiratory effort and drowsiness.",
+      "A brief cough after drinking water too quickly that resolves within a minute.",
+      "Normal breathing with mild nasal congestion and occasional sneezing all day."
     ],
     answerIndex: 1,
     explanation: "A patient who transitions from marked respiratory effort to decreasing effort and altered mental status may be tiring and failing to ventilate adequately. This deterioration requires urgent intervention."
@@ -2207,9 +2077,9 @@ export const EMR_QUESTIONS = [
     question: "A patient with suspected opioid poisoning has very slow breathing but still has a definite pulse. Which intervention is most important in addition to an authorized opioid antagonist when available?",
     choices: [
       "Support ventilation with appropriate breaths or a bag-mask device as indicated.",
-      "Wait for naloxone to work before providing any breathing support.",
-      "Give the patient oral fluids.",
-      "Have the patient walk to stimulate breathing."
+      "Wait for the naloxone to take effect before providing any breathing support.",
+      "Give the patient oral fluids to help flush the opioid out of the system.",
+      "Have the patient stand and walk around to stimulate deeper breathing."
     ],
     answerIndex: 0,
     explanation: "Naloxone does not replace ventilatory support. A patient with opioid-related respiratory depression requires support of breathing while the opioid antagonist takes effect. Current AHA guidance emphasizes breaths or bag-mask ventilation for trained rescuers with opioid-related respiratory depression and a pulse. "
@@ -2220,12 +2090,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected opioid overdose becomes more alert after naloxone but remains tachypneic and confused. What should the EMR do?",
-    choices: [
-      "Continue assessment and supportive care because improvement after naloxone does not eliminate the need for monitoring.",
-      "Assume the patient is medically normal.",
-      "Stop checking vital signs.",
-      "Allow the patient to leave immediately."
-    ],
+    choices: ["Keep assessing and supporting; improvement after naloxone doesn't end monitoring", "Assume the patient is now medically normal, since naloxone has reversed the overdose", "Stop checking vital signs, since the patient is awake and able to answer questions", "Let the patient leave if they wish, since the naloxone will last longer than the opioid"],
     answerIndex: 0,
     explanation: "Naloxone can improve opioid effects without resolving every problem affecting the patient. Continued assessment is necessary because the patient's condition can change and the underlying cause may persist."
   },
@@ -2237,10 +2102,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient with a suspected severe allergic reaction develops wheezing, hypotension, and facial swelling. Which feature makes this more concerning than an isolated mild allergic reaction?",
     choices: [
-      "The presence of skin redness alone.",
+      "The presence of skin redness alone on the face and chest.",
       "Evidence of respiratory and circulatory compromise.",
-      "The patient's report of itching.",
-      "The fact that the patient is anxious."
+      "The patient's report of generalized itching all over.",
+      "The fact that the patient appears anxious and restless."
     ],
     answerIndex: 1,
     explanation: "Respiratory compromise and hypotension indicate involvement beyond an isolated mild skin reaction and are consistent with a severe systemic allergic reaction. These findings require urgent treatment within the provider's scope and prompt transport."
@@ -2272,10 +2137,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "An EMR arrives at an MCI and sees several patients. Why is determining the approximate number of patients an important early action?",
     choices: [
-      "It helps determine whether additional resources and a coordinated incident response are needed.",
-      "It determines which patient receives treatment without any further assessment.",
-      "It allows the EMR to avoid communicating with dispatch.",
-      "It guarantees that every patient will be transported to the same hospital."
+      "It helps determine whether additional resources and a coordinated response are needed.",
+      "It determines which patient receives treatment without needing any further assessment.",
+      "It allows the EMR to avoid having to communicate with dispatch about the scene.",
+      "It guarantees that every patient will be transported to the same receiving hospital."
     ],
     answerIndex: 0,
     explanation: "Determining patient count helps establish the magnitude of the incident and whether additional EMS resources, specialized personnel, and an organized incident-management structure are required."
@@ -2302,12 +2167,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "During an MCI, which principle should guide triage?",
-    choices: [
-      "Use available resources to provide the greatest overall benefit to the affected population.",
-      "Treat whichever patient is closest to the ambulance regardless of condition.",
-      "Provide prolonged care to the first patient encountered before evaluating others.",
-      "Transport minor patients before critical patients to clear the scene."
-    ],
+    choices: ["Use available resources to do the greatest good for the affected population.", "Treat whichever patient is closest to the ambulance regardless of condition.", "Provide prolonged care to the first patient encountered before evaluating others.", "Transport minor patients before critical patients to clear the scene."],
     answerIndex: 0,
     explanation: "Mass-casualty triage is designed to allocate limited resources in a way that benefits the greatest number of patients. It differs from routine single-patient care, where one patient's needs can receive the majority of available resources."
   },
@@ -2319,10 +2179,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Which finding during bag-mask ventilation most strongly indicates that the ventilation technique needs immediate reassessment?",
     choices: [
-      "Visible chest rise with each ventilation.",
-      "No visible chest rise despite an apparently delivered ventilation.",
-      "A patient who remains unconscious.",
-      "A patient whose skin remains cool."
+      "Visible chest rise with each ventilation given.",
+      "No chest rise despite a seemingly delivered breath.",
+      "A patient who remains unconscious throughout.",
+      "A patient whose skin remains cool to the touch."
     ],
     answerIndex: 1,
     explanation: "Visible chest rise is an important indicator that air is entering the lungs. Absent chest rise requires reassessment of airway position, seal, obstruction, and ventilation technique."
@@ -2335,9 +2195,9 @@ export const EMR_QUESTIONS = [
     question: "Why should an EMR avoid simply increasing the ventilation rate when a patient's chest is not rising?",
     choices: [
       "A faster rate cannot correct an airway obstruction and may cause harmful hyperventilation.",
-      "Faster ventilation always improves circulation.",
-      "The patient does not need ventilation if the chest does not rise.",
-      "The ventilation device works only at very slow rates."
+      "Faster ventilation always improves circulation, so it should be used whenever possible.",
+      "The patient does not need ventilation at all if the chest does not visibly rise.",
+      "The bag-valve-mask device is designed to function properly only at very slow rates."
     ],
     answerIndex: 0,
     explanation: "Absent chest rise indicates ineffective ventilation, often from airway or technique problems. Increasing rate without correcting the problem can worsen ventilation and produce excessive intrathoracic pressure."
@@ -2350,10 +2210,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient who cannot speak is found after an unwitnessed fall. Which source of information may help the EMR determine what happened?",
     choices: [
-      "Bystanders, caregivers, medications, scene findings, and physical examination.",
-      "Only the patient's chief complaint.",
-      "Only the patient's blood pressure.",
-      "Only the patient's clothing."
+      "Bystanders, caregivers, medications, scene, and exam.",
+      "Only the patient's chief complaint, once they can speak.",
+      "Only the patient's blood pressure and pulse rate.",
+      "Only the patient's clothing and any visible injuries."
     ],
     answerIndex: 0,
     explanation: "When the patient cannot provide a history, collateral information and objective findings become especially important. Scene evidence, witnesses, medications, and physical examination can help reconstruct the clinical picture."
@@ -2365,12 +2225,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which change in a behavioral emergency patient should prompt the EMR to reconsider the possibility of a medical cause?",
-    choices: [
-      "New altered mental status accompanied by abnormal breathing or other physiologic findings.",
-      "The patient asks to sit down.",
-      "The patient refuses to answer one question.",
-      "The patient appears frustrated by the ambulance."
-    ],
+    choices: ["New altered mentation with abnormal breathing or other physical findings.", "The patient asks to sit down instead of standing during the interview.", "The patient refuses to answer one of the history questions.", "The patient seems frustrated by how long the ambulance is taking."],
     answerIndex: 0,
     explanation: "Behavioral changes can result from medical emergencies such as hypoxia, hypoglycemia, intoxication, head injury, or other conditions. New physiologic abnormalities should prevent the provider from assuming the behavior is purely psychiatric."
   },
@@ -2381,12 +2236,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Why should an EMR avoid automatically assuming that an agitated patient has a psychiatric disorder?",
-    choices: [
-      "Medical problems can produce agitation or altered behavior.",
-      "Psychiatric conditions never cause agitation.",
-      "Agitated patients cannot have medical emergencies.",
-      "Behavioral assessment is unnecessary in EMS."
-    ],
+    choices: ["Medical problems can produce agitation or altered behavior.", "Psychiatric conditions never cause agitation or aggression.", "Agitated patients cannot also have medical emergencies at once.", "Behavioral assessment is unnecessary in the prehospital setting."],
     answerIndex: 0,
     explanation: "Altered behavior can result from many medical conditions, including hypoxia, hypoglycemia, intoxication, head injury, and other physiologic disturbances. EMS assessment must consider medical causes while maintaining safety."
   },
@@ -2416,12 +2266,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "Which action best preserves the effectiveness of high-quality CPR during an AED resuscitation?",
-    choices: [
-      "Minimize unnecessary interruptions in chest compressions.",
-      "Pause compressions frequently to check for a pulse.",
-      "Stop CPR whenever the AED is nearby.",
-      "Provide prolonged pauses after every shock."
-    ],
+    choices: ["Minimize unnecessary interruptions in chest compressions.", "Pause compressions frequently so a pulse can be checked.", "Stop CPR whenever the AED is nearby.", "Provide prolonged pauses after every shock."],
     answerIndex: 0,
     explanation: "High-quality CPR emphasizes minimizing interruptions in chest compressions. The AED should be integrated into the resuscitation process without creating unnecessary pauses."
   },
@@ -2432,12 +2277,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which finding is most consistent with cardiac arrest rather than uncomplicated syncope?",
-    choices: [
-      "Brief loss of consciousness followed by rapid spontaneous recovery.",
-      "Unresponsiveness with absent normal breathing and no signs of circulation.",
-      "Dizziness while standing that resolves after sitting.",
-      "A patient who is alert and speaking normally."
-    ],
+    choices: ["Brief loss of consciousness followed by rapid spontaneous recovery.", "Unresponsiveness, no normal breathing, and no signs of circulation.", "Dizziness while standing that resolves after sitting.", "A patient who is alert and speaking normally."],
     answerIndex: 1,
     explanation: "Unresponsiveness with absent normal breathing and absent signs of circulation is consistent with cardiac arrest and requires immediate resuscitation. Syncope typically involves spontaneous recovery."
   },
@@ -2449,10 +2289,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which finding would make an NPA less appropriate?",
     choices: [
-      "A patient who retains a gag reflex.",
-      "A patient who needs assistance maintaining airway patency.",
-      "Significant facial or nasal trauma involving the intended insertion path.",
-      "A patient who is semiconscious."
+      "A patient who still has an intact and active gag reflex.",
+      "A patient who needs help keeping the airway open on their own.",
+      "Significant facial or nasal trauma along the insertion path.",
+      "A semiconscious patient with snoring respirations at rest."
     ],
     answerIndex: 2,
     explanation: "Significant nasal or midface trauma can make an NPA inappropriate because insertion may worsen injury. An intact gag reflex or semiconscious state can instead be reasons an NPA may be useful when otherwise appropriate."
@@ -2464,12 +2304,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Why does an OPA generally require an unconscious patient without an intact gag reflex?",
-    choices: [
-      "Insertion can stimulate gagging or vomiting in a patient with an intact gag reflex.",
-      "The OPA cannot be used with oxygen.",
-      "The OPA measures blood pressure.",
-      "An OPA is designed only for patients who are fully awake."
-    ],
+    choices: ["It can trigger gagging or vomiting if the gag reflex is intact.", "An OPA cannot be used together with supplemental oxygen at all.", "An OPA is used to measure the patient's blood pressure.", "An OPA is designed only for patients who are fully awake."],
     answerIndex: 0,
     explanation: "An OPA can stimulate gagging and vomiting in a patient with an intact gag reflex. Proper patient selection reduces aspiration and other complications."
   },
@@ -2480,12 +2315,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which statement best describes the relationship between national EMS scope and state or local practice?",
-    choices: [
-      "The national scope model provides a national framework, while states and local systems establish actual legal scope and credentialing requirements.",
-      "The national model automatically overrides every state law.",
-      "Local protocols are irrelevant once an EMR passes the NREMT exam.",
-      "The national model applies identically as law in every jurisdiction."
-    ],
+    choices: ["The national model is a framework; states set legal scope and credentialing.", "The national model automatically overrides every individual state's EMS law.", "Local protocols no longer apply once an EMR passes the national NREMT exam.", "The national model applies as identical law in every jurisdiction in the US."],
     answerIndex: 0,
     explanation: "The National EMS Scope of Practice Model is a national framework rather than a substitute for state law or local credentialing. Actual practice depends on the applicable jurisdiction, medical direction, and agency requirements. "
   },
@@ -2496,12 +2326,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "An EMR is studying a medication that is permitted for EMRs in one state but not authorized by the EMR's local EMS system. What should the EMR follow during actual patient care?",
-    choices: [
-      "The local legal scope, medical direction, and applicable protocol.",
-      "The broadest scope found anywhere in the United States.",
-      "Whatever another state's EMS textbook describes.",
-      "Whatever medication the patient requests."
-    ],
+    choices: ["The local legal scope, medical direction, and applicable protocol.", "The broadest scope found anywhere in the United States today.", "Whatever a textbook from another state happens to describe.", "Whatever medication the patient specifically asks to receive."],
     answerIndex: 0,
     explanation: "The provider must practice according to the laws, credentialing, medical direction, and protocols governing the actual EMS system. National models establish a framework but do not authorize a provider to ignore local requirements."
   },
@@ -2513,10 +2338,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient reports only mild nausea, but the EMR observes diaphoresis, pallor, and severe weakness. What is the best approach?",
     choices: [
-      "Treat the nausea as the only problem because it was the chief complaint.",
-      "Recognize that the observed findings may indicate a more serious condition and continue an appropriate assessment.",
-      "Tell the patient the findings are unimportant because the vital signs are not yet abnormal.",
-      "End the assessment once the nausea improves."
+      "Treat the nausea as the only problem, because it was the chief complaint.",
+      "Recognize the findings may indicate a serious condition and keep assessing.",
+      "Tell the patient the findings are unimportant, since vital signs are normal.",
+      "End the assessment once the nausea improves and the patient feels better."
     ],
     answerIndex: 1,
     explanation: "The chief complaint is only one part of the clinical picture. Objective findings that suggest significant illness should increase the provider's concern and guide further assessment and treatment."
@@ -2528,12 +2353,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with a significant mechanism has no pain but becomes increasingly pale and weak. What should the EMR conclude?",
-    choices: [
-      "The patient is stable because they deny pain.",
-      "The new findings may represent evolving shock or another serious injury.",
-      "The mechanism is irrelevant once pain is absent.",
-      "The patient should be cleared without further assessment."
-    ],
+    choices: ["The patient is stable, because they deny having any pain at all.", "The new findings may mean evolving shock or another serious injury.", "The mechanism of injury becomes irrelevant once pain is absent.", "The patient can be cleared without any further assessment."],
     answerIndex: 1,
     explanation: "Patients may have serious injuries without prominent pain, particularly early in the course. Pallor and weakness after a significant mechanism can indicate evolving physiologic compromise."
   },
@@ -2544,12 +2364,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which statement about pediatric patients is most accurate?",
-    choices: [
-      "Children should always be assessed exactly like small adults.",
-      "Children have age-related anatomic and physiologic differences that affect EMS assessment and care.",
-      "Children cannot develop respiratory failure.",
-      "Caregivers should never be involved in assessment."
-    ],
+    choices: ["Children should always be assessed exactly like small adults in every way.", "Children's anatomy and physiology differ with age, which changes care.", "Children cannot develop respiratory failure in the same way that adults can.", "Caregivers should never be involved in a child's assessment or history."],
     answerIndex: 1,
     explanation: "Pediatric patients have important developmental, anatomic, and physiologic differences. EMS education specifically integrates pediatric modifications throughout assessment and emergency care. "
   },
@@ -2580,10 +2395,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Which principle should guide the EMR when positioning a patient with severe respiratory distress?",
     choices: [
-      "Use a position that supports breathing and airway management while accounting for the patient's condition and safety.",
-      "Always force every respiratory patient to lie flat.",
-      "Always place every respiratory patient prone.",
-      "Positioning never affects respiratory status."
+      "Use a position that supports breathing and airway care, accounting for safety.",
+      "Lay every respiratory patient flat so that the airway can be managed easily.",
+      "Place every respiratory patient prone so secretions can drain from the mouth.",
+      "Use any position the crew prefers, since positioning never affects breathing."
     ],
     answerIndex: 0,
     explanation: "Position should be individualized. Patients with respiratory distress often tolerate upright positioning better, but the EMR must account for airway, circulation, injury, consciousness, and overall safety."
@@ -2595,10 +2410,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A 68-year-old patient with pneumonia is breathing 8 times/min with shallow chest movement and becoming difficult to arouse. Which finding most strongly indicates that oxygen alone is not enough?",
     choices: [
-      "The patient reports feeling tired",
-      "The respiratory rate and depth indicate inadequate ventilation",
-      "The patient's skin is slightly pale",
-      "The patient has a history of pneumonia"
+      "The patient reports feeling tired and run down",
+      "The rate and depth show inadequate ventilation",
+      "The patient's skin is slightly pale and cool",
+      "The patient has a known history of pneumonia"
     ],
     answerIndex: 1,
     explanation: "Inadequate rate and depth indicate inadequate ventilation, so the patient may require assisted ventilations rather than oxygen alone. Feeling tired, pallor, and a history of pneumonia do not by themselves establish inadequate ventilation."
@@ -2610,10 +2425,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "You find an unresponsive adult who is making occasional gasping sounds. What should you do?",
     choices: [
-      "Treat the gasping as normal breathing",
-      "Place the patient in a recovery position and reassess in 10 minutes",
-      "Recognize the abnormal breathing as a possible sign of cardiac arrest and begin the appropriate resuscitation sequence",
-      "Give oral fluids to determine whether the patient can swallow"
+      "Treat the gasping as normal breathing and keep monitoring the patient",
+      "Place in the recovery position and reassess the breathing in 10 minutes",
+      "Treat gasping as a sign of cardiac arrest and start resuscitation",
+      "Give oral fluids to find out whether the patient is able to swallow"
     ],
     answerIndex: 2,
     explanation: "Agonal or abnormal gasping is not normal effective breathing and can occur during cardiac arrest. The patient should be assessed and managed as a possible cardiac arrest without delaying resuscitation. Recovery positioning and oral fluids are inappropriate."
@@ -2625,10 +2440,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A conscious adult suddenly becomes unable to speak or cough effectively while eating. What problem should the EMR suspect?",
     choices: [
-      "Mild asthma",
+      "Mild asthma with wheezing",
       "Severe foreign-body airway obstruction",
-      "Hyperventilation syndrome",
-      "Pulmonary edema"
+      "Hyperventilation syndrome from anxiety",
+      "Pulmonary edema from heart failure"
     ],
     answerIndex: 1,
     explanation: "Inability to speak or cough effectively during a sudden choking episode is characteristic of severe foreign-body airway obstruction. Asthma, hyperventilation, and pulmonary edema have different typical presentations."
@@ -2655,10 +2470,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "An elderly patient with severe shortness of breath is sitting upright and using accessory muscles. Which position is generally most appropriate if no immediate procedure requires repositioning?",
     choices: [
-      "Force the patient to lie completely flat",
-      "Allow the patient to remain in a position that facilitates breathing",
-      "Place the patient face down",
-      "Have the patient walk to improve circulation"
+      "Make the patient lie completely flat on their back",
+      "Let the patient stay in the position that eases breathing",
+      "Place the patient face down to open up the back of the lungs",
+      "Have the patient walk around to improve their circulation"
     ],
     answerIndex: 1,
     explanation: "A patient with significant respiratory distress should generally be allowed to assume a position that makes breathing easier, often upright. Forcing the patient supine may worsen respiratory distress."
@@ -2670,9 +2485,9 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which observation provides the strongest evidence that BVM ventilations are producing effective chest ventilation?",
     choices: [
-      "The reservoir bag remains full",
-      "The patient's chest visibly rises with each appropriate ventilation",
-      "The mask becomes warm",
+      "The reservoir bag stays full between breaths",
+      "The chest visibly rises with each breath",
+      "The mask feels warm against the face",
       "The patient's hands become warmer"
     ],
     answerIndex: 1,
@@ -2685,10 +2500,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "After beginning assisted ventilations, the patient's chest no longer rises. Which problem should the EMR consider first?",
     choices: [
-      "The patient is receiving too little oral glucose",
-      "There may be an airway obstruction or an ineffective mask seal",
-      "The patient's blood pressure is too high",
-      "The AED needs new pads"
+      "The patient is receiving too little oral glucose to breathe",
+      "There may be an airway obstruction or a poor mask seal",
+      "The patient's blood pressure has become too high",
+      "The AED pads need to be replaced with a new set"
     ],
     answerIndex: 1,
     explanation: "Loss of chest rise during BVM ventilation suggests ineffective ventilation. Airway obstruction, poor head position, or an inadequate mask seal are important possibilities to correct."
@@ -2700,10 +2515,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected stroke has an oxygen saturation of 98% and no signs of respiratory distress. Which approach is most appropriate?",
     choices: [
-      "Automatically administer the highest available oxygen concentration",
-      "Provide oxygen solely because stroke is suspected",
-      "Avoid unnecessary oxygen while continuing assessment and following applicable protocol",
-      "Withhold all airway monitoring"
+      "Automatically give the highest available oxygen concentration to every stroke patient",
+      "Provide high-flow oxygen solely because a stroke is suspected, regardless of saturation",
+      "Avoid unnecessary oxygen while continuing assessment and following protocol",
+      "Withhold all airway monitoring, since the saturation is already normal"
     ],
     answerIndex: 2,
     explanation: "Stroke itself is not an automatic indication for high-concentration oxygen in a normally oxygenated patient. Oxygen should be used when indicated by the patient's oxygenation, respiratory condition, and applicable protocol."
@@ -2733,9 +2548,9 @@ export const EMR_QUESTIONS = [
     question: "A patient with asthma has a prescribed rescue inhaler and asks for assistance using it. What should the EMR do?",
     choices: [
       "Use another patient's inhaler if the prescribed inhaler is unavailable",
-      "Assist with the patient's own prescribed medication when permitted by training and protocol",
-      "Tell the patient to stop all respiratory treatment",
-      "Administer an unknown medication from the ambulance"
+      "Assist with the patient's own prescribed inhaler when protocol permits",
+      "Tell the patient to stop using all respiratory treatments right away",
+      "Administer an unidentified medication found in the ambulance"
     ],
     answerIndex: 1,
     explanation: "Medication assistance must remain within the EMR's education, scope, and local protocol. A patient's own prescribed medication may be assisted with when those requirements are met. Sharing medications is inappropriate."
@@ -2748,9 +2563,9 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A 59-year-old patient reports crushing chest pressure and suddenly becomes unresponsive. What should the EMR do first after determining the patient is not breathing normally?",
     choices: [
-      "Obtain a detailed medical history",
-      "Begin the cardiac arrest response, including CPR and AED use as soon as available",
-      "Give the patient oral glucose",
+      "Obtain a detailed medical history from family",
+      "Begin arrest care: CPR, then the AED as soon as possible",
+      "Give the patient oral glucose in case of hypoglycemia",
       "Wait for the patient to regain consciousness"
     ],
     answerIndex: 1,
@@ -2807,12 +2622,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient with chest discomfort becomes increasingly pale and confused while waiting for transport. Why is this change especially concerning?",
-    choices: [
-      "It proves the patient is experiencing anxiety only",
-      "It suggests worsening perfusion or another serious deterioration",
-      "It means the patient no longer requires monitoring",
-      "It indicates that the patient's condition has resolved"
-    ],
+    choices: ["It proves the patient is experiencing anxiety and nothing more", "It suggests worsening perfusion or another serious deterioration", "It means the patient no longer requires continuous monitoring", "It indicates that the patient's underlying condition has resolved"],
     answerIndex: 1,
     explanation: "New pallor and altered mental status in a patient with chest discomfort can indicate worsening cardiovascular compromise. The patient should be reassessed and care and transport priorities adjusted as appropriate."
   },
@@ -2921,10 +2731,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient has an obvious deformity of the forearm. Which assessment should be performed before and after splinting?",
     choices: [
-      "Blood glucose only",
-      "Distal circulation, sensation, and motor function",
-      "Body temperature only",
-      "Pupil size only"
+      "Blood glucose before and after",
+      "Distal pulse, sensation, and motor",
+      "Body temperature at both times",
+      "Pupil size and reaction to light"
     ],
     answerIndex: 1,
     explanation: "Distal circulation, sensation, and motor function should be assessed before and after splinting when possible. Comparing findings helps identify whether neurovascular status has changed."
@@ -2936,10 +2746,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "You arrive at a collision where an impaled metal rod remains in the patient's thigh. What should you do?",
     choices: [
-      "Pull it out immediately",
-      "Push it farther through the leg",
-      "Stabilize the object and control bleeding around it as appropriate",
-      "Have the patient remove it"
+      "Pull it out right away to control the bleeding",
+      "Push it farther through so it can be removed later",
+      "Stabilize it in place and control bleeding around it",
+      "Have the patient pull it out slowly while you watch"
     ],
     answerIndex: 2,
     explanation: "Impaled objects should generally be stabilized in place because removal can worsen hemorrhage or tissue injury. Bleeding around the object should be controlled as appropriate."
@@ -2950,12 +2760,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient has a suspected femur fracture and becomes increasingly pale and confused. What complication should the EMR be particularly concerned about?",
-    choices: [
-      "Minor local swelling only",
-      "Significant internal blood loss and shock",
-      "Improved circulation",
-      "Simple dehydration without blood loss"
-    ],
+    choices: ["Minor local swelling only", "Significant internal blood loss and shock", "Improved circulation", "Simple dehydration without any blood loss"],
     answerIndex: 1,
     explanation: "Major long-bone injuries can be associated with significant internal hemorrhage. Worsening pallor and mental status are concerning for shock and require urgent management and transport."
   },
@@ -2966,10 +2771,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient with a suspected spinal injury is also having severe airway obstruction. What principle should guide your priorities?",
     choices: [
-      "Spinal precautions always take priority over airway management",
-      "Life threats such as airway obstruction take priority while spinal movement is minimized as much as practical",
-      "The airway should be ignored until the patient reaches the hospital",
-      "The patient should be allowed to walk"
+      "Spinal precautions always take priority over managing the airway",
+      "Treat the airway threat first while limiting spinal movement",
+      "The airway should be ignored until the patient reaches a hospital",
+      "The patient should be allowed to get up and walk if they can"
     ],
     answerIndex: 1,
     explanation: "Immediate life threats take priority. Airway management cannot be deferred because of spinal concerns, although responders should minimize unnecessary spinal movement while addressing the airway."
@@ -2981,10 +2786,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "During a coordinated movement of a patient with suspected spinal injury, what is the primary purpose of having rescuers move together on command?",
     choices: [
-      "To increase twisting of the patient's torso",
+      "To allow controlled twisting of the torso so the patient can be turned faster",
       "To reduce uncontrolled movement and maintain alignment as much as possible",
-      "To eliminate the need for assessment",
-      "To allow one rescuer to move the patient independently"
+      "To eliminate the need for any assessment of the patient after the move",
+      "To allow one rescuer to move the patient independently while others watch"
     ],
     answerIndex: 1,
     explanation: "Coordinated movement helps limit uncontrolled twisting and movement. The goal is to minimize unnecessary spinal motion while safely addressing the patient's needs."
@@ -3010,12 +2815,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient with a suspected pelvic injury complains of severe pain after a high-energy collision. Which approach is most appropriate?",
-    choices: [
-      "Repeatedly rock the pelvis to determine whether it is unstable",
-      "Handle the patient gently and follow applicable stabilization and transport procedures",
-      "Have the patient walk to test the pelvis",
-      "Apply direct pressure over the suspected fracture by repeatedly pushing on it"
-    ],
+    choices: ["Repeatedly rock the pelvis to determine whether it is unstable", "Handle the patient gently and follow stabilization and transport procedures", "Have the patient walk to test the pelvis", "Apply direct pressure over the suspected fracture by repeatedly pushing on it"],
     answerIndex: 1,
     explanation: "Suspected pelvic injury can be associated with significant hemorrhage. Unnecessary manipulation can worsen injury, so the patient should be handled gently and managed according to applicable protocols."
   },
@@ -3042,9 +2842,9 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient with suspected shock is alert, breathing adequately, and has no condition requiring another position. Which general position is commonly appropriate?",
     choices: [
-      "Supine while keeping the patient warm and monitored",
-      "Standing and walking",
-      "Face down",
+      "Supine, kept warm and closely monitored",
+      "Standing up and walking around slowly",
+      "Face down (prone) on a firm surface",
       "Sitting unsupported on the floor"
     ],
     answerIndex: 0,
@@ -3057,10 +2857,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which combination is most suggestive of compensated shock?",
     choices: [
-      "Anxiety, tachycardia, tachypnea, and cool clammy skin with preserved blood pressure",
-      "Normal mental status with warm dry skin and no other abnormalities",
-      "Profound unresponsiveness with absent pulse",
-      "Slow pulse with warm flushed skin in every patient"
+      "Anxiety, fast pulse and breathing, and cool clammy skin with a normal blood pressure",
+      "Normal mental status with warm, dry skin and no other abnormal findings at all",
+      "Profound unresponsiveness with no palpable pulse and no breathing",
+      "A slow pulse with warm, flushed skin in every patient regardless of cause"
     ],
     answerIndex: 0,
     explanation: "Early shock may produce sympathetic compensation, including anxiety, tachycardia, tachypnea, and cool clammy skin while blood pressure is still maintained."
@@ -3072,10 +2872,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which finding suggests that shock may be progressing from compensation to decompensation?",
     choices: [
-      "Improving mental status",
-      "Stable circulation with no change in symptoms",
-      "Falling blood pressure accompanied by worsening mental status",
-      "Warm skin after treatment"
+      "Improving mental status with steadily rising alertness",
+      "Stable circulation with no change in the patient's symptoms",
+      "Falling blood pressure with worsening mental status",
+      "Warm, pink skin returning after initial treatment"
     ],
     answerIndex: 2,
     explanation: "A falling blood pressure with worsening mental status suggests that compensatory mechanisms are failing. This represents a serious deterioration requiring urgent care and transport."
@@ -3087,10 +2887,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Why should an EMR generally avoid giving food or drink to a seriously injured patient who may require emergency surgery?",
     choices: [
-      "Food always worsens blood pressure",
-      "The patient may vomit or aspirate, and oral intake may interfere with later emergency care",
-      "Food prevents all forms of pain",
-      "Patients with trauma cannot digest food"
+      "Food always raises blood pressure in injured patients",
+      "They may vomit or aspirate, and it may affect later care",
+      "Food blocks the effect of any pain medication given",
+      "Patients with trauma cannot digest food until healed"
     ],
     answerIndex: 1,
     explanation: "A seriously injured patient may require procedures or surgery and may have impaired protective reflexes. Oral intake can increase vomiting and aspiration risk."
@@ -3102,10 +2902,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A confused patient is found next to an empty bottle of medication. Which approach is most appropriate?",
     choices: [
-      "Assume the patient is intoxicated and stop assessing",
+      "Assume the patient is simply intoxicated with alcohol and stop assessing",
       "Consider poisoning or overdose while continuing a systematic assessment",
-      "Give food immediately",
-      "Wait for the patient to become fully unconscious"
+      "Give the patient food immediately to absorb any medication that was taken",
+      "Wait for the patient to become fully unconscious before starting care"
     ],
     answerIndex: 1,
     explanation: "Altered mental status can result from poisoning, hypoglycemia, hypoxia, trauma, neurologic disease, and many other causes. A possible medication exposure should be incorporated into the assessment without prematurely assuming the diagnosis."
@@ -3116,12 +2916,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient with altered mental status has a blood glucose reading that is markedly low. Why is this finding clinically important?",
-    choices: [
-      "It can provide evidence for a metabolic cause of the altered mental status",
-      "It proves the patient has a stroke",
-      "It measures the patient's oxygen saturation",
-      "It determines whether the patient has a fracture"
-    ],
+    choices: ["It points toward a metabolic cause of the altered mental status", "It proves that the patient is having an acute stroke right now", "It reflects the patient's oxygen saturation level in the blood", "It shows whether the patient has an injury such as a fracture"],
     answerIndex: 0,
     explanation: "Abnormally low blood glucose can cause altered mental status and other neurologic symptoms. It does not establish stroke, oxygenation, or trauma."
   },
@@ -3132,10 +2927,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected hypoglycemia is awake and able to swallow normally. Which factor must be established before assisting with oral glucose?",
     choices: [
-      "Whether the patient can protect the airway and swallow safely",
-      "Whether the patient has a broken leg",
-      "Whether the patient has eaten breakfast",
-      "Whether the patient has a fever"
+      "Whether they can protect the airway and swallow safely",
+      "Whether the patient also has a broken leg from a fall",
+      "Whether the patient has eaten breakfast earlier today",
+      "Whether the patient is running a fever at the moment"
     ],
     answerIndex: 0,
     explanation: "Oral glucose requires the patient to be conscious enough to swallow and protect the airway. Giving oral material to a patient who cannot safely swallow creates an aspiration risk."
@@ -3147,10 +2942,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient with a suspected stroke is awake but has slurred speech and difficulty swallowing. Which action is most appropriate?",
     choices: [
-      "Give the patient water to test swallowing",
-      "Give the patient food to improve energy",
-      "Avoid oral intake and arrange prompt evaluation and transport",
-      "Have the patient walk to assess balance"
+      "Give the patient a sip of water to test their swallowing",
+      "Give the patient some food to help improve their energy",
+      "Give nothing by mouth and arrange prompt transport",
+      "Have the patient walk a few steps to assess their balance"
     ],
     answerIndex: 2,
     explanation: "Stroke can impair swallowing and increase aspiration risk. Oral intake should not be given simply to test swallowing or provide energy. Rapid recognition and transport are important."
@@ -3161,12 +2956,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with severe congestive heart failure is extremely short of breath and produces pink, frothy sputum. What does this presentation suggest?",
-    choices: [
-      "Pulmonary edema associated with severe cardiac dysfunction",
-      "An uncomplicated ankle injury",
-      "Isolated low blood glucose",
-      "Normal exercise physiology"
-    ],
+    choices: ["Pulmonary edema from severe cardiac dysfunction", "Pneumonia from a bacterial infection in one lung", "An asthma attack triggered by exertion and cold air", "Normal exercise physiology after walking upstairs"],
     answerIndex: 0,
     explanation: "Severe dyspnea with pink or frothy sputum can occur with pulmonary edema, often associated with acute heart failure. This is a potentially life-threatening respiratory emergency."
   },
@@ -3196,9 +2986,9 @@ export const EMR_QUESTIONS = [
     question: "You arrive at a vehicle collision on a busy roadway. What should be addressed before approaching the patient if it can be done safely?",
     choices: [
       "Scene protection from ongoing traffic hazards",
-      "The patient's insurance information",
-      "A complete past medical history",
-      "The patient's discharge instructions"
+      "The patient's insurance and billing information",
+      "A complete past medical and surgical history",
+      "The patient's prior hospital discharge instructions"
     ],
     answerIndex: 0,
     explanation: "Scene safety is an early EMS priority. Responders must reduce hazards such as moving traffic before entering an unsafe area whenever possible."
@@ -3210,10 +3000,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "An EMR arrives at a lake where a person is struggling in deep water. The EMR is not trained or equipped for water entry. What is the safest action?",
     choices: [
-      "Enter the water immediately",
-      "Send an untrained bystander into the water",
-      "Use a safe reach, throw, or other appropriate non-entry rescue method while summoning trained rescuers",
-      "Ignore the patient until a fire department unit arrives"
+      "Enter the water right away and swim to the person",
+      "Send a strong bystander into the water to help",
+      "Reach or throw from shore while calling trained rescuers",
+      "Wait for the fire department before taking any action"
     ],
     answerIndex: 2,
     explanation: "Untrained water entry can create another victim. Rescuers should use appropriate non-entry methods when possible and summon personnel equipped and trained for water rescue."
@@ -3225,10 +3015,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "At a mass-casualty incident, why should responders avoid spending excessive time completing definitive care on the first patient they encounter?",
     choices: [
-      "MCI patients do not need treatment",
-      "Resources must be used to rapidly identify and address the highest-priority patients across the incident",
-      "The first patient is always the least injured",
-      "Triage is only performed for documentation"
+      "MCI patients do not need treatment until they reach the hospital",
+      "Resources must reach the highest-priority patients across the incident",
+      "The first patient found is usually the least injured one",
+      "Triage is done mainly for documentation, not for treatment"
     ],
     answerIndex: 1,
     explanation: "MCI operations require responders to consider the entire incident and allocate limited resources where they can benefit the greatest number of patients. Prolonged treatment of one patient can delay care for others."
@@ -3257,10 +3047,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Why can a patient's triage priority change during an incident?",
     choices: [
-      "Triage categories are permanent",
-      "Patients can improve or deteriorate as the incident progresses",
-      "Only the incident commander can observe patients",
-      "Triage is performed once and never repeated"
+      "Triage categories are permanent once they are assigned",
+      "Patients can improve or deteriorate as the incident goes on",
+      "Only the incident commander is allowed to observe patients",
+      "Triage is performed once at the scene and never repeated"
     ],
     answerIndex: 1,
     explanation: "Triage is dynamic. Changes in breathing, circulation, mental status, or other findings can change the urgency of a patient's condition and therefore the patient's priority."
@@ -3272,10 +3062,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "During an MCI, what is the primary purpose of coordinating patient transport assignments?",
     choices: [
-      "To make sure patients, transportation units, and receiving destinations are appropriately matched and tracked",
-      "To determine which patient has the best insurance",
-      "To eliminate the need for triage",
-      "To keep ambulances away from the scene"
+      "To match and track patients, units, and receiving hospitals",
+      "To determine which patient has the best insurance coverage",
+      "To eliminate the need for triage once transport has begun",
+      "To keep all ambulances away from the scene until it is safe"
     ],
     answerIndex: 0,
     explanation: "Transportation coordination helps maintain an organized flow of patients, units, and destinations. It supports resource management and prevents patients from being lost in the system."
@@ -3287,10 +3077,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "A patient refuses an assessment after you explain the risks and benefits. Which documentation is most appropriate?",
     choices: [
-      "Document only that the patient refused",
-      "Document the assessment offered, relevant findings, information provided, the patient's decision, and other required details",
-      "Do not document the encounter",
-      "Document that all treatment was completed"
+      "Document only that the patient refused, without any further detail",
+      "Document what was offered, findings, information given and the decision",
+      "Do not document the encounter, since no care was actually provided",
+      "Document that a full assessment and treatment were completed anyway"
     ],
     answerIndex: 1,
     explanation: "A refusal record should accurately describe what was offered, what was assessed, what risks and recommendations were explained, and what the patient chose. Documentation should reflect what actually occurred."
@@ -3301,12 +3091,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "An EMR has provided care to a patient and a higher-level EMS clinician arrives. What should occur before the EMR leaves the patient's care?",
-    choices: [
-      "The EMR should leave immediately",
-      "The EMR should transfer relevant patient information and care responsibilities appropriately",
-      "The EMR should destroy the documentation",
-      "The EMR should stop communicating because the higher-level clinician has arrived"
-    ],
+    choices: ["The EMR should leave immediately to be available for another call", "The EMR should transfer relevant patient information and care responsibilities appropriately", "The EMR should destroy their notes, since the new clinician will document everything", "The EMR should stop communicating because the higher-level clinician has arrived"],
     answerIndex: 1,
     explanation: "Patient care should be transferred appropriately rather than simply abandoned. A useful handoff includes relevant findings, treatments, response to treatment, and other information needed for continued care."
   },
@@ -3317,10 +3102,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which information is most useful when giving a verbal handoff to the next EMS provider?",
     choices: [
-      "Only the patient's name",
-      "Only the patient's insurance information",
-      "The patient's presentation, important assessment findings, care provided, and response",
-      "Only the responder's personal impression"
+      "The patient's name, age, and date of birth only",
+      "The insurance details and next of kin for billing",
+      "Presentation, key findings, care given, and response",
+      "Your personal impression of what is going on"
     ],
     answerIndex: 2,
     explanation: "A useful handoff communicates the clinical picture, significant findings, interventions, and response to care so the receiving provider can continue treatment effectively."
@@ -3378,10 +3163,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "An EMR is uncertain whether an intervention is permitted by the applicable protocol. What is the safest approach?",
     choices: [
-      "Perform the intervention anyway because it might help",
-      "Ignore all protocols",
-      "Seek appropriate medical direction or follow the applicable authorized protocol before proceeding",
-      "Ask the patient to decide whether the intervention is within scope"
+      "Perform the intervention anyway, because it might help the patient",
+      "Ignore all of the protocols and do whatever seems best",
+      "Get medical direction or follow the authorized protocol first",
+      "Ask the patient to decide whether it is within the EMR's scope"
     ],
     answerIndex: 2,
     explanation: "EMS interventions must remain within the provider's education, scope, and authorized protocols. When uncertain, the responder should seek appropriate guidance rather than improvising beyond authorization."
@@ -3393,10 +3178,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which statement best describes why accurate EMS documentation matters?",
     choices: [
-      "It records what was actually assessed and done and supports continuity of care and accountability",
-      "It is only necessary for billing",
-      "It replaces the need for patient assessment",
-      "It is used only when treatment fails"
+      "It records what was assessed and done, and supports continuity",
+      "It is needed mainly for billing and insurance claims",
+      "It replaces the need for a full patient assessment",
+      "It is used only when treatment fails or a complaint is made"
     ],
     answerIndex: 0,
     explanation: "Accurate documentation creates a record of the patient's condition, assessment, interventions, response, and disposition. It supports continuity of care and professional accountability."
@@ -3423,10 +3208,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "A responder arrives at a scene where a violent person is actively threatening people nearby. What should the responder do?",
     choices: [
-      "Immediately approach the patient because EMS always enters first",
-      "Maintain personal safety, withdraw to a safe location, and request appropriate law-enforcement assistance",
-      "Send an unprotected bystander to restrain the person",
-      "Ignore the threat and begin taking vital signs"
+      "Approach the person immediately, because EMS always goes in first",
+      "Stay safe, withdraw to a safe location, and request law enforcement",
+      "Send an unprotected bystander to restrain the person before you enter",
+      "Ignore the threat and begin taking the patient's vital signs right away"
     ],
     answerIndex: 1,
     explanation: "An uncontrolled violent threat makes the scene unsafe. EMS personnel should not enter an unsafe scene simply because a patient needs care. Appropriate resources should secure the scene before patient contact."
@@ -3438,10 +3223,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "During reassessment, a patient's respiratory rate increases from 18/min to 30/min and the patient becomes more anxious and pale. What is the best interpretation?",
     choices: [
-      "The patient is definitely improving",
-      "The trend may indicate deterioration and should prompt reassessment and escalation of care",
-      "The change has no clinical significance",
-      "Only the first respiratory rate should be documented"
+      "The patient is definitely improving and can be monitored less",
+      "The trend may mean deterioration; reassess and escalate care",
+      "The change has no clinical significance in this patient at all",
+      "Only the first respiratory rate needs to be documented"
     ],
     answerIndex: 1,
     explanation: "Trends can reveal deterioration that a single measurement may miss. Increasing respiratory rate accompanied by anxiety and pallor warrants prompt reassessment and consideration of more urgent care."
@@ -3453,10 +3238,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which action best demonstrates appropriate scope-of-practice behavior by an EMR?",
     choices: [
-      "Performing an advanced procedure because the responder has watched it performed",
-      "Providing interventions for which the responder is trained and authorized while requesting higher-level resources when needed",
-      "Using a medication without knowing its identity",
-      "Ignoring local medical direction whenever the responder disagrees"
+      "Doing an advanced procedure because the responder has seen it done before",
+      "Giving care they are trained and authorized for, and calling ALS when needed",
+      "Giving a medication to a patient without knowing what the medication is",
+      "Ignoring local medical direction whenever the responder disagrees with it"
     ],
     answerIndex: 1,
     explanation: "Scope of practice is based on education, authorization, and applicable regulations and protocols. EMRs should provide care within those boundaries and request additional resources when patient needs exceed their capabilities."
@@ -3468,10 +3253,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient who has been standing outside on a hot afternoon is flushed, sweaty, and confused. Why is assessing skin temperature and moisture useful during the initial assessment?",
     choices: [
-      "It can provide clues about perfusion and the effects of environmental temperature on the patient.",
-      "It directly measures the patient's blood pressure.",
-      "It determines whether the patient has an infection.",
-      "It replaces the need to obtain other vital signs."
+      "It gives clues about perfusion and the heat's effect on the patient.",
+      "It directly measures the patient's blood pressure in the field.",
+      "It determines whether the patient has an infection or not.",
+      "It replaces the need to take the other vital signs."
     ],
     answerIndex: 0,
     explanation: "Correct: Skin temperature and moisture can provide useful clues about perfusion and environmental or metabolic problems. The other choices are incorrect because skin findings do not directly measure blood pressure, diagnose infection, or replace other assessments."
@@ -3498,10 +3283,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient with suspected shock has cool, clammy skin but a blood pressure within the expected range. What is the best interpretation?",
     choices: [
-      "The patient cannot be in shock because the blood pressure is normal.",
-      "The skin finding may represent an early compensatory response and warrants continued assessment.",
-      "The patient is definitely experiencing a fever.",
-      "The blood pressure reading should be ignored."
+      "The patient cannot be in shock, because the blood pressure is normal.",
+      "The skin may reflect early compensation; keep assessing closely.",
+      "The patient is definitely running a fever from an infection.",
+      "The blood pressure reading should simply be ignored."
     ],
     answerIndex: 1,
     explanation: "Correct: Compensatory mechanisms can maintain blood pressure during early shock, while peripheral vasoconstriction produces cool, pale, or clammy skin. A normal blood pressure does not by itself exclude shock."
@@ -3590,10 +3375,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "A competent adult refuses transport after evaluation. Which documentation is most appropriate?",
     choices: [
-      "Document only that the patient refused.",
-      "Document the assessment, capacity concerns if present, risks and benefits discussed, patient's stated decision, and relevant signatures or witnesses according to policy.",
-      "Delete the encounter because no treatment occurred.",
-      "Document that the patient was difficult."
+      "Document only that the patient refused, to keep the report brief and objective",
+      "Document the assessment, capacity, risks discussed, the decision, and signatures",
+      "Delete the encounter from the records, because no treatment or transport occurred",
+      "Document that the patient was uncooperative and difficult throughout the contact"
     ],
     answerIndex: 1,
     explanation: "Correct: A refusal record should objectively document the assessment, informed discussion, patient's decision, and required signatures or witnesses according to local policy. Simply labeling the patient or recording only the refusal is incomplete."
@@ -3605,10 +3390,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "During a refusal evaluation, which finding would make the EMR most concerned that the patient may not have adequate decision-making capacity?",
     choices: [
-      "The patient disagrees with the recommendation.",
-      "The patient cannot explain in their own words what serious consequence could result from refusing care.",
-      "The patient asks how long transport will take.",
-      "The patient requests to speak with a family member."
+      "The patient disagrees with your recommendation.",
+      "The patient cannot explain the serious risk of refusing.",
+      "The patient asks how long the transport will take.",
+      "The patient asks to speak with a family member first."
     ],
     answerIndex: 1,
     explanation: "Correct: Inability to understand or explain the consequences of the decision raises concern about capacity. Disagreement alone does not establish incapacity."
@@ -3619,12 +3404,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which statement about refusal documentation is most appropriate?",
-    choices: [
-      "Documentation is unnecessary when a patient refuses treatment.",
-      "Documentation should objectively record the circumstances and information provided to the patient.",
-      "A refusal automatically transfers all responsibility to the patient.",
-      "Only the patient's signature matters."
-    ],
+    choices: ["Documentation is unnecessary when a patient refuses all treatment.", "It should objectively record the circumstances and what the patient was told.", "A refusal automatically shifts all legal responsibility to the patient alone.", "Only the patient's signature on the refusal form actually matters legally."],
     answerIndex: 1,
     explanation: "Correct: Thorough objective documentation supports continuity of care and records the circumstances surrounding the refusal. A signature alone does not establish that an appropriate assessment or informed discussion occurred."
   },
@@ -3636,10 +3416,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with wheezing asks you to help with the prescribed inhaler they carry. What should you do first?",
     choices: [
-      "Give the patient any inhaler available on scene.",
-      "Confirm the medication belongs to the patient and follow applicable protocol and scope.",
-      "Tell the patient that EMS personnel can never assist with inhalers.",
-      "Give the inhaler to a family member."
+      "Give the patient whatever inhaler happens to be available on scene.",
+      "Confirm the inhaler is the patient's own and follow protocol and scope.",
+      "Tell the patient that EMS personnel may never assist with inhalers.",
+      "Hand the inhaler to a family member and let them give it instead."
     ],
     answerIndex: 1,
     explanation: "Correct: Medication assistance must remain within the EMR's scope and applicable protocol, and the medication should be verified as the patient's prescribed medication. The other choices are unsafe or unnecessarily restrictive."
@@ -3651,10 +3431,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient asks an EMR to administer a medication prescribed to someone else in the household. What is the best response?",
     choices: [
-      "Administer it if the symptoms seem similar.",
-      "Administer half the normal dose.",
+      "Administer it, as long as the symptoms seem similar to the other person's.",
+      "Administer half the normal dose to limit the risk of any side effects.",
       "Do not administer another person's prescription medication.",
-      "Ask the patient to choose the dose."
+      "Let the patient choose the dose and then give it as requested."
     ],
     answerIndex: 2,
     explanation: "Correct: A prescription medication should not simply be administered to a different person because symptoms appear similar. Medication assistance must follow scope, authorization, and protocol."
@@ -3681,12 +3461,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A BVM patient develops visible abdominal distention during ventilation. Which action is most appropriate?",
-    choices: [
-      "Squeeze the bag harder.",
-      "Increase the ventilation rate.",
-      "Use an appropriate airway position and deliver only enough volume to produce visible chest rise.",
-      "Stop ventilation permanently."
-    ],
+    choices: ["Squeeze the bag harder to overcome the pressure building in the stomach", "Increase the ventilation rate so each breath can be made smaller", "Reposition the airway and give only enough volume for visible chest rise", "Stop ventilating until the distention goes down on its own"],
     answerIndex: 2,
     explanation: "Correct: Excessive ventilation can force air into the stomach. Proper positioning and controlled breaths with visible chest rise help reduce gastric inflation. Simply increasing force or rate worsens the problem."
   },
@@ -3712,10 +3487,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Why should an EMR avoid excessive force when squeezing a BVM?",
     choices: [
-      "It can cause excessive airway pressure and increase gastric inflation.",
-      "It guarantees that no oxygen reaches the lungs.",
-      "It makes the oxygen cylinder empty instantly.",
-      "It prevents any chest movement."
+      "It can raise airway pressure and inflate the stomach.",
+      "It guarantees that no oxygen at all reaches the lungs.",
+      "It makes the oxygen cylinder empty out almost instantly.",
+      "It prevents any chest movement from occurring at all."
     ],
     answerIndex: 0,
     explanation: "Correct: Excessive force can generate unnecessarily high airway pressures and increase the likelihood of gastric inflation. Effective BVM ventilation uses controlled breaths appropriate to the patient."
@@ -3728,10 +3503,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient suddenly develops facial droop and difficulty speaking. Which information is especially important to determine?",
     choices: [
-      "The patient's favorite food",
-      "The last time the patient was known to be at their neurologic baseline",
-      "The patient's preferred ambulance color",
-      "Whether the patient slept well last week"
+      "The patient's favorite food and when they last ate it",
+      "The last time the patient was known to be at baseline",
+      "The patient's preferred hospital and ambulance service",
+      "Whether the patient slept well sometime during last week"
     ],
     answerIndex: 1,
     explanation: "Correct: Determining the last known well time is important because stroke evaluation and treatment decisions at the receiving facility can be time dependent. The other information does not have comparable immediate relevance."
@@ -3742,12 +3517,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected stroke is alert but has difficulty swallowing. Which action is most appropriate?",
-    choices: [
-      "Give water to test swallowing.",
-      "Give food to improve energy.",
-      "Avoid oral intake and arrange prompt evaluation.",
-      "Ask the patient to drink rapidly."
-    ],
+    choices: ["Give a sip of water first to test the swallowing.", "Give some food or juice to help improve their energy.", "Give nothing by mouth and arrange prompt evaluation.", "Encourage the patient to drink fluids to stay hydrated."],
     answerIndex: 2,
     explanation: "Correct: Dysphagia can increase aspiration risk, so oral intake should be avoided when swallowing is impaired. The patient needs prompt evaluation for a possible stroke."
   },
@@ -3757,12 +3527,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which combination most strongly suggests an acute neurologic emergency?",
-    choices: [
-      "Sudden facial asymmetry and new speech difficulty",
-      "Gradual hunger and thirst",
-      "Chronic knee pain without change",
-      "Mild itching after a shower"
-    ],
+    choices: ["Sudden facial droop and new trouble speaking", "Gradually increasing hunger and thirst over weeks", "Chronic knee pain that has not changed", "Mild itching of the skin after a shower"],
     answerIndex: 0,
     explanation: "Correct: Sudden focal neurologic deficits such as facial asymmetry and speech difficulty are concerning for stroke or another acute neurologic problem. The other presentations do not indicate the same immediate concern."
   },
@@ -3774,10 +3539,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which documentation entry is most objective?",
     choices: [
-      "Patient was rude and obviously intoxicated.",
-      "Patient was acting crazy.",
-      "Patient repeatedly shouted that people were trying to harm him and correctly stated his name but not the current month.",
-      "Patient was a bad historian."
+      "Patient was rude, uncooperative and obviously intoxicated during the call",
+      "Patient was acting crazy and seemed to be paranoid about everyone around him",
+      "Patient shouted that people were harming him; knew his name but not the month",
+      "Patient was a poor historian and could not give any useful information to us"
     ],
     answerIndex: 2,
     explanation: "Correct: The third statement records observable behavior and specific orientation findings without unsupported judgments. The other statements use subjective labels rather than objective observations."
@@ -3789,10 +3554,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "Which chart entry best documents altered mental status?",
     choices: [
-      "Patient is weird.",
-      "Patient appears mentally unstable.",
-      "Patient is confused.",
-      "Patient repeatedly asks where they are despite being told the location three times."
+      "Patient is acting weird and is not answering questions normally.",
+      "Patient appears mentally unstable and is probably intoxicated.",
+      "Patient is confused and seems disoriented to the situation.",
+      "Patient asks where they are despite being told three times."
     ],
     answerIndex: 3,
     explanation: "Correct: The final option describes observable behavior. Objective observations allow subsequent clinicians to interpret the patient's condition rather than relying on vague labels."
@@ -3804,10 +3569,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Why is objective documentation particularly important when describing mental status?",
     choices: [
-      "It allows later clinicians to evaluate the patient's actual findings.",
-      "It guarantees the patient's diagnosis.",
-      "It eliminates the need for reassessment.",
-      "It replaces the physical examination."
+      "It lets later clinicians evaluate the patient's actual findings.",
+      "It guarantees that the patient's diagnosis will be correct.",
+      "It eliminates the need for any reassessment during transport.",
+      "It replaces the need for a physical examination of the patient."
     ],
     answerIndex: 0,
     explanation: "Correct: Objective descriptions communicate what was actually observed and help other clinicians evaluate changes over time. Documentation does not establish a diagnosis or replace assessment."
@@ -3819,12 +3584,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with severe respiratory distress has blue-gray discoloration around the lips. What does this finding indicate?",
-    choices: [
-      "Possible significant oxygenation or circulatory compromise",
-      "Normal oxygen delivery",
-      "Mild dehydration only",
-      "A normal response to anxiety"
-    ],
+    choices: ["Possible serious oxygenation or circulation problem", "Normal oxygen delivery in an anxious, distressed patient", "Mild dehydration, and nothing more serious", "A normal response to anxiety and fear"],
     answerIndex: 0,
     explanation: "Correct: Cyanosis can indicate inadequate oxygenation or altered perfusion and should be treated as a concerning finding in a patient with respiratory distress. It is not a reliable sign of simple dehydration or normal physiology."
   },
@@ -3834,12 +3594,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which patient is the best candidate for an OPA?",
-    choices: [
-      "An alert patient who is swallowing normally",
-      "An unresponsive patient without an intact gag reflex",
-      "A conscious patient who is actively vomiting",
-      "A patient who strongly resists insertion"
-    ],
+    choices: ["An alert patient who is talking and swallowing normally", "An unresponsive patient without an intact gag reflex", "A conscious patient who is actively vomiting right now", "A drowsy patient who gags and resists the insertion"],
     answerIndex: 1,
     explanation: "Correct: An OPA is intended for an unresponsive patient without an intact gag reflex. Inserting one into a patient with an intact gag reflex can provoke gagging or vomiting."
   },
@@ -3849,12 +3604,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "An unresponsive patient coughs and gags when an OPA is attempted. What should the EMR conclude?",
-    choices: [
-      "The OPA is too small.",
-      "The patient may have an intact gag reflex, making an OPA inappropriate.",
-      "The OPA should be forced farther into the airway.",
-      "The patient needs two OPAs."
-    ],
+    choices: ["The OPA is too small for this patient's airway.", "A gag reflex may be intact, so an OPA is not appropriate.", "The OPA should be pushed farther into the airway past it.", "The patient needs a larger OPA rotated in from the side."],
     answerIndex: 1,
     explanation: "Correct: Gagging indicates that airway protective reflexes may still be present, so an OPA should not be forced into the airway. The device should be removed and the airway managed appropriately."
   },
@@ -3884,10 +3634,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which patient most clearly demonstrates inadequate breathing?",
     choices: [
-      "An adult breathing 16 times/min with normal depth and no distress",
-      "An adult breathing 8 times/min with shallow chest movement and increasing cyanosis",
-      "An adult speaking comfortably in full sentences",
-      "An adult breathing normally after walking across the room"
+      "An adult breathing 16 times per minute with normal depth and no distress",
+      "An adult breathing 8 times per minute with shallow chest rise and cyanosis",
+      "An adult speaking comfortably in full sentences without pausing for air",
+      "An adult breathing normally again after walking across the room"
     ],
     answerIndex: 1,
     explanation: "Correct: Slow, shallow respirations with cyanosis indicate inadequate ventilation and oxygenation. A respiratory rate alone is not sufficient, but the combination of rate, depth, and clinical appearance is concerning."
@@ -3898,12 +3648,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which finding is most concerning in a patient whose respiratory rate is 28/min?",
-    choices: [
-      "Normal chest expansion and comfortable speech",
-      "Increasing fatigue with shallow breaths and reduced responsiveness",
-      "Mild thirst after exercise",
-      "Normal skin color and no distress"
-    ],
+    choices: ["Normal chest expansion and comfortable, easy conversation", "Growing fatigue, shallow breaths, and lower responsiveness", "Mild thirst after exercising outside in the heat", "Normal skin color and no visible signs of distress at all"],
     answerIndex: 1,
     explanation: "Correct: Increasing fatigue, shallow ventilation, and declining responsiveness suggest that the patient may be tiring and developing inadequate ventilation despite a seemingly high respiratory rate."
   },
@@ -3914,10 +3659,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Why should an EMR evaluate respiratory effort and depth rather than relying only on respiratory rate?",
     choices: [
-      "A normal or abnormal rate can occur with either adequate or inadequate ventilation.",
-      "Respiratory rate never changes during illness.",
-      "Depth has no relationship to ventilation.",
-      "Only pulse oximetry determines ventilation."
+      "Either a normal or abnormal rate can occur with good or poor ventilation.",
+      "Respiratory rate never changes during illness, so it gives no information.",
+      "Breathing depth has no relationship at all to how well a patient ventilates.",
+      "Only pulse oximetry can determine whether a patient is ventilating well."
     ],
     answerIndex: 0,
     explanation: "Correct: Effective ventilation depends on adequate movement of air, not merely the number of breaths per minute. A patient can have a seemingly acceptable rate but inadequate depth and worsening ventilation."
@@ -3930,10 +3675,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient has copious secretions obstructing the airway. What is the primary purpose of suctioning?",
     choices: [
-      "Remove material that is obstructing the airway.",
-      "Increase blood pressure.",
-      "Lower the patient's temperature.",
-      "Measure oxygen saturation."
+      "Remove material blocking the airway.",
+      "Raise the patient's blood pressure.",
+      "Lower the patient's body temperature.",
+      "Measure the patient's oxygen saturation."
     ],
     answerIndex: 0,
     explanation: "Correct: Suction removes secretions, blood, vomit, or other material that interferes with airway patency. It does not directly measure or treat the other listed conditions."
@@ -3946,9 +3691,9 @@ export const EMR_QUESTIONS = [
     question: "Why should suctioning be performed only as long as necessary to clear the airway?",
     choices: [
       "Prolonged suctioning can worsen hypoxemia and cause airway trauma.",
-      "Longer suctioning always improves oxygenation.",
-      "Suctioning has no physiologic effects.",
-      "The suction unit stops working after several seconds."
+      "Longer suctioning always improves the patient's oxygenation level.",
+      "Suctioning has no physiologic effects on the patient at all.",
+      "The suction unit automatically stops working after several seconds."
     ],
     answerIndex: 0,
     explanation: "Correct: Prolonged suctioning can remove oxygen from the airway and cause tissue trauma. The goal is to clear the obstruction while minimizing the duration of suction."
@@ -3976,9 +3721,9 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A previously interactive patient becomes unusually quiet and difficult to answer questions. What should the EMR do?",
     choices: [
-      "Assume the patient is becoming cooperative.",
-      "Treat the mental-status change as a potentially significant deterioration and reassess.",
-      "Stop monitoring because the patient is quieter.",
+      "Assume the patient is simply becoming more cooperative.",
+      "Treat it as a possible serious decline and reassess now.",
+      "Stop monitoring, since the patient has become quieter.",
       "Wait until arrival at the hospital before reassessing."
     ],
     answerIndex: 1,
@@ -3991,10 +3736,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "During transport, a patient's responsiveness decreases from answering questions appropriately to responding only when spoken to loudly. What does this trend indicate?",
     choices: [
-      "Improvement",
-      "No clinically relevant change",
+      "Improvement in the patient's condition",
+      "No clinically relevant change at all",
       "Potential deterioration requiring reassessment",
-      "A normal effect of ambulance movement"
+      "A normal effect of ambulance motion and noise"
     ],
     answerIndex: 2,
     explanation: "Correct: A decline in responsiveness is a meaningful change that requires reassessment for airway, breathing, circulation, neurologic, metabolic, or other causes."
@@ -4021,12 +3766,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Why should an EMR use age-appropriate pediatric vital-sign expectations?",
-    choices: [
-      "Children are physiologically identical to adults.",
-      "Normal heart rate, respiratory rate, and other findings vary with age.",
-      "Children do not develop abnormal vital signs.",
-      "Pediatric vital signs are optional."
-    ],
+    choices: ["Children are physiologically identical to small adults.", "Normal heart rate, breathing rate, and more vary with age.", "Children do not develop abnormal vital signs until late.", "Pediatric vital signs are optional to measure in the field."],
     answerIndex: 1,
     explanation: "Correct: Pediatric normal ranges change with age, so an adult reference range can lead to incorrect interpretation."
   },
@@ -4038,10 +3778,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with pressure-like chest discomfort is pale and anxious but has an adequate airway and breathing. Which action is most appropriate?",
     choices: [
-      "Encourage strenuous walking.",
-      "Keep the patient at rest, monitor closely, and arrange prompt EMS transport.",
-      "Give the patient a large meal.",
-      "Delay transport until the pain disappears."
+      "Encourage the patient to walk briskly to ease the discomfort.",
+      "Keep the patient at rest, monitor closely, and arrange prompt transport.",
+      "Give the patient a large meal to settle their stomach and ease the pain.",
+      "Delay transport until the chest discomfort has gone away completely."
     ],
     answerIndex: 1,
     explanation: "Correct: A patient with possible acute coronary syndrome should be kept at rest, monitored, and transported promptly. Exertion and unnecessary delay are inappropriate."
@@ -4053,10 +3793,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which change in a patient with chest discomfort is most concerning during reassessment?",
     choices: [
-      "Pain decreases while the patient remains alert.",
+      "The pain decreases while the patient remains alert and calm.",
       "The patient becomes pale, sweaty, and increasingly confused.",
-      "The patient asks when the ambulance will arrive.",
-      "The patient reports being nervous."
+      "The patient asks how long until the ambulance will arrive.",
+      "The patient reports feeling nervous about going to the hospital."
     ],
     answerIndex: 1,
     explanation: "Correct: New diaphoresis, pallor, and altered mental status can indicate worsening perfusion or other deterioration. The patient requires immediate reassessment."
@@ -4067,12 +3807,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "Why should an EMR recognize that chest pain can represent a time-sensitive emergency even when symptoms improve temporarily?",
-    choices: [
-      "Transient symptom improvement completely excludes cardiac disease.",
-      "Cardiac ischemia can fluctuate, and serious disease may persist despite temporary improvement.",
-      "Improved symptoms mean transport is no longer necessary.",
-      "Chest pain is never caused by cardiac disease."
-    ],
+    choices: ["Temporary improvement completely rules out any form of heart disease.", "Ischemia can fluctuate, so serious disease may persist despite relief.", "Improved symptoms mean that transport to a hospital is no longer necessary.", "Chest pain is never caused by a problem with the heart itself."],
     answerIndex: 1,
     explanation: "Correct: Serious cardiac conditions can produce intermittent symptoms. Temporary improvement does not rule out a dangerous underlying process or eliminate the need for evaluation."
   },
@@ -4085,9 +3820,9 @@ export const EMR_QUESTIONS = [
     question: "An AED is ready for use, but a medication patch lies directly where one electrode needs to be placed. What should the EMR do?",
     choices: [
       "Place the electrode directly over the patch.",
-      "Remove the patch with appropriate precautions and wipe the area before applying the electrode.",
-      "Skip defibrillation.",
-      "Place the electrode over clothing."
+      "Remove the patch with gloves and wipe the area.",
+      "Skip defibrillation for this patient.",
+      "Place the electrode over the clothing."
     ],
     answerIndex: 1,
     explanation: "Correct: A medication patch should not remain between the AED electrode and the patient's skin. Remove it appropriately and clean the site before electrode placement."
@@ -4099,10 +3834,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Why should an AED electrode not be placed directly over a transdermal medication patch?",
     choices: [
-      "The patch can interfere with electrode contact and may contribute to skin injury.",
-      "The patch improves electrical conduction too much.",
-      "The patch prevents the heart from producing any rhythm.",
-      "The AED automatically becomes a blood-pressure cuff."
+      "The patch can block electrode contact and may cause skin burns.",
+      "The patch improves electrical conduction much too much.",
+      "The patch prevents the heart from producing any rhythm at all.",
+      "The AED automatically turns into a blood-pressure cuff."
     ],
     answerIndex: 0,
     explanation: "Correct: Medication patches can interfere with electrode contact and may contribute to localized burns during defibrillation. The patch should be removed and the skin prepared."
@@ -4145,10 +3880,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Why can a patient in early shock have a normal blood pressure?",
     choices: [
-      "The body can temporarily compensate through mechanisms such as increased heart rate and vasoconstriction.",
-      "Shock always causes hypertension.",
-      "Blood pressure is unrelated to circulation.",
-      "The blood pressure cuff cannot detect shock."
+      "The body compensates for a while with a faster heart rate and vasoconstriction.",
+      "Shock always raises blood pressure at first, before it eventually drops.",
+      "Blood pressure is unrelated to circulation, so it does not change in shock.",
+      "A blood pressure cuff cannot measure accurately in a patient who is in shock."
     ],
     answerIndex: 0,
     explanation: "Correct: Compensatory mechanisms can preserve blood pressure during early shock even while tissue perfusion is becoming impaired. Waiting for hypotension can delay recognition."
@@ -4162,9 +3897,9 @@ export const EMR_QUESTIONS = [
     question: "A patient's pulse rises from 88/min to 118/min while the patient becomes pale and restless. What is the best interpretation?",
     choices: [
       "The trend may indicate worsening physiologic stress or perfusion.",
-      "The patient is definitely improving.",
-      "The pulse change has no clinical meaning.",
-      "The patient has automatically developed a fever."
+      "The patient is definitely improving and becoming more stable now.",
+      "The change in pulse rate has no clinical meaning in this patient.",
+      "The patient has automatically developed a fever from the illness."
     ],
     answerIndex: 0,
     explanation: "Correct: A rising heart rate accompanied by pallor and restlessness can be an early warning of worsening perfusion or another significant stressor. Trends are often more informative than a single isolated measurement."
@@ -4177,10 +3912,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient has a blood pressure cuff but no functioning stethoscope. How can systolic pressure be estimated manually?",
     choices: [
-      "Inflate the cuff while palpating a distal pulse and note when the pulse returns during deflation.",
-      "Count respirations while inflating the cuff.",
-      "Measure skin temperature under the cuff.",
-      "Estimate pressure from pupil size."
+      "Inflate while feeling a distal pulse; note when it returns on deflation.",
+      "Count respirations while inflating, then convert the count to pressure.",
+      "Measure skin temperature under the cuff before and after inflation.",
+      "Inflate fully, then note when the patient says the squeezing stops."
     ],
     answerIndex: 0,
     explanation: "Correct: Palpation can provide an approximate systolic pressure by identifying the pressure at which a distal pulse returns during cuff deflation. This method does not provide a diastolic pressure."
@@ -4209,9 +3944,9 @@ export const EMR_QUESTIONS = [
     question: "Why is knowing a patient's normal baseline useful when interpreting an assessment finding?",
     choices: [
       "Individual patients can have normal findings that differ from population averages.",
-      "Baseline information makes all abnormal findings irrelevant.",
-      "Baseline information eliminates the need for vital signs.",
-      "Every patient has exactly the same normal values."
+      "Baseline information makes all abnormal findings irrelevant to the assessment.",
+      "Baseline information eliminates the need to measure a full set of vital signs.",
+      "Every patient has exactly the same normal values, so the baseline confirms this."
     ],
     answerIndex: 0,
     explanation: "Correct: A known baseline provides important context. A finding that is normal for one patient may represent a significant change for another."
@@ -4222,12 +3957,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A caregiver reports that an elderly patient's usual mental status is conversational and oriented, but today the patient is difficult to arouse. Why is the baseline information important?",
-    choices: [
-      "It establishes that the patient has always been unresponsive.",
-      "It demonstrates a significant change from the patient's usual condition.",
-      "It proves the patient has a stroke.",
-      "It means no further assessment is needed."
-    ],
+    choices: ["It establishes that the patient has always been this unresponsive.", "It demonstrates a significant change from the patient's usual condition.", "It proves that the patient is having a stroke and nothing else.", "It means no further assessment is needed beyond asking the caregiver."],
     answerIndex: 1,
     explanation: "Correct: A marked departure from baseline is clinically significant and should prompt investigation. Baseline information alone does not establish a specific diagnosis."
   },
@@ -4239,10 +3969,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "An EMR sustains a needlestick while treating a patient. What should happen next?",
     choices: [
-      "Hide the exposure unless symptoms develop.",
-      "Promptly report the exposure and follow the agency's exposure-control process.",
-      "Continue working without cleaning the injury.",
-      "Wait until the end of the year to document it."
+      "Hide the exposure unless symptoms of an infection develop.",
+      "Report the exposure promptly and follow the exposure-control process.",
+      "Keep working without cleaning the injury until the call is over.",
+      "Wait until the end of the year to document the exposure."
     ],
     answerIndex: 1,
     explanation: "Correct: Prompt reporting allows timely evaluation and follow-up under the agency's exposure-control process. Delaying reporting can interfere with appropriate occupational health management."
@@ -4254,10 +3984,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which action best reduces the risk of a sharps injury after a procedure?",
     choices: [
-      "Place the used needle loose in a pocket.",
-      "Recap the needle using both hands.",
+      "Place the used needle loose in a pocket until the call is over.",
+      "Recap the used needle carefully using both hands before disposal.",
       "Immediately place the sharp into an appropriate sharps container.",
-      "Leave the needle on the stretcher until cleanup."
+      "Leave the used needle on the stretcher until cleanup after the call."
     ],
     answerIndex: 2,
     explanation: "Correct: Used sharps should be placed promptly into an appropriate sharps container. Loose storage and routine two-handed recapping increase injury risk."
@@ -4288,10 +4018,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "When should an EMR's direct care responsibility normally end during a transfer of care?",
     choices: [
-      "When the ambulance is dispatched",
-      "When the EMR becomes tired",
-      "When an appropriate receiving provider assumes responsibility according to applicable policy and law",
-      "When the patient enters the hospital parking lot"
+      "When the ambulance is first dispatched",
+      "When the EMR becomes tired and needs rest",
+      "When a qualified provider takes over care",
+      "When the patient enters the hospital lot"
     ],
     answerIndex: 2,
     explanation: "Correct: Care responsibility does not automatically end when transport is requested or when the destination is reached. It is transferred according to applicable law, policy, and acceptance of care by the receiving provider."
@@ -4303,10 +4033,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "At a hospital, the EMR gives a verbal report to the receiving nurse, who confirms acceptance of the patient. What should the EMR do afterward?",
     choices: [
-      "Continue treating the patient indefinitely regardless of transfer.",
-      "Complete required documentation and follow the receiving facility's transfer process.",
-      "Leave without communicating anything.",
-      "Destroy the original patient-care information."
+      "Continue treating the patient indefinitely, regardless of the transfer.",
+      "Complete required documentation and follow the facility's transfer process.",
+      "Leave the facility without communicating anything further to the staff.",
+      "Destroy the original patient care information once the nurse accepts."
     ],
     answerIndex: 1,
     explanation: "Correct: Once an appropriate transfer of care has occurred, the EMR completes required documentation and follows facility procedures. Exact legal requirements vary by jurisdiction and agency."
@@ -4319,10 +4049,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "Your crew arrives at a vehicle crash and sees a severely damaged electrical transformer with arcing wires. What should you do?",
     choices: [
-      "Approach quickly because the patient needs help.",
-      "Keep the crew and public away and request appropriate utility or rescue resources.",
-      "Move the wires using a dry wooden stick.",
-      "Touch the vehicle to determine whether it is energized."
+      "Approach quickly, because the patient needs help right away.",
+      "Keep crew and public away and request utility or rescue help.",
+      "Move the wires out of the way using a dry wooden stick.",
+      "Touch the vehicle to check whether it is energized."
     ],
     answerIndex: 1,
     explanation: "Correct: Energized electrical hazards can cause fatal injury through direct contact or conductive pathways. EMS should maintain a safe perimeter and wait for appropriate resources to control the hazard."
@@ -4350,10 +4080,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "An EMR arrives at a residence where a person is reportedly attacking others and the aggressor has not been secured. What is the safest initial action?",
     choices: [
-      "Enter alone to begin treatment.",
-      "Stage in a safe location and wait for appropriate law-enforcement scene security.",
-      "Confront the aggressor.",
-      "Send a family member inside first."
+      "Enter alone to begin treatment quickly.",
+      "Stage nearby and wait for police to secure it.",
+      "Confront the aggressor to calm the situation.",
+      "Send a family member inside first to check."
     ],
     answerIndex: 1,
     explanation: "Correct: EMS personnel should not enter an unsecured violent scene. They should stage safely until the appropriate authorities make the scene reasonably safe."
@@ -4381,10 +4111,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "You arrive at a grain-storage facility where a worker is reported trapped inside a confined space. What should the EMR do?",
     choices: [
-      "Enter immediately with a respirator borrowed from the vehicle.",
-      "Request specialized rescue resources and remain outside the hazardous atmosphere.",
-      "Send another EMR inside to investigate.",
-      "Enter if the patient can be heard calling for help."
+      "Enter immediately wearing a respirator borrowed from the vehicle.",
+      "Request specialized rescue and stay out of the hazardous atmosphere.",
+      "Send another EMR inside to investigate while you stay at the door.",
+      "Enter right away if the patient can be heard calling out for help."
     ],
     answerIndex: 1,
     explanation: "Correct: Confined spaces may contain oxygen-deficient or toxic atmospheres and other hazards. Entry requires specialized training, equipment, and rescue procedures."
@@ -4396,10 +4126,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "Why is a confined-space rescue especially dangerous to an untrained responder?",
     choices: [
-      "The atmosphere may be immediately hazardous even when there is no obvious warning.",
-      "Confined spaces are always too hot to enter.",
-      "The patient cannot hear rescuers.",
-      "EMS equipment cannot function outdoors."
+      "The air may be immediately dangerous with no obvious warning.",
+      "Confined spaces are always too hot for anyone to enter.",
+      "Patients inside cannot hear rescuers calling out to them.",
+      "EMS radios never work inside confined spaces at all."
     ],
     answerIndex: 0,
     explanation: "Correct: Toxic gases and oxygen deficiency may be invisible and immediately dangerous. Specialized rescue teams use atmospheric monitoring and appropriate respiratory and retrieval equipment."
@@ -4412,10 +4142,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "An overturned tanker is leaking an unknown substance. What is the most appropriate initial EMS action?",
     choices: [
-      "Walk directly toward the leak to identify the substance.",
-      "Approach from downwind to obtain a closer sample.",
-      "Maintain a safe distance, avoid contamination, and request appropriate hazardous-material resources.",
-      "Touch the liquid with a gloved finger."
+      "Walk directly toward the leak to identify the substance by its look and smell.",
+      "Approach from downwind so that a closer sample of the substance can be taken.",
+      "Stay at a safe distance, avoid contamination, and request hazmat resources.",
+      "Touch the liquid with a gloved finger to check whether it is oily or watery."
     ],
     answerIndex: 2,
     explanation: "Correct: An unknown hazardous substance should be treated as potentially dangerous. EMS should avoid unnecessary exposure, establish appropriate safety measures, and request specialized resources."
@@ -4426,12 +4156,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "A contaminated patient arrives near your treatment area after a chemical exposure. Why is decontamination important before moving the patient into a clean treatment area?",
-    choices: [
-      "It prevents secondary contamination of responders, patients, and equipment.",
-      "It guarantees the patient has no medical problems.",
-      "It eliminates the need for PPE.",
-      "It is performed only for appearance."
-    ],
+    choices: ["It prevents secondary contamination of responders, patients, and gear.", "It guarantees that the patient has no other medical problems to treat.", "It eliminates the need for responders to wear any kind of PPE afterward.", "It is done only so that the patient looks clean for the hospital staff."],
     answerIndex: 0,
     explanation: "Correct: Contaminants can spread from the patient to responders, other patients, ambulances, and facilities. Decontamination and appropriate PPE help prevent secondary exposure."
   },
@@ -4463,10 +4188,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "At a suspected abuse scene, which behavior is most appropriate for the EMR?",
     choices: [
-      "Conduct an independent criminal investigation.",
-      "Confront the suspected perpetrator.",
-      "Provide patient care, document objective findings, and follow applicable reporting requirements.",
-      "Ignore suspicious findings unless the patient has visible bleeding."
+      "Conduct an independent criminal investigation at the scene.",
+      "Confront the suspected perpetrator about what happened.",
+      "Give care, document objective findings, and follow reporting rules.",
+      "Ignore suspicious findings unless the patient is visibly bleeding."
     ],
     answerIndex: 2,
     explanation: "Correct: EMS personnel should provide care, document objective observations, and follow applicable mandatory-reporting and agency requirements. Investigating crimes is outside the normal EMS role."
@@ -4478,10 +4203,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "Which documentation is most useful when abuse is suspected?",
     choices: [
-      "The responder's opinion about the caregiver's personality",
-      "Objective descriptions of injuries, statements made by the patient, and relevant observations",
-      "A conclusion that the caregiver is guilty",
-      "No documentation unless law enforcement requests it"
+      "The responder's opinion about the caregiver's personality and attitude",
+      "Objective injury descriptions, the patient's statements, and observations",
+      "A written conclusion that the caregiver is guilty of the abuse",
+      "No documentation at all unless law enforcement specifically requests it"
     ],
     answerIndex: 1,
     explanation: "Correct: Objective observations and statements are appropriate EMS documentation. Determining guilt is not the EMS provider's role."
@@ -4510,10 +4235,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "An EMR arrives at a crash involving several patients. What is the primary purpose of initial triage?",
     choices: [
-      "Perform a complete history on every patient.",
-      "Identify patient priorities rapidly so available resources can be directed appropriately.",
-      "Transport the least injured patient first.",
-      "Provide definitive treatment before identifying other patients."
+      "Take a complete history from every single patient on scene.",
+      "Quickly set priorities so resources can be directed well.",
+      "Transport the least injured patient first to clear space.",
+      "Give definitive treatment before identifying other patients."
     ],
     answerIndex: 1,
     explanation: "Correct: Triage rapidly identifies priorities so limited resources can be allocated appropriately. It is not intended to replace a complete assessment of every patient."
@@ -4525,10 +4250,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "During a mass-casualty triage process, a patient has life-threatening extremity bleeding. What should the responder do if a rapid hemorrhage-control intervention is appropriate?",
     choices: [
-      "Ignore the bleeding until every patient has been assessed.",
+      "Ignore the bleeding until every other patient on scene has been triaged and tagged.",
       "Perform a rapid life-saving hemorrhage-control intervention and continue triage.",
-      "Spend ten minutes completing a detailed history first.",
-      "Transport the patient before triaging anyone else."
+      "Spend ten minutes completing a detailed history before addressing the bleeding.",
+      "Transport this patient immediately before triaging anyone else at the scene."
     ],
     answerIndex: 1,
     explanation: "Correct: Some immediately life-saving interventions, such as controlling catastrophic hemorrhage, can be performed rapidly during triage. The responder should then continue the triage process."
@@ -4555,10 +4280,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "Why should an EMR avoid spending several minutes fully treating one patient during initial mass-casualty triage?",
     choices: [
-      "That patient is unimportant.",
-      "Other patients may have equally urgent or more urgent needs that have not yet been identified.",
-      "Treatment is never allowed during triage.",
-      "Only minor patients should be assessed."
+      "That patient matters less than the others at the scene.",
+      "Others may have equally or more urgent needs not yet found.",
+      "Treatment of any kind is never allowed during triage.",
+      "Only patients with minor injuries should be assessed first."
     ],
     answerIndex: 1,
     explanation: "Correct: Triage is designed to identify priorities across the entire incident. Spending excessive time on one patient can prevent recognition of other critical patients."
@@ -4570,10 +4295,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "Why can identifying ambulatory patients early be useful during a multiple-patient incident?",
     choices: [
-      "They can often be directed to a designated safe area, helping separate lower-priority patients from those requiring immediate assessment.",
-      "Ambulatory patients always require no care.",
-      "They must always be transported first.",
-      "It proves that they have no injuries."
+      "They can be directed to a safe area, separating them from those needing immediate care",
+      "Ambulatory patients never need care, so they can be released from the scene at once",
+      "They must be transported first, since they can move to the ambulance quickly",
+      "Being able to walk proves that they have no serious internal injuries at all"
     ],
     answerIndex: 0,
     explanation: "Correct: Separating ambulatory patients can help organize the incident and preserve resources for patients with more urgent needs. Ambulatory status does not guarantee the absence of injury."
@@ -4586,10 +4311,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "A rural trauma patient has a condition that may require capabilities unavailable locally. Why might requesting a specialized transport resource be appropriate?",
     choices: [
-      "It can provide access to capabilities or transportation speed that may not otherwise be available.",
-      "Specialty resources are used only for publicity.",
-      "Specialty resources eliminate the need for assessment.",
-      "They are appropriate for every patient."
+      "It can give access to capabilities or transport speed not otherwise available.",
+      "Specialty transport resources are used mainly for publicity and fundraising.",
+      "Specialty resources eliminate the need for any assessment by the EMR on scene.",
+      "Specialty transport is appropriate for every patient, whatever the condition."
     ],
     answerIndex: 0,
     explanation: "Correct: Specialized resources may provide capabilities or transport options that improve access to definitive care. Their use should be based on patient needs and system criteria."
@@ -4649,9 +4374,9 @@ export const EMR_QUESTIONS = [
     question: "A patient reports abdominal pain but has a patent airway, adequate breathing, and no immediate life threat. Which approach is most appropriate next?",
     choices: [
       "Obtain a focused history and perform an appropriate focused assessment.",
-      "Ignore the complaint until arrival at the hospital.",
-      "Perform only a blood-pressure measurement.",
-      "Immediately discharge the patient."
+      "Ignore the complaint until arrival at the hospital, where it can be assessed.",
+      "Take only a blood pressure measurement and skip the rest of the assessment.",
+      "Release the patient at the scene because no immediate life threat is found."
     ],
     answerIndex: 0,
     explanation: "Correct: Once immediate life threats have been addressed, a focused history and assessment help characterize the patient's complaint and guide care."
@@ -4679,10 +4404,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "During reassessment, a previously controlled bleeding site is now soaked through with blood. What should the EMR do?",
     choices: [
-      "Ignore it because bleeding was already treated.",
-      "Reassess the hemorrhage-control intervention and correct the problem according to training and protocol.",
-      "Remove all dressings and leave the wound untreated.",
-      "Wait until hospital arrival."
+      "Ignore it, since the bleeding was already treated earlier.",
+      "Reassess the bleeding control and correct it per training.",
+      "Remove all dressings and leave the wound open to the air.",
+      "Wait until hospital arrival before doing anything further."
     ],
     answerIndex: 1,
     explanation: "Correct: Reassessment is intended to detect treatment failure or deterioration. The responder should address renewed bleeding using appropriate hemorrhage-control techniques."
@@ -4695,9 +4420,9 @@ export const EMR_QUESTIONS = [
     question: "Why should an intervention be reassessed after it is performed?",
     choices: [
       "Treatment can fail, the patient's condition can change, or complications can develop.",
-      "Reassessment is required only for documentation.",
-      "Successful treatment means the patient's condition cannot change.",
-      "Reassessment makes transport unnecessary."
+      "Reassessment is required only so the intervention can be documented on the report.",
+      "A successful treatment means that the patient's condition can no longer change.",
+      "Reassessing after an intervention makes transport to the hospital unnecessary."
     ],
     answerIndex: 0,
     explanation: "Correct: EMS care is dynamic. Reassessment identifies treatment failure, complications, and changes in patient condition so care can be adjusted."
@@ -4755,10 +4480,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Which statement best distinguishes oxygenation from ventilation?",
     choices: [
-      "Oxygenation concerns adding oxygen to the blood, while ventilation concerns movement of air into and out of the lungs.",
-      "They are exactly the same process.",
-      "Ventilation refers only to pulse rate.",
-      "Oxygenation occurs only when a patient is unconscious."
+      "Oxygenation adds oxygen to the blood; ventilation moves air in and out.",
+      "They are the same process, described in two different ways.",
+      "Ventilation refers to the pulse rate, and oxygenation to breathing.",
+      "Oxygenation happens only when the patient is unconscious."
     ],
     answerIndex: 0,
     explanation: "Correct: Ventilation is the movement of air, while oxygenation refers to oxygen transfer into the blood. A patient can have problems with either or both."
@@ -4770,12 +4495,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which finding should increase an EMR's index of suspicion after a mechanism involving significant blunt chest trauma?",
-    choices: [
-      "No mechanism and no symptoms",
-      "Increasing respiratory difficulty after a high-energy impact",
-      "A small paper cut",
-      "Chronic mild knee pain unchanged from baseline"
-    ],
+    choices: ["No mechanism of injury and no symptoms reported", "Increasing respiratory difficulty after a high-energy impact", "A small paper cut on one finger from the dashboard", "Chronic mild knee pain that is unchanged from the usual baseline"],
     answerIndex: 1,
     explanation: "Correct: A high-energy mechanism combined with new respiratory difficulty should raise concern for significant thoracic injury. Mechanism and presentation together help guide assessment."
   },
@@ -4786,10 +4506,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "What does an EMR's index of suspicion represent?",
     choices: [
-      "A prediction that a patient committed a crime",
-      "Clinical awareness that a mechanism or presentation may indicate injuries or illness not yet obvious",
-      "A billing classification",
-      "A diagnosis that does not require assessment"
+      "A prediction that the patient was involved in a crime",
+      "Awareness that the mechanism may mean hidden injury",
+      "A billing classification for the severity of the call",
+      "A diagnosis that does not require any further assessment"
     ],
     answerIndex: 1,
     explanation: "Correct: Index of suspicion means anticipating possible problems based on the mechanism, environment, history, or presentation, even when findings are not yet obvious."
@@ -4802,9 +4522,9 @@ export const EMR_QUESTIONS = [
     question: "A patient involved in a high-speed collision has little external injury but reports increasing abdominal pain and weakness. Why should the EMR remain concerned?",
     choices: [
       "Significant internal injuries can occur without dramatic external findings.",
-      "External bleeding is required before serious injury exists.",
-      "Pain after a crash is always harmless.",
-      "The mechanism has no relevance to assessment."
+      "Visible external bleeding must be present before a serious injury can exist.",
+      "Abdominal pain after a crash is always harmless and resolves on its own.",
+      "The mechanism of injury has no relevance to the patient's assessment."
     ],
     answerIndex: 0,
     explanation: "Correct: Internal injury may initially produce limited external evidence. Mechanism, symptoms, and evolving findings should guide the index of suspicion."
@@ -4833,9 +4553,9 @@ export const EMR_QUESTIONS = [
     question: "Which assessment should be compared before and after splinting an injured extremity?",
     choices: [
       "Distal circulation, sensation, and movement",
-      "The patient's blood glucose only",
-      "The patient's hearing acuity only",
-      "The patient's body temperature only"
+      "The patient's blood glucose level only",
+      "The patient's hearing acuity in each ear",
+      "The patient's core body temperature only"
     ],
     answerIndex: 0,
     explanation: "Correct: Distal circulation, sensation, and movement help identify whether splinting has compromised the extremity or whether the injury itself has changed."
@@ -4863,10 +4583,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Which statement about oxygen administration is most appropriate for a patient with suspected shock?",
     choices: [
-      "Oxygen should automatically be given to every patient regardless of findings.",
-      "Oxygen should be administered when indicated by the patient's oxygenation and clinical condition and according to protocol.",
-      "Oxygen is contraindicated in all shock patients.",
-      "Oxygen replaces the need to control bleeding."
+      "Give oxygen automatically to every patient, whatever the findings are.",
+      "Give oxygen when oxygenation and clinical condition call for it, per protocol.",
+      "Oxygen is contraindicated in all patients who show signs of shock.",
+      "Giving oxygen replaces the need to control any bleeding that is present."
     ],
     answerIndex: 1,
     explanation: "Correct: Supplemental oxygen is not simply automatic for every patient. It should be used when clinically indicated and according to current protocol, while definitive priorities such as hemorrhage control and rapid transport are addressed."
@@ -4877,12 +4597,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient with chest discomfort has normal oxygen saturation, normal skin color, and no respiratory distress. Which statement is most accurate?",
-    choices: [
-      "Normal oxygen saturation does not by itself rule out a serious cardiac condition.",
-      "Normal oxygen saturation proves the pain is noncardiac.",
-      "The patient cannot have acute coronary syndrome.",
-      "The patient no longer needs evaluation."
-    ],
+    choices: ["A normal saturation does not by itself rule out a serious cardiac problem.", "A normal oxygen saturation proves that the patient's pain is not cardiac.", "The patient cannot be having an acute coronary syndrome with these findings.", "The patient no longer needs any further evaluation or transport."],
     answerIndex: 0,
     explanation: "Correct: Pulse oximetry assesses oxygen saturation, not whether the myocardium is receiving adequate coronary blood flow. A patient can have serious cardiac ischemia with normal oxygen saturation."
   },
@@ -4894,10 +4609,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient is unable to provide a reliable medical history because of altered mental status. What is an appropriate next step?",
     choices: [
-      "Stop assessing the patient.",
-      "Seek relevant information from family, caregivers, bystanders, medications, and medical identification while continuing assessment.",
-      "Assume the patient has no medical history.",
-      "Accept every statement as reliable regardless of the patient's condition."
+      "Stop assessing the patient until they are able to give a reliable history.",
+      "Ask family, bystanders, and check medications and ID while assessing.",
+      "Assume the patient has no medical history and treat only what is seen.",
+      "Accept every statement as reliable, whatever the patient's mental status."
     ],
     answerIndex: 1,
     explanation: "Correct: Collateral information can provide important history when the patient cannot reliably communicate. The EMR should continue assessing the patient rather than relying on assumptions."
@@ -4908,12 +4623,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A family member reports that the patient normally takes insulin but cannot remember the last dose. Why is this information relevant?",
-    choices: [
-      "Medication information can help identify possible causes of the patient's current condition.",
-      "Medication history has no role in EMS assessment.",
-      "It proves the patient is having a cardiac event.",
-      "It eliminates the need for vital signs."
-    ],
+    choices: ["It can help identify possible causes of the current condition.", "Medication history plays no role in an EMR's assessment at all.", "It proves that the patient is having a cardiac event.", "It removes the need to take a set of vital signs."],
     answerIndex: 0,
     explanation: "Correct: Medication history can reveal relevant medical conditions, possible adverse effects, and clues to the patient's current problem. It does not establish a diagnosis by itself."
   },
@@ -4940,10 +4650,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient who uses a communication device cannot answer a question verbally. What should the EMR do?",
     choices: [
-      "Assume the patient cannot understand.",
-      "Use an appropriate communication method and allow adequate time for the patient to respond.",
-      "Ignore the patient and speak only to family.",
-      "Automatically document the patient as unable to communicate."
+      "Assume the patient cannot understand what is being said.",
+      "Use a suitable communication method and allow time to answer.",
+      "Ignore the patient and speak only with family members.",
+      "Automatically document that the patient cannot communicate."
     ],
     answerIndex: 1,
     explanation: "Correct: Communication should be adapted to the patient's abilities. A disability affecting speech does not imply inability to understand or participate in decisions."
@@ -4956,10 +4666,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "You arrive at a suspected hazardous-material scene and see people leaving the building coughing. What is the best initial priority?",
     choices: [
-      "Enter immediately to identify the substance.",
-      "Protect yourself and prevent additional exposure while requesting appropriate resources.",
-      "Remove your PPE to communicate more easily.",
-      "Carry the closest patient directly into the ambulance."
+      "Enter the building right away to identify the substance involved.",
+      "Protect yourself, prevent further exposure, and request resources.",
+      "Remove your PPE so that you can communicate with patients more easily.",
+      "Carry the closest patient straight into the ambulance for treatment."
     ],
     answerIndex: 1,
     explanation: "Correct: Responder safety and preventing secondary contamination are essential. Specialized hazardous-material resources may be required before patient contact or entry."
@@ -4971,10 +4681,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "Which principle best describes the EMR's responsibility when a scene hazard exceeds their training?",
     choices: [
-      "Patient need always overrides responder safety.",
-      "The EMR should recognize the hazard, avoid unnecessary exposure, and request resources capable of managing it.",
-      "The EMR should improvise regardless of risk.",
-      "The EMR should leave without notifying anyone."
+      "Patient need always outweighs the responder's own safety.",
+      "Recognize the hazard, limit exposure, and request the right resources.",
+      "Improvise with available equipment, whatever the risk involved.",
+      "Leave the scene quietly without notifying dispatch or anyone else."
     ],
     answerIndex: 1,
     explanation: "Correct: EMS providers must recognize the limits of their training and request appropriate resources. Unsafe improvisation can create additional casualties."
@@ -4988,9 +4698,9 @@ export const EMR_QUESTIONS = [
     question: "Why should an oxygen cylinder be secured during transport?",
     choices: [
       "A cylinder can become a dangerous projectile if it is not properly secured.",
-      "Securing the cylinder increases oxygen concentration.",
-      "An unsecured cylinder cannot contain oxygen.",
-      "It prevents the patient's blood pressure from falling."
+      "Securing the cylinder upright increases the oxygen concentration it delivers.",
+      "An unsecured cylinder slowly loses its ability to hold pressurized oxygen.",
+      "Securing it keeps the patient's blood pressure from falling during transport."
     ],
     answerIndex: 0,
     explanation: "Correct: High-pressure cylinders can become dangerous projectiles if they are not secured. Proper handling and storage also reduce fire and equipment hazards."
@@ -5001,12 +4711,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "Why should ignition sources be kept away from oxygen equipment?",
-    choices: [
-      "Oxygen supports combustion and can intensify a fire.",
-      "Oxygen automatically extinguishes flames.",
-      "Oxygen is itself a fuel.",
-      "Ignition sources have no effect around oxygen."
-    ],
+    choices: ["Oxygen supports combustion and can intensify a fire.", "Oxygen automatically extinguishes flames.", "Oxygen is itself a fuel.", "Ignition sources have no effect at all around oxygen."],
     answerIndex: 0,
     explanation: "Correct: Oxygen is not a fuel, but it supports combustion and can make fires burn more intensely. Appropriate oxygen-cylinder safety is therefore essential."
   },
@@ -5017,12 +4722,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which finding is most useful when determining whether a patient's breathing is adequate?",
-    choices: [
-      "Respiratory rate alone",
-      "A combination of respiratory rate, depth, effort, skin signs, mental status, and overall clinical appearance",
-      "The patient's age alone",
-      "Whether the patient owns an inhaler"
-    ],
+    choices: ["Respiratory rate alone, compared with the normal adult range", "Rate, depth, effort, skin signs, mental status and appearance together", "The patient's age, which predicts how much breathing reserve they have", "Whether the patient has a prescribed inhaler or uses oxygen at home"],
     answerIndex: 1,
     explanation: "Correct: Adequacy of breathing requires integration of multiple findings. Rate alone can be misleading because ventilation can be inadequate despite a seemingly normal rate."
   },
@@ -5034,10 +4734,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient who initially appeared stable becomes restless, tachycardic, pale, and clammy. What is the most appropriate interpretation?",
     choices: [
-      "The patient is demonstrating several possible early signs of deterioration.",
-      "The patient is definitely improving.",
-      "The findings are normal for every adult.",
-      "The changes can be ignored until transport is complete."
+      "The patient is showing several possible early signs of deterioration.",
+      "The patient is definitely improving and needs less frequent monitoring.",
+      "These findings are normal for every adult who is being transported.",
+      "The changes can safely be ignored until transport to the hospital is complete."
     ],
     answerIndex: 0,
     explanation: "Correct: Restlessness, tachycardia, pallor, and diaphoresis can occur as compensatory responses to deteriorating perfusion or other physiologic stress. The trend warrants reassessment."
@@ -5050,10 +4750,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which statement best describes why a patient can deteriorate despite initially reassuring vital signs?",
     choices: [
-      "Physiologic compensation can temporarily maintain measured vital signs while the underlying problem worsens.",
-      "Vital signs never change during emergencies.",
-      "Initial vital signs always predict the final outcome.",
-      "Patients with normal vital signs cannot have serious illness."
+      "Compensation can hold vital signs steady for a while as the problem worsens.",
+      "Vital signs never change during emergencies, so the first set is final.",
+      "The first set of vital signs always predicts the patient's final outcome.",
+      "Patients with normal vital signs cannot have a serious illness or injury."
     ],
     answerIndex: 0,
     explanation: "Correct: Compensation can temporarily preserve apparently normal measurements. Serial reassessment and attention to trends are therefore important."
@@ -5081,12 +4781,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "Which statement best describes the goal of moving a patient with suspected spinal injury?",
-    choices: [
-      "Eliminate every possible movement of the spine under all circumstances.",
-      "Minimize unnecessary spinal motion while safely moving and treating the patient.",
-      "Move the patient as quickly as possible regardless of technique.",
-      "Perform repeated neck movements to determine the injury."
-    ],
+    choices: ["Eliminate every possible movement of the spine under any circumstances.", "Limit unnecessary spinal motion while safely moving and treating the patient.", "Move the patient as quickly as possible regardless of technique.", "Perform repeated neck movements to determine the injury."],
     answerIndex: 1,
     explanation: "Correct: Modern spinal care emphasizes minimizing unnecessary spinal motion while still addressing airway, breathing, circulation, and safe movement. The goal is not to make movement absolutely impossible."
   },
@@ -5114,9 +4809,9 @@ export const EMR_QUESTIONS = [
     question: "A patient with suspected acute coronary syndrome becomes suddenly unresponsive and stops breathing normally. What should the EMR do?",
     choices: [
       "Continue obtaining the chest-pain history.",
-      "Begin the appropriate resuscitation response, including CPR and AED use as indicated.",
-      "Wait for the chest pain to return.",
-      "Give the patient oral fluids."
+      "Begin resuscitation, with CPR and AED as indicated.",
+      "Wait for the chest pain to return before acting.",
+      "Give the patient some oral fluids to revive them."
     ],
     answerIndex: 1,
     explanation: "Correct: Once cardiac arrest is recognized, immediate resuscitation takes priority. CPR and early AED use are critical components of adult cardiac-arrest care."
@@ -5129,10 +4824,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Why is early AED application important in a patient in cardiac arrest?",
     choices: [
-      "It can identify a shockable rhythm and deliver defibrillation when indicated.",
-      "It measures blood glucose.",
-      "It guarantees return of spontaneous circulation.",
-      "It replaces chest compressions."
+      "It can find a shockable rhythm and shock it when indicated.",
+      "It measures the patient's blood glucose level during the arrest.",
+      "It guarantees the return of spontaneous circulation.",
+      "It replaces the need for chest compressions during CPR."
     ],
     answerIndex: 0,
     explanation: "Correct: The AED analyzes the rhythm and delivers a shock when indicated. It does not replace CPR and cannot guarantee successful resuscitation."
@@ -5161,10 +4856,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which statement best describes the role of an EMR when a situation exceeds the EMR's scope or training?",
     choices: [
-      "Perform the intervention anyway if the patient appears critically ill.",
-      "Provide care within training and scope while requesting a higher level of care or specialized resources.",
-      "Refuse to provide any care.",
-      "Allow an untrained bystander to perform the procedure."
+      "Perform the intervention anyway if the patient seems critically ill.",
+      "Give care within scope while requesting higher care or special resources.",
+      "Refuse to provide any care at all, since it is beyond your training.",
+      "Let an untrained bystander perform the procedure instead."
     ],
     answerIndex: 1,
     explanation: "Correct: EMRs should provide care within their training and scope while obtaining the resources necessary for needs beyond that scope."
@@ -5177,10 +4872,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "Which action demonstrates appropriate scene-size-up thinking?",
     choices: [
-      "Immediately touching the first patient seen",
-      "Assessing hazards, number of patients, need for additional resources, and appropriate PPE before patient contact",
-      "Ignoring the mechanism of injury",
-      "Entering every scene regardless of hazards"
+      "Going straight to the first patient seen to start care at once",
+      "Checking hazards, patient count, resources and PPE before contact",
+      "Focusing only on the patient and leaving mechanism to the hospital",
+      "Entering every scene quickly so that no patient care is delayed"
     ],
     answerIndex: 1,
     explanation: "Correct: Scene size-up establishes whether the scene is safe, what resources are needed, how many patients are present, and what precautions are required before patient contact."
@@ -5193,10 +4888,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "Which information from dispatch is most useful for anticipating scene hazards?",
     choices: [
-      "Mechanism or nature of the call and reports of weapons, chemicals, fire, traffic, or other hazards",
-      "The patient's preferred hospital meal",
-      "The responder's previous shift length",
-      "The patient's insurance company"
+      "The nature of the call and any reports of weapons, chemicals, fire or traffic",
+      "The patient's preferred hospital and their primary care physician's name",
+      "The length of the responding crew's previous shift and current fatigue",
+      "The patient's insurance company and whether prior authorization is needed"
     ],
     answerIndex: 0,
     explanation: "Correct: Dispatch information can alert responders to potential hazards before arrival and help determine appropriate precautions and resources."
@@ -5209,10 +4904,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "Which statement best describes reassessment in EMS?",
     choices: [
-      "It is performed only if the patient asks for it.",
-      "It determines whether the patient's condition and previous interventions have changed over time.",
-      "It replaces the initial assessment.",
-      "It is performed only after hospital arrival."
+      "It is done only if the patient asks to be rechecked.",
+      "It checks whether the patient and treatments have changed.",
+      "It replaces the initial assessment once it has been done.",
+      "It is done only after arrival at the receiving hospital."
     ],
     answerIndex: 1,
     explanation: "Correct: Reassessment identifies changes in patient condition and evaluates whether interventions remain effective. It is an ongoing part of EMS care."
@@ -5225,10 +4920,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient reports that their pain increased from 4/10 to 8/10 during transport. What should the EMR do?",
     choices: [
-      "Document the original score and ignore the change.",
-      "Reassess the patient and consider whether the change represents deterioration.",
-      "Assume the patient is exaggerating.",
-      "Wait until the patient reaches the hospital."
+      "Document the original pain score and ignore the change.",
+      "Reassess and consider whether the change means deterioration.",
+      "Assume the patient is exaggerating the level of pain.",
+      "Wait until arrival at the hospital before doing anything."
     ],
     answerIndex: 1,
     explanation: "Correct: A significant change in symptoms warrants reassessment. The responder should determine whether other findings have changed and provide appropriate care within scope."
@@ -5321,33 +5016,12 @@ export const EMR_QUESTIONS = [
   },
 
   {
-    id: "emr-ops-098",
-    domain: "EMS Operations",
-    level: "EMR",
-    blueprintCategory: "operations",
-    question: "Which statement about local protocols is most appropriate for an EMR question intended to test national EMS knowledge?",
-    choices: [
-      "A question should assume every state uses identical protocols.",
-      "A nationally defensible question should avoid making a protocol-specific intervention universally mandatory unless the protocol is established in the scenario.",
-      "Local protocols never affect EMS practice.",
-      "National education standards automatically override all state law."
-    ],
-    answerIndex: 1,
-    explanation: "Correct: National EMS education standards establish educational expectations, while scope, authorization, and specific protocols can vary by jurisdiction and medical direction. Nationally oriented questions should avoid unsupported universal protocol assumptions."
-  },
-
-  {
     id: "emr-medical-096",
     domain: "Medical + OBGYN",
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with suspected shock has a blood pressure of 118/76 mmHg, pulse 124/min, cool clammy skin, and increasing anxiety. Which conclusion is best?",
-    choices: [
-      "The normal blood pressure proves the patient is stable.",
-      "The overall pattern may indicate compensated shock and requires continued urgent assessment.",
-      "The patient definitely has no circulatory problem.",
-      "Only the blood pressure should be considered."
-    ],
+    choices: ["The normal blood pressure proves that the patient is stable now.", "The pattern suggests compensated shock; keep assessing urgently.", "The patient definitely has no problem with their circulation.", "Only the blood pressure should be considered when judging shock."],
     answerIndex: 1,
     explanation: "Correct: Tachycardia, cool clammy skin, and anxiety can indicate compensatory responses even while blood pressure remains preserved. The entire clinical picture should guide assessment."
   },
@@ -5358,12 +5032,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient involved in a high-speed crash denies pain but has a concerning mechanism and becomes increasingly pale. What should the EMR do?",
-    choices: [
-      "Assume no injury because the patient denies pain.",
-      "Maintain an appropriate index of suspicion and continue assessment for occult injury and shock.",
-      "Allow the patient to leave immediately.",
-      "Perform no further assessment until symptoms appear."
-    ],
+    choices: ["Assume no injury, since the patient denies any pain.", "Keep a high index of suspicion; assess for hidden injury and shock.", "Allow the patient to leave, since they are walking and talking now.", "Hold off on further assessment until symptoms appear."],
     answerIndex: 1,
     explanation: "Correct: Patients may initially have few symptoms despite significant injury. Mechanism and evolving physiologic findings should maintain a high index of suspicion."
   },
@@ -5423,10 +5092,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected cardiac chest pain says the discomfort has resolved before EMS transport begins. What is the best response?",
     choices: [
-      "Cancel further evaluation because the emergency is over.",
-      "Continue assessment and recommend appropriate medical evaluation because serious cardiac disease cannot be excluded by symptom resolution alone.",
-      "Have the patient exercise to reproduce the pain.",
-      "Give the patient food and send them home."
+      "Cancel further evaluation, since the emergency is now over.",
+      "Continue assessment and recommend evaluation; resolution does not rule out disease.",
+      "Have the patient walk around to see whether the pain comes back.",
+      "Give the patient something to eat and advise follow-up only if pain returns."
     ],
     answerIndex: 1,
     explanation: "Correct: Symptom resolution does not exclude a serious cardiac condition. Continued assessment and appropriate medical evaluation remain important."
@@ -5439,10 +5108,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected stroke asks for water because their mouth feels dry. What is the safest response when swallowing ability is uncertain?",
     choices: [
-      "Provide a large glass of water.",
-      "Avoid oral intake until swallowing safety can be appropriately evaluated.",
-      "Give carbonated water instead.",
-      "Have the patient drink through a straw."
+      "Give a large glass of water for comfort.",
+      "Give nothing by mouth until swallowing is evaluated.",
+      "Give carbonated water, which is easier to swallow.",
+      "Have the patient sip water slowly through a straw."
     ],
     answerIndex: 1,
     explanation: "Correct: Stroke can impair swallowing and increase aspiration risk. When swallowing safety is uncertain, oral intake should be avoided."
@@ -5455,10 +5124,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Which information should accompany a suspected stroke patient during transfer of care?",
     choices: [
-      "The time the patient was last known to be at their neurologic baseline",
-      "Only the patient's home address",
-      "Only the patient's insurance information",
-      "The patient's preferred television channel"
+      "The time the patient was last known to be at baseline",
+      "Only the patient's home address and phone number",
+      "Only the patient's insurance company and policy",
+      "The patient's preferred television channel at home"
     ],
     answerIndex: 0,
     explanation: "Correct: Last known well is a critical time point for stroke evaluation and may affect time-sensitive treatment decisions."
@@ -5471,10 +5140,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which statement is most appropriate when documenting a patient's refusal?",
     choices: [
-      "Patient was stupid and refused appropriate care.",
-      "Patient declined transport after risks and recommendations were explained and stated understanding.",
-      "Patient refused because they were difficult.",
-      "Patient was noncompliant."
+      "Patient was stubborn and refused appropriate care against advice.",
+      "Patient declined transport after risks were explained, and understood.",
+      "Patient refused because they were difficult and uncooperative.",
+      "Patient was noncompliant and would not listen to the crew."
     ],
     answerIndex: 1,
     explanation: "Correct: Objective documentation records the patient's decision and the relevant discussion without insulting or judgmental language."
@@ -5551,10 +5220,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which statement about an EMR's scope is most accurate?",
     choices: [
-      "An EMR may perform any intervention if a patient appears sick enough.",
-      "An EMR should provide care consistent with education, certification, authorization, and applicable protocols.",
-      "An EMR can independently establish hospital treatment plans.",
-      "An EMR's scope is identical in every jurisdiction."
+      "An EMR may perform any intervention if the patient appears sick enough.",
+      "EMR care should match education, certification, authorization, and protocol.",
+      "An EMR can independently set up treatment plans for the hospital to follow.",
+      "An EMR's scope of practice is exactly the same in every jurisdiction."
     ],
     answerIndex: 1,
     explanation: "Correct: EMS practice is constrained by education, certification, authorization, medical direction, and jurisdictional requirements. A patient's severity does not automatically authorize an intervention outside the provider's scope."
@@ -5585,10 +5254,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with a suspected airway obstruction becomes unresponsive. What should the EMR do first?",
     "choices": [
-      "Give abdominal thrusts while the patient is supine.",
-      "Begin CPR and follow the appropriate airway-obstruction sequence.",
-      "Place the patient in a seated position.",
-      "Give the patient something to drink."
+      "Give abdominal thrusts while the patient lies supine.",
+      "Begin CPR and follow the airway-obstruction sequence.",
+      "Sit the patient upright and deliver firm back blows.",
+      "Give the patient a drink to try to wash it down."
     ],
     "answerIndex": 1,
     "explanation": "An unresponsive patient with severe airway obstruction should be managed as an arrest, with CPR started promptly and the airway checked when appropriate during resuscitation."
@@ -5675,10 +5344,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient is breathing rapidly and using accessory muscles. Which finding would most strongly suggest worsening respiratory failure?",
     "choices": [
-      "The patient can speak in complete sentences.",
-      "The patient's work of breathing decreases while mental status deteriorates.",
-      "The patient remains alert and anxious.",
-      "The patient asks for a drink."
+      "The patient can still speak in complete sentences.",
+      "Work of breathing decreases while mental status worsens.",
+      "The patient remains alert, anxious, and restless.",
+      "The patient asks for a drink of water between breaths."
     ],
     "answerIndex": 1,
     "explanation": "A decreasing work of breathing can be ominous when it accompanies worsening mental status, because respiratory muscle fatigue may precede respiratory failure."
@@ -5690,10 +5359,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A child with respiratory distress becomes quieter and less responsive after initially having marked retractions. What should concern the EMR most?",
     "choices": [
-      "The child is becoming more comfortable.",
+      "The child is becoming more comfortable and settling down.",
       "The child may be tiring and progressing toward respiratory failure.",
-      "The child no longer needs reassessment.",
-      "The child should be encouraged to walk around."
+      "The child no longer needs reassessment now that the retractions eased.",
+      "The child should be encouraged to walk around to open the airway."
     ],
     "answerIndex": 1,
     "explanation": "In a child, decreasing responsiveness and reduced respiratory effort after significant distress can indicate fatigue and impending respiratory failure."
@@ -5705,10 +5374,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with suspected hypoxia is cyanotic and has altered mental status. Which action has the highest priority?",
     "choices": [
-      "Delay care until a complete medical history is obtained.",
-      "Address airway and breathing immediately and provide appropriate oxygen or ventilation within scope.",
-      "Offer food.",
-      "Have the patient stand for a better assessment."
+      "Delay care until a complete medical history has been obtained.",
+      "Address airway and breathing now with oxygen or ventilation in scope.",
+      "Offer the patient food or a sugary drink to improve their alertness.",
+      "Have the patient stand up so a better assessment can be performed."
     ],
     "answerIndex": 1,
     "explanation": "Airway and breathing problems are immediate threats to life. Stabilization takes priority over a complete history."
@@ -5720,10 +5389,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "Which finding most directly indicates inadequate ventilation rather than simply increased work of breathing?",
     "choices": [
-      "Rapid breathing with normal mental status.",
+      "Rapid breathing with a normal mental status.",
       "Slow, shallow respirations with decreasing responsiveness.",
-      "Mild nasal congestion.",
-      "Anxiety after hearing an ambulance siren."
+      "Mild nasal congestion with mouth breathing at rest.",
+      "Anxiety after hearing an approaching ambulance siren."
     ],
     "answerIndex": 1,
     "explanation": "Ventilation is movement of air in and out of the lungs. Slow, shallow breathing with declining mental status is a strong warning sign of inadequate ventilation."
@@ -5734,12 +5403,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with severe breathing difficulty cannot speak more than one or two words at a time. What does this finding indicate?",
-    "choices": [
-      "The patient has no respiratory problem.",
-      "The respiratory distress is significant and requires immediate attention.",
-      "The patient should be asked to walk to the ambulance.",
-      "The patient should be given oral fluids first."
-    ],
+    "choices": ["The patient has no significant respiratory problem at this time.", "Significant respiratory distress that needs immediate attention", "The patient should be asked to walk out to the ambulance.", "The patient should be given oral fluids before anything else."],
     "answerIndex": 1,
     "explanation": "Inability to speak normally because of dyspnea is a classic sign of significant respiratory distress and should prompt immediate airway and breathing management."
   },
@@ -5750,10 +5414,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "An EMR is assisting with a patient who has a prescribed inhaler. Before assistance, which information is most important to verify?",
     "choices": [
-      "Whether the medication belongs to the patient and is authorized under the applicable protocol.",
-      "Whether another patient likes the same medication.",
-      "Whether the medication has a bright label.",
-      "Whether the patient has eaten recently."
+      "Whether the inhaler is the patient's own and is authorized under the protocol.",
+      "Whether another patient with asthma happens to like the same medication.",
+      "Whether the medication canister has a bright, easy-to-read label on it.",
+      "Whether the patient has eaten anything recently before using the inhaler."
     ],
     "answerIndex": 0,
     "explanation": "Medication assistance requires verifying that the medication is the patient's and that assisting is permitted by local scope and protocol."
@@ -5780,10 +5444,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with respiratory distress is most comfortable sitting upright and refuses to lie flat. What should the EMR generally do?",
     "choices": [
-      "Force the patient supine.",
-      "Allow the patient to remain in the position that best supports breathing while continuing assessment.",
-      "Place the patient prone.",
-      "Stop assessing the patient."
+      "Force the patient to lie supine so the chest can be examined fully.",
+      "Let the patient stay in the position that best supports breathing.",
+      "Place the patient prone to help expand the back of the lungs.",
+      "Stop assessing the patient until they agree to lie down flat."
     ],
     "answerIndex": 1,
     "explanation": "Patients in respiratory distress often breathe more effectively sitting upright. Unless a higher-priority intervention requires another position, support the position that helps ventilation."
@@ -5795,10 +5459,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "An adult is unresponsive and not breathing normally. What should the EMR do after confirming the patient is unresponsive?",
     "choices": [
-      "Wait several minutes to see whether breathing returns.",
+      "Wait several minutes to see whether normal breathing returns.",
       "Activate the emergency response system and begin CPR as indicated.",
-      "Give oral medication.",
-      "Place the patient in a chair."
+      "Give the patient an oral medication for possible chest pain.",
+      "Sit the patient upright in a chair to help open the airway."
     ],
     "answerIndex": 1,
     "explanation": "Unresponsiveness with absent or abnormal breathing is a cardiac-arrest emergency. Prompt activation and high-quality CPR are priorities."
@@ -5810,10 +5474,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "Which breathing pattern should be treated as abnormal in an unresponsive adult?",
     "choices": [
-      "Normal quiet breathing.",
+      "Normal, quiet, and regular breathing.",
       "Occasional gasping or agonal respirations.",
-      "Regular spontaneous breathing.",
-      "A normal cough."
+      "Regular spontaneous breathing at 14/min.",
+      "A normal cough followed by speech."
     ],
     "answerIndex": 1,
     "explanation": "Agonal gasps are not normal breathing and can occur during cardiac arrest. They should not delay CPR."
@@ -5825,10 +5489,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "An AED arrives during CPR. What should the EMR do?",
     "choices": [
-      "Wait until the entire resuscitation team is assembled.",
-      "Apply the AED as soon as feasible and follow its prompts while minimizing interruptions.",
-      "Use it only if the patient becomes conscious.",
-      "Place it over clothing without exposing the chest."
+      "Wait until the entire resuscitation team has assembled on scene.",
+      "Apply the AED as soon as feasible and follow its prompts closely.",
+      "Use it only if the patient becomes conscious and can consent.",
+      "Place the pads over the clothing without exposing the chest."
     ],
     "answerIndex": 1,
     "explanation": "Early AED use is a key component of resuscitation. The device should be applied promptly and its instructions followed."
@@ -5869,12 +5533,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Primary Assessment",
     "question": "A patient collapses immediately after complaining of crushing chest pressure. Which finding makes cardiac arrest most likely?",
-    "choices": [
-      "The patient is unresponsive with abnormal or absent breathing.",
-      "The patient is anxious but talking normally.",
-      "The patient has mild nausea but normal responsiveness.",
-      "The patient reports a headache."
-    ],
+    "choices": ["Unresponsive, with abnormal or absent breathing", "Anxious but talking to you in full sentences", "Mild nausea, with normal responsiveness", "Reports a headache that started earlier in the day"],
     "answerIndex": 0,
     "explanation": "Cardiac arrest is identified primarily by unresponsiveness and absent or abnormal breathing, not by the cause of the collapse."
   },
@@ -5900,10 +5559,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with chest discomfort becomes pale, sweaty, and confused. What is the best interpretation?",
     "choices": [
-      "The patient is improving because sweating is normal.",
+      "The patient is improving, since sweating is a normal response.",
       "The patient may be developing a life-threatening perfusion problem.",
-      "The patient only needs a drink.",
-      "The symptoms rule out a cardiac cause."
+      "The patient only needs a drink of water and some time to rest.",
+      "These symptoms rule out any cardiac cause for the discomfort."
     ],
     "answerIndex": 1,
     "explanation": "Chest discomfort accompanied by diaphoresis, pallor, and altered mental status can indicate serious cardiovascular compromise."
@@ -5915,10 +5574,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient has return of spontaneous circulation after resuscitation. What should the EMR do?",
     "choices": [
-      "End all monitoring because the emergency is over.",
-      "Continue airway, breathing, circulation, and reassessment while arranging appropriate transport or higher-level care.",
-      "Give food immediately.",
-      "Have the patient walk."
+      "End all monitoring, since the emergency is now over and the pulse is back",
+      "Keep supporting the ABCs and reassessing while arranging higher-level care",
+      "Give the patient food and drink immediately to restore their energy",
+      "Have the patient stand and walk to confirm that circulation is restored"
     ],
     "answerIndex": 1,
     "explanation": "ROSC does not end the emergency. The patient remains unstable and requires continued monitoring, supportive care, and definitive medical evaluation."
@@ -5946,9 +5605,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient has a large, actively bleeding wound to the forearm. What should the EMR do first?",
     "choices": [
       "Apply appropriate direct pressure to control the bleeding.",
-      "Obtain a complete past medical history.",
-      "Give the patient water.",
-      "Ask the patient to walk."
+      "Obtain a complete past medical history from the patient.",
+      "Give the patient water to replace the lost blood volume.",
+      "Ask the patient to walk to the ambulance while bleeding."
     ],
     "answerIndex": 0,
     "explanation": "Life-threatening external hemorrhage requires immediate control. Direct pressure is a fundamental first intervention."
@@ -5974,12 +5633,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with a penetrating chest injury has increasing difficulty breathing. What is the EMR's priority?",
-    "choices": [
-      "Recognize a potentially life-threatening chest injury and support airway and breathing while obtaining higher-level care.",
-      "Have the patient walk to improve circulation.",
-      "Give the patient food.",
-      "Delay transport until the wound is fully explored."
-    ],
+    "choices": ["Recognize a life-threatening chest injury; support breathing and get ALS.", "Have the patient walk around to improve circulation and deepen breathing.", "Give the patient food or a drink to keep up their strength and energy.", "Delay transport until the wound has been fully explored for its depth."],
     "answerIndex": 0,
     "explanation": "Penetrating chest trauma can rapidly compromise ventilation and circulation. Immediate recognition, supportive care, and rapid escalation are priorities."
   },
@@ -5989,12 +5643,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Primary Assessment",
     "question": "A metal rod is embedded in a patient's thigh. What should the EMR do?",
-    "choices": [
-      "Remove the rod immediately.",
-      "Stabilize the object in place and control bleeding around it.",
-      "Push the object farther through the wound.",
-      "Twist the object to see how deep it is."
-    ],
+    "choices": ["Remove the rod immediately so you can stop the bleeding.", "Stabilize the object in place and control bleeding around it.", "Push the object farther through the wound so it can exit.", "Twist the object gently to find out how deeply it is embedded."],
     "answerIndex": 1,
     "explanation": "Impaled objects are generally stabilized in place. Removing them can worsen bleeding or tissue damage."
   },
@@ -6004,12 +5653,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Primary Assessment",
     "question": "A patient has a suspected fracture with severe pain and swelling. Which assessment should be repeated after splinting?",
-    "choices": [
-      "Distal circulation, sensation, and motor function.",
-      "The patient's favorite food.",
-      "Only the patient's temperature.",
-      "No assessment is needed after splinting."
-    ],
+    "choices": ["Distal circulation, sensation, and motor function.", "The patient's appetite and last oral intake.", "Only the patient's core body temperature.", "Nothing further, since the splinting is now complete."],
     "answerIndex": 0,
     "explanation": "A splint can affect distal circulation or nerve function. Distal neurovascular status should be assessed before and after immobilization and during reassessment."
   },
@@ -6021,9 +5665,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient with a closed lower-leg injury after a fall has a foot that is pale and cool compared with the other side. What does this finding suggest?",
     "choices": [
       "Possible compromised distal perfusion.",
-      "Normal healing.",
-      "Improved circulation.",
-      "A minor skin injury only."
+      "Normal healing after a closed injury.",
+      "Improved circulation from swelling.",
+      "A minor skin injury and nothing else."
     ],
     "answerIndex": 0,
     "explanation": "Pallor and coolness distal to an injury can indicate impaired circulation and make the injury more urgent."
@@ -6050,10 +5694,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A trauma patient is found lying on the ground after a high-speed crash. What should the EMR consider before moving the patient?",
     "choices": [
-      "Potential spinal injury and the need for appropriate spinal precautions according to current guidance and protocol.",
-      "Whether the patient wants to walk.",
-      "Whether the patient's shoes match.",
-      "Whether the patient has eaten."
+      "Potential spinal injury and the need for spinal precautions per current guidance.",
+      "Whether the patient would prefer to get up and walk to the ambulance alone.",
+      "Whether the patient's clothing and shoes need to be removed for comfort.",
+      "Whether the patient has eaten anything since the crash happened."
     ],
     "answerIndex": 0,
     "explanation": "Mechanism and findings may raise concern for spinal injury. Movement should be minimized or controlled as indicated by assessment and current local protocol."
@@ -6066,9 +5710,9 @@ export const EMR_QUESTIONS = [
     "question": "A burn patient has soot around the mouth and a hoarse voice after being trapped in a house fire. What should concern the EMR most?",
     "choices": [
       "Possible inhalation injury with impending airway swelling.",
-      "A minor skin irritation only.",
-      "The patient's need for oral fluids.",
-      "The absence of any airway concern."
+      "A minor skin irritation from the smoke and nothing more.",
+      "The patient's need for oral fluids to replace lost water.",
+      "No airway concern, since the patient is still able to talk."
     ],
     "answerIndex": 0,
     "explanation": "Facial burns, soot, and hoarseness can indicate inhalation injury. Airway swelling can progress, so early recognition and rapid higher-level care are important."
@@ -6081,9 +5725,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient with a suspected pelvic injury is pale, weak, and increasingly confused. What should the EMR suspect?",
     "choices": [
       "Possible significant internal bleeding and shock.",
-      "A minor isolated bruise.",
-      "Normal pain response.",
-      "Simple dehydration only."
+      "A minor isolated bruise over the hip bone.",
+      "A normal pain response to a pelvic injury.",
+      "Simple dehydration from the hot weather only."
     ],
     "answerIndex": 0,
     "explanation": "Pelvic trauma can cause major internal hemorrhage. Pallor, weakness, and altered mental status are concerning for shock."
@@ -6095,10 +5739,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient has an amputated finger after a machinery accident. What is the best way to handle the amputated part?",
     "choices": [
-      "Wrap it in appropriate clean material, protect it from direct contact with ice, and transport it with the patient.",
-      "Place it directly on ice.",
-      "Discard it because reattachment is impossible.",
-      "Soak it in water."
+      "Wrap it in clean material, keep it from direct ice contact, and transport it along.",
+      "Place it directly on ice so the tissue stays as cold as possible during transport.",
+      "Discard it at the scene, since reattachment of a finger is never possible.",
+      "Soak it in a cup of tap water so the tissue does not dry out on the way."
     ],
     "answerIndex": 0,
     "explanation": "The amputated part should be protected from contamination and extreme cold injury. It should accompany the patient for possible surgical management."
@@ -6110,10 +5754,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with a suspected spinal injury begins vomiting while supine. What is the priority?",
     "choices": [
-      "Protect the airway and manage the patient in a way that prevents aspiration while maintaining appropriate spinal precautions.",
-      "Leave the patient flat regardless of airway risk.",
-      "Give the patient water.",
-      "Ignore the vomiting."
+      "Protect the airway and prevent aspiration while keeping spinal precautions.",
+      "Leave the patient lying flat on the back regardless of the airway risk.",
+      "Give the patient water to rinse the mouth after the vomiting stops.",
+      "Ignore the vomiting, since spinal precautions take priority over it."
     ],
     "answerIndex": 0,
     "explanation": "Airway protection remains a priority. The patient may need coordinated movement to protect the airway while limiting unnecessary spinal motion."
@@ -6125,10 +5769,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient has a large scalp wound with active bleeding. What is the appropriate general approach?",
     "choices": [
-      "Control the bleeding with appropriate pressure while considering associated head injury.",
-      "Avoid all contact with the wound.",
-      "Give oral fluids first.",
-      "Have the patient repeatedly bend forward."
+      "Control the bleeding with pressure while considering an associated head injury.",
+      "Avoid all contact with the wound, since scalp wounds always stop on their own.",
+      "Give the patient oral fluids first to replace the blood that has been lost.",
+      "Have the patient repeatedly bend forward so the blood drains away from the eyes."
     ],
     "answerIndex": 0,
     "explanation": "Scalp wounds can bleed substantially. Hemorrhage control is important while the EMR also evaluates for associated head injury."
@@ -6140,10 +5784,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient is trapped in a vehicle with an obvious fuel leak. What should the EMR do?",
     "choices": [
-      "Remain at a safe location and request appropriate specialized resources.",
-      "Enter immediately because the patient is visible.",
-      "Start treatment next to the leaking fuel.",
-      "Ignite the fuel to burn it off."
+      "Remain at a safe location and request specialized resources.",
+      "Enter immediately, since the patient is visible and needs help.",
+      "Start treatment right next to the leaking fuel to save time.",
+      "Ignite the spilled fuel to burn it off before approaching."
     ],
     "answerIndex": 0,
     "explanation": "A hazardous scene can injure rescuers and patients. EMRs should not enter beyond their training or available protection and should request appropriate resources."
@@ -6155,10 +5799,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient suddenly develops facial droop, arm weakness, and slurred speech. What should the EMR do?",
     "choices": [
-      "Recognize a possible stroke and prioritize rapid medical evaluation and transport.",
-      "Give food to test swallowing.",
-      "Have the patient walk.",
-      "Wait for the symptoms to disappear before seeking help."
+      "Recognize a possible stroke and prioritize rapid evaluation and transport.",
+      "Give the patient food to test whether swallowing is still normal.",
+      "Have the patient walk around to see whether the weakness improves.",
+      "Wait for the symptoms to disappear on their own before seeking help."
     ],
     "answerIndex": 0,
     "explanation": "Sudden focal neurologic deficits are classic stroke warning signs. Time-sensitive evaluation is critical."
@@ -6170,10 +5814,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with suspected stroke asks for water because the mouth feels dry. What is the safest response?",
     "choices": [
-      "Give a large glass of water.",
-      "Avoid giving anything by mouth and prioritize evaluation.",
-      "Give solid food first.",
-      "Have the patient drink through a straw."
+      "Give the patient a large glass of water.",
+      "Give nothing by mouth and prioritize evaluation.",
+      "Give the patient solid food first, then water.",
+      "Have the patient sip water slowly through a straw."
     ],
     "answerIndex": 1,
     "explanation": "Stroke can impair swallowing and increase aspiration risk. Oral intake should generally be avoided in the prehospital setting when swallowing ability is uncertain."
@@ -6215,10 +5859,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "An unresponsive patient has a history suggesting diabetes. What is the EMR's first concern?",
     "choices": [
-      "Airway, breathing, and circulation rather than assuming the cause.",
-      "Giving oral glucose.",
-      "Giving water.",
-      "Asking the patient to stand."
+      "Airway, breathing, and circulation, rather than assuming the cause.",
+      "Giving oral glucose gel between the cheek and gum right away.",
+      "Giving the patient small sips of water to raise the blood sugar.",
+      "Asking the patient to stand up so you can check their balance."
     ],
     "answerIndex": 0,
     "explanation": "An unresponsive patient must first be assessed and managed for immediate life threats. Oral substances are unsafe when the patient cannot protect the airway."
@@ -6231,9 +5875,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient is found unconscious with slow breathing and pinpoint pupils after being found near suspected opioid use. What is the most likely concern?",
     "choices": [
       "Opioid-related respiratory depression.",
-      "Simple hunger.",
-      "A minor orthopedic injury.",
-      "Normal sleep."
+      "Simple hunger and dehydration.",
+      "A minor orthopedic injury from a fall.",
+      "Normal, deep sleep after a long day."
     ],
     "answerIndex": 0,
     "explanation": "Markedly depressed respirations with decreased responsiveness and pinpoint pupils are strongly suggestive of opioid toxicity."
@@ -6245,10 +5889,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient with suspected opioid overdose is not breathing normally. What is the priority?",
     "choices": [
-      "Support ventilation and follow the applicable resuscitation and naloxone protocol.",
-      "Wait for the patient to wake up.",
-      "Give oral fluids.",
-      "Have the patient walk."
+      "Support ventilation and follow the resuscitation and naloxone protocol.",
+      "Wait for the patient to wake up on their own before taking any action.",
+      "Give the patient oral fluids to help dilute and flush out the drug.",
+      "Have the patient stand up and walk around to stimulate their breathing."
     ],
     "answerIndex": 0,
     "explanation": "Respiratory failure is the immediate threat. Ventilatory support and authorized naloxone use should not be delayed."
@@ -6275,10 +5919,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient with a known severe allergy has an epinephrine auto-injector prescribed to them. What should an EMR verify before assisting with it?",
     "choices": [
-      "That it is the patient's medication and that assistance is permitted by protocol.",
-      "That it belongs to a family member.",
-      "That the patient has eaten recently.",
-      "That the medication is a different person's prescription."
+      "That it is the patient's own medication and protocol permits assisting.",
+      "That the auto-injector actually belongs to a family member at home.",
+      "That the patient has eaten something recently before the injection.",
+      "That the medication was prescribed to a different person entirely."
     ],
     "answerIndex": 0,
     "explanation": "Medication assistance should involve the patient's own medication and follow applicable medical direction and local protocol."
@@ -6290,10 +5934,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient has a generalized seizure that has stopped. What should the EMR do next?",
     "choices": [
-      "Assess airway, breathing, circulation, mental status, and injuries while protecting the patient from further harm.",
-      "Force an object into the patient's mouth.",
-      "Immediately give oral fluids.",
-      "Restrain the patient's limbs."
+      "Assess the ABCs, mental status, and injuries while protecting the patient.",
+      "Force an object into the patient's mouth to protect the tongue.",
+      "Immediately give the patient oral fluids to prevent dehydration.",
+      "Restrain the patient's arms and legs in case another seizure starts."
     ],
     "answerIndex": 0,
     "explanation": "After a seizure, reassess ABCs and look for injuries or ongoing altered mental status. Nothing should be forced into the mouth and unnecessary restraint should be avoided."
@@ -6306,9 +5950,9 @@ export const EMR_QUESTIONS = [
     "question": "During an active generalized seizure, what should the EMR do?",
     "choices": [
       "Protect the patient from nearby hazards and monitor airway and breathing.",
-      "Hold the patient's arms and legs down.",
-      "Place an object in the mouth.",
-      "Give oral medication."
+      "Hold the patient's arms and legs down firmly to stop the movements.",
+      "Place a bite block or other object in the mouth to protect the tongue.",
+      "Give the patient an oral medication to stop the seizure activity."
     ],
     "answerIndex": 0,
     "explanation": "During a seizure, the goal is injury prevention and monitoring. Restraining the patient or placing objects in the mouth can cause harm."
@@ -6321,9 +5965,9 @@ export const EMR_QUESTIONS = [
     "question": "A febrile child becomes unusually difficult to awaken. What should concern the EMR?",
     "choices": [
       "Altered mental status and possible serious illness.",
-      "The child is simply sleeping normally.",
-      "The fever has proven harmless.",
-      "The child should be encouraged to run."
+      "The child is simply sleeping deeply and normally.",
+      "The fever has already proven itself to be harmless.",
+      "The child should be encouraged to get up and run."
     ],
     "answerIndex": 0,
     "explanation": "A significant change in responsiveness is a red flag regardless of the temperature and warrants urgent assessment."
@@ -6336,9 +5980,9 @@ export const EMR_QUESTIONS = [
     "question": "A pregnant patient near term reports strong contractions and says she feels an urge to push. What should the EMR do?",
     "choices": [
       "Prepare for imminent delivery and request appropriate resources.",
-      "Tell the patient to walk around.",
-      "Delay preparation until the infant's head appears.",
-      "Give the patient food."
+      "Tell the patient to walk around to help the labor progress.",
+      "Delay any preparation until the infant's head is visible.",
+      "Give the patient food to keep her strength up for pushing."
     ],
     "answerIndex": 0,
     "explanation": "An urge to push with strong contractions near term suggests imminent delivery. The EMR should prepare and obtain appropriate assistance."
@@ -6350,10 +5994,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "During delivery, the infant's head delivers and the shoulders do not immediately follow. What should the EMR do?",
     "choices": [
-      "Recognize possible shoulder dystocia and follow trained emergency childbirth procedures while obtaining immediate higher-level assistance.",
-      "Pull forcefully on the infant's head.",
-      "Twist the infant's head.",
-      "Tell the mother to stand."
+      "Recognize possible shoulder dystocia, follow trained procedures, and get immediate help.",
+      "Pull forcefully on the infant's head to free the shoulders as quickly as possible.",
+      "Twist the infant's head side to side to help the shoulders rotate through.",
+      "Tell the mother to stand up so that gravity can help deliver the shoulders."
     ],
     "answerIndex": 0,
     "explanation": "Shoulder dystocia is an obstetric emergency. Forceful traction on the infant can cause injury. Follow trained procedures and obtain immediate assistance."
@@ -6365,10 +6009,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A newborn is delivered and is not crying. What is the EMR's priority?",
     "choices": [
-      "Assess breathing and initiate appropriate newborn resuscitation steps according to current training.",
-      "Give the newborn water.",
-      "Shake the newborn vigorously.",
-      "Wait several minutes before assessing."
+      "Assess breathing and begin newborn resuscitation steps per current training.",
+      "Give the newborn a few drops of water to stimulate the first breath.",
+      "Shake the newborn vigorously to trigger crying and breathing.",
+      "Wait several minutes before assessing, since crying often starts late."
     ],
     "answerIndex": 0,
     "explanation": "A newborn who is not breathing normally requires prompt assessment and appropriate neonatal support based on current resuscitation training."
@@ -6379,12 +6023,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Primary Assessment",
     "question": "A patient complains of severe abdominal pain and becomes pale and faint. What should the EMR suspect?",
-    "choices": [
-      "A potentially serious medical or internal bleeding problem requiring urgent evaluation.",
-      "A minor stomachache.",
-      "A normal response to hunger.",
-      "A condition that can safely wait."
-    ],
+    "choices": ["A serious medical problem or internal bleeding that needs urgent care.", "A minor stomachache that will pass without any medical attention.", "A normal response to hunger after the patient skipped a meal today.", "A condition that can safely wait for a routine appointment next week."],
     "answerIndex": 0,
     "explanation": "Severe pain with pallor and faintness can indicate shock or another serious process and requires urgent assessment and transport."
   },
@@ -6394,12 +6033,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Primary Assessment",
     "question": "A patient reports sudden severe headache followed by vomiting and confusion. What is the best interpretation?",
-    "choices": [
-      "A potentially serious neurologic emergency.",
-      "A routine tension headache.",
-      "Normal fatigue.",
-      "A minor dehydration complaint."
-    ],
+    "choices": ["A potentially serious neurologic emergency.", "A routine tension headache brought on by stress.", "Normal fatigue after a long, busy day.", "A minor dehydration complaint only."],
     "answerIndex": 0,
     "explanation": "Sudden severe headache with vomiting and altered mental status can indicate a serious intracranial or neurologic event."
   },
@@ -6411,9 +6045,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient with asthma is speaking only a few words at a time and has severe wheezing. What should the EMR recognize?",
     "choices": [
       "Severe respiratory distress requiring immediate attention.",
-      "A mild condition that can be ignored.",
-      "A normal asthma finding.",
-      "A reason to delay assessment."
+      "A mild asthma flare that can be watched without treatment.",
+      "A normal and expected finding for any asthma patient.",
+      "A reason to delay assessment until the wheezing stops."
     ],
     "answerIndex": 0,
     "explanation": "Limited speech and severe wheezing indicate significant respiratory compromise and require immediate airway and breathing management."
@@ -6441,9 +6075,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient suddenly becomes confused after being outside in extreme heat. The skin is hot and the patient is altered. What should the EMR suspect?",
     "choices": [
       "A heat-related emergency with possible heat stroke.",
-      "A minor sunburn only.",
-      "Normal acclimatization.",
-      "A simple ankle injury."
+      "A minor sunburn with no effect on mental status.",
+      "Normal acclimatization to working in the heat.",
+      "Simple fatigue from a long day outside in the sun."
     ],
     "answerIndex": 0,
     "explanation": "Altered mental status in severe heat exposure is a major warning sign for heat stroke and requires rapid cooling and emergency medical care within the EMR's capabilities."
@@ -6455,10 +6089,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient is found confused and shivering after prolonged cold exposure. What should the EMR prioritize?",
     "choices": [
-      "Prevent further heat loss and provide appropriate supportive care while arranging medical evaluation.",
-      "Expose the patient to cold air.",
-      "Have the patient exercise vigorously.",
-      "Give alcohol to warm the patient."
+      "Prevent further heat loss and give supportive care while arranging evaluation.",
+      "Expose the patient to cold air so the body is forced to start producing heat.",
+      "Have the patient exercise vigorously to generate body heat more quickly.",
+      "Give the patient an alcoholic drink to warm them up from the inside."
     ],
     "answerIndex": 0,
     "explanation": "Hypothermia requires preventing additional heat loss and careful supportive management. Alcohol is not an appropriate warming treatment."
@@ -6470,10 +6104,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Secondary Assessment",
     "question": "Which question best helps clarify the onset of a patient's breathing problem?",
     "choices": [
-      "When did the breathing difficulty begin, and what were you doing when it started?",
-      "What is your favorite color?",
-      "What brand of shoes are you wearing?",
-      "What was your last vacation destination?"
+      "When did the breathing trouble begin, and what were you doing then?",
+      "What is your favorite color, and has it changed over the years?",
+      "What brand of shoes are you wearing, and are they comfortable?",
+      "Where was your last vacation, and how long ago did you travel?"
     ],
     "answerIndex": 0,
     "explanation": "Onset and circumstances help distinguish sudden from gradual respiratory problems and can guide further assessment."
@@ -6484,12 +6118,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Secondary Assessment",
     "question": "A patient reports a new cough and shortness of breath. Which history element is especially relevant?",
-    "choices": [
-      "Prior respiratory disease, recent illness, exposures, and usual breathing status.",
-      "Favorite television shows.",
-      "Preferred restaurant.",
-      "Shoe size."
-    ],
+    "choices": ["Prior lung disease, recent illness, exposures, and usual breathing.", "The patient's favorite television shows and usual viewing habits.", "The patient's preferred restaurant and their typical daily diet.", "The patient's shoe size and preferred footwear brand."],
     "answerIndex": 0,
     "explanation": "Relevant respiratory history and recent exposures can help identify the likely cause and severity of the current problem."
   },
@@ -6500,10 +6129,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Secondary Assessment",
     "question": "A patient reports intermittent chest discomfort. Which history detail is most useful?",
     "choices": [
-      "What was the patient doing when the discomfort began and what makes it better or worse?",
-      "What is the patient's favorite sport?",
-      "What color is the patient's vehicle?",
-      "What time does the patient normally wake up?"
+      "What the patient was doing when it began and what makes it better or worse",
+      "Which sport the patient enjoys most and how often they play it each week",
+      "What color the patient's vehicle is and where it is currently parked",
+      "What time the patient normally wakes up on a typical weekday morning"
     ],
     "answerIndex": 0,
     "explanation": "The circumstances, onset, provoking or relieving factors, and characteristics of chest discomfort help characterize potentially serious causes."
@@ -6515,10 +6144,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Secondary Assessment",
     "question": "Why should an EMR reassess vital signs in a patient whose condition may be changing?",
     "choices": [
-      "Trends can reveal deterioration or improvement that a single set of vital signs may miss.",
-      "Vital signs never change after the first assessment.",
-      "Reassessment is only for paperwork.",
-      "Only the hospital can measure vital signs."
+      "Trends can show deterioration or improvement that a single set may miss.",
+      "Vital signs never change after the first assessment has been done.",
+      "Reassessing vital signs is done only to complete the paperwork.",
+      "Only the hospital is able to measure accurate vital signs."
     ],
     "answerIndex": 0,
     "explanation": "A trend provides more information than a single measurement. Worsening vital signs can signal deterioration and should change priorities."
@@ -6529,12 +6158,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Secondary Assessment",
     "question": "Why should distal circulation and sensation be reassessed after a splint is applied?",
-    "choices": [
-      "The splint or swelling can alter circulation or nerve function.",
-      "The splint permanently guarantees normal circulation.",
-      "Distal assessment is only for documentation.",
-      "The assessment can never change."
-    ],
+    "choices": ["The splint or swelling can alter circulation or nerve function.", "A properly applied splint permanently guarantees normal circulation.", "Distal assessment after splinting is only needed for documentation.", "The assessment cannot change once the limb has been immobilized."],
     "answerIndex": 0,
     "explanation": "Injury, swelling, or splinting can affect distal perfusion and neurologic function, so reassessment can identify complications."
   },
@@ -6545,10 +6169,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Secondary Assessment",
     "question": "A patient with a fall denies pain but has increasing confusion during reassessment. What should the EMR do?",
     "choices": [
-      "Treat the change as clinically important and reassess for a serious injury or medical problem.",
-      "Ignore it because the patient initially denied pain.",
-      "End the assessment.",
-      "Have the patient drive home."
+      "Treat the change as important and reassess for a serious injury or illness.",
+      "Ignore it, because the patient initially denied having any pain at all.",
+      "End the assessment, since the patient has no complaint of pain.",
+      "Let the patient drive home, since there is no pain from the fall."
     ],
     "answerIndex": 0,
     "explanation": "A change in mental status is significant even when the patient initially reported no pain. Reassessment should identify new problems and trigger escalation."
@@ -6561,9 +6185,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient with altered mental status has no reliable history. Which source may provide valuable information?",
     "choices": [
       "Bystanders, family, caregivers, medications, and the environment.",
-      "Only the patient's favorite food.",
-      "Only the patient's clothing size.",
-      "No information can be obtained."
+      "Only the patient's favorite foods and what they ate most recently.",
+      "Only the patient's clothing size and the type of shoes they wear.",
+      "None, since no useful information can be obtained from anyone."
     ],
     "answerIndex": 0,
     "explanation": "When the patient cannot provide a reliable history, collateral information and environmental clues can help establish the timeline and possible causes."
@@ -6574,12 +6198,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Secondary Assessment",
     "question": "Why is a patient's medication list useful during assessment?",
-    "choices": [
-      "It can reveal medical conditions, recent treatments, and possible medication-related problems.",
-      "It is only useful for billing.",
-      "It replaces vital signs.",
-      "It proves the patient's current diagnosis with certainty."
-    ],
+    "choices": ["It can reveal conditions, recent treatments, and drug-related problems.", "It is useful only for billing and insurance purposes after the call.", "It replaces the need to measure the patient's vital signs.", "It proves the patient's current diagnosis with complete certainty."],
     "answerIndex": 0,
     "explanation": "Medication information provides important context but should be interpreted alongside the patient's current findings and history."
   },
@@ -6590,10 +6209,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Secondary Assessment",
     "question": "A patient says the pain is 9/10 but appears calm. How should the EMR interpret the report?",
     "choices": [
-      "Take the patient's report seriously and integrate it with the rest of the assessment.",
-      "Assume the pain is fabricated.",
-      "Ignore the pain score.",
-      "Use appearance alone to determine severity."
+      "Take the report seriously and integrate it with the rest of the assessment.",
+      "Assume the pain is fabricated, since the patient appears calm and relaxed.",
+      "Ignore the pain score completely and rely only on the vital signs instead.",
+      "Use the patient's outward appearance alone to decide how severe it is."
     ],
     "answerIndex": 0,
     "explanation": "Pain is subjective. The patient's report should be considered along with objective findings rather than dismissed because appearance seems inconsistent."
@@ -6604,12 +6223,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "Before entering a motor-vehicle crash scene, what should the EMR determine?",
-    "choices": [
-      "Whether hazards such as traffic, fire, unstable vehicles, or hazardous materials are present.",
-      "Only the patient's name.",
-      "Whether the patient has insurance.",
-      "Whether the vehicle is new."
-    ],
+    "choices": ["Whether hazards such as traffic, fire, unstable vehicles, or hazmat exist.", "Only the patient's name and date of birth as reported by the dispatcher.", "Whether the patient has current health and auto insurance coverage.", "Whether the vehicle is new enough to have modern airbags and sensors."],
     "answerIndex": 0,
     "explanation": "Scene size-up begins with identifying hazards and determining whether the scene is safe for responders."
   },
@@ -6621,9 +6235,9 @@ export const EMR_QUESTIONS = [
     "question": "An EMR recognizes that a previously safe scene has become dangerous. What should the EMR do?",
     "choices": [
       "Withdraw to a safe location and reassess the scene.",
-      "Continue treatment in the hazard.",
-      "Remove PPE to move faster.",
-      "Ignore the change."
+      "Continue treatment right where you are in the hazard.",
+      "Remove your PPE so that you can move more quickly.",
+      "Ignore the change and finish what you were doing."
     ],
     "answerIndex": 0,
     "explanation": "Responder safety comes first. A changing hazard requires withdrawal to safety and reassessment."
@@ -6635,10 +6249,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "A chemical spill is present at an emergency scene and the EMR lacks appropriate protective equipment. What should the EMR do?",
     "choices": [
-      "Stay out of the contaminated area and request appropriate specialized resources.",
-      "Enter quickly before the chemical spreads.",
-      "Touch the substance to identify it.",
-      "Wash the chemical off with bare hands."
+      "Stay out of the contaminated area and request specialized resources.",
+      "Enter quickly to reach the patient before the chemical spreads further.",
+      "Touch a small amount of the substance to help identify it.",
+      "Wash the chemical off the patient with your bare hands."
     ],
     "answerIndex": 0,
     "explanation": "Hazardous materials may require specialized training and PPE. Entering an unsafe area can create additional patients."
@@ -6650,10 +6264,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "Why should an EMR avoid performing technical rescue beyond their training?",
     "choices": [
-      "The task may require specialized skills and equipment, creating serious risk to rescuers and patients.",
-      "Technical rescue is always unnecessary.",
-      "EMRs are never allowed to request help.",
-      "It is only a paperwork concern."
+      "It may need specialized skills and equipment, creating serious risk to everyone.",
+      "Technical rescue is always unnecessary in real emergency situations on scene.",
+      "EMRs are never allowed to request help from other rescue agencies at all.",
+      "It is only a paperwork and liability concern for the agency after the call."
     ],
     "answerIndex": 0,
     "explanation": "Specialized rescue operations can expose rescuers to hazards beyond their training and equipment. Appropriate resources should be requested."
@@ -6666,9 +6280,9 @@ export const EMR_QUESTIONS = [
     "question": "Which PPE is most appropriate when an EMR expects contact with blood?",
     "choices": [
       "Gloves appropriate for the exposure risk.",
-      "No PPE because blood is harmless.",
-      "Only sunglasses.",
-      "A cloth hat."
+      "No PPE, since blood is generally harmless.",
+      "Only a pair of sunglasses for the eyes.",
+      "A cloth hat and a long-sleeved shirt."
     ],
     "answerIndex": 0,
     "explanation": "Gloves are a basic barrier against blood exposure. Additional PPE depends on the anticipated exposure."
@@ -6680,10 +6294,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "A patient is coughing heavily and a contagious respiratory illness is suspected. What is an appropriate infection-control measure?",
     "choices": [
-      "Use appropriate respiratory protection and encourage source control when feasible.",
-      "Remove all PPE.",
-      "Share masks among responders.",
-      "Ignore the cough."
+      "Use respiratory protection and encourage source control when feasible.",
+      "Remove all PPE so the patient can see your face and feel calmer.",
+      "Share a single mask among responders to conserve supplies.",
+      "Ignore the cough, since most respiratory illnesses are mild."
     ],
     "answerIndex": 0,
     "explanation": "Respiratory infection-control measures protect responders and other patients. The exact PPE depends on the suspected hazard and local policy."
@@ -6695,10 +6309,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "At a multi-patient crash, which patient should generally receive priority?",
     "choices": [
-      "A patient with an immediately life-threatening but potentially treatable problem.",
-      "The patient who arrived first.",
-      "The patient who is loudest regardless of condition.",
-      "The patient with the least serious injury."
+      "A patient with an immediately life-threatening but treatable problem.",
+      "The patient who arrived at the treatment area first.",
+      "The patient who is the loudest, regardless of condition.",
+      "The patient with the least serious injury, who is easiest to move."
     ],
     "answerIndex": 0,
     "explanation": "Triage prioritizes patients according to urgency and resource needs rather than arrival order or who is most vocal."
@@ -6710,10 +6324,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "In START-style adult triage, a patient who can walk when instructed would generally be directed to which category first?",
     "choices": [
-      "The walking-wounded or minor category area designated by the triage plan.",
-      "Immediate/red solely because the patient can walk.",
-      "Expectant solely because the patient can walk.",
-      "No category."
+      "The walking-wounded or minor area designated by the triage plan.",
+      "Immediate (red), solely because the patient is able to walk.",
+      "Expectant, solely because the patient is able to walk.",
+      "No category at all until a full assessment is completed."
     ],
     "answerIndex": 0,
     "explanation": "START begins by identifying ambulatory patients and directing them to a designated area for further assessment."
@@ -6724,12 +6338,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "At an MCI, why should an EMR avoid spending excessive time with one stable patient?",
-    "choices": [
-      "Triage is intended to use limited resources where they can benefit the greatest number of patients.",
-      "Stable patients never need care.",
-      "Documentation is more important than triage.",
-      "Only physicians may assess stable patients."
-    ],
+    "choices": ["Triage directs limited resources to help the greatest number of patients.", "Stable patients never need any care during a mass casualty incident.", "Documentation of each patient is more important than triage itself.", "Only physicians may assess stable patients at an MCI scene."],
     "answerIndex": 0,
     "explanation": "Mass-casualty triage requires rapid categorization so limited resources can be allocated effectively."
   },
@@ -6739,12 +6348,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "Which action best protects an EMR from a scene hazard?",
-    "choices": [
-      "Recognize the hazard before exposure and use appropriate PPE or maintain a safe distance.",
-      "Wait until after exposure to decide.",
-      "Remove warning signs.",
-      "Approach every hazard to identify it by touch."
-    ],
+    "choices": ["Recognize the hazard before exposure; use PPE or keep a safe distance.", "Wait until after you have been exposed to decide how you will respond.", "Remove any warning signs so they do not alarm bystanders.", "Approach every hazard closely so it can be identified by touch."],
     "answerIndex": 0,
     "explanation": "Hazard recognition before exposure is a core component of scene safety."
   },
@@ -6755,10 +6359,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Operations",
     "question": "A patient refuses evaluation after an emergency call. What should the EMR do?",
     "choices": [
-      "Follow the applicable refusal process, assess decision-making capacity within scope, explain risks, and document appropriately.",
-      "Force treatment because an ambulance was called.",
-      "Leave without documenting anything.",
-      "Tell the patient refusal is never allowed."
+      "Follow the refusal process, assess capacity, explain the risks, and document.",
+      "Force treatment on the patient, since an ambulance was called for them.",
+      "Leave the scene without documenting anything about the encounter.",
+      "Tell the patient that refusing care is never allowed after a 911 call."
     ],
     "answerIndex": 0,
     "explanation": "Refusal requires an appropriate process. The EMR should evaluate capacity within scope, explain risks and alternatives, encourage appropriate care, and document."
@@ -6769,12 +6373,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Operations",
     "question": "A patient agrees to treatment but does not speak English. What is the best communication approach when feasible?",
-    "choices": [
-      "Use an appropriate interpreter or approved language-access method.",
-      "Use a child family member as the default interpreter.",
-      "Speak louder in English.",
-      "Skip the assessment."
-    ],
+    "choices": ["Use an appropriate interpreter or approved language-access method.", "Use a young child in the family as the default interpreter for care.", "Speak louder and more slowly in English until understood.", "Skip the assessment, since the patient cannot communicate."],
     "answerIndex": 0,
     "explanation": "Accurate communication is essential. Professional or approved interpreter services reduce errors and protect patient understanding."
   },
@@ -6784,12 +6383,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Operations",
     "question": "Why is documentation important after an EMS encounter?",
-    "choices": [
-      "It records assessment, care, patient response, and relevant communication for continuity and accountability.",
-      "It replaces patient assessment.",
-      "It is only needed when a patient dies.",
-      "It is optional whenever treatment is provided."
-    ],
+    "choices": ["It records assessment, care, and response for continuity of care.", "It replaces the need for a thorough patient assessment on scene.", "It is needed only when a patient dies during the encounter.", "It is optional whenever any treatment has been provided."],
     "answerIndex": 0,
     "explanation": "Documentation communicates what was found, what was done, and how the patient responded. It supports continuity of care and accountability."
   },
@@ -6800,10 +6394,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Operations",
     "question": "During transfer to a higher-level provider, which information is most important to communicate?",
     "choices": [
-      "Pertinent findings, changes, interventions, patient response, and relevant history.",
-      "Only the patient's name.",
-      "Only the destination address.",
-      "Only the time the crew arrived."
+      "Pertinent findings, changes, interventions, response, and relevant history.",
+      "Only the patient's full name and date of birth for hospital registration.",
+      "Only the destination address and the expected time of arrival there.",
+      "Only the time that the first crew arrived at the scene of the call."
     ],
     "answerIndex": 0,
     "explanation": "A useful handoff summarizes the patient's condition, relevant history, assessment findings, treatment, response, and changes."
@@ -6814,12 +6408,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Operations",
     "question": "An EMR is asked to perform a procedure that is outside the EMR's training and authorization. What should the EMR do?",
-    "choices": [
-      "Decline the procedure and request a provider with the appropriate training and authority.",
-      "Perform it anyway because the scene is busy.",
-      "Ask the patient to perform it.",
-      "Hide the action from the receiving team."
-    ],
+    "choices": ["Decline and request a provider with the right training and authority.", "Perform it anyway, since the scene is busy and everyone needs help.", "Ask the patient to perform the procedure on themselves instead.", "Perform it and hide the action from the receiving team afterward."],
     "answerIndex": 0,
     "explanation": "EMS providers must remain within their training, certification, and applicable medical direction. Additional resources should be requested when needed."
   },
@@ -6829,12 +6418,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient's condition worsens during transport preparation. What should the EMR do?",
-    "choices": [
-      "Reprioritize the patient, address the new life threat within scope, and communicate the deterioration.",
-      "Continue the original plan without reassessment.",
-      "Stop monitoring.",
-      "Delay all care until arrival."
-    ],
+    "choices": ["Reprioritize, address the new life threat within scope, and report the change.", "Continue the original plan without any reassessment of the patient's condition.", "Stop monitoring the patient until the ambulance is ready to leave the scene.", "Delay all further care until the patient arrives at the receiving hospital."],
     "answerIndex": 0,
     "explanation": "Patient care is dynamic. A deterioration requires reassessment, reprioritization, intervention within scope, and communication."
   },
@@ -6845,10 +6429,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "Which situation most clearly requires escalation to additional EMS resources?",
     "choices": [
-      "A patient has a rapidly worsening condition beyond the EMR's available capabilities.",
-      "A stable patient wants a different blanket.",
-      "A patient asks what time it is.",
-      "A patient has a minor scrape."
+      "A patient with a rapidly worsening condition beyond the EMR's capabilities.",
+      "A stable patient who would like a different blanket from the ambulance.",
+      "A patient who asks what time it is and how long the wait will be.",
+      "A patient with a minor scrape on the elbow that has stopped bleeding."
     ],
     "answerIndex": 0,
     "explanation": "Resources should be requested when patient needs exceed the available provider's capabilities or the scene requires additional personnel or equipment."
@@ -6861,9 +6445,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient with a decreased level of consciousness has snoring respirations. What is the most appropriate initial airway intervention?",
     "choices": [
       "Open the airway using an appropriate maneuver.",
-      "Give the patient oral fluids.",
-      "Place food in the patient's mouth.",
-      "Have the patient stand."
+      "Give the patient small sips of oral fluids.",
+      "Place a piece of food in the patient's mouth.",
+      "Have the patient stand up to clear the airway."
     ],
     "answerIndex": 0,
     "explanation": "Snoring commonly results from partial upper-airway obstruction by relaxed tissues. Opening the airway is an immediate priority."
@@ -6875,10 +6459,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A trauma patient has a decreased level of consciousness and may have a spinal injury. Which airway-opening approach should the EMR use when appropriate?",
     "choices": [
-      "A maneuver that opens the airway while minimizing unnecessary cervical movement.",
-      "Forcefully hyperextend the patient's neck.",
-      "Place the patient face-down without assessment.",
-      "Give the patient water."
+      "A maneuver that opens the airway while minimizing cervical movement.",
+      "Forcefully hyperextend the neck to open the airway as wide as possible.",
+      "Roll the patient face-down without any further assessment.",
+      "Give the patient water to clear the throat before opening the airway."
     ],
     "answerIndex": 0,
     "explanation": "When spinal injury is suspected, the airway still must be opened while unnecessary spinal movement is minimized. Follow current training and local protocol."
@@ -6919,12 +6503,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "An unresponsive patient is breathing inadequately. Which intervention is most appropriate when the EMR is trained and equipped to provide it?",
-    "choices": [
-      "Provide assisted ventilations with an appropriate barrier or device.",
-      "Give the patient oral glucose.",
-      "Place the patient in a chair.",
-      "Wait for spontaneous improvement."
-    ],
+    "choices": ["Provide assisted ventilations with an appropriate barrier or device.", "Give oral glucose between the cheek and gum, then keep watching.", "Sit the patient upright in a chair to make breathing easier for them.", "Wait for the breathing to improve spontaneously before doing anything."],
     "answerIndex": 0,
     "explanation": "Inadequate breathing requires ventilatory support. An EMR should provide appropriate assisted ventilation within training and available equipment."
   },
@@ -6936,9 +6515,9 @@ export const EMR_QUESTIONS = [
     "question": "When using a bag-mask device with a responsive patient who is not breathing adequately, what is the purpose of the ventilation?",
     "choices": [
       "To move air into the lungs when the patient's own breathing is insufficient.",
-      "To measure blood pressure.",
-      "To stop all circulation.",
-      "To treat a broken bone."
+      "To measure the patient's blood pressure during each assisted breath.",
+      "To stop all circulation until the airway problem is fully corrected.",
+      "To splint and treat a broken rib that is causing the breathing problem."
     ],
     "answerIndex": 0,
     "explanation": "Positive-pressure ventilation provides air to the lungs when spontaneous ventilation is absent or inadequate."
@@ -6950,10 +6529,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "An EMR is ventilating an adult with a bag-mask device. The patient's chest is visibly rising with each effective breath. What does this finding suggest?",
     "choices": [
-      "Air is entering the lungs sufficiently to produce visible chest movement.",
-      "The patient is definitely cured.",
-      "The airway should immediately be blocked.",
-      "Ventilations should be stopped permanently."
+      "Air is entering the lungs well enough to produce visible chest movement.",
+      "The patient is definitely cured and no longer needs any ventilation.",
+      "The airway should immediately be blocked to keep the air inside the lungs.",
+      "Ventilations should be stopped permanently now that the chest is rising."
     ],
     "answerIndex": 0,
     "explanation": "Visible chest rise is an important indicator that positive-pressure ventilation is producing chest movement. The patient must still be continuously reassessed."
@@ -6964,12 +6543,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "An EMR notices that excessive force is being used during bag-mask ventilation and the patient's stomach is becoming distended. What is the concern?",
-    "choices": [
-      "Excessive ventilation can cause gastric inflation and increase regurgitation and aspiration risk.",
-      "Gastric inflation proves the airway is completely protected.",
-      "More force always produces better ventilation.",
-      "The patient's airway no longer requires monitoring."
-    ],
+    "choices": ["Excessive ventilation can inflate the stomach and raise aspiration risk.", "Gastric inflation proves that the airway is completely protected now.", "More force always produces better ventilation for the patient.", "The patient's airway no longer requires any further monitoring at all."],
     "answerIndex": 0,
     "explanation": "Excessive ventilation pressure or volume can inflate the stomach, increasing the risk of regurgitation and aspiration."
   },
@@ -7010,10 +6584,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient with chronic lung disease says, 'I usually breathe like this.' What should the EMR do?",
     "choices": [
-      "Compare the patient's current condition with their baseline while still assessing for acute deterioration.",
-      "Assume the patient cannot become seriously ill.",
-      "Ignore abnormal findings because the patient has a chronic diagnosis.",
-      "Stop taking vital signs."
+      "Compare current findings with the patient's baseline while assessing for acute change.",
+      "Assume the patient cannot become seriously ill because the breathing is their norm.",
+      "Ignore all abnormal findings, since the patient has a chronic lung diagnosis.",
+      "Stop taking vital signs, since the patient says this is how they always breathe."
     ],
     "answerIndex": 0,
     "explanation": "A chronic condition can establish an abnormal baseline, but acute changes must still be recognized. Comparing current findings with baseline is valuable."
@@ -7025,10 +6599,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Secondary Assessment",
     "question": "A patient with respiratory distress says the problem started suddenly after eating. Which additional question is especially important?",
     "choices": [
-      "Whether the patient feels that something is stuck in the airway or has difficulty swallowing.",
-      "What television program the patient watched.",
-      "What shoes the patient owns.",
-      "What the patient's favorite color is."
+      "Whether the patient feels something is stuck in the airway or has trouble swallowing.",
+      "Which television program the patient was watching while eating the meal earlier.",
+      "Which shoes the patient owns and whether they bought new ones this week.",
+      "What the patient's favorite color is and whether it relates to the meal eaten."
     ],
     "answerIndex": 0,
     "explanation": "Sudden respiratory symptoms after eating raise concern for airway obstruction or an allergic reaction. Clarifying swallowing difficulty and the sensation of obstruction helps distinguish causes."
@@ -7040,10 +6614,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with severe respiratory distress becomes exhausted and stops making obvious respiratory effort. What should the EMR do?",
     "choices": [
-      "Immediately reassess breathing and provide ventilatory support if breathing is inadequate.",
-      "Assume the patient is improving.",
-      "Give the patient a meal.",
-      "Leave the patient alone to rest."
+      "Immediately reassess breathing and provide ventilatory support if inadequate.",
+      "Assume the patient is improving now that the visible effort has stopped.",
+      "Give the patient a meal to help restore their energy and strength.",
+      "Leave the patient alone to rest quietly until the ambulance arrives."
     ],
     "answerIndex": 0,
     "explanation": "A sudden decrease in respiratory effort in a previously distressed patient can indicate fatigue and impending respiratory failure. Immediate reassessment and support are required."
@@ -7085,10 +6659,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient has wheezing and increasing difficulty breathing. What should the EMR do first?",
     "choices": [
-      "Assess the severity of respiratory compromise and support airway and breathing as indicated.",
-      "Assume the wheezing is harmless.",
-      "Give the patient food.",
-      "Delay assessment until the wheezing stops."
+      "Assess the severity of the compromise and support airway and breathing as needed.",
+      "Assume the wheezing is harmless, since it is a common and mild finding.",
+      "Give the patient something to eat to calm the airways and reduce wheezing.",
+      "Delay assessment until the wheezing stops on its own without treatment."
     ],
     "answerIndex": 0,
     "explanation": "Wheezing can accompany significant lower-airway narrowing. The priority is determining severity and supporting airway and breathing."
@@ -7101,9 +6675,9 @@ export const EMR_QUESTIONS = [
     "question": "An adult in cardiac arrest has an AED attached. The AED announces that no shock is advised. What should the EMR do next?",
     "choices": [
       "Immediately resume CPR as directed by the AED.",
-      "Remove the AED pads.",
-      "Stop resuscitation permanently.",
-      "Give the patient oral medication."
+      "Remove the AED pads and switch the device off.",
+      "Stop resuscitation permanently and call it.",
+      "Give the patient an oral medication instead."
     ],
     "answerIndex": 0,
     "explanation": "A no-shock decision does not mean resuscitation is finished. CPR should be resumed promptly according to the AED's prompts."
@@ -7115,10 +6689,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "Why should interruptions in chest compressions be minimized during CPR?",
     "choices": [
-      "Frequent interruptions reduce the continuity of blood flow generated by compressions.",
-      "Interruptions improve coronary perfusion.",
-      "CPR works only when compressions are performed once per minute.",
-      "Interruptions have no effect."
+      "Frequent interruptions reduce the continuity of blood flow from compressions.",
+      "Interruptions improve coronary perfusion by letting the heart muscle rest.",
+      "CPR works only when compressions are performed about once per minute.",
+      "Interruptions have no effect on outcome as long as the rate is correct."
     ],
     "answerIndex": 0,
     "explanation": "High-quality CPR emphasizes minimizing pauses so circulation generated by chest compressions is maintained as consistently as possible."
@@ -7130,10 +6704,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "Which action best helps an EMR maintain high-quality chest compressions?",
     "choices": [
-      "Allow the chest to fully recoil between compressions and avoid unnecessary pauses.",
-      "Lean on the chest continuously.",
-      "Stop every few seconds to check the pupils.",
-      "Compress only when the patient moves."
+      "Allow full chest recoil between compressions and avoid unnecessary pauses.",
+      "Lean on the chest continuously between compressions to keep pressure up.",
+      "Stop every few seconds to check the pupils for signs of improvement.",
+      "Compress only when the patient moves or shows any sign of distress."
     ],
     "answerIndex": 0,
     "explanation": "Effective CPR requires appropriate compression depth and rate, complete recoil, and minimal interruptions."
@@ -7145,10 +6719,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient suddenly collapses in a public place and an AED is nearby. Which sequence is most appropriate?",
     "choices": [
-      "Recognize arrest, activate emergency response, begin CPR, and use the AED as soon as available.",
-      "Search for a medical history before touching the patient.",
-      "Wait for the patient to wake up.",
-      "Move the patient to a chair and offer water."
+      "Recognize arrest, activate EMS, begin CPR, and use the AED as soon as available.",
+      "Search the patient's belongings for a medical history before touching them.",
+      "Wait a few minutes for the patient to wake up before starting any care.",
+      "Move the patient into a chair and offer them a glass of water to drink."
     ],
     "answerIndex": 0,
     "explanation": "Early recognition, activation, CPR, and defibrillation when indicated form the core of the adult chain of survival."
@@ -7160,10 +6734,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient is unresponsive but making occasional gasping sounds. A bystander says the patient was normal a minute ago. What should the EMR conclude?",
     "choices": [
-      "The patient may be in cardiac arrest and requires immediate resuscitation assessment.",
-      "The gasps prove the patient is breathing normally.",
-      "The patient should be placed in a chair.",
-      "The EMR should wait for regular breathing."
+      "The patient may be in cardiac arrest and needs immediate resuscitation.",
+      "The gasps prove that the patient is breathing normally on their own.",
+      "The patient should be lifted into a chair to help with breathing.",
+      "The EMR should wait for regular breathing to return before acting."
     ],
     "answerIndex": 0,
     "explanation": "Occasional gasping is not normal breathing. In an unresponsive patient, it should be treated as possible cardiac arrest until proven otherwise."
@@ -7176,9 +6750,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient reports dizziness after standing. Which additional finding would make shock more concerning?",
     "choices": [
       "Weak pulse, pale cool skin, and altered mental status.",
-      "Normal skin and normal mental status.",
-      "A mild headache that resolves.",
-      "Normal activity tolerance."
+      "Normal skin color with a normal mental status throughout.",
+      "A mild headache that resolves after resting a while.",
+      "Normal tolerance of everyday activities around the home."
     ],
     "answerIndex": 0,
     "explanation": "Weak pulses, abnormal skin signs, and altered mental status together suggest inadequate perfusion and possible shock."
@@ -7206,9 +6780,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient appears shocked but has no obvious external bleeding. What should the EMR consider?",
     "choices": [
       "Possible internal bleeding or another cause of shock.",
-      "Shock is impossible without visible blood.",
-      "The patient should be sent home.",
-      "The patient should drink alcohol."
+      "Shock is impossible without visible external blood.",
+      "The patient can safely be released at the scene.",
+      "The patient should drink alcohol to raise the pressure."
     ],
     "answerIndex": 0,
     "explanation": "Shock can result from internal bleeding, cardiac problems, distributive causes, or other conditions. Absence of visible blood does not exclude shock."
@@ -7220,10 +6794,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient with suspected shock is lying on the ground and is becoming increasingly confused. What is an appropriate priority?",
     "choices": [
-      "Support airway and breathing, address obvious causes within scope, prevent heat loss, and arrange rapid definitive care.",
-      "Give the patient alcohol.",
-      "Have the patient walk to the ambulance.",
-      "Delay transport for a complete meal."
+      "Support the ABCs, address causes in scope, prevent heat loss, and get rapid care",
+      "Give the patient a small amount of alcohol to help raise the blood pressure",
+      "Have the patient stand and walk to the ambulance to save time on scene",
+      "Delay transport so that the patient can eat a complete meal first"
     ],
     "answerIndex": 0,
     "explanation": "Shock requires support of life threats, treatment of reversible causes within scope, prevention of further deterioration, and timely definitive care."
@@ -7234,12 +6808,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Secondary Assessment",
     "question": "Which change in a patient's vital signs is most important to communicate to a receiving provider?",
-    "choices": [
-      "A trend showing worsening blood pressure, pulse, respirations, or mental status.",
-      "A stable temperature that has not changed.",
-      "The patient's unchanged shoe size.",
-      "A preference for a different hospital blanket."
-    ],
+    "choices": ["A worsening trend in BP, pulse, respirations, or mental status.", "A stable body temperature that has not changed during the call.", "The patient's shoe size and the brand of clothing they are wearing.", "The patient's preference for a different blanket during transport."],
     "answerIndex": 0,
     "explanation": "Trends can identify deterioration and help receiving clinicians understand how the patient's condition evolved."
   },
@@ -7266,9 +6835,9 @@ export const EMR_QUESTIONS = [
     "question": "Which patient should receive immediate resuscitation rather than a routine secondary assessment?",
     "choices": [
       "An unresponsive adult who is not breathing normally.",
-      "An alert adult with a minor abrasion.",
-      "A patient with stable chronic back pain.",
-      "A patient with a small bruise."
+      "An alert adult with a minor abrasion on the forearm.",
+      "A patient with stable chronic back pain for years.",
+      "A patient with a small bruise on the shin."
     ],
     "answerIndex": 0,
     "explanation": "Immediate life threats take priority over a detailed secondary assessment."
@@ -7280,10 +6849,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient has a deep wound to the abdomen with tissue protruding through the opening. What should the EMR do?",
     "choices": [
-      "Protect the exposed tissue with an appropriate moist sterile dressing and do not push it back inside.",
-      "Push the tissue back into the abdomen.",
-      "Apply dry ice directly to the tissue.",
-      "Have the patient eat."
+      "Cover the tissue with a moist sterile dressing and do not push it back in.",
+      "Push the tissue gently back inside the abdomen before dressing it.",
+      "Apply dry ice directly to the exposed tissue to reduce the swelling.",
+      "Have the patient eat something to keep their strength up."
     ],
     "answerIndex": 0,
     "explanation": "Eviscerated abdominal contents should be protected from contamination and drying. They should not be pushed back into the abdomen."
@@ -7294,12 +6863,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient has a sucking chest wound. What should the EMR do?",
-    "choices": [
-      "Apply an appropriate occlusive dressing according to current training and protocol while supporting breathing.",
-      "Pack the chest wound deeply with gauze.",
-      "Give the patient water.",
-      "Leave the wound completely uncovered."
-    ],
+    "choices": ["Apply an occlusive dressing per training and protocol while supporting breathing.", "Pack the chest wound deeply with gauze so that no more air can enter through it.", "Give the patient small sips of water to calm the breathing and ease the pain.", "Leave the wound completely uncovered so that trapped air can escape freely."],
     "answerIndex": 0,
     "explanation": "An open chest wound can allow air into the pleural space. An appropriate occlusive dressing and rapid medical evaluation are indicated according to current protocol."
   },
@@ -7310,10 +6874,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient has a burn from a hot liquid. What should the EMR do initially?",
     "choices": [
-      "Stop the burning process and provide appropriate burn care while assessing for more serious injury.",
-      "Apply butter to the burn.",
-      "Break every blister.",
-      "Apply ice directly for a prolonged period."
+      "Stop the burning process and give burn care while checking for other injuries.",
+      "Apply butter or another greasy household product to soothe the burned skin.",
+      "Break every blister so that the trapped fluid can drain from the burn area.",
+      "Apply ice directly to the burn for a prolonged period to stop the pain."
     ],
     "answerIndex": 0,
     "explanation": "The first priority is stopping the source of injury. Burns should then be assessed and managed with appropriate protection and medical evaluation."
@@ -7339,12 +6903,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient has a fracture with bone visible through the skin. What should the EMR do?",
-    "choices": [
-      "Cover the wound with an appropriate sterile dressing and manage the extremity according to training.",
-      "Push the bone back under the skin.",
-      "Scrub the exposed bone vigorously.",
-      "Have the patient repeatedly move the limb."
-    ],
+    "choices": ["Cover the wound with a sterile dressing and manage the limb per training.", "Push the bone end back under the skin before applying a dressing over it.", "Scrub the exposed bone vigorously with water to remove any dirt or debris.", "Have the patient repeatedly move the limb to check for nerve damage first."],
     "answerIndex": 0,
     "explanation": "An open fracture requires protection from contamination and careful immobilization. The exposed bone should not be forcibly repositioned by the EMR."
   },
@@ -7356,9 +6915,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient has a painful deformity of the lower arm after a fall. What should the EMR do before moving the limb?",
     "choices": [
       "Assess distal circulation, sensation, and motor function.",
-      "Force the limb straight.",
-      "Ask the patient to exercise it.",
-      "Apply heat and ignore circulation."
+      "Force the limb straight to restore its normal alignment.",
+      "Ask the patient to exercise the arm to test its strength.",
+      "Apply a heat pack and skip the circulation check."
     ],
     "answerIndex": 0,
     "explanation": "Baseline distal neurovascular status is important before immobilization and provides a comparison for reassessment afterward."
@@ -7370,10 +6929,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient falls from a roof and is awake but complains of severe neck pain. What should the EMR do?",
     "choices": [
-      "Limit unnecessary movement and maintain appropriate spinal precautions while assessing and arranging transport.",
-      "Have the patient walk around.",
-      "Ask the patient to repeatedly rotate the neck.",
-      "Ignore the neck pain because the patient is awake."
+      "Limit movement and keep spinal precautions while assessing and arranging transport.",
+      "Have the patient stand and walk around to see whether the neck pain improves.",
+      "Ask the patient to rotate the neck repeatedly to check the range of motion.",
+      "Ignore the neck pain, since the patient is awake and able to answer questions."
     ],
     "answerIndex": 0,
     "explanation": "Significant mechanism and neck pain raise concern for spinal injury. Unnecessary movement should be minimized while appropriate precautions are maintained."
@@ -7400,10 +6959,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient with severe extremity bleeding has a tourniquet applied. What should the EMR do afterward?",
     "choices": [
-      "Monitor the patient, reassess as appropriate, document the intervention, and communicate the treatment.",
-      "Loosen the tourniquet every few minutes.",
-      "Remove it once bleeding slows.",
-      "Cover it so completely that receiving providers cannot see it."
+      "Monitor and reassess the patient, document the tourniquet, and report the treatment.",
+      "Loosen the tourniquet every few minutes to let blood flow back into the limb.",
+      "Remove the tourniquet as soon as the bleeding begins to slow down.",
+      "Cover it completely so that the receiving providers cannot see it."
     ],
     "answerIndex": 0,
     "explanation": "A properly applied tourniquet should not be periodically loosened. Continued monitoring, documentation, and communication are important."
@@ -7415,10 +6974,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient with major trauma is becoming cold while waiting for transport. Why should the EMR prevent heat loss?",
     "choices": [
-      "Hypothermia can worsen physiologic stress and may contribute to poor outcomes in seriously injured patients.",
-      "Cold exposure always improves circulation.",
-      "Temperature has no relevance in trauma.",
-      "Heat loss is beneficial after bleeding."
+      "Hypothermia can worsen physiologic stress and contribute to poor trauma outcomes.",
+      "Cold exposure always improves circulation in patients with major injuries.",
+      "Body temperature has no relevance to outcome in trauma patients.",
+      "Heat loss is beneficial after bleeding because it slows the blood flow."
     ],
     "answerIndex": 0,
     "explanation": "Preventing hypothermia is an important component of trauma care because hypothermia can worsen coagulation and physiologic instability."
@@ -7430,10 +6989,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Secondary Assessment",
     "question": "A patient involved in a collision says, 'I feel fine,' but the vehicle has major intrusion into the passenger compartment. How should the EMR interpret this?",
     "choices": [
-      "The mechanism raises concern for significant injury even if symptoms are initially minimal.",
-      "Major vehicle damage proves the patient has no injury.",
-      "The patient's statement eliminates the need for assessment.",
-      "The patient should be sent home immediately."
+      "The mechanism raises concern for serious injury even if symptoms are minimal.",
+      "Major vehicle damage proves that the patient escaped without any injury.",
+      "The patient's statement eliminates the need for any further assessment.",
+      "The patient can be released at the scene immediately since they feel fine."
     ],
     "answerIndex": 0,
     "explanation": "Mechanism of injury can provide important information about potential injury even when symptoms are initially subtle."
@@ -7444,12 +7003,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Secondary Assessment",
     "question": "A patient has a head injury and initially answers questions correctly. Ten minutes later the patient is confused. What does this trend suggest?",
-    "choices": [
-      "Possible neurologic deterioration requiring immediate reassessment and escalation.",
-      "Normal recovery.",
-      "Proof that the original injury was minor.",
-      "No change in clinical status."
-    ],
+    "choices": ["Possible neurologic deterioration needing immediate reassessment and escalation.", "Normal recovery from a minor head injury over the first several minutes after it.", "Proof that the original head injury was minor and needs no follow-up at all.", "No real change in the patient's clinical status since the very first exam."],
     "answerIndex": 0,
     "explanation": "A declining level of consciousness after head trauma is concerning for evolving intracranial injury or another serious problem."
   },
@@ -7461,9 +7015,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient suddenly develops difficulty speaking and weakness on one side. Which additional observation is especially useful?",
     "choices": [
       "When the patient was last known to be normal.",
-      "The patient's shoe brand.",
-      "The patient's favorite meal.",
-      "The color of the patient's bedroom."
+      "The brand and size of the patient's shoes.",
+      "The patient's favorite meal and last snack.",
+      "The color of the walls in the patient's bedroom."
     ],
     "answerIndex": 0,
     "explanation": "The time the patient was last known to be at baseline is critically important in suspected stroke because treatment decisions are time-sensitive."
@@ -7504,12 +7058,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Primary Assessment",
     "question": "A patient with suspected opioid poisoning becomes awake after naloxone but remains confused and has abnormal breathing. What should the EMR do?",
-    "choices": [
-      "Continue reassessment and supportive care because naloxone does not eliminate the need for medical evaluation.",
-      "Assume the emergency is permanently resolved.",
-      "Allow the patient to leave immediately.",
-      "Give the patient alcohol."
-    ],
+    "choices": ["Continue reassessment and supportive care; naloxone does not end the need for care.", "Assume the emergency is permanently resolved now that the patient has woken up.", "Allow the patient to leave immediately, since they are now awake and talking.", "Give the patient a small amount of alcohol to calm them down after waking."],
     "answerIndex": 0,
     "explanation": "Naloxone can temporarily reverse opioid effects, but recurrent toxicity or another medical problem can remain. Continued monitoring and medical evaluation are important."
   },
@@ -7520,10 +7069,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient with anaphylaxis has a prescribed epinephrine auto-injector. The patient is becoming increasingly weak and short of breath. What should the EMR prioritize when authorized?",
     "choices": [
-      "Assist with or administer epinephrine according to training and local protocol and obtain emergency medical care.",
-      "Wait until the rash disappears.",
-      "Give food first.",
-      "Have the patient walk around."
+      "Assist with or give epinephrine per training and protocol and get emergency care.",
+      "Wait until the rash disappears before deciding whether to use the auto-injector.",
+      "Give the patient something to eat first to slow the absorption of the allergen.",
+      "Have the patient walk around to improve circulation and reduce the swelling."
     ],
     "answerIndex": 0,
     "explanation": "Anaphylaxis can rapidly become fatal. Epinephrine is the key first-line medication, when its use is authorized and appropriate, alongside emergency medical care."
@@ -7535,10 +7084,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient has hives but no respiratory, cardiovascular, or gastrointestinal symptoms. How should the EMR interpret this?",
     "choices": [
-      "The patient may have a mild allergic reaction, but continued assessment is needed for progression.",
-      "The patient definitely has cardiac arrest.",
-      "The patient definitely has severe anaphylaxis.",
-      "The patient requires no further observation."
+      "A mild allergic reaction may be present, but keep assessing for progression.",
+      "The patient is definitely in cardiac arrest and needs immediate CPR.",
+      "The patient definitely has severe anaphylaxis needing immediate epinephrine.",
+      "The patient requires no further observation or reassessment at all."
     ],
     "answerIndex": 0,
     "explanation": "Hives alone can occur with an allergic reaction without meeting the clinical picture of anaphylaxis. Continued reassessment is important because reactions can evolve."
@@ -7565,10 +7114,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient has repeated generalized seizures without regaining consciousness between episodes. Why is this especially concerning?",
     "choices": [
-      "It may represent status epilepticus or another life-threatening neurologic emergency.",
-      "It proves the seizures are harmless.",
-      "It means the patient can safely be left alone.",
-      "It is normal sleep."
+      "It may be status epilepticus or another life-threatening neurologic emergency.",
+      "It proves the seizures are harmless and will stop without any intervention.",
+      "It means the patient can safely be left alone to rest between episodes.",
+      "It is simply normal sleep between brief periods of muscle twitching."
     ],
     "answerIndex": 0,
     "explanation": "Prolonged or repeated seizures without recovery can constitute a life-threatening emergency and require immediate advanced medical care."
@@ -7580,10 +7129,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Patient Treatment and Transport",
     "question": "A patient is having a seizure near a staircase. What should the EMR prioritize?",
     "choices": [
-      "Protect the patient from immediate environmental hazards while avoiding unnecessary restraint.",
-      "Hold the patient's limbs down.",
-      "Push an object between the patient's teeth.",
-      "Move the patient toward the staircase."
+      "Protect the patient from immediate hazards while avoiding unnecessary restraint.",
+      "Hold the patient's arms and legs down firmly to stop the seizure movements.",
+      "Push a hard object between the patient's teeth to protect the tongue.",
+      "Move the patient toward the staircase so the area around them is clear."
     ],
     "answerIndex": 0,
     "explanation": "During a seizure, preventing traumatic injury is a major priority. The patient should not be restrained or have objects placed in the mouth."
@@ -7626,9 +7175,9 @@ export const EMR_QUESTIONS = [
     "question": "A newborn is breathing normally after birth but feels cold. What should the EMR do?",
     "choices": [
       "Dry and warm the newborn while continuing to monitor breathing and condition.",
-      "Place the newborn directly on a cold surface.",
-      "Bathe the newborn immediately in cold water.",
-      "Leave the newborn uncovered."
+      "Place the newborn directly on a cold, hard surface while you assess the mother.",
+      "Bathe the newborn immediately in cold water to clean off the birth fluids.",
+      "Leave the newborn uncovered so that the skin color can be watched closely."
     ],
     "answerIndex": 0,
     "explanation": "Newborns lose heat rapidly. Drying and warming help prevent hypothermia while the newborn continues to be assessed."
@@ -7641,9 +7190,9 @@ export const EMR_QUESTIONS = [
     "question": "A newborn is crying vigorously and has good muscle tone immediately after delivery. What should the EMR do?",
     "choices": [
       "Provide routine newborn care, warmth, and ongoing observation.",
-      "Begin chest compressions immediately.",
-      "Give oral glucose.",
-      "Shake the newborn."
+      "Begin chest compressions immediately to support circulation.",
+      "Give the newborn oral glucose to prevent low blood sugar.",
+      "Shake the newborn gently to keep it crying and breathing."
     ],
     "answerIndex": 0,
     "explanation": "A vigorous newborn generally needs routine supportive care, including warmth and continued assessment, rather than resuscitation."
@@ -7655,10 +7204,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Primary Assessment",
     "question": "A patient complains of severe chest pressure and becomes short of breath and sweaty. What should the EMR do?",
     "choices": [
-      "Treat the presentation as potentially serious and prioritize rapid assessment and medical evaluation.",
-      "Assume the symptoms are indigestion.",
-      "Have the patient exercise.",
-      "Delay care until the sweating stops."
+      "Treat it as potentially serious and prioritize rapid assessment and evaluation.",
+      "Assume the symptoms are caused by indigestion and offer reassurance only.",
+      "Have the patient exercise briefly to see whether the chest pressure changes.",
+      "Delay care until the sweating stops and the patient has cooled down."
     ],
     "answerIndex": 0,
     "explanation": "Chest pressure with dyspnea and diaphoresis can indicate acute coronary syndrome or another life-threatening condition."
@@ -7671,9 +7220,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient suddenly develops severe shortness of breath after a long period of immobility. What should the EMR consider?",
     "choices": [
       "A potentially serious cause such as pulmonary embolism.",
-      "A minor muscle strain with certainty.",
-      "Normal fatigue.",
-      "A routine skin condition."
+      "A minor muscle strain in the chest, with certainty.",
+      "Normal fatigue after resting for a long period of time.",
+      "A routine skin condition causing chest tightness."
     ],
     "answerIndex": 0,
     "explanation": "Sudden dyspnea after prolonged immobility can be associated with pulmonary embolism, which is a potentially life-threatening emergency."
@@ -7686,9 +7235,9 @@ export const EMR_QUESTIONS = [
     "question": "A patient with a history of COPD is unusually drowsy and breathing slowly. Why is this concerning?",
     "choices": [
       "The patient may be developing inadequate ventilation or respiratory failure.",
-      "Drowsiness always indicates improvement.",
-      "COPD prevents respiratory failure.",
-      "The patient should be given food."
+      "Drowsiness always indicates that the patient's breathing is improving.",
+      "Having COPD prevents a patient from developing respiratory failure.",
+      "The patient is most likely hungry and should be given something to eat."
     ],
     "answerIndex": 0,
     "explanation": "Slow breathing with altered mental status can indicate inadequate ventilation and impending respiratory failure, regardless of the patient's underlying diagnosis."
@@ -7700,10 +7249,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Operations",
     "question": "A patient asks why the EMR needs to ask about medications. What is the best explanation?",
     "choices": [
-      "Medications can provide important information about the patient's conditions and current treatment.",
-      "Medications are only needed for billing.",
-      "Medications replace the need for vital signs.",
-      "Medication history has no clinical value."
+      "Medications can reveal the patient's conditions and current treatment.",
+      "Medication information is needed only for billing and insurance claims.",
+      "A medication list replaces the need to measure any vital signs.",
+      "Medication history has no clinical value in the prehospital setting."
     ],
     "answerIndex": 0,
     "explanation": "Medication history can reveal chronic illnesses, recent treatment, and potential medication-related causes of symptoms."
@@ -7714,12 +7263,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Operations",
     "question": "Why should an EMR document a patient's response after an intervention?",
-    "choices": [
-      "It demonstrates whether the patient's condition changed after treatment and communicates that information to subsequent providers.",
-      "Treatment response never matters.",
-      "It replaces the need for reassessment.",
-      "It is only necessary for equipment inventory."
-    ],
+    "choices": ["It shows whether the condition changed after treatment and informs others.", "A patient's response to treatment never matters to anyone after the call ends.", "Documenting the response replaces the need for any further reassessment.", "It is necessary only for tracking equipment and supply inventory afterward."],
     "answerIndex": 0,
     "explanation": "Documenting response helps establish whether the intervention was associated with improvement, no change, or deterioration."
   },
@@ -7729,12 +7273,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Operations",
     "question": "An EMR notices that the patient's condition is worsening but the original care plan is no longer appropriate. What should the EMR do?",
-    "choices": [
-      "Reassess, address immediate threats within scope, and communicate the change to the appropriate resources.",
-      "Continue the old plan without reassessment.",
-      "Ignore the deterioration.",
-      "End patient contact."
-    ],
+    "choices": ["Reassess, address immediate threats within scope, and report the change.", "Continue with the original plan of care without performing any reassessment.", "Ignore the deterioration, since the original plan was already agreed upon.", "End patient contact and leave the scene until the ambulance arrives."],
     "answerIndex": 0,
     "explanation": "Patient care must adapt to changing conditions. Reassessment and escalation are essential when the original plan is no longer adequate."
   },
@@ -7746,9 +7285,9 @@ export const EMR_QUESTIONS = [
     "question": "Which information is most useful when requesting additional EMS resources for a deteriorating patient?",
     "choices": [
       "The patient's current condition, major findings, location, and resources needed.",
-      "Only the patient's first name.",
-      "Only the weather.",
-      "Only the patient's insurance company."
+      "Only the patient's first name, with no other details about the condition.",
+      "Only the current weather conditions and the road surface on the way.",
+      "Only the name of the patient's health insurance company and policy number."
     ],
     "answerIndex": 0,
     "explanation": "Clear communication should convey the nature of the emergency, patient condition, location, and specific resources required."
@@ -7760,10 +7299,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Operations",
     "question": "An EMR arrives at a scene where police report that a violent person may still be inside. What should the EMR do?",
     "choices": [
-      "Wait in a safe location until law enforcement indicates the scene is secure.",
-      "Enter immediately with no protection.",
-      "Ignore law enforcement instructions.",
-      "Approach the violent person alone."
+      "Wait in a safe location until law enforcement says the scene is secure.",
+      "Enter immediately without protection, since the patient may need help.",
+      "Ignore law enforcement instructions and go directly to the patient.",
+      "Approach the violent person alone to try to calm them down."
     ],
     "answerIndex": 0,
     "explanation": "Scene safety is the first priority. EMS should not enter an unsecured violent scene."
@@ -7774,12 +7313,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "An EMR sees downed electrical wires near a crash victim. What should the EMR do?",
-    "choices": [
-      "Stay clear and request appropriate utility or rescue resources.",
-      "Touch the wires to determine whether they are energized.",
-      "Immediately drag the patient through the hazard.",
-      "Pour water on the wires."
-    ],
+    "choices": ["Stay clear and request appropriate utility or rescue resources.", "Touch the wires to determine whether they are still energized.", "Immediately drag the patient through the hazard.", "Pour water on the wires to cool them."],
     "answerIndex": 0,
     "explanation": "Downed electrical wires can remain energized. EMS should maintain a safe distance and wait for appropriate resources to make the scene safe."
   },
@@ -7789,12 +7323,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "At a scene involving a suspicious powder, what is the safest approach for an EMR without specialized hazardous-materials training?",
-    "choices": [
-      "Avoid contact, move away from the hazard, and request specialized resources.",
-      "Touch the powder to identify it.",
-      "Sweep the powder into a bag.",
-      "Blow the powder away."
-    ],
+    "choices": ["Avoid contact, move away from the hazard, and request specialized help.", "Touch a small amount of the powder to help identify what it might be.", "Sweep the powder into a plastic bag so it can be taken for testing.", "Blow the powder away from the patient so that care can begin quickly."],
     "answerIndex": 0,
     "explanation": "Unknown substances may pose serious hazards. Untrained personnel should avoid exposure and request specialized response resources."
   },
@@ -7806,9 +7335,9 @@ export const EMR_QUESTIONS = [
     "question": "Why is traffic control important at a roadway crash?",
     "choices": [
       "Moving vehicles can create an ongoing hazard to patients and rescuers.",
-      "Traffic has no effect on scene safety.",
-      "Traffic control is only needed after transport.",
-      "Vehicles cannot injure responders."
+      "Traffic has no real effect on scene safety at a roadway crash.",
+      "Traffic control is needed only after the patient has been transported.",
+      "Passing vehicles cannot injure responders who are wearing reflective vests."
     ],
     "answerIndex": 0,
     "explanation": "Secondary collisions are a major scene hazard. Traffic control and positioning of emergency resources help reduce responder and patient risk."
@@ -7819,12 +7348,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Scene Size-Up and Safety",
     "question": "An EMR discovers a sharp object hidden beneath a patient's clothing while treating an injury. What should the EMR do?",
-    "choices": [
-      "Use appropriate precautions and avoid unnecessary contact with the sharp object.",
-      "Grab it with bare hands.",
-      "Pass it to another responder without warning.",
-      "Place it in a pocket."
-    ],
+    "choices": ["Use appropriate precautions and avoid needless contact with the object.", "Grab the object with bare hands and remove it quickly from the clothing.", "Pass it to another responder on scene without giving them any warning.", "Put the sharp object in your own pocket until you can dispose of it."],
     "answerIndex": 0,
     "explanation": "Sharps create an injury and bloodborne-pathogen hazard. Appropriate precautions reduce the risk of exposure."
   },
@@ -7835,10 +7359,10 @@ export const EMR_QUESTIONS = [
     "blueprintCategory": "Operations",
     "question": "A competent adult refuses transport despite understanding the risks. Which action is most appropriate?",
     "choices": [
-      "Follow the applicable refusal procedure, encourage appropriate care, and document the encounter.",
-      "Force the patient into the ambulance.",
-      "Threaten the patient with arrest.",
-      "Leave without recording the refusal."
+      "Follow the refusal procedure, encourage appropriate care, and document it.",
+      "Force the patient into the ambulance, since the risks are significant.",
+      "Threaten the patient with arrest unless they agree to be transported.",
+      "Leave the scene without recording the refusal in any documentation."
     ],
     "answerIndex": 0,
     "explanation": "A competent patient generally has the right to refuse care. EMS should follow the applicable refusal process, communicate risks, and document appropriately."
@@ -7851,9 +7375,9 @@ export const EMR_QUESTIONS = [
     "question": "Which situation can make an adult's refusal of care especially questionable?",
     "choices": [
       "The patient has altered mental status and may lack decision-making capacity.",
-      "The patient is alert and understands the risks.",
-      "The patient asks questions about transport.",
-      "The patient calmly repeats the decision."
+      "The patient is alert, oriented, and clearly understands the risks of refusing.",
+      "The patient asks thoughtful questions about transport options and costs.",
+      "The patient calmly repeats the same decision each time it is discussed."
     ],
     "answerIndex": 0,
     "explanation": "Altered mental status can impair decision-making capacity. The EMR should follow the applicable medical and legal process for determining whether refusal is valid."
@@ -7864,12 +7388,7 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "blueprintCategory": "Operations",
     "question": "Why should an EMR avoid promising a patient a specific diagnosis?",
-    "choices": [
-      "Prehospital assessment often identifies concerning patterns without establishing a definitive diagnosis.",
-      "Patients never need explanations.",
-      "EMRs are prohibited from documenting findings.",
-      "Diagnosis is unrelated to patient care."
-    ],
+    "choices": ["Field assessment finds concerning patterns, not a definitive diagnosis.", "Patients never need any explanation of what the EMR has found.", "EMRs are prohibited from documenting any of their assessment findings.", "A diagnosis is completely unrelated to the care that patients receive."],
     "answerIndex": 0,
     "explanation": "EMS providers should communicate findings and concerns accurately without claiming certainty that exceeds their assessment or scope."
   },
@@ -7879,10 +7398,10 @@ export const EMR_QUESTIONS = [
     "level": "EMR",
     "question": "A patient asks whether the EMR can guarantee that nothing serious is wrong. What is the best response?",
     "choices": [
-      "Explain what has been assessed, acknowledge uncertainty when appropriate, and recommend the level of care indicated.",
-      "Guarantee that no serious condition exists.",
-      "Tell the patient that assessment is unnecessary.",
-      "Refuse to communicate with the patient."
+      "Explain what was assessed, acknowledge uncertainty, and recommend the care needed.",
+      "Guarantee that no serious condition exists so that the patient feels reassured.",
+      "Tell the patient that further assessment is unnecessary since they look well.",
+      "Refuse to communicate with the patient about the findings at all."
     ],
     "answerIndex": 0,
     "explanation": "EMS assessment cannot always rule out serious disease. Honest communication about findings, uncertainty, and recommended care is appropriate."
@@ -7945,12 +7464,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "An EMR is preparing an OPA for an adult patient who has no gag reflex. Which measurement is most appropriate when selecting the airway?",
-    choices: [
-      "Corner of the mouth to the angle of the jaw.",
-      "Tip of the nose to the chin.",
-      "Center of the forehead to the earlobe.",
-      "Width of the patient's tongue."
-    ],
+    choices: ["Corner of the mouth to the angle of the jaw.", "Tip of the nose to the point of the chin.", "Center of the forehead to the earlobe.", "Width of the patient's tongue and lower lip."],
     answerIndex: 0,
     explanation: "OPA sizing is commonly estimated from the corner of the mouth to the angle of the jaw or from the corner of the mouth to the earlobe. Proper sizing helps position the airway correctly and reduces complications from an airway that is too large or too small."
   },
@@ -8058,10 +7572,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A conscious adult suddenly stands up, grabs their throat, and cannot speak or cough effectively. What should the EMR do first?",
     choices: [
-      "Begin appropriate care for severe foreign-body airway obstruction.",
-      "Give the patient water.",
-      "Tell the patient to lie down and wait.",
-      "Perform a blind finger sweep."
+      "Begin care for a severe foreign-body airway obstruction.",
+      "Give the patient a glass of water to wash it down.",
+      "Tell the patient to lie down and wait for it to pass.",
+      "Perform a blind finger sweep of the patient's mouth."
     ],
     answerIndex: 0,
     explanation: "The inability to speak or cough effectively indicates a severe airway obstruction. Current BLS care uses repeated back blows and abdominal thrusts for a conscious adult, with chest thrusts used when appropriate, such as pregnancy or marked obesity. Water and blind sweeps are inappropriate."
@@ -8073,12 +7587,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A choking adult becomes unresponsive during treatment. What is the next priority?",
-    choices: [
-      "Lower the patient safely and begin CPR, inspecting the mouth for an object when the airway is opened.",
-      "Continue standing abdominal thrusts.",
-      "Give the patient water.",
-      "Leave the patient seated while waiting for the obstruction to clear."
-    ],
+    choices: ["Lower them safely, start CPR, and check the mouth when opening the airway.", "Keep giving standing abdominal thrusts while the patient is held upright.", "Give the patient some water to help wash the object down.", "Leave the patient seated while waiting for the obstruction to clear."],
     answerIndex: 0,
     explanation: "Once a choking patient becomes unresponsive, the responder transitions to CPR. During airway assessment, an object that is visible can be removed, but blind finger sweeps should not be performed."
   },
@@ -8094,10 +7603,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with chest pressure becomes pale and sweaty while walking toward the ambulance. What should the EMR do?",
     choices: [
-      "Have the patient stop exerting themselves and assist them to a position of comfort.",
-      "Encourage the patient to walk faster to the ambulance.",
-      "Have the patient perform repeated deep squats.",
-      "Ask the patient to carry their own equipment."
+      "Have them stop exerting and help them into a comfortable position.",
+      "Encourage the patient to walk faster to reach the ambulance sooner.",
+      "Have the patient do several deep squats to improve blood flow.",
+      "Ask the patient to carry some of their own equipment."
     ],
     answerIndex: 0,
     explanation: "Exertion increases myocardial oxygen demand. A patient with suspected acute coronary syndrome should generally be kept at rest and assisted to a comfortable position while appropriate EMS care and transport are arranged."
@@ -8111,9 +7620,9 @@ export const EMR_QUESTIONS = [
     question: "A conscious patient with suspected acute coronary syndrome is breathing adequately and has no evidence of shock. Which position is generally appropriate?",
     choices: [
       "A position of comfort, often sitting or semi-reclined.",
-      "Prone with the head turned sideways.",
-      "Standing upright and walking continuously.",
-      "Head-down with the legs elevated."
+      "Prone, with the head turned to one side for drainage.",
+      "Standing upright and walking continuously to the unit.",
+      "Head-down, with the legs elevated above the heart."
     ],
     answerIndex: 0,
     explanation: "Patients with suspected cardiac ischemia are generally placed in a position of comfort. Sitting or semi-reclined may reduce discomfort and respiratory effort. The patient's clinical condition should guide positioning."
@@ -8159,9 +7668,9 @@ export const EMR_QUESTIONS = [
     question: "Which combination should make an EMR particularly concerned about acute coronary syndrome?",
     choices: [
       "Pressure-like chest discomfort, diaphoresis, and nausea.",
-      "Brief localized itching after eating lunch.",
-      "Mild ankle soreness after exercise.",
-      "Chronic knee pain without other symptoms."
+      "Brief localized itching on the arm after eating lunch.",
+      "Mild ankle soreness after a long run the day before.",
+      "Chronic knee pain without any other new symptoms."
     ],
     answerIndex: 0,
     explanation: "Pressure-like chest discomfort accompanied by autonomic symptoms such as diaphoresis and nausea is concerning for acute coronary syndrome. These findings warrant prompt assessment and transport."
@@ -8174,10 +7683,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient who had chest discomfort 20 minutes ago now says the pain is completely gone. What should the EMR conclude?",
     choices: [
-      "The patient may still have a serious cardiac problem and requires continued assessment.",
-      "The patient definitely did not have a cardiac problem.",
-      "The patient no longer needs transport.",
-      "The patient should exercise to confirm recovery."
+      "The patient may still have a serious cardiac problem; keep assessing.",
+      "The patient definitely did not have a cardiac problem after all.",
+      "The patient no longer needs to be transported to a hospital.",
+      "The patient should exercise to confirm that they have recovered."
     ],
     answerIndex: 0,
     explanation: "Resolution of chest discomfort does not rule out a serious cardiac condition. EMS should continue assessment and transport based on the overall presentation."
@@ -8205,12 +7714,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "An EMR arrives while another responder is performing high-quality CPR. The AED has not yet been connected. What should the arriving EMR prioritize?",
-    choices: [
-      "Bring and prepare the AED while minimizing interruptions in compressions.",
-      "Stop CPR and obtain a detailed history.",
-      "Search for the patient's medication list before continuing care.",
-      "Move the patient into a sitting position."
-    ],
+    choices: ["Ready the AED while keeping interruptions in compressions minimal.", "Stop CPR so a detailed history can be obtained.", "Search for the patient's medication list before continuing care.", "Move the patient into a sitting position."],
     answerIndex: 0,
     explanation: "Early defibrillation is important in shockable cardiac arrest, but interruptions in chest compressions should be minimized. The AED should be brought and applied as quickly as practical."
   },
@@ -8226,10 +7730,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A construction worker has a deep laceration to the thigh with continuous heavy bleeding. What should the EMR prioritize?",
     choices: [
-      "Immediate control of the life-threatening hemorrhage.",
-      "A detailed neurological examination.",
-      "A complete medication history.",
-      "Assessment of minor abrasions."
+      "Immediate control of the life-threatening bleeding.",
+      "A detailed neurological examination of the leg.",
+      "A complete history of the patient's medications.",
+      "Assessment of the patient's minor abrasions."
     ],
     answerIndex: 0,
     explanation: "Life-threatening external hemorrhage is an immediate priority. Rapid hemorrhage control should occur before less urgent secondary-assessment tasks."
@@ -8241,12 +7745,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient has severe bleeding from an arm after an industrial accident. Direct pressure does not control the hemorrhage. What intervention should the EMR consider when appropriately trained and equipped?",
-    choices: [
-      "Apply a tourniquet proximal to the wound and tighten it until the bleeding stops.",
-      "Apply the tourniquet loosely over the wound.",
-      "Place the tourniquet distal to the injury.",
-      "Alternate tightening and loosening the tourniquet every few minutes."
-    ],
+    choices: ["Apply a tourniquet proximal to the wound and tighten it until the bleeding stops.", "Apply the tourniquet loosely directly over the wound so blood can still reach the hand.", "Place the tourniquet distal to the injury, closer to the hand, and tighten it firmly.", "Alternate tightening and loosening the tourniquet every few minutes to protect the limb."],
     answerIndex: 0,
     explanation: "A tourniquet should be placed proximal to the bleeding site, avoiding placement directly over a joint, and tightened sufficiently to stop the hemorrhage. Once appropriately applied, it should not be repeatedly loosened."
   },
@@ -8259,9 +7758,9 @@ export const EMR_QUESTIONS = [
     question: "Which finding is most consistent with an immediately life-threatening external hemorrhage?",
     choices: [
       "Blood rapidly pooling beneath the patient despite initial pressure.",
-      "A small superficial abrasion with minimal oozing.",
-      "A bruise on the patient's forearm.",
-      "A controlled nosebleed."
+      "A small superficial abrasion on the knee with minimal oozing.",
+      "A large bruise on the patient's forearm after a minor fall.",
+      "A nosebleed that has already been controlled with pressure."
     ],
     answerIndex: 0,
     explanation: "Rapidly accumulating blood despite initial efforts indicates potentially life-threatening hemorrhage and requires immediate intervention."
@@ -8273,12 +7772,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient has an obviously deformed lower leg after a fall. The foot is warm with a palpable distal pulse. What is the best initial approach?",
-    choices: [
-      "Support and splint the extremity while avoiding unnecessary manipulation.",
-      "Force the leg completely straight immediately.",
-      "Ask the patient to walk to test the injury.",
-      "Repeatedly rotate the leg to locate the fracture."
-    ],
+    choices: ["Support and splint the leg, avoiding unneeded movement.", "Force the leg completely straight right away.", "Ask the patient to walk on it to test the injury.", "Rotate the leg several times to find the exact fracture."],
     answerIndex: 0,
     explanation: "The injured extremity should be supported and appropriately splinted according to training and protocol. Unnecessary manipulation can worsen tissue, vascular, or nerve injury."
   },
@@ -8290,10 +7784,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient with a splinted lower-leg injury reports increasing numbness in the foot. What should the EMR do?",
     choices: [
-      "Reassess distal circulation, sensation, and motor function and evaluate the splint.",
-      "Ignore the complaint because the fracture is already treated.",
-      "Encourage the patient to walk on the injured leg.",
-      "Tighten the splint as much as possible."
+      "Reassess distal circulation, sensation, and motor function and check the splint.",
+      "Ignore the complaint, because the fracture has already been splinted and treated.",
+      "Encourage the patient to stand and walk on the injured leg to restore feeling.",
+      "Tighten the splint as much as possible to keep the fracture from moving further."
     ],
     answerIndex: 0,
     explanation: "Changes in distal neurovascular status can indicate worsening compromise or a problem with the splint. Reassessment is essential after splinting and whenever the patient's condition changes."
@@ -8323,9 +7817,9 @@ export const EMR_QUESTIONS = [
     question: "Which finding is a classic sign that a traumatic patient may be developing shock?",
     choices: [
       "Increasing anxiety with cool, pale, clammy skin.",
-      "Warm, dry skin with normal behavior.",
-      "Improved alertness after treatment.",
-      "Normal skin color with no symptoms."
+      "Warm, dry skin with normal, calm behavior.",
+      "Improved alertness and color after treatment.",
+      "Normal skin color with no reported symptoms."
     ],
     answerIndex: 0,
     explanation: "Cool, pale, clammy skin combined with anxiety or altered behavior can indicate compensatory shock. Shock may develop before profound hypotension occurs."
@@ -8355,9 +7849,9 @@ export const EMR_QUESTIONS = [
     question: "At a vehicle collision, a patient is found with severe bleeding from an extremity. Which assessment should occur before approaching the patient?",
     choices: [
       "Determine whether the scene presents hazards to rescuers.",
-      "Ask the patient about their insurance.",
-      "Obtain the patient's complete medical history.",
-      "Determine the patient's preferred hospital."
+      "Ask the patient about their health insurance coverage.",
+      "Obtain the patient's complete past medical history.",
+      "Determine which hospital the patient would prefer."
     ],
     answerIndex: 0,
     explanation: "Scene safety comes before patient contact. EMS personnel must identify hazards and use appropriate PPE and scene precautions before beginning patient care."
@@ -8371,9 +7865,9 @@ export const EMR_QUESTIONS = [
     question: "A patient who fell from a roof reports neck pain but is alert and breathing normally. Which finding would make spinal injury particularly concerning?",
     choices: [
       "New weakness or numbness in an extremity.",
-      "A small superficial hand abrasion.",
-      "Mild thirst after the fall.",
-      "A complaint of being cold."
+      "A small superficial abrasion on one hand.",
+      "Mild thirst and a dry mouth after the fall.",
+      "A complaint of feeling cold while outdoors."
     ],
     answerIndex: 0,
     explanation: "New neurological deficits after trauma are concerning for spinal cord involvement. They warrant careful assessment and appropriate spinal motion restriction considerations according to current EMS protocols."
@@ -8387,9 +7881,9 @@ export const EMR_QUESTIONS = [
     question: "After applying a splint to a patient's forearm, which reassessment is most important?",
     choices: [
       "Distal pulse, sensation, and motor function.",
-      "The patient's appetite.",
-      "The patient's last bowel movement.",
-      "The patient's preferred ambulance."
+      "The patient's appetite and last oral intake.",
+      "The timing of the patient's last bowel movement.",
+      "Which ambulance service the patient prefers."
     ],
     answerIndex: 0,
     explanation: "Neurovascular status distal to an injured extremity should be assessed before and after splinting. A change can indicate worsening injury or excessive pressure."
@@ -8403,9 +7897,9 @@ export const EMR_QUESTIONS = [
     question: "Which finding should be treated as a life threat before a detailed head-to-toe examination?",
     choices: [
       "A spurting hemorrhage from a large thigh wound.",
-      "A minor scalp abrasion.",
-      "A bruised knee with intact movement.",
-      "A small superficial burn."
+      "A minor scalp abrasion with a little oozing.",
+      "A bruised knee with full, intact movement.",
+      "A small superficial burn on the forearm."
     ],
     answerIndex: 0,
     explanation: "A major external hemorrhage can rapidly become fatal and must be addressed immediately. Minor injuries can wait until life threats are controlled."
@@ -8439,9 +7933,9 @@ export const EMR_QUESTIONS = [
     question: "An older adult suddenly develops facial droop and difficulty speaking. What should the EMR do?",
     choices: [
       "Recognize a possible stroke and prioritize rapid EMS evaluation and transport.",
-      "Have the patient walk to determine whether the symptoms improve.",
-      "Give the patient food and wait 30 minutes.",
-      "Assume the symptoms are caused by anxiety."
+      "Have the patient walk around to see whether the symptoms begin to improve.",
+      "Give the patient something to eat and wait 30 minutes to see if it resolves.",
+      "Assume the symptoms are caused by anxiety and reassure the patient."
     ],
     answerIndex: 0,
     explanation: "Sudden focal neurological deficits such as facial droop and speech difficulty are concerning for stroke. Rapid recognition and transport are critical because time-sensitive hospital treatment may be available."
@@ -8455,9 +7949,9 @@ export const EMR_QUESTIONS = [
     question: "A patient with severe shortness of breath can answer only one or two words at a time. Which finding is most concerning?",
     choices: [
       "The patient's inability to speak in full sentences.",
-      "The patient's request for a blanket.",
-      "The patient's concern about the ambulance.",
-      "The patient's dry lips."
+      "The patient's request for a blanket to stay warm.",
+      "The patient's worry about the cost of the ambulance.",
+      "The patient's dry, slightly chapped lips."
     ],
     answerIndex: 0,
     explanation: "Inability to speak normally because of respiratory distress is a significant indicator of impaired breathing. The EMR should prioritize airway and breathing management and rapid access to additional EMS resources."
@@ -8470,10 +7964,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient with a known seizure disorder has a generalized seizure that lasts approximately one minute and then stops. What should the EMR prioritize immediately afterward?",
     choices: [
-      "Assess airway, breathing, circulation, and the patient's postictal condition.",
-      "Force the patient's mouth open.",
-      "Give the patient food while they remain confused.",
-      "Immediately restrain all four extremities."
+      "Assess airway, breathing, circulation, and the postictal state.",
+      "Force the patient's mouth open to check the tongue for bites.",
+      "Give the patient food while they are still confused.",
+      "Restrain all four of the patient's limbs right away."
     ],
     answerIndex: 0,
     explanation: "After a seizure, airway, breathing, circulation, and mental status must be reassessed. Nothing should be placed in the patient's mouth during a seizure, and food or oral intake should be avoided while consciousness is impaired."
@@ -8485,12 +7979,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient suddenly develops hives, wheezing, and swelling of the lips after eating. Which condition should the EMR suspect?",
-    choices: [
-      "A severe allergic reaction with possible anaphylaxis.",
-      "A simple tension headache.",
-      "An isolated orthopedic injury.",
-      "Heat exhaustion without allergic involvement."
-    ],
+    choices: ["A severe allergic reaction with possible anaphylaxis.", "A tension headache triggered by stress after a meal.", "Food poisoning from the meal, without allergic involvement.", "Heat exhaustion without any allergic involvement."],
     answerIndex: 0,
     explanation: "Skin findings combined with respiratory involvement after an exposure are highly concerning for anaphylaxis. Rapid recognition and appropriate emergency treatment are important."
   },
@@ -8519,9 +8008,9 @@ export const EMR_QUESTIONS = [
     question: "A patient reports abdominal pain. Which history question is most useful for determining the character of the complaint?",
     choices: [
       "Ask the patient to describe what the pain feels like and where it began.",
-      "Ask which ambulance the patient prefers.",
-      "Ask whether the patient owns a vehicle.",
-      "Ask what television program they watched last night."
+      "Ask the patient which ambulance service they prefer to be transported by.",
+      "Ask whether the patient owns a vehicle and drove themselves to this location.",
+      "Ask what television program the patient was watching last night before bed."
     ],
     answerIndex: 0,
     explanation: "Questions about location, onset, quality, severity, and associated symptoms help characterize abdominal pain and guide further assessment."
@@ -8534,10 +8023,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A pregnant patient near term reports regular contractions that are becoming stronger and closer together. What should the EMR assess next?",
     choices: [
-      "Whether the patient has signs of imminent delivery and whether emergency transport is needed.",
-      "Whether the patient can walk several blocks.",
-      "Whether the patient should eat a large meal.",
-      "Whether contractions should be stopped by having the patient exercise."
+      "Whether there are signs of imminent delivery and whether emergency transport is needed.",
+      "Whether the patient is able to walk several blocks to help the labor progress faster.",
+      "Whether the patient should eat a large meal to keep up her energy during labor.",
+      "Whether the contractions can be stopped by having the patient exercise vigorously."
     ],
     answerIndex: 0,
     explanation: "Regular, increasingly frequent contractions near term may indicate labor. The EMR should assess for imminent delivery and arrange appropriate EMS transport and additional resources."
@@ -8550,10 +8039,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "During an emergency delivery, the infant's head delivers and then rotates. What should the EMR do next?",
     choices: [
-      "Support the infant's head and continue assisting the normal delivery without pulling on the infant.",
-      "Pull firmly on the infant's head.",
-      "Push the infant back into the birth canal.",
-      "Immediately clamp and cut the cord before the shoulders deliver."
+      "Support the head and keep assisting the delivery without pulling on the infant.",
+      "Pull firmly on the infant's head to speed the delivery of the shoulders.",
+      "Push the infant back into the birth canal and wait for more help to arrive.",
+      "Clamp and cut the cord right away, before the shoulders are delivered."
     ],
     answerIndex: 0,
     explanation: "The infant should be supported as delivery progresses without traction on the head or body. The responder should follow current childbirth procedures and medical direction."
@@ -8565,12 +8054,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient suddenly develops weakness of the right arm and difficulty speaking. Which additional information is especially important for suspected stroke?",
-    choices: [
-      "The time the patient was last known to be normal.",
-      "The patient's favorite food.",
-      "The patient's shoe size.",
-      "Whether the patient exercised last month."
-    ],
+    choices: ["The time the patient was last known to be normal.", "Whether the patient ate a large meal earlier today.", "Whether the patient has had a recent flu shot.", "Whether the patient exercised at any point last month."],
     answerIndex: 0,
     explanation: "The last-known-well time is critical in stroke evaluation because eligibility for time-sensitive hospital therapies depends partly on when symptoms began or when the patient was last known normal."
   },
@@ -8598,10 +8082,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient becomes dizzy and nearly faints after standing. What should the EMR do first?",
     choices: [
-      "Prevent a fall and assess the patient's airway, breathing, circulation, and mental status.",
-      "Have the patient stand again immediately.",
-      "Encourage the patient to walk around.",
-      "Leave the patient alone while gathering equipment."
+      "Prevent a fall, then assess airway, breathing, circulation, and mentation.",
+      "Have the patient stand up again right away to see whether it happens again.",
+      "Encourage the patient to walk around the room to improve blood flow.",
+      "Leave the patient alone for a moment while gathering the equipment."
     ],
     answerIndex: 0,
     explanation: "The immediate priority is preventing injury and determining whether the patient has an acute medical problem. Repeated standing or walking could worsen symptoms or cause a fall."
@@ -8617,12 +8101,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "An EMR arrives at a house fire after firefighters report that the flames are controlled. What should the EMR do before entering?",
-    choices: [
-      "Confirm with appropriate fire personnel that the area is safe for EMS entry.",
-      "Enter immediately because visible flames are gone.",
-      "Enter alone to save time.",
-      "Remove respiratory protection because smoke is no longer visible."
-    ],
+    choices: ["Confirm with appropriate fire personnel that the area is safe for EMS entry.", "Enter immediately, because the visible flames are gone and the fire is out.", "Enter alone and quickly to save time, while the firefighters finish up.", "Remove respiratory protection, because smoke is no longer visible inside."],
     answerIndex: 0,
     explanation: "Fire scenes can contain structural, thermal, smoke, electrical, and toxic hazards even after visible flames are controlled. EMS should enter only after the appropriate authority establishes scene safety."
   },
@@ -8649,12 +8128,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "A competent adult tells an EMR, 'I understand that I may have a serious injury, but I do not want to go to the hospital.' What should the EMR do?",
-    choices: [
-      "Follow the appropriate refusal-of-care process, including assessing understanding and documenting the refusal.",
-      "Force the patient into the ambulance.",
-      "Leave immediately without discussing the risks.",
-      "Tell a bystander to sign the refusal for the patient."
-    ],
+    choices: ["Follow the refusal process: check understanding and document it.", "Have the crew lift the patient into the ambulance against their wishes.", "Leave right away without discussing any of the risks.", "Have a bystander sign the refusal form for the patient."],
     answerIndex: 0,
     explanation: "A competent adult generally has the right to refuse care. EMS should assess the patient's decision-making capacity according to applicable procedures, explain relevant risks, encourage appropriate care, document the interaction, and involve medical direction when required."
   },
@@ -8666,10 +8140,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which situation most strongly supports the use of an interpreter or other appropriate communication resource?",
     choices: [
-      "A patient and responder do not share a language well enough to exchange critical medical information.",
-      "The patient speaks quietly but understands the responder.",
-      "The patient prefers short answers.",
-      "The patient asks the responder to repeat one question."
+      "The patient and responder cannot share enough language to exchange critical information.",
+      "The patient speaks quietly but clearly understands everything the responder says.",
+      "The patient prefers to give short answers to each of the responder's questions.",
+      "The patient asks the responder to repeat one question that was not heard clearly."
     ],
     answerIndex: 0,
     explanation: "Accurate communication is important for assessment, consent, treatment, and patient safety. Appropriate interpretation resources should be used when a language barrier prevents meaningful communication."
@@ -8681,12 +8155,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "A mass-casualty incident has more patients than the available EMS crews can immediately treat. What is the primary purpose of triage?",
-    choices: [
-      "Prioritize patients so limited resources can produce the greatest overall benefit.",
-      "Treat the loudest patient first.",
-      "Transport patients strictly in the order they are found.",
-      "Provide every patient with the same intervention regardless of condition."
-    ],
+    choices: ["Prioritize patients so limited resources produce the greatest overall benefit.", "Treat the loudest patient first.", "Transport patients strictly in the order they are found.", "Provide every patient with the same intervention regardless of condition."],
     answerIndex: 0,
     explanation: "MCI triage allocates limited resources according to patient priority and the incident's overall needs. It is not simply first-come, first-served treatment."
   },
@@ -8697,12 +8166,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "At a large industrial accident, which information should be included in an initial resource request?",
-    choices: [
-      "Location, incident type, approximate patient count, hazards, and needed resources.",
-      "Only the weather conditions.",
-      "Only the names of the first responders.",
-      "Only the destination hospital."
-    ],
+    choices: ["Location, incident type, patient count, hazards, needed resources.", "The weather conditions and the direction of the wind only.", "The names and unit numbers of all the first responders on scene.", "The destination hospital chosen for the first patients."],
     answerIndex: 0,
     explanation: "An effective initial report gives incoming resources enough information to understand the incident, recognize hazards, estimate patient needs, and bring appropriate personnel and equipment."
   },
@@ -8715,9 +8179,9 @@ export const EMR_QUESTIONS = [
     question: "What is the primary purpose of establishing incident command at a complex emergency?",
     choices: [
       "To coordinate personnel, resources, communications, and operational priorities.",
-      "To prevent responders from communicating with one another.",
-      "To eliminate the need for scene safety procedures.",
-      "To delay patient care until paperwork is complete."
+      "To prevent responders from different agencies from communicating with one another.",
+      "To eliminate the need for scene safety procedures once command is in place.",
+      "To delay all patient care until the incident paperwork has been completed."
     ],
     answerIndex: 0,
     explanation: "Incident command provides an organized structure for managing personnel, resources, communications, and objectives during complex incidents."
@@ -8730,10 +8194,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "An EMR is unsure whether an unusual intervention is permitted by the agency's protocol. What is the safest approach?",
     choices: [
-      "Follow established scope, protocols, and medical direction rather than improvising.",
-      "Perform the intervention because it might help.",
-      "Ask the patient to authorize the intervention.",
-      "Ignore all protocols if the scene is busy."
+      "Stay within scope, protocols, and medical direction rather than improvising.",
+      "Perform the intervention anyway, because it might help the patient's condition.",
+      "Ask the patient to give verbal authorization for the unusual intervention.",
+      "Ignore all protocols if the scene is busy and the patient needs help quickly."
     ],
     answerIndex: 0,
     explanation: "EMS practice is governed by scope of practice, medical oversight, and applicable protocols. When uncertain, the responder should use the appropriate medical-direction pathway rather than independently expanding their practice."
@@ -8745,12 +8209,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which statement best describes online medical direction?",
-    choices: [
-      "Real-time communication with a physician or authorized medical-control resource.",
-      "Standing orders that are followed without contacting medical control.",
-      "A patient's written medical history.",
-      "An ambulance maintenance checklist."
-    ],
+    choices: ["Real-time communication with a physician or authorized medical-control resource.", "Standing orders that are followed without contacting medical control by radio.", "A patient's written medical history provided by their own physician.", "A written checklist of protocols that is reviewed after the call is over."],
     answerIndex: 0,
     explanation: "Online medical direction involves real-time communication with medical control. Offline medical direction generally consists of protocols, standing orders, and other predetermined guidance."
   },
@@ -8762,10 +8221,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "A patient initially has normal vital signs after an injury, but 10 minutes later becomes pale, restless, and increasingly weak. What should the EMR do?",
     choices: [
-      "Recognize the change as clinically significant and reassess the patient and treatment priorities.",
-      "Ignore the change because the initial vital signs were normal.",
+      "Treat the change as significant and reassess the patient and priorities.",
+      "Ignore the change, because the first set of vital signs was normal.",
       "Document the change only after arrival at the hospital.",
-      "Assume the patient is simply anxious."
+      "Assume the patient is simply anxious about being injured."
     ],
     answerIndex: 0,
     explanation: "Patients can deteriorate after the initial assessment. A change in appearance, behavior, or vital signs requires reassessment and possible modification of treatment and transport priorities."
@@ -8778,10 +8237,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "An EMR is caring for a patient who has refused transport. Which documentation is most important?",
     choices: [
-      "Document the assessment, information provided, risks explained, patient's decision, and relevant signatures or witnesses according to procedure.",
-      "Document only the patient's name.",
-      "Document only that the patient was difficult.",
-      "Do not document because the patient refused care."
+      "Assessment, information given, risks explained, the decision, and signatures",
+      "Only the patient's name, address and the time of the refusal for the record",
+      "Only that the patient was difficult and uncooperative during the contact",
+      "Nothing at all, since a patient who refuses care creates no medical record"
     ],
     answerIndex: 0,
     explanation: "Refusal documentation should establish what was assessed, what information and risks were communicated, what decision the patient made, and what procedures were followed."
@@ -8793,12 +8252,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "A responder arrives at a suspected hazardous-materials incident and sees several patients contaminated by an unknown substance. What should the responder do?",
-    choices: [
-      "Avoid entering the contaminated area until appropriate hazardous-materials resources establish a safe approach.",
-      "Enter immediately and begin treatment.",
-      "Remove contaminated clothing without PPE.",
-      "Transport the closest patient in the ambulance immediately."
-    ],
+    choices: ["Stay out of the contaminated area until hazmat sets a safe approach.", "Enter immediately and begin treating the contaminated patients.", "Remove the patients' contaminated clothing without wearing PPE.", "Load the closest patient into the ambulance and transport immediately."],
     answerIndex: 0,
     explanation: "Hazardous-materials scenes can expose responders and secondary victims to contamination. EMS personnel should remain outside unsafe areas until appropriate resources establish safe zones, PPE requirements, and decontamination procedures."
   },
@@ -8845,12 +8299,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient involved in a motorcycle crash initially answers questions appropriately but becomes progressively confused. What should the EMR do?",
-    choices: [
-      "Treat the change in mental status as deterioration and reassess for life threats.",
-      "Assume the patient is simply tired.",
-      "Continue the original assessment without modification.",
-      "Delay reassessment until the patient reaches the hospital."
-    ],
+    choices: ["Treat the change as deterioration and reassess for life threats.", "Assume the patient is simply tired after the crash.", "Continue the original assessment without any modification at all.", "Delay reassessment until the patient reaches the hospital."],
     answerIndex: 0,
     explanation: "A worsening mental status after trauma can indicate hypoxia, shock, traumatic brain injury, or another serious process. The patient must be reassessed when the condition changes."
   },
@@ -8861,12 +8310,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with a history of asthma is wheezing and using accessory muscles to breathe. Which finding would indicate worsening respiratory status?",
-    choices: [
-      "The patient becomes increasingly fatigued and less able to speak.",
-      "The patient reports mild anxiety while speaking normally.",
-      "The patient asks for water.",
-      "The patient remains alert and speaks comfortably."
-    ],
+    choices: ["The patient becomes increasingly fatigued and less able to speak.", "The patient reports mild anxiety while still speaking normally.", "The patient asks for a glass of water to drink.", "The patient remains alert and speaks comfortably."],
     answerIndex: 0,
     explanation: "Increasing fatigue and declining ability to speak can indicate respiratory muscle exhaustion and impending respiratory failure. A patient becoming quieter is not necessarily improving."
   },
@@ -8893,12 +8337,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "An EMR reassesses a patient after controlling external bleeding. Which finding best demonstrates that the intervention remains effective?",
-    choices: [
-      "The dressing remains secure and no significant bleeding is visible.",
-      "The patient says the bandage looks professional.",
-      "The patient's family says the bleeding probably stopped.",
-      "The EMR remembers applying the dressing correctly."
-    ],
+    choices: ["The dressing remains secure and no significant bleeding is visible.", "The patient says the bandage feels comfortable and looks professional.", "The patient's family says they think the bleeding has probably stopped.", "The EMR remembers applying the dressing correctly the first time."],
     answerIndex: 0,
     explanation: "Reassessment must be based on the patient's current condition and the effectiveness of the intervention, not assumptions or statements unrelated to clinical findings."
   },
@@ -8910,10 +8349,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient with severe respiratory distress suddenly stops making noisy respiratory sounds and becomes drowsy. How should this change be interpreted?",
     choices: [
-      "It may indicate worsening respiratory failure rather than improvement.",
-      "It proves the airway is completely normal.",
-      "It indicates that oxygen demand has resolved.",
-      "It means the patient no longer needs monitoring."
+      "It may mean worsening respiratory failure, not improvement.",
+      "It proves that the patient's airway is completely normal.",
+      "It shows that the body's oxygen demand has now resolved.",
+      "It means the patient no longer needs any further monitoring."
     ],
     answerIndex: 0,
     explanation: "A critically ill patient becoming quieter and less responsive can represent fatigue and declining respiratory effort. The disappearance of noisy breathing does not automatically mean the patient is improving."
@@ -8926,10 +8365,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected cardiac ischemia becomes increasingly short of breath while lying flat. What is the most appropriate response?",
     choices: [
-      "Assist the patient into a position that improves comfort and breathing while continuing assessment.",
-      "Force the patient to remain flat.",
-      "Have the patient walk around.",
-      "Place the patient prone."
+      "Help the patient into a position that eases breathing, and keep assessing",
+      "Keep the patient flat, since this improves blood flow to the heart",
+      "Have the patient walk to the ambulance to reduce fluid in the lungs",
+      "Place the patient prone so the chest can expand more easily"
     ],
     answerIndex: 0,
     explanation: "Positioning should support ventilation and comfort without creating additional risk. A patient with cardiac or respiratory symptoms may breathe more comfortably upright or semi-reclined."
@@ -8974,10 +8413,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "An EMR is treating a patient while awaiting an ambulance. Which action best demonstrates appropriate reassessment?",
     choices: [
-      "Repeatedly checking the patient's condition and determining whether interventions remain effective.",
-      "Performing the initial assessment once and never checking again.",
-      "Waiting for the transport crew to discover any deterioration.",
-      "Stopping treatment whenever the patient says they feel slightly better."
+      "Repeatedly checking the patient's condition and whether interventions are working.",
+      "Performing the initial assessment once and then never checking the patient again.",
+      "Waiting for the arriving transport crew to discover any deterioration on their own.",
+      "Stopping all treatment whenever the patient says they feel even slightly better."
     ],
     answerIndex: 0,
     explanation: "EMS care is dynamic. Patients must be reassessed, especially after interventions or when their condition changes, so deterioration or treatment failure can be recognized promptly."
@@ -8990,10 +8429,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which communication approach is most appropriate when a patient is frightened and having difficulty understanding the responder?",
     choices: [
-      "Use calm, simple language and confirm that the patient understands important information.",
-      "Speak rapidly so the interaction ends sooner.",
-      "Use increasingly complex medical terminology.",
-      "Ignore questions from the patient."
+      "Use calm, simple language and confirm they understand.",
+      "Speak quickly so the interaction ends sooner for them.",
+      "Use more precise medical terms to avoid any confusion.",
+      "Hold questions until the hospital, so the patient can rest."
     ],
     answerIndex: 0,
     explanation: "Clear, patient-centered communication improves understanding and can reduce anxiety. Important information should be communicated in a way the patient can understand."
@@ -9007,9 +8446,9 @@ export const EMR_QUESTIONS = [
     question: "A patient experiencing a seizure is actively convulsing on the floor. Which action is appropriate?",
     choices: [
       "Protect the patient from nearby hazards and monitor the airway.",
-      "Place a hard object between the patient's teeth.",
-      "Restrain the patient's arms and legs.",
-      "Force the patient's mouth open."
+      "Place a hard object between the teeth to protect the tongue.",
+      "Restrain the arms and legs firmly to stop the movements.",
+      "Force the patient's mouth open to check for an obstruction."
     ],
     answerIndex: 0,
     explanation: "During an active seizure, the priority is preventing injury and monitoring airway and breathing. Nothing should be forced into the patient's mouth, and physical restraint is generally inappropriate."
@@ -9023,9 +8462,9 @@ export const EMR_QUESTIONS = [
     question: "A patient has an impaled object in the abdomen. What should the EMR generally do?",
     choices: [
       "Stabilize the object in place and avoid removing it.",
-      "Pull the object out immediately.",
-      "Rotate the object to determine its depth.",
-      "Push the object farther into the abdomen."
+      "Pull the object out immediately to stop the bleeding.",
+      "Rotate the object gently to determine how deep it goes.",
+      "Push the object farther in so it cannot fall out."
     ],
     answerIndex: 0,
     explanation: "An impaled object should generally be left in place because removal can cause catastrophic bleeding or additional injury. It should be stabilized while the patient receives appropriate trauma care and transport."
@@ -9038,10 +8477,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "An EMR is ventilating a patient with a bag-mask device. Which observation best indicates that the ventilation is producing an effective chest rise?",
     choices: [
-      "The chest visibly rises with each appropriately delivered breath.",
-      "The abdomen becomes progressively distended.",
-      "The mask fills with condensation.",
-      "The patient develops facial flushing."
+      "The chest visibly rises with each properly delivered breath.",
+      "The abdomen becomes steadily more distended with each breath.",
+      "The mask fills with condensation during each exhalation.",
+      "The patient develops flushing of the face and neck."
     ],
     answerIndex: 0,
     explanation: "Visible chest rise is an important indicator that delivered ventilation is entering the lungs. Excessive abdominal distention suggests inappropriate ventilation and possible gastric inflation."
@@ -9070,10 +8509,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "An EMR sees several people walking away from a warehouse after an explosion. Smoke is drifting toward the responder. What should the EMR do first?",
     choices: [
-      "Position safely upwind or away from the hazard and request appropriate resources.",
-      "Walk into the smoke to locate the closest patient.",
-      "Remove PPE to improve visibility.",
-      "Begin treatment inside the warehouse."
+      "Move upwind or away from the hazard and request resources.",
+      "Walk into the smoke to find the patient closest to the building.",
+      "Remove your PPE so you can see the scene more clearly.",
+      "Begin treating patients inside the damaged warehouse."
     ],
     answerIndex: 0,
     explanation: "The responder must avoid becoming another victim. Smoke from an industrial explosion may contain toxic substances, and scene positioning should account for environmental hazards."
@@ -9102,10 +8541,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient involved in a crash says, 'My arm feels fine,' but the hand is pale and has no palpable distal pulse. What should the EMR conclude?",
     choices: [
-      "The objective neurovascular finding is concerning and requires immediate attention.",
-      "The arm is definitely normal because the patient reports no pain.",
-      "The absence of pain rules out vascular injury.",
-      "The finding can safely wait until discharge."
+      "The objective neurovascular finding is concerning and needs immediate attention.",
+      "The arm is definitely normal, because the patient reports no pain in it at all.",
+      "The absence of pain rules out any vascular injury to the arm or the hand.",
+      "The finding can safely wait until the patient is discharged from the hospital."
     ],
     answerIndex: 0,
     explanation: "Objective findings can reveal serious injury even when pain is minimal. Loss of distal perfusion after trauma is concerning for vascular compromise and requires prompt evaluation."
@@ -9133,12 +8572,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "A competent patient understands the risks of refusing transport and continues to decline. Which action is most appropriate?",
-    choices: [
-      "Respect the decision while completing the required refusal process and providing appropriate instructions.",
-      "Threaten the patient with arrest unless they agree.",
-      "Transport the patient by force without legal authority.",
-      "Leave without documenting the encounter."
-    ],
+    choices: ["Respect the decision, complete the refusal process, and give instructions.", "Tell the patient they will be arrested unless they agree to go to the hospital.", "Transport the patient by force, even without any legal authority to do so.", "Leave the scene without documenting anything about the call or the refusal."],
     answerIndex: 0,
     explanation: "Competent adults generally have the right to refuse medical care. EMS should ensure the patient understands the relevant risks, encourage appropriate follow-up or emergency care, document the encounter, and follow local medical-control procedures."
   },
@@ -9151,9 +8585,9 @@ export const EMR_QUESTIONS = [
     question: "A patient reports abdominal pain that began suddenly and is now severe. Which additional question is particularly useful?",
     choices: [
       "Ask exactly when the pain began and whether anything triggered it.",
-      "Ask what television shows the patient watches.",
-      "Ask whether the patient owns a car.",
-      "Ask whether the patient prefers morning appointments."
+      "Ask which television shows the patient watches in the evening.",
+      "Ask whether the patient owns a car and drove here today.",
+      "Ask whether the patient prefers morning or afternoon appointments."
     ],
     answerIndex: 0,
     explanation: "Onset and precipitating factors can help distinguish different causes of abdominal pain and establish an important clinical timeline."
@@ -9167,9 +8601,9 @@ export const EMR_QUESTIONS = [
     question: "Which patient presentation should prompt the EMR to consider a cardiac cause even if the patient does not describe classic chest pain?",
     choices: [
       "An older patient with unexplained shortness of breath, sweating, and weakness.",
-      "A young patient with an isolated paper cut.",
-      "A patient with chronic knee pain after exercise.",
-      "A patient with mild seasonal allergies and no other symptoms."
+      "A young patient with an isolated paper cut on the finger and no other symptoms.",
+      "A patient with chronic knee pain that flares up after exercise or long walks.",
+      "A patient with mild seasonal allergies, a runny nose, and no other symptoms."
     ],
     answerIndex: 0,
     explanation: "Acute coronary syndromes can present with atypical symptoms, particularly in older adults. Dyspnea, diaphoresis, weakness, nausea, and other symptoms can occur without prominent chest pain."
@@ -9181,12 +8615,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with a penetrating chest injury develops increasing difficulty breathing. Which finding is most concerning?",
-    choices: [
-      "Worsening respiratory distress with decreasing level of responsiveness.",
-      "A small amount of blood on the patient's clothing.",
-      "Mild tenderness of the wrist.",
-      "The patient's complaint of being thirsty."
-    ],
+    choices: ["Worsening breathing distress with falling responsiveness.", "A small amount of blood soaking the patient's clothing.", "Mild tenderness of one wrist after the injury occurred.", "The patient complaining of being thirsty."],
     answerIndex: 0,
     explanation: "Progressive respiratory distress and declining mental status after penetrating chest trauma indicate possible life-threatening thoracic injury and require immediate attention and rapid transport."
   },
@@ -9215,9 +8644,9 @@ export const EMR_QUESTIONS = [
     question: "A patient initially appears stable after a significant mechanism of injury. Why should the EMR continue reassessment?",
     choices: [
       "Serious conditions can evolve or become apparent after the initial assessment.",
-      "Reassessment is required only for paperwork.",
-      "A stable first set of vital signs guarantees continued stability.",
-      "Reassessment is unnecessary once bleeding is controlled."
+      "Reassessment is required only to complete the paperwork for the call.",
+      "A stable first set of vital signs guarantees that the patient will stay stable.",
+      "Reassessment becomes unnecessary once any bleeding has been controlled."
     ],
     answerIndex: 0,
     explanation: "EMS patients can deteriorate over time. Reassessment allows responders to recognize evolving shock, respiratory failure, neurological changes, or treatment failure."
@@ -9230,10 +8659,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient with severe respiratory distress is becoming exhausted. Which change should be interpreted as a possible sign of impending respiratory failure?",
     choices: [
-      "Decreasing respiratory effort accompanied by worsening mental status.",
-      "A stronger voice while speaking.",
-      "Improved ability to speak in full sentences.",
-      "Reduced anxiety with normal breathing."
+      "Weakening breathing effort with worsening mental status.",
+      "A stronger, louder voice when the patient is speaking.",
+      "Improved ability to speak in full, complete sentences.",
+      "Less anxiety along with normal, unlabored breathing."
     ],
     answerIndex: 0,
     explanation: "A critically ill patient may initially compensate with increased respiratory effort. When respiratory effort falls because of fatigue while mental status worsens, respiratory failure may be approaching."
@@ -9245,12 +8674,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "During a multiple-patient incident, a responder encounters a patient who is walking and asking for help. What is the best general approach?",
-    choices: [
-      "Direct ambulatory patients to the designated triage or collection area according to the incident plan.",
-      "Immediately transport the patient without communicating with command.",
-      "Allow every walking patient to choose their own destination.",
-      "Ignore all ambulatory patients."
-    ],
+    choices: ["Direct walking patients to the designated triage or collection area per the plan.", "Transport the walking patient right away without communicating with command first.", "Let every walking patient choose their own destination and leave the scene on their own.", "Ignore all of the walking patients completely and focus only on the ones who are lying down."],
     answerIndex: 0,
     explanation: "MCI management depends on organized triage, patient collection, treatment, and transport processes. Ambulatory patients are generally directed according to the established incident plan."
   },
@@ -9294,9 +8718,9 @@ export const EMR_QUESTIONS = [
   question: "You need to select an OPA for an unresponsive adult. Which measurement is commonly used to estimate the appropriate size?",
   choices: [
     "Corner of the mouth to the angle of the jaw",
-    "Tip of the nose to the chin",
-    "Center of the forehead to the chin",
-    "Earlobe to the sternum"
+    "Tip of the nose down to the tip of the chin",
+    "Center of the forehead down to the chin",
+    "Earlobe down to the top of the sternum"
   ],
   answerIndex: 0,
   explanation: "OPA sizing can be estimated by measuring from the corner of the mouth to the angle of the jaw. An appropriately sized OPA should help maintain the tongue away from the posterior pharynx without being excessively long or short."
@@ -9341,10 +8765,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "An unresponsive patient has no obvious trauma. You open the airway and observe that the patient is not breathing normally. What should you do next?",
   choices: [
-    "Provide appropriate ventilatory support while following the resuscitation algorithm",
-    "Wait several minutes to see whether breathing returns",
-    "Insert an OPA and leave without providing ventilation",
-    "Begin taking a detailed SAMPLE history"
+    "Give ventilatory support and follow the resuscitation algorithm",
+    "Wait several minutes to see whether normal breathing returns",
+    "Insert an OPA and leave it in place without giving ventilations",
+    "Begin taking a detailed SAMPLE history from any bystanders"
   ],
   answerIndex: 0,
   explanation: "Abnormal or absent breathing in an unresponsive patient is an immediate life threat. Airway management and ventilatory support take priority over history-taking or nonessential interventions."
@@ -9358,9 +8782,9 @@ export const EMR_QUESTIONS = [
   question: "A patient reports pressure in the chest and appears pale and anxious. He is conscious and breathing adequately. Which action is most appropriate while additional EMS resources are being obtained?",
   choices: [
     "Encourage the patient to rest in a position of comfort and avoid exertion",
-    "Have the patient walk outside to meet the ambulance",
-    "Ask the patient to perform several deep squats",
-    "Have the patient lie completely flat regardless of symptoms"
+    "Have the patient walk outside to meet the ambulance when it arrives",
+    "Ask the patient to perform several deep squats to test their tolerance",
+    "Have the patient lie completely flat, regardless of how they feel"
   ],
   answerIndex: 0,
   explanation: "A patient with a possible cardiac emergency should avoid unnecessary exertion. Allowing the patient to rest in a position of comfort can reduce physiologic demand while EMS care is arranged. Position should be adjusted according to the patient's condition and tolerance."
@@ -9374,9 +8798,9 @@ export const EMR_QUESTIONS = [
   question: "A conscious patient with suspected cardiac chest discomfort is breathing adequately and has no signs of shock. Which position is generally most appropriate?",
   choices: [
     "A position of comfort, often sitting or semi-sitting",
-    "Prone with the head turned to one side",
-    "Standing and walking continuously",
-    "Trendelenburg position"
+    "Prone, with the head turned to one side for drainage",
+    "Standing and walking continuously to aid circulation",
+    "Trendelenburg, with the legs raised above the head"
   ],
   answerIndex: 0,
   explanation: "A conscious patient with suspected cardiac discomfort is generally allowed to remain in a position of comfort, often sitting or semi-sitting. Forcing a patient into a position that worsens symptoms is unnecessary."
@@ -9422,9 +8846,9 @@ export const EMR_QUESTIONS = [
   question: "A patient with a suspected serious illness is pale and cool. His radial pulse is strong and easy to feel. What should you conclude?",
   choices: [
     "A strong peripheral pulse does not rule out a developing life-threatening condition",
-    "The patient cannot be in shock if the radial pulse is strong",
-    "The patient should be allowed to walk to improve circulation",
-    "The pulse finding proves that the patient's blood pressure is normal"
+    "The patient cannot be in shock at all as long as the radial pulse feels strong",
+    "The patient should be allowed to walk around to help improve the circulation",
+    "The strong pulse proves that the patient's blood pressure is completely normal"
   ],
   answerIndex: 0,
   explanation: "Shock can develop before obvious loss of a peripheral pulse. A strong radial pulse does not by itself establish adequate perfusion or exclude serious illness. Assess the entire clinical picture."
@@ -9436,12 +8860,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "secondaryAssessment",
   question: "During reassessment of a patient who initially appeared stable, you notice increasing pallor, worsening weakness, and a change in mental status. What should you do?",
-  choices: [
-    "Recognize the deterioration and immediately reprioritize care",
-    "Continue the original plan without modification",
-    "Delay further assessment until arrival at the hospital",
-    "Assume the patient is simply anxious"
-  ],
+  choices: ["Recognize the deterioration and immediately reprioritize care", "Continue the original plan without any modification at all", "Delay further assessment until arrival at the hospital", "Assume the patient is simply anxious"],
   answerIndex: 0,
   explanation: "A patient's condition can change rapidly. New signs of poor perfusion or altered mental status require immediate recognition and reprioritization of care, including reassessing life threats and expediting appropriate EMS resources."
 },
@@ -9469,10 +8888,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "A patient with suspected shock is breathing adequately and does not show evidence of respiratory distress. Which statement about oxygen is most appropriate?",
   choices: [
-    "Provide oxygen when indicated by the patient's condition and applicable protocol rather than automatically for every patient with shock",
-    "Every patient with suspected shock must receive the highest possible oxygen concentration",
-    "Oxygen should never be given to a patient with shock",
-    "Oxygen is only appropriate after the patient loses consciousness"
+    "Give oxygen when the condition and protocol call for it, not automatically for all",
+    "Every patient with suspected shock must get the highest possible oxygen level",
+    "Oxygen should never be given to any patient who is showing signs of shock",
+    "Oxygen is appropriate only after the patient has lost consciousness"
   ],
   answerIndex: 0,
   explanation: "Oxygen therapy should be guided by the patient's oxygenation, respiratory status, clinical condition, and applicable protocol. Shock alone should not be treated as an automatic indication for maximal oxygen administration."
@@ -9517,10 +8936,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "Where should a tourniquet generally be placed on an extremity when its use is indicated?",
   choices: [
-    "Proximal to the wound and not directly over a joint",
-    "Directly over the wound",
-    "Directly over the nearest joint",
-    "Only on the hand or foot"
+    "Above the wound, and not directly over a joint",
+    "Directly over the wound, to press on the bleeding",
+    "Directly over the nearest joint, for a firm anchor",
+    "Only on the hand or the foot, never higher up"
   ],
   answerIndex: 0,
   explanation: "A tourniquet is generally placed proximal to the bleeding site and not over a joint. Follow the specific tourniquet device instructions and local protocol, and tighten it sufficiently to control life-threatening bleeding."
@@ -9532,12 +8951,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "treatmentTransport",
   question: "After applying a tourniquet, the bleeding has stopped. What should you do?",
-  choices: [
-    "Secure the tourniquet and document or communicate the application time",
-    "Loosen it every five minutes",
-    "Remove it once the patient reports less pain",
-    "Cover it completely so that receiving personnel cannot see it"
-  ],
+  choices: ["Secure it and record or report the time it was applied", "Loosen it every five minutes to let blood return to the limb", "Remove it once the patient reports less pain", "Cover it completely so that receiving personnel cannot see it"],
   answerIndex: 0,
   explanation: "A properly applied tourniquet should remain secured. The application time is important information for subsequent care and should be documented or communicated according to local procedure."
 },
@@ -9564,12 +8978,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "sceneSafety",
   question: "A fire appears to have been extinguished before EMS enters the building. Which hazard should still be considered?",
-  choices: [
-    "Structural instability and toxic smoke or gases",
-    "Only the possibility of being startled",
-    "No hazards because visible flames are gone",
-    "Only wet clothing"
-  ],
+  choices: ["Structural instability and toxic smoke or gases", "Only the possibility of being startled", "No hazards at all, because the visible flames are gone", "Only wet clothing"],
   answerIndex: 0,
   explanation: "A fire scene can remain hazardous after flames disappear. Structural damage, hot materials, smoke, toxic gases, electrical hazards, and other dangers may remain. EMS should enter only when the scene has been made safe."
 },
@@ -9597,10 +9006,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "You are treating a critically injured patient who requires rapid transport. A partner begins preparing an elaborate splint that will significantly delay departure. What is the best approach?",
   choices: [
-    "Perform only interventions that are necessary and appropriate without creating an unnecessary transport delay",
+    "Do only the necessary interventions, without needlessly delaying transport",
     "Delay transport until every minor injury has been completely treated",
-    "Ignore all injuries until the hospital",
-    "Spend several minutes obtaining a detailed social history before leaving"
+    "Ignore all of the injuries until the patient arrives at the hospital",
+    "Spend several minutes on a detailed social history before leaving"
   ],
   answerIndex: 0,
   explanation: "Critical patients benefit from rapid recognition, essential lifesaving interventions, and timely transport. Nonessential procedures should not create unnecessary delays."
@@ -9612,12 +9021,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "treatmentTransport",
   question: "A patient's lower leg is severely angulated after a collision. The foot is warm and has a palpable distal pulse. What should you avoid?",
-  choices: [
-    "Forcefully manipulating the extremity without an appropriate indication or protocol",
-    "Assessing distal circulation",
-    "Protecting the injured extremity from further movement",
-    "Reporting the deformity to arriving EMS personnel"
-  ],
+  choices: ["Forceful manipulation of the limb without indication or protocol", "Assessing the circulation and sensation below the injury", "Protecting the injured extremity from any further unneeded movement", "Reporting the deformity to EMS personnel when they arrive"],
   answerIndex: 0,
   explanation: "A severely deformed extremity should not be forcefully manipulated. Distal circulation and neurologic status should be assessed, and any realignment should follow appropriate training and protocol, particularly when circulation is compromised."
 },
@@ -9630,9 +9034,9 @@ export const EMR_QUESTIONS = [
   question: "After an extremity injury has been splinted, which reassessment is particularly important?",
   choices: [
     "Distal circulation, sensation, and movement",
-    "The patient's favorite food",
-    "The patient's insurance provider",
-    "Whether the patient's shoes match"
+    "The patient's appetite and last oral intake",
+    "The patient's insurance provider and policy",
+    "Whether the patient's shoes are still on"
   ],
   answerIndex: 0,
   explanation: "Neurovascular status distal to an injury should be reassessed after splinting. Changes in circulation, sensation, or movement may indicate worsening compromise or an overly restrictive intervention."
@@ -9646,9 +9050,9 @@ export const EMR_QUESTIONS = [
   question: "You arrive to find a child sitting quietly beside a parent. Before beginning a detailed history, what should you first consider?",
   choices: [
     "The child's overall appearance, interaction, and work of breathing",
-    "The child's complete vaccination record",
-    "The child's favorite school subject",
-    "The parent's employment history"
+    "The child's complete vaccination record from the pediatrician",
+    "The child's favorite school subject and grade level in school",
+    "The parent's employment history and work schedule this week"
   ],
   answerIndex: 0,
   explanation: "Pediatric assessment begins with a general impression. Appearance, interaction, respiratory effort, and overall behavior can quickly reveal whether a child is seriously ill."
@@ -9661,10 +9065,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "Which observation is most useful when forming an initial general impression of a sick child?",
   choices: [
-    "Whether the child is interacting appropriately and breathing comfortably",
-    "The brand of clothing the child is wearing",
-    "The child's exact birth weight",
-    "Whether the child has eaten breakfast"
+    "Whether the child is interacting and breathing comfortably",
+    "The brand and condition of the clothing the child is wearing",
+    "The child's exact birth weight as reported by the parents",
+    "Whether the child has eaten breakfast earlier that morning"
   ],
   answerIndex: 0,
   explanation: "A child's appearance and interaction provide important early clues about illness severity. Respiratory effort is also a critical part of the pediatric general impression."
@@ -9677,10 +9081,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "An infant requires ventilatory support. Which approach is most appropriate?",
   choices: [
-    "Use an appropriately sized mask and provide breaths that produce visible chest rise",
-    "Use an adult mask and deliver very large breaths",
-    "Ventilate as forcefully as possible to completely fill the lungs",
-    "Avoid ventilation because infants normally breathe faster than adults"
+    "Use an appropriately sized mask and give breaths that produce visible chest rise",
+    "Use an adult mask and deliver very large breaths to fully inflate the lungs",
+    "Ventilate as forcefully as possible to completely fill both of the lungs",
+    "Avoid ventilation, since infants normally breathe faster than adults"
   ],
   answerIndex: 0,
   explanation: "Infants require appropriately sized equipment and gentle ventilations. The goal is adequate chest rise, not maximal volume or force. Excessive ventilation can cause harm."
@@ -9694,9 +9098,9 @@ export const EMR_QUESTIONS = [
   question: "Why should an EMR avoid delivering excessively large or forceful ventilations?",
   choices: [
     "Excessive ventilation can cause gastric inflation and other complications",
-    "Large breaths always cause the patient to become conscious",
-    "Large breaths prevent oxygen from entering the lungs",
-    "Excessive ventilation is required only for adults"
+    "Large breaths always cause the patient to regain consciousness quickly",
+    "Large breaths prevent any oxygen from entering the lungs at all",
+    "Excessive ventilation is required only for adult patients, not children"
   ],
   answerIndex: 0,
   explanation: "Overventilation can increase gastric inflation and aspiration risk and can interfere with effective resuscitation. Ventilate with appropriate volume and rate for the patient's age and condition."
@@ -9726,9 +9130,9 @@ export const EMR_QUESTIONS = [
   question: "A patient gives short answers and appears confused by long questions. Which communication technique may help obtain focused information?",
   choices: [
     "Use simple, focused questions that can be answered clearly",
-    "Ask several complicated questions at once",
-    "Use only medical terminology",
-    "Stop communicating with the patient"
+    "Ask several complicated questions all at the same time",
+    "Use only medical terminology so nothing is misunderstood",
+    "Stop communicating with the patient altogether"
   ],
   answerIndex: 0,
   explanation: "Simple, focused questions can make communication easier when a patient is confused, distressed, has a language barrier, or cannot provide lengthy responses."
@@ -9757,10 +9161,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question: "Which situation would generally call for more open-ended questioning?",
   choices: [
-    "When you want the patient to describe the onset and nature of a complaint in their own words",
-    "When you need to determine whether the patient is currently conscious",
-    "When you need a simple yes-or-no answer",
-    "When you need to determine whether the AED has finished analyzing"
+    "When you want the patient to describe the onset and nature of a complaint",
+    "When you need to determine quickly whether the patient is currently conscious",
+    "When you need a simple yes-or-no answer to a specific, narrow question",
+    "When you need to know whether the AED has finished analyzing the rhythm"
   ],
   answerIndex: 0,
   explanation: "Open-ended questions allow patients to describe their symptoms and experiences in their own words and can provide information that a series of yes-or-no questions may miss."
@@ -9772,12 +9176,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "secondaryAssessment",
   question: "A patient was initially alert and speaking normally. During reassessment, the patient becomes increasingly difficult to awaken. What should you do first?",
-  choices: [
-    "Immediately reassess airway, breathing, and circulation",
-    "Continue collecting the patient's medication list",
-    "Wait until the scheduled reassessment interval",
-    "Ask the patient to walk around"
-  ],
+  choices: ["Immediately reassess airway, breathing, and circulation", "Continue collecting the patient's full medication list", "Wait until the scheduled reassessment interval", "Ask the patient to walk around"],
   answerIndex: 0,
   explanation: "A significant change in mental status may represent deterioration of a life-threatening condition. Reassess ABCs immediately rather than continuing a nonessential history."
 },
@@ -9806,9 +9205,9 @@ export const EMR_QUESTIONS = [
   question: "An unresponsive patient is breathing adequately but begins vomiting while lying on their back. What is the greatest immediate concern?",
   choices: [
     "Airway obstruction and aspiration",
-    "Mild dehydration",
-    "Loss of appetite",
-    "Delayed documentation"
+    "Mild dehydration from fluid loss",
+    "Loss of appetite after vomiting",
+    "Delays in completing documentation"
   ],
   answerIndex: 0,
   explanation: "Vomiting in an unresponsive patient creates an immediate airway and aspiration hazard. The airway must be protected and cleared while maintaining appropriate precautions for any possible trauma."
@@ -9821,9 +9220,9 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "You are treating a patient who refuses transport. The patient is an alert adult and appears capable of understanding the situation. What is an appropriate next step?",
   choices: [
-    "Assess the patient's decision-making capacity and explain the potential consequences of refusal",
-    "Force the patient into the ambulance",
-    "Leave immediately without documenting the refusal",
+    "Assess capacity and explain the risks of refusing",
+    "Have the crew move the patient into the ambulance",
+    "Leave right away without documenting the refusal",
     "Tell the patient that refusal is never permitted"
   ],
   answerIndex: 0,
@@ -9837,10 +9236,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "A competent adult understands the risks explained by EMS but continues to decline transport. What should the EMR do?",
   choices: [
-    "Follow the applicable refusal procedure, including appropriate documentation and medical direction when required",
-    "Physically restrain the patient solely because they refused transport",
-    "Tell the patient that EMS will never return if symptoms worsen",
-    "Leave without communicating any safety instructions"
+    "Follow the refusal procedure, with documentation and medical direction as required",
+    "Physically restrain the patient solely because they refused to be transported",
+    "Tell the patient that EMS will never come back if the symptoms get worse",
+    "Leave the scene without giving the patient any safety instructions at all"
   ],
   answerIndex: 0,
   explanation: "When a patient with decision-making capacity refuses care, EMS should follow the applicable refusal process. This commonly includes explaining risks and alternatives, providing appropriate safety instructions, obtaining medical direction when required, and documenting the encounter."
@@ -9885,10 +9284,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "Which statement best describes online medical direction?",
   choices: [
-    "Real-time communication with authorized medical personnel for patient-care direction",
-    "A printed list of standing protocols carried on every ambulance",
-    "A patient's personal medical history",
-    "A hospital's public website"
+    "Real-time communication with authorized medical personnel for care direction",
+    "A printed list of standing protocols that is carried on every ambulance",
+    "A record of the patient's personal medical history and medication list",
+    "A hospital's public website listing its available services and specialties"
   ],
   answerIndex: 0,
   explanation: "Online medical direction involves real-time communication with authorized medical personnel, often for treatment or disposition guidance. Standing orders and protocols are generally considered forms of offline medical direction."
@@ -9918,9 +9317,9 @@ export const EMR_QUESTIONS = [
   question: "You arrive at a multi-vehicle collision involving numerous patients. Before beginning patient care, what information is most important to communicate in your initial scene report?",
   choices: [
     "Location, hazards, approximate number of patients, and resource needs",
-    "The complete medical history of the first patient you see",
-    "The patient's insurance information",
-    "The hospital's cafeteria hours"
+    "The complete medical history of the first patient you happen to see",
+    "The insurance information of each patient involved in the collision",
+    "Your personal estimate of who caused the collision and how fast"
   ],
   answerIndex: 0,
   explanation: "An initial MCI report should communicate information needed to establish an organized response, including scene hazards, approximate patient count, and additional resource needs."
@@ -9948,12 +9347,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "sceneSafety",
   question: "At an MCI, there are more patients than immediately available EMS resources. Why is triage performed?",
-  choices: [
-    "To prioritize patients according to urgency when resources are limited",
-    "To provide every patient with identical treatment",
-    "To determine which patient has the best insurance",
-    "To eliminate the need for transportation"
-  ],
+  choices: ["To rank patients by urgency when resources are limited", "To give every patient exactly the same treatment plan", "To find out which patient has the best insurance", "To eliminate the need for any patient transport"],
   answerIndex: 0,
   explanation: "Triage is used when resources are insufficient to provide immediate definitive care to everyone. It prioritizes patients according to urgency and the goal of achieving the greatest overall benefit from available resources."
 },
@@ -9981,10 +9375,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question: "During an MCI, a patient is able to walk when directed. What does this finding provide to the triage team?",
   choices: [
-    "It provides an important initial indication that the patient may be in a lower triage category",
-    "It proves the patient has no injuries",
-    "It proves the patient has normal vital signs",
-    "It means the patient can leave the scene without evaluation"
+    "An early sign that the patient may belong in a lower triage category",
+    "Proof that the patient has no injuries of any kind at all",
+    "Proof that the patient's vital signs are all within normal limits",
+    "Permission for the patient to leave the scene without evaluation"
   ],
   answerIndex: 0,
   explanation: "Ambulatory ability is an important initial triage finding in systems that use walking as an early sorting criterion. It does not prove that the patient is uninjured or eliminate the need for further assessment."
@@ -10014,9 +9408,9 @@ export const EMR_QUESTIONS = [
   question: "You are approaching a suspected hazardous-materials incident. What should you do if you cannot confirm that the scene is safe?",
   choices: [
     "Remain at a safe location and await appropriate resources or direction",
-    "Enter immediately to begin treatment",
-    "Approach the leaking container to identify the substance",
-    "Remove your PPE so you can move faster"
+    "Enter immediately to begin treating any patients you can see",
+    "Approach the leaking container to read the label and identify it",
+    "Remove your PPE so that you can move faster around the scene"
   ],
   answerIndex: 0,
   explanation: "EMS personnel should not enter an unsafe hazardous-materials scene simply to begin patient care. Scene safety and appropriate specialized resources take priority."
@@ -10029,10 +9423,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "You have completed an intervention on a patient. What should you do next?",
   choices: [
-    "Reassess the patient and determine whether the intervention produced the intended effect",
-    "Assume the intervention worked",
-    "Stop monitoring the patient",
-    "Begin unrelated paperwork before checking the patient"
+    "Reassess and see whether the intervention had the intended effect",
+    "Assume the intervention worked and move on to the next task",
+    "Stop monitoring the patient now that treatment has been given",
+    "Begin unrelated paperwork before checking on the patient again"
   ],
   answerIndex: 0,
   explanation: "Every significant intervention should be followed by reassessment. The EMR should determine whether the patient's condition improved, remained unchanged, or deteriorated and modify care accordingly."
@@ -10045,10 +9439,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question: "A patient initially has severe shortness of breath. After an intervention, the patient reports feeling better, but you notice the respiratory rate has become increasingly abnormal. What should you do?",
   choices: [
-    "Reassess the patient's overall condition rather than relying only on the patient's subjective improvement",
-    "Ignore the respiratory findings because the patient feels better",
-    "Stop all monitoring",
-    "Assume the patient is completely recovered"
+    "Reassess the whole condition rather than trusting the patient's report alone",
+    "Ignore the respiratory findings, since the patient says they feel better",
+    "Stop all monitoring now that the patient's symptoms have improved",
+    "Assume the patient has completely recovered and needs nothing more"
   ],
   answerIndex: 0,
   explanation: "Patient-reported improvement is valuable but does not replace objective reassessment. A worsening respiratory pattern may indicate deterioration despite temporary subjective improvement."
@@ -10077,10 +9471,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "Which action best demonstrates effective communication during a high-stress EMS call?",
   choices: [
-    "Use clear, concise information and confirm important instructions when necessary",
-    "Give several unrelated instructions simultaneously",
-    "Use unexplained abbreviations with bystanders",
-    "Avoid communicating changes in patient condition"
+    "Give clear, concise information and confirm key instructions",
+    "Give several unrelated instructions all at the same time",
+    "Use unexplained abbreviations when talking with bystanders",
+    "Avoid communicating changes in the patient's condition"
   ],
   answerIndex: 0,
   explanation: "Clear and concise communication reduces errors, especially during stressful scenes. Important changes in patient condition and resource needs should be communicated promptly."
@@ -10093,10 +9487,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "An EMR arrives before the transporting ambulance at a patient with a potentially life-threatening condition. What is the EMR's primary role?",
   choices: [
-    "Provide appropriate immediate lifesaving care within scope while additional EMS resources are obtained",
-    "Delay all treatment until the ambulance arrives",
-    "Perform procedures outside the EMR's training whenever they appear helpful",
-    "Transport the patient in any available vehicle regardless of safety"
+    "Provide immediate lifesaving care within scope until additional EMS resources arrive",
+    "Delay all treatment until the transporting ambulance arrives and takes over care",
+    "Perform procedures outside EMR training whenever they appear helpful to the patient",
+    "Transport the patient in any available vehicle, regardless of safety, to save time"
   ],
   answerIndex: 0,
   explanation: "EMRs are trained to provide immediate lifesaving care while awaiting additional EMS resources. Care must remain within training, scope, applicable protocols, and available resources."
@@ -11048,12 +10442,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "primaryAssessment",
   question: "An EMR is assessing an adult who is unresponsive and making occasional gasping sounds. What should the EMR recognize about this breathing pattern?",
-  choices: [
-    "Gasping is normal breathing and requires only observation.",
-    "Gasping can be agonal breathing and should not delay recognition of cardiac arrest.",
-    "Gasping indicates that the patient is hyperventilating.",
-    "Gasping means the airway is completely obstructed."
-  ],
+  choices: ["Gasping is normal breathing and needs only observation.", "Gasping can be agonal and shouldn't delay recognizing arrest.", "Gasping shows that the patient is hyperventilating rapidly.", "Gasping means that the airway is completely blocked off."],
   answerIndex: 1,
   explanation: "Agonal gasps are not normal effective breathing and can occur during cardiac arrest. The EMR should recognize cardiac arrest promptly and begin appropriate resuscitation. Normal breathing does not consist of isolated gasps."
 },
@@ -11097,10 +10486,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "An EMR notices that a patient's abdomen is becoming progressively distended during BVM ventilation. Which complication is most concerning?",
   choices: [
-    "Improved pulmonary compliance",
-    "Gastric inflation with increased risk of vomiting and aspiration",
-    "Improved oxygen delivery",
-    "Reduced airway resistance"
+    "Improved compliance of the lungs",
+    "Gastric inflation with aspiration risk",
+    "Improved oxygen delivery to tissues",
+    "Reduced resistance in the airways"
   ],
   answerIndex: 1,
   explanation: "Excessive ventilation volume or pressure can force air into the stomach. Gastric inflation increases the risk of regurgitation and aspiration and can also interfere with effective ventilation."
@@ -11146,9 +10535,9 @@ export const EMR_QUESTIONS = [
   question: "A patient with respiratory distress has an SpO2 of 98% but is becoming increasingly fatigued and has very shallow respirations. Which finding should most concern the EMR?",
   choices: [
     "The normal pulse oximetry reading alone proves ventilation is adequate.",
-    "The patient's deteriorating respiratory effort suggests impending respiratory failure.",
-    "The patient should be discharged because the SpO2 is normal.",
-    "The patient should be encouraged to walk to improve ventilation."
+    "The deteriorating respiratory effort suggests impending respiratory failure.",
+    "The patient can be released at the scene because the SpO2 is normal.",
+    "The patient should be encouraged to walk around to improve ventilation."
   ],
   answerIndex: 1,
   explanation: "Pulse oximetry measures oxygen saturation, not adequacy of ventilation. A patient can deteriorate toward respiratory failure despite a temporarily normal SpO2. Increasing fatigue and shallow respirations require prompt recognition and escalation of care."
@@ -11178,9 +10567,9 @@ export const EMR_QUESTIONS = [
   question: "After repositioning an unconscious patient, the EMR notices that the patient has stopped ventilating effectively. What is the best reason to reassess the airway after movement?",
   choices: [
     "Movement can change airway position or dislodge an airway adjunct.",
-    "Airway status never changes once it has been assessed.",
-    "Reassessment is performed only for documentation.",
-    "Reassessment is required only after transport begins."
+    "Airway status never changes once it has been properly assessed.",
+    "Reassessment is performed only to support the documentation.",
+    "Reassessment is required only after transport has begun."
   ],
   answerIndex: 0,
   explanation: "Patient movement can alter airway anatomy, positioning, or equipment placement. Reassessment confirms that the airway remains open and that ventilation is still effective."
@@ -11225,10 +10614,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "A patient with suspected anaphylaxis develops wheezing, facial swelling, and increasing difficulty breathing. What is the priority?",
   choices: [
-    "Wait for the swelling to resolve spontaneously.",
-    "Provide appropriate airway and breathing support and assist with epinephrine when authorized.",
-    "Give only oral fluids.",
-    "Encourage the patient to walk around."
+    "Wait for the swelling to go down on its own before acting.",
+    "Support airway and breathing; assist with epinephrine if authorized.",
+    "Give oral fluids to soothe the throat and reduce the swelling.",
+    "Have the patient walk around to ease the work of breathing."
   ],
   answerIndex: 1,
   explanation: "Anaphylaxis can rapidly compromise the airway and circulation. Airway and breathing support are priorities, and epinephrine is the key first-line medication when the EMR is trained and authorized to assist with or administer it under applicable protocols."
@@ -11241,10 +10630,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "Which statement about a nasal cannula is most accurate for an EMR-level question?",
   choices: [
-    "It normally requires 15 L/min.",
-    "It is a low-flow oxygen device commonly operated within approximately 1 to 6 L/min.",
-    "It provides mechanical ventilation.",
-    "It should never be used for a conscious patient."
+    "It normally requires 15 L/min to work properly.",
+    "It is a low-flow device, usually run at about 1 to 6 L/min.",
+    "It provides mechanical ventilation for patients who are apneic.",
+    "It should never be used for a patient who is conscious."
   ],
   answerIndex: 1,
   explanation: "A conventional nasal cannula is a low-flow oxygen delivery device commonly used around 1 to 6 L/min. It does not provide positive-pressure ventilation and should be used according to the patient's condition and local protocol."
@@ -11305,10 +10694,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "An AED cannot obtain a good connection because the patient's chest hair prevents the pads from adhering. What is the best action?",
   choices: [
-    "Ignore the problem and leave the pads loosely attached.",
-    "Quickly remove enough hair from the pad locations to permit proper adhesion, if a razor is available.",
-    "Wet the chest until the pads stick.",
-    "Do not use the AED."
+    "Leave the pads loosely attached over the hair and proceed anyway.",
+    "Quickly shave the pad sites so the pads stick, if a razor is available.",
+    "Wet the chest with water until the pads finally stick to the skin.",
+    "Do not use the AED at all, since the pads cannot adhere properly."
   ],
   answerIndex: 1,
   explanation: "AED pads require adequate skin contact. When excessive hair prevents adhesion, rapidly removing hair from the pad locations can improve contact. Defibrillation should not be abandoned merely because the patient has a hairy chest."
@@ -11321,10 +10710,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "Why is complete chest recoil important during CPR?",
   choices: [
-    "It allows the heart and thoracic structures to refill between compressions.",
-    "It prevents the AED from analyzing the rhythm.",
-    "It eliminates the need for rescue breaths.",
-    "It deliberately slows the compression rate."
+    "It lets the heart refill with blood between compressions.",
+    "It prevents the AED from analyzing the rhythm during CPR.",
+    "It eliminates any need to give rescue breaths during CPR.",
+    "It deliberately slows the compression rate to a safer pace."
   ],
   answerIndex: 0,
   explanation: "Complete chest recoil helps permit venous return and cardiac filling between compressions. Leaning on the chest reduces the effectiveness of CPR."
@@ -11337,10 +10726,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "A patient reports pressure in the center of the chest with sweating and nausea. Which approach is most appropriate?",
   choices: [
-    "Assume the symptoms are indigestion because gastrointestinal symptoms can occur.",
-    "Recognize a possible acute coronary syndrome and prioritize assessment, appropriate treatment, and timely transport.",
-    "Have the patient exercise to determine whether the discomfort is cardiac.",
-    "Delay transport until the pain completely disappears."
+    "Assume it is indigestion, since GI symptoms can occur with it.",
+    "Treat as possible ACS; prioritize assessment, treatment, and transport.",
+    "Have the patient exercise to see whether the discomfort is cardiac.",
+    "Delay transport until the pain has completely gone away."
   ],
   answerIndex: 1,
   explanation: "Chest pressure accompanied by autonomic symptoms such as sweating and nausea can represent acute coronary syndrome. The EMR should treat the presentation seriously and avoid unnecessary exertion or delay."
@@ -11352,12 +10741,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "treatmentTransport",
   question: "When may aspirin be appropriate for a patient with suspected acute coronary syndrome?",
-  choices: [
-    "Whenever any patient reports any type of pain",
-    "When indicated by protocol and the patient has no relevant contraindication",
-    "Only after the patient reaches the hospital",
-    "Only when the patient's blood pressure is elevated"
-  ],
+  choices: ["Whenever any patient reports any type of pain or discomfort", "When protocol indicates it and there is no contraindication", "Only after the patient has arrived at the hospital and been seen", "Only when the patient's blood pressure is elevated above normal"],
   answerIndex: 1,
   explanation: "Aspirin can reduce platelet aggregation in suspected acute coronary syndrome, but administration must follow the provider's authorization and protocol and requires consideration of contraindications such as allergy or significant bleeding."
 },
@@ -11370,9 +10754,9 @@ export const EMR_QUESTIONS = [
   question: "An EMR is caring for a patient with chest discomfort whose SpO2 is 98%, skin is warm, and breathing is unlabored. Which statement is most appropriate?",
   choices: [
     "Oxygen should automatically be given at the highest available flow.",
-    "Oxygen should never be considered for any cardiac patient.",
-    "The EMR should base oxygen use on the patient's clinical condition and applicable protocol rather than the cardiac complaint alone.",
-    "Oxygen is required whenever a patient reports chest pain."
+    "Oxygen should never be considered for any patient with a cardiac complaint.",
+    "Base oxygen use on the patient's condition and protocol, not the complaint alone.",
+    "Oxygen is required by law whenever a patient reports any chest pain."
   ],
   answerIndex: 2,
   explanation: "A cardiac complaint alone does not establish hypoxemia. Oxygen administration should be based on oxygenation and clinical findings and should follow the applicable protocol rather than being given automatically at maximum flow."
@@ -11385,10 +10769,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "Which change is most concerning when trending a patient's cardiovascular status?",
   choices: [
-    "Heart rate remaining stable while the patient becomes more comfortable",
-    "Increasing pulse rate accompanied by falling blood pressure and worsening mental status",
-    "Stable blood pressure and improving skin color",
-    "A single normal pulse reading"
+    "Heart rate holding steady while the patient becomes more comfortable",
+    "Rising pulse rate with falling blood pressure and worsening mental status",
+    "Stable blood pressure with skin color improving over several minutes",
+    "A single normal pulse reading taken early in the patient's care"
   ],
   answerIndex: 1,
   explanation: "A rising heart rate accompanied by hypotension and declining mental status suggests worsening circulatory compromise. Trends can reveal deterioration that may not be apparent from one isolated vital sign."
@@ -11401,10 +10785,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "Why should an EMR trend mental status along with vital signs?",
   choices: [
-    "Mental status is unrelated to circulation.",
-    "Changes in mental status can provide an important indication of worsening perfusion or other physiologic deterioration.",
-    "Mental status is measured only for documentation.",
-    "Mental status replaces all other vital signs."
+    "Mental status is unrelated to circulation and is tracked separately.",
+    "Changes in mental status can signal worsening perfusion or decline.",
+    "Mental status is measured only for documentation and billing purposes.",
+    "Mental status replaces all other vital signs once it has been recorded."
   ],
   answerIndex: 1,
   explanation: "Mental status is an important indicator of overall neurologic and physiologic condition. A declining level of consciousness combined with worsening vital signs can indicate significant deterioration."
@@ -11417,10 +10801,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "A patient with suspected cardiac ischemia becomes pale, diaphoretic, increasingly weak, and hypotensive. What should the EMR recognize?",
   choices: [
-    "The patient is improving because sweating is expected.",
-    "The patient may be developing circulatory compromise and requires urgent reassessment and escalation of care.",
-    "The patient should be encouraged to stand.",
-    "The findings are unrelated to the cardiac complaint."
+    "They are improving, since sweating is an expected response.",
+    "Possible circulatory compromise; reassess urgently and escalate.",
+    "They should be helped to stand to improve their circulation.",
+    "These findings are unrelated to the cardiac complaint."
   ],
   answerIndex: 1,
   explanation: "Pallor, diaphoresis, weakness, and hypotension can indicate worsening perfusion. The EMR should recognize deterioration, reassess immediately, provide appropriate supportive care, and obtain advanced EMS resources when available."
@@ -11433,10 +10817,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "An EMR is assisting with resuscitation when an advanced EMS crew arrives. Which handoff is most useful?",
   choices: [
-    "Only the patient's name",
-    "A concise report including initial condition, interventions, timing when known, and changes in patient status",
-    "No information because the advanced crew will reassess everything",
-    "Only the patient's insurance information"
+    "Only the patient's name and approximate age",
+    "A concise report of condition, care, timing, and any changes",
+    "No information, since the advanced crew will reassess everything",
+    "Only the patient's insurance and contact information"
   ],
   answerIndex: 1,
   explanation: "A concise clinical handoff gives the arriving crew information they can immediately incorporate into ongoing care. Important elements include initial presentation, interventions, response, and relevant timing."
@@ -11449,10 +10833,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "Why is early access to definitive care important for a patient with suspected acute coronary syndrome?",
   choices: [
-    "Hospital care cannot change the patient's outcome.",
+    "Hospital care cannot change the patient's outcome once symptoms begin.",
     "Some definitive treatments for coronary occlusion are time-sensitive.",
-    "Chest pain always resolves before arrival.",
-    "Transport is performed only to complete documentation."
+    "Chest pain from coronary disease always resolves before hospital arrival.",
+    "Transport is performed only so that the documentation can be completed."
   ],
   answerIndex: 1,
   explanation: "Acute coronary syndromes can involve time-sensitive myocardial injury. EMS should recognize the importance of timely evaluation and transport rather than waiting for symptoms to resolve."
@@ -11516,10 +10900,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question: "A patient is lying on a roadway while traffic continues to pass nearby. What is the EMR's first concern?",
   choices: [
-    "Obtaining the patient's complete medical history",
-    "Making the scene safe or ensuring appropriate traffic-control resources are in place",
-    "Completing a detailed secondary assessment",
-    "Obtaining the patient's insurance information"
+    "Getting the patient's complete medical history first",
+    "Making the scene safe or getting traffic control in place",
+    "Completing a detailed secondary assessment of the patient",
+    "Getting the patient's insurance information for the report"
   ],
   answerIndex: 1,
   explanation: "An unsafe scene can injure responders, patients, and bystanders. Scene safety and hazard control precede routine patient assessment when an immediate environmental threat exists."
@@ -11531,12 +10915,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "sceneSafety",
   question: "A patient involved in a fall is sitting comfortably and asking to walk to the ambulance. There is no immediate environmental danger. What should the EMR do?",
-  choices: [
-    "Force the patient to walk immediately.",
-    "Assess the patient and avoid unnecessary movement until the extent of injury is determined.",
-    "Tell the patient that all movement is permanently forbidden.",
-    "Move the patient solely to make documentation easier."
-  ],
+  choices: ["Make the patient walk to the ambulance right away.", "Assess first and avoid needless movement until injuries are known.", "Tell the patient that any movement at all is permanently forbidden.", "Move the patient only to make the documentation easier."],
   answerIndex: 1,
   explanation: "Unnecessary movement can worsen some injuries. The EMR should assess the patient and move them when needed for safety, access, treatment, or transport rather than moving them without a clinical or operational reason."
 },
@@ -11563,12 +10942,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "treatmentTransport",
   question: "An EMR is preparing to lift a patient from the floor. The patient is large, the space is confined, and the lift would require an awkward posture. What is the safest approach?",
-  choices: [
-    "Lift alone to avoid delaying the call.",
-    "Request sufficient assistance or appropriate equipment before attempting the move.",
-    "Have the patient hold onto the EMR during the lift.",
-    "Lift with a twisting motion."
-  ],
+  choices: ["Lift the patient alone so that the call is not delayed further.", "Get enough help or proper equipment before moving the patient.", "Have the patient hold onto the EMR's neck during the lift.", "Lift with a twisting motion so you fit into the confined space."],
   answerIndex: 1,
   explanation: "EMS lifting injuries can be prevented by recognizing unsafe loads and positions and obtaining adequate personnel or equipment. Protecting the responder is part of patient safety and operational safety."
 },
@@ -11580,10 +10954,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "A patient struck by a vehicle is initially alert but becomes confused during the assessment. Why is this change important?",
   choices: [
-    "It demonstrates that the patient is becoming calmer.",
-    "A change in mental status can indicate deterioration and requires immediate reassessment.",
-    "It means the patient no longer needs transport.",
-    "It is expected and does not need to be documented."
+    "It shows that the patient is becoming calmer and more relaxed.",
+    "A change in mental status may mean deterioration; reassess now.",
+    "It means the patient no longer needs to be transported.",
+    "It is expected after a crash and does not need documenting."
   ],
   answerIndex: 1,
   explanation: "A change in mental status after trauma can indicate worsening cerebral perfusion, hypoxia, shock, head injury, or another serious process. The change should trigger reassessment and escalation."
@@ -11596,10 +10970,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question: "Which assessment is most appropriate for a patient whose chief complaint is isolated wrist pain after a fall and who has no signs of a life threat?",
   choices: [
-    "A focused assessment of the injured extremity along with an appropriate general assessment",
-    "No assessment because the injury appears minor",
-    "Only a blood pressure measurement",
-    "A complete unrelated examination with no attention to the wrist"
+    "A focused exam of the injured limb plus a suitable general assessment",
+    "No assessment at all, because the injury appears to be minor",
+    "Only a blood pressure measurement, with nothing else",
+    "A complete unrelated examination with no attention paid to the wrist"
   ],
   answerIndex: 0,
   explanation: "A focused assessment directs attention to the patient's chief complaint or injured area while still maintaining appropriate overall assessment. The extent of assessment should be guided by the patient's presentation."
@@ -11612,10 +10986,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "A patient with a suspected fracture has increasing pain after being moved. What should the EMR do?",
   choices: [
-    "Ignore the change because pain is expected.",
-    "Reassess the patient and the injured extremity, including distal circulation and sensation when appropriate.",
-    "Move the limb repeatedly to determine whether it is actually broken.",
-    "Encourage the patient to use the injured limb."
+    "Ignore the change, since increasing pain is expected after a move.",
+    "Reassess the patient and the limb, including distal pulse and sensation.",
+    "Move the limb several times to find out whether it is actually broken.",
+    "Encourage the patient to use the injured limb to keep it from stiffening."
   ],
   answerIndex: 1,
   explanation: "Changes after movement warrant reassessment. Distal circulation, sensation, and motor function can provide important information about neurovascular status when assessing an extremity injury."
@@ -11628,10 +11002,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "Which finding after blunt trauma is most concerning for developing shock?",
   choices: [
-    "Warm skin with normal mental status and stable vital signs",
-    "Increasing anxiety followed by weakness, pallor, and worsening mental status",
-    "Mild localized tenderness with stable findings",
-    "A patient asking when the ambulance will arrive"
+    "Warm skin with normal mental status and stable vital signs throughout",
+    "Increasing anxiety followed by weakness, pallor, and worsening mentation",
+    "Mild localized tenderness over the injury with otherwise stable findings",
+    "A patient who repeatedly asks when the ambulance is going to arrive"
   ],
   answerIndex: 1,
   explanation: "Progressive weakness, pallor, anxiety, and altered mental status can indicate deteriorating perfusion. The EMR should recognize a worsening trend rather than waiting for severe hypotension."
@@ -11644,10 +11018,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "An EMR has controlled a patient's major external hemorrhage. What should happen next?",
   choices: [
-    "Assume the patient is stable and stop reassessing.",
-    "Continue the primary assessment, monitor for shock, and reassess the effectiveness of bleeding control.",
-    "Remove the dressing repeatedly to inspect the wound.",
-    "Delay transport until the wound is completely healed."
+    "Assume the patient is now stable and stop reassessing them.",
+    "Continue the primary survey, watch for shock, recheck bleeding.",
+    "Remove the dressing every few minutes to inspect the wound.",
+    "Delay transport until the bleeding has stopped completely."
   ],
   answerIndex: 1,
   explanation: "Hemorrhage control does not eliminate the risk of shock or recurrent bleeding. The EMR should continue assessment, monitor the patient, and reassess the intervention."
@@ -11660,10 +11034,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "secondaryAssessment",
   question: "What is the primary purpose of a focused assessment?",
   choices: [
-    "To replace the primary assessment",
-    "To concentrate the examination on the patient's chief complaint or suspected problem",
-    "To document billing information",
-    "To assess only the patient's insurance status"
+    "To replace the primary assessment entirely",
+    "To focus the exam on the chief complaint or problem",
+    "To collect billing and insurance information",
+    "To check only the patient's past medical history"
   ],
   answerIndex: 1,
   explanation: "A focused assessment concentrates on the body system or problem related to the patient's complaint. It complements rather than replaces the primary assessment."
@@ -11675,12 +11049,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "secondaryAssessment",
   question: "A patient reports abdominal pain. Which history question is most useful for determining how the symptom began?",
-  choices: [
-    "What is your insurance provider?",
-    "Did the pain begin suddenly or gradually?",
-    "What is your favorite food?",
-    "Who drove you here?"
-  ],
+  choices: ["Which insurance provider covers your care?", "Did the pain begin suddenly or gradually?", "What is your favorite food to eat?", "Who drove you here today, and when?"],
   answerIndex: 1,
   explanation: "The onset of a symptom is clinically useful because sudden and gradual presentations can suggest different processes. Questions should focus on information relevant to the patient's complaint."
 },
@@ -11707,12 +11076,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "primaryAssessment",
   question: "A patient with a history of asthma is speaking only one or two words at a time because of severe shortness of breath. What does this suggest?",
-  choices: [
-    "The patient has only mild respiratory distress.",
-    "The patient may have severe respiratory compromise requiring immediate intervention and escalation.",
-    "The patient is demonstrating normal asthma symptoms.",
-    "The patient should walk to the ambulance."
-  ],
+  choices: ["The patient has only mild respiratory distress at this moment.", "Possible severe respiratory compromise needing immediate action.", "The patient is showing normal, expected asthma symptoms.", "The patient should walk to the ambulance to save time."],
   answerIndex: 1,
   explanation: "Inability to speak normally because of respiratory distress is a significant warning sign. Severe work of breathing and limited speech can indicate impending respiratory failure."
 },
@@ -11724,10 +11088,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "A patient suddenly develops facial droop and difficulty speaking. What should the EMR do?",
   choices: [
-    "Wait to see whether the symptoms disappear.",
-    "Recognize a possible stroke and prioritize rapid assessment and transport.",
-    "Give the patient food.",
-    "Have the patient exercise the weak side."
+    "Wait to see whether the symptoms go away on their own.",
+    "Recognize a possible stroke; prioritize assessment and transport.",
+    "Give the patient something to eat to raise their blood sugar.",
+    "Have the patient exercise the weak side to restore strength."
   ],
   answerIndex: 1,
   explanation: "Sudden focal neurologic deficits are concerning for stroke. Time-sensitive evaluation is important, so the EMR should recognize the emergency, establish the time of symptom onset when possible, and facilitate rapid transport."
@@ -11740,10 +11104,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "Which finding in a patient with a suspected stroke is particularly important to establish?",
   choices: [
-    "The patient's favorite hospital",
-    "The last time the patient was known to be at their neurologic baseline",
-    "The patient's preferred meal",
-    "Whether the patient has ever broken a bone"
+    "The patient's favorite hospital in the region",
+    "The last time the patient was known to be at baseline",
+    "The patient's preferred meal and last time eating",
+    "Whether the patient has ever broken a bone before"
   ],
   answerIndex: 1,
   explanation: "Time of onset or last known well can influence hospital evaluation and treatment decisions for suspected stroke. The EMR should obtain this information when possible without delaying lifesaving care."
@@ -11755,12 +11119,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "primaryAssessment",
   question: "A patient with suspected anaphylaxis has wheezing, widespread hives, and dizziness. Which finding makes the situation especially concerning?",
-  choices: [
-    "The patient reports mild itching only.",
-    "The patient is developing breathing difficulty and signs of poor perfusion.",
-    "The patient has a normal appetite.",
-    "The patient is able to describe the event clearly."
-  ],
+  choices: ["The patient reports only mild itching of the skin on the arms.", "Trouble breathing is developing, with signs of poor perfusion.", "The patient still reports a normal appetite and normal thirst.", "The patient can describe the event clearly and calmly."],
   answerIndex: 1,
   explanation: "Anaphylaxis can cause both airway/respiratory compromise and circulatory collapse. Breathing difficulty and signs of poor perfusion indicate a potentially life-threatening reaction."
 },
@@ -11788,10 +11147,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "treatmentTransport",
   question: "A pregnant patient reports vaginal bleeding and dizziness. What should the EMR recognize?",
   choices: [
-    "Bleeding during pregnancy is always harmless.",
-    "Pregnancy-related bleeding with symptoms of instability can represent a serious emergency.",
-    "The patient should walk to the ambulance.",
-    "Transport is unnecessary if pain is absent."
+    "Bleeding during pregnancy is usually harmless and expected.",
+    "Bleeding with signs of instability can be a serious emergency.",
+    "The patient should walk to the ambulance to save time.",
+    "Transport is unnecessary if the patient has no pain."
   ],
   answerIndex: 1,
   explanation: "Vaginal bleeding during pregnancy can have serious causes, and dizziness may indicate significant blood loss or circulatory compromise. The patient requires prompt assessment and transport."
@@ -11820,10 +11179,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "A patient with a high fever is confused, weak, and breathing rapidly. What should the EMR do?",
   choices: [
-    "Assume the fever alone explains every finding and stop assessing.",
+    "Assume the fever alone explains every finding and stop assessing for other causes.",
     "Recognize possible serious systemic illness and prioritize rapid assessment and transport.",
-    "Give the patient alcohol to lower the fever.",
-    "Have the patient exercise."
+    "Give the patient alcohol to drink and rub on the skin to bring the fever down quickly.",
+    "Have the patient walk around and exercise to improve circulation and break the fever."
   ],
   answerIndex: 1,
   explanation: "Fever accompanied by altered mental status and abnormal breathing can indicate serious illness such as sepsis or another systemic process. The EMR should recognize the severity and obtain appropriate advanced care."
@@ -11836,10 +11195,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "A patient with suspected opioid overdose has a pulse but is not breathing normally. What is the immediate priority?",
   choices: [
-    "Provide effective ventilation and follow the appropriate overdose protocol.",
-    "Wait for the patient to wake up spontaneously.",
-    "Give the patient oral fluids.",
-    "Have the patient walk."
+    "Give effective ventilation and follow the overdose protocol.",
+    "Wait for the patient to wake up on their own without help.",
+    "Give the patient fluids by mouth to help clear the drug.",
+    "Have the patient get up and walk to stay awake."
   ],
   answerIndex: 0,
   explanation: "Respiratory depression is a major cause of death in opioid overdose. Ventilation and airway support are immediate priorities, with naloxone used when available and authorized."
@@ -11851,12 +11210,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "primaryAssessment",
   question: "Which trend would be most concerning in a patient initially assessed as stable?",
-  choices: [
-    "Heart rate 82 to 84/min with unchanged mental status",
-    "Respiratory rate 18 to 20/min with improved comfort",
-    "Increasing respiratory rate followed by decreasing level of consciousness",
-    "Pain decreasing after an appropriate intervention"
-  ],
+  choices: ["Heart rate 82 to 84/min, with unchanged mental status throughout", "Respiratory rate 18 to 20/min with improved comfort", "Rising breathing rate, then falling level of consciousness", "Pain decreasing after an appropriate intervention"],
   answerIndex: 2,
   explanation: "A rising respiratory rate followed by altered mental status suggests worsening physiologic stress and possible impending respiratory or circulatory failure. Trends can be more informative than isolated measurements."
 },
@@ -11887,9 +11241,9 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "sceneSafety",
   question: "What should an EMR do before entering an unfamiliar emergency scene?",
   choices: [
-    "Immediately locate the patient regardless of hazards.",
-    "Perform a scene-size-up and identify hazards before committing to the scene.",
-    "Collect patient insurance information.",
+    "Locate the patient right away, regardless of any hazards.",
+    "Do a scene size-up and identify hazards before committing.",
+    "Collect the patient's insurance information first.",
     "Begin documenting before assessing the environment."
   ],
   answerIndex: 1,
@@ -11951,10 +11305,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "During an MCI with limited personnel, which approach is most appropriate?",
   choices: [
-    "Spend most available resources completing lengthy assessments on the first patient encountered.",
-    "Use the established triage and incident-management process to prioritize patients according to urgency and available resources.",
-    "Treat only patients who are easiest to reach.",
-    "Ignore patients who initially appear stable."
+    "Spend most resources on lengthy assessments of the first patient encountered.",
+    "Use the established triage process to prioritize patients by urgency and resources.",
+    "Treat only the patients who are easiest to reach from the staging area.",
+    "Ignore any patients who initially appear stable for the rest of the incident."
   ],
   answerIndex: 1,
   explanation: "An MCI requires a structured approach that maximizes overall benefit with limited resources. Detailed individual care may need to be balanced against triage, transport, and incident-management priorities."
@@ -11985,9 +11339,9 @@ export const EMR_QUESTIONS = [
   question: "Which information is most important in a concise handoff to an arriving EMS crew?",
   choices: [
     "The responder's personal opinion about the patient",
-    "Pertinent findings, treatments provided, patient response, and significant changes",
-    "Only the patient's name",
-    "Only the patient's home address"
+    "Key findings, treatments, response, and changes",
+    "Only the patient's name and approximate age",
+    "Only the patient's home address and phone number"
   ],
   answerIndex: 1,
   explanation: "A clinical handoff should efficiently communicate information needed for continued care. Relevant findings, interventions, response, and changes in condition are more useful than unrelated information."
@@ -11999,12 +11353,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "operations",
   question: "Which information belongs in a patient care report?",
-  choices: [
-    "Objective assessment findings and care provided",
-    "Rumors about the patient's medical history",
-    "Personal criticism of the patient",
-    "Unrelated conversations heard at the scene"
-  ],
+  choices: ["Objective assessment findings and care provided", "Rumors about the patient's past medical history", "Personal criticism of the patient", "Unrelated conversations heard at the scene"],
   answerIndex: 0,
   explanation: "Patient care documentation should accurately record relevant assessment findings, care provided, patient response, and other pertinent information. Personal opinions and unrelated information should not replace objective documentation."
 },
@@ -12015,12 +11364,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "operations",
   question: "Why is documenting a patient's response to an intervention important?",
-  choices: [
-    "It demonstrates whether the patient's condition changed after the intervention.",
-    "It eliminates the need for reassessment.",
-    "It is useful only for billing.",
-    "It means additional treatment is never needed."
-  ],
+  choices: ["It shows whether the patient's condition changed after treatment.", "It eliminates the need for any reassessment later in the call.", "It is useful only for billing the patient for the intervention.", "It means that additional treatment will never be needed."],
   answerIndex: 0,
   explanation: "Documenting response allows the record to show what happened after an intervention and supports continuity of care. It does not replace direct reassessment."
 },
@@ -12031,12 +11375,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "operations",
   question: "Why should an EMR complete documentation as soon as reasonably possible after a call?",
-  choices: [
-    "Important details are generally easier to recall while the event is still fresh.",
-    "Documentation becomes more accurate when delayed for several days.",
-    "Delayed documentation eliminates the need for objective findings.",
-    "Documentation has no clinical value."
-  ],
+  choices: ["Important details are easier to recall while the event is still fresh.", "Documentation becomes more accurate when it is delayed for several days.", "Delaying documentation eliminates the need to record objective findings.", "Documentation has no clinical value once care has been transferred."],
   answerIndex: 0,
   explanation: "Prompt documentation can improve completeness because details are more readily available soon after the event. Documentation should remain objective and accurate regardless of timing."
 },
@@ -12048,10 +11387,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "Which statement best describes patient confidentiality for an EMR?",
   choices: [
-    "Patient information may be shared freely because EMS records are public.",
-    "Patient information should be protected and disclosed only as permitted for care, operations, or applicable legal requirements.",
-    "Confidentiality applies only to physicians.",
-    "Confidentiality is optional when the patient is unconscious."
+    "Patient information may be shared freely, because EMS records are public.",
+    "Protect patient information; share it only for care, operations, or by law.",
+    "Confidentiality rules apply only to physicians and not to EMS responders.",
+    "Confidentiality becomes optional whenever the patient is unconscious."
   ],
   answerIndex: 1,
   explanation: "Patient information is protected and should be handled appropriately. EMS personnel must follow applicable privacy laws, organizational policies, and legitimate care or operational requirements."
@@ -12080,10 +11419,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "A conscious adult refuses evaluation after an EMS-related incident. What should the EMR do?",
   choices: [
-    "Force the patient into the ambulance.",
-    "Follow the applicable refusal process, including assessment of decision-making capacity and appropriate documentation and consultation.",
-    "Ignore the patient and leave without documentation.",
-    "Tell the patient refusal is never legally permitted."
+    "Have the crew move the patient into the ambulance anyway.",
+    "Follow the refusal process: assess capacity, document, consult.",
+    "Leave without documentation, since the patient declined care.",
+    "Tell the patient that refusal is never legally allowed for them."
   ],
   answerIndex: 1,
   explanation: "Refusal is a legal and clinical process, not simply a signature. The provider should follow applicable law, protocol, and medical direction, including assessing capacity, explaining risks, and documenting the encounter."
@@ -12096,10 +11435,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "A patient has a valid out-of-hospital DNR or other recognized resuscitation-limitation order. What should the EMR do?",
   choices: [
-    "Ignore it because DNR orders apply only inside hospitals.",
-    "Follow the applicable jurisdictional protocol for recognizing and honoring the valid order.",
+    "Ignore it, because DNR orders apply only inside hospitals.",
+    "Follow local protocol for recognizing and honoring the order.",
     "Automatically begin full resuscitation in every circumstance.",
-    "Destroy the document because only physicians can see it."
+    "Destroy the document, since only physicians may see it."
   ],
   answerIndex: 1,
   explanation: "Out-of-hospital resuscitation orders can have legal effect, but recognition requirements vary by jurisdiction and protocol. The EMR should follow the applicable local process rather than assuming every document has identical legal status nationwide."
@@ -12113,9 +11452,9 @@ export const EMR_QUESTIONS = [
   question: "Why is teamwork important when multiple EMS personnel are treating a critically ill patient?",
   choices: [
     "It allows tasks to be coordinated and reduces unnecessary duplication or omission.",
-    "It prevents anyone from communicating with the team leader.",
-    "It eliminates the need for reassessment.",
-    "It is primarily a documentation requirement."
+    "It prevents team members from needing to communicate with the team leader at all.",
+    "It eliminates the need for reassessment because many people are watching the patient.",
+    "It is primarily a documentation requirement for the patient care report afterward."
   ],
   answerIndex: 0,
   explanation: "Effective teamwork allows responders to divide tasks, communicate findings, and maintain coordinated patient care. Good team function supports safety and efficiency."
@@ -12128,10 +11467,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "After a major MCI, an EMR notices persistent sleep difficulty, intrusive memories, and worsening distress. What is the most appropriate response?",
   choices: [
-    "Assume responders are unaffected by traumatic events.",
-    "Recognize the need for support and use appropriate peer, agency, or professional resources.",
-    "Avoid discussing the experience under all circumstances.",
-    "Use alcohol or recreational drugs to manage the symptoms."
+    "Assume responders are unaffected by traumatic events on the job.",
+    "Recognize the need for support and use peer, agency, or professional help.",
+    "Avoid discussing the experience with anyone under all circumstances.",
+    "Use alcohol or recreational drugs to manage the symptoms at home."
   ],
   answerIndex: 1,
   explanation: "Large or traumatic incidents can affect responders psychologically. Seeking appropriate support is a healthy response and can help protect long-term wellbeing."
@@ -12143,12 +11482,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "operations",
   question: "An EMR discovers that a commonly used piece of equipment was contaminated during the previous call. What should happen before the unit is returned to service?",
-  choices: [
-    "Place it back into service without cleaning because it was already used.",
-    "Follow the agency's cleaning, disinfection, replacement, and restocking procedures.",
-    "Hide the equipment so nobody uses it.",
-    "Document it only after the next call."
-  ],
+  choices: ["Place it back into service without cleaning because it was already used.", "Follow agency procedures to clean, disinfect, or replace it and restock", "Hide the equipment somewhere so that nobody else can use it.", "Document the problem only after the next call is complete."],
   answerIndex: 1,
   explanation: "Equipment must be properly cleaned, disinfected, replaced, or removed from service according to agency procedures. A unit should be ready and safe for the next patient."
 },
@@ -12159,12 +11493,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "operations",
   question: "An EMR realizes after a call that an important intervention was omitted from the original documentation. What is the appropriate approach?",
-  choices: [
-    "Invent details so the report appears complete.",
-    "Correct or amend the record according to the agency's documentation process and accurately identify what occurred.",
-    "Delete the entire report.",
-    "Ask another responder to sign for care they did not provide."
-  ],
+  choices: ["Add details from memory so that the report appears to be complete.", "Amend the record through the agency's process, stating what occurred.", "Delete the entire report and write a brand-new one in its place.", "Ask another responder to sign off on the care that was omitted."],
   answerIndex: 1,
   explanation: "EMS documentation must be truthful and accurate. Corrections should follow the authorized documentation process rather than altering the record deceptively or inventing information."
 },
@@ -12176,10 +11505,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "An EMR arrives at an MCI where there are many injured patients but only two ambulances initially available. Which principle should guide resource use?",
   choices: [
-    "Use all resources on the first patient found.",
-    "Use triage and incident-management principles to allocate limited resources according to patient needs and available capabilities.",
-    "Transport only patients who are easiest to move.",
-    "Ignore patients who appear critically ill because they require too many resources."
+    "Use all of the available resources on the first patient found.",
+    "Allocate limited resources by triage and incident-management principles.",
+    "Transport only the patients who are easiest to move first.",
+    "Ignore critically ill patients, since they need too many resources."
   ],
   answerIndex: 1,
   explanation: "MCI operations require prioritization because resources are temporarily insufficient for immediate comprehensive care of every patient. Triage and incident-management systems are designed to maximize overall benefit."
@@ -12192,10 +11521,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "Which communication style is most appropriate when an EMR gives a radio report about a deteriorating patient?",
   choices: [
-    "Long, unrelated storytelling",
-    "A concise report emphasizing the patient's condition, important findings, interventions, and changes",
-    "Only the patient's name",
-    "Personal speculation presented as fact"
+    "A detailed story of the entire call, in the order events happened",
+    "A concise report of condition, key findings, interventions and changes",
+    "Only the patient's name and the expected time of arrival",
+    "Your best guess at the diagnosis, stated as confirmed fact"
   ],
   answerIndex: 1,
   explanation: "Effective EMS communication is concise, organized, and clinically relevant. Objective findings and changes in condition help receiving personnel prepare for the patient's arrival."
@@ -12208,9 +11537,9 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "A bystander asks an EMR for the patient's diagnosis while the patient is being treated. What should the EMR do?",
   choices: [
-    "Discuss all patient information openly.",
-    "Protect patient privacy and disclose information only when appropriate and authorized.",
-    "Provide the patient's entire medical history.",
+    "Discuss all of the patient's information openly with them.",
+    "Protect privacy; share only when appropriate and authorized.",
+    "Give the bystander the patient's entire medical history.",
     "Post the information publicly so other bystanders can help."
   ],
   answerIndex: 1,
@@ -12271,9 +11600,9 @@ export const EMR_QUESTIONS = [
   question: "Why should an EMR communicate respectfully with law enforcement, firefighters, nurses, paramedics, and other responders?",
   choices: [
     "Respectful communication supports coordinated operations and patient care.",
-    "Respect is required only when a supervisor is watching.",
-    "Different agencies should never communicate.",
-    "Respect replaces the need for clinical information."
+    "Respect toward other responders is required only when a supervisor is watching.",
+    "Different agencies should avoid communicating with each other on scene.",
+    "Respectful tone replaces the need to share any clinical information."
   ],
   answerIndex: 0,
   explanation: "EMS frequently operates within multidisciplinary teams. Professional communication helps coordinate patient care, scene management, and resource use."
@@ -12286,10 +11615,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "Which statement best describes the role of reassessment during EMS care?",
   choices: [
-    "Reassessment is unnecessary once the first set of vital signs is obtained.",
-    "Reassessment determines whether the patient's condition and response to treatment are changing.",
-    "Reassessment is performed only after arrival at the hospital.",
-    "Reassessment exists only to complete the PCR."
+    "Reassessment is unnecessary once the first set of vital signs has been obtained.",
+    "Reassessment shows whether the patient's condition and treatment response are changing.",
+    "Reassessment is performed only after the patient arrives at the hospital.",
+    "Reassessment exists only to help complete the patient care report afterward."
   ],
   answerIndex: 1,
   explanation: "EMS care is dynamic. Reassessment allows the provider to identify improvement, deterioration, or failure of an intervention and adjust care accordingly."
@@ -12301,12 +11630,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "secondaryAssessment",
   question: "A patient's first blood pressure is 118/74 mmHg. Twenty minutes later it is 92/58 mmHg and the patient is increasingly confused. What is the most appropriate interpretation?",
-  choices: [
-    "The second reading is irrelevant because the first was normal.",
-    "The trend suggests deterioration and should prompt immediate reassessment.",
-    "The patient has improved because the blood pressure is lower.",
-    "Only the heart rate matters."
-  ],
+  choices: ["The second reading is irrelevant because the first reading was normal.", "The trend suggests deterioration and should prompt immediate reassessment.", "The patient has improved, because a lower blood pressure means less strain.", "Only the heart rate matters for this patient, not the blood pressure trend."],
   answerIndex: 1,
   explanation: "A falling blood pressure combined with worsening mental status is concerning for deteriorating perfusion. Trends and the overall clinical picture are more informative than a single earlier normal value."
 },
@@ -12317,12 +11641,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "operations",
   question: "Which statement best describes why an EMR should avoid giving false reassurance to a patient?",
-  choices: [
-    "False reassurance always makes patients calmer without consequences.",
-    "Honest, appropriate reassurance builds trust while acknowledging uncertainty.",
-    "Patients should never be reassured.",
-    "EMS personnel should predict the patient's exact outcome."
-  ],
+  choices: ["False reassurance always makes patients calmer, without any consequences.", "Honest, fitting reassurance builds trust while acknowledging uncertainty.", "Patients should never be reassured.", "EMS personnel should predict the patient's exact outcome."],
   answerIndex: 1,
   explanation: "EMS providers can be reassuring without making promises they cannot keep. Honest communication supports trust and helps patients understand what is happening."
 },
@@ -12333,12 +11652,7 @@ export const EMR_QUESTIONS = [
   level: "EMR",
   blueprintCategory: "primaryAssessment",
   question: "A frightened child refuses to allow an EMR to approach. Which approach is generally most appropriate?",
-  choices: [
-    "Rush toward the child without explanation.",
-    "Approach calmly, communicate at the child's level, and involve a trusted caregiver when appropriate.",
-    "Ignore the child and speak only to bystanders.",
-    "Threaten the child with transport."
-  ],
+  choices: ["Move quickly toward the child to get the assessment over with.", "Approach calmly, at the child's level, with a trusted caregiver.", "Ignore the child and speak only to the bystanders about what happened.", "Tell the child they will be taken away from home if they keep resisting."],
   answerIndex: 1,
   explanation: "Calm communication at the child's level can reduce fear and improve cooperation. A caregiver may provide reassurance and useful information when appropriate."
 },
@@ -12350,10 +11664,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "primaryAssessment",
   question: "When meeting a conscious patient for the first time, which introduction is most appropriate?",
   choices: [
-    "Begin touching the patient without explanation.",
-    "Identify yourself and your role, explain that you are there to help, and seek appropriate consent.",
-    "Demand the patient's insurance information.",
-    "Avoid speaking with the patient."
+    "Begin assessing the patient right away without explanation.",
+    "Say who you are, that you are there to help, and ask consent.",
+    "Ask for the patient's insurance information before starting.",
+    "Speak only to bystanders until the patient calms down."
   ],
   answerIndex: 1,
   explanation: "Professional introduction helps establish rapport and allows the patient to understand who is providing care. Consent should be obtained when the patient's condition and circumstances permit."
@@ -12366,10 +11680,10 @@ export const EMR_QUESTIONS = [
   blueprintCategory: "operations",
   question: "A patient asks, 'Am I going to die?' The EMR cannot know the patient's ultimate outcome. Which response is most appropriate?",
   choices: [
-    "Guarantee that the patient will survive.",
-    "Ignore the question.",
-    "Acknowledge the fear, avoid making promises, and explain that the team will provide appropriate care and obtain further help.",
-    "Tell the patient that death is certain."
+    "Guarantee the patient will survive, to keep them calm during care",
+    "Change the subject so the patient focuses on answering your questions",
+    "Acknowledge the fear, avoid promises, and explain the care being given",
+    "Tell the patient honestly that the injuries look like they will be fatal"
   ],
   answerIndex: 2,
   explanation: "The EMR should be compassionate and honest without making guarantees. Acknowledging the patient's fear while explaining what the EMS team is doing provides appropriate reassurance."
@@ -12422,9 +11736,9 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "You arrive to find a 68-year-old patient sitting on a couch, pale and diaphoretic. He reports pressure in the center of his chest that began 10 minutes ago. Which finding should most strongly increase your concern for a life-threatening cardiac problem?",
     choices: [
-      "The patient says he skipped breakfast",
-      "The patient has new shortness of breath and appears increasingly weak",
-      "The patient normally drinks coffee in the morning",
+      "The patient says he skipped breakfast this morning",
+      "He has new shortness of breath and is increasingly weak",
+      "The patient normally drinks two cups of coffee daily",
       "The patient reports having mild heartburn last month"
     ],
     answerIndex: 1,
@@ -12438,10 +11752,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "During transport, a patient with chest discomfort becomes suddenly less responsive. What should the EMR do first?",
     choices: [
-      "Finish documenting the patient's earlier pain description",
-      "Reassess responsiveness, breathing, and circulation and begin resuscitation if indicated",
-      "Ask the patient's family whether the patient has insurance",
-      "Wait until arrival at the emergency department"
+      "Finish documenting the patient's earlier description of the pain",
+      "Reassess responsiveness, breathing, circulation; resuscitate if needed",
+      "Ask the patient's family whether the patient has health insurance",
+      "Wait until arrival at the emergency department before acting"
     ],
     answerIndex: 1,
     explanation: "A sudden change in responsiveness may indicate deterioration into cardiac arrest or another life-threatening condition. Immediate reassessment determines whether resuscitation is required. Documentation and administrative questions cannot take priority over a newly recognized life threat."
@@ -12505,10 +11819,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which patient presentation should prompt the EMR to prepare most urgently for possible cardiac arrest?",
     choices: [
-      "A 25-year-old with a minor ankle injury and normal mental status",
-      "A 40-year-old with isolated chronic back pain and stable vital signs",
-      "A 72-year-old with chest pressure, diaphoresis, weakness, and rapidly worsening responsiveness",
-      "A 30-year-old with a small superficial hand laceration"
+      "A 25-year-old with a minor ankle injury, normal vital signs, and normal mental status",
+      "A 40-year-old with chronic low back pain, stable vital signs, and no new symptoms",
+      "A 72-year-old with chest pressure, sweating, weakness, and worsening responsiveness",
+      "A 30-year-old with a small superficial hand laceration and controlled bleeding"
     ],
     answerIndex: 2,
     explanation: "Chest pressure combined with diaphoresis, weakness, and worsening responsiveness suggests potentially severe cardiovascular compromise. The other patients do not present with a comparable pattern of imminent deterioration. The principle is to recognize combinations of findings that signal a potentially unstable patient."
@@ -12537,10 +11851,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "Which description best represents high-quality adult chest compressions?",
     choices: [
-      "Slow compressions with frequent pauses for reassessment",
-      "Compressions delivered over the upper abdomen",
-      "Compressions at approximately 100 to 120 per minute with adequate depth and complete recoil",
-      "Very shallow compressions performed as quickly as possible"
+      "Slow compressions with frequent pauses to reassess the pulse",
+      "Compressions delivered over the upper abdomen below the ribs",
+      "100 to 120 per minute, with adequate depth and full recoil",
+      "Very shallow compressions performed as fast as possible"
     ],
     answerIndex: 2,
     explanation: "Adult CPR requires compressions at approximately 100 to 120 per minute, with adequate depth and complete chest recoil while minimizing interruptions. Compressions should be centered over the lower half of the sternum rather than the abdomen. :contentReference[oaicite:4]{index=4}"
@@ -12569,10 +11883,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A second responder arrives while you are performing adult chest compressions. What is the best use of the second responder?",
     choices: [
-      "Have the second responder observe without assisting",
-      "Assign the responder to tasks such as AED preparation, ventilation, or coordinating the resuscitation",
-      "Stop CPR while the second responder performs a complete history",
-      "Have both responders perform compressions simultaneously"
+      "Have the second responder watch without helping, in case you tire",
+      "Assign tasks such as AED prep, ventilation, or coordinating care",
+      "Stop CPR while the second responder takes a complete history",
+      "Have both responders perform compressions at the same time"
     ],
     answerIndex: 1,
     explanation: "Additional rescuers should be given coordinated roles that support high-quality CPR, including AED preparation, ventilation, and compressor rotation. Multiple people performing compressions simultaneously would interfere with effective CPR. A coordinated team minimizes delays and interruptions."
@@ -12622,9 +11936,9 @@ export const EMR_QUESTIONS = [
     question: "Which question is most useful when assessing a patient with new chest discomfort?",
     choices: [
       "What was the last television program you watched?",
-      "When did the discomfort begin, and what were you doing when it started?",
-      "What is your favorite restaurant?",
-      "How many siblings do you have?"
+      "When did it begin, and what were you doing at the time?",
+      "What is your favorite restaurant in this part of town?",
+      "How many brothers and sisters do you have in all?"
     ],
     answerIndex: 1,
     explanation: "The onset and circumstances of chest discomfort can help characterize the problem and establish a timeline for changes. The other questions do not contribute meaningfully to evaluating the acute complaint."
@@ -12653,10 +11967,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "You find an unresponsive adult who is not breathing normally. Which finding requires the most immediate attention?",
     choices: [
-      "The patient's clothing is wet",
+      "The patient's clothing is soaked and wet",
       "The patient has a minor abrasion on one elbow",
-      "The patient is not maintaining an adequate airway or normal breathing",
-      "The patient's wallet contains no identification"
+      "The airway or breathing is not being maintained",
+      "The patient's wallet holds no identification"
     ],
     answerIndex: 2,
     explanation: "Airway and breathing are immediate life threats. Minor injuries and identification concerns can be addressed after life-threatening problems are managed. The primary assessment is designed to identify and treat immediate threats before less urgent problems."
@@ -12668,12 +11982,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A responsive patient with severe shortness of breath is sitting forward with both arms braced on a table. What should the EMR generally do regarding the patient's position?",
-    choices: [
-      "Force the patient to lie flat",
-      "Allow the patient to remain in a position of comfort unless another emergency requires repositioning",
-      "Place the patient face down",
-      "Immediately place the patient in Trendelenburg position"
-    ],
+    choices: ["Have the patient lie flat on their back so their breathing can be assessed", "Let them stay in a position of comfort unless another emergency requires moving", "Place the patient face down to help expand the back of the lungs more fully", "Place the patient in the Trendelenburg position right away to support blood pressure"],
     answerIndex: 1,
     explanation: "Patients with respiratory distress often adopt a position that helps them breathe. Unless a specific emergency requires repositioning, allowing a conscious respiratory patient to remain in a position of comfort can reduce distress and preserve ventilation. The other positions may worsen breathing."
   },
@@ -12768,10 +12077,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient with respiratory distress becomes increasingly drowsy and can no longer speak in full sentences. What does this change most strongly suggest?",
     choices: [
-      "The patient's respiratory problem is resolving",
+      "The patient's respiratory problem is resolving and the distress is easing",
       "The patient may be tiring and progressing toward respiratory failure",
-      "The patient is demonstrating normal compensation",
-      "The patient has become less medically significant"
+      "The patient is demonstrating normal compensation for the respiratory problem",
+      "The patient has become less medically significant now that they are calmer"
     ],
     answerIndex: 1,
     explanation: "Increasing fatigue and altered mental status in a patient with respiratory distress are concerning for worsening ventilation and impending respiratory failure. A patient who becomes less able to speak or maintain alertness requires urgent reassessment and escalation of care."
@@ -12784,10 +12093,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "Which finding is most concerning in a patient who initially complained of shortness of breath?",
     choices: [
-      "The patient reports mild anxiety",
-      "The patient asks for a blanket",
-      "The patient becomes quieter, drowsy, and less responsive",
-      "The patient says the room feels warm"
+      "The patient reports feeling a little more anxious",
+      "The patient asks for a blanket to stay warm now",
+      "The patient grows quiet, drowsy, and less responsive",
+      "The patient says that the room feels too warm"
     ],
     answerIndex: 2,
     explanation: "A change from respiratory distress to decreased responsiveness can indicate worsening hypoxia, hypercapnia, fatigue, or impending respiratory arrest. A quieter patient is not necessarily improving when the change is accompanied by altered mental status."
@@ -12851,12 +12160,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A conscious patient is coughing forcefully after choking on food and can speak between coughs. What is the most appropriate immediate approach?",
-    choices: [
-      "Encourage continued coughing and monitor closely",
-      "Immediately begin chest compressions",
-      "Give the patient water",
-      "Blindly sweep the mouth with your fingers"
-    ],
+    choices: ["Encourage continued coughing and monitor closely", "Immediately begin abdominal thrusts to clear it", "Give the patient water to wash the food down", "Blindly sweep the mouth with your fingers"],
     answerIndex: 0,
     explanation: "A conscious patient with an effective cough may still be moving air and should generally be encouraged to continue coughing while being closely observed. Blind finger sweeps can cause injury or push an object deeper. If the obstruction becomes severe and the patient cannot effectively cough or speak, appropriate choking interventions are required."
   },
@@ -12902,12 +12206,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient's spouse reports that the patient was 'acting completely normal an hour ago' but suddenly became confused. Why is this information important?",
-    choices: [
-      "It establishes a potentially important change from the patient's baseline",
-      "It proves that the patient has no medical emergency",
-      "It eliminates the need for vital signs",
-      "It replaces the physical assessment"
-    ],
+    choices: ["It marks a possibly important change from the patient's baseline", "It proves that the patient has no medical emergency of any kind", "It eliminates the need to measure any vital signs", "It replaces the need for a physical assessment"],
     answerIndex: 0,
     explanation: "Baseline information helps responders recognize clinically significant changes. A sudden change in behavior or mental status can indicate a serious medical problem. History complements rather than replaces the primary and secondary assessment."
   },
@@ -13018,10 +12317,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "Which situation best demonstrates the value of comparing serial assessments?",
     choices: [
-      "A patient's respiratory rate increases and mental status worsens during transport",
-      "A patient's name remains unchanged",
-      "The ambulance continues traveling at the same speed",
-      "The patient's clothing remains the same"
+      "Respiratory rate rising and mental status worsening during transport",
+      "The patient's name remaining unchanged from the first assessment",
+      "The ambulance continuing to travel at the same speed en route",
+      "The patient's clothing remaining the same throughout the call"
     ],
     answerIndex: 0,
     explanation: "Comparing serial assessments can reveal deterioration or improvement. Changes in respiratory rate and mental status are clinically meaningful and can influence treatment and transport decisions."
@@ -13034,10 +12333,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient initially appears stable but develops new weakness during transport. What should the EMR do?",
     choices: [
-      "Continue the original plan without reassessment",
-      "Reassess the patient and determine whether additional resources or an altered care plan are needed",
-      "Tell the patient weakness is expected during transport",
-      "Wait until arrival before reporting the change"
+      "Continue the original care plan without any further reassessment",
+      "Reassess and decide whether more resources or a new plan are needed",
+      "Tell the patient that weakness is expected during transport",
+      "Wait until arrival at the hospital before reporting the change"
     ],
     answerIndex: 1,
     explanation: "New symptoms require reassessment because they may indicate deterioration. EMS care is dynamic, and changes should be recognized, addressed within scope, and communicated promptly."
@@ -13066,10 +12365,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient with suspected stroke becomes increasingly difficult to awaken. Which change is most concerning?",
     choices: [
-      "The patient asks for water",
-      "The patient becomes less responsive than during the initial assessment",
-      "The patient says the room is cold",
-      "The patient asks how long transport will take"
+      "The patient asks for a drink of water during transport",
+      "The patient is less responsive than at the first assessment",
+      "The patient says that the room feels cold and drafty",
+      "The patient asks how long the transport will take"
     ],
     answerIndex: 1,
     explanation: "A worsening level of consciousness can indicate progression of a serious neurologic or systemic problem. It should trigger immediate reassessment of airway, breathing, circulation, and neurologic status."
@@ -13081,12 +12380,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "Which source is generally most useful for determining a patient's normal baseline mental status?",
-    choices: [
-      "A reliable caregiver who knows the patient well",
-      "A stranger who arrived after the EMS crew",
-      "A guess based only on the patient's age",
-      "The patient's clothing"
-    ],
+    choices: ["A reliable caregiver who knows the patient well", "A stranger who arrived on scene after the EMS crew", "A guess based only on the patient's age and appearance", "The patient's clothing and the condition of the home"],
     answerIndex: 0,
     explanation: "A reliable caregiver who knows the patient can describe normal behavior and cognitive function, which helps responders distinguish baseline characteristics from acute changes."
   },
@@ -13130,10 +12424,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "A patient with a suspected limb fracture has a cold, pale hand distal to the injury. Why is this finding important?",
     choices: [
-      "It may indicate compromised circulation to the extremity",
-      "It proves the fracture is minor",
-      "It means circulation is normal",
-      "It eliminates the need for reassessment"
+      "It may mean poor circulation to the extremity",
+      "It proves that the fracture is only minor",
+      "It means that the circulation is normal",
+      "It removes the need for any reassessment"
     ],
     answerIndex: 0,
     explanation: "Pallor and coolness distal to an injury can indicate impaired circulation. Neurovascular status should be assessed and reassessed as appropriate. The principle is to monitor both the injury and the function of the affected extremity."
@@ -13165,10 +12459,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "treatmentTransport",
     question: "A patient with an obvious forearm deformity asks you to straighten the arm because it looks abnormal. What is the best response for an EMR operating within basic trauma care principles?",
     choices: [
-      "Forcefully straighten it immediately",
-      "Protect and support the injured extremity without attempting unnecessary manipulation",
-      "Ask the patient to straighten it independently",
-      "Ignore the extremity because only spinal injuries matter"
+      "Forcefully straighten the arm right away as the patient asked",
+      "Protect and support the limb without unnecessary manipulation",
+      "Ask the patient to straighten the arm on their own if they can",
+      "Ignore the extremity, since only spinal injuries really matter"
     ],
     answerIndex: 1,
     explanation: "An obviously deformed extremity should be protected and managed according to training and local medical direction. Unnecessary manipulation can cause additional injury. Distal circulation and neurologic function should also be monitored."
@@ -13212,12 +12506,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "At a motor vehicle collision, a patient complains of abdominal pain after a high-energy impact. Which finding should increase concern for serious internal injury?",
-    choices: [
-      "Increasing abdominal tenderness with signs of weakness or shock",
-      "A request for a blanket with otherwise normal findings",
-      "A small superficial scratch on the hand",
-      "The patient's preference for a particular hospital"
-    ],
+    choices: ["Increasing abdominal tenderness with signs of weakness or shock", "A request for a blanket with otherwise normal findings on the exam", "A small superficial scratch on the hand from broken window glass", "The patient's preference for a particular hospital for their care"],
     answerIndex: 0,
     explanation: "Abdominal pain combined with worsening tenderness and signs of shock can indicate serious internal injury. Significant trauma can produce internal bleeding even when external injuries appear limited."
   },
@@ -13280,12 +12569,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "Which principle should guide care of a suspected spinal injury during routine EMS movement?",
-    choices: [
-      "Move the patient repeatedly to test whether pain improves",
-      "Minimize unnecessary spinal movement while addressing immediate life threats",
-      "Delay all airway care until the spine has been completely immobilized",
-      "Ask the patient to repeatedly rotate the neck"
-    ],
+    choices: ["Move the patient repeatedly to test whether pain improves", "Minimize unneeded spinal movement while addressing life threats", "Delay all airway care until the spine has been completely immobilized", "Ask the patient to repeatedly rotate the neck"],
     answerIndex: 1,
     explanation: "Suspected spinal injury requires attention to minimizing unnecessary movement while still treating immediate life threats. Airway, breathing, and circulation remain priorities and should not be sacrificed for spinal precautions."
   },
@@ -13329,10 +12613,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "sceneSafety",
     question: "A hazardous-materials container is leaking an unknown substance at an industrial facility. What should an EMR do?",
     choices: [
-      "Enter immediately to identify the substance personally",
-      "Remain at a safe location and operate according to the incident command and hazardous-material response plan",
-      "Touch the substance to determine whether it is corrosive",
-      "Remove the container without protective equipment"
+      "Enter right away to identify the substance yourself",
+      "Stay at a safe location and work within the command and hazmat plan",
+      "Touch the substance with a glove to see whether it is corrosive",
+      "Remove the container from the area without protective gear"
     ],
     answerIndex: 1,
     explanation: "An unknown hazardous-material release can endanger responders through exposure. EMRs should remain within their training and role, follow incident command, and avoid entering contaminated areas without appropriate training and protection."
@@ -13344,12 +12628,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "Why is freelancing dangerous during a multi-agency incident?",
-    choices: [
-      "It can create conflicting actions, interfere with command, and increase risk",
-      "It guarantees that all patients receive care faster",
-      "It eliminates the need for communication",
-      "It is required whenever multiple agencies are present"
-    ],
+    choices: ["It can cause conflicting actions, undercut command, and raise risk", "It guarantees that all patients will receive care faster than usual", "It eliminates the need for any radio or face-to-face communication", "It is required whenever multiple agencies are present on one scene"],
     answerIndex: 0,
     explanation: "Incident management systems exist to coordinate resources and maintain safety. Freelancing can produce conflicting assignments, duplicate work, missed patients, and unnecessary hazards."
   },
@@ -13379,12 +12658,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "An EMR is asked to perform a procedure that is outside the provider's training and authorization. What is the most appropriate response?",
-    choices: [
-      "Perform it anyway because the scene is stressful",
-      "Explain the limitation and obtain assistance from a provider authorized to perform the intervention",
-      "Attempt the procedure without telling anyone",
-      "Search the internet during patient care and perform whichever procedure appears first"
-    ],
+    choices: ["Perform it anyway, because the scene is stressful and the patient needs help now", "Explain the limitation and get help from a provider authorized to do the intervention", "Attempt the procedure quietly without telling anyone, then document it afterward", "Search the internet during patient care and perform whichever procedure appears first"],
     answerIndex: 1,
     explanation: "EMS clinicians must work within their education, authorization, and applicable medical direction. When a needed intervention exceeds the EMR's role, the appropriate response is to obtain assistance rather than perform an unauthorized procedure."
   },
@@ -13397,9 +12671,9 @@ export const EMR_QUESTIONS = [
     question: "Which statement best describes the relationship between national EMS scope guidance and state EMS regulation?",
     choices: [
       "The national model automatically functions as law in every state",
-      "States retain authority to establish EMS scopes of practice within their jurisdictions",
-      "Local agencies may ignore state regulations whenever they disagree",
-      "The national model eliminates the need for medical direction"
+      "States retain authority to set EMS scopes of practice in their jurisdictions",
+      "Local agencies may ignore state regulations whenever they disagree with them",
+      "The national model eliminates the need for any physician medical direction"
     ],
     answerIndex: 1,
     explanation: "The National EMS Scope of Practice Model provides national guidance, but states establish the legal scope of practice within their jurisdictions. Local protocols and medical direction may further define how care is delivered. :contentReference[oaicite:7]{index=7}"
@@ -13411,12 +12685,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which documentation entry is most appropriate?",
-    choices: [
-      "Patient was acting crazy",
-      "Patient seemed bad",
-      "Patient was found seated on the floor, awake, answering questions appropriately, with a respiratory rate of 24/min",
-      "Patient looked weird"
-    ],
+    choices: ["Patient was acting crazy and seemed confused about everything going on", "Patient seemed bad and was probably having a serious problem", "Found seated on the floor, awake, answering appropriately, RR 24/min", "Patient looked weird and kept saying something was wrong"],
     answerIndex: 2,
     explanation: "Good documentation uses objective, specific observations rather than vague or judgmental language. The detailed entry communicates what was actually observed and measured."
   },
@@ -13427,12 +12696,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "Why should an EMR avoid inventing information that was not obtained during an encounter?",
-    choices: [
-      "Invented information can misrepresent the patient's condition and compromise continuity of care",
-      "Invented information is acceptable if the patient appears stable",
-      "Documentation is only used for billing",
-      "Unverified information is always better than leaving a field blank"
-    ],
+    choices: ["Invented details can misstate the patient's condition and harm continuity", "Invented information is acceptable as long as the patient appears stable", "Documentation is used only for billing, so the details don't matter", "Unverified information is always better than leaving a field blank"],
     answerIndex: 0,
     explanation: "Patient care records should accurately reflect what was observed, reported, assessed, and performed. Fabricating information can mislead subsequent clinicians and create legal, ethical, and patient-safety problems."
   },
@@ -13443,12 +12707,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "operations",
     question: "A patient's family member asks what diagnosis you entered in another patient's report. What should the EMR do?",
-    choices: [
-      "Provide the information because family members generally deserve all EMS records",
-      "Protect patient confidentiality and avoid disclosing information to an unauthorized person",
-      "Read the entire report aloud",
-      "Post the information publicly so the family can find it later"
-    ],
+    choices: ["Provide the information because family members generally deserve all EMS records", "Protect patient confidentiality and disclose nothing to an unauthorized person", "Read the entire report aloud", "Post the information publicly so the family can find it later"],
     answerIndex: 1,
     explanation: "Patient information must be protected from unauthorized disclosure. Specific privacy requirements vary by setting and law, but confidentiality is a fundamental professional responsibility."
   },
@@ -13478,12 +12737,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A frightened patient repeatedly asks whether they are going to die. Which response is most appropriate?",
-    choices: [
-      "You will definitely be fine",
-      "Stop asking questions",
-      "I can see that you are scared. I will stay with you and explain what I am doing as we care for you.",
-      "There is nothing to be afraid of"
-    ],
+    choices: ["You will definitely be fine, so please try not to worry about it", "Please stop asking that so I can focus on taking care of you", "I can see you're scared. I'll stay with you and explain what I'm doing.", "There is nothing to be afraid of, because this is not serious at all"],
     answerIndex: 2,
     explanation: "A calm, honest response acknowledges the patient's emotions without making promises about an outcome that cannot be guaranteed. Effective communication can reduce anxiety and improve cooperation."
   },
@@ -13495,10 +12749,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient refuses to answer a sensitive question. What should the EMR generally do first?",
     choices: [
-      "Threaten the patient until an answer is provided",
-      "Explain why the information matters and attempt to build enough trust for the patient to respond",
-      "Invent an answer based on appearance",
-      "Immediately abandon the assessment"
+      "Keep repeating the question until an answer is provided",
+      "Explain why it matters and try to build trust for an answer",
+      "Fill in an answer based on how the patient looks",
+      "Stop the assessment and move on without the information"
     ],
     answerIndex: 1,
     explanation: "Patients may be reluctant to disclose sensitive information. Explaining the purpose of the question and maintaining a respectful, nonjudgmental approach can improve communication. Fabricating information is never appropriate."
@@ -13558,12 +12812,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "A scene contains an agitated person who is threatening responders. What should the EMR prioritize?",
-    choices: [
-      "Moving closer to demonstrate confidence",
-      "Maintaining personal safety and following the established response plan for the threat",
-      "Arguing with the person",
-      "Ignoring the threat because patient care always requires entering the scene"
-    ],
+    choices: ["Moving closer to the person to demonstrate confidence", "Maintaining personal safety and following the plan for the threat", "Arguing with the person until they calm down", "Ignoring the threat because patient care always requires entering the scene"],
     answerIndex: 1,
     explanation: "Responders cannot provide safe care if they become patients themselves. Threats should be recognized and managed through appropriate scene-safety procedures, law enforcement coordination, withdrawal, or other system-specific measures."
   },
@@ -13628,9 +12877,9 @@ export const EMR_QUESTIONS = [
     question: "Which statement best describes why standardized documentation terminology is useful?",
     choices: [
       "It allows every responder to interpret the same information more consistently",
-      "It makes patient records unnecessary",
-      "It allows responders to replace objective findings with opinions",
-      "It is used only to calculate ambulance fuel consumption"
+      "It makes written patient care records unnecessary once a call is complete",
+      "It allows responders to replace objective findings with their own opinions",
+      "It is used only to calculate the ambulance's fuel consumption and mileage"
     ],
     answerIndex: 0,
     explanation: "Standardized terminology improves clarity and reduces ambiguity when records are reviewed by other clinicians, agencies, or facilities. Documentation should remain objective and understandable."
@@ -13643,10 +12892,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "An EMR notices that an important piece of equipment is missing during the post-call inventory. What should the EMR do?",
     choices: [
-      "Ignore it because equipment problems are someone else's responsibility",
-      "Report the missing equipment through the agency's established process and restore readiness",
-      "Mark the equipment as present to avoid paperwork",
-      "Wait until the next emergency to determine whether it matters"
+      "Ignore it, since equipment problems are someone else's responsibility",
+      "Report the missing equipment through agency process and restore readiness",
+      "Mark the equipment as present on the checklist to avoid extra paperwork",
+      "Wait until the next emergency call to find out whether the item matters"
     ],
     answerIndex: 1,
     explanation: "Equipment readiness is an operational safety responsibility. Missing or defective equipment should be identified and reported through the agency's established process so the unit can be returned to a safe state."
@@ -13710,10 +12959,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient asks why you need to ask about their medications. Which response is best?",
     choices: [
-      "I need the information because it may help us understand your condition and provide appropriate care.",
-      "You are required to answer every question I ask.",
-      "The information does not matter, but I have to ask.",
-      "I do not know why I am asking."
+      "It may help us understand your condition and care for you.",
+      "You are required to answer every question that I ask.",
+      "It does not really matter, but I am required to ask it.",
+      "It is just for the paperwork, so any answer will do."
     ],
     answerIndex: 0,
     explanation: "Explaining the purpose of assessment questions can build trust and improve cooperation. Medication information can provide important clues about medical conditions and potential risks."
@@ -13726,10 +12975,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "operations",
     question: "Which documentation statement is most objective?",
     choices: [
-      "Patient was being difficult",
-      "Patient was obviously exaggerating",
-      "Patient repeatedly stated, 'I cannot catch my breath,' and was speaking in short phrases",
-      "Patient was acting weird"
+      "Patient was being difficult and refused to answer questions",
+      "Patient was obviously exaggerating how short of breath they were",
+      "Patient said 'I cannot catch my breath,' speaking in short phrases",
+      "Patient was acting weird and seemed very anxious throughout"
     ],
     answerIndex: 2,
     explanation: "Objective documentation distinguishes observed behavior and patient statements from unsupported judgments. Quoting the patient's statement and describing observable speech provides useful clinical information without assigning an unsupported motive."
@@ -13742,10 +12991,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "primaryAssessment",
     question: "A patient who was initially alert becomes difficult to arouse. Which reassessment should take priority?",
     choices: [
-      "Airway, breathing, circulation, and level of responsiveness",
-      "Detailed dietary history",
-      "Complete family genealogy",
-      "Insurance information"
+      "Airway, breathing, circulation, and responsiveness",
+      "A detailed history of what the patient ate today",
+      "The patient's family history and past surgeries",
+      "Insurance information and next-of-kin contacts"
     ],
     answerIndex: 0,
     explanation: "A major change in responsiveness can signal an immediate life threat. The responder should return to the primary assessment, including airway, breathing, circulation, and mental status, before pursuing less urgent information."
@@ -13757,12 +13006,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient says, 'This is not how I normally feel when my asthma acts up.' Why should the EMR take this statement seriously?",
-    choices: [
-      "Patients can provide useful information about changes from their normal baseline",
-      "Patients are never able to recognize changes in their own condition",
-      "The statement proves the condition is not respiratory",
-      "The statement eliminates the need for vital signs"
-    ],
+    choices: ["Patients can provide useful information about changes from their normal baseline", "Patients are never able to recognize meaningful changes in their own condition", "The statement proves that the patient's condition is not respiratory in nature", "The statement eliminates the need to obtain vital signs or reassess breathing"],
     answerIndex: 0,
     explanation: "Patients often know their baseline symptoms and can identify meaningful changes. Their report should be incorporated into the assessment while objective findings are also obtained."
   },
@@ -13809,12 +13053,7 @@ export const EMR_QUESTIONS = [
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient with a chronic illness says their symptoms have suddenly become much worse. What is the best general approach?",
-    choices: [
-      "Assume the symptoms are normal because the condition is chronic",
-      "Assess the change and consider whether it represents an acute deterioration",
-      "Ignore the patient because the diagnosis is already known",
-      "Tell the patient that chronic conditions cannot become emergencies"
-    ],
+    choices: ["Assume the symptoms are normal because the condition is chronic", "Assess the change and consider whether it is an acute deterioration", "Ignore the patient because the diagnosis is already known", "Tell the patient that chronic conditions cannot become emergencies"],
     answerIndex: 1,
     explanation: "A chronic diagnosis does not protect a patient from acute deterioration. A meaningful change from baseline should be assessed and treated according to the patient's current presentation."
   },
@@ -13826,10 +13065,10 @@ export const EMR_QUESTIONS = [
     blueprintCategory: "secondaryAssessment",
     question: "Which statement best describes why a secondary assessment is useful when a patient is stable?",
     choices: [
-      "It can identify additional findings and provide a more complete picture of the patient's condition",
-      "It replaces the primary assessment",
-      "It is performed only to satisfy billing requirements",
-      "It should be skipped because stable patients never have hidden problems"
+      "It can identify additional findings and give a more complete picture of the patient",
+      "It replaces the primary assessment, so the primary survey can be skipped entirely",
+      "It is performed only to satisfy billing and documentation requirements afterward",
+      "It should be skipped, because stable patients never have hidden or missed problems"
     ],
     answerIndex: 0,
     explanation: "A secondary assessment provides additional information after immediate life threats have been addressed. It helps identify problems that may not be apparent during the initial primary assessment."
@@ -13922,10 +13161,10 @@ level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "A patient becomes unresponsive after vomiting. You can hear gurgling during attempted ventilation. What does the sound most strongly suggest?",
 choices: [
-"Fluid or secretions are partially obstructing the airway.",
-"The patient has isolated hypertension.",
-"The patient is breathing too deeply.",
-"The patient has a normal patent airway."
+"Fluid or secretions partly blocking the airway.",
+"The patient has isolated high blood pressure.",
+"The patient is breathing much too deeply.",
+"The patient has a normal, fully open airway."
 ],
 answerIndex: 0,
 explanation: "Gurgling commonly indicates fluid or secretions in the upper airway. The EMR should address the airway obstruction according to training and available equipment, including suction when indicated. Hypertension and excessive depth of breathing do not explain this characteristic airway sound."
@@ -13989,12 +13228,7 @@ domain: "Airway",
 level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "A patient who was initially breathing adequately becomes increasingly drowsy. Respirations are now shallow and slow. Which change is most important for the EMR to recognize?",
-choices: [
-"The patient is necessarily improving because the respiratory rate is decreasing.",
-"The patient may be developing inadequate ventilation and requires immediate reassessment.",
-"The patient only needs a repeat blood pressure.",
-"The change can be ignored until arrival at the hospital."
-],
+choices: ["The patient is necessarily improving because the respiratory rate is decreasing.", "Ventilation may be becoming inadequate; reassess the patient immediately.", "The patient only needs a repeat blood pressure.", "The change can be ignored until arrival at the hospital."],
 answerIndex: 1,
 explanation: "Increasingly shallow and slow respirations in a deteriorating patient suggest inadequate ventilation. The EMR should reassess airway and breathing and provide appropriate supportive care within scope. Waiting for transport without addressing deterioration risks worsening hypoxia and respiratory failure."
 },
@@ -14005,12 +13239,7 @@ domain: "Cardiology",
 level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "Which combination most strongly supports the recognition of adult cardiac arrest?",
-choices: [
-"Alert patient with a regular pulse",
-"Unresponsive patient with normal breathing and a strong radial pulse",
-"Unresponsive patient who is not breathing normally and has no definite pulse",
-"Patient with chest discomfort who is speaking clearly"
-],
+choices: ["Alert patient with a regular pulse", "Unresponsive patient with normal breathing and a strong radial pulse", "Unresponsive patient not breathing normally, with no definite pulse", "Patient with chest discomfort who is speaking clearly"],
 answerIndex: 2,
 explanation: "Cardiac arrest should be recognized when an adult is unresponsive, not breathing normally, and has no definite pulse when pulse assessment is appropriate for the trained responder. Chest discomfort alone does not establish cardiac arrest."
 },
@@ -14086,10 +13315,10 @@ level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "A patient reports pressure in the center of the chest that began while climbing stairs. Which additional history finding would be particularly important to obtain?",
 choices: [
-"Whether the patient has experienced similar symptoms and what brought them on",
-"The patient's favorite type of music",
-"Whether the patient ate breakfast yesterday",
-"Whether the patient's shoes are new"
+"Whether they have had similar symptoms and what brought them on",
+"The patient's favorite type of music to listen to while exercising",
+"Whether the patient ate breakfast yesterday morning before work",
+"Whether the patient's shoes are new or were recently purchased"
 ],
 answerIndex: 0,
 explanation: "Characterizing previous episodes, triggers, associated symptoms, and changes in the current presentation can help determine the significance of chest discomfort and communicate useful information to advanced providers. The other information has little immediate clinical relevance."
@@ -14137,10 +13366,10 @@ level: "EMR",
 blueprintCategory: "sceneSafety",
 question: "You arrive at a vehicle collision and see a damaged power line lying across the road near the vehicles. What should occur before approaching the patients?",
 choices: [
-"Approach rapidly because trauma patients always take priority over scene hazards.",
-"Establish that the scene is safe or obtain appropriate resources to control the electrical hazard.",
-"Ask a bystander to move the wire away by hand.",
-"Begin treatment from inside the vehicle."
+"Approach rapidly, since trauma patients always take priority over scene hazards.",
+"Confirm the scene is safe or get resources to control the electrical hazard.",
+"Ask a bystander to move the wire away from the vehicles by hand.",
+"Begin treating the patients from inside the vehicle without leaving it."
 ],
 answerIndex: 1,
 explanation: "Responder safety comes before patient contact. A downed power line can create a lethal electrical hazard. The EMR should remain at a safe location and coordinate with appropriate resources rather than entering an unsafe scene."
@@ -14152,12 +13381,7 @@ domain: "Trauma",
 level: "EMR",
 blueprintCategory: "sceneSafety",
 question: "Why should an EMR identify a safe route out of a potentially unstable scene before becoming deeply involved in patient care?",
-choices: [
-"It guarantees that the patient will not deteriorate.",
-"It provides a planned means of escape if the hazard worsens.",
-"It eliminates the need for additional resources.",
-"It is primarily required for billing documentation."
-],
+choices: ["It guarantees that the patient will not deteriorate further.", "It provides a planned means of escape if the hazard worsens.", "It eliminates the need to request any additional resources.", "It is primarily required for billing documentation purposes."],
 answerIndex: 1,
 explanation: "Situational awareness includes maintaining an escape route. If violence, fire, structural instability, or another hazard develops, the responder needs a way to withdraw rapidly. An exit plan does not eliminate the need for additional resources."
 },
@@ -14186,9 +13410,9 @@ blueprintCategory: "treatmentTransport",
 question: "An adult with severe extremity bleeding continues to hemorrhage despite appropriate direct pressure. A commercially manufactured tourniquet is available and the EMR is trained to use it. What is the most appropriate next action?",
 choices: [
 "Apply the tourniquet according to training and manufacturer guidance.",
-"Remove all dressings and leave the wound uncovered.",
-"Wait until the patient becomes unconscious.",
-"Apply an ice pack and reassess in 30 minutes."
+"Remove all the dressings and leave the wound uncovered so it can drain.",
+"Wait until the patient becomes unconscious before applying the tourniquet.",
+"Apply an ice pack over the wound and reassess the bleeding in 30 minutes."
 ],
 answerIndex: 0,
 explanation: "Severe extremity hemorrhage that is not controlled with direct pressure may require a tourniquet when one is available and the responder is trained to use it. Delaying hemorrhage control can result in shock and death."
@@ -14272,10 +13496,10 @@ level: "EMR",
 blueprintCategory: "treatmentTransport",
 question: "A patient with a suspected closed extremity injury has increasing swelling and significant pain. Which approach is most appropriate for an EMR?",
 choices: [
-"Ignore the injury because there is no open wound.",
+"Ignore the injury because there is no open wound or visible bleeding at the site.",
 "Assess distal circulation, sensation, and motor function and provide care within scope.",
-"Forcefully straighten the extremity regardless of its position.",
-"Encourage the patient to repeatedly move the injured limb."
+"Forcefully straighten the extremity back into normal position, regardless of pain.",
+"Encourage the patient to repeatedly move the injured limb to prevent stiffness."
 ],
 answerIndex: 1,
 explanation: "Extremity injuries require assessment of distal circulation, sensation, and motor function. The EMR should provide appropriate support or stabilization within training and scope and monitor for deterioration. Forceful repositioning can cause additional injury."
@@ -14287,12 +13511,7 @@ domain: "Trauma",
 level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "Which statement best describes why distal pulse and sensation should be checked before and after an extremity is immobilized?",
-choices: [
-"They determine the patient's insurance status.",
-"They help identify whether circulation or neurologic function is impaired and whether that status changes after treatment.",
-"They determine the patient's exact fracture type.",
-"They eliminate the need for reassessment."
-],
+choices: ["They determine the patient's insurance and billing status for the call.", "They show whether circulation or nerve function is impaired or changes.", "They determine the exact type of fracture before an x-ray is done.", "They eliminate the need for reassessment once the splint is applied."],
 answerIndex: 1,
 explanation: "Distal pulse, sensation, and motor findings provide information about neurovascular status. Comparing findings before and after immobilization helps identify changes that could require correction or escalation of care."
 },
@@ -14321,10 +13540,10 @@ level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "A patient reports abdominal pain that began suddenly several hours ago. Which history technique is most useful for characterizing the symptom?",
 choices: [
-"Ask only whether the patient has pain.",
-"Explore onset, provoking or relieving factors, character, location, severity, and timing.",
-"Ask only about the patient's blood pressure.",
-"Avoid asking questions because the symptom is subjective."
+"Ask only whether the patient has any pain right now.",
+"Explore onset, triggers, quality, location, severity, and timing.",
+"Ask only about the patient's usual blood pressure readings.",
+"Avoid asking any questions at all, since pain is subjective."
 ],
 answerIndex: 1,
 explanation: "A structured symptom history such as OPQRST helps characterize pain and can reveal clinically important information. It does not replace the primary assessment or physical examination, but it can make the secondary assessment more useful."
@@ -14337,10 +13556,10 @@ level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "A patient with chest discomfort says, 'It started after I carried a heavy box.' Which follow-up question best explores the provoking factor?",
 choices: [
-"What were you doing when the discomfort began, and does anything make it better or worse?",
-"What is your favorite television show?",
-"How many siblings do you have?",
-"What time did you wake up yesterday?"
+"What were you doing when it began, and what makes it better or worse?",
+"Have you ever had a stress test or a heart catheterization before?",
+"Do you have any family members with a history of heart disease?",
+"How much did the box weigh, and how far did you carry it today?"
 ],
 answerIndex: 0,
 explanation: "Asking what triggered or changes the symptom directly explores the provoking and relieving factors. This can help characterize the complaint and identify important patterns for the receiving EMS crew or facility."
@@ -14353,10 +13572,10 @@ level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "Why can an open-ended question be especially useful at the beginning of a patient history?",
 choices: [
-"It allows the patient to describe the problem in their own words before the responder narrows the history.",
-"It guarantees that the patient will provide an accurate diagnosis.",
-"It prevents the responder from asking focused follow-up questions.",
-"It replaces the need for vital signs."
+"It lets the patient describe the problem in their own words before narrowing.",
+"It guarantees that the patient will give an accurate diagnosis of the problem.",
+"It prevents the responder from asking any focused follow-up questions later.",
+"It replaces the need to measure vital signs during the patient assessment."
 ],
 answerIndex: 0,
 explanation: "Open-ended questions allow patients to describe what they perceive as the problem and may reveal information the responder would not have anticipated. They do not establish a diagnosis and do not replace physical assessment or vital signs."
@@ -14369,10 +13588,10 @@ level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "An elderly patient appears confused and cannot provide a reliable medication history. Which source may provide useful additional information?",
 choices: [
-"Medication containers or medication identification information available at the scene",
-"The patient's clothing brand",
-"A random internet search performed without identifying the medication",
-"Only the patient's blood pressure"
+"Medication containers or identification information found at the scene",
+"The brand names of the clothing the patient is wearing",
+"A random internet search done without identifying the medications",
+"The patient's blood pressure reading, with no other information"
 ],
 answerIndex: 0,
 explanation: "Medication containers, medication lists, medical identification, caregivers, and other appropriate sources may help establish relevant history when the patient cannot provide it. The information should be communicated to the transporting EMS crew."
@@ -14384,12 +13603,7 @@ domain: "Medical + OBGYN",
 level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "Why should an EMR specifically ask about allergies when gathering a patient history?",
-choices: [
-"Allergies can affect the safety of medications and other treatments.",
-"Allergies determine the patient's insurance coverage.",
-"Allergies are only relevant for patients with trauma.",
-"Allergies are irrelevant once the patient is transported."
-],
+choices: ["Allergies can affect the safety of medications and other treatments.", "Allergies determine the patient's insurance coverage for the transport.", "Allergies are only relevant for patients who have traumatic injuries.", "Allergies are irrelevant once the patient is in the ambulance for transport."],
 answerIndex: 0,
 explanation: "Allergy information is clinically important because exposure to an allergen or administration of a medication to which a patient has a serious allergy can cause harm. Allergy information should be communicated during handoff."
 },
@@ -14400,12 +13614,7 @@ domain: "Medical + OBGYN",
 level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "You arrive at a home for a patient described as 'acting strange.' The patient is awake but cannot state where they are or why EMS was called. What should this finding prompt?",
-choices: [
-"Immediate consideration of altered mental status as a potentially serious finding",
-"Assumption that the patient is simply being uncooperative",
-"A decision that no further assessment is necessary",
-"Immediate discharge of the patient from EMS care"
-],
+choices: ["Altered mental status, considered right away as possibly serious", "An assumption that the patient is just being uncooperative today", "A decision that no further assessment is necessary at all", "Immediate release of the patient from EMS care"],
 answerIndex: 0,
 explanation: "Altered mental status can result from many serious conditions, including hypoxia, metabolic problems, neurologic emergencies, intoxication, infection, and trauma. The EMR should recognize the finding and continue the primary assessment and appropriate supportive care."
 },
@@ -14457,12 +13666,7 @@ domain: "Medical + OBGYN",
 level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "A patient with diabetes is found confused and sweaty. Which additional information would be particularly useful to obtain if available?",
-choices: [
-"Whether the patient has diabetes and what medications they use",
-"Whether the patient prefers winter or summer",
-"Whether the patient has recently purchased new shoes",
-"Whether the patient's home has central air conditioning"
-],
+choices: ["Whether the patient has diabetes and what medications they use", "Whether the patient prefers winter or summer", "Whether the patient has recently purchased new shoes", "Whether the patient's home has central air conditioning installed"],
 answerIndex: 0,
 explanation: "Diabetes and diabetes medications are highly relevant when evaluating a confused, sweaty patient because abnormal glucose levels may contribute to altered mental status. The information can help the transporting crew focus the assessment."
 },
@@ -14474,10 +13678,10 @@ level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "A patient suddenly develops facial drooping and difficulty speaking. Which piece of information is especially important to establish?",
 choices: [
-"The exact or best-known time the patient was last known to be normal",
-"The patient's favorite beverage",
-"The patient's usual bedtime",
-"The color of the patient's shoes"
+"The time the patient was last known normal",
+"What the patient last ate or drank today",
+"The patient's usual bedtime and sleep habits",
+"Whether the patient has had a recent cold"
 ],
 answerIndex: 0,
 explanation: "Time-sensitive neurologic emergencies require accurate determination of symptom onset or the last-known-well time whenever possible. This information can influence downstream evaluation and treatment decisions."
@@ -14490,10 +13694,10 @@ level: "EMR",
 blueprintCategory: "treatmentTransport",
 question: "A patient who is being evaluated for a possible stroke becomes less responsive while waiting for transport. What is the EMR's priority?",
 choices: [
-"Continue with paperwork before reassessing the patient.",
-"Reassess the patient for airway, breathing, circulation, and other immediate life threats.",
-"Assume the change is expected and leave the patient alone.",
-"Ask the patient to walk to the ambulance."
+"Finish the paperwork for the call before reassessing the patient.",
+"Reassess airway, breathing, circulation, and other life threats.",
+"Assume the change is expected and leave the patient to rest alone.",
+"Ask the patient to get up and walk to the ambulance on their own."
 ],
 answerIndex: 1,
 explanation: "A change in mental status is a significant change in condition. The EMR should immediately reassess for life threats rather than assuming the deterioration is benign. Ongoing reassessment is a core component of emergency care."
@@ -14525,10 +13729,10 @@ level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "A pregnant patient reports vaginal bleeding and dizziness. Which concern should guide the EMR's immediate approach?",
 choices: [
-"The patient may have a serious obstetric problem with potential blood loss and requires prompt assessment.",
-"Pregnancy makes bleeding harmless.",
-"The patient should walk around to determine whether the symptoms improve.",
-"The complaint can wait until the end of the call."
+"Possible serious obstetric problem with blood loss; assess promptly.",
+"Pregnancy makes any vaginal bleeding harmless for the mother.",
+"The patient should walk around to see whether the symptoms improve.",
+"The complaint can safely wait until the end of the call."
 ],
 answerIndex: 0,
 explanation: "Vaginal bleeding during pregnancy can represent a serious obstetric emergency, and dizziness may indicate hemodynamic compromise. The EMR should recognize the potential severity, assess immediate life threats, provide appropriate supportive care, and obtain additional EMS resources."
@@ -14557,10 +13761,10 @@ level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "A patient with abdominal pain says the pain is now moving from one area to another. Why is this information worth documenting and communicating?",
 choices: [
-"Changes in symptom location or character can provide clinically relevant information about the evolving complaint.",
-"Pain location is never useful.",
-"Only the patient's blood pressure matters.",
-"It determines the patient's insurance status."
+"A change in location or character is clinically relevant information.",
+"Pain location is never useful, since abdominal pain is always vague.",
+"Only the blood pressure matters for abdominal pain, not its location.",
+"It helps determine which insurance will cover the patient's care."
 ],
 answerIndex: 0,
 explanation: "Changes in symptom location, character, severity, or timing may help clinicians interpret an evolving condition. The information should be documented and communicated as part of an organized patient history."
@@ -14573,10 +13777,10 @@ level: "EMR",
 blueprintCategory: "sceneSafety",
 question: "You are dispatched to a reported assault. A caller states that the suspected assailant may still be nearby. What is the safest initial approach?",
 choices: [
-"Enter immediately because patient care always overrides scene safety.",
-"Wait for appropriate law-enforcement clearance or other indication that the scene is safe before entering.",
-"Ask the patient to come outside alone.",
-"Enter while ignoring the reported threat."
+"Enter right away, because patient care always outweighs scene safety.",
+"Wait for police clearance or another sign the scene is safe first.",
+"Ask the patient to come outside to the ambulance on their own.",
+"Enter the scene while ignoring the reported threat entirely."
 ],
 answerIndex: 1,
 explanation: "Violence is a scene hazard. EMS personnel should not enter an unsafe scene simply because a patient needs care. Appropriate law-enforcement coordination and scene clearance protect responders and allow care to proceed safely."
@@ -14589,10 +13793,10 @@ level: "EMR",
 blueprintCategory: "sceneSafety",
 question: "Why should an EMR request additional resources early when the information available before arrival suggests a complex incident?",
 choices: [
-"Additional resources can take time to arrive, so early notification improves the chance they will be available when needed.",
-"Additional resources should only be requested after all patients have been treated.",
-"Early requests prevent command from changing the response.",
-"Resource requests are primarily for documentation."
+"Help takes time to arrive, so asking early makes it more likely to be there in time.",
+"Additional resources should be requested only after all patients are treated.",
+"Requesting early prevents command from changing the response later on.",
+"Resource requests are made mainly for documentation purposes."
 ],
 answerIndex: 0,
 explanation: "EMS resources are not instantaneous. Early notification gives dispatch and incident command time to mobilize appropriate personnel and equipment. Waiting until resources are urgently needed can create avoidable delays."
@@ -14620,12 +13824,7 @@ domain: "EMS Operations",
 level: "EMR",
 blueprintCategory: "sceneSafety",
 question: "An incident initially involves three patients, but responders discover a collapsed building with additional victims. What should happen to the EMS response plan?",
-choices: [
-"It should remain unchanged because the original plan was already established.",
-"It should be updated as new information becomes available and additional resources should be requested as needed.",
-"All responders should continue working independently.",
-"The incident should be treated as a routine single-patient call."
-],
+choices: ["Keep it unchanged, since the original plan was already set in place.", "Update it with new information and request more resources as needed.", "Have all responders keep working independently of each other.", "Treat the incident as a routine single-patient call."],
 answerIndex: 1,
 explanation: "Incident conditions can change rapidly. Patient count, hazards, and resource needs should be reassessed as information develops. A flexible incident response helps maintain safety and allocate resources appropriately."
 },
@@ -14655,12 +13854,7 @@ domain: "EMS Operations",
 level: "EMR",
 blueprintCategory: "sceneSafety",
 question: "Which statement best describes the purpose of PPE during patient care?",
-choices: [
-"PPE protects the responder from foreseeable exposure to hazards such as blood and body fluids.",
-"PPE guarantees that no exposure can ever occur.",
-"PPE is only necessary after patient contact.",
-"PPE is primarily used to make the responder look professional."
-],
+choices: ["PPE protects responders from expected contact with blood and body fluids.", "PPE guarantees that no exposure of any kind can ever occur during care.", "PPE is only necessary after patient contact has already happened.", "PPE is used mainly to make the responder look more professional."],
 answerIndex: 0,
 explanation: "Appropriate PPE reduces the risk of occupational exposure to anticipated hazards. It does not eliminate all risk, which is why standard precautions and situational awareness remain necessary."
 },
@@ -14688,10 +13882,10 @@ level: "EMR",
 blueprintCategory: "operations",
 question: "Why is a clear patient handoff important when transferring care to another EMS clinician or healthcare professional?",
 choices: [
-"It allows clinically important information to be transferred so care can continue safely.",
-"It eliminates the need for documentation.",
-"It is primarily intended to entertain the receiving staff.",
-"It allows the responder to omit changes that occurred during care."
+"It allows important clinical information to be passed on so care continues safely.",
+"It eliminates the need for any written documentation of the call afterward.",
+"It is primarily intended to keep the receiving staff interested and entertained.",
+"It allows the responder to leave out any changes that occurred during care."
 ],
 answerIndex: 0,
 explanation: "A handoff communicates the patient's presentation, relevant history, assessment findings, interventions, response, and important changes. Effective transfer of information supports continuity and patient safety."
@@ -14704,10 +13898,10 @@ level: "EMR",
 blueprintCategory: "operations",
 question: "Which information would be most appropriate to include in an organized handoff for a patient whose condition worsened during EMS care?",
 choices: [
-"The patient's initial condition, important changes, interventions performed, and response",
-"Only the patient's name",
+"The initial condition, key changes, interventions, and the response",
+"Only the patient's name, age, and date of birth for the record",
 "Only the responder's personal impression of the patient",
-"Only the patient's billing information"
+"Only the patient's billing and insurance information"
 ],
 answerIndex: 0,
 explanation: "A useful handoff describes the patient's condition and how it changed, what care was provided, and how the patient responded. This allows the receiving clinician to understand the clinical trajectory rather than receiving isolated facts."
@@ -14720,10 +13914,10 @@ level: "EMR",
 blueprintCategory: "operations",
 question: "Why should an EMR be familiar with the local EMS system and its procedures even though national education establishes broad expectations?",
 choices: [
-"Local systems determine operational details such as resource requests and specific procedures within applicable law and medical direction.",
-"National education means local procedures never matter.",
-"Local procedures are relevant only to billing staff.",
-"Knowing the system allows an EMR to work outside their scope."
+"Local systems set operational details like resource requests and procedures.",
+"National education means that local procedures never really matter.",
+"Local procedures are relevant only to billing and administrative staff.",
+"Knowing the local system allows an EMR to work outside their scope."
 ],
 answerIndex: 0,
 explanation: "National education establishes broad competencies, while local EMS systems, medical direction, laws, and protocols govern many operational details. Familiarity with the local system helps the EMR function safely and appropriately."
@@ -14800,10 +13994,10 @@ level: "EMR",
 blueprintCategory: "operations",
 question: "An EMR has just completed a difficult resuscitation that was unsuccessful. Which approach best supports professional practice after the call?",
 choices: [
-"Avoid all discussion of the call regardless of circumstances.",
-"Participate in appropriate debriefing or peer support and identify constructive lessons when available.",
-"Publicly discuss the patient's details on social media.",
-"Assume that emotional reactions indicate professional incompetence."
+"Avoid any discussion of the call, whatever the circumstances.",
+"Join debriefing or peer support and look for constructive lessons.",
+"Discuss the patient's details publicly on social media.",
+"Assume that any emotional reaction means professional incompetence."
 ],
 answerIndex: 1,
 explanation: "Appropriate debriefing, peer support, and constructive reflection can support learning and responder wellbeing. Patient confidentiality must still be maintained. Seeking support after difficult calls is not evidence of incompetence."
@@ -14831,12 +14025,7 @@ domain: "EMS Operations",
 level: "EMR",
 blueprintCategory: "operations",
 question: "At a multi-patient incident, a responder notices that the number of injured people has increased substantially. Who should receive this information within the incident organization?",
-choices: [
-"The appropriate incident command or designated communications pathway",
-"Only the responder's family",
-"No one, because the original patient count cannot be changed",
-"Only the least injured patient"
-],
+choices: ["Incident command, through the designated communications pathway", "Only the responder's family, after the shift ends", "No one, because the original patient count cannot be changed", "Only the least injured patient, so they can help"],
 answerIndex: 0,
 explanation: "Changes in patient count can affect triage, resource allocation, transportation, and overall incident management. Significant information should be communicated through the established incident command or communications structure."
 },
@@ -14848,10 +14037,10 @@ level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "A responsive patient is speaking clearly in full sentences. What does this observation provide the EMR with?",
 choices: [
-"Evidence that the airway is at least sufficiently patent at that moment to permit speech",
-"Proof that the patient has no medical problem",
-"Proof that oxygenation is normal",
-"Proof that the patient's circulation is adequate"
+"Evidence the airway is open enough to allow speech right now",
+"Proof that the patient has no medical problem of any kind",
+"Proof that the patient's oxygen level is completely normal",
+"Proof that the patient's circulation is fully adequate"
 ],
 answerIndex: 0,
 explanation: "The ability to speak clearly provides useful information about airway patency and respiratory function, but it does not rule out all illness or injury. A patient can speak while experiencing other serious problems."
@@ -14865,9 +14054,9 @@ blueprintCategory: "primaryAssessment",
 question: "Which finding is most concerning for an airway problem in a patient who is becoming less responsive?",
 choices: [
 "Stridor or other abnormal upper-airway sounds",
-"Clear speech",
-"Normal quiet breathing",
-"A normal skin temperature"
+"Clear, full-sentence speech without any pauses",
+"Normal, quiet breathing at a regular rate",
+"Warm, dry skin of normal color and temperature"
 ],
 answerIndex: 0,
 explanation: "Abnormal upper-airway sounds such as stridor can indicate significant airway narrowing. A deteriorating level of consciousness combined with abnormal airway sounds should prompt immediate reassessment and appropriate airway management within scope."
@@ -14880,10 +14069,10 @@ level: "EMR",
 blueprintCategory: "treatmentTransport",
 question: "Why should an EMR reassess a patient's breathing after repositioning or another airway intervention?",
 choices: [
-"The intervention may have improved or failed to improve airway patency, so its effect must be evaluated.",
-"Reassessment is only required for documentation.",
-"Airway interventions never change respiratory status.",
-"The patient cannot deteriorate after an airway intervention."
+"The intervention may or may not have worked, so its effect must be checked.",
+"Reassessment after an intervention is required only for the documentation.",
+"Airway interventions never change a patient's respiratory status at all.",
+"A patient cannot deteriorate once an airway intervention has been done."
 ],
 answerIndex: 0,
 explanation: "Emergency interventions must be evaluated for effectiveness. Reassessment can reveal persistent obstruction, inadequate ventilation, or improvement and allows the responder to take the next appropriate action."
@@ -14896,10 +14085,10 @@ level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "A patient says, 'My stomach hurts.' Which question best continues a focused history?",
 choices: [
-"Can you show me exactly where it hurts, and when did the pain begin?",
-"Would you like to change the subject?",
-"Do you think your insurance will cover this?",
-"What is your favorite color?"
+"Can you show me where it hurts, and when did it begin?",
+"Would you like to talk about something else for now?",
+"Do you think your insurance will cover this visit?",
+"What is your favorite color, and why do you like it?"
 ],
 answerIndex: 0,
 explanation: "Location and onset are useful components of a focused symptom history. The responder can then explore other relevant characteristics such as provoking factors, quality, severity, and timing."
@@ -14912,10 +14101,10 @@ level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "Which finding would make a medical identification bracelet particularly useful during an emergency?",
 choices: [
-"The patient cannot communicate and the bracelet identifies a significant medical condition or allergy.",
+"The patient cannot speak, and it names a serious condition or allergy.",
 "The patient wants to show the responder their jewelry collection.",
-"The bracelet identifies the patient's favorite sport.",
-"The bracelet has no readable information."
+"The bracelet lists the patient's favorite sport and team.",
+"The bracelet has worn down and has no readable information."
 ],
 answerIndex: 0,
 explanation: "Medical identification can provide important information when a patient cannot communicate, including certain diseases, allergies, or other clinically relevant information. It should supplement, not replace, assessment and other history sources."
@@ -14929,9 +14118,9 @@ blueprintCategory: "primaryAssessment",
 question: "A patient who was initially alert becomes confused during your assessment. What is the best interpretation?",
 choices: [
 "The change may indicate deterioration and should trigger reassessment.",
-"The change proves the patient is becoming calmer.",
-"The change is irrelevant if the patient still has a pulse.",
-"The change can be ignored until the hospital."
+"The change proves that the patient is simply becoming calmer and tired.",
+"The change is irrelevant as long as the patient still has a pulse.",
+"The change can safely be ignored until arrival at the hospital."
 ],
 answerIndex: 0,
 explanation: "A change in mental status can be an early indicator of deterioration. The EMR should reassess airway, breathing, circulation, and other relevant findings rather than assuming the change is benign."
@@ -14961,10 +14150,10 @@ level: "EMR",
 blueprintCategory: "sceneSafety",
 question: "A bystander repeatedly enters the area where EMS is treating a patient and blocks access to equipment. What is the best approach?",
 choices: [
-"Ignore the interference because bystanders cannot affect patient care.",
-"Calmly direct the bystander to a safe location or obtain appropriate assistance to control the area.",
-"Argue with the bystander while continuing treatment.",
-"Allow the bystander to handle medical equipment."
+"Ignore it, since bystanders cannot affect patient care at all.",
+"Calmly direct them to a safe spot or get help to control the area.",
+"Argue with the bystander while continuing to treat the patient.",
+"Let the bystander help by handling the medical equipment."
 ],
 answerIndex: 1,
 explanation: "Crowd control protects bystanders and allows responders to work safely. The EMR should communicate clearly and professionally and request additional assistance when necessary rather than escalating the situation."
@@ -15035,9 +14224,9 @@ blueprintCategory: "primaryAssessment",
 question: "Which observation provides the strongest evidence that a patient is currently ventilating effectively?",
 choices: [
 "Regular chest rise with appropriate respiratory effort and rate",
-"Occasional gasping",
-"No visible chest movement",
-"Irregular shallow breaths with increasing cyanosis"
+"Occasional gasping breaths separated by long, silent pauses",
+"No visible chest movement despite apparent effort to breathe",
+"Irregular, shallow breaths with increasing cyanosis of the lips"
 ],
 answerIndex: 0,
 explanation: "Regular chest movement with appropriate rate and effort is evidence of effective ventilation. Gasping, absent movement, or progressively ineffective respirations indicate inadequate breathing and require intervention."
@@ -15050,10 +14239,10 @@ level: "EMR",
 blueprintCategory: "treatmentTransport",
 question: "A patient receiving assisted ventilations begins to vomit. What is the EMR's immediate priority?",
 choices: [
-"Continue ventilating through the vomit without interruption.",
-"Protect and manage the airway by stopping the ventilation attempt long enough to clear the obstruction as appropriate.",
-"Give the patient water.",
-"Place food in the patient's mouth."
+"Keep ventilating through the vomit without stopping.",
+"Pause ventilation to clear the airway, then resume.",
+"Give the patient water to rinse out the mouth.",
+"Sit the patient upright and continue ventilating."
 ],
 answerIndex: 1,
 explanation: "Vomitus can obstruct the airway and be aspirated. The responder should manage the airway according to training and available equipment, including appropriate positioning and suction when available, before resuming effective ventilation."
@@ -15067,8 +14256,8 @@ blueprintCategory: "primaryAssessment",
 question: "Which patient should receive the most immediate attention?",
 choices: [
 "An alert patient with a minor ankle injury",
-"An alert patient requesting a blanket",
-"An unresponsive patient who is not breathing normally",
+"An alert patient who is asking for a blanket",
+"An unresponsive patient not breathing normally",
 "A patient with a small superficial abrasion"
 ],
 answerIndex: 2,
@@ -15100,12 +14289,7 @@ domain: "Trauma",
 level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "A patient involved in a motor-vehicle collision initially appears normal but later becomes confused. How should the EMR interpret this change?",
-choices: [
-"It may represent deterioration and should prompt immediate reassessment.",
-"It proves the patient is no longer injured.",
-"It can be ignored because the patient initially appeared normal.",
-"It indicates only that the patient is tired."
-],
+choices: ["It may mean deterioration and should prompt immediate reassessment.", "It proves the patient is no longer injured.", "It can be ignored because the patient initially appeared normal.", "It indicates only that the patient is tired."],
 answerIndex: 0,
 explanation: "Trauma patients can deteriorate after initially appearing stable. New confusion may indicate worsening cerebral or systemic physiology and requires reassessment for life threats and communication to the transporting crew."
 },
@@ -15117,10 +14301,10 @@ level: "EMR",
 blueprintCategory: "treatmentTransport",
 question: "A patient with an injured arm has a weak distal pulse before stabilization. After the arm is stabilized according to training, the pulse is absent. What should the EMR do?",
 choices: [
-"Ignore the finding because stabilization is always more important than circulation.",
-"Recognize the change as concerning and reassess the intervention and notify the transporting EMS team.",
+"Ignore it, since stabilization is always more important than circulation.",
+"Treat the change as concerning, reassess the intervention, and notify EMS.",
 "Tell the patient that circulation cannot be assessed after stabilization.",
-"Wait until the hospital before reporting the change."
+"Wait until arrival at the hospital before reporting the change to anyone."
 ],
 answerIndex: 1,
 explanation: "A change in distal neurovascular status after an intervention is clinically important. The EMR should reassess the extremity and intervention within training and promptly communicate the finding to the transporting crew."
@@ -15133,10 +14317,10 @@ level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "A patient with severe shortness of breath is sitting upright and struggling to speak more than a few words at a time. What should the EMR recognize?",
 choices: [
-"The patient may have significant respiratory distress requiring immediate assessment and supportive care.",
-"The inability to speak in full sentences proves the patient is stable.",
-"The symptom is primarily a documentation problem.",
-"The patient should be encouraged to lie flat."
+"Possibly significant respiratory distress; assess and support right away.",
+"Being unable to speak in full sentences proves that the patient is stable.",
+"The symptom is mainly a documentation problem and not a clinical one.",
+"The patient should be encouraged to lie flat on their back to rest."
 ],
 answerIndex: 0,
 explanation: "Difficulty speaking because of severe dyspnea is a concerning respiratory finding. The EMR should immediately assess airway and breathing and provide appropriate supportive care within scope. Positioning should support breathing rather than automatically placing the patient supine."
@@ -15148,12 +14332,7 @@ domain: "Medical + OBGYN",
 level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "A patient says a headache began suddenly while exercising and was unlike previous headaches. Which interpretation is most appropriate?",
-choices: [
-"The unusual sudden onset is a potentially concerning feature that should be communicated and evaluated promptly.",
-"All exercise-related headaches are harmless.",
-"The responder should ignore the onset because headache is subjective.",
-"The patient should be told to continue exercising."
-],
+choices: ["The sudden, unusual onset is concerning; report it for prompt evaluation.", "All headaches that come on during exercise are harmless and need no care.", "The responder should ignore the onset, because a headache is subjective.", "The patient should be told to go back to exercising once the pain eases."],
 answerIndex: 0,
 explanation: "Sudden, unusual, severe, or otherwise atypical symptoms can indicate serious pathology. The EMR should recognize the concerning history, perform the appropriate assessment, and communicate the finding to the transporting EMS crew."
 },
@@ -15200,10 +14379,10 @@ level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "An unresponsive trauma patient has abnormal breathing. Which principle should guide the EMR's airway approach?",
 choices: [
-"Address the airway while considering the possibility of spinal injury and using the appropriate technique within training.",
-"Ignore the airway because trauma patients should never be moved.",
-"Provide oral fluids before assessing breathing.",
-"Wait until the patient becomes responsive."
+"Manage the airway while considering spinal injury, within training.",
+"Ignore the airway, since trauma patients should never be moved.",
+"Provide oral fluids first, before breathing is assessed.",
+"Wait until the patient becomes responsive before acting."
 ],
 answerIndex: 0,
 explanation: "Trauma can involve both airway compromise and spinal injury. The airway remains a priority, while the responder uses appropriate precautions and techniques based on the situation and training. A threatened airway cannot simply be ignored."
@@ -15216,10 +14395,10 @@ level: "EMR",
 blueprintCategory: "treatmentTransport",
 question: "A patient with chest discomfort becomes unresponsive and stops breathing normally. What should happen to the priority of care?",
 choices: [
-"The responder should continue asking detailed questions before acting.",
-"The responder should transition immediately to assessment and management of cardiac arrest.",
-"The responder should obtain a complete medication history first.",
-"The responder should wait for the patient to wake up."
+"Continue asking detailed history questions before taking any action.",
+"Transition immediately to the assessment and management of cardiac arrest.",
+"Obtain a complete medication history from the family before acting.",
+"Wait a few minutes to see whether the patient wakes up on their own."
 ],
 answerIndex: 1,
 explanation: "When a patient becomes unresponsive and is not breathing normally, immediate life-support priorities supersede a detailed secondary history. Cardiac arrest assessment and resuscitation take precedence."
@@ -15232,10 +14411,10 @@ level: "EMR",
 blueprintCategory: "sceneSafety",
 question: "At a crash scene, a vehicle is unstable and may move. What should the EMR do?",
 choices: [
-"Enter immediately because the patients may be injured.",
-"Stay out of the danger area until appropriate personnel stabilize or control the hazard.",
-"Ask an untrained bystander to stabilize the vehicle.",
-"Crawl underneath the vehicle to reach the patient."
+"Enter right away, because the patients inside may be seriously injured.",
+"Stay clear until trained personnel stabilize or control the hazard.",
+"Ask an untrained bystander to hold the vehicle steady while you enter.",
+"Crawl underneath the vehicle to reach the patient from below."
 ],
 answerIndex: 1,
 explanation: "An unstable vehicle can create a major responder hazard. The EMR should not expose themselves to unnecessary danger and should coordinate with appropriate rescue personnel before entering a dangerous area."
@@ -15247,12 +14426,7 @@ domain: "Medical + OBGYN",
 level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "A patient with a medical complaint is pale, sweaty, and increasingly confused. Which overall interpretation is most appropriate?",
-choices: [
-"The patient may be deteriorating and requires immediate reassessment for life threats.",
-"The findings are purely cosmetic.",
-"The patient is necessarily improving.",
-"The findings can be ignored if the patient previously had normal vital signs."
-],
+choices: ["The patient may be deteriorating and needs immediate reassessment.", "The findings are purely cosmetic.", "The patient is necessarily improving.", "The findings can be ignored if the patient previously had normal vital signs."],
 answerIndex: 0,
 explanation: "Pallor, diaphoresis, and altered mental status can accompany serious physiologic compromise. The EMR should recognize the change as potentially significant and reassess the patient rather than relying on an earlier assessment."
 },
@@ -15310,12 +14484,7 @@ domain: "Medical + OBGYN",
 level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "Which approach best demonstrates an organized reassessment of a patient who remains under EMS observation?",
-choices: [
-"Repeat relevant assessments and compare current findings with earlier findings.",
-"Perform no further assessment after the initial examination.",
-"Only ask whether the patient feels better.",
-"Record the patient's name repeatedly without reassessing the patient."
-],
+choices: ["Repeat relevant assessments and compare the findings with earlier ones.", "Perform no further assessment after the initial examination.", "Only ask whether the patient feels better.", "Record the patient's name repeatedly without reassessing the patient."],
 answerIndex: 0,
 explanation: "Reassessment involves repeating relevant portions of the assessment and comparing findings over time. Trends can reveal improvement or deterioration that a single snapshot may miss."
 },
@@ -15342,12 +14511,7 @@ domain: "Airway",
 level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "Which patient most clearly requires assisted ventilation rather than simply observation of breathing?",
-choices: [
-"An alert patient breathing normally",
-"An unresponsive patient with absent or clearly inadequate respirations",
-"A patient speaking comfortably with normal respiratory effort",
-"A patient who briefly coughed but is now breathing normally"
-],
+choices: ["An alert patient who is breathing normally at a regular rate and depth", "An unresponsive patient with absent or clearly inadequate breathing", "A patient speaking comfortably in full sentences with normal effort", "A patient who briefly coughed but is now breathing normally"],
 answerIndex: 1,
 explanation: "An unresponsive patient with absent or inadequate respirations requires immediate attention to ventilation. Patients who are breathing adequately should not receive unnecessary assisted ventilation."
 },
@@ -15395,10 +14559,10 @@ level: "EMR",
 blueprintCategory: "treatmentTransport",
 question: "A patient has a minor sprain with swelling but no deformity, severe pain, neurovascular deficit, or other concerning findings. Which principle is most appropriate for basic care?",
 choices: [
-"Provide supportive care within the EMR's training and local protocol and monitor for worsening symptoms.",
-"Force the joint through its full range of motion repeatedly.",
-"Assume that every sprain requires emergency surgery.",
-"Tell the patient that reassessment is unnecessary."
+"Give supportive care within training and protocol, and watch for worsening.",
+"Move the joint through its full range of motion repeatedly to test it.",
+"Assume that every sprain will require emergency surgery at the hospital.",
+"Tell the patient that no reassessment of the injury is necessary at all."
 ],
 answerIndex: 0,
 explanation: "Basic musculoskeletal injuries should be managed according to current training, local protocol, and the severity of the injury. Support, appropriate cold therapy when indicated by local guidance, and monitoring may be appropriate, while concerning findings require escalation."
@@ -15427,10 +14591,10 @@ level: "EMR",
 blueprintCategory: "secondaryAssessment",
 question: "Which statement best describes the purpose of reassessment during emergency care?",
 choices: [
-"To determine whether the patient's condition and response to care are changing over time",
-"To replace the initial assessment entirely",
-"To provide information only for billing",
-"To avoid communicating with other EMS personnel"
+"To see whether the condition and response to care are changing",
+"To replace the initial assessment entirely once it is done",
+"To provide information that is used only for billing",
+"To avoid having to talk with other EMS personnel later"
 ],
 answerIndex: 0,
 explanation: "Reassessment identifies trends and evaluates the patient's response to interventions. Emergency conditions can change rapidly, so reassessment is essential for recognizing improvement or deterioration."
@@ -15443,10 +14607,10 @@ level: "EMR",
 blueprintCategory: "primaryAssessment",
 question: "Why is a proper mask seal important when providing rescue breaths with a pocket mask?",
 choices: [
-"A good seal helps direct the delivered air into the patient's airway rather than allowing it to escape around the mask.",
-"A loose seal increases the amount of air entering the lungs.",
-"The seal only affects the patient's skin temperature.",
-"The seal has no relationship to ventilation effectiveness."
+"A good seal sends the air into the airway instead of out around the mask.",
+"A loose seal lets more air enter the lungs with less pressure needed.",
+"The seal mainly keeps the patient's face warm during ventilation.",
+"The seal has no relationship to how effective ventilation is."
 ],
 answerIndex: 0,
 explanation: "A poor mask seal allows delivered air to escape and can reduce effective ventilation. Proper positioning and an appropriate seal are therefore important components of effective pocket-mask ventilation."
@@ -15459,10 +14623,10 @@ level: "EMR",
 blueprintCategory: "operations",
 question: "An EMR is asked to perform a procedure that is outside the EMR's authorized scope and training. What is the safest response?",
 choices: [
-"Perform it anyway if the EMR has watched a video about it.",
-"Decline the procedure and obtain a provider with the appropriate training and authorization.",
-"Perform it if the patient promises not to complain.",
-"Perform it only if the procedure appears easy."
+"Perform it anyway if the EMR has watched a video showing the procedure.",
+"Decline, and get a provider with the right training and authorization.",
+"Perform it if the patient promises not to complain about the result.",
+"Perform it only if the procedure looks easy enough to do safely."
 ],
 answerIndex: 1,
 explanation: "EMS clinicians must practice within applicable scope, training, medical direction, and local authorization. Performing an unfamiliar or unauthorized procedure can harm the patient and expose the responder and system to significant risk."
@@ -15499,10 +14663,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "An adult patient is found unresponsive after collapsing at home. The patient is not breathing normally. What airway-related action should the EMR prioritize while initiating resuscitation?",
     choices: [
-      "Maintain an open airway and provide appropriate ventilation support as indicated",
-      "Obtain a complete SAMPLE history before touching the patient",
-      "Apply a pulse oximeter and wait for a reading",
-      "Place the patient in a seated position"
+      "Maintain an open airway and provide ventilation support as indicated",
+      "Obtain a complete SAMPLE history before touching or moving the patient",
+      "Apply a pulse oximeter and wait for a stable reading before acting",
+      "Place the patient in a seated position to make breathing easier"
     ],
     answerIndex: 0,
     explanation: "An open airway and adequate ventilation are immediate life priorities in an unresponsive patient who is not breathing normally. A SAMPLE history and pulse oximetry cannot take priority over airway and breathing. Sitting the patient upright is inappropriate when the patient is unresponsive."
@@ -15515,10 +14679,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with decreased responsiveness has noisy, snoring respirations. What does this finding most strongly suggest?",
     choices: [
-      "The airway may be partially obstructed by the tongue or other soft tissue",
-      "The patient is receiving adequate ventilation",
-      "The patient has isolated circulatory failure",
-      "The patient's oxygen level is definitely normal"
+      "The airway may be partly blocked by the tongue or soft tissue",
+      "The patient is receiving adequate ventilation with each breath",
+      "The patient has an isolated failure of the circulation",
+      "The patient's oxygen level is definitely within the normal range"
     ],
     answerIndex: 0,
     explanation: "Snoring respirations in a patient with decreased responsiveness commonly indicate partial upper-airway obstruction, often from relaxed soft tissues. The sound does not demonstrate adequate ventilation or normal oxygenation."
@@ -15531,10 +14695,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "During an initial assessment, an alert patient is speaking clearly in complete sentences. Which conclusion is most appropriate?",
     choices: [
-      "The patient currently has evidence of a patent airway sufficient to produce speech",
-      "The patient definitely has normal oxygenation",
-      "The patient cannot have a respiratory emergency",
-      "No further respiratory assessment is necessary"
+      "The airway is currently open enough for the patient to speak",
+      "The patient definitely has normal oxygenation right now",
+      "The patient cannot be having any respiratory emergency",
+      "No further respiratory assessment is needed for this patient"
     ],
     answerIndex: 0,
     explanation: "Speaking clearly requires airflow through a sufficiently patent airway and provides useful information during the initial assessment. It does not prove that oxygenation is normal or exclude a developing respiratory problem, so continued assessment is necessary."
@@ -15548,9 +14712,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "An older adult with altered mental status is breathing slowly and shallowly. Which finding should most concern the EMR?",
     choices: [
       "The patient's ventilation may be inadequate",
-      "The patient is speaking quietly",
-      "The patient's skin is warm",
-      "The patient reports being tired"
+      "The patient is speaking quietly and softly",
+      "The patient's skin feels warm to the touch",
+      "The patient reports feeling tired and sleepy"
     ],
     answerIndex: 0,
     explanation: "Slow, shallow respirations can result in inadequate alveolar ventilation and require prompt attention. The other findings are nonspecific and do not establish an immediate ventilation problem."
@@ -15562,12 +14726,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient receiving supplemental oxygen becomes increasingly drowsy and develops visibly inadequate respirations. What is the most appropriate priority?",
-    choices: [
-      "Address inadequate ventilation rather than relying on supplemental oxygen alone",
-      "Increase the oxygen flow indefinitely without reassessing breathing",
-      "Stop all respiratory care because oxygen has already been given",
-      "Wait until transport begins before reassessing the patient"
-    ],
+    choices: ["Address inadequate ventilation rather than relying on supplemental oxygen alone", "Increase the oxygen flow indefinitely without reassessing the patient's breathing", "Stop all respiratory care, because enough oxygen has already been given to the patient", "Wait until transport begins before reassessing the patient's breathing and drowsiness"],
     answerIndex: 0,
     explanation: "Supplemental oxygen does not substitute for ventilation. If breathing becomes inadequate, the EMR must recognize the ventilation problem and provide or assist with appropriate ventilatory support within scope and available resources. Simply increasing oxygen does not correct inadequate ventilation."
   },
@@ -15649,12 +14808,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "An EMR places a patient on supplemental oxygen for a respiratory complaint. The patient continues to have increasing work of breathing. What is the best interpretation?",
-    choices: [
-      "The patient requires continued assessment because oxygen administration has not necessarily corrected the underlying problem",
-      "The patient is stable because oxygen is being administered",
-      "The patient should automatically receive the highest possible oxygen concentration regardless of condition",
-      "The respiratory complaint can be ignored until arrival at the hospital"
-    ],
+    choices: ["The patient needs continued assessment, because oxygen has not necessarily corrected the underlying problem", "The patient is stable now, because oxygen is being administered at an appropriate flow rate", "The patient should automatically receive the highest possible oxygen concentration regardless of condition", "The respiratory complaint can be set aside until arrival at the hospital, where it will be evaluated"],
     answerIndex: 0,
     explanation: "Oxygen administration does not guarantee resolution of respiratory distress. Increasing work of breathing is a clinically important finding that requires reassessment and escalation of respiratory support or additional resources as appropriate."
   },
@@ -15666,10 +14820,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "Which statement best describes the EMR's responsibility after initiating airway or breathing treatment?",
     choices: [
-      "Continue monitoring the patient's airway and breathing and determine whether the intervention is producing the desired effect",
-      "Assume the intervention will remain effective until arrival",
-      "Discontinue reassessment once the patient's oxygen equipment is attached",
-      "Focus exclusively on documenting the intervention"
+      "Keep monitoring airway and breathing to see whether treatment is working",
+      "Assume the intervention will remain effective until arrival at the hospital",
+      "Stop reassessing once the patient's oxygen equipment has been attached",
+      "Focus only on documenting the intervention for the patient care report"
     ],
     answerIndex: 0,
     explanation: "Airway and breathing problems can change rapidly. Treatment must be followed by ongoing reassessment to determine whether the airway remains patent and whether ventilation and oxygenation are improving. Documentation is important but does not replace patient assessment."
@@ -15688,10 +14842,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient suddenly becomes pale, weak, and confused. The radial pulse is difficult to feel. What should the EMR recognize?",
     choices: [
-      "The patient may have inadequate circulation and requires prompt reassessment and support",
-      "The patient is definitely stable because a pulse is present",
-      "The finding proves the patient is hypoglycemic",
-      "The finding is expected in every patient experiencing anxiety"
+      "Circulation may be inadequate; reassess and support promptly",
+      "The patient is definitely stable, since a pulse is still present",
+      "The finding proves that the patient is hypoglycemic",
+      "The finding is expected in every patient who is anxious"
     ],
     answerIndex: 0,
     explanation: "Pallor, weakness, altered mental status, and a difficult-to-palpate peripheral pulse can indicate inadequate perfusion. A pulse alone does not establish adequate circulation, and the findings do not identify a single cause."
@@ -15719,12 +14873,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient reports pressure in the center of the chest accompanied by sweating and nausea. What should the EMR do?",
-    choices: [
-      "Recognize a potentially serious cardiac presentation and promptly assess, support, and request appropriate EMS care",
-      "Assume the symptoms are caused by indigestion",
-      "Encourage the patient to walk around to determine whether the symptoms improve",
-      "Delay further assessment until the patient develops severe pain"
-    ],
+    choices: ["Recognize a possibly serious cardiac problem; assess, support, and get EMS", "Assume that the symptoms are caused by indigestion and offer an antacid", "Have the patient walk around to see whether the symptoms improve", "Delay any further assessment until the pain becomes more severe"],
     answerIndex: 0,
     explanation: "Chest pressure accompanied by autonomic symptoms such as sweating and nausea can represent a serious cardiac emergency. The EMR should not assume a benign cause or wait for deterioration."
   },
@@ -15737,9 +14886,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Why is a patient's level of responsiveness useful when evaluating circulation?",
     choices: [
       "Brain function can be affected when cerebral perfusion becomes inadequate",
-      "Mental status directly measures blood pressure",
-      "A normal mental status proves that circulation is normal",
-      "Mental status has no relationship to circulation"
+      "Mental status directly measures the patient's systolic blood pressure",
+      "A normal mental status proves that the circulation is completely normal",
+      "Mental status has no relationship to circulation or perfusion at all"
     ],
     answerIndex: 0,
     explanation: "Altered mental status can occur when the brain does not receive adequate perfusion or oxygen. Mental status is therefore one component of the broader primary assessment, although it does not directly measure blood pressure."
@@ -15803,12 +14952,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "An EMR is caring for a patient with suspected acute coronary syndrome. Which approach is most appropriate?",
-    choices: [
-      "Keep the patient at rest, monitor for deterioration, provide care within scope, and facilitate timely definitive evaluation",
-      "Encourage vigorous activity to test the patient's tolerance",
-      "Have the patient drive themselves to the hospital",
-      "Wait for the pain to disappear before requesting transport"
-    ],
+    choices: ["Keep them at rest, watch for decline, give care in scope, and transport", "Encourage some activity to see how well the patient tolerates exertion", "Have the patient drive themselves to the hospital to save time", "Wait for the pain to go away before requesting transport"],
     answerIndex: 0,
     explanation: "A potentially serious cardiac complaint warrants monitoring, appropriate supportive care within scope, and timely evaluation. Exertion and delayed transport are inappropriate."
   },
@@ -15837,12 +14981,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient who was initially alert becomes difficult to arouse while being assessed for a suspected cardiac problem. What should the EMR do first?",
-    choices: [
-      "Repeat the primary assessment and immediately reassess airway, breathing, and circulation",
-      "Complete the paperwork before reassessing the patient",
-      "Assume the patient is simply tired",
-      "Continue the secondary history without interruption"
-    ],
+    choices: ["Repeat the primary assessment: airway, breathing, circulation", "Complete the paperwork for the call first, then reassess later", "Assume the patient is simply tired and let them rest", "Continue the secondary history without interruption"],
     answerIndex: 0,
     explanation: "A significant change in responsiveness is a change in the patient's condition and requires an immediate return to the primary assessment. Airway, breathing, and circulation take priority over paperwork or continued history taking."
   },
@@ -15853,12 +14992,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "Why should an EMR avoid encouraging unnecessary physical exertion in a patient with suspected serious cardiac symptoms?",
-    choices: [
-      "Exertion can increase the heart's workload when the patient may already have inadequate cardiac oxygen supply",
-      "Exercise always lowers the patient's heart rate",
-      "Movement guarantees that a cardiac diagnosis will be confirmed",
-      "Physical activity is required to determine whether chest discomfort is genuine"
-    ],
+    choices: ["Exertion adds heart workload when its oxygen supply may already be short", "Exercise always lowers the patient's heart rate and blood pressure", "Movement guarantees that a cardiac diagnosis will be confirmed", "Physical activity is needed to tell whether the chest pain is genuine"],
     answerIndex: 0,
     explanation: "Physical exertion increases cardiovascular demand and may worsen symptoms in a patient with a serious cardiac condition. EMS assessment should not deliberately provoke symptoms through unnecessary exertion."
   },
@@ -15875,10 +15009,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A motorcyclist is found after a collision. The patient is awake but reports severe neck pain and numbness in both hands. What should the EMR recognize?",
     choices: [
-      "The mechanism and neurologic symptoms raise concern for a potentially serious spinal injury",
-      "The patient can safely walk because they are awake",
-      "Numbness proves that the injury is limited to the hands",
-      "Neck pain after a collision is expected and requires no further assessment"
+      "The mechanism and neurologic symptoms raise concern for a serious spinal injury",
+      "The patient can safely stand and walk, because they are awake and talking",
+      "The numbness proves that the injury is limited to the hands and wrists",
+      "Neck pain after a collision is expected and needs no further assessment"
     ],
     answerIndex: 0,
     explanation: "A significant mechanism combined with neck pain and neurologic symptoms raises concern for spinal injury. The patient should be managed according to current spinal motion restriction principles and local protocols."
@@ -15923,10 +15057,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Why should an EMR reassess distal circulation, sensation, and movement after supporting an injured extremity?",
     choices: [
-      "The assessment helps identify whether the injury or intervention is affecting neurovascular function",
-      "It determines whether the patient's insurance will cover transport",
-      "It replaces the primary assessment",
-      "It is only necessary when the patient has no pain"
+      "It shows whether the injury or the splint is affecting nerves or blood flow",
+      "It determines whether the patient's insurance will cover the transport",
+      "It replaces the need for the primary assessment of the patient",
+      "It is necessary only when the patient reports having no pain"
     ],
     answerIndex: 0,
     explanation: "Distal circulation, sensation, and movement provide information about neurovascular status. Reassessment can identify deterioration or complications after injury or intervention."
@@ -15956,12 +15090,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient with a suspected fracture has an extremity that is painful and visibly deformed. Which principle should guide care?",
-    choices: [
-      "Limit unnecessary movement and protect the injured area while addressing life threats and monitoring neurovascular status",
-      "Straighten every deformity before transport",
-      "Encourage the patient to repeatedly move the extremity",
-      "Ignore the extremity until all paperwork is complete"
-    ],
+    choices: ["Limit movement, protect the area, treat life threats, check pulse and sensation", "Straighten every deformity forcefully before transport so that the splint fits well", "Have the patient move the limb repeatedly to check how well it still functions", "Leave the extremity alone until all of the history and paperwork are complete"],
     answerIndex: 0,
     explanation: "Trauma care prioritizes life threats while limiting unnecessary movement of injured areas and protecting neurovascular function. Manipulation or realignment should follow appropriate training and protocol rather than being performed automatically."
   },
@@ -15989,12 +15118,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient involved in a high-speed collision has no obvious external bleeding but is increasingly pale and confused. What is the best interpretation?",
-    choices: [
-      "Significant internal injury and shock remain possible despite the absence of visible bleeding",
-      "The patient cannot be in shock without external blood loss",
-      "The patient's confusion proves a minor head injury",
-      "The absence of external bleeding rules out serious trauma"
-    ],
+    choices: ["Serious internal injury and shock are still possible without visible bleeding", "The patient cannot be in shock unless there is significant external blood loss", "The patient's confusion proves that any head injury is only minor in nature", "The absence of external bleeding rules out serious trauma from the crash"],
     answerIndex: 0,
     explanation: "Trauma can cause internal hemorrhage that is not externally visible. A high-risk mechanism combined with pallor and altered mental status should increase concern for serious injury and shock."
   },
@@ -16006,10 +15130,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "Why is reassessment especially important during transport of a seriously injured patient?",
     choices: [
-      "Traumatic conditions can evolve, and deterioration may become apparent only after initial treatment",
-      "Transport automatically resolves most traumatic injuries",
-      "Vital signs cannot change during transport",
-      "Reassessment is required only for documentation"
+      "Injuries evolve, and decline may only show after initial treatment",
+      "Transport itself automatically resolves most traumatic injuries",
+      "Vital signs cannot change during transport once they are stable",
+      "Reassessment is required only for the documentation of the call"
     ],
     answerIndex: 0,
     explanation: "Trauma patients can deteriorate because of bleeding, airway problems, respiratory compromise, or other evolving injuries. Reassessment helps identify changes early and guides further care."
@@ -16021,12 +15145,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A conscious trauma patient tells the EMR that the pain began immediately after being struck by a vehicle. Why is this information useful?",
-    choices: [
-      "The timing and circumstances can help connect symptoms with the mechanism and guide further assessment",
-      "It proves that no internal injury exists",
-      "It eliminates the need for a physical assessment",
-      "It determines the patient's final hospital diagnosis"
-    ],
+    choices: ["It links the symptoms to the mechanism and helps guide the assessment", "It proves that no internal injury exists, since pain began right away", "It removes the need for a physical assessment of the injured area", "It determines the patient's final diagnosis at the hospital"],
     answerIndex: 0,
     explanation: "Understanding what happened, when symptoms began, and how they relate to the mechanism helps guide the assessment. It does not rule out internal injury or replace physical examination."
   },
@@ -16043,10 +15162,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient with abdominal pain says the pain began shortly after eating. What is the best reason to ask about the timing of the meal and onset of symptoms?",
     choices: [
-      "The relationship between events and symptom onset can provide useful diagnostic information",
-      "It establishes the final medical diagnosis",
-      "It eliminates the need for vital signs",
-      "It determines whether transport is unnecessary"
+      "The link between events and onset gives useful diagnostic clues",
+      "It establishes the final medical diagnosis for the hospital",
+      "It removes the need to take vital signs on this patient",
+      "It shows whether transport is unnecessary for this patient"
     ],
     answerIndex: 0,
     explanation: "The timing and circumstances surrounding symptom onset can provide clinically useful context. History helps guide assessment but does not establish a definitive diagnosis by itself."
@@ -16059,10 +15178,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient with shortness of breath tells you they have been using a prescribed inhaler more frequently than usual. Why is this information important?",
     choices: [
-      "It may indicate worsening respiratory symptoms and provides important medication history",
-      "It proves the patient has a cardiac condition",
-      "It means no further respiratory assessment is needed",
-      "It shows that the inhaler caused the illness"
+      "It may mean symptoms are worsening and adds to the medication history",
+      "It proves that the patient's real problem is a cardiac condition",
+      "It means no further respiratory assessment of the patient is needed",
+      "It shows that the inhaler itself is what caused the patient's illness"
     ],
     answerIndex: 0,
     explanation: "Increased use of a prescribed respiratory medication can indicate worsening symptoms and is relevant to the patient's history. It does not establish a specific diagnosis or eliminate the need for assessment."
@@ -16076,9 +15195,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Which question is most useful for determining a medication-related risk during an assessment?",
     choices: [
       "What medications do you take, and when did you last take them?",
-      "What is your favorite television show?",
-      "Which hospital do you like best?",
-      "How long have you lived in your current home?"
+      "What is your favorite television show, and when did it last air?",
+      "Which hospital do you like best, and when were you last there?",
+      "How long have you lived in your current home, and do you rent it?"
     ],
     answerIndex: 0,
     explanation: "Medication information can reveal treatments, chronic conditions, recent doses, and potential medication-related considerations. The other questions generally do not provide immediate clinical information."
@@ -16091,9 +15210,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A diabetic patient becomes confused and sweaty. What should the EMR recognize?",
     choices: [
-      "A potentially serious metabolic problem may be present and requires prompt assessment",
-      "The patient is definitely having a stroke",
-      "Sweating rules out a metabolic problem",
+      "A possibly serious metabolic problem; assess it promptly",
+      "The patient is definitely having an acute stroke",
+      "Sweating rules out any metabolic cause for the problem",
       "Confusion is expected in every patient with diabetes"
     ],
     answerIndex: 0,
@@ -16158,12 +15277,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with a suspected stroke asks for something to drink because their mouth feels dry. What should the EMR do?",
-    choices: [
-      "Avoid giving anything by mouth unless appropriate and authorized, and prioritize assessment and EMS care",
-      "Give a large glass of water immediately",
-      "Give food to determine whether swallowing is normal",
-      "Delay the assessment until the patient feels better"
-    ],
+    choices: ["Give nothing by mouth unless authorized; focus on assessment and care", "Give a large glass of water right away to relieve the dry mouth", "Give a small snack to see whether the patient can swallow normally", "Delay the assessment until the patient feels better after a drink"],
     answerIndex: 0,
     explanation: "Patients with suspected neurologic impairment may have impaired swallowing and aspiration risk. The EMR should not routinely give oral intake simply because the patient requests it. Care should follow training, scope, and local protocol."
   },
@@ -16191,10 +15305,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient reports nausea and abdominal discomfort. Which additional question would provide useful information about the illness?",
     choices: [
-      "When did the symptoms begin, and what were you doing when they started?",
-      "What is your favorite restaurant?",
-      "Which ambulance station is closest to your home?",
-      "Do you prefer daytime or nighttime?"
+      "When did the symptoms start, and what were you doing then?",
+      "What is your favorite restaurant to eat at in town?",
+      "Which ambulance station is the closest one to your home?",
+      "Do you usually prefer the daytime or the nighttime?"
     ],
     answerIndex: 0,
     explanation: "The onset and circumstances of symptoms can help characterize the illness and guide further assessment. The other questions do not directly clarify the current complaint."
@@ -16207,10 +15321,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A pregnant patient reports vaginal bleeding and feels faint. What should the EMR recognize?",
     choices: [
-      "Pregnancy-associated bleeding with faintness can represent a serious emergency requiring prompt assessment and EMS care",
-      "Bleeding during pregnancy is always normal",
-      "Faintness proves the patient is simply dehydrated",
-      "The patient should walk around to improve circulation"
+      "Bleeding with faintness in pregnancy can be a serious emergency",
+      "Bleeding during pregnancy is normal and needs no special care",
+      "Faintness shows that the patient is simply dehydrated",
+      "She should walk around to improve her circulation"
     ],
     answerIndex: 0,
     explanation: "Bleeding during pregnancy can represent a serious obstetric emergency, particularly when accompanied by weakness or faintness. The patient requires prompt assessment, supportive care within scope, and appropriate transport."
@@ -16223,10 +15337,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A pregnant patient becomes pale and dizzy after a prolonged period lying flat on her back. What is an appropriate consideration?",
     choices: [
-      "Pregnancy can alter circulation, and positioning may affect symptoms; reassessment and appropriate positioning are important",
-      "Position never affects a pregnant patient's circulation",
-      "The symptoms prove the patient is having a seizure",
-      "The patient should remain flat regardless of symptoms"
+      "Lying flat can reduce blood return in pregnancy; reposition and reassess",
+      "Position never affects a pregnant patient's circulation in any way",
+      "The symptoms show that the patient is about to have a seizure",
+      "She should stay flat on her back, whatever her symptoms are"
     ],
     answerIndex: 0,
     explanation: "Advanced pregnancy can alter venous return, and prolonged supine positioning can worsen symptoms in some patients. Positioning should be adjusted appropriately while the patient is reassessed and monitored."
@@ -16257,10 +15371,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Why should an EMR ask a patient with an unexplained medical complaint about allergies?",
     choices: [
-      "Allergy information can affect medication and treatment decisions and should be communicated to receiving providers",
-      "Allergies determine the patient's blood pressure",
-      "Allergy history replaces the physical assessment",
-      "Allergies are relevant only for billing"
+      "Allergies can affect treatment choices and must be passed on",
+      "Allergies determine the patient's blood pressure and pulse",
+      "Allergy history replaces the need for a physical assessment",
+      "Allergies are relevant mainly for insurance and billing records"
     ],
     answerIndex: 0,
     explanation: "Medication and environmental allergies can affect treatment choices and are important during handoff. They do not replace assessment or directly determine blood pressure."
@@ -16273,10 +15387,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "A patient reports that a previously severe symptom has improved after an intervention. What should the EMR do next?",
     choices: [
-      "Reassess the patient and determine whether the improvement is sustained",
-      "Assume the emergency is completely resolved",
-      "Stop monitoring the patient",
-      "Cancel transport automatically"
+      "Reassess and see whether the improvement is lasting",
+      "Assume the emergency has been completely resolved",
+      "Stop monitoring the patient now that they feel better",
+      "Cancel the transport automatically, since they improved"
     ],
     answerIndex: 0,
     explanation: "Improvement after treatment is important but does not necessarily mean the underlying emergency has resolved. Reassessment determines whether the improvement is real and sustained and whether further care is needed."
@@ -16311,10 +15425,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR notices that a required piece of equipment is missing during the beginning-of-shift check. What is the best action?",
     choices: [
-      "Report the deficiency and obtain or replace the equipment according to agency procedures before it is needed",
-      "Ignore the problem because the equipment may not be used",
-      "Hide the deficiency so the vehicle appears fully stocked",
-      "Wait until an emergency occurs to determine whether the equipment is necessary"
+      "Report the deficiency and replace the equipment per agency procedures before it is needed",
+      "Ignore the problem, because the missing equipment may never be used during the shift",
+      "Hide the deficiency from supervisors so the vehicle appears to be fully stocked",
+      "Wait until an emergency occurs to find out whether the equipment is actually needed"
     ],
     answerIndex: 0,
     explanation: "Equipment deficiencies should be identified and corrected before an emergency whenever possible. Concealing or ignoring missing equipment creates an avoidable patient-safety risk."
@@ -16327,10 +15441,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why should an EMR inspect communication equipment before beginning a shift?",
     choices: [
-      "A working communication system allows responders to request resources, receive information, and coordinate patient care",
-      "Communication equipment is needed only for administrative paperwork",
-      "Communication failures cannot affect patient care",
-      "Radios are unnecessary once the crew leaves the station"
+      "Working radios let responders request resources, get information, and coordinate care",
+      "Communication equipment is needed only for administrative paperwork at the station",
+      "Communication failures cannot affect patient care, since crews work face to face",
+      "Radios are unnecessary once the crew leaves the station, since phones work instead"
     ],
     answerIndex: 0,
     explanation: "Reliable communication supports resource requests, dispatch information, coordination, and patient-care operations. A communication failure can become a safety and patient-care problem."
@@ -16343,10 +15457,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "An EMR arrives at a traffic collision and notices that traffic is still moving rapidly around the crash. What should take priority before approaching the patient?",
     choices: [
-      "Identify the traffic hazard and establish appropriate scene protection or request resources",
-      "Run directly to the closest patient",
+      "Identify the traffic hazard and protect the scene or request help",
+      "Run directly to the patient who is closest to you on the road",
       "Begin collecting the patient's medical history from a distance",
-      "Move damaged vehicles without considering responder safety"
+      "Move the damaged vehicles without considering responder safety"
     ],
     answerIndex: 0,
     explanation: "Traffic remains an active hazard at many roadway incidents. Responders must address scene safety and obtain appropriate protection or additional resources before entering a dangerous area."
@@ -16395,10 +15509,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "During an MCI, an EMR is assigned to a specific treatment area. A bystander asks the EMR to leave and evaluate another patient elsewhere. What should the EMR do?",
     choices: [
-      "Remain within the assigned incident structure unless redirected by appropriate command or the situation requires immediate safety action",
-      "Leave the assigned area whenever a bystander requests it",
-      "Ignore all instructions from incident command",
-      "Work independently so the EMR can see as many patients as possible"
+      "Stay in the assigned area unless command redirects you or safety requires",
+      "Leave the assigned area whenever a bystander asks for your help",
+      "Ignore incident command and decide for yourself where you are needed",
+      "Work independently so that you can see as many patients as possible"
     ],
     answerIndex: 0,
     explanation: "Incident organization exists to coordinate limited resources and maintain situational awareness. EMS personnel should work within their assigned roles and communicate through the established command structure."
@@ -16429,10 +15543,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why should an EMR secure equipment inside an ambulance before transport begins?",
     choices: [
-      "Unsecured equipment can injure occupants during sudden acceleration, braking, or a collision",
-      "Equipment cannot move once the ambulance starts driving",
-      "Securing equipment is only necessary for appearance",
-      "Loose equipment improves access during a collision"
+      "Loose equipment can injure occupants during braking or a crash",
+      "Equipment cannot move at all once the ambulance starts driving",
+      "Securing the equipment is necessary only for the appearance",
+      "Loose equipment improves access to supplies during a collision"
     ],
     answerIndex: 0,
     explanation: "Equipment can become a projectile or otherwise injure occupants during sudden vehicle movement. Securing equipment protects patients and responders."
@@ -16445,10 +15559,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR notices that the ambulance stretcher restraint is damaged. What is the safest response?",
     choices: [
-      "Report the equipment problem and follow agency procedures for removing it from service or obtaining a safe replacement",
-      "Use the damaged restraint because transport is more important than equipment condition",
-      "Cover the damaged area with tape and continue using it without reporting the problem",
-      "Ignore the defect if the patient is small"
+      "Report the problem and follow agency procedures to remove it from service or replace it",
+      "Use the damaged restraint, since getting the patient transported matters more than gear",
+      "Cover the damaged area with tape and keep using it without reporting the problem",
+      "Ignore the defect as long as the patient is small and unlikely to slide off"
     ],
     answerIndex: 0,
     explanation: "Damaged safety equipment should not be casually improvised or ignored. The defect should be reported and handled according to agency procedures so the patient and crew can be transported safely."
@@ -16460,12 +15574,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which driving behavior is most appropriate during an emergency response?",
-    choices: [
-      "Operate the vehicle defensively while accounting for traffic, weather, road conditions, and the limitations of emergency warning devices",
-      "Drive as fast as physically possible regardless of conditions",
-      "Assume other drivers will always yield",
-      "Use emergency warning devices as a guarantee that collisions cannot occur"
-    ],
+    choices: ["Drive defensively, allowing for traffic, weather, roads, and warning-device limits", "Drive as fast as physically possible, regardless of road or traffic conditions", "Assume other drivers will always see the lights and yield right away", "Rely on lights and sirens as a guarantee that a collision cannot happen"],
     answerIndex: 0,
     explanation: "Emergency driving still involves significant risk. Defensive operation requires consideration of traffic, road and weather conditions, and the behavior of other road users. Warning devices do not eliminate collision risk."
   },
@@ -16477,10 +15586,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "During patient handoff, which information is most important to communicate?",
     choices: [
-      "The patient's chief complaint, significant findings, treatments provided, response to treatment, and important changes in condition",
-      "Only the patient's name",
-      "Only the patient's insurance information",
-      "Only the equipment used during the call"
+      "Chief complaint, key findings, treatments, response and changes in condition",
+      "The patient's name, date of birth and insurance information for registration",
+      "The equipment used during the call so it can be restocked by the hospital",
+      "The full scene description and the names of every bystander who was present"
     ],
     answerIndex: 0,
     explanation: "A useful handoff communicates the patient's problem, relevant assessment findings, treatment, response, and significant changes. This allows the receiving team to continue care safely."
@@ -16512,9 +15621,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "An EMR realizes after handoff that an important change in the patient's condition was not reported. What should the EMR do?",
     choices: [
       "Promptly communicate the omitted information to the receiving crew",
-      "Remain silent because the handoff has already occurred",
-      "Alter unrelated documentation to compensate",
-      "Wait until the next shift to mention it"
+      "Remain silent, since the handoff has already been completed",
+      "Alter some unrelated documentation to make up for the omission",
+      "Wait until the start of the next shift to mention the change"
     ],
     answerIndex: 0,
     explanation: "Clinically important information should be communicated promptly when an omission is recognized. Delaying or concealing relevant information can interfere with patient care."
@@ -16560,12 +15669,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "An EMR is becoming fatigued during a prolonged incident and notices that concentration is worsening. What is the most appropriate response?",
-    choices: [
-      "Recognize fatigue as a safety issue and notify the appropriate supervisor or incident leader so the responder can be relieved or supported",
-      "Hide the fatigue to avoid appearing inexperienced",
-      "Continue working without telling anyone until the incident ends",
-      "Consume an unknown stimulant supplied by a bystander"
-    ],
+    choices: ["Treat it as a safety issue and tell a supervisor so you can be relieved", "Hide the fatigue to avoid looking inexperienced in front of others", "Keep working without telling anyone until the whole incident is over", "Take an unknown stimulant offered by a bystander to stay more alert"],
     answerIndex: 0,
     explanation: "Fatigue can impair judgment, attention, and physical performance, creating risks for responders and patients. Recognizing impairment and communicating it through the appropriate operational structure supports responder and patient safety."
   },
@@ -16590,12 +15694,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "What does an AED determine before delivering a defibrillation shock?",
-    choices: [
-      "Whether the patient's blood pressure is below normal",
-      "Whether the cardiac rhythm meets criteria for a shockable rhythm",
-      "Whether the patient has enough oxygen in the blood",
-      "Whether chest compressions have been performed long enough"
-    ],
+    choices: ["Whether the patient's blood pressure is below normal", "Whether the cardiac rhythm meets criteria for a shockable rhythm", "Whether the patient has enough oxygen in the blood", "Whether chest compressions have been performed for long enough"],
     answerIndex: 1,
     explanation: "An AED analyzes the cardiac rhythm and determines whether a shock is indicated. It does not measure blood pressure or oxygen saturation, and it does not decide whether CPR has been performed for a sufficient duration. Defibrillation is intended for shockable cardiac rhythms."
   },
@@ -16636,12 +15735,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with pressure-like chest discomfort says, 'I feel much better now.' Which finding should still prompt the EMR to remain prepared for deterioration?",
-    choices: [
-      "The patient is able to speak in complete sentences",
-      "The patient reports that the discomfort has temporarily decreased",
-      "The patient has a history of cardiac disease and remains pale and diaphoretic",
-      "The patient asks whether the ambulance will be expensive"
-    ],
+    choices: ["The patient is able to speak in complete sentences without stopping", "The patient reports that the discomfort has temporarily decreased a great deal", "The patient has a history of cardiac disease and remains pale and diaphoretic", "The patient asks whether the ambulance ride will be expensive"],
     answerIndex: 2,
     explanation: "Improvement in a symptom does not eliminate the possibility of a serious cardiac event. Pallor and diaphoresis in a patient with concerning chest discomfort can indicate physiologic stress and warrant continued monitoring and readiness for deterioration. The other findings do not independently indicate impending cardiac arrest."
   },
@@ -16701,10 +15795,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient is unresponsive and has no normal breathing. A carotid pulse is definitely felt. What is the appropriate interpretation?",
     choices: [
-      "The patient is in cardiac arrest and requires immediate defibrillation",
-      "The patient has a pulse and therefore does not require ventilatory support",
-      "The patient has circulation but is not breathing adequately and requires rescue breathing according to the applicable BLS protocol",
-      "The patient should be placed in a seated position"
+      "The patient is in cardiac arrest and needs immediate defibrillation",
+      "The patient has a pulse, so no ventilatory support is needed at all",
+      "Circulation is present but breathing is not; give rescue breaths",
+      "The patient should be placed upright in a seated position for transport"
     ],
     answerIndex: 2,
     explanation: "A patient with a definite pulse but absent or inadequate breathing has respiratory arrest rather than cardiac arrest. Ventilatory support is required. Defibrillation is not indicated merely because the patient is apneic when a pulse is present."
@@ -16732,10 +15826,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "Which finding most directly indicates that a patient's airway may be obstructed?",
     choices: [
-      "The patient has clear speech and a normal voice",
+      "The patient has clear speech and a normal-sounding voice",
       "The patient has noisy respirations with little air movement",
-      "The patient reports being hungry",
-      "The patient has a normal skin temperature"
+      "The patient reports feeling hungry and a little thirsty",
+      "The patient has normal skin temperature and color"
     ],
     answerIndex: 1,
     explanation: "Noisy respirations accompanied by poor air movement can indicate significant upper-airway obstruction. Clear speech generally indicates that air is moving through the airway, while hunger and skin temperature do not directly establish airway patency."
@@ -16747,10 +15841,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A responsive adult suddenly develops severe choking while eating. The patient cannot speak or produce an effective cough. What is the most appropriate immediate response?",
     choices: [
-      "Encourage the patient to drink water",
-      "Provide appropriate treatment for severe foreign-body airway obstruction according to current BLS guidance",
-      "Have the patient lie down and wait for the obstruction to resolve",
-      "Begin a complete SAMPLE history"
+      "Encourage the patient to drink some water to wash it down",
+      "Treat it as a severe foreign-body obstruction per current BLS guidance",
+      "Have the patient lie down and wait for the obstruction to clear itself",
+      "Begin a complete SAMPLE history before taking any physical action"
     ],
     answerIndex: 1,
     explanation: "An adult with severe foreign-body airway obstruction who cannot speak or cough effectively requires immediate choking treatment. Current AHA guidance uses alternating cycles of five back blows and five abdominal thrusts for severe adult foreign-body airway obstruction. Water, delaying treatment, and taking a history do not address the immediate threat. :contentReference[oaicite:2]{index=2}"
@@ -16777,10 +15871,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "A nonbreathing adult has a pulse. Your partner is preparing a bag-mask device. What is the primary purpose of the ventilation?",
     choices: [
-      "To provide mechanical ventilation so oxygen can reach the alveoli and carbon dioxide can be removed",
-      "To lower the patient's blood pressure",
-      "To replace circulation",
-      "To prevent all aspiration"
+      "To move air so oxygen reaches the alveoli and CO2 is removed",
+      "To lower the patient's blood pressure while the pulse is present",
+      "To support circulation in place of chest compressions",
+      "To prevent aspiration by keeping the stomach decompressed"
     ],
     answerIndex: 0,
     explanation: "Ventilation moves gas into and out of the lungs, supporting oxygen delivery and carbon dioxide removal. Ventilation does not replace circulation, directly lower blood pressure, or completely eliminate aspiration risk."
@@ -16808,9 +15902,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Why should an EMR reassess breathing after an airway intervention?",
     choices: [
       "Airway interventions can change the patient's respiratory status and may need adjustment",
-      "The reassessment is required only for billing",
-      "Airway interventions permanently solve every respiratory problem",
-      "Reassessment is unnecessary once the airway has been opened"
+      "Reassessing breathing after an intervention is required only for billing purposes",
+      "Airway interventions permanently solve every respiratory problem once performed",
+      "Reassessment is unnecessary once the airway has been opened and an adjunct is placed"
     ],
     answerIndex: 0,
     explanation: "Airway management is dynamic. Opening an airway may improve ventilation, fail to correct the problem, or be followed by deterioration. Reassessment determines whether the intervention actually improved respiratory status."
@@ -16822,10 +15916,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "A patient receiving assisted ventilation becomes visibly cyanotic and chest rise is poor. What should the EMR do?",
     choices: [
-      "Continue the same technique without reassessment",
-      "Reassess the airway, mask seal, ventilation technique, and equipment while providing appropriate corrective assistance",
-      "Stop ventilation to allow the patient to rest",
-      "Begin taking a detailed medical history"
+      "Continue the same technique without any reassessment.",
+      "Reassess airway, mask seal, technique, and equipment.",
+      "Stop ventilating for a minute to let the patient rest.",
+      "Begin taking a detailed medical history from the family."
     ],
     answerIndex: 1,
     explanation: "Poor chest rise and worsening cyanosis indicate that ventilation may be ineffective. The responder should immediately reassess the airway, equipment, mask seal, and technique and correct the problem. Stopping ventilation or delaying for history would prolong inadequate oxygenation and ventilation."
@@ -16837,10 +15931,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "Which statement best describes oxygen therapy in modern EMS practice?",
     choices: [
-      "Oxygen should automatically be given at the highest possible flow to every patient",
-      "Oxygen is used when clinically indicated to address hypoxemia or inadequate oxygenation rather than simply because a patient is sick",
-      "Oxygen replaces ventilation when a patient is apneic",
-      "A normal oxygen saturation proves that ventilation is adequate"
+      "Give every patient oxygen automatically at the highest possible flow rate",
+      "Use oxygen when indicated for hypoxemia, not simply because a patient is sick",
+      "Supplemental oxygen replaces ventilation when a patient becomes apneic",
+      "A normal oxygen saturation proves that the patient's ventilation is adequate"
     ],
     answerIndex: 1,
     explanation: "Oxygen is a treatment for inadequate oxygenation, not a universal treatment for every complaint. Supplemental oxygen does not replace ventilation in an apneic patient, and oxygen saturation alone does not fully assess ventilation."
@@ -16852,12 +15946,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient is breathing rapidly after a frightening event but is alert, speaking normally, and has no signs of respiratory distress. What should the EMR avoid doing solely because the respiratory rate is elevated?",
-    choices: [
-      "Assuming that the patient automatically needs high-concentration oxygen",
-      "Continuing to assess the patient",
-      "Looking for signs that explain the increased respiratory rate",
-      "Monitoring for changes in respiratory effort"
-    ],
+    choices: ["Assuming that the patient automatically needs high-concentration oxygen", "Continuing to assess the patient's breathing and mental status over time", "Looking for signs that explain the increased respiratory rate after the event", "Monitoring for changes in respiratory effort while the patient calms down"],
     answerIndex: 0,
     explanation: "An elevated respiratory rate does not by itself establish hypoxemia or a need for high-concentration oxygen. The EMR should assess the overall clinical picture, including work of breathing, oxygenation when available, mental status, and possible causes."
   },
@@ -16884,9 +15973,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient who was previously alert now responds only when spoken to loudly. How should the EMR interpret this change?",
     choices: [
-      "It represents an improvement in mental status",
-      "It indicates a change in responsiveness that requires reassessment for an underlying problem",
-      "It proves the patient is asleep",
+      "It is an improvement in the patient's mental status",
+      "A change in responsiveness that needs reassessment for a cause",
+      "It proves that the patient has simply fallen asleep",
       "It establishes that the patient has a psychiatric disorder"
     ],
     answerIndex: 1,
@@ -16899,10 +15988,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Which sequence best represents the purpose of SAMPLE history gathering?",
     choices: [
-      "Identify symptoms and relevant history that can help explain the patient's current condition",
-      "Determine insurance coverage before treatment",
-      "Replace the primary assessment",
-      "Determine whether the patient needs documentation"
+      "Finding symptoms and history that help explain the condition",
+      "Determining insurance coverage before any treatment is given",
+      "Replacing the primary assessment once it has been completed",
+      "Deciding whether the patient needs any documentation"
     ],
     answerIndex: 0,
     explanation: "SAMPLE helps organize important historical information, including signs and symptoms, allergies, medications, pertinent past history, last oral intake, and events leading to the illness or injury. It supplements rather than replaces the primary assessment."
@@ -16914,10 +16003,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient with abdominal pain says the pain began after eating. Which part of SAMPLE is most directly addressed by asking what happened immediately before the symptoms began?",
     choices: [
-      "Events leading to the illness",
-      "Allergies",
-      "Medications",
-      "Past medical history"
+      "Events leading up to the illness",
+      "Allergies to medications or foods",
+      "Medications the patient takes now",
+      "Past medical history of the patient"
     ],
     answerIndex: 0,
     explanation: "The events leading to the illness or injury help establish the circumstances surrounding onset. Allergies, medications, and past medical history address different parts of the SAMPLE framework."
@@ -16929,10 +16018,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Why is obtaining a patient's medication information useful during an EMS assessment?",
     choices: [
-      "It can provide clues about medical conditions and potential medication-related problems",
-      "It eliminates the need to assess vital signs",
-      "It guarantees that the patient's diagnosis is known",
-      "It allows the EMR to change prescriptions independently"
+      "It gives clues to conditions and to possible medication-related problems",
+      "It eliminates the need to assess vital signs for the rest of the call",
+      "It guarantees that the patient's diagnosis is already fully known",
+      "It allows the EMR to change the patient's prescriptions on their own"
     ],
     answerIndex: 0,
     explanation: "Medication information can reveal chronic conditions, recent treatment, and possible adverse effects or interactions. It does not replace assessment, establish a diagnosis by itself, or authorize an EMR to independently change prescriptions."
@@ -16945,9 +16034,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "A patient with an initially normal mental status becomes confused during your assessment. What is the most appropriate interpretation?",
     choices: [
       "The change may represent clinical deterioration and should be reassessed promptly",
-      "The change proves the patient is anxious",
-      "The change can be ignored because the initial assessment was normal",
-      "The change means the patient should be discharged"
+      "The change proves that the patient is only anxious about being assessed",
+      "The change can be ignored, because the initial assessment was entirely normal",
+      "The change means the patient can be released at the scene without transport"
     ],
     answerIndex: 0,
     explanation: "A new change in mental status is potentially significant and may reflect hypoxia, hypoperfusion, hypoglycemia, intoxication, neurologic disease, or another serious process. A normal initial assessment does not make later deterioration unimportant."
@@ -16973,12 +16062,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which statement best describes shock in the prehospital setting?",
-    choices: [
-      "Shock is simply an emotional response to frightening circumstances",
-      "Shock is a state in which tissue perfusion is inadequate to meet cellular needs",
-      "Shock is defined only by low blood pressure",
-      "Shock occurs only after major external bleeding"
-    ],
+    choices: ["Shock is simply an emotional response to frightening or upsetting circumstances", "Shock is a state in which tissue perfusion is inadequate to meet cellular needs", "Shock is defined only by a systolic blood pressure below a fixed number", "Shock occurs only after major external bleeding that can be seen"],
     answerIndex: 1,
     explanation: "Shock is fundamentally a problem of inadequate tissue perfusion and oxygen delivery. Hypotension may occur, but it is not required early in every type of shock. Shock can result from hemorrhage, pump failure, distributive causes, or other mechanisms."
   },
@@ -16988,12 +16072,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Why can a patient with early shock still have a blood pressure that appears normal?",
-    choices: [
-      "The body can temporarily compensate by increasing vascular tone and cardiac activity",
-      "Blood pressure is unrelated to circulation",
-      "Shock always begins with hypertension",
-      "A normal blood pressure proves tissue perfusion is adequate"
-    ],
+    choices: ["The body compensates for a while with vessel tone and heart activity", "Blood pressure has no relation to the state of the circulation at all", "Shock always begins with a phase of high blood pressure before it drops", "A normal blood pressure proves that perfusion of the tissues is adequate"],
     answerIndex: 0,
     explanation: "Compensatory mechanisms can temporarily maintain blood pressure despite reduced effective circulating volume or cardiac output. Therefore, normal blood pressure does not rule out early shock. The entire clinical picture must be considered."
   },
@@ -17004,10 +16083,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with suspected shock becomes increasingly restless. Why is this finding concerning?",
     choices: [
-      "Restlessness can be an early sign of altered cerebral perfusion or physiologic stress",
-      "Restlessness proves the patient is comfortable",
-      "Restlessness excludes shock",
-      "Restlessness means the patient should walk around"
+      "It can be an early sign of poor brain perfusion or stress",
+      "Restlessness proves the patient is comfortable and stable",
+      "Restlessness rules out shock as the cause of the problem",
+      "Restlessness means the patient should get up and walk around"
     ],
     answerIndex: 0,
     explanation: "Restlessness or anxiety can occur as compensatory physiology develops and may reflect early changes in cerebral perfusion or oxygen delivery. It should not automatically be dismissed as simply emotional."
@@ -17019,12 +16098,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected shock is becoming weaker while waiting for transport. Which approach is most appropriate?",
-    choices: [
-      "Continue monitoring, address immediate life threats within scope, minimize unnecessary exertion, and arrange appropriate transport",
-      "Have the patient walk to the ambulance to improve circulation",
-      "Delay transport until every history question has been answered",
-      "Assume the condition is stable because the patient can still speak"
-    ],
+    choices: ["Monitor, address life threats in scope, limit exertion, and arrange transport", "Have the patient walk to the ambulance to improve circulation and alertness", "Delay transport until every history question has been answered in full", "Assume the condition is stable, since the patient can still speak clearly"],
     answerIndex: 0,
     explanation: "Suspected shock can deteriorate rapidly. EMS care should focus on immediate life threats, appropriate supportive treatment within scope, minimizing unnecessary exertion, continuous reassessment, and timely transport. Speaking does not establish stability."
   },
@@ -17035,10 +16109,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "A patient reports severe chest discomfort but has an oxygen saturation of 99% and no respiratory distress. What is the best interpretation?",
     choices: [
-      "The normal saturation does not eliminate the possibility of serious cardiac disease",
-      "The normal saturation proves the pain is noncardiac",
-      "The patient cannot have an emergency with a normal saturation",
-      "The EMR should ignore the chest discomfort"
+      "A normal saturation does not rule out a serious cardiac problem",
+      "The normal saturation proves that the chest pain is noncardiac",
+      "A patient with a normal saturation cannot be having an emergency",
+      "The EMR can safely disregard the chest discomfort for now"
     ],
     answerIndex: 0,
     explanation: "Pulse oximetry assesses oxygen saturation, not the presence or absence of coronary ischemia. A patient can have serious cardiac disease while maintaining a normal oxygen saturation. Clinical assessment must incorporate the entire presentation."
@@ -17049,12 +16123,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which finding would be most concerning in a patient with a suspected systemic infection?",
-    choices: [
-      "New altered mental status with signs of poor perfusion",
-      "Normal mental status and normal skin findings",
-      "Mild thirst after exercise",
-      "A small superficial bruise without other symptoms"
-    ],
+    choices: ["New altered mental status with signs of poor perfusion", "Normal mental status and normal skin findings", "Mild thirst after exercise", "A small superficial bruise without any other symptoms"],
     answerIndex: 0,
     explanation: "Altered mental status combined with signs of poor perfusion can indicate severe systemic illness and possible shock. The other findings are nonspecific and do not indicate comparable physiologic instability."
   },
@@ -17065,10 +16134,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Why should an EMR ask about allergies when gathering a patient's history?",
     choices: [
-      "Allergy information can identify risks relevant to medications, treatments, and ongoing care",
-      "Allergies determine the patient's blood pressure",
-      "Allergies replace the need for a physical assessment",
-      "Allergies establish the exact diagnosis"
+      "Allergies point to risks with medications, treatments, and later care",
+      "Allergies directly determine the patient's current blood pressure",
+      "Allergies replace the need for a full physical assessment of the patient",
+      "Allergies establish the exact diagnosis for the patient's complaint"
     ],
     answerIndex: 0,
     explanation: "Knowing allergies helps EMS and receiving clinicians identify potential risks associated with medications and other treatments. Allergy information is one component of the history and does not replace assessment or establish a diagnosis by itself."
@@ -17079,12 +16148,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient has difficulty hearing and repeatedly misunderstands your questions. What communication strategy is most appropriate?",
-    choices: [
-      "Face the patient, speak clearly, and allow adequate time for responses",
-      "Speak only with the family and exclude the patient",
-      "Assume the patient is confused because they cannot hear you",
-      "Speak as loudly and rapidly as possible"
-    ],
+    choices: ["Face the patient, speak clearly, and allow adequate time for responses", "Speak only with the family and leave the patient out of the conversation", "Assume the patient is confused and treat it as an altered mental status", "Speak as loudly and rapidly as possible so the patient hears every word"],
     answerIndex: 0,
     explanation: "Communication should be adapted to the patient's sensory needs while maintaining respect and direct engagement. Facing the patient and speaking clearly can improve communication. Hearing difficulty should not automatically be interpreted as cognitive impairment."
   },
@@ -17094,12 +16158,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "An older adult takes longer to answer your questions but provides appropriate answers. Which approach is best?",
-    choices: [
-      "Allow additional time while continuing to assess the patient directly",
-      "Assume the patient lacks decision-making ability",
-      "Ignore the patient and obtain all information from family",
-      "Rush the interview so that assessment can be completed faster"
-    ],
+    choices: ["Allow extra time while continuing to assess the patient directly", "Assume the patient lacks decision-making ability", "Ignore the patient and obtain all information from family", "Rush the interview so that assessment can be completed faster"],
     answerIndex: 0,
     explanation: "Slower responses do not automatically indicate impaired cognition. The EMR should communicate respectfully, allow adequate response time, and continue assessing the patient directly. Family can supplement information when appropriate but should not automatically replace the patient."
   },
@@ -17110,12 +16169,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "You arrive at a motor-vehicle collision and see downed electrical wires near the vehicle. What should you do?",
-    choices: [
-      "Approach the vehicle quickly because the patient may be injured",
-      "Remain at a safe distance and request appropriate resources until the electrical hazard is controlled",
-      "Touch the vehicle to determine whether electricity is present",
-      "Send a bystander into the vehicle first"
-    ],
+    choices: ["Approach the vehicle quickly, since the patient may be badly injured", "Stay a safe distance away and request resources to control the hazard", "Touch the vehicle briefly to find out whether electricity is present", "Send a bystander to the vehicle first to check on the patient inside"],
     answerIndex: 1,
     explanation: "Scene safety comes before patient contact. Downed electrical wires may create a lethal hazard, and responders should not enter the danger area until appropriate authorities or utility personnel have controlled the hazard. A patient's need does not make an unsafe approach acceptable."
   },
@@ -17126,10 +16180,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "Why should an EMR wear eye protection when performing a procedure that could generate blood or body-fluid splashes?",
     choices: [
-      "Eye protection reduces the chance of occupational exposure to infectious material",
-      "Eye protection makes the procedure sterile",
-      "Eye protection eliminates the need for gloves",
-      "Eye protection is used primarily to improve vision"
+      "It lowers the chance of exposure to infectious material",
+      "Eye protection makes the procedure fully sterile",
+      "Eye protection eliminates the need for wearing gloves",
+      "Eye protection is used mainly to improve vision"
     ],
     answerIndex: 0,
     explanation: "Blood and other potentially infectious materials can enter the eyes and cause occupational exposure. Eye protection is part of appropriate personal protective equipment when splash exposure is reasonably anticipated. It does not replace gloves or make a procedure sterile."
@@ -17141,10 +16195,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "A crowd is gathering around an injured patient. Which action best protects both the patient and responders?",
     choices: [
-      "Allow everyone to approach so they can see what happened",
-      "Establish a controlled work area and keep unnecessary bystanders outside it",
-      "Argue with bystanders until they leave",
-      "Ignore the crowd completely"
+      "Allow everyone to approach closely so they can see what happened",
+      "Set up a controlled work area and keep unneeded bystanders out of it",
+      "Argue loudly with the bystanders until every one of them leaves",
+      "Ignore the crowd completely and focus only on the patient"
     ],
     answerIndex: 1,
     explanation: "A controlled work area reduces interference, preserves privacy, and helps maintain responder safety. Calm communication and appropriate delegation can be useful, but unnecessary bystanders should not be allowed into the operational area."
@@ -17155,12 +16209,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "A patient is lying on pavement in extreme heat while awaiting transport. What is an appropriate environmental intervention?",
-    choices: [
-      "Protect the patient from the environmental exposure when doing so does not create another hazard",
-      "Leave the patient exposed because environmental care begins only inside the ambulance",
-      "Have the patient repeatedly walk around to stay alert",
-      "Ignore the environment unless the patient specifically requests help"
-    ],
+    choices: ["Shield the patient from the exposure when doing so creates no other hazard", "Leave the patient exposed because environmental care begins only inside the ambulance", "Have the patient repeatedly walk around to stay alert", "Ignore the environment unless the patient specifically requests help"],
     answerIndex: 0,
     explanation: "Preventing additional environmental injury is part of safe patient care. The responder should reduce exposure to heat, cold, debris, traffic, or other environmental threats when this can be done safely."
   },
@@ -17171,10 +16220,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "Why should equipment brought to a scene be kept organized and accounted for?",
     choices: [
-      "It reduces the chance of losing needed equipment and helps prevent avoidable hazards",
-      "It is required only to satisfy the patient's family",
-      "It guarantees that no equipment will ever fail",
-      "It matters only for billing"
+      "It lowers the chance of losing needed gear and prevents avoidable hazards",
+      "It is required only to satisfy the patient's family members on scene",
+      "It guarantees that no piece of equipment will ever fail during a call",
+      "It matters only for billing the patient for the supplies that were used"
     ],
     answerIndex: 0,
     explanation: "Organized equipment reduces trip hazards, prevents loss of critical supplies, and helps ensure needed equipment remains available. Organization cannot guarantee that equipment will never fail, but it improves operational readiness."
@@ -17203,12 +16252,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "A patient with a painful lower-extremity injury needs to be moved. Why should proper lifting and moving techniques be used?",
-    choices: [
-      "They reduce preventable injury to both the patient and responders",
-      "They guarantee that the injury will heal immediately",
-      "They eliminate the need to reassess the patient",
-      "They are primarily used to make the crew look professional"
-    ],
+    choices: ["They reduce preventable injury to both the patient and responders", "They guarantee that the injury will heal immediately", "They eliminate the need to reassess the patient", "They are primarily used to make the crew look more professional"],
     answerIndex: 0,
     explanation: "Safe lifting and moving techniques reduce musculoskeletal injury to responders and can reduce unnecessary movement or worsening of patient injuries. They do not replace reassessment or guarantee immediate healing."
   },
@@ -17219,12 +16263,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "Which patient should receive the greatest priority for immediate assessment?",
-    choices: [
-      "A patient with a small abrasion who is walking normally",
-      "A patient with severe external bleeding and altered mental status",
-      "A patient requesting help locating a phone",
-      "A patient with mild chronic knee pain"
-    ],
+    choices: ["A patient with a small abrasion who is walking around normally", "A patient with severe external bleeding and altered mental status", "A patient asking loudly for help locating a phone to call family", "A patient with mild chronic knee pain who cannot find their cane"],
     answerIndex: 1,
     explanation: "Severe external bleeding combined with altered mental status suggests a potentially life-threatening condition requiring immediate attention. Minor wounds and nonurgent requests should not take priority over an immediate threat to life."
   },
@@ -17235,10 +16274,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "Why is rapid recognition of severe external bleeding important?",
     choices: [
-      "Major hemorrhage can rapidly reduce circulating volume and cause life-threatening hypoperfusion",
-      "External bleeding is never dangerous if the patient remains awake",
-      "Bleeding only matters after a patient loses consciousness",
-      "Bleeding automatically stops once EMS arrives"
+      "Major bleeding can quickly drop blood volume and cause deadly hypoperfusion",
+      "External bleeding is never dangerous as long as the patient stays awake",
+      "Bleeding matters only after a patient has already lost consciousness",
+      "Bleeding stops automatically once EMS arrives at the scene"
     ],
     answerIndex: 0,
     explanation: "Significant blood loss reduces effective circulating volume and can produce shock. Early recognition and appropriate hemorrhage control are therefore time-critical."
@@ -17250,10 +16289,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A trauma patient has a major open wound but is becoming increasingly difficult to arouse. What should the EMR recognize?",
     choices: [
-      "The patient's altered mental status may indicate a more serious systemic problem and requires immediate reassessment",
-      "The wound is the only problem that matters",
-      "A reduced level of responsiveness is expected and requires no action",
-      "The patient should be asked to walk"
+      "Altered mental status may mean a serious systemic problem; reassess now",
+      "The open wound is the only problem that matters for this patient",
+      "Decreased responsiveness is expected after trauma and needs no action",
+      "The patient should be asked to walk to see whether they can stay awake"
     ],
     answerIndex: 0,
     explanation: "A declining level of responsiveness can indicate worsening perfusion, hypoxia, traumatic brain injury, or another serious process. The EMR must continue evaluating and treating life threats rather than focusing exclusively on the visible wound."
@@ -17265,12 +16304,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Why is accurate EMS documentation important after a patient encounter?",
-    choices: [
-      "It communicates relevant patient findings and care, supports continuity, and creates an important professional record",
-      "It is only useful for the responder's memory",
-      "It replaces verbal communication during handoff",
-      "It has no relevance once the patient reaches definitive care"
-    ],
+    choices: ["It communicates findings and care, supports continuity, and creates a record", "It is mainly useful to help the responder remember the details of the call later", "It replaces the need for a verbal report to the nurse during the handoff", "It has no relevance once the patient reaches the hospital and definitive care"],
     answerIndex: 0,
     explanation: "Documentation communicates what was found, what care was provided, and how the patient responded. It supports continuity of care and serves as an important professional and legal record. It does not replace appropriate verbal handoff."
   },
@@ -17281,10 +16315,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR discovers that a suction device malfunctioned during a call. What should the EMR do after patient care has been addressed?",
     choices: [
-      "Report the malfunction through the appropriate system so the equipment can be removed from service, repaired, or replaced",
-      "Return the equipment to the same storage location without telling anyone",
-      "Assume another responder will eventually notice it",
-      "Continue using it on future calls until it fails completely"
+      "Report the malfunction so the device can be removed from service and repaired",
+      "Return the equipment to the same storage spot without telling anyone about it",
+      "Assume that another responder will eventually notice the problem and report it",
+      "Continue using it on future calls until the device finally fails completely"
     ],
     answerIndex: 0,
     explanation: "Equipment failures can create hazards during future emergencies. Reporting the malfunction allows the system to remove, repair, replace, or otherwise address the equipment before it compromises patient care."
@@ -17310,12 +16344,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which action best demonstrates professional infection-control practice?",
-    choices: [
-      "Perform appropriate hand hygiene before and after patient contact",
-      "Use gloves instead of hand hygiene in every circumstance",
-      "Clean equipment only when it visibly appears dirty",
-      "Reuse contaminated disposable supplies when necessary"
-    ],
+    choices: ["Perform appropriate hand hygiene before and after patient contact", "Use gloves instead of hand hygiene in every circumstance on every call", "Clean equipment only when it visibly appears dirty or stained", "Reuse contaminated disposable supplies when stock is running low"],
     answerIndex: 0,
     explanation: "Hand hygiene is a foundational infection-control measure and should be performed appropriately before and after patient contact. Gloves do not replace hand hygiene, and equipment should be cleaned according to appropriate infection-control procedures rather than only when contamination is visually obvious."
   },
@@ -17326,9 +16355,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "A reusable piece of equipment becomes contaminated with blood. What is the appropriate general approach?",
     choices: [
-      "Follow the service's approved cleaning and disinfection procedure before the equipment is used again",
+      "Follow the approved cleaning and disinfection procedure before reuse",
       "Wipe it with a dry towel and immediately return it to service",
-      "Store it with clean equipment until the next shift",
+      "Store it with the clean equipment until the next shift begins",
       "Give it to the receiving hospital without reporting the contamination"
     ],
     answerIndex: 0,
@@ -17341,10 +16370,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "During an MCI, why is a formal incident command structure useful?",
     choices: [
-      "It coordinates personnel, communication, and resources so multiple responders can work toward common objectives",
-      "It allows every responder to independently choose priorities",
-      "It eliminates the need for communication",
-      "It guarantees that no patient will need transport"
+      "It coordinates people, communication, and resources toward common objectives",
+      "It allows every responder to choose their own priorities independently",
+      "It removes the need for responders to communicate with each other",
+      "It guarantees that no patient will need transport from the scene"
     ],
     answerIndex: 0,
     explanation: "Incident command provides an organized structure for assigning responsibilities, coordinating resources, and maintaining communication during complex incidents. It does not eliminate communication or determine that transport is unnecessary."
@@ -17390,12 +16419,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "What is the primary operational value of notifying a receiving facility about a group of incoming MCI patients when the system allows such notification?",
-    choices: [
-      "It allows the receiving system to prepare personnel, space, and resources",
-      "It eliminates the need for triage",
-      "It guarantees that every patient will receive the same treatment",
-      "It is primarily intended for media reporting"
-    ],
+    choices: ["It lets the receiving system prepare staff, space, and resources", "It eliminates the need for field triage at the scene", "It guarantees that every patient will receive the same treatment", "It is primarily intended for media reporting"],
     answerIndex: 0,
     explanation: "Advance notification allows receiving facilities to prepare for the expected number and types of patients. It complements rather than replaces field triage and does not mean every patient receives identical care."
   },
@@ -17406,10 +16430,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "What is one important purpose of tracking patients during an MCI?",
     choices: [
-      "It helps maintain accountability and communicates where patients are being transported",
-      "It replaces clinical assessment",
-      "It prevents patients from being treated",
-      "It is primarily intended to generate publicity"
+      "It keeps accountability and records where each patient is going",
+      "It replaces the need for any clinical assessment of patients",
+      "It prevents patients from being treated before they are counted",
+      "It is mainly intended to generate publicity for the agency"
     ],
     answerIndex: 0,
     explanation: "Patient tracking supports accountability, reunification efforts, and communication between the incident and receiving facilities. It does not replace clinical assessment or treatment."
@@ -17420,12 +16444,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "A distressed family member repeatedly attempts to enter the treatment area. What is the best general approach?",
-    choices: [
-      "Communicate calmly, establish boundaries for safety and privacy, and involve appropriate personnel when needed",
-      "Physically remove the person without explanation",
-      "Allow unrestricted access because the person is family",
-      "Ignore the person entirely"
-    ],
+    choices: ["Speak calmly, set limits for safety and privacy, and get help if needed", "Physically remove the person from the area without any explanation at all", "Allow unrestricted access, since the person is a family member", "Ignore the person entirely and continue working around them"],
     answerIndex: 0,
     explanation: "Family members may be frightened and may have useful information, but uncontrolled access can interfere with care, create safety problems, or compromise privacy. Calm communication and appropriate boundaries are preferable."
   },
@@ -17436,10 +16455,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why is patient advocacy part of professional EMS practice?",
     choices: [
-      "EMS personnel should protect the patient's interests, dignity, and access to appropriate care within their role",
-      "EMS personnel make every medical decision for the patient",
-      "Advocacy means ignoring the patient's wishes",
-      "Advocacy applies only to billing disputes"
+      "EMS should protect the patient's interests, dignity, and access to care",
+      "EMS personnel make every medical decision on the patient's behalf",
+      "Advocacy means following family wishes over the patient's own",
+      "Advocacy applies mainly to helping with billing disputes"
     ],
     answerIndex: 0,
     explanation: "Patient advocacy includes respecting patient rights, dignity, preferences, and access to appropriate care within the responder's professional role. It does not mean taking over all decisions or disregarding patient autonomy."
@@ -17451,10 +16470,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which communication practice best supports a professional patient handoff?",
     choices: [
-      "Provide relevant findings, treatments performed, patient response, and important changes in condition",
-      "Report only the patient's name",
-      "Assume the receiving team already knows what occurred",
-      "Provide only information that makes the response look successful"
+      "Give relevant findings, treatments, response, and important changes",
+      "Report only the patient's name, age, and chief complaint",
+      "Assume the receiving team already knows everything that occurred",
+      "Give only information that makes the response look successful"
     ],
     answerIndex: 0,
     explanation: "A useful handoff communicates the patient's condition, relevant findings, interventions, responses, and significant changes. Selective reporting can cause important information to be missed."
@@ -17466,10 +16485,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why should an EMR document the time and details of an intervention when required by the system?",
     choices: [
-      "Timing can help subsequent clinicians understand what was done and when, improving continuity of care",
-      "Timing is relevant only to billing",
-      "Documentation makes reassessment unnecessary",
-      "The exact timing of interventions has no clinical relevance"
+      "It helps later clinicians know what was done and when, for continuity",
+      "The timing of an intervention is relevant only to billing the patient",
+      "Documenting it makes any further reassessment of the patient unnecessary",
+      "The exact timing of interventions has no clinical relevance at all"
     ],
     answerIndex: 0,
     explanation: "The timing of interventions can affect clinical interpretation and helps receiving clinicians understand the sequence of care. Documentation supports continuity and does not replace ongoing reassessment."
@@ -17481,10 +16500,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which approach is most appropriate for managing cumulative occupational stress?",
     choices: [
-      "Use healthy coping strategies, maintain supportive relationships, obtain adequate recovery time, and seek professional assistance when needed",
-      "Ignore symptoms until they become severe",
-      "Isolate from coworkers and family",
-      "Use harmful substances as the primary coping strategy"
+      "Healthy coping, supportive relationships, rest, and professional help when needed",
+      "Ignore symptoms until they become severe enough to affect work performance",
+      "Withdraw from coworkers and family so work stress does not affect them",
+      "Rely on alcohol or sleep aids as the main way to unwind after shifts"
     ],
     answerIndex: 0,
     explanation: "Healthy recovery, social support, adequate sleep and physical care, and professional mental-health resources when needed can help responders manage occupational stress. Ignoring significant stress or using harmful coping strategies can worsen problems."
@@ -17495,12 +16514,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Why can mentoring and constructive support of newer responders improve an EMS system?",
-    choices: [
-      "It can strengthen teamwork, communication, and professional development",
-      "It allows inexperienced responders to work without supervision",
-      "It eliminates the need for formal education",
-      "It means experienced responders never need feedback themselves"
-    ],
+    choices: ["It can strengthen teamwork, communication, and professional development", "It allows inexperienced responders to work without any supervision", "It eliminates the need for formal education and continuing training", "It means experienced responders never need feedback themselves"],
     answerIndex: 0,
     explanation: "Constructive mentoring can improve teamwork and professional development when it occurs within appropriate supervision and scope. It does not replace formal education or authorize inexperienced personnel to practice independently."
   },
@@ -17511,12 +16525,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient reports nausea, weakness, and sweating but denies chest pain. Why should the EMR still consider a cardiac cause?",
-    choices: [
-      "Cardiac emergencies can present with symptoms other than classic chest pain",
-      "Cardiac emergencies always cause severe chest pain",
-      "Sweating excludes cardiac disease",
-      "Nausea proves the condition is gastrointestinal"
-    ],
+    choices: ["Cardiac emergencies can present without classic chest pain", "Cardiac emergencies always cause severe, crushing chest pain", "Sweating rules out any cardiac disease as the cause", "Nausea proves that the problem is gastrointestinal"],
     answerIndex: 0,
     explanation: "Acute coronary disease can present atypically, including with nausea, weakness, dyspnea, or diaphoresis. Absence of classic chest pain does not eliminate cardiac disease. The overall presentation should guide further assessment."
   },
@@ -17527,10 +16536,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "A patient with a potentially serious medical complaint initially appears stable. Which action is most important while awaiting transport?",
     choices: [
-      "Continue reassessment for changes in mental status, breathing, circulation, and overall condition",
-      "Stop monitoring because the first assessment was reassuring",
-      "Ask the patient to walk periodically",
-      "Delay transport until every historical detail is obtained"
+      "Keep reassessing mental status, breathing, circulation, and overall condition",
+      "Stop monitoring the patient, because the first assessment was reassuring",
+      "Ask the patient to get up and walk around periodically while waiting",
+      "Delay transport until every detail of the patient's history is obtained"
     ],
     answerIndex: 0,
     explanation: "Patients can deteriorate after an initially reassuring assessment. Ongoing reassessment allows EMS personnel to identify changes early and modify care or urgency as needed."
@@ -17557,10 +16566,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Why can obtaining information directly from the patient be preferable to relying entirely on a bystander?",
     choices: [
-      "The patient may provide symptoms, history, and preferences that a bystander does not know",
-      "Bystanders are never useful sources of information",
-      "Patients always remember every detail accurately",
-      "Speaking with the patient replaces all physical assessment"
+      "The patient may know symptoms, history, and wishes a bystander does not",
+      "Bystanders are never useful sources of information about a patient",
+      "Patients always remember every detail of their history accurately",
+      "Speaking with the patient replaces the need for any physical assessment"
     ],
     answerIndex: 0,
     explanation: "When the patient is able to communicate, direct information can provide important symptoms, history, and preferences. Bystanders can still provide valuable information, especially when the patient cannot communicate, but they should not automatically replace the patient."
@@ -17573,9 +16582,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR realizes that a piece of equipment was accidentally left at a previous scene. What is the most appropriate operational response?",
     choices: [
-      "Report the loss through the appropriate system and ensure the unit is restored to operational readiness",
-      "Ignore it because equipment losses are inevitable",
-      "Wait until the next emergency to see whether it is needed",
+      "Report the loss and make sure the unit is restored to full readiness",
+      "Ignore it, since losing equipment on calls is simply inevitable",
+      "Wait until the next emergency to see whether the item is needed",
       "Record it only if the patient from the previous call complains"
     ],
     answerIndex: 0,
@@ -17588,10 +16597,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which statement best describes the relationship between an EMR and the larger EMS system?",
     choices: [
-      "The EMR provides early care and works as part of a coordinated system that can bring additional resources and higher levels of care",
-      "The EMR is expected to function independently of all other EMS personnel",
-      "The EMR replaces the need for EMTs and paramedics",
-      "The EMR should delay treatment until a higher-level provider arrives"
+      "The EMR gives early care within a system that brings more resources and higher care",
+      "The EMR is expected to function independently of all other EMS personnel on scene",
+      "The EMR replaces the need for EMTs and paramedics in most emergency situations",
+      "The EMR should delay all treatment until a higher-level provider has arrived"
     ],
     answerIndex: 0,
     explanation: "EMRs provide early care while additional EMS resources may be responding. Their role is part of a larger coordinated system, not a substitute for higher levels of care."
@@ -17603,12 +16612,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "A violent altercation has just occurred and police have not yet declared the area safe. The injured patient is visible from outside the building. What should the EMR do?",
-    choices: [
-      "Remain in a safe location and coordinate with law enforcement before entering",
-      "Enter immediately because the patient's injuries appear serious",
-      "Send a family member inside first",
-      "Enter while ignoring the potential threat"
-    ],
+    choices: ["Stay in a safe location and coordinate with police before entering", "Enter immediately, because the patient's injuries appear to be serious", "Send a family member inside first to check whether it is safe", "Enter the building while disregarding the potential threat inside"],
     answerIndex: 0,
     explanation: "Responder safety is essential. An EMS provider should not enter an uncontrolled violent scene. Coordination with law enforcement and appropriate scene security is necessary before patient contact."
   },
@@ -17635,10 +16639,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "Which finding most strongly suggests that an airway intervention has improved ventilation?",
     choices: [
-      "Improved chest rise and more effective air movement",
-      "The patient becomes less responsive",
-      "Respiratory effort becomes weaker",
-      "Cyanosis becomes more pronounced"
+      "Better chest rise and more effective air movement",
+      "The patient becomes less responsive than before",
+      "Respiratory effort becomes weaker and shallower",
+      "Cyanosis of the lips becomes more pronounced"
     ],
     answerIndex: 0,
     explanation: "Improved chest rise and effective air movement are direct indicators that ventilation has improved. Worsening responsiveness, weaker effort, and increasing cyanosis suggest deterioration rather than successful intervention."
@@ -17651,9 +16655,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Why should an EMR avoid spending excessive time obtaining equipment when a patient is not breathing adequately?",
     choices: [
       "Effective ventilation is time-critical and should not be unnecessarily delayed",
-      "Equipment is never useful during respiratory emergencies",
-      "A patient who is apneic will recover spontaneously if left alone",
-      "History-taking should always occur before ventilation"
+      "Equipment is never useful during respiratory emergencies in the field",
+      "An apneic patient will recover spontaneously if left alone for a while",
+      "A full history should always be taken before any ventilation is started"
     ],
     answerIndex: 0,
     explanation: "Inadequate ventilation threatens oxygen delivery and can rapidly lead to cardiac arrest. Equipment should be used efficiently, and ventilation should not be unnecessarily delayed while responders prepare nonessential equipment."
@@ -17681,10 +16685,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "A patient with suspected cardiac ischemia suddenly becomes unresponsive and stops breathing normally. What change in management is required?",
     choices: [
-      "Transition immediately to the cardiac arrest response, including CPR and AED use",
-      "Continue interviewing the patient",
-      "Place the patient in a seated position",
-      "Wait for the chest pain to return"
+      "Switch to arrest care: CPR and the AED",
+      "Continue the interview and history-taking",
+      "Sit the patient upright to help breathing",
+      "Wait for the chest pain to return first"
     ],
     answerIndex: 0,
     explanation: "The patient's condition has changed from a potentially serious cardiac complaint to a life-threatening arrest. Immediate CPR and AED use are time-critical. Current AHA guidance emphasizes early high-quality CPR and prompt defibrillation for adult cardiac arrest. :contentReference[oaicite:3]{index=3}"
@@ -17727,10 +16731,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Why is determining when a neurologic symptom began important?",
     choices: [
-      "The timing can influence evaluation and treatment decisions at the receiving facility",
+      "It can shape evaluation and treatment at the hospital",
       "It determines the patient's insurance status",
-      "It proves the exact cause of the symptom",
-      "It eliminates the need for transport"
+      "It proves the exact cause of the symptoms",
+      "It removes the need for transport if it was long ago"
     ],
     answerIndex: 0,
     explanation: "Time of onset or last known well can be clinically important in evaluating time-sensitive neurologic emergencies. It does not by itself establish the diagnosis or eliminate the need for transport."
@@ -17743,10 +16747,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which statement about patient privacy is most appropriate?",
     choices: [
-      "Patient information should be shared only with people who have an appropriate role or need to know",
-      "Patient information may be discussed publicly as long as names are omitted",
-      "Privacy applies only inside hospitals",
-      "Patient information belongs to the responder after the call"
+      "Patient information should be shared only with people who have a need to know",
+      "Patient information may be discussed publicly as long as names are left out",
+      "Privacy rules apply only inside hospitals and not in the prehospital setting",
+      "Patient information belongs to the responder once the call has been completed"
     ],
     answerIndex: 0,
     explanation: "Protecting patient privacy is a professional and legal responsibility. Information should be handled appropriately and shared with those who have a legitimate role or need to know. Removing a name does not automatically make public discussion appropriate."
@@ -17758,10 +16762,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "A patient asks you not to discuss their medical condition loudly in front of neighbors. What should you do when feasible?",
     choices: [
-      "Respect the request and protect the patient's privacy while still providing necessary care",
-      "Tell the neighbors everything because they are curious",
-      "Ignore the request because privacy does not apply in the field",
-      "Refuse to provide any care"
+      "Respect the request and protect privacy while still giving care",
+      "Tell the neighbors everything, since they are curious about it",
+      "Ignore the request, because privacy does not apply in the field",
+      "Refuse to provide any care to the patient after the request"
     ],
     answerIndex: 0,
     explanation: "Patient dignity and privacy should be protected whenever reasonably possible. Privacy concerns do not prevent necessary care, but unnecessary disclosure should be avoided."
@@ -17773,9 +16777,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "You arrive to find an adult sitting upright and struggling to breathe. He can speak only a few words at a time. Which finding should receive the greatest immediate attention?",
     choices: [
-      "Whether the patient has eaten recently",
-      "Whether the airway is open and the patient can move air effectively",
-      "Whether the patient has a medication list",
+      "Whether the patient has eaten anything recently",
+      "Whether the airway is open and he can move air well",
+      "Whether the patient has a current medication list",
       "Whether the patient has a primary care physician"
     ],
     answerIndex: 1,
@@ -17802,12 +16806,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient who was found unconscious becomes responsive after you open the airway. He is breathing normally and can speak clearly. What is the most appropriate interpretation?",
-    choices: [
-      "The airway maneuver likely relieved an upper-airway obstruction",
-      "The patient must have cardiac arrest",
-      "Normal speech proves that no further assessment is needed",
-      "The patient should immediately be placed prone"
-    ],
+    choices: ["The airway maneuver likely relieved an upper-airway obstruction", "The patient must have cardiac arrest", "Normal speech proves that no further assessment is needed at all", "The patient should immediately be placed prone"],
     answerIndex: 0,
     explanation: "Improvement in consciousness and speech after airway opening suggests that airway obstruction may have contributed to the patient's deterioration. The patient still requires continued assessment because improvement does not eliminate the possibility of an underlying problem."
   },
@@ -17817,12 +16816,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which observation most strongly suggests that an apparently conscious patient may have a compromised airway?",
-    choices: [
-      "The patient speaks clearly in complete sentences",
-      "The patient has a quiet, effortless breathing pattern",
-      "The patient produces harsh, high-pitched sounds while breathing",
-      "The patient reports feeling tired after a long day"
-    ],
+    choices: ["The patient speaks clearly and easily in complete sentences", "The patient has a quiet, effortless breathing pattern at rest", "The patient produces harsh, high-pitched sounds while breathing", "The patient reports feeling very tired after a long day at work"],
     answerIndex: 2,
     explanation: "Abnormal upper-airway sounds such as stridor can indicate significant airway narrowing. Clear speech and quiet, effortless breathing are reassuring findings, while fatigue alone is nonspecific."
   },
@@ -17848,10 +16842,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "During your initial assessment, a patient is speaking normally but suddenly becomes unable to speak or cough after eating. What should this change make you suspect?",
     choices: [
-      "A complete or severe airway obstruction",
-      "A minor skin injury",
-      "An isolated ankle injury",
-      "Normal swallowing"
+      "A severe or complete airway obstruction",
+      "A minor skin injury to the face or neck",
+      "An isolated ankle injury from a fall",
+      "Normal swallowing of a large bite of food"
     ],
     answerIndex: 0,
     explanation: "A sudden inability to speak or cough after eating is highly concerning for severe airway obstruction. The change from effective communication to inability to move air requires immediate recognition and appropriate choking management."
@@ -17862,12 +16856,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which patient statement provides the strongest evidence that the airway is currently patent?",
-    choices: [
-      "“My throat feels strange.”",
-      "“I feel nervous.”",
-      "“I can speak to you normally.”",
-      "“I have not eaten today.”"
-    ],
+    choices: ["“My throat feels a little strange.”", "“I feel nervous about all of this.”", "“I can speak to you normally.”", "“I have not eaten today.”"],
     answerIndex: 2,
     explanation: "Normal speech requires air movement through the airway and adequate ventilation to generate voice. Although normal speech does not guarantee that the airway will remain patent, it is useful evidence that air is currently moving."
   },
@@ -17878,10 +16867,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A trauma patient is unconscious after a fall. You are concerned about possible cervical spine injury. Which airway-opening approach is most appropriate initially?",
     choices: [
-      "Use a jaw-thrust maneuver while minimizing unnecessary head and neck movement",
-      "Forcefully extend the patient's neck",
-      "Rotate the patient's head to assess the airway",
-      "Flex the patient's neck toward the chest"
+      "A jaw thrust, keeping head and neck movement to a minimum",
+      "Forcefully extend the patient's neck to open the airway fully",
+      "Rotate the patient's head to one side to assess the airway",
+      "Flex the patient's neck forward toward the chest to open it"
     ],
     answerIndex: 0,
     explanation: "When spinal injury is suspected, the airway still takes priority, but unnecessary spinal movement should be minimized. A jaw-thrust maneuver can be used to open the airway while limiting head and neck movement."
@@ -17894,10 +16883,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "An adult collapses and is unresponsive. He is not breathing normally and is only gasping occasionally. What should the EMR recognize?",
     choices: [
-      "The patient is breathing adequately",
-      "Gasping can occur during cardiac arrest and should not delay resuscitation",
-      "The patient should simply be observed",
-      "The patient should be given oral fluids"
+      "The patient is breathing adequately and needs oxygen",
+      "Gasping can occur in arrest and must not delay CPR",
+      "The patient should be observed for a few minutes",
+      "The patient is in a seizure and needs protection only"
     ],
     answerIndex: 1,
     explanation: "Agonal gasping is not normal breathing and may occur during cardiac arrest. An unresponsive adult who is not breathing normally requires immediate activation of the emergency response system and initiation of resuscitation according to current CPR guidance."
@@ -17908,12 +16897,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which combination most strongly supports the need to begin CPR on an adult?",
-    choices: [
-      "Responsive, breathing normally, palpable radial pulse",
-      "Unresponsive, not breathing normally, no signs of circulation",
-      "Responsive, anxious, rapid pulse",
-      "Sleeping, snoring, normal skin color"
-    ],
+    choices: ["Responsive, breathing normally, with a palpable radial pulse", "Unresponsive, not breathing normally, no signs of circulation", "Responsive, anxious, with a rapid but palpable pulse", "Sleeping, snoring, normal skin color, and a strong pulse"],
     answerIndex: 1,
     explanation: "An unresponsive adult who is not breathing normally and has no signs of circulation should be treated as being in cardiac arrest and managed according to the resuscitation sequence. The other patients have findings inconsistent with cardiac arrest."
   },
@@ -17953,12 +16937,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "What should happen immediately after an AED arrives during an adult cardiac arrest?",
-    choices: [
-      "Wait until the entire crew has completed a secondary assessment",
-      "Turn on the AED and follow its prompts while CPR continues as appropriate",
-      "Remove the patient from the scene before using it",
-      "Perform a complete medical history before attaching it"
-    ],
+    choices: ["Wait until the entire crew has completed a full secondary assessment", "Turn on the AED and follow its prompts while CPR continues as appropriate", "Move the patient out of the scene to the ambulance before using it", "Obtain a complete medical history from the family before attaching it"],
     answerIndex: 1,
     explanation: "An AED should be used as soon as it is available. The responder turns it on, applies the pads, follows its prompts, and minimizes interruptions in CPR. A full secondary assessment is not appropriate before addressing the cardiac arrest."
   },
@@ -17998,12 +16977,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "Which question is most useful when assessing the history of a patient with new chest discomfort?",
-    choices: [
-      "“What is your favorite food?”",
-      "“Can you describe what the discomfort feels like and when it began?”",
-      "“Which television shows do you watch?”",
-      "“What was the weather yesterday?”"
-    ],
+    choices: ["“What is your favorite food to eat at dinnertime?”", "“What does the discomfort feel like, and when did it start?”", "“Which television shows do you usually like to watch at night?”", "“What was the weather like where you were yesterday?”"],
     answerIndex: 1,
     explanation: "The character and onset of chest discomfort help characterize the complaint and may reveal important changes over time. Unrelated personal information does not contribute meaningfully to the immediate assessment."
   },
@@ -18014,12 +16988,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "You arrive at a collision and see downed electrical wires near the vehicles. What should you do before approaching the patients?",
-    choices: [
-      "Run directly to the closest patient",
-      "Wait until the electrical hazard has been controlled and the scene is safe",
-      "Ask a bystander to move the wires",
-      "Touch the vehicle to determine whether electricity is present"
-    ],
+    choices: ["Run directly to the closest patient to begin care right away", "Wait until the electrical hazard is controlled and the scene is safe", "Ask a bystander to carefully move the wires away from the vehicles", "Touch the vehicle briefly to test whether it is electrically energized"],
     answerIndex: 1,
     explanation: "Downed electrical wires create a potentially lethal hazard. The EMR should not enter until the hazard is controlled by an appropriate resource. Entering an unsafe scene can create additional victims."
   },
@@ -18030,10 +16999,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "An agitated dog is loose between you and an injured patient. What is the safest approach?",
     choices: [
-      "Approach the patient while ignoring the dog",
-      "Attempt to provoke the dog away from the patient",
-      "Have the animal secured or otherwise obtain appropriate assistance before entering",
-      "Feed the dog while treating the patient"
+      "Approach the patient directly while ignoring the dog",
+      "Try to provoke the dog so that it moves away from the patient",
+      "Have the dog secured or get proper help before entering",
+      "Feed the dog to distract it while you treat the patient"
     ],
     answerIndex: 2,
     explanation: "An uncontrolled animal can injure rescuers and patients. The hazard should be controlled before entry when possible. The EMR should not provoke or unnecessarily interact with the animal."
@@ -18045,10 +17014,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "You are dispatched to a reported assault. From a safe location, you see the suspected assailant still threatening people nearby. What is the best initial action?",
     choices: [
-      "Enter immediately because the patient may need help",
-      "Stage in a safe location until law enforcement indicates the scene is safe",
-      "Approach alone and confront the assailant",
-      "Ask the patient to run toward you while you enter"
+      "Enter immediately, because the patient may need urgent help",
+      "Stage safely until law enforcement says the scene is safe",
+      "Approach alone and confront the assailant to stop the threat",
+      "Ask the patient to run toward you while you go in"
     ],
     answerIndex: 1,
     explanation: "Violence is a scene hazard. EMS personnel should stage until appropriate law enforcement resources have made the scene safe. Entering an active violent situation can create additional casualties."
@@ -18076,9 +17045,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "A patient with a suspected fracture reports increasing pain when you gently examine the injured area. What does the patient's response contribute to the assessment?",
     choices: [
       "It can help identify the location and characteristics of the injury",
-      "It proves that the injury is not serious",
-      "It means the patient should not be questioned further",
-      "It replaces assessment of circulation and sensation"
+      "It proves that the injury is not serious and needs no further care",
+      "It means the patient should not be asked any further questions",
+      "It replaces the need to assess distal circulation and sensation"
     ],
     answerIndex: 0,
     explanation: "Pain and the patient's response to examination can provide useful information about the location and characteristics of an injury. The finding does not establish severity by itself and does not replace assessment of distal circulation, sensation, and movement when appropriate."
@@ -18090,10 +17059,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Which finding after an extremity injury should prompt particular concern for impaired distal circulation?",
     choices: [
-      "Warm skin with normal color and sensation",
-      "Normal movement and strong distal pulse",
-      "A pale, cool extremity with diminished distal pulse",
-      "Mild bruising with normal sensation"
+      "Warm skin with normal color and normal sensation",
+      "Normal movement with a strong, easily felt distal pulse",
+      "A pale, cool extremity with a diminished distal pulse",
+      "Mild bruising over the injury with normal sensation"
     ],
     answerIndex: 2,
     explanation: "Pallor, coolness, and a diminished distal pulse suggest impaired perfusion and require prompt recognition and appropriate management. Normal color, warmth, pulse, and sensation are more reassuring."
@@ -18104,12 +17073,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A motor-vehicle crash patient is initially alert but becomes increasingly confused during your assessment. What should this change prompt you to do?",
-    choices: [
-      "Assume the confusion is unimportant",
-      "Repeat the primary assessment and look for deterioration or a new life threat",
-      "Stop reassessing because the patient was initially alert",
-      "Document the change only after the patient reaches the hospital"
-    ],
+    choices: ["Assume the confusion is unimportant and continue with the exam", "Repeat the primary assessment and look for deterioration or new threats", "Stop reassessing, because the patient was fully alert when you arrived", "Document the change only after the patient reaches the hospital"],
     answerIndex: 1,
     explanation: "A change in mental status is a significant deterioration. The EMR should reassess immediate life threats and determine whether airway, breathing, circulation, or another condition has worsened. Documentation is important but should not replace active reassessment."
   },
@@ -18138,12 +17102,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with diabetes is confused, sweaty, and shaky. Which problem should be considered promptly?",
-    choices: [
-      "A possible blood glucose abnormality",
-      "An isolated orthopedic injury",
-      "A normal response to mild hunger",
-      "A hearing disorder"
-    ],
+    choices: ["A possible blood glucose abnormality", "An isolated orthopedic injury to the arm", "A normal response to mild hunger", "A hearing disorder"],
     answerIndex: 0,
     explanation: "Altered mental status accompanied by sweating and shakiness can occur with hypoglycemia. The EMR should recognize the possibility of a glucose-related emergency and provide assessment and care within scope and local protocol."
   },
@@ -18154,10 +17113,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Which history question is particularly useful when evaluating a patient with altered mental status?",
     choices: [
-      "“What medications or substances have you taken recently?”",
-      "“What is your favorite movie?”",
-      "“Which sports team do you support?”",
-      "“What brand of shoes are you wearing?”"
+      "“What medicines or substances have you taken lately?”",
+      "“What is your favorite movie from the last few years?”",
+      "“Which sports team do you usually support and watch?”",
+      "“What brand of shoes are you wearing right now today?”"
     ],
     answerIndex: 0,
     explanation: "Medications, recreational substances, and other exposures can contribute to altered mental status. This history may identify a reversible cause and should be considered along with other assessment findings."
@@ -18184,10 +17143,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Why is the time when neurologic symptoms were first noticed important?",
     choices: [
-      "It helps establish the timeline of the patient's condition for receiving clinicians",
-      "It determines the patient's insurance coverage",
-      "It is needed only for billing",
-      "It has no clinical significance"
+      "It sets the timeline of the patient's condition for receiving clinicians",
+      "It determines what insurance coverage the patient has for the hospital",
+      "It is needed only for billing purposes and has no role in patient care",
+      "It has no clinical significance and is recorded only out of habit"
     ],
     answerIndex: 0,
     explanation: "The timing of symptom onset or last known well can be clinically important in acute neurologic emergencies. The EMR should obtain and communicate the information accurately rather than treating it as merely administrative."
@@ -18199,10 +17158,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with a known seizure disorder has a generalized seizure that stops. What is an important immediate priority after the seizure ends?",
     choices: [
-      "Assess airway, breathing, circulation, and level of responsiveness",
-      "Immediately give the patient food",
-      "Assume the emergency is completely over",
-      "Restrain the patient's arms and legs"
+      "Assess airway, breathing, circulation, and responsiveness",
+      "Give the patient something to eat right away",
+      "Assume the emergency is completely over and leave",
+      "Restrain the patient's arms and legs to prevent injury"
     ],
     answerIndex: 0,
     explanation: "After a seizure, the patient may have impaired consciousness or airway and breathing problems. A primary assessment is necessary to identify immediate threats. Food should not be given to a patient whose protective reflexes or consciousness are impaired, and unnecessary restraint is inappropriate."
@@ -18228,12 +17187,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient becomes confused after spending several hours in extreme heat. The skin is hot, and the patient has a markedly altered mental status. What should the EMR recognize?",
-    choices: [
-      "A potentially life-threatening heat-related emergency",
-      "A normal response to warm weather",
-      "An isolated behavioral problem",
-      "A minor condition that requires no reassessment"
-    ],
+    choices: ["A potentially life-threatening heat-related emergency", "A normal response to warm weather", "An isolated behavioral problem", "A minor condition that requires no further reassessment"],
     answerIndex: 0,
     explanation: "Altered mental status in the setting of significant heat exposure is concerning for a severe heat-related illness. The EMR should recognize the potential severity, initiate appropriate care within scope, and arrange prompt EMS evaluation and transport."
   },
@@ -18243,12 +17197,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A pregnant patient reports vaginal bleeding and severe abdominal pain. What is the most appropriate priority?",
-    choices: [
-      "Treat the complaint as an emergency requiring prompt assessment and EMS care",
-      "Tell the patient that bleeding is always normal during pregnancy",
-      "Delay assessment until contractions become regular",
-      "Have the patient walk around to determine whether the pain improves"
-    ],
+    choices: ["Treat it as an emergency needing prompt assessment and EMS care", "Tell the patient that bleeding is always normal during pregnancy", "Delay assessment until contractions become regular", "Have the patient walk around to determine whether the pain improves"],
     answerIndex: 0,
     explanation: "Significant bleeding and severe abdominal pain during pregnancy can represent a serious obstetric emergency. The EMR should promptly assess the patient, recognize potential instability, and obtain appropriate EMS resources."
   },
@@ -18294,12 +17243,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "You are unsure whether a chemical spill at an industrial facility is still releasing hazardous material. What is the safest initial approach?",
-    choices: [
-      "Enter immediately to determine what chemical is involved",
-      "Stage at a safe location and wait for appropriate hazardous-material resources or confirmation that the scene is safe",
-      "Ask a bystander to walk into the spill",
-      "Remove your PPE so you can move more quickly"
-    ],
+    choices: ["Enter right away to find out which chemical is involved and how much", "Stage safely and wait for hazmat resources or confirmation of safety", "Ask a bystander to walk closer to the spill and read the container label", "Remove bulky PPE so that you can move in and out more quickly"],
     answerIndex: 1,
     explanation: "An uncertain hazardous-material scene should be treated as potentially unsafe. EMS personnel should stage and obtain appropriate resources rather than entering an unidentified hazard. Personal protective equipment is not a substitute for proper scene control."
   },
@@ -18310,10 +17254,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "Which principle should guide an EMR approaching an unfamiliar emergency scene?",
     choices: [
-      "Enter quickly regardless of hazards",
-      "Protect the responder first so the responder does not become another patient",
-      "Treat the first person who calls for help regardless of danger",
-      "Ignore environmental conditions until after patient contact"
+      "Enter quickly to reach the patient, regardless of any hazards",
+      "Protect yourself first so that you do not become another patient",
+      "Treat the first person who calls for help, regardless of danger",
+      "Ignore environmental conditions until after patient contact is made"
     ],
     answerIndex: 1,
     explanation: "Responder safety is foundational to effective EMS care. An injured responder can no longer help the original patient and may create an additional rescue problem. Scene hazards should therefore be identified and managed before entry."
@@ -18325,10 +17269,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "Which situation most clearly indicates the need to request additional resources before beginning patient care?",
     choices: [
-      "A single stable patient in a safe residence",
-      "A scene containing multiple injured people and insufficient responders to manage them",
-      "A patient with a minor paper cut",
-      "A patient who is already under the care of an adequate EMS team"
+      "A single stable patient inside a safe residence with family present",
+      "A scene with multiple injured people and too few responders to manage them",
+      "A patient with a minor paper cut on one finger that has stopped bleeding",
+      "A patient already being cared for by an adequate and fully equipped EMS team"
     ],
     answerIndex: 1,
     explanation: "Multiple patients with insufficient personnel require additional resources. Early recognition and requesting appropriate assistance helps prevent resource exhaustion and supports organized care."
@@ -18339,12 +17283,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "At a multiple-casualty incident, why should an EMR report the approximate number of patients as soon as possible?",
-    choices: [
-      "It helps the system estimate the resources needed",
-      "It determines which patients receive no care",
-      "It replaces triage",
-      "It is required only for billing"
-    ],
+    choices: ["It helps the system estimate the resources needed", "It determines which patients receive no care at all", "It replaces triage", "It is required only for billing"],
     answerIndex: 0,
     explanation: "An early estimate of patient count helps incident leadership request an appropriate number and type of resources. Patient counting does not replace triage and has a direct operational purpose."
   },
@@ -18354,12 +17293,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "During a large incident, why is it inappropriate to transport patients strictly in the order in which they are discovered?",
-    choices: [
-      "Patient order is determined by the loudest voice",
-      "Triage and available resources should guide prioritization rather than discovery order",
-      "The first patient found should always be transported last",
-      "Transportation should be random"
-    ],
+    choices: ["Patient order should be set by whoever is the loudest", "Triage and resources should guide priority, not discovery order", "The first patient found should always be transported last of all", "The transport order should be chosen at random"],
     answerIndex: 1,
     explanation: "MCI triage is designed to prioritize patients based on urgency and the available resources, rather than simply using discovery order. This supports the overall goal of doing the greatest good for the greatest number."
   },
@@ -18385,10 +17319,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which information is most appropriate to include in a patient handoff?",
     choices: [
-      "Relevant assessment findings, treatment provided, and the patient's response",
-      "Personal opinions about the patient's lifestyle",
-      "Unrelated conversation overheard at the scene",
-      "Only the patient's name"
+      "Relevant findings, treatment given, and the patient's response",
+      "Personal opinions about the patient's lifestyle and choices",
+      "Unrelated conversation that was overheard at the scene",
+      "Only the patient's name, with nothing else added to it"
     ],
     answerIndex: 0,
     explanation: "A useful handoff communicates clinically relevant information, including the patient's complaint, important findings, interventions, and response. Personal judgments and unrelated information can distract from continuity of care."
@@ -18400,10 +17334,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why should an EMR document changes in the patient's condition during care?",
     choices: [
-      "It establishes the patient's clinical course and communicates information important to ongoing care",
-      "It eliminates the need for reassessment",
-      "It is useful only for billing",
-      "It allows the responder to avoid reporting changes verbally"
+      "It records the patient's clinical course and informs ongoing care",
+      "It eliminates the need for any further reassessment of the patient",
+      "It is useful only for billing the patient for the services given",
+      "It lets the responder skip reporting the changes out loud at handoff"
     ],
     answerIndex: 0,
     explanation: "Documenting changes creates a record of the patient's clinical course and supports communication with subsequent providers. Documentation complements rather than replaces reassessment and verbal communication."
@@ -18415,10 +17349,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which documentation entry is most objective?",
     choices: [
-      "“Patient was being dramatic.”",
+      "“Patient was being very dramatic about it.”",
       "“Patient appeared annoying and difficult.”",
-      "“Patient stated, ‘My chest has hurt for about 20 minutes.’”",
-      "“Patient was obviously exaggerating.”"
+      "“Pt stated, ‘My chest has hurt about 20 minutes.’”",
+      "“Patient was obviously exaggerating the pain.”"
     ],
     answerIndex: 2,
     explanation: "Objective documentation records observable findings and accurately reported statements without inserting unsupported judgments. Quoting the patient's statement preserves the patient's own report without labeling or editorializing."
@@ -18430,10 +17364,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why should an EMR inspect emergency equipment before it is needed?",
     choices: [
-      "To identify missing, damaged, expired, or malfunctioning equipment before an emergency",
-      "Because equipment inspection is a substitute for patient assessment",
-      "Only because supervisors want the equipment to look organized",
-      "Because unused equipment cannot fail"
+      "To find missing, damaged, expired, or malfunctioning equipment before an emergency",
+      "Because equipment inspection can be used as a substitute for patient assessment",
+      "Only because supervisors want the equipment compartments to look organized",
+      "Because equipment that has not been used cannot fail when it is finally needed"
     ],
     answerIndex: 0,
     explanation: "Equipment must be ready before an emergency occurs. Inspection can identify missing supplies, damage, expired items, or functional problems that could interfere with patient care."
@@ -18445,10 +17379,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An AED passes its routine readiness check but has visibly damaged cables. What should the EMR do?",
     choices: [
-      "Use it anyway because the electronic check passed",
-      "Remove it from service according to agency procedure and obtain functioning equipment",
-      "Hide the damage so another responder will not notice",
-      "Wait until a cardiac arrest occurs to determine whether it works"
+      "Use it anyway, since the electronic readiness check passed normally",
+      "Remove it from service per agency procedure and obtain working equipment",
+      "Hide the damage so that another responder on the crew will not notice",
+      "Wait until a cardiac arrest occurs to find out whether the device works"
     ],
     answerIndex: 1,
     explanation: "A routine readiness check does not make visibly damaged equipment safe. Equipment with potentially compromised components should be handled according to agency procedures and replaced or repaired before use."
@@ -18474,12 +17408,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "A patient speaks limited English. Which approach is most appropriate when communication assistance is needed?",
-    choices: [
-      "Speak louder in English until the patient understands",
-      "Use an appropriate qualified interpreter or established interpretation resource when available",
-      "Ask a young child accompanying the patient to interpret complex medical information",
-      "Avoid communicating with the patient"
-    ],
+    choices: ["Speak louder in English until the patient understands", "Use a qualified interpreter or established interpretation service when available", "Ask a young child accompanying the patient to interpret complex medical information", "Avoid communicating with the patient"],
     answerIndex: 1,
     explanation: "Language barriers should be addressed with an appropriate interpretation resource whenever possible. Simply speaking louder does not resolve a language difference, and relying on a child for complex medical interpretation is inappropriate when better resources are available."
   },
@@ -18490,10 +17419,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why should an EMR avoid making assumptions about a patient's beliefs or cultural practices?",
     choices: [
-      "Assumptions can interfere with respectful communication and appropriate patient-centered care",
-      "Culture never affects communication",
+      "Assumptions can interfere with respectful communication and patient-centered care",
+      "Culture never affects how patients communicate with EMS responders",
       "All patients should be treated according to one responder's personal beliefs",
-      "Cultural considerations apply only after transport"
+      "Cultural considerations apply only after the patient has been transported"
     ],
     answerIndex: 0,
     explanation: "Respectful, culturally aware communication helps establish rapport and avoids inappropriate assumptions. The EMR should ask respectful questions and adapt communication when doing so supports safe patient care."
@@ -18520,10 +17449,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why is maintaining recommended immunizations important for EMS personnel?",
     choices: [
-      "It can reduce the responder's risk from vaccine-preventable occupational exposures",
-      "It eliminates every possible infectious-disease exposure",
-      "It replaces the need for PPE",
-      "It is only an appearance requirement"
+      "It lowers the responder's risk from vaccine-preventable job exposures",
+      "It eliminates every possible infectious disease exposure on the job",
+      "It replaces the need for wearing PPE during patient care",
+      "It is only an appearance requirement for the agency"
     ],
     answerIndex: 0,
     explanation: "EMS personnel may encounter infectious patients and contaminated materials. Appropriate immunization helps reduce the risk of vaccine-preventable disease but does not eliminate the need for standard precautions and PPE."
@@ -18535,10 +17464,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why is quality improvement useful in an EMS system?",
     choices: [
-      "It identifies patterns in performance and opportunities to improve patient care and safety",
-      "It is designed only to punish individual responders",
-      "It replaces clinical education",
-      "It prevents agencies from changing procedures"
+      "It finds performance patterns and ways to improve patient care and safety",
+      "It is designed only to punish individual responders who make mistakes",
+      "It replaces the need for ongoing clinical education and training",
+      "It prevents agencies from ever changing their established procedures"
     ],
     answerIndex: 0,
     explanation: "Quality improvement uses review of performance and outcomes to identify opportunities for better care and safer systems. It should support learning and system improvement rather than functioning solely as punishment."
@@ -18550,9 +17479,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR realizes after a call that an important finding was accidentally omitted from the original documentation. What is the most appropriate general principle?",
     choices: [
-      "Invent a value that makes the record look complete",
-      "Follow agency procedures for making a truthful, appropriately identified correction or addendum",
-      "Delete the entire patient care record",
+      "Invent a value that makes the record look complete and consistent",
+      "Follow agency procedure for a truthful, clearly identified correction or addendum",
+      "Delete the entire patient care record and write a new one from memory",
       "Ask another responder to sign the correction as though they made the finding"
     ],
     answerIndex: 1,
@@ -18565,12 +17494,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "During reassessment, a previously alert patient becomes difficult to awaken and begins making abnormal airway sounds. What should the EMR do first?",
-    choices: [
-      "Repeat the primary assessment with immediate attention to the airway and breathing",
-      "Continue the secondary assessment without interruption",
-      "Ask the patient about insurance coverage",
-      "Wait for the next scheduled vital signs"
-    ],
+    choices: ["Repeat the primary assessment, focusing first on airway and breathing", "Continue the secondary assessment without any interruption at all", "Ask the patient about their health insurance coverage", "Wait for the next scheduled set of vital signs before acting on it"],
     answerIndex: 0,
     explanation: "A sudden decrease in responsiveness and new abnormal airway sounds indicate possible deterioration. The EMR should immediately return to the primary assessment and address life threats rather than continuing a routine secondary assessment."
   },
@@ -18581,10 +17505,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient with chest discomfort reports that the pain began 15 minutes ago and has become more severe. Why is documenting the progression important?",
     choices: [
-      "It establishes a clinically useful timeline and helps receiving providers understand the patient's deterioration",
-      "It proves the patient has a specific diagnosis",
-      "It is necessary only for reimbursement",
-      "It means further assessment is unnecessary"
+      "It gives a useful timeline and shows how the patient is changing",
+      "It proves the patient has a specific diagnosis, such as an MI",
+      "It is needed mainly for billing and insurance reimbursement",
+      "It means further assessment is unnecessary before transport"
     ],
     answerIndex: 0,
     explanation: "The onset and progression of symptoms provide clinically relevant information. Documenting them accurately helps subsequent clinicians understand the patient's course, although the information alone does not establish a definitive diagnosis."
@@ -18611,10 +17535,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "Which statement best describes the relationship between a focused assessment and the primary assessment?",
     choices: [
-      "The focused assessment supplements the primary assessment after immediate threats have been addressed",
+      "It adds to the primary assessment once immediate threats are handled",
       "The focused assessment always replaces the primary assessment",
       "The focused assessment is performed only for documentation",
-      "The focused assessment should occur before identifying life threats"
+      "The focused assessment should come before finding life threats"
     ],
     answerIndex: 0,
     explanation: "The primary assessment identifies immediate threats to life. A focused or secondary assessment then gathers additional information about the patient's complaint or condition. The latter does not replace the former."
@@ -18627,9 +17551,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Which information is most important to communicate when transferring care of a patient whose condition changed during your care?",
     choices: [
       "The patient's deterioration, relevant findings, interventions, and response",
-      "Only the patient's original complaint",
-      "Only the patient's name",
-      "Only information that supports the responder's opinion"
+      "Only the patient's original chief complaint as it was first reported to you",
+      "Only the patient's name, age, and the address where you found the patient",
+      "Only the information that supports your own impression of the patient's illness"
     ],
     answerIndex: 0,
     explanation: "A handoff should emphasize clinically relevant changes and what was done in response. Omitting deterioration can compromise continuity of care."
@@ -18697,9 +17621,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with respiratory distress becomes unable to speak in complete sentences and develops worsening fatigue. What does this change indicate?",
     choices: [
-      "Improvement because the patient is becoming quieter",
-      "Potential worsening respiratory failure requiring immediate reassessment",
-      "That the patient no longer needs EMS care",
+      "Improvement, because the patient is getting quieter",
+      "Possible worsening respiratory failure; reassess now",
+      "That the patient no longer needs any EMS care",
       "That the patient should be left alone to rest"
     ],
     answerIndex: 1,
@@ -18711,12 +17635,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which finding in an adult patient is most concerning for poor perfusion?",
-    choices: [
-      "Warm skin with normal mentation",
-      "Normal pulse and no symptoms",
-      "Cool, pale skin with altered mental status",
-      "Mild hunger before lunch"
-    ],
+    choices: ["Warm, pink, dry skin with normal mentation", "A normal pulse rate and no complaints at all", "Cool, pale skin with altered mental status", "Mild hunger shortly before lunchtime"],
     answerIndex: 2,
     explanation: "Cool, pale skin combined with altered mental status can indicate inadequate perfusion and should prompt immediate assessment for circulatory compromise. Normal mentation and perfusion findings are more reassuring."
   },
@@ -18728,9 +17647,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "An adult suddenly collapses while being evaluated. Which action has the highest priority?",
     choices: [
       "Complete the patient's past medical history",
-      "Reassess responsiveness and breathing and initiate the cardiac-arrest response if indicated",
-      "Obtain a detailed medication list",
-      "Measure the patient's temperature"
+      "Recheck responsiveness and breathing; start CPR",
+      "Obtain a detailed list of the patient's medications",
+      "Measure the patient's body temperature first"
     ],
     answerIndex: 1,
     explanation: "A sudden collapse requires immediate reassessment for cardiac arrest. Delaying that assessment for history or routine vital signs could delay lifesaving intervention."
@@ -18756,12 +17675,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient with a blunt abdominal injury initially reports mild discomfort but later develops increasing abdominal pain and weakness. What should this change prompt?",
-    choices: [
-      "Immediate reassessment and consideration of worsening internal injury",
-      "A conclusion that the patient is improving",
-      "No action because there is no external bleeding",
-      "A decision to delay EMS transport until the pain disappears"
-    ],
+    choices: ["Immediate reassessment and consideration of worsening internal injury", "A conclusion that the patient is improving and needs less monitoring", "No action, because there is no external bleeding from the abdomen", "A decision to delay EMS transport until the pain eases on its own"],
     answerIndex: 0,
     explanation: "Abdominal trauma can produce internal injury without obvious external bleeding. Increasing pain and weakness are concerning changes that warrant reassessment and prompt EMS evaluation."
   },
@@ -18772,10 +17686,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with a known seizure disorder has been seizing continuously for several minutes. Which statement is most appropriate?",
     choices: [
-      "A prolonged seizure can be life-threatening and requires urgent EMS management",
-      "Any seizure lasting several minutes is automatically harmless",
-      "The patient should be restrained until the seizure ends",
-      "The patient should be given food or drink during the seizure"
+      "A prolonged seizure can be life-threatening and requires urgent EMS care",
+      "Any seizure lasting several minutes is automatically harmless to the patient",
+      "The patient should be firmly restrained until the seizure activity ends",
+      "The patient should be given food or drink during the seizure to prevent low sugar"
     ],
     answerIndex: 0,
     explanation: "A prolonged or recurrent seizure without recovery can be a medical emergency. The EMR should protect the patient from injury, assess airway and breathing, obtain appropriate EMS resources, and follow scope and protocol."
@@ -18803,9 +17717,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Which finding in a pregnant patient should be treated as potentially serious rather than assumed to be a normal pregnancy change?",
     choices: [
       "Severe abdominal pain accompanied by significant bleeding",
-      "A mild increase in appetite",
-      "Normal fetal movement reported by the patient",
-      "Mild fatigue after a busy day"
+      "A mild increase in appetite over the past several weeks",
+      "Normal fetal movement that the patient reports feeling",
+      "Mild fatigue at the end of a busy day at work"
     ],
     answerIndex: 0,
     explanation: "Severe abdominal pain and significant bleeding can indicate a serious obstetric emergency. The EMR should not dismiss concerning symptoms simply because the patient is pregnant."
@@ -18817,10 +17731,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why should an EMR continue monitoring a patient after an intervention appears successful?",
     choices: [
-      "The patient's condition can change, and the intervention may need to be reassessed",
-      "Successful treatment guarantees permanent improvement",
-      "Monitoring is needed only for billing",
-      "Further assessment would interfere with patient care"
+      "The patient can change, and the intervention may need reassessment",
+      "Successful treatment guarantees permanent improvement for the patient",
+      "Ongoing monitoring is needed only for billing the patient later",
+      "Further assessment would only interfere with ongoing patient care"
     ],
     answerIndex: 0,
     explanation: "An intervention can improve a problem temporarily or fail as the underlying condition changes. Continued assessment determines whether the patient remains stable and whether additional care is needed."
@@ -18832,10 +17746,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which statement best describes the purpose of trending vital signs?",
     choices: [
-      "A series of measurements can reveal whether the patient's condition is improving, worsening, or remaining stable",
-      "Only the first vital signs matter",
-      "Trending is performed solely to complete paperwork",
-      "Vital signs cannot change meaningfully during an EMS call"
+      "Repeated readings show whether the patient is improving or worsening",
+      "Only the first set of vital signs matters to the receiving hospital",
+      "Trending is done mainly to complete the paperwork for the call",
+      "Vital signs rarely change in a meaningful way during an EMS call"
     ],
     answerIndex: 0,
     explanation: "Serial measurements provide information about the direction of a patient's condition. A single value may be less informative than the pattern over time, particularly when interpreted alongside the patient's clinical presentation."
@@ -18846,12 +17760,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "A patient refuses recommended care after you explain the situation. What should the EMR generally do?",
-    choices: [
-      "Ignore the refusal and force treatment",
-      "Follow applicable refusal procedures, assess the patient's decision-making capacity as required by local policy, and document appropriately",
-      "Leave immediately without communicating the risks",
-      "Sign the refusal form for the patient"
-    ],
+    choices: ["Override the refusal and provide the treatment anyway", "Follow refusal procedures, assess capacity per policy, and document", "Leave right away without explaining any of the risks to the patient", "Sign the refusal form on the patient's behalf to save time"],
     answerIndex: 1,
     explanation: "Refusal of care involves legal, ethical, and clinical considerations. Procedures vary by jurisdiction and agency, so the EMR should follow applicable policy, ensure the patient receives appropriate information, involve higher-level resources when indicated, and document accurately."
   },
@@ -18861,12 +17770,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which action best protects patient confidentiality during a public EMS call?",
-    choices: [
-      "Discussing the patient's diagnosis loudly so bystanders can hear",
-      "Sharing only necessary patient information with appropriate members of the care team",
-      "Posting the patient's condition on social media without permission",
-      "Telling unrelated bystanders everything discovered during the assessment"
-    ],
+    choices: ["Discussing the patient's diagnosis loudly so the bystanders can hear and stay informed", "Sharing only necessary patient information with appropriate members of the care team", "Posting the patient's condition on social media without the patient's permission", "Telling unrelated bystanders everything that was discovered during the assessment"],
     answerIndex: 1,
     explanation: "Patient information should be handled respectfully and disclosed only as appropriate for patient care and applicable law and policy. Public scenes require particular awareness of privacy."
   },
@@ -18907,10 +17811,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A trauma patient has severe bleeding from the thigh. Which assessment priority is most appropriate?",
     choices: [
-      "Control the life-threatening hemorrhage promptly while continuing the primary assessment",
-      "Delay hemorrhage control until the full medical history is complete",
-      "Ask the patient about allergies before addressing the bleeding",
-      "Wait for hospital arrival before treating the bleeding"
+      "Control the life-threatening hemorrhage promptly while continuing the primary survey",
+      "Delay hemorrhage control until the full medical history has been completed",
+      "Ask the patient about allergies and medications before addressing the bleeding",
+      "Wait until arrival at the hospital before attempting to treat the bleeding"
     ],
     answerIndex: 0,
     explanation: "Life-threatening hemorrhage is an immediate threat and should be addressed promptly. The EMR should not delay a lifesaving intervention for a lengthy history."
@@ -18922,10 +17826,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient who was initially oriented becomes confused and cannot answer simple questions correctly. What is the best interpretation?",
     choices: [
-      "The change may represent clinical deterioration and requires reassessment",
-      "The patient is definitely pretending",
+      "The change may mean deterioration and needs reassessment",
+      "The patient is definitely pretending to be confused",
       "Orientation is irrelevant after the first assessment",
-      "Confusion is expected in every EMS patient"
+      "Confusion is expected in every patient that EMS sees"
     ],
     answerIndex: 0,
     explanation: "A change in mental status is clinically significant. The EMR should reassess the patient for immediate threats and consider possible causes rather than assuming the change is behavioral or insignificant."
@@ -18937,10 +17841,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which approach best supports an accurate handoff when multiple interventions were performed?",
     choices: [
-      "Report the most important findings, interventions, timing when relevant, and patient response in a clear sequence",
-      "Mention only the intervention that seemed most impressive",
-      "Provide unrelated details first",
-      "Assume the receiving provider can reconstruct the entire call without a report"
+      "Give key findings, interventions, timing, and response in a clear order",
+      "Mention only the intervention that seemed the most impressive",
+      "Give unrelated details first, then get to the clinical information",
+      "Assume the receiving provider can piece the call together with no report"
     ],
     answerIndex: 0,
     explanation: "A structured handoff should communicate clinically relevant findings, interventions, timing when important, and responses. Clear sequencing helps the receiving team understand the patient's course."
@@ -19000,10 +17904,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which sequence most accurately represents the broad progression of an EMS response?",
     choices: [
-      "Preparation, dispatch, response, scene operations, patient care and transfer, post-call activities",
-      "Dispatch, billing, patient care, preparation, response, transfer",
-      "Patient care, preparation, dispatch, documentation, response, transfer",
-      "Preparation, documentation, transport, dispatch, response, equipment restocking"
+      "Preparation, dispatch, response, scene operations, care and transfer, post-call",
+      "Dispatch, billing, patient care, preparation, response, and then transfer of care",
+      "Patient care, preparation, dispatch, documentation, response, and transfer of care",
+      "Preparation, documentation, transport, dispatch, response, and equipment restocking"
     ],
     answerIndex: 0,
     explanation: "EMS care begins before patient contact. Preparation and dispatch are followed by response and scene operations, patient care and transfer, and post-call responsibilities such as documentation and equipment readiness."
@@ -19015,10 +17919,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR arrives home after a shift and realizes that a piece of equipment used during the last call was not returned to its normal location. What is the most appropriate action?",
     choices: [
-      "Notify the appropriate EMS supervisor or responsible person so the equipment can be accounted for and replaced or returned.",
-      "Wait until the next emergency before reporting it.",
-      "Assume another crew will discover it during their routine work.",
-      "Remove another piece of equipment from a different unit without notifying anyone."
+      "Tell the right supervisor so the equipment can be found, returned, or replaced.",
+      "Wait until the next emergency call before reporting the missing equipment.",
+      "Assume another crew will discover it during their routine equipment checks.",
+      "Take a replacement from a different unit without notifying anyone about it."
     ],
     answerIndex: 0,
     explanation: "Equipment accountability is part of maintaining operational readiness. Missing equipment should be reported promptly so the system can restore readiness rather than discovering the problem during another emergency."
@@ -19030,10 +17934,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why should an EMR check critical equipment before beginning a shift?",
     choices: [
-      "To identify missing, damaged, expired, or depleted equipment before it is needed on an emergency call",
-      "To determine which equipment looks most professional",
-      "To avoid having to communicate with other responders",
-      "To document every piece of equipment in the patient's medical record"
+      "To find missing, damaged, expired, or empty gear before a call needs it",
+      "To determine which pieces of equipment look the most professional",
+      "To avoid having to communicate with other responders during the shift",
+      "To list every piece of equipment in each patient's medical record"
     ],
     answerIndex: 0,
     explanation: "Pre-shift equipment checks help ensure readiness by identifying problems before an emergency occurs. Equipment appearance, communication avoidance, and patient documentation are not the primary purposes."
@@ -19045,10 +17949,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR discovers that several disposable supplies are approaching their expiration dates. What is the best operational response?",
     choices: [
-      "Follow the agency's inventory and replacement process so the supplies are appropriately rotated or replaced.",
-      "Use them on patients regardless of expiration because unused supplies are wasteful.",
-      "Hide them in a storage compartment until someone else finds them.",
-      "Remove all disposable supplies from the unit."
+      "Follow the agency's inventory process so supplies are rotated or replaced in time.",
+      "Use them on patients past expiration, since discarding unused supplies is wasteful.",
+      "Hide them in a storage compartment until someone else eventually finds them.",
+      "Remove every disposable supply from the unit until a full audit is completed."
     ],
     answerIndex: 0,
     explanation: "Supplies should be managed according to agency procedures and manufacturer requirements. Expired or unsuitable supplies should not simply be used or concealed."
@@ -19059,12 +17963,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which documentation entry is most appropriate after an EMR assists with patient care?",
-    choices: [
-      "A factual account of relevant findings, care provided, patient response, and disposition or transfer information as applicable",
-      "A description of what the EMR believes the patient should have done differently",
-      "Only the patient's chief complaint",
-      "A list of everything the crew discussed privately after the call"
-    ],
+    choices: ["Facts: findings, care given, patient response, and transfer details", "What the EMR thinks the patient should have done differently", "Only the patient's chief complaint, with nothing else added to it", "Everything the crew discussed privately after the call ended"],
     answerIndex: 0,
     explanation: "Patient care documentation should accurately and objectively record relevant findings, interventions, responses, and other required information. Opinions, incomplete documentation, and irrelevant private conversations do not fulfill that purpose."
   },
@@ -19075,10 +17974,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why is objective language important in an EMS patient care report?",
     choices: [
-      "It allows other clinicians to understand what was actually observed, reported, and performed.",
-      "It makes the report longer regardless of whether information is relevant.",
-      "It prevents the EMR from documenting patient statements.",
-      "It allows the EMR to avoid recording abnormal findings."
+      "It lets other clinicians understand what was actually observed, reported, and done.",
+      "It makes the report longer, whether or not the added information is relevant.",
+      "It prevents the EMR from documenting any of the patient's own statements.",
+      "It allows the EMR to avoid recording any abnormal findings in the report."
     ],
     answerIndex: 0,
     explanation: "Objective documentation distinguishes observed findings, patient-reported information, and care actually performed. This creates a useful record for subsequent clinicians and quality review."
@@ -19089,12 +17988,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "An EMR remembers an important finding several hours after completing a patient care report. What is the most appropriate response?",
-    choices: [
-      "Follow the agency's approved process for making a late or amended entry rather than silently changing the original record.",
-      "Delete the original report and create a new one.",
-      "Ignore the finding because documentation is no longer relevant.",
-      "Ask another crew to add the finding to their report."
-    ],
+    choices: ["Use the agency's process for a late or amended entry, not a silent change.", "Delete the original report and write a new, complete one from the start.", "Ignore the finding, since the report has already been submitted and closed.", "Ask another crew to add the finding to their own report for that call."],
     answerIndex: 0,
     explanation: "Corrections and late information should be handled using the agency's approved documentation process so the record remains accurate and its history is preserved."
   },
@@ -19105,10 +17999,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which statement best describes the purpose of documenting patient disposition?",
     choices: [
-      "It records what ultimately happened to the patient after the EMS encounter and helps complete the clinical record.",
-      "It establishes the patient's insurance coverage.",
-      "It eliminates the need to document the patient's assessment.",
-      "It is only relevant when a patient is transported by ambulance."
+      "It records what finally happened to the patient after the EMS encounter.",
+      "It establishes the patient's insurance coverage for the ambulance bill.",
+      "It eliminates the need to document the patient's assessment and care.",
+      "It is relevant only when the patient is transported by an ambulance."
     ],
     answerIndex: 0,
     explanation: "Disposition is an important part of the encounter record. Depending on the situation, it may include transport, transfer, refusal, or another outcome. It does not replace assessment documentation."
@@ -19120,10 +18014,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "During a call, a bystander asks an EMR about the patient's medical condition after the patient has been transferred to another crew. What should the EMR do?",
     choices: [
-      "Protect the patient's privacy and disclose information only as permitted for legitimate care or other authorized purposes.",
-      "Provide all available information because the bystander was present at the scene.",
-      "Post the information online after the call.",
-      "Discuss the patient's condition with anyone who asks."
+      "Protect privacy and share only as allowed for care or other authorized uses.",
+      "Share all of the information, because the bystander was there at the scene.",
+      "Post the information about the patient online after the call is over.",
+      "Discuss the patient's condition openly with anyone who happens to ask."
     ],
     answerIndex: 0,
     explanation: "Patient information must be handled confidentially. The fact that someone witnessed an incident does not automatically authorize unrestricted disclosure of protected patient information."
@@ -19135,10 +18029,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR is completing documentation and is unsure whether a particular field is required. What is the best approach?",
     choices: [
-      "Follow the agency's documentation requirements and seek clarification from the appropriate supervisor or medical oversight when necessary.",
-      "Leave every uncertain field blank.",
-      "Invent information so the report appears complete.",
-      "Copy information from another patient's report."
+      "Follow agency requirements, and ask a supervisor or medical oversight if unsure",
+      "Leave every uncertain field blank so that nothing incorrect is recorded",
+      "Fill in typical values so the report looks complete for the billing review",
+      "Copy the fields from a similar patient's report to keep reports consistent"
     ],
     answerIndex: 0,
     explanation: "Documentation requirements vary by system, so the EMR should follow the applicable agency process and ask for clarification rather than guessing or fabricating information."
@@ -19150,10 +18044,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Why is responder stress management an important part of EMS operations?",
     choices: [
-      "Excessive or unmanaged stress can affect health, judgment, performance, and long-term functioning.",
-      "Stress has no effect on performance if the responder is experienced.",
-      "Stress management is only relevant after retirement.",
-      "EMS responders should avoid discussing difficult calls under all circumstances."
+      "Unmanaged stress can affect health, judgment, performance, and long-term functioning.",
+      "Stress has no effect on job performance once the responder has enough experience.",
+      "Stress management is relevant only after the responder has retired from EMS work.",
+      "Responders should avoid discussing difficult calls with anyone under all circumstances."
     ],
     answerIndex: 0,
     explanation: "EMS work can expose responders to physical and psychological stressors. Recognizing stress and using appropriate support and coping resources can protect responder wellbeing and performance."
@@ -19165,10 +18059,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR notices that fatigue is making it difficult to concentrate during a shift. What is the most appropriate general principle?",
     choices: [
-      "Recognize the impairment and use appropriate agency resources or supervision to address the safety risk.",
-      "Hide the problem because admitting fatigue is unprofessional.",
-      "Drive faster so the shift ends sooner.",
-      "Ignore the problem unless a patient complains."
+      "Recognize the impairment and use agency resources or supervision to address it.",
+      "Hide the problem, because admitting to fatigue on shift is unprofessional.",
+      "Drive faster on calls so that the shift will end sooner and you can rest.",
+      "Ignore the problem unless a patient complains about your performance."
     ],
     answerIndex: 0,
     explanation: "Fatigue can impair attention, judgment, and performance. Responders should recognize safety risks and use appropriate supervisory and operational processes rather than concealing impairment."
@@ -19180,10 +18074,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which action best promotes operational readiness after a call?",
     choices: [
-      "Replace used supplies, clean appropriate equipment, report damaged items, and restore the unit according to agency procedures.",
-      "Leave used equipment in place because another crew may need it.",
-      "Restock only equipment that was visibly damaged.",
-      "Wait until the next shift to report missing critical equipment."
+      "Restock, clean gear, report damage, and restore the unit per policy.",
+      "Leave used equipment in place, since another crew may need it next.",
+      "Restock only the equipment that was visibly damaged during the call.",
+      "Wait until the next shift to report any missing critical equipment."
     ],
     answerIndex: 0,
     explanation: "Post-call restoration prepares the unit for the next emergency. Used supplies, contamination, damaged equipment, and missing items should be addressed according to agency procedures."
@@ -19195,10 +18089,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "An EMR arrives at a roadway collision at night. Several vehicles are still passing close to the crash. What should be the first operational priority?",
     choices: [
-      "Establish or maintain scene safety and request appropriate traffic-control resources before approaching into an unsafe area.",
-      "Immediately run to the most seriously injured patient regardless of traffic.",
-      "Begin documenting the collision from the roadway.",
-      "Move all patients into the traffic lane so they can be assessed."
+      "Make the scene safe and request traffic control before entering an unsafe area.",
+      "Run to the most seriously injured patient right away, regardless of traffic.",
+      "Begin documenting the collision details while standing in the roadway.",
+      "Move all of the patients into the traffic lane so they can be assessed."
     ],
     answerIndex: 0,
     explanation: "Scene safety comes before patient contact. Traffic hazards may require additional resources or scene control before responders can safely enter the danger area."
@@ -19209,12 +18103,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "An EMR sees an overturned vehicle with an unknown amount of leaking fluid. What is the safest initial approach?",
-    choices: [
-      "Remain alert for environmental hazards, keep a safe position, and wait for appropriate specialized resources if the scene cannot be safely entered.",
-      "Walk directly through the fluid to reach the patient.",
-      "Approach from the downhill side of the spill.",
-      "Ask a bystander to enter the vehicle first."
-    ],
+    choices: ["Watch for hazards, stay in a safe position, and wait for specialized help if needed", "Walk directly through the fluid to reach the patient as quickly as possible", "Approach from the downhill side of the spill so you can see where it is flowing", "Ask a bystander to check inside the vehicle first, since they are already nearby"],
     answerIndex: 0,
     explanation: "Unknown spills may represent fuel, chemicals, or other hazards. Responders should avoid unnecessary exposure and request appropriate resources when the scene is unsafe."
   },
@@ -19225,10 +18114,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "Which situation should prompt an EMR to consider requesting additional resources early?",
     choices: [
-      "A scene involving multiple patients whose number or needs exceed the immediately available responders and equipment",
-      "A single alert patient with a minor isolated injury and no hazards",
-      "A routine equipment check",
-      "A completed patient transfer with no outstanding concerns"
+      "Multiple patients whose number or needs exceed the responders and equipment on hand",
+      "A single alert patient with a minor, isolated injury and no hazards on the scene",
+      "A routine equipment check at the start of the shift with all items accounted for",
+      "A completed patient transfer with no outstanding concerns or unanswered questions"
     ],
     answerIndex: 0,
     explanation: "Additional resources should be requested when the scope, hazards, patient count, or patient needs exceed available resources. Early recognition helps prevent resource shortages."
@@ -19240,10 +18129,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "Why should an EMR use appropriate personal protective equipment before patient contact?",
     choices: [
-      "PPE reduces the responder's risk of exposure to potentially infectious material and other hazards.",
-      "PPE guarantees that infection transmission is impossible.",
-      "PPE replaces hand hygiene.",
-      "PPE is needed only when the patient has a confirmed infectious disease."
+      "PPE reduces the responder's risk of exposure to infectious material and other hazards.",
+      "PPE guarantees that infection transmission to the responder is completely impossible.",
+      "PPE fully replaces the need for hand hygiene before and after each patient contact.",
+      "PPE is needed only when the patient has a confirmed, diagnosed infectious disease."
     ],
     answerIndex: 0,
     explanation: "Standard precautions assume that exposure to potentially infectious material may occur. PPE reduces risk but does not eliminate the need for hand hygiene or other infection-control measures."
@@ -19255,10 +18144,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "A patient has a visibly bleeding wound and the EMR expects blood to spray during treatment. Which PPE combination is most appropriate?",
     choices: [
-      "Gloves with appropriate eye and face protection for the anticipated splash or spray",
-      "Gloves only regardless of exposure risk",
-      "A reflective vest only",
-      "No PPE if the patient is known personally by the EMR"
+      "Gloves plus eye and face protection for the expected splash",
+      "Gloves only, regardless of the risk of exposure to blood",
+      "A reflective safety vest only, with no gloves needed",
+      "No PPE if the EMR personally knows the patient well"
     ],
     answerIndex: 0,
     explanation: "Gloves protect the hands, while eye and face protection may be needed when splashing or spraying is anticipated. PPE selection should match the expected exposure."
@@ -19270,10 +18159,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "When should an EMR perform hand hygiene during patient care?",
     choices: [
-      "Before and after patient contact and at appropriate additional times, including after glove removal",
+      "Before and after patient contact, and after glove removal",
       "Only when the hands appear visibly dirty",
-      "Only at the beginning and end of the shift",
-      "Only after caring for patients with known infections"
+      "Only at the beginning and the end of the shift",
+      "Only after caring for a patient with a known infection"
     ],
     answerIndex: 0,
     explanation: "Hand hygiene is a fundamental infection-prevention practice and should occur at appropriate points before and after patient contact and after glove removal. It is not limited to visibly contaminated hands."
@@ -19285,10 +18174,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "At a nighttime roadside emergency, which action most directly reduces the risk of a responder being struck by a passing vehicle?",
     choices: [
-      "Using appropriate high-visibility clothing and establishing effective scene and traffic control",
-      "Standing with the back toward traffic",
-      "Turning off all emergency lighting to reduce distraction",
-      "Walking into traffic to make drivers slow down"
+      "High-visibility clothing plus effective scene and traffic control",
+      "Standing with your back toward oncoming traffic while working",
+      "Turning off all emergency lighting to reduce driver distraction",
+      "Walking out into traffic to make passing drivers slow down"
     ],
     answerIndex: 0,
     explanation: "Visibility and effective traffic control reduce the likelihood of responders being struck. Responders should not intentionally place themselves in traffic."
@@ -19316,9 +18205,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Which finding during scene size-up most strongly suggests that an EMR should not enter a residence until law enforcement addresses the scene?",
     choices: [
       "A person outside reports that an armed, violent individual is still inside.",
-      "A family member reports that the patient has diabetes.",
-      "The residence has poor lighting.",
-      "The patient is reported to be elderly."
+      "A family member reports that the patient inside has a history of diabetes.",
+      "The residence has poor lighting and a cluttered entryway near the front door.",
+      "The dispatcher reports that the patient inside is elderly and lives alone."
     ],
     answerIndex: 0,
     explanation: "An active threat to responder safety requires appropriate scene control before patient contact. Medical needs do not eliminate the requirement to address an immediate threat."
@@ -19330,10 +18219,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "What information is most useful when an EMR reports an evolving multiple-patient incident to dispatch or command?",
     choices: [
-      "The approximate number of patients, major hazards, apparent severity of injuries, and resources needed",
-      "Only the street address",
-      "Only the name of the most seriously injured patient",
-      "A detailed medical history of every patient before requesting help"
+      "Rough patient count, major hazards, injury severity, and resources needed",
+      "Only the street address of the incident and nothing else",
+      "Only the name of the most seriously injured patient on scene",
+      "A detailed medical history of every patient before requesting any help"
     ],
     answerIndex: 0,
     explanation: "Early information about patient count, hazards, severity, and resource needs helps the EMS system organize an appropriate response. A detailed history of every patient is not necessary before requesting additional resources."
@@ -19345,10 +18234,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "Why is it useful for an EMR to know the local multiple-casualty incident plan before an emergency occurs?",
     choices: [
-      "Prior familiarity allows the responder to function more effectively within the established system during a stressful event.",
-      "It allows the EMR to create a different triage system at each incident.",
-      "It eliminates the need for command during an MCI.",
-      "It means the EMR will not need to communicate with other responders."
+      "Knowing it in advance helps the responder work within the system under stress.",
+      "It allows the EMR to create a different triage system at each new incident.",
+      "It eliminates the need for any command structure during an MCI response.",
+      "It means the EMR will not need to communicate with any other responders."
     ],
     answerIndex: 0,
     explanation: "Familiarity with local plans helps responders recognize roles, communication pathways, treatment areas, triage processes, and resource procedures when an MCI occurs."
@@ -19360,10 +18249,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "At a multiple-patient incident, why might patients be directed to an organized treatment area?",
     choices: [
-      "It provides a structured location where patients can be assessed, treated, monitored, and prepared for transport.",
-      "It guarantees that every patient has the same medical priority.",
-      "It is primarily a storage location for unused equipment.",
-      "It is used only for patients who have minor injuries."
+      "It gives a set place where patients are assessed, treated, and readied for transport.",
+      "It guarantees that every patient in the area has exactly the same medical priority.",
+      "It is primarily a storage location for unused equipment and extra supplies on scene.",
+      "It is used only for patients who have minor injuries and can walk on their own."
     ],
     answerIndex: 0,
     explanation: "An organized treatment area helps EMS manage patients systematically while awaiting transport. Patient priority remains based on triage and clinical need."
@@ -19375,9 +18264,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "A scene initially appears safe, but several people begin arguing while responders are treating a patient. What should the EMR do?",
     choices: [
-      "Maintain situational awareness, communicate the developing safety concern, and follow the incident's safety or law-enforcement process.",
-      "Ignore the conflict because patient care has already begun.",
-      "Physically intervene in the argument without considering personal safety.",
+      "Stay alert, communicate the safety concern, and follow the safety or police process.",
+      "Ignore the conflict, because patient care has already begun and must continue.",
+      "Physically intervene in the argument without considering your own safety first.",
       "Tell the patient that the scene is no longer the EMS crew's responsibility."
     ],
     answerIndex: 0,
@@ -19389,12 +18278,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which statement best describes the relationship between documentation and patient care?",
-    choices: [
-      "Documentation communicates relevant information about the encounter and supports continuity, quality improvement, and accountability.",
-      "Documentation is unrelated to patient care once the patient leaves the scene.",
-      "Documentation exists solely to generate an invoice.",
-      "Documentation should contain the responder's personal opinions about the patient's lifestyle."
-    ],
+    choices: ["It conveys key information and supports continuity, quality, and accountability.", "Documentation is unrelated to patient care once the patient leaves the scene.", "Documentation exists solely so that the agency can generate an invoice.", "It should include the responder's personal opinions about the patient's lifestyle."],
     answerIndex: 0,
     explanation: "A patient care record communicates what occurred during the encounter and supports continuity of care, quality improvement, and accountability. It should remain relevant and factual."
   },
@@ -19405,9 +18289,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which documentation entry is most objective?",
     choices: [
-      "Patient states, 'My chest has hurt since I climbed the stairs,' and points to the center of the chest.",
-      "Patient is obviously exaggerating the pain.",
-      "Patient is being difficult and probably wants attention.",
+      "Patient states, 'My chest has hurt since the stairs,' and points mid-chest.",
+      "Patient is obviously exaggerating the pain to get more attention.",
+      "Patient is being difficult and probably just wants some attention.",
       "Patient looks like the type of person who does not take care of himself."
     ],
     answerIndex: 0,
@@ -19419,12 +18303,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Why should an EMR document both normal and abnormal findings when they are clinically relevant?",
-    choices: [
-      "The record should communicate an accurate picture of the patient's condition rather than documenting abnormalities in isolation.",
-      "Normal findings are never clinically useful.",
-      "Only abnormal findings are legally permitted in EMS documentation.",
-      "Documenting normal findings automatically establishes a diagnosis."
-    ],
+    choices: ["The record should give an accurate picture, not abnormal findings in isolation.", "Normal findings are never clinically useful to the receiving team at the hospital.", "Only abnormal findings are legally permitted in EMS documentation in most states.", "Recording normal findings automatically establishes a diagnosis for the hospital."],
     answerIndex: 0,
     explanation: "Relevant normal findings can help establish the patient's condition and provide context for abnormal findings. Documentation should accurately represent the assessment rather than selectively recording only abnormalities."
   },
@@ -19435,10 +18314,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR assists with a patient who is transferred to a higher-level EMS crew. Which information is most important to communicate during the transfer of care?",
     choices: [
-      "Relevant assessment findings, care already provided, patient response, and important changes or concerns",
-      "Only the patient's name",
-      "Only the equipment used",
-      "The EMR's opinion about the patient's personality"
+      "Key findings, care given, response, and changes or concerns",
+      "The patient's name and date of birth, and nothing else",
+      "A list of the equipment used and supplies opened",
+      "Your opinion of the patient's personality and attitude"
     ],
     answerIndex: 0,
     explanation: "Effective transfer communication gives the receiving clinician the information needed to understand the patient's condition, what has already been done, and what requires continued attention."
@@ -19450,10 +18329,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "An EMR approaches a patient who is sitting upright, pale, sweaty, and struggling to speak in complete sentences. What is the primary value of this initial general impression?",
     choices: [
-      "It immediately suggests that the patient may be seriously ill and requires rapid assessment and intervention.",
-      "It establishes the exact medical diagnosis.",
-      "It determines whether the patient's insurance will cover transport.",
-      "It replaces the remainder of the patient assessment."
+      "It suggests serious illness right away, calling for rapid assessment and care.",
+      "It establishes the exact medical diagnosis for the patient's complaint.",
+      "It determines whether the patient's insurance will cover the transport.",
+      "It replaces the remainder of the patient assessment for this call."
     ],
     answerIndex: 0,
     explanation: "A general impression provides an immediate sense of the patient's apparent severity and helps determine urgency. It does not establish an exact diagnosis or replace the primary assessment."
@@ -19465,10 +18344,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "Which finding during an initial approach should receive the greatest immediate attention?",
     choices: [
-      "A patient who is unresponsive and making abnormal, ineffective respirations",
-      "A patient with a small bruise on the forearm",
-      "A patient asking whether the ambulance has arrived",
-      "A patient reporting mild chronic knee pain"
+      "An unresponsive patient with abnormal, ineffective breathing",
+      "A patient with a small bruise on the back of the forearm",
+      "A patient asking whether the ambulance has arrived yet",
+      "A patient reporting mild, chronic knee pain from arthritis"
     ],
     answerIndex: 0,
     explanation: "Unresponsiveness with abnormal ineffective respirations may indicate a life-threatening respiratory or cardiac emergency. It takes priority over minor injuries or nonurgent complaints."
@@ -19480,10 +18359,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "Why does an EMR use a consistent primary-assessment routine rather than examining each patient in an arbitrary order?",
     choices: [
-      "A consistent sequence helps identify immediate life threats efficiently, even when the responder is under stress.",
-      "It guarantees that the responder will identify the exact diagnosis.",
-      "It prevents the responder from reassessing the patient later.",
-      "It is primarily required to simplify billing."
+      "A set sequence finds life threats efficiently, even under stress.",
+      "It guarantees the responder will identify the exact diagnosis.",
+      "It prevents the responder from reassessing the patient later on.",
+      "It is required mainly to simplify billing for the agency."
     ],
     answerIndex: 0,
     explanation: "A structured approach reduces the chance of overlooking major life threats and helps responders perform reliably under stressful conditions. It does not guarantee a diagnosis."
@@ -19494,12 +18373,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "During an assessment, a patient who was initially alert becomes difficult to awaken. What should the EMR recognize?",
-    choices: [
-      "The patient's condition has changed and requires immediate reassessment for new or worsening life threats.",
-      "The change can be ignored because the patient was initially stable.",
-      "The change is expected during every EMS encounter.",
-      "The EMR should finish all documentation before reassessing."
-    ],
+    choices: ["The condition has changed; reassess now for new or worsening life threats.", "The change can be ignored, because the patient was stable at the start.", "The change is expected and happens during nearly every EMS encounter.", "The EMR should finish all of the documentation before reassessing."],
     answerIndex: 0,
     explanation: "A change in mental status can indicate deterioration. The patient's condition should be reassessed promptly and life threats addressed according to the EMR's scope and applicable protocols."
   },
@@ -19511,9 +18385,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "A patient reports abdominal pain that began after eating dinner. Which question is most directly useful for exploring the history of the present complaint?",
     choices: [
       "When did the pain begin, and has it changed since it started?",
-      "What is your insurance company?",
-      "What is your favorite hospital?",
-      "Which ambulance service do you normally use?"
+      "Which insurance company covers you, and is your policy current?",
+      "Which hospital is your favorite, and have you been there before?",
+      "Which ambulance service do you normally use when you call 911?"
     ],
     answerIndex: 0,
     explanation: "Determining onset and progression helps characterize the current complaint. Insurance, hospital preference, and ambulance history do not directly characterize the presenting symptom."
@@ -19541,9 +18415,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Which patient statement provides information about the 'P' in OPQRST?",
     choices: [
       "\"The pain gets worse when I take a deep breath.\"",
-      "\"The pain started about an hour ago.\"",
-      "\"It feels like pressure.\"",
-      "\"It is a 7 out of 10.\""
+      "\"The pain started suddenly about an hour ago.\"",
+      "\"It feels like a heavy pressure in my chest.\"",
+      "\"It is about a 7 out of 10 right now.\""
     ],
     answerIndex: 0,
     explanation: "Provocation and palliation describe what makes a symptom worse or better. The other statements describe timing, quality, and severity."
@@ -19555,10 +18429,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient with a traumatic injury is conscious and stable enough for a secondary assessment. Why might the EMR perform a systematic head-to-toe examination?",
     choices: [
-      "To look systematically for injuries or abnormalities that may not have been identified from the chief complaint alone",
-      "To replace the primary assessment",
+      "To systematically find injuries the chief complaint alone may have missed",
+      "To replace the primary assessment once the patient appears to be stable",
       "To guarantee that no injury is possible after a normal examination",
-      "To determine the patient's insurance status"
+      "To determine the patient's insurance status before transport begins"
     ],
     answerIndex: 0,
     explanation: "A systematic examination can reveal injuries or findings the patient did not initially report. It does not replace the primary assessment or guarantee that every injury will be detected."
@@ -19569,12 +18443,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "Why can a patient's last oral intake be relevant during an EMS assessment?",
-    choices: [
-      "It can provide clinically relevant information for the receiving healthcare team, particularly when procedures or gastrointestinal concerns may be involved.",
-      "It determines whether the patient can legally refuse care.",
-      "It establishes the patient's blood type.",
-      "It is needed only to calculate the ambulance bill."
-    ],
+    choices: ["It can matter to the receiving team, especially if procedures or GI problems are involved", "It determines whether the patient is legally allowed to refuse care on the scene today", "It establishes the patient's blood type for any transfusion that is needed at the hospital", "It is needed only to calculate the charges on the ambulance bill after the call is over"],
     answerIndex: 0,
     explanation: "Recent food or fluid intake can be relevant to subsequent evaluation or procedures and should be communicated when clinically appropriate. It does not determine legal capacity or blood type."
   },
@@ -19584,12 +18453,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient initially reports no pain, but later develops severe abdominal pain while waiting for transport. What should the EMR do?",
-    choices: [
-      "Reassess the patient and communicate the new finding to the appropriate EMS personnel.",
-      "Ignore the complaint because the first assessment was normal.",
-      "Document the new symptom only after the patient reaches the hospital.",
-      "Tell the patient that symptoms cannot change after the initial assessment."
-    ],
+    choices: ["Reassess the patient and communicate the new finding to the appropriate EMS personnel.", "Ignore the complaint, because the first assessment of the patient was completely normal.", "Document the new symptom only after the patient reaches the hospital and is handed off.", "Tell the patient that symptoms cannot change after the initial assessment is complete."],
     answerIndex: 0,
     explanation: "Patient conditions can evolve. New symptoms require reassessment, appropriate intervention within scope, and communication to the receiving or higher-level clinician."
   },
@@ -19600,10 +18464,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "Which communication technique is most likely to improve the quality of information obtained from a patient?",
     choices: [
-      "Allowing the patient to explain the concern while listening actively and asking focused follow-up questions",
-      "Interrupting immediately whenever the patient begins speaking",
-      "Using unexplained medical terminology to demonstrate expertise",
-      "Asking only questions that can be answered with yes or no"
+      "Let the patient explain while listening actively and asking focused follow-ups",
+      "Interrupt immediately whenever the patient begins speaking to save some time",
+      "Use unexplained medical terminology to demonstrate expertise to the patient",
+      "Ask only questions that can be answered with a simple yes or a simple no"
     ],
     answerIndex: 0,
     explanation: "Active listening helps establish rapport and obtain useful information. Focused follow-up questions can clarify the patient's account without unnecessarily limiting communication."
@@ -19614,12 +18478,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "An anxious patient speaks slowly and repeatedly asks the same question. What is the most appropriate communication approach?",
-    choices: [
-      "Remain calm, communicate clearly and respectfully, and provide understandable information within the EMR's role.",
-      "Tell the patient to stop asking questions.",
-      "Use complex medical terminology so the patient takes the situation seriously.",
-      "Ignore the patient and communicate only with bystanders."
-    ],
+    choices: ["Stay calm, speak clearly and respectfully, and give understandable answers.", "Tell the patient firmly to stop asking the same questions over and over.", "Use complex medical terms so the patient takes the situation seriously.", "Ignore the patient and speak only with the bystanders who are present."],
     answerIndex: 0,
     explanation: "Respectful, understandable communication can reduce anxiety and support cooperation. Patients should not be dismissed or intentionally confused by unnecessary jargon."
   },
@@ -19630,10 +18489,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "An EMR is assessing a patient who speaks very little English. Which approach is most appropriate when language assistance is needed?",
     choices: [
-      "Use an appropriate qualified interpreter or established language-assistance process when available.",
-      "Assume the patient's family member can always interpret accurately.",
-      "Speak much louder in English.",
-      "Skip the history because communication is difficult."
+      "Use a qualified interpreter or the set language-assistance process.",
+      "Assume that a family member can always interpret accurately for them.",
+      "Speak much louder and more slowly in English until you are understood.",
+      "Skip the history entirely, since communicating is so difficult."
     ],
     answerIndex: 0,
     explanation: "Effective communication is important for safe patient care. Appropriate interpreter resources should be used when available rather than assuming a family member or speaking louder will solve the communication barrier."
@@ -19644,12 +18503,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which statement best describes why reassessment is necessary during an EMS encounter?",
-    choices: [
-      "A patient's condition can change, and reassessment helps identify improvement or deterioration.",
-      "Reassessment is needed only when the patient requests it.",
-      "A normal first assessment means further assessment is unnecessary.",
-      "Reassessment is performed only to increase the length of the patient care report."
-    ],
+    choices: ["A patient's condition can change, and reassessment helps identify improvement or deterioration.", "Reassessment is needed only when the patient or the family specifically requests it.", "A normal first assessment means that any further assessment of the patient is unnecessary.", "Reassessment is performed mainly to increase the length and detail of the patient care report."],
     answerIndex: 0,
     explanation: "EMS patients can improve or deteriorate over time. Reassessment allows responders to detect clinically important changes and modify care or communicate those changes."
   },
@@ -19659,12 +18513,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient has a normal initial assessment but begins vomiting and becomes less responsive several minutes later. What is the best interpretation?",
-    choices: [
-      "The patient's status has changed and the EMR must reassess for a new life threat.",
-      "The initial assessment proves the patient remains stable.",
-      "Vomiting cannot affect the patient's airway.",
-      "The EMR should wait for the receiving hospital to reassess the patient."
-    ],
+    choices: ["The patient's status has changed; reassess for a new life threat.", "The initial assessment proves the patient remains stable.", "Vomiting cannot affect the patient's airway.", "The EMR should wait for the receiving hospital to reassess the patient."],
     answerIndex: 0,
     explanation: "New vomiting and decreased responsiveness may create airway and other life threats. The EMR should reassess immediately rather than relying on the earlier examination."
   },
@@ -19675,10 +18524,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "Why is a patient's chief complaint important during assessment?",
     choices: [
-      "It identifies the patient's primary reason for seeking care and helps direct focused questioning and assessment.",
-      "It establishes the final medical diagnosis.",
-      "It determines the patient's disposition before assessment.",
-      "It eliminates the need to obtain vital signs."
+      "It is the main reason they called and directs the focused assessment.",
+      "It establishes the final medical diagnosis for the hospital team.",
+      "It determines whether the patient needs transport before assessment.",
+      "It removes the need to obtain a full set of vital signs."
     ],
     answerIndex: 0,
     explanation: "The chief complaint helps focus the assessment and history. It does not establish a final diagnosis or determine disposition by itself."
@@ -19690,10 +18539,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "An EMR finds an unresponsive adult who is not breathing normally. Which principle should guide the immediate response?",
     choices: [
-      "Recognize a possible cardiac arrest and immediately initiate the appropriate basic life support response, including activating the EMS system and using an AED when available.",
-      "Complete a detailed medical history before beginning treatment.",
-      "Obtain a full set of vital signs before starting resuscitation.",
-      "Wait for the patient to regain consciousness."
+      "Recognize possible arrest: start BLS, activate EMS, and use an AED when available",
+      "Complete a detailed medical history first, so that treatment can be targeted",
+      "Obtain a full set of vital signs first, so the baseline is documented",
+      "Wait to see if the patient regains consciousness before beginning any care"
     ],
     answerIndex: 0,
     explanation: "Unresponsiveness with absent or abnormal breathing should be treated as a possible cardiac arrest. Immediate BLS actions and early defibrillation when indicated are time-critical."
@@ -19705,10 +18554,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "During CPR, the AED announces that it is analyzing the patient's rhythm. What should the EMR do?",
     choices: [
-      "Stop physical contact with the patient and ensure everyone is clear while following the AED prompts.",
-      "Continue compressions while touching the patient during analysis.",
-      "Remove the AED pads.",
-      "Begin taking the patient's blood pressure."
+      "Stop touching the patient, make sure all are clear, and follow the prompts.",
+      "Continue compressions, keeping contact with the patient during analysis.",
+      "Remove the AED pads from the patient's chest while it analyzes.",
+      "Begin taking the patient's blood pressure while the AED analyzes."
     ],
     answerIndex: 0,
     explanation: "Everyone must be clear of the patient during AED rhythm analysis so movement and electrical contact do not interfere with the analysis. The responder should follow the device's prompts."
@@ -19719,12 +18568,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "The AED advises a shock. What should the EMR do immediately before the shock is delivered?",
-    choices: [
-      "Visually and verbally confirm that everyone is clear of the patient.",
-      "Continue chest compressions through the shock.",
-      "Touch the patient to determine whether a pulse is present.",
-      "Remove the AED pads."
-    ],
+    choices: ["Visually and verbally confirm that everyone is clear of the patient.", "Continue chest compressions through the shock to keep blood flowing.", "Touch the patient to determine whether a pulse is present before it fires.", "Remove the AED pads and reposition them for better contact first."],
     answerIndex: 0,
     explanation: "The patient must be clear of contact before an AED shock is delivered. The responder should follow the AED's prompts and confirm that rescuers and bystanders are not touching the patient."
   },
@@ -19735,10 +18579,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "Why does high-quality CPR matter physiologically?",
     choices: [
-      "Effective compressions generate blood flow to vital organs while minimizing interruptions preserves perfusion during resuscitation.",
-      "CPR works primarily by delivering oxygen directly into the bloodstream through the hands.",
-      "The quality of compressions has little effect as long as an AED is present.",
-      "CPR is intended mainly to keep the chest moving until the ambulance arrives."
+      "Good compressions move blood to vital organs, and fewer pauses keep perfusion up.",
+      "CPR works mainly by pushing oxygen into the bloodstream through the hands.",
+      "Compression quality has little effect as long as an AED is present.",
+      "CPR is meant mainly to keep the chest moving until the ambulance arrives."
     ],
     answerIndex: 0,
     explanation: "Chest compressions generate forward blood flow during cardiac arrest. Appropriate rate, depth, recoil, and limited interruptions improve the effectiveness of resuscitation."
@@ -19749,12 +18593,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which finding most strongly suggests that a patient may require immediate airway or breathing intervention?",
-    choices: [
-      "The patient is unable to speak normally and has visibly inadequate respiratory effort.",
-      "The patient reports mild seasonal allergies without respiratory distress.",
-      "The patient has a small superficial abrasion.",
-      "The patient asks for a blanket."
-    ],
+    choices: ["The patient is unable to speak normally and has visibly inadequate respiratory effort.", "The patient reports mild seasonal allergies with a runny nose but no respiratory distress.", "The patient has a small superficial abrasion on the forearm that is oozing slightly.", "The patient is anxious and asks repeatedly for a blanket and a drink of water."],
     answerIndex: 0,
     explanation: "Inability to speak normally combined with inadequate respiratory effort suggests significant respiratory compromise. The other findings do not by themselves indicate an immediate airway or breathing emergency."
   },
@@ -19795,10 +18634,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with significant external bleeding is becoming pale and weak. Why is rapid bleeding control important?",
     choices: [
-      "Continued blood loss can reduce circulating volume and impair oxygen delivery to vital tissues.",
-      "Bleeding primarily affects the patient's ability to digest food.",
-      "Blood loss increases circulating volume and improves perfusion.",
-      "Bleeding control is performed only to make documentation easier."
+      "Ongoing blood loss lowers volume and cuts oxygen delivery to vital tissues.",
+      "Bleeding mainly affects the patient's ability to digest food normally.",
+      "Blood loss increases circulating volume and improves overall perfusion.",
+      "Bleeding control is done only to make documentation easier later on."
     ],
     answerIndex: 0,
     explanation: "Significant blood loss reduces circulating volume, which can impair perfusion and oxygen delivery. Early bleeding control is therefore a time-sensitive component of emergency care."
@@ -19809,12 +18648,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which combination most strongly suggests that a patient may be in shock from significant blood loss?",
-    choices: [
-      "Pale skin, weakness, altered mental status, and signs of poor perfusion after major bleeding",
-      "Warm dry skin with normal mental status after a minor paper cut",
-      "Normal behavior and no evidence of blood loss",
-      "Isolated mild itching after exposure to a new soap"
-    ],
+    choices: ["Pale skin, weakness, altered mentation, and poor perfusion after bleeding", "Warm, dry skin with a normal mental status after a minor paper cut", "Normal behavior and color, with no evidence of any blood loss", "Isolated mild itching of the skin after using a new brand of body soap"],
     answerIndex: 0,
     explanation: "Major blood loss can reduce circulating volume and produce signs of inadequate tissue perfusion, including pallor, weakness, and altered mental status."
   },
@@ -19825,10 +18659,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "A patient with a serious medical complaint initially appears stable. Why should the EMR continue monitoring the patient while awaiting higher-level care or transport?",
     choices: [
-      "Serious conditions can worsen even when the patient's initial presentation appears stable.",
-      "Stable patients cannot deteriorate during EMS care.",
-      "Monitoring is needed only to complete billing information.",
-      "Monitoring should stop once the patient's first vital signs are recorded."
+      "Serious conditions can worsen even when the initial presentation appears stable.",
+      "Patients who appear stable cannot deteriorate while they are under EMS care.",
+      "Monitoring is needed only so that the billing information can be completed.",
+      "Monitoring should stop once the patient's first set of vital signs is recorded."
     ],
     answerIndex: 0,
     explanation: "The patient's condition can change over time. Continued observation and reassessment help identify deterioration and allow the EMS team to respond promptly."
@@ -19840,10 +18674,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "treatmentTransport",
     question: "An EMR is assisting with a patient who has a potentially serious time-sensitive condition. Which principle should guide the EMR's actions?",
     choices: [
-      "Provide appropriate immediate care within scope while supporting timely access to definitive medical evaluation.",
-      "Delay transport until every possible historical detail has been collected.",
-      "Avoid notifying higher-level EMS personnel until the patient's condition becomes critical.",
-      "Focus on completing documentation before addressing immediate patient needs."
+      "Give immediate care within scope while supporting timely access to definitive care.",
+      "Delay transport until every possible detail of the history has been collected.",
+      "Avoid notifying higher-level EMS personnel until the patient becomes critical.",
+      "Complete all documentation first, before addressing the patient's immediate needs."
     ],
     answerIndex: 0,
     explanation: "EMRs provide immediate lifesaving care within their scope while helping the patient access additional EMS resources and definitive care. Time-sensitive conditions should not be delayed by nonessential tasks."
@@ -19855,10 +18689,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which situation best demonstrates why EMS providers should maintain situational awareness throughout an entire call?",
     choices: [
-      "A scene that was initially quiet develops a new hazard while the crew is treating the patient.",
-      "A patient has a documented allergy from several years ago.",
-      "The ambulance has a full fuel tank.",
-      "The crew has already completed the patient history."
+      "A quiet scene develops a new hazard while the crew is treating the patient.",
+      "A patient has a documented allergy that was recorded several years ago.",
+      "The ambulance has a full fuel tank at the start of the call.",
+      "The crew has already finished taking the patient's history."
     ],
     answerIndex: 0,
     explanation: "Scene conditions can change after responders arrive. Maintaining situational awareness allows the crew to recognize new hazards and protect themselves, the patient, and others."
@@ -19870,9 +18704,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "You are dispatched to a motor-vehicle collision on a busy highway. Before approaching the vehicles, which action is most appropriate?",
     choices: [
-      "Immediately approach the closest patient",
-      "Park safely, identify traffic hazards, and use appropriate scene protection",
-      "Wait for the patients to walk toward you",
+      "Immediately approach the closest patient on foot",
+      "Park safely, identify traffic hazards, and protect the scene",
+      "Wait in the vehicle for the patients to walk toward you",
       "Begin documenting the incident before leaving the vehicle"
     ],
     answerIndex: 1,
@@ -19915,10 +18749,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which action best reduces the risk of disease transmission when caring for a patient with an unknown illness?",
     choices: [
-      "Use standard precautions and additional PPE based on the anticipated exposure",
-      "Wear gloves only when the patient appears infectious",
-      "Avoid all patient contact",
-      "Use PPE only after symptoms develop"
+      "Use standard precautions plus PPE based on expected exposure",
+      "Wear gloves only when the patient appears to be infectious",
+      "Avoid all patient contact until the illness is identified",
+      "Use PPE only after the provider develops symptoms"
     ],
     answerIndex: 0,
     explanation: "Standard precautions are used for patient care regardless of whether infection is known. Additional PPE is selected according to the anticipated exposure. Appearance alone cannot reliably identify infectious patients."
@@ -19944,12 +18778,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which lifting technique best reduces strain when moving a heavy piece of EMS equipment?",
-    choices: [
-      "Keep the equipment away from the body while bending forward",
-      "Twist the torso while lifting",
-      "Keep the load close, maintain a stable base, and lift using the legs",
-      "Lift rapidly before the muscles become fatigued"
-    ],
+    choices: ["Keep the equipment away from the body while bending forward", "Twist the torso while lifting so the load moves faster", "Keep the load close, keep a stable base, and lift with the legs", "Lift rapidly before the muscles have a chance to become fatigued"],
     answerIndex: 2,
     explanation: "Keeping the load close and maintaining a stable posture reduces mechanical stress. Twisting while lifting and holding a load far from the body increase strain. Speed does not make an unsafe lifting technique safer."
   },
@@ -19959,12 +18788,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "After transferring a patient to an ambulance crew, which documentation practice is most appropriate?",
-    choices: [
-      "Record objective findings, care provided, patient response, and relevant times",
-      "Record only the diagnosis",
-      "Record only treatments that were successful",
-      "Replace objective findings with the responder's opinion"
-    ],
+    choices: ["Record objective findings, care, response, and relevant times", "Record only the presumed diagnosis for the patient", "Record only the treatments that were successful", "Replace objective findings with the responder's personal opinion"],
     answerIndex: 0,
     explanation: "EMS documentation should accurately communicate relevant findings, care, response, and timing. Recording only a diagnosis or successful treatments omits important information, while subjective opinions should not replace objective findings."
   },
@@ -19976,9 +18800,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Which statement about patient confidentiality is most appropriate?",
     choices: [
       "Patient information may be discussed with anyone who asks politely",
-      "Patient information should be shared only with people who have an appropriate reason to receive it",
-      "Patient information can always be posted if names are removed",
-      "Confidentiality ends when the patient reaches the hospital"
+      "Share patient information only with people who have a proper reason",
+      "Patient information can always be posted once names are removed",
+      "Confidentiality ends as soon as the patient reaches the hospital"
     ],
     answerIndex: 1,
     explanation: "Patient information should be protected and disclosed only through appropriate channels and for legitimate care, operational, or legally authorized purposes. Casual disclosure can violate privacy obligations."
@@ -19990,10 +18814,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR realizes that a required piece of equipment is missing during an equipment check. What is the best action?",
     choices: [
-      "Ignore it because equipment is rarely needed",
-      "Report the deficiency and replace or obtain the equipment according to local procedure",
-      "Mark the equipment as present so the checklist is complete",
-      "Wait until the next emergency to determine whether it matters"
+      "Ignore it, since that equipment is rarely needed on calls",
+      "Report it and replace or obtain the item per local procedure",
+      "Mark the item as present so that the checklist is complete",
+      "Wait until the next emergency to see whether it matters"
     ],
     answerIndex: 1,
     explanation: "Equipment readiness is part of safe EMS operations. A missing item should be reported and corrected according to the organization's process. Falsifying a checklist leaves the crew unprepared."
@@ -20004,12 +18828,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "sceneSafety",
     question: "You arrive at a suspected chemical spill and can smell a strong chemical odor from outside the building. What should you do?",
-    choices: [
-      "Enter quickly before the odor becomes stronger",
-      "Stay out of the contaminated area and request appropriately trained resources",
-      "Remove your PPE so it does not become contaminated",
-      "Ask a family member to carry the patient outside"
-    ],
+    choices: ["Enter quickly before the odor becomes any stronger than it is", "Stay out of the contaminated area and request trained resources", "Remove your PPE so that it does not become contaminated itself", "Ask a family member to carry the patient outside to you"],
     answerIndex: 1,
     explanation: "An unidentified chemical environment may expose responders to serious hazards. The EMR should not enter an unsafe area without appropriate training, PPE, and resources. Specialized hazardous-materials resources may be required."
   },
@@ -20019,12 +18838,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "A bystander becomes angry because the EMS crew is treating another patient first. Which response is most appropriate?",
-    choices: [
-      "Argue with the bystander",
-      "Explain calmly that patient care is prioritized according to clinical need",
-      "Allow the bystander to determine treatment order",
-      "Ignore all communication with bystanders"
-    ],
+    choices: ["Argue with the bystander firmly until they finally calm down", "Explain calmly that care is prioritized by clinical need", "Let the bystander decide the order in which patients are treated", "Ignore the bystander and avoid communicating with them at all"],
     answerIndex: 1,
     explanation: "EMS personnel should communicate professionally and explain, when appropriate, that care is prioritized according to patient condition. Arguing or allowing bystanders to dictate treatment can compromise patient care."
   },
@@ -20036,10 +18850,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient who was found unconscious begins making loud, irregular gasping sounds. How should the EMR interpret this finding?",
     choices: [
-      "The patient has normal breathing",
-      "The patient has adequate ventilation because gasping creates airflow",
-      "The patient may be experiencing agonal respirations and requires immediate assessment for cardiac arrest",
-      "The patient should be allowed to recover without intervention"
+      "The patient is breathing normally and needs only monitoring",
+      "Gasping moves enough air, so the patient's ventilation is adequate",
+      "Possible agonal breathing; check right away for cardiac arrest",
+      "The patient should be left to recover without any intervention"
     ],
     answerIndex: 2,
     explanation: "Agonal gasps are not normal, effective breathing and commonly occur during cardiac arrest. They should prompt immediate assessment and appropriate resuscitation actions rather than reassurance that ventilation is adequate."
@@ -20081,10 +18895,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "An unresponsive trauma patient requires airway opening. Which approach is preferred when spinal injury is suspected?",
     choices: [
-      "Head-tilt/chin-lift with forceful neck extension",
-      "Jaw-thrust maneuver while minimizing unnecessary spinal movement",
-      "Blind finger sweep",
-      "Turning the head rapidly from side to side"
+      "Head-tilt, chin-lift with forceful extension of the neck",
+      "Jaw-thrust maneuver while minimizing spinal movement",
+      "Blind finger sweep of the mouth before any maneuver",
+      "Turning the head rapidly from side to side to drain it"
     ],
     answerIndex: 1,
     explanation: "When spinal injury is suspected, a jaw-thrust maneuver can open the airway while minimizing movement of the cervical spine. Airway management still takes priority over concerns about spinal movement when the airway is threatened."
@@ -20096,10 +18910,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "A patient with an opioid overdose remains inadequately ventilated after naloxone is administered. What is the priority?",
     choices: [
-      "Stop airway support because naloxone has been given",
-      "Continue appropriate ventilatory support and reassess breathing",
-      "Give the patient food",
-      "Wait for the patient to become fully awake"
+      "Stop airway support, since naloxone has already been given",
+      "Continue ventilatory support and reassess the breathing",
+      "Give the patient something to eat to help them wake up",
+      "Wait for the patient to become fully awake before acting"
     ],
     answerIndex: 1,
     explanation: "Naloxone does not immediately guarantee adequate ventilation, and its effect may be shorter than that of some opioids. Ventilation and oxygenation remain priorities until the patient demonstrates adequate breathing."
@@ -20111,10 +18925,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "A patient with a tracheostomy becomes severely short of breath and has noisy airflow around the stoma. What should the EMR recognize?",
     choices: [
-      "The stoma cannot be involved in breathing",
-      "The artificial airway may be obstructed or displaced and requires immediate airway assessment",
-      "The patient should receive oral fluids first",
-      "The finding is expected in every tracheostomy patient"
+      "The stoma cannot be involved in the patient's breathing problem",
+      "The airway may be blocked or displaced; assess it immediately",
+      "The patient should receive oral fluids first to loosen secretions",
+      "This finding is expected in every patient with a tracheostomy"
     ],
     answerIndex: 1,
     explanation: "A tracheostomy provides a direct airway through the neck. Sudden respiratory distress and abnormal airflow may indicate obstruction, displacement, or another airway emergency. The EMR should manage the airway according to training and request higher-level assistance as needed."
@@ -20126,10 +18940,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "During CPR, a rescuer notices that the chest is rising excessively with each ventilation. What is the concern?",
     choices: [
-      "Excessive ventilation can increase intrathoracic pressure and interfere with circulation",
-      "Large breaths always improve cardiac output",
-      "Excessive ventilation prevents any oxygen from entering the lungs",
-      "Ventilation volume has no effect during CPR"
+      "Excessive ventilation can raise intrathoracic pressure and impair circulation",
+      "Large breaths always improve cardiac output and blood flow during CPR",
+      "Excessive ventilation prevents any oxygen from entering the lungs at all",
+      "Ventilation volume has no effect on the patient's outcome during CPR"
     ],
     answerIndex: 0,
     explanation: "Excessive ventilation can increase intrathoracic pressure, reducing venous return to the heart and potentially decreasing cardiac output during CPR. Ventilations should follow the recommended rate and volume."
@@ -20141,10 +18955,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "A patient with respiratory distress is speaking only one or two words at a time and has visibly increased work of breathing. What should this finding suggest?",
     choices: [
-      "The respiratory problem is mild because the patient can still speak",
-      "The patient may have significant respiratory compromise requiring prompt intervention",
-      "The patient is definitely experiencing a cardiac arrest",
-      "The patient does not need reassessment until transport begins"
+      "The problem is mild, because the patient is still able to speak at all",
+      "Significant respiratory compromise that may need prompt intervention",
+      "The patient is definitely about to go into cardiac arrest within minutes",
+      "The patient needs no further reassessment until transport begins"
     ],
     answerIndex: 1,
     explanation: "Difficulty speaking because of severe work of breathing is an important sign of respiratory compromise. The EMR should assess airway and breathing promptly and provide appropriate support within scope."
@@ -20157,9 +18971,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "Which finding most strongly suggests that a patient has an upper-airway obstruction?",
     choices: [
       "High-pitched noisy inspiration",
-      "Warm, dry skin",
-      "A regular radial pulse",
-      "Mild ankle swelling"
+      "Warm, dry, and normal-colored skin",
+      "A strong and regular radial pulse",
+      "Mild swelling of both ankles"
     ],
     answerIndex: 0,
     explanation: "Stridor or other high-pitched inspiratory sounds can indicate narrowing of the upper airway. The other findings do not specifically identify upper-airway obstruction."
@@ -20187,10 +19001,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with diabetes reports unusual fatigue, nausea, and shortness of breath but denies chest pain. Why should the EMR still consider a cardiac cause?",
     choices: [
-      "Cardiac ischemia always causes severe chest pain",
-      "Some patients may have atypical or less obvious presentations of cardiac ischemia",
-      "Diabetes prevents coronary disease",
-      "Nausea rules out a cardiac problem"
+      "Cardiac ischemia always causes severe chest pain in every patient",
+      "Some patients have atypical or subtle signs of cardiac ischemia",
+      "Having diabetes protects a patient from coronary artery disease",
+      "Nausea as a symptom rules out any cardiac cause for the problem"
     ],
     answerIndex: 1,
     explanation: "Cardiac ischemia may present atypically, particularly in some older adults and patients with diabetes. Absence of classic chest pain does not eliminate concern for a cardiac emergency."
@@ -20203,9 +19017,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "A patient becomes pale, sweaty, weak, and dizzy after several episodes of vomiting. The radial pulse is rapid and weak. What should the EMR suspect?",
     choices: [
       "Possible circulatory compromise",
-      "Normal hydration",
+      "Normal hydration after vomiting",
       "An isolated skin disorder",
-      "Improved cardiac output"
+      "Improved cardiac output and flow"
     ],
     answerIndex: 0,
     explanation: "Pallor, diaphoresis, weakness, dizziness, and a rapid weak pulse can indicate reduced effective circulation. Significant fluid loss can contribute to hypovolemia and shock."
@@ -20217,9 +19031,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "Before assisting a patient with their prescribed nitroglycerin, which information is especially important to obtain?",
     choices: [
-      "Whether the patient has a recent blood pressure and whether the medication is prescribed for that patient",
-      "Whether the patient ate breakfast",
-      "Whether the patient's shoes fit properly",
+      "A recent blood pressure, and whether it is prescribed to this patient",
+      "Whether the patient ate breakfast before the chest pain started",
+      "Whether the patient's shoes fit properly and are comfortable",
       "Whether the patient has a history of seasonal allergies only"
     ],
     answerIndex: 0,
@@ -20232,10 +19046,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "A patient with chest discomfort becomes pale and collapses. The patient is unresponsive and breathing only occasional gasps. What should the EMR do?",
     choices: [
-      "Treat the gasps as normal breathing",
-      "Recognize possible cardiac arrest and begin the appropriate resuscitation sequence",
-      "Give oral nitroglycerin immediately",
-      "Place the patient in a sitting position and wait"
+      "Treat the gasps as normal breathing and keep monitoring",
+      "Recognize possible cardiac arrest and begin resuscitation",
+      "Give the patient nitroglycerin by mouth right away",
+      "Sit the patient up and wait for further help to arrive"
     ],
     answerIndex: 1,
     explanation: "Unresponsiveness with agonal gasps should be treated as cardiac arrest until proven otherwise. The EMR should activate the emergency response system, begin CPR as indicated, and use an AED as soon as available."
@@ -20247,10 +19061,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "During an AED analysis, what should rescuers do?",
     choices: [
-      "Continue touching the patient to feel for a pulse",
-      "Ensure nobody is touching the patient while the AED analyzes the rhythm",
-      "Move the patient repeatedly",
-      "Remove the AED pads before analysis"
+      "Keep touching the patient to feel for a pulse",
+      "Make sure no one touches the patient during analysis",
+      "Move the patient repeatedly to check for injuries",
+      "Remove the AED pads before the analysis begins"
     ],
     answerIndex: 1,
     explanation: "Nobody should touch the patient during AED rhythm analysis because movement can interfere with analysis and create an electrical safety hazard. The crew should follow the AED's prompts."
@@ -20278,9 +19092,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "A patient's pulse is irregular and the patient reports weakness and dizziness. What is the most appropriate EMR approach?",
     choices: [
       "Assume the irregularity is harmless",
-      "Recognize the possibility of a significant cardiac rhythm problem and perform an appropriate assessment",
-      "Give the patient food immediately",
-      "Tell the patient to walk around to improve circulation"
+      "Consider a significant rhythm problem and assess",
+      "Give the patient food to raise their energy",
+      "Have the patient walk around to improve circulation"
     ],
     answerIndex: 1,
     explanation: "An irregular pulse accompanied by symptoms may indicate a clinically significant dysrhythmia. The EMR should assess the patient, monitor for deterioration, and obtain higher-level care when indicated."
@@ -20291,12 +19105,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "Which combination is most concerning for shock?",
-    choices: [
-      "Warm skin, normal mental status, and strong pulse",
-      "Weak pulse, altered mental status, and pale or cool skin",
-      "Normal pulse, normal skin, and normal behavior",
-      "Mild thirst with no other abnormal findings"
-    ],
+    choices: ["Warm skin, normal mental status, and a strong pulse", "Weak pulse, altered mental status, and pale or cool skin", "Normal pulse, normal skin, and normal behavior overall", "Mild thirst with no other abnormal findings"],
     answerIndex: 1,
     explanation: "A weak pulse, altered mental status, and abnormal skin findings can indicate inadequate tissue perfusion. Shock should be recognized early because vital signs may deteriorate later."
   },
@@ -20308,10 +19117,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient has a deep laceration to the thigh with blood rapidly soaking through clothing. What should the EMR do first?",
     choices: [
-      "Obtain a complete medical history",
-      "Apply immediate direct pressure and control the life-threatening bleeding",
-      "Splint the opposite leg",
-      "Give the patient water"
+      "Obtain a complete medical history first",
+      "Apply direct pressure to control the bleeding",
+      "Splint the uninjured leg to prevent movement",
+      "Give the patient water to replace lost volume"
     ],
     answerIndex: 1,
     explanation: "Life-threatening external hemorrhage requires immediate control. Direct pressure is an appropriate initial hemorrhage-control measure, with additional interventions used according to training and equipment."
@@ -20322,12 +19131,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A tourniquet has been applied to a patient's arm for severe hemorrhage. Which finding should prompt continued monitoring?",
-    choices: [
-      "The bleeding has stopped",
-      "The patient develops increasing weakness or altered mental status",
-      "The patient reports that the stretcher is uncomfortable",
-      "The patient's clothing remains dry"
-    ],
+    choices: ["The bleeding has stopped completely below the tourniquet", "The patient develops increasing weakness or altered mental status", "The patient reports that the stretcher is uncomfortable to lie on", "The patient's clothing and the dressing remain dry and clean"],
     answerIndex: 1,
     explanation: "Stopping external bleeding does not eliminate the risk of shock from blood already lost. Continued assessment of mental status, perfusion, and overall condition is important."
   },
@@ -20338,10 +19142,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "A patient has a suspected closed fracture of the forearm. The hand is warm and has a palpable distal pulse. Which action is appropriate?",
     choices: [
-      "Repeatedly bend the arm to test it",
-      "Support and immobilize the injured extremity according to training",
-      "Ask the patient to use the arm normally",
-      "Attempt to straighten every deformity before splinting"
+      "Repeatedly bend the arm to test for a fracture",
+      "Support and immobilize the injured extremity per training",
+      "Ask the patient to use the arm normally to check function",
+      "Straighten every deformity forcefully before splinting"
     ],
     answerIndex: 1,
     explanation: "A suspected fracture should be handled gently and supported or immobilized according to training. Repeated manipulation can worsen pain or injury. Distal circulation should be assessed before and after immobilization."
@@ -20368,10 +19172,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient has an open chest wound with air movement through the wound. Which intervention is appropriate within EMR training and available equipment?",
     choices: [
-      "Pack the wound deeply with gauze",
-      "Apply an appropriate occlusive chest dressing according to training and protocol",
-      "Leave the wound untreated",
-      "Pour water into the wound"
+      "Pack the wound deeply with gauze to stop air entry",
+      "Apply an occlusive chest dressing per training and protocol",
+      "Leave the wound open, since air must be able to escape",
+      "Cover it loosely with a bulky dressing and tape all sides"
     ],
     answerIndex: 1,
     explanation: "An open chest wound can allow air to enter the pleural space. An appropriate occlusive dressing may limit further air entry. The patient must be monitored closely for worsening respiratory distress."
@@ -20397,12 +19201,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "patientTreatment",
     question: "A patient involved in a high-speed collision is awake but complains of neck pain. Which approach is most appropriate?",
-    choices: [
-      "Have the patient repeatedly rotate the neck",
-      "Minimize unnecessary movement and manage the patient according to current spinal-injury precautions and protocol",
-      "Ask the patient to walk to the ambulance",
-      "Ignore the neck complaint because the patient is awake"
-    ],
+    choices: ["Have the patient turn the neck to help locate the pain", "Limit movement and follow spinal precautions per protocol", "Ask the patient to walk slowly and carefully to the ambulance", "Ignore the complaint, since the patient is awake"],
     answerIndex: 1,
     explanation: "A significant mechanism with neck pain warrants careful assessment and appropriate spinal-motion precautions according to current EMS guidance and local protocol. Being awake does not eliminate the possibility of spinal injury."
   },
@@ -20412,12 +19211,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "secondaryAssessment",
     question: "A patient struck by a vehicle has abdominal pain but no obvious external bleeding. Why is the absence of external blood not reassuring?",
-    choices: [
-      "Internal bleeding can occur without visible external blood",
-      "Abdominal injuries never cause bleeding",
-      "Only skin injuries can cause shock",
-      "A normal skin appearance rules out serious trauma"
-    ],
+    choices: ["Internal bleeding can occur without visible external blood", "Abdominal injuries never cause significant internal bleeding", "Only open skin injuries are able to cause hemorrhagic shock", "A normal skin appearance rules out serious internal trauma"],
     answerIndex: 0,
     explanation: "Blunt or penetrating trauma can cause internal hemorrhage without obvious external bleeding. EMS personnel must consider mechanism, symptoms, perfusion, and other findings rather than relying only on visible blood loss."
   },
@@ -20428,10 +19222,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "A patient has an impaled object in the abdomen. What should the EMR generally do?",
     choices: [
-      "Remove it immediately",
-      "Stabilize the object in place and avoid unnecessary movement",
-      "Push it farther inward",
-      "Rotate it to determine its depth"
+      "Remove it right away to control the bleeding",
+      "Stabilize it in place and limit movement",
+      "Push it farther in so it cannot shift",
+      "Rotate it gently to judge its depth"
     ],
     answerIndex: 1,
     explanation: "Impaled objects should generally be stabilized in place and not removed in the field unless a specific life-threatening airway or resuscitation circumstance requires otherwise. Removal can cause severe hemorrhage or additional tissue injury."
@@ -20458,10 +19252,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "When caring for an amputated body part for possible transport to the hospital, which approach is appropriate?",
     choices: [
-      "Place the tissue directly on ice",
-      "Protect it in a clean barrier and keep it cool without direct contact with ice",
-      "Leave it at the scene",
-      "Place it in hot water"
+      "Place the tissue directly on ice to keep it cold",
+      "Wrap it in a clean barrier; keep cool, not on ice",
+      "Leave it at the scene for the coroner to collect",
+      "Soak it in warm water to keep the tissue alive"
     ],
     answerIndex: 1,
     explanation: "Amputated tissue should be protected from contamination and excessive temperature. Direct contact with ice can cause tissue injury. The exact preservation procedure should follow local training and protocol."
@@ -20472,12 +19266,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient falls from a ladder and is confused with cool, pale skin and a rapid weak pulse. Which concern should receive priority?",
-    choices: [
-      "Possible shock from significant injury",
-      "A minor soft-tissue injury only",
-      "Dehydration caused by the ladder",
-      "A normal response to falling"
-    ],
+    choices: ["Possible shock from significant injury", "A minor soft-tissue injury and nothing more", "Dehydration from working on the ladder", "A normal stress response to falling"],
     answerIndex: 0,
     explanation: "Altered mental status with signs of poor perfusion after significant trauma is concerning for shock. The EMR should identify and manage immediate threats while arranging rapid transport and additional resources."
   },
@@ -20488,12 +19277,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient suddenly develops facial drooping and difficulty speaking. What is the most appropriate EMR response?",
-    choices: [
-      "Treat the symptoms as a minor anxiety attack",
-      "Recognize possible stroke and activate an appropriate emergency response",
-      "Give the patient food",
-      "Ask the patient to walk to determine whether the symptoms improve"
-    ],
+    choices: ["Treat the symptoms as a minor anxiety attack", "Recognize possible stroke and activate an emergency response", "Give the patient food", "Ask the patient to walk to determine whether the symptoms improve"],
     answerIndex: 1,
     explanation: "Sudden facial weakness and speech difficulty are classic stroke warning signs. Rapid recognition and activation of emergency care are important because time-sensitive treatment may be available."
   },
@@ -20504,10 +19288,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient with suspected stroke tells you that symptoms began while eating breakfast. Why is the time of onset important?",
     choices: [
-      "It helps determine the patient's favorite meal",
+      "It helps identify the meal or food that triggered the stroke",
       "It may affect eligibility for time-sensitive hospital treatment",
-      "It determines whether oxygen is ever needed",
-      "It is relevant only for billing"
+      "It determines whether supplemental oxygen will ever be needed",
+      "It matters only for billing and the patient's insurance claim"
     ],
     answerIndex: 1,
     explanation: "The time the patient was last known well or when symptoms began can be critical to hospital stroke evaluation and time-sensitive treatment decisions. EMS should document this information as accurately as possible."
@@ -20534,10 +19318,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with diabetes is confused but cannot safely swallow. What is the key concern when considering oral glucose?",
     choices: [
-      "Oral glucose can be given regardless of mental status",
+      "Oral glucose can be given safely regardless of the patient's mental status",
       "A patient who cannot protect the airway may aspirate an oral substance",
-      "Confusion proves the patient has hyperglycemia",
-      "Oral glucose should always be forced into the mouth"
+      "Confusion proves that the patient has hyperglycemia rather than hypoglycemia",
+      "Oral glucose should always be pushed into the mouth even if the patient resists"
     ],
     answerIndex: 1,
     explanation: "Oral glucose requires sufficient consciousness and airway protection to swallow safely. Giving material orally to a patient who cannot protect the airway can result in aspiration."
@@ -20564,10 +19348,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "A patient with known severe allergies develops wheezing and difficulty breathing after a bee sting and has a prescribed epinephrine auto-injector. If permitted by training and protocol, what is the priority?",
     choices: [
-      "Assist with the prescribed epinephrine auto-injector according to protocol",
-      "Wait until the patient loses consciousness",
-      "Give the patient a glass of water",
-      "Have the patient exercise"
+      "Assist with the prescribed epinephrine auto-injector per protocol",
+      "Wait until the patient loses consciousness before doing anything",
+      "Give the patient a glass of water to help open up the airway",
+      "Have the patient exercise to help clear the wheezing and distress"
     ],
     answerIndex: 0,
     explanation: "Epinephrine is the first-line medication for anaphylaxis. When an EMR is trained and authorized to assist with a patient's prescribed auto-injector, it should be done according to applicable protocol without delaying emergency care."
@@ -20580,9 +19364,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "A patient with a high fever is confused and breathing rapidly. Which finding should increase concern for a serious systemic illness?",
     choices: [
       "New altered mental status with abnormal breathing",
-      "A normal appetite",
-      "A healed paper cut",
-      "Mildly dry hair"
+      "A normal appetite and recent normal food intake",
+      "A healed paper cut on the hand from last week",
+      "Mildly dry hair and chapped lips from the fever"
     ],
     answerIndex: 0,
     explanation: "Altered mental status and abnormal breathing in a patient with a significant infection or fever can indicate serious systemic illness, including sepsis. The EMR should recognize deterioration and seek prompt medical care."
@@ -20593,12 +19377,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient reports severe shortness of breath and has a history of congestive heart failure. Which finding would support concern for pulmonary edema?",
-    choices: [
-      "Severe dyspnea with crackling lung sounds",
-      "An isolated finger injury",
-      "A normal respiratory pattern",
-      "A superficial skin abrasion"
-    ],
+    choices: ["Severe dyspnea with crackles in the lungs", "An isolated injury to one finger", "A normal, unlabored breathing pattern at rest", "A superficial abrasion of the skin"],
     answerIndex: 0,
     explanation: "Severe dyspnea accompanied by crackles can occur when fluid accumulates in the lungs, including pulmonary edema associated with heart failure. Respiratory status should be assessed and supported promptly."
   },
@@ -20609,10 +19388,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A pregnant patient in the third trimester becomes dizzy and pale while lying flat on her back. What should the EMR consider?",
     choices: [
-      "Compression of major blood vessels by the gravid uterus may reduce venous return",
-      "Pregnancy has no effect on circulation",
-      "The finding proves the fetus is in cardiac arrest",
-      "The patient should always remain completely supine"
+      "The heavy uterus may press on major vessels and cut venous return",
+      "Pregnancy has no effect on the mother's circulation at all",
+      "The finding proves that the fetus has gone into cardiac arrest",
+      "The patient should always remain lying completely flat on her back"
     ],
     answerIndex: 0,
     explanation: "In later pregnancy, the enlarged uterus can compress major abdominal blood vessels when the patient is supine, reducing venous return. Positioning that reduces this compression may improve maternal circulation, according to current EMS training and protocol."
@@ -20624,10 +19403,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A pregnant patient reports vaginal bleeding and severe abdominal pain after a fall. What should the EMR do?",
     choices: [
-      "Assume the fetus is unaffected because the mother is conscious",
-      "Recognize a potentially serious obstetric emergency and arrange prompt transport and advanced care",
-      "Have the patient walk to assess the injury",
-      "Delay transport until the bleeding completely stops"
+      "Assume the fetus is unaffected, since the mother is conscious and talking",
+      "Recognize a possibly serious obstetric emergency; transport for advanced care",
+      "Have the patient walk a few steps to judge how bad the injury really is",
+      "Delay transport until the vaginal bleeding has completely stopped"
     ],
     answerIndex: 1,
     explanation: "Trauma accompanied by vaginal bleeding and abdominal pain during pregnancy can represent a serious maternal or obstetric emergency. Maternal stabilization and prompt transport are priorities."
@@ -20638,12 +19417,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "patientTreatment",
     question: "A patient is having a generalized seizure. Which action should the EMR take?",
-    choices: [
-      "Restrain the patient's arms and legs",
-      "Protect the patient from nearby hazards and monitor the airway",
-      "Place an object between the patient's teeth",
-      "Force oral medication into the mouth during the seizure"
-    ],
+    choices: ["Restrain the patient's arms and legs", "Protect the patient from nearby hazards and monitor the airway", "Place an object between the patient's teeth", "Force oral medication into the mouth while the seizure continues"],
     answerIndex: 1,
     explanation: "During a seizure, the EMR should protect the patient from injury and monitor airway and breathing. Restraining the patient or placing objects in the mouth can cause injury."
   },
@@ -20654,10 +19428,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient who had a seizure is now awake but confused. Which information is especially useful to obtain from witnesses?",
     choices: [
-      "What the patient ate last month",
-      "What the seizure looked like, how long it lasted, and whether recovery occurred",
-      "The patient's favorite television program",
-      "Only the patient's shoe size"
+      "What the patient ate during the past week",
+      "What it looked like, how long, and recovery",
+      "Whether the patient has had a recent cold",
+      "The patient's sleep schedule over the last month"
     ],
     answerIndex: 1,
     explanation: "Witness descriptions can provide valuable information about seizure onset, duration, movements, and recovery that the patient may not remember. This information can help the receiving clinicians evaluate the event."
@@ -20669,10 +19443,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient who took a large amount of an unknown medication is becoming drowsy. What is the immediate priority?",
     choices: [
-      "Determine the exact brand before assessing the patient",
-      "Assess airway, breathing, circulation, and mental status while obtaining appropriate help",
-      "Give the patient food",
-      "Induce vomiting"
+      "Find out the exact brand of medication before assessing the patient",
+      "Assess airway, breathing, circulation, and mental status; get help",
+      "Give the patient something to eat to slow absorption of the pills",
+      "Make the patient vomit to bring up whatever pills remain in the stomach"
     ],
     answerIndex: 1,
     explanation: "In poisoning or overdose, immediate life threats take priority. The EMR should assess ABCs and mental status while obtaining appropriate poison or medical resources. Inducing vomiting is generally not an appropriate field intervention."
@@ -20700,10 +19474,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "At a mass-casualty incident, several patients are injured and only a few responders are initially available. What principle should guide triage?",
     choices: [
-      "Treat the loudest patient first regardless of condition",
-      "Use an established triage system to prioritize patients according to urgency and available resources",
-      "Provide complete treatment to the first patient encountered",
-      "Allow patients to select their own treatment priority"
+      "Treat the loudest patient first, whatever their actual condition is",
+      "Use an established triage system to rank patients by urgency and resources",
+      "Give complete treatment to the first patient encountered before moving on",
+      "Let the patients select their own treatment priority among themselves"
     ],
     answerIndex: 1,
     explanation: "Mass-casualty triage is designed to prioritize care when resources are limited. An established triage system helps responders direct limited resources toward patients according to clinical urgency and the operational situation."
@@ -20715,10 +19489,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "During a mass-casualty incident, why might some patients who are critically injured not receive immediate definitive treatment?",
     choices: [
-      "Their lives have no value",
-      "Limited resources may require prioritizing patients who are most likely to benefit from immediate intervention",
-      "Critical patients are never treated",
-      "Triage is based only on age"
+      "Their care is less important than that of patients who can walk",
+      "Limited resources go first to those most likely to benefit right away",
+      "Critically injured patients are never treated at a mass-casualty incident",
+      "Triage assigns treatment order based on age rather than injury severity"
     ],
     answerIndex: 1,
     explanation: "Mass-casualty triage is a resource-allocation process intended to maximize overall survival when available resources cannot immediately meet every patient's needs. Triage categories may change as resources and patient conditions change."
@@ -20730,10 +19504,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "In a START-style mass-casualty triage system, a nonambulatory patient is not breathing after the airway is repositioned. What is the next consideration?",
     choices: [
-      "Immediately label every such patient as delayed",
-      "Follow the specific triage system being used, including its provisions for apneic patients and available resources",
-      "Give the patient oral fluids",
-      "Perform a complete secondary assessment before triage"
+      "Tag every such patient as delayed right away",
+      "Follow your triage system's rule for apneic patients",
+      "Give the patient oral fluids and move to the next",
+      "Complete a full secondary assessment before tagging"
     ],
     answerIndex: 1,
     explanation: "Triage algorithms must be followed as written because specific systems differ, particularly in how they handle apneic patients. The EMR should know which triage system has been designated for the incident rather than mixing criteria from different systems."
@@ -20759,12 +19533,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "treatmentTransport",
     question: "During transfer of care, which communication technique is most useful?",
-    choices: [
-      "Provide a concise report organized around the patient's problem, findings, interventions, and response",
-      "Mention only the patient's name",
-      "Provide unrelated personal details about the patient",
-      "Wait for the receiving clinician to guess what happened"
-    ],
+    choices: ["A concise report: problem, findings, interventions, and response", "Only the patient's name, age, and date of birth", "Personal details about the patient's family and home life", "A complete list of every single question you asked on scene"],
     answerIndex: 0,
     explanation: "A structured handoff communicates the patient's condition, important findings, care provided, and response. This supports continuity of care and reduces the chance that important information is missed."
   },
@@ -20775,10 +19544,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "An EMR discovers that a partner is too fatigued to safely perform a physically demanding task. What is the best response?",
     choices: [
-      "Hide the concern to avoid embarrassment",
-      "Address the safety concern through the appropriate chain of command and adjust duties when possible",
-      "Ask the fatigued provider to work faster",
-      "Ignore the issue until someone is injured"
+      "Keep the concern quiet to avoid embarrassing the partner",
+      "Raise it through the chain of command and adjust duties",
+      "Ask the fatigued partner to finish the task more quickly",
+      "Ignore the issue unless someone actually gets injured"
     ],
     answerIndex: 1,
     explanation: "Crew resource management includes recognizing threats to team performance and speaking up about safety concerns. Addressing fatigue early can prevent errors and injuries."
@@ -20790,10 +19559,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "sceneSafety",
     question: "A scene is suspected to involve an armed violent offender who may still be nearby. What should the EMR do?",
     choices: [
-      "Enter because a patient is calling for help",
-      "Remain in a safe location until law enforcement declares the area safe for EMS operations",
-      "Enter alone while carrying equipment",
-      "Ask bystanders to provide security"
+      "Enter, since a patient is calling for help",
+      "Stay in a safe location until police clear it",
+      "Enter alone, carrying only essential gear",
+      "Ask bystanders to provide security for you"
     ],
     answerIndex: 1,
     explanation: "EMS personnel should not enter an active violent scene. Law enforcement or other appropriate authorities must establish scene safety before EMS providers enter."
@@ -20804,12 +19573,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "operations",
     question: "Which behavior best demonstrates professional communication with a patient who is angry about the delay in care?",
-    choices: [
-      "Arguing until the patient agrees",
-      "Listening, acknowledging the concern, and explaining what can reasonably be done",
-      "Threatening to leave",
-      "Ignoring the patient completely"
-    ],
+    choices: ["Explaining firmly that the delay was not your fault at all", "Listening, acknowledging the concern, explaining what can be done", "Telling the patient you will leave if they keep raising their voice", "Ignoring the comments and focusing only on the physical assessment"],
     answerIndex: 1,
     explanation: "Professional communication involves listening and acknowledging concerns while maintaining appropriate boundaries. Arguing, threats, or complete disengagement can escalate conflict."
   },
@@ -20866,10 +19630,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "Which observation provides the strongest evidence that a patient's breathing is inadequate?",
     choices: [
-      "The patient can speak in complete sentences",
-      "The patient has severe work of breathing with poor chest movement and altered mental status",
-      "The patient has a normal respiratory rate and effort",
-      "The patient reports being slightly nervous"
+      "The patient can speak in complete sentences without pausing",
+      "Severe work of breathing, poor chest rise, and altered mentation",
+      "A normal respiratory rate and effort with good chest movement",
+      "The patient reports feeling slightly nervous about the call"
     ],
     answerIndex: 1,
     explanation: "Adequacy of breathing is determined by more than respiratory rate. Severe work of breathing, poor chest movement, and altered mental status can indicate inadequate ventilation or oxygenation."
@@ -20912,10 +19676,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient has a heart rate of 132/min, pale skin, dizziness, and weakness. Which interpretation is most appropriate?",
     choices: [
-      "The rate should be considered normal because it is above 100",
+      "The rate should be considered normal for an adult because it is above 100 per minute",
       "The tachycardia may be clinically significant because it is accompanied by symptoms",
-      "The patient is definitely having a myocardial infarction",
-      "The heart rate should be ignored if the patient is talking"
+      "The patient is definitely having a heart attack based on the heart rate alone",
+      "The heart rate can be safely ignored as long as the patient is still able to talk"
     ],
     answerIndex: 1,
     explanation: "Tachycardia accompanied by symptoms such as dizziness, weakness, and abnormal perfusion can indicate significant illness. The EMR should evaluate the patient rather than interpreting the number in isolation."
@@ -20943,10 +19707,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient has a penetrating injury to the neck with significant external bleeding. What should receive immediate attention?",
     choices: [
-      "Life-threatening hemorrhage and airway compromise",
-      "The patient's insurance information",
-      "A complete family history",
-      "The patient's meal schedule"
+      "Life-threatening bleeding and airway compromise",
+      "The patient's insurance and billing information",
+      "A complete family medical history from relatives",
+      "The patient's usual meal schedule and diet"
     ],
     answerIndex: 0,
     explanation: "Neck trauma can threaten both the airway and major blood vessels. Life-threatening hemorrhage and airway problems must be addressed immediately."
@@ -20973,10 +19737,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "A patient with a severe burn has clothing stuck to the burned skin. What should the EMR do?",
     choices: [
-      "Pull the clothing off forcefully",
-      "Avoid forcibly removing material adhered to the burn and manage the burn according to training",
-      "Scrub the burn with a brush",
-      "Apply household chemicals to loosen the clothing"
+      "Pull the clothing off quickly in one smooth motion",
+      "Do not force off stuck material; treat the burn per training",
+      "Scrub the area gently with a soft brush to loosen it",
+      "Soak it in ice water until the cloth peels free of the skin"
     ],
     answerIndex: 1,
     explanation: "Material adhered to burned tissue should not be forcibly removed because doing so can worsen tissue injury. Burn care should follow current EMS training and protocol."
@@ -21004,10 +19768,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient reports a severe headache that began suddenly and reached maximum intensity almost immediately. Why is this concerning?",
     choices: [
-      "Sudden severe headache can indicate a serious intracranial emergency",
-      "All severe headaches are harmless",
-      "It proves the patient is dehydrated",
-      "It rules out neurologic disease"
+      "Sudden severe headache can mean an intracranial emergency",
+      "Severe headaches are almost always harmless tension headaches",
+      "It shows the patient is dehydrated and needs fluids",
+      "It rules out neurologic disease, since it began so fast"
     ],
     answerIndex: 0,
     explanation: "A sudden, severe headache with rapid onset can be associated with serious intracranial pathology. The patient requires prompt evaluation rather than dismissal as an ordinary headache."
@@ -21020,9 +19784,9 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     question: "A patient with asthma is wheezing and struggling to breathe. Which finding would be especially concerning for impending respiratory failure?",
     choices: [
       "Increasing fatigue and decreasing ability to speak",
-      "Mild anxiety with normal breathing",
-      "A normal respiratory effort",
-      "A normal mental status with no distress"
+      "Mild anxiety with otherwise normal breathing effort",
+      "A normal respiratory effort with no retractions",
+      "A normal mental status with no visible distress"
     ],
     answerIndex: 0,
     explanation: "Increasing fatigue and decreasing ability to speak can indicate worsening respiratory muscle failure. A patient who initially wheezes may deteriorate to very poor air movement as airflow becomes severely restricted."
@@ -21033,12 +19797,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "patientTreatment",
     question: "A patient with severe asthma says the rescue inhaler is prescribed to them. What should determine whether an EMR assists with the medication?",
-    choices: [
-      "Whether the EMR is trained and authorized to assist under applicable protocol",
-      "Whether the EMR personally prefers the medication",
-      "Whether the patient promises to reimburse the EMR",
-      "Whether the medication belongs to another patient"
-    ],
+    choices: ["Whether the EMR is trained and authorized under protocol to assist", "Whether the EMR personally likes or prefers that medication", "Whether the patient promises to reimburse the EMR afterward", "Whether the inhaler actually belongs to a different patient instead"],
     answerIndex: 0,
     explanation: "Medication assistance is governed by scope, training, medical direction, and applicable protocol. A medication should not be administered simply because the responder believes it might help."
   },
@@ -21048,12 +19807,7 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     level: "EMR",
     blueprintCategory: "primaryAssessment",
     question: "A patient with suspected opioid poisoning has very slow breathing and pinpoint pupils. Which problem is the immediate threat?",
-    choices: [
-      "Inadequate ventilation",
-      "Mild dehydration",
-      "A minor eye problem",
-      "A sprained ankle"
-    ],
+    choices: ["Inadequate ventilation", "Mild dehydration", "Dilated pupils and blurry vision", "A sprained ankle"],
     answerIndex: 0,
     explanation: "Opioids can cause severe respiratory depression. Inadequate ventilation is the immediate life threat and must be addressed while naloxone and additional resources are obtained as appropriate."
   },
@@ -21064,10 +19818,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with suspected sepsis becomes increasingly confused and develops rapid breathing. What should the EMR recognize?",
     choices: [
-      "The patient's condition may be deteriorating and requires prompt escalation",
-      "Confusion is expected and requires no action",
-      "Rapid breathing proves the patient is improving",
-      "Sepsis affects only the skin"
+      "The condition may be worsening and needs prompt escalation of care",
+      "Confusion is expected with infection and requires no action at all",
+      "Rapid breathing proves the patient is improving and fighting it off",
+      "Sepsis affects only the skin and does not change mental status"
     ],
     answerIndex: 0,
     explanation: "New or worsening altered mental status and abnormal respiratory findings can indicate worsening systemic illness and poor perfusion. Early recognition and escalation are important."
@@ -21079,10 +19833,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "A patient with a suspected overdose is vomiting and becoming less responsive. Which intervention is most important?",
     choices: [
-      "Protect and manage the airway while supporting breathing as needed",
-      "Give additional oral medication",
-      "Encourage the patient to walk",
-      "Place food in the patient's mouth"
+      "Protect the airway and support breathing",
+      "Give more oral medication to counteract it",
+      "Have the patient walk to stay awake",
+      "Give food to settle the stomach"
     ],
     answerIndex: 0,
     explanation: "Decreased consciousness combined with vomiting creates a major aspiration and airway threat. Airway and breathing management take priority."
@@ -21094,10 +19848,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "secondaryAssessment",
     question: "A patient with an altered mental status cannot provide a medication history. Who may provide useful information?",
     choices: [
-      "Bystanders, family members, caregivers, or medication containers when available",
-      "Only the patient",
-      "Nobody",
-      "Only another patient at the scene"
+      "Bystanders, family, caregivers, or medication bottles",
+      "Only the patient, once they are able to answer",
+      "No one else, since medication history is private",
+      "Only another patient or bystander who saw the event"
     ],
     answerIndex: 0,
     explanation: "When a patient cannot provide history, collateral information from family, caregivers, witnesses, and available medication containers can help identify important conditions or exposures."
@@ -21264,10 +20018,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "patientTreatment",
     question: "Which statement best distinguishes oxygen administration from ventilation?",
     choices: [
-      "Oxygen administration supplies supplemental oxygen, whereas ventilation moves air into and out of the lungs",
-      "They are exactly the same intervention",
-      "Ventilation only changes blood pressure",
-      "Oxygen administration always replaces the need for ventilation"
+      "Oxygen therapy adds oxygen; ventilation moves air in and out of the lungs",
+      "They are exactly the same intervention, described with two different terms",
+      "Ventilation changes only blood pressure and has no effect on oxygenation",
+      "Giving oxygen always replaces the need for ventilation, even when apneic"
     ],
     answerIndex: 0,
     explanation: "Oxygen administration increases the oxygen concentration available for breathing, while ventilation physically moves gas in and out of the lungs. A patient who cannot ventilate adequately may require assisted ventilation even if supplemental oxygen is available."
@@ -21294,10 +20048,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "An older adult with pneumonia has a respiratory rate of 24/min and new confusion. Why should the EMR take the presentation seriously even if the patient does not appear dramatically ill?",
     choices: [
-      "Older adults may have less obvious physiologic responses to serious illness",
-      "Older adults cannot develop respiratory infections",
-      "Confusion is always normal with aging",
-      "A respiratory rate above 20 always proves cardiac arrest"
+      "Older adults may show less obvious physiologic responses to serious illness",
+      "Older adults cannot develop respiratory infections such as pneumonia at all",
+      "New confusion is always a normal part of aging and needs no further concern",
+      "A respiratory rate above 20 always proves that cardiac arrest is about to occur"
     ],
     answerIndex: 0,
     explanation: "Age, chronic disease, and medications can alter the presentation of illness. New confusion in an older patient with respiratory symptoms can be an important sign of serious disease."
@@ -21309,10 +20063,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient with suspected sepsis has a normal blood pressure but is newly confused and breathing rapidly. Which conclusion is most appropriate?",
     choices: [
-      "Normal blood pressure completely rules out serious illness",
+      "A normal blood pressure completely rules out any serious illness in this patient",
       "The patient may still be seriously ill despite a currently normal blood pressure",
-      "The patient cannot have sepsis without hypotension",
-      "No reassessment is necessary"
+      "The patient cannot have sepsis unless the blood pressure has already dropped low",
+      "No reassessment is necessary as long as the blood pressure remains in normal range"
     ],
     answerIndex: 1,
     explanation: "Serious illness and shock can develop before obvious hypotension occurs. Mental status, respiratory pattern, skin findings, pulse, and overall clinical appearance should be considered together."
@@ -21324,10 +20078,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "operations",
     question: "Which statement best describes the purpose of documenting reassessment findings?",
     choices: [
-      "It creates a record of how the patient's condition changed and how the patient responded to care",
-      "It is used only to make the report longer",
-      "It replaces the need to communicate during handoff",
-      "It is unnecessary when the patient appears stable"
+      "It records how the condition changed and how the patient responded",
+      "It is used mainly to make the report longer and more complete",
+      "It replaces the need to communicate verbally during the handoff",
+      "It is unnecessary when the patient appears stable on scene"
     ],
     answerIndex: 0,
     explanation: "Reassessment documentation demonstrates the patient's clinical course and response to treatment. It supports continuity of care and quality review."
@@ -21354,10 +20108,10 @@ explanation: "A structured symptom history explores onset, provoking or relievin
     blueprintCategory: "primaryAssessment",
     question: "A patient experiencing severe respiratory distress becomes quieter and develops markedly reduced breath sounds. Why can this be more concerning than loud wheezing?",
     choices: [
-      "Very poor air movement can indicate worsening airflow obstruction and impending respiratory failure",
-      "Quiet lungs always mean the patient is improving",
-      "Wheezing is required for respiratory failure",
-      "Breath sounds have no relationship to ventilation"
+      "Very poor air movement can mean worsening obstruction and failure",
+      "Quiet lungs always mean the patient is improving with treatment",
+      "Wheezing must be present for respiratory failure to develop",
+      "Breath sounds have no relationship to how well air is moving"
     ],
     answerIndex: 0,
     explanation: "A patient with severe bronchospasm may initially wheeze loudly but develop minimal air movement as obstruction worsens. A quiet chest in a severely distressed patient can therefore be an ominous sign."

@@ -52,6 +52,8 @@
 import { bucketForEmotionalState } from "./emotionalState.js";
 import { autoDownloadModel } from "./modelImport.js";
 import { buildCharacterBrain } from "./characterBrain.js";
+import { validateReply } from "./replyValidation.js";
+import { MODEL_ID, MODEL_DOWNLOAD_MB, resolveModel, loadEngine, onModelProgress, noThinking, modelChosen } from "./localEngine.js";
 
 export class DeterministicProvider {
   isAvailable() { return true; }
@@ -74,11 +76,10 @@ const DETERMINISTIC_LINES = {
 // consumer GPUs (this project's own simulation is the thing that needs the
 // device's real compute budget, not the dialogue layer — item 3's "the
 // LLM's job is tone/personality/continuity, not reasoning about medicine").
-export const MODEL_ID = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
-// Exposed for UI surfaces (boot screen, settings toggle — F0 item 10's
-// "showing download size") that want to state the real download size without
-// duplicating the number this file's own header comment already cites.
-export const MODEL_DOWNLOAD_MB = 370;
+// The model is chosen by graphics card in localEngine.js. MIRROR_MODEL_ID is the one the project's own
+// download mirror still carries; any other comes straight from Hugging Face.
+export { MODEL_ID, MODEL_DOWNLOAD_MB };
+const MIRROR_MODEL_ID = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 
 // Hard ceilings so a slow/hung device degrades to tier 2 instead of leaving
 // the player waiting indefinitely (item 11). Model load (first use only,
@@ -95,7 +96,6 @@ export const MODEL_DOWNLOAD_MB = 370;
 // via subscribeProgress() the whole time, and the existing 6-attempt
 // auto-retry (AUTO_RETRY_DELAYS_MS) still applies on top of this if it
 // still isn't enough on a genuinely slow connection.
-const LOAD_TIMEOUT_MS = 300000;
 const GENERATE_TIMEOUT_MS = 12000;
 
 function withTimeout(promise, ms, label) {
@@ -160,6 +160,12 @@ function classifyLoadError(e) {
   if (msg.includes("fetch") || msg.includes("network") || msg.includes("err_") || msg.includes("http"))
     return "network";
   return "unknown";
+}
+
+// Throws like the other guardrails, so a rejected line never reaches the player.
+function assertValidReply(text, event, ctx, provider) {
+  const check = validateReply(text, { sex: ctx?.patient?.sex, playerText: event.text, eventType: event.type, speaker: event.speaker });
+  if (!check.ok) throw new Error(`${provider}: ${check.reason} reply rejected`);
 }
 
 // A short, bounded system prompt built from the SAME structured context
@@ -407,6 +413,7 @@ function factGuardrailOk(text, facts) {
 const ROLE_LABEL_RE = /^[\s*_>#-]*["']?\s*(?:the\s+)?(patient|crew(?:\s*member)?|bystander|you)\b[^:\n]{0,30}:[\s*_]*/i;
 function sanitize(text) {
   let t = text
+    .replace(/<think>[\s\S]*?(<\/think>|$)/g, "")
     .replace(/—/g, ", ")
     .replace(/\s+/g, " ")
     .trim();
@@ -473,7 +480,6 @@ export class LocalLLMProvider {
     // see _ensureEngine's own comment). Held only so a future explicit
     // cleanup path (none exists today; this is a session-long singleton,
     // same as before) could terminate it — never torn down automatically.
-    this._worker = null;
     this._failed = false;
     this._lastError = null;
     // Reliability fix (see classifyLoadError's own comment above): a
@@ -516,7 +522,7 @@ export class LocalLLMProvider {
   async checkCache() {
     try {
       const webllm = await this._loadBackend();
-      const has = await webllm.hasModelInCache(MODEL_ID);
+      const has = await webllm.hasModelInCache(await resolveModel());
       this._cacheState = has ? "cached" : "not-cached";
     } catch {
       // The check itself failed (no Cache API in this context, model id not
@@ -596,8 +602,9 @@ export class LocalLLMProvider {
   async _ensureEngine() {
     if (this._engine) return this._engine;
     if (this._loadPromise) return this._loadPromise;
+    if (!modelChosen()) throw new Error("no model chosen yet");
     this._loadPromise = (async () => {
-      const webllm = await this._loadBackend();
+      await this._loadBackend();
       // F0 item 8: check the real cache state BEFORE starting the load, so
       // the very first progress event a subscriber sees already says
       // "loading from cache" instead of a generic "downloading" that turns
@@ -619,7 +626,7 @@ export class LocalLLMProvider {
       // today's unchanged behavior of letting web-llm fetch from Hugging
       // Face itself. Skipped entirely once the model is already cached from
       // a prior session — nothing to gain by re-downloading it.
-      if (this._cacheState !== "cached") {
+      if (this._cacheState !== "cached" && MODEL_ID === MIRROR_MODEL_ID) {
         try {
           await autoDownloadModel(MODEL_ID, (p) => this._emitProgress(p));
           this._cacheState = "cached";
@@ -631,38 +638,17 @@ export class LocalLLMProvider {
         progress: 0,
         text: this._cacheState === "cached" ? "loading model from cache" : "downloading model",
       });
-      // Worker isolation (CLAUDE.md's LocalLLMProvider-lifecycle
-      // investigation): the actual MLCEngine — WASM/shader compilation,
-      // model-shard fetch, Cache API reads/writes, and the generation
-      // forward pass — now runs inside a dedicated module Worker
-      // (localLlmWorker.js), not on the main thread, so none of that work
-      // can block a React re-render or an input handler (the volume slider,
-      // etc). CreateWebWorkerMLCEngine (confirmed exported by the installed
-      // @mlc-ai/web-llm@0.2.84, node_modules/@mlc-ai/web-llm/lib/index.js)
-      // returns a WebWorkerMLCEngine — the same public interface as
-      // MLCEngine (engine.chat.completions.create(...), etc.) — so nothing
-      // downstream of this function (generate(), the timeout race) needed
-      // to change. This IIFE only ever runs once per provider instance (the
-      // this._engine/this._loadPromise guards above), so at most one Worker
-      // and one engine are ever created for the life of the singleton —
-      // requestLocalUpgrade()/generate() calling in while a load is already
-      // in flight share this same promise, never spawning a second Worker.
-      this._worker = new Worker(new URL("./localLlmWorker.js", import.meta.url), { type: "module" });
-      const engine = await webllm.CreateWebWorkerMLCEngine(this._worker, MODEL_ID, {
-        logLevel: "ERROR",
-        // Real download/compile progress from the library itself, relayed
-        // from the Worker via postMessage and forwarded to any boot-screen/
-        // status-UI subscriber (see subscribeProgress above) — not
-        // fabricated here, and not changed in shape by moving to a Worker.
-        initProgressCallback: (report) => this._emitProgress(report),
-      });
+      // The engine runs in its own worker and is shared with typed and spoken questions.
+      const off = onModelProgress((p) => p && this._emitProgress(p));
+      let engine;
+      try { engine = await loadEngine(MODEL_ID); } finally { off(); }
       this._engine = engine;
       this._autoRetryCount = 0;
       this._emitProgress({ progress: 1, text: "ready" });
       return engine;
     })();
     try {
-      return await withTimeout(this._loadPromise, LOAD_TIMEOUT_MS, "model load");
+      return await this._loadPromise;
     } catch (e) {
       this._failed = true;
       this._lastError = e;
@@ -674,10 +660,6 @@ export class LocalLLMProvider {
       // `new Worker(...)` above doesn't leave the old one running
       // indefinitely in the background. Never throws: terminate() is a
       // synchronous no-op on an already-dead worker.
-      if (this._worker) {
-        this._worker.terminate();
-        this._worker = null;
-      }
       this._emitProgress(null);
       // Dev/diagnostic-only, never player-facing (see this function's own
       // reliability-fix comment above the classifier): the real caught
@@ -775,6 +757,7 @@ export class LocalLLMProvider {
         messages: [{ role: "user", content: prompt }],
         max_tokens: 48,
         temperature: 0.85,
+        ...noThinking(MODEL_ID),
       }),
       GENERATE_TIMEOUT_MS,
       "generation",
@@ -811,6 +794,7 @@ export class LocalLLMProvider {
     if (event.type === "player_question" && event.text && isPlayerEcho(text, event.text)) {
       throw new Error("LocalLLMProvider: output echoes player input, rejected");
     }
+    assertValidReply(text, event, ctx, "LocalLLMProvider");
     // tier is "local-llm" — a distinct, honest tag from "template"/
     // "deterministic" (DialoguePanel/mechanismWiring-style callers can rely
     // on this to know which tier actually produced a given line).
@@ -1211,6 +1195,7 @@ export class WasmLLMProvider {
     if (event.type === "player_question" && event.text && isPlayerEcho(text, event.text)) {
       throw new Error("WasmLLMProvider: output echoes player input, rejected");
     }
+    assertValidReply(text, event, ctx, "WasmLLMProvider");
     return { speaker: event.speaker || "patient", text, tier: "wasm-llm" };
   }
 }
@@ -1261,17 +1246,36 @@ export class TemplateProvider {
     // character's OWN pool happening to phrase something identically.
     const brain = buildCharacterBrain(event.speaker, ctx, event);
     const ownLines = brain?.ownRecentLines || [];
-    const fresh = variants.filter((t) => {
-      const filled = fill(t, ctx);
-      return !recent.includes(filled) && !ownLines.includes(filled);
-    });
-    const chosen = (fresh.length ? fresh : variants)[Math.floor(Math.random() * (fresh.length ? fresh.length : variants.length))];
-    return { speaker: event.speaker || "patient", text: fill(chosen, ctx), tier: "template" };
+    // Both lists are oldest first. Never the line this speaker said last (when there is another), then an
+    // unused one, else the least recently used.
+    const history = [...recent, ...ownLines];
+    const last = ownLines.length ? ownLines[ownLines.length - 1] : recent[recent.length - 1];
+    let lines = variants.map((t) => fill(t, ctx));
+    if (lines.length > 1) lines = lines.filter((t) => t !== last);
+    const oldest = Math.min(...lines.map((t) => history.lastIndexOf(t)));
+    const pool2 = lines.filter((t) => history.lastIndexOf(t) === oldest);
+    const chosen = pool2[Math.floor(Math.random() * pool2.length)];
+    return { speaker: event.speaker || "patient", text: chosen, tier: "template" };
   }
 }
 
-function fill(template, ctx) {
+// Patient pronouns follow the engine patient's sex (bug G: crew lines were
+// hard-coded "He just stopped responding" / "We lost her" regardless).
+const PATIENT_PRONOUNS = {
+  male: { he: "he", him: "him", his: "his" },
+  female: { he: "she", him: "her", his: "her" },
+  unknown: { he: "they", him: "them", his: "their" },
+};
+const SEX_BY_KEY = { he: "male", she: "female", they: "unknown" };
+export function fill(template, ctx) {
+  const pr = PATIENT_PRONOUNS[SEX_BY_KEY[ctx?.patient?.pronounKey] || ctx?.patient?.sex] || PATIENT_PRONOUNS.unknown;
+  const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
   return template
+    .replace(/\{(He|he)'s\}/g, (_, k) => {
+      const w = pr.he === "they" ? "they're" : pr.he + "'s";
+      return k === "He" ? cap(w) : w;
+    })
+    .replace(/\{(He|he|Him|him|His|his)\}/g, (_, k) => (k[0] === k[0].toUpperCase() ? cap(pr[k.toLowerCase()]) : pr[k]))
     .replace(/\{name\}/g, ctx?.patient?.name || "the patient")
     .replace(/\{pain\}/g, String(ctx?.patient?.painLevel ?? "?"));
 }
@@ -1291,57 +1295,57 @@ const TEMPLATES = {
   // upgraded in place by requestLocalUpgrade's own tier-3 attempt the
   // instant a real backend is available (see dialogueManager.js).
   player_question: {
-    calm: ["I'm not sure how to answer that right now.", "Sorry, can you ask me something simpler?"],
-    anxious: ["I don't know, I can't really think straight right now.", "I'm sorry, I'm too scared to think about that."],
-    irritable: ["I don't know. Can we not do this right now?", "Does it matter? Just help me."],
-    "in pain": ["I can't really focus on that, it hurts too much.", "Sorry, it's hard to think past the pain."],
-    frightened: ["I don't know, please, just don't leave me.", "I can't think, I'm scared."],
-    confused: ["Wait, what? I don't, I don't understand.", "I'm sorry, I'm having trouble following."],
-    exhausted: ["I don't know. I'm just so tired.", "Sorry, I don't have much left to answer that."],
+    calm: ["Sorry, what do you mean?", "I'm not sure. Can you put that another way?", "Hm. I don't know about that one.", "Sorry, I'm not sure what to tell you.", "I don't think I know that one."],
+    anxious: ["I don't know, I can't really think straight right now.", "I'm sorry, I'm too scared to think about that.", "I don't know. I'm sorry, I'm really nervous.", "I'm not sure. Is that bad?", "I can't think of an answer, my head's racing."],
+    irritable: ["I don't know. Can we not do this right now?", "Does it matter? Just help me.", "I told you, I don't know.", "No idea. Can we move on?", "I'm not sure, and I don't want to guess."],
+    "in pain": ["I can't really focus on that, it hurts too much.", "Sorry, it's hard to think past the pain.", "I don't know, it just hurts.", "Ask me again in a minute, it hurts.", "Not sure. The pain is all I can think about."],
+    frightened: ["I don't know, please, just don't leave me.", "I can't think, I'm scared.", "I don't know. Am I going to be okay?", "I'm not sure, I'm too scared.", "Please, I don't know. Just help me."],
+    confused: ["Wait, what? I don't, I don't understand.", "I'm sorry, I'm having trouble following.", "I'm not sure what you're asking.", "Sorry, say that again? I don't know.", "I don't know. Things are kind of fuzzy."],
+    exhausted: ["I don't know. I'm just so tired.", "Sorry, I don't have much left to answer that.", "Not sure. I'm worn out.", "I can't think. Too tired.", "I don't know. Give me a second."],
   },
   pain_unprompted: {
-    calm: ["It hurts, but I'm okay.", "Still hurts some right there."],
-    anxious: ["It really hurts. Is that normal?", "I don't like this, it's not going away."],
-    irritable: ["Yeah, it still hurts. I told you that.", "How many times do I have to say it hurts?"],
+    calm: ["It hurts, but I'm okay.", "Still hurts some right there.", "It's still there.", "It still hurts, just so you know.", "I can manage, but it hurts."],
+    anxious: ["It really hurts. Is that normal?", "I don't like this, it's not going away.", "It still hurts. Should I be worried?", "Why won't it stop hurting?", "It hurts, and it's making me nervous."],
+    irritable: ["Yeah, it still hurts. I told you that.", "How many times do I have to say it hurts?", "It hurts. Can you do something about it?", "Still hurting here. Still.", "This really hurts, okay?"],
     // Severe, sustained pain with no trend either way (emotionalState.js's
     // own "pain >= 7, no active trend" branch) reads differently from an
     // anxious patient asking whether the pain is normal, or a merely
     // irritable one repeating himself. Someone in real, ongoing pain like
     // this is not asking questions or complaining, they are just enduring
     // it.
-    "in pain": ["It really hurts. It's not letting up at all.", "It's bad right now. I just need a second."],
+    "in pain": ["It really hurts. It's not letting up at all.", "It's bad right now. I just need a second.", "Oh, it hurts so bad.", "I can't get comfortable, it hurts.", "Please, it really hurts."],
     // A long call with ongoing, if modest, pain (emotionalState.js's
     // fatigue branch) reads quieter and more worn down than any of the
     // above, not sharper.
-    exhausted: ["It still hurts. I'm just so tired of this.", "It hurts. I don't have much left to fight it with."],
+    exhausted: ["It still hurts. I'm just so tired of this.", "It hurts. I don't have much left to fight it with.", "Still hurting. I'm worn out.", "I'm too tired to keep hurting like this.", "It hasn't quit, and I'm so tired."],
   },
   anxious_unprompted: {
-    calm: ["Am I going to be okay?", "How much longer until we get there?"],
-    anxious: ["Please, is this serious? Am I going to be okay?", "Can you call my family? Please."],
-    irritable: ["Just tell me what's going on. Don't dance around it.", "Are you actually doing something, or just standing there?"],
+    calm: ["Am I going to be okay?", "How much longer until we get there?", "What happens next?", "Is everything looking all right?", "Are you taking me in?"],
+    anxious: ["Please, is this serious? Am I going to be okay?", "Can you call my family? Please.", "What's going on? Please tell me.", "I'm really worried about this.", "Is it bad? You'd tell me, right?"],
+    irritable: ["Just tell me what's going on. Don't dance around it.", "Are you actually doing something, or just standing there?", "Is somebody going to explain this to me?", "How long is this going to take?", "Can we get on with it?"],
     // A real worsening trend in an anxious patient (emotionalState.js's
     // "frightened" branch) is sharper, more visceral fear than a merely
     // anxious-by-temperament patient's generic worry above.
-    frightened: ["Please don't leave me, I'm really scared right now.", "Something bad is happening, isn't it? Please just tell me."],
+    frightened: ["Please don't leave me, I'm really scared right now.", "Something bad is happening, isn't it? Please just tell me.", "I'm scared. Stay right here, okay?", "Am I in trouble? Tell me the truth.", "Please, I'm so scared."],
   },
   deterioration_unprompted: {
-    calm: ["I don't feel right.", "Something's different. I feel worse."],
-    anxious: ["Something's wrong, I can feel it getting worse.", "I feel like I can't catch my breath right."],
-    irritable: ["I said I don't feel right, are you listening?", "This is getting worse, not better."],
+    calm: ["I don't feel right.", "Something's different. I feel worse.", "I'm not feeling as good as before.", "I think it's getting worse.", "Something's off with me."],
+    anxious: ["Something's wrong, I can feel it getting worse.", "I feel like I can't catch my breath right.", "I feel worse. What's happening to me?", "This doesn't feel right at all.", "It's getting worse, I can tell."],
+    irritable: ["I said I don't feel right, are you listening?", "This is getting worse, not better.", "I feel worse. Do something.", "Hey, I'm not doing better here.", "Whatever you're doing, I still feel worse."],
     // A real worsening trend, split the same way emotionalState.js itself
     // splits it: an anxious-by-temperament patient reads as outright
     // frightened here, distinct from anxious_unprompted's own frightened
     // wording since this is specifically about the trajectory getting
     // worse, not general fear.
-    frightened: ["Oh no, something's really wrong, isn't it? It's getting worse.", "I can feel it getting worse. Please, something's wrong."],
+    frightened: ["Oh no, something's really wrong, isn't it? It's getting worse.", "I can feel it getting worse. Please, something's wrong.", "I'm getting worse, I know I am. Help me.", "Please, hurry, something's wrong with me.", "It's worse now. I'm really scared."],
     // A non-anxious patient on the same worsening trend reads as agitated,
     // demanding action, not merely irritable-by-temperament (irritable
     // above is a standing trait, agitated is the situation getting away
     // from him right now).
-    agitated: ["Something's wrong, you need to do something, right now.", "This isn't right. Fix it. Please, just fix it."],
+    agitated: ["Something's wrong, you need to do something, right now.", "This isn't right. Fix it. Please, just fix it.", "I can't take this, do something now.", "No, no, it's worse. Help me.", "Stop waiting. Something's wrong."],
     // Altered consciousness (emotionalState.js's override branch) during a
     // deterioration event reads as disoriented, not scared or demanding.
-    confused: ["Wait, what's happening? I don't, okay, I don't know.", "Everything feels foggy. Something's wrong, I think."],
+    confused: ["Wait, what's happening? I don't, okay, I don't know.", "Everything feels foggy. Something's wrong, I think.", "I don't know what's going on. I feel strange.", "Why do I feel like this? I can't tell.", "Something's not right. I can't think."],
   },
   procedure_discomfort: {
     calm: ["Ow. That stings.", "That's uncomfortable, but go ahead."],
@@ -1423,10 +1427,10 @@ const TEMPLATES = {
   // event.bucket override above, since bucketing crew speech off the
   // PATIENT's own personality would be meaningless.
   crew_seizure_reaction: {
-    calm: ["He's seizing!", "Whoa, she's seizing, hang on.", "Full body, right now. Watch the airway."],
+    calm: ["{He's} seizing!", "Whoa, {he's} seizing, hang on.", "Full body, right now. Watch the airway."],
   },
   crew_unresponsive_reaction: {
-    calm: ["He just stopped responding.", "We lost her, she's not answering me.", "Hey, hey, not responding anymore."],
+    calm: ["{He} just stopped responding.", "We lost {him}, {he's} not answering me.", "Hey, hey, not responding anymore."],
   },
   // The reverse edges — App.jsx fires these off the SAME two flags going
   // false again, a genuinely separate, previously-silent transition (the old
@@ -1434,10 +1438,10 @@ const TEMPLATES = {
   // a seizure stopping or a patient waking back up is real, distinct content,
   // not a mirror of the onset line with the words swapped.
   crew_seizure_ended_reaction: {
-    calm: ["Okay, it's stopped.", "She's not seizing anymore.", "That's it, it's over, let's reassess him."],
+    calm: ["Okay, it's stopped.", "{He's} not seizing anymore.", "That's it, it's over, let's reassess {him}."],
   },
   crew_recovery_reaction: {
-    calm: ["Hey, he's coming back!", "She's responding again, good.", "There we go, stay with us."],
+    calm: ["Hey, {he's} coming back!", "{He's} responding again, good.", "There we go, stay with us."],
   },
   // F0 item 15's bystander/family slice — the SAME two real, edge-triggered
   // clinical moments crew already reacts to (App.jsx's seizing/consciousness

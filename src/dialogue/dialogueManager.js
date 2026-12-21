@@ -10,6 +10,7 @@
 // project's own Node test scripts), where every caller correctly and
 // structurally falls through to tier 2/1.
 
+import { modelChosen } from "./localEngine.js";
 import { buildDialogueContext } from "./dialogueContext.js";
 import { DeterministicProvider, TemplateProvider, LocalLLMProvider, WasmLLMProvider, progressStage, MODEL_DOWNLOAD_MB, WASM_MODEL_DOWNLOAD_MB, MODEL_ID } from "./dialogueProvider.js";
 import { importModelZip } from "./modelImport.js";
@@ -47,7 +48,7 @@ function loadLocalAiPref() {
 }
 export function isLocalAiEnabled(s) {
   const v = s?.localAiEnabled ?? loadLocalAiPref();
-  return v !== false;
+  return v ?? modelChosen();
 }
 
 const deterministic = new DeterministicProvider();
@@ -245,7 +246,7 @@ export async function importLocalAiModel(file, onProgress) {
 }
 
 export function preloadLocalAi(s) {
-  if (!isLocalAiEnabled(s)) return;
+  if (!isLocalAiEnabled(s) || !modelChosen()) return;
   if (typeof navigator !== "undefined" && navigator.gpu) {
     localLLM.preload();
     localLLM.subscribeProgress(() => {

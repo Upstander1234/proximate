@@ -85,9 +85,13 @@
 // crew TOWARD an intervention and never substitutes for a physician order.
 
 import {
-  pulseless, apnoeic, lowSpo2, hypoxic, soiledAir,
-  noVitals, notMonitored, noLeads, altered,
+  pulseless, apnoeic, lowSpo2, soiledAir,
+  noVitals, notMonitored, noLeads, altered, hypoxicHypovent,
 } from "./engine.js";
+import {
+  VITALS_EVERY_CRITICAL, VITALS_EVERY_STABLE, lastVitalsAt, CRITICAL,
+  DRUG_SINCE_VITALS, CARDIAC_COMPLAINT,
+} from "./national.js";
 
 // ── Shared predicates ──────────────────────────────────────────────────
 // Hypotension floor by age, from P-117 (ALS Pediatric Drug Chart 2025) "Normal
@@ -254,22 +258,10 @@ const SEPSIS_CRITERIA = (ctx) => {
   return n >= 2;
 };
 
-// ── Baseline monitoring helpers (ported from national.js). The intervals and
-// reassessment drug list are this project's own reading of "frequent" /
-// "before and after medication", not figures quoted from this county's text.
-const VITALS_EVERY_CRITICAL = 300;
-const VITALS_EVERY_STABLE = 900;
-const lastVitalsAt = (ctx) => ctx.s.vitals?.HR?.at ?? -Infinity;
-const CRITICAL_PT = (ctx) => SHOCK(ctx) || pulseless(ctx) || hypoxic(ctx) || altered(ctx) || apnoeic(ctx);
-const REASSESS_DRUGS = new Set([
-  "naloxone_iv", "epiIM", "albuterol", "nitro", "fentanyl", "atropine",
-  "adenosine", "saline", "d10", "glucagon", "oralGlucose", "midazolam",
-  "magnesium", "ondansetron", "diphen", "pushEpi", "calcium", "bicarb", "txa",
-]);
-const DRUG_SINCE_VITALS = (ctx) => {
-  const last = lastVitalsAt(ctx);
-  return (ctx.s.doses || []).some((d) => REASSESS_DRUGS.has(d.id) && (d.at ?? 0) > last);
-};
+// Baseline monitoring helpers (reused from national.js). The intervals and
+// reassessment drug list mirror national baseline; not tied to a numbered
+// policy in this county's text. CRITICAL_PT aliases national CRITICAL.
+const CRITICAL_PT = CRITICAL;
 const TQ_PLACED = (ctx) => Object.keys(ctx.s.done || {}).some((k) => k.startsWith("tq@"));
 const LOW_GLUCOSE_TREATED = (ctx) => ["d10", "oralGlucose", "glucagon"].some((id) => gaveDose(ctx, id));
 
@@ -283,7 +275,7 @@ export default {
     // S-139: "if SpO2<90% or hypoventilation despite high-flow O2, assist
     // ventilations with BVM" — a second, TBI-relevant hypoxia trigger for
     // the same bvm task, not gated by the apnoeic rate check above.
-    { id: "ventHypoxic", when: (ctx) => hypoxic(ctx) && !apnoeic(ctx), task: "bvm", note: "SpO2 under 90 despite O2 — assist ventilations" },
+    { id: "ventHypoxic", when: (ctx) => hypoxicHypovent(ctx) && !apnoeic(ctx), task: "bvm", note: "SpO2 under 90 despite O2 — assist ventilations" },
 
     // ── S-100's own <94% abnormal-vitals threshold; baseline ALS steps
     //    common to nearly every protocol ("O2 saturation PRN", "Monitor/
@@ -297,6 +289,12 @@ export default {
     //    not tied to a numbered policy in this county's text) ──
     { id: "pulseOx", when: (ctx) => !ctx.s.devices?.pulseox, task: "attachPulseOx", note: "continuous pulse oximetry" },
     { id: "bpCuff", when: (ctx) => !ctx.s.devices?.bpcuff, task: "attachBpCuff", note: "cuff on, baseline blood pressure" },
+    // Baseline temperature — mirrors national baseline.
+    { id: "thermometer", when: (ctx) => !ctx.s.devices?.thermometer, task: "attachThermo", note: "baseline temperature" },
+    // Waveform capnography for critical or respiratory patients — mirrors national baseline.
+    { id: "capnography", when: (ctx) => !ctx.s.devices?.capno && (CRITICAL_PT(ctx) || lowSpo2(ctx) || (ctx.v.bronch ?? 0) >= 0.3 || (ctx.v.edema ?? 0) >= 0.3), task: "attachCapno", note: "critical or respiratory patient — waveform capnography" },
+    // 12-lead for cardiac complaints — mirrors national baseline.
+    { id: "ecg12Cardiac", when: (ctx) => CARDIAC_COMPLAINT(ctx) && !ctx.s.done?.ecgAcquire, task: "leads", note: "cardiac complaint — twelve-lead within ten minutes" },
     { id: "unstablePads", when: (ctx) => SHOCK(ctx) && (BRADYCARDIC(ctx) || ctx.v.hr > 150) && !ctx.s.done?.pads, task: "applyPads", note: "unstable rhythm, pads on before it worsens" },
     { id: "vitalsCritical", when: (ctx) => !noVitals(ctx) && CRITICAL_PT(ctx) && ctx.s.t - lastVitalsAt(ctx) >= VITALS_EVERY_CRITICAL, task: "vitals", note: "critical patient, repeat vitals" },
     { id: "vitalsStable", when: (ctx) => !noVitals(ctx) && ctx.s.t - lastVitalsAt(ctx) >= VITALS_EVERY_STABLE, task: "vitals", note: "stable, routine repeat vitals" },

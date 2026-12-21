@@ -1,4 +1,5 @@
 // Seasons and the calendar: weather, holidays, the town's yearly rhythm. Day of season d = 1..28, season 0 spring .. 3 winter.
+import { weatherOf } from "../content/economy.js";
 import { E, season, hr, weekend, cert, lvl, anyJob, met, fr, datingAnyone } from "./dsl.js";
 
 const d = (g) => ((g.life.day - 1) % 28) + 1;
@@ -40,7 +41,7 @@ export const SEASONS = [
   E({ id: "sea_lightning", t: "Lightning strike", at: "park", c: 0.1, w: (g) => season(g) === 1 && cert(g, "firstaid"),
     l: ["Lightning hits the soccer field. Three kids are down. One isn't breathing."], ch: [{ x: "Reverse triage. The one not breathing first.", r: ["With lightning, the ones who look dead are the ones you can save. You start breaths. He comes around."], e: { confidence: 2.5, knowledge: 1 }, rep: 4 }] }),
   // ── Fall ──
-  E({ id: "sea_fall_start", t: "Fall", at: "any", c: 0.5, once: false, cd: yearly, w: on(2, 1, 4),
+  E({ id: "sea_fall_start", t: "Fall", at: "any", c: 0.5, once: false, cd: yearly, w: (g) => on(2, 1, 4)(g) && !["smoke", "storm"].includes(weatherOf(g).kind),
     l: ["The first cool morning. Hoodie weather. The trees by the river are just starting to turn."], ch: [{ x: "Buy a pumpkin spice everything", e: { mood: 6, money: -6 } }] }),
   E({ id: "sea_football", t: "Game day", at: ["station", "arena"], c: 0.4, once: false, cd: 7, w: (g) => season(g) === 2 && weekend(g),
     l: ["Home football game. Tailgates from 8 a.m. PATROL and EventMed are both fully staffed."], ch: [{ x: "Work it", e: { money: 60, fatigue: 12, knowledge: 0.3 } }, { x: "Watch it", e: { mood: 8 } }] }),

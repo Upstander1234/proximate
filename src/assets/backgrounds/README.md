@@ -6,6 +6,17 @@ README for the whole category (same pattern as `src/assets/audio/README.md`),
 not a file per image: these are a single cohesive visual set, not independent
 pieces an artist would brief separately.
 
+## Status (2026-11-30)
+Every `backgrounds/*.png` file listed below was still a flat colour placeholder card. Keys whose subject matches a
+finished life-sim painting now point at it (`backgrounds/life/`, see `LifeScenes.md`): `stationMain` and
+`stationGarage` -> `ems_station.jpg`, `stationDispatch` -> `dispatch.jpg`, `cityMap` -> `town_map.jpg`,
+`stationExterior` -> `volunteer_rescue.jpg`, `apartmentStudio` -> `apartment.jpg`, `campusLibrary` -> `library.jpg`,
+`patrolStation` -> `patrol_station.jpg`, and a new `hospital` key -> `hospital.jpg`. The rest (`dormRoom`,
+`campusQuadDay`, `campusQuadNight`, `stationOffice`, `stationBreakroom`, `stationTraining`) are generated in the same
+style by `tools/avatar/scenes/backdrops.sh` (FLUX.2 klein 4B, Apache-2.0); `campusMap` stays a placeholder until its
+labels (CampusMapOverlay) can be placed on real art. Screens that draw no scene of their own get a backdrop from
+`src/phaseBackdrops.js`, rendered by `Shell.jsx`.
+
 ## Purpose
 Set the scene for every station-based screen (station hub, office, garage,
 dispatch desk, training room, breakroom) and the city-wide dispatch map, then

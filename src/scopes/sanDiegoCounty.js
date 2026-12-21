@@ -126,6 +126,7 @@ export default {
     ett: 4,                // Paramedic — S-104 "Intubation — ET/Stomal," red/red/green
     laryngoscopy: 4,       // Paramedic — S-104 "Magill Forceps," red/red/green
     cric: 5,               // surgical cricothyrotomy not named anywhere in this scope
+    sutureCric: 5,
     needleD: 4,            // Paramedic — S-104 "Needle Thoracostomy," red/red/green
     valsalva: 4,           // Paramedic — S-104 "Valsalva Maneuver," red/red/green
     chestTube: 5,          // only "monitor thoracostomy tubes" is granted (P-401 §III.C.14), not insertion

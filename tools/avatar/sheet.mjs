@@ -3,10 +3,12 @@
 import { createServer } from "vite";
 import { chromium } from "playwright";
 import fs from "node:fs";
+import { preload } from "./preload.mjs";
 
 const out = process.argv[2] || "tools/avatar/compare-out/sheet.png";
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
 const idx = await server.ssrLoadModule("/src/avatar/index.js");
+await preload(idx);
 const model = await server.ssrLoadModule("/src/avatar/model.ts");
 const base = JSON.parse(JSON.stringify(model.DEFAULT_APPEARANCE));
 const asDrawn = { ...base, skin: { ...base.skin, hex: "#fadac8" }, hair: { ...base.hair, color: "#ed9ea3" }, face: { ...base.face, eyeColor: "#65735d" }, outfit: [{ id: "uniformshort", main: "#444a64" }, { id: "cargo", main: "#424149" }] };

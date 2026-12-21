@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, "..
 # (label pattern, [(variant slug, instruction, label suffix)])  first matching rules win, in order
 RULES = [
     (r"scrub|uniform|turnout|ems|police|patrol|corpsman|wildland|flight suit|lifeguard|hi-vis|ranger|security|chef|nurse|doctor", [
-        ("longsleeve", "give the top long sleeves", "long sleeves"),
+        ("longsleeve", "give the top long sleeves in the same fabric, color and print as the garment itself, as one continuous piece, not a separate undershirt or layer underneath", "long sleeves"),
         ("jacket", "add a matching zip-up work jacket worn open over the top", "with jacket"),
         ("vest", "add a dark fleece vest over the top", "with vest"),
     ]),
@@ -16,7 +16,7 @@ RULES = [
         ("short", "make the dress or skirt part much shorter, above the knee", "short"),
         ("long", "make the dress or skirt part ankle length", "long"),
         ("sleeveless", "make it sleeveless with thin shoulder straps", "sleeveless"),
-        ("longsleeve", "give it long fitted sleeves", "long sleeves"),
+        ("longsleeve", "give it long fitted sleeves in the same fabric, color and print as the garment itself, as one continuous piece, not a separate undershirt or layer underneath", "long sleeves"),
         ("floral", "change the fabric to a small floral print in the same main colour", "floral"),
         ("polka", "change the fabric to a polka-dot print in the same main colour", "polka dot"),
         ("cardigan", "add a short cropped cardigan worn open over it", "with cardigan"),
@@ -47,7 +47,7 @@ RULES = [
         ("long", "make the outer layer longer, to mid-thigh", "long"),
     ]),
     (r".*", [
-        ("longsleeve", "give the top long sleeves", "long sleeves"),
+        ("longsleeve", "give the top long sleeves in the same fabric, color and print as the garment itself, as one continuous piece, not a separate undershirt or layer underneath", "long sleeves"),
         ("sleeveless", "make the top sleeveless", "sleeveless"),
         ("pattern", "change the main fabric to a subtle striped pattern in the same colour", "striped"),
     ]),

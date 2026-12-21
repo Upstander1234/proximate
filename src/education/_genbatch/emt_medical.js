@@ -15,10 +15,10 @@ export const BATCH = [
     question:
       "A 24-year-old with a history of asthma presents with audible wheezing, a respiratory rate of 26, and accessory muscle use. She has her own metered-dose inhaler (albuterol). As an EMT, what is the most appropriate action?",
     choices: [
-      "Withhold all treatment because inhalers require paramedic-level authorization",
-      "Assist her with her prescribed metered-dose inhaler after confirming it is hers and checking expiration",
-      "Immediately assist ventilations with a bag-valve mask",
-      "Apply a nonrebreather mask only and transport without further intervention",
+      "Withhold all treatment, because inhaler use requires paramedic-level authorization",
+      "Help her use her prescribed inhaler after confirming it is hers and not expired",
+      "Immediately assist her ventilations with a bag-valve mask at 20 breaths per minute",
+      "Apply a nonrebreather mask only and transport without any further intervention"
     ],
     answerIndex: 1,
     explanation:
@@ -31,10 +31,10 @@ export const BATCH = [
     question:
       "Which finding in a patient having an asthma attack is the MOST concerning for impending respiratory failure?",
     choices: [
-      "Loud expiratory wheezing heard across the room",
-      "Respiratory rate of 22 with mild wheezing on auscultation",
-      "A quiet chest with minimal air movement and a rising respiratory effort",
-      "Anxiety and a request to sit upright",
+      "Loud expiratory wheezing that can be heard across the room",
+      "A respiratory rate of 22 with mild wheezing on auscultation",
+      "A quiet chest with minimal air movement and rising effort",
+      "Anxiety and a request to sit upright for easier breathing"
     ],
     answerIndex: 2,
     explanation:
@@ -47,10 +47,10 @@ export const BATCH = [
     question:
       "A 68-year-old with a long smoking history and known COPD calls for worsening shortness of breath. He is alert, speaking in short sentences, using pursed-lip breathing, and has pink, warm skin with a barrel-shaped chest. Which oxygen delivery approach is most appropriate initially?",
     choices: [
-      "Withhold all oxygen because it will stop his drive to breathe",
-      "Titrate supplemental oxygen to relieve hypoxia while monitoring mental status and respiratory effort",
-      "Apply a nonrebreather at 15 L/min regardless of his oxygen saturation",
-      "Only allow him to use his home nebulizer, never EMS oxygen",
+      "Withhold all oxygen, because it will stop his drive to breathe",
+      "Titrate oxygen to relieve hypoxia, watching mentation and effort",
+      "Apply a nonrebreather at 15 L/min, whatever his saturation",
+      "Allow only his own home nebulizer, never EMS oxygen"
     ],
     answerIndex: 1,
     explanation:
@@ -63,10 +63,10 @@ export const BATCH = [
     question:
       "A patient with COPD tells you he uses 2 liters per minute of oxygen at home through a nasal cannula. He now appears severely hypoxic with cyanosis and altered mental status. What should you do?",
     choices: [
-      "Continue only 2 L/min nasal cannula because higher flows are always contraindicated in COPD",
-      "Give high-flow oxygen as needed to correct the hypoxia; a severely hypoxic patient should never be denied oxygen",
-      "Remove all oxygen until paramedics arrive",
-      "Switch to room air and reassess in 20 minutes",
+      "Continue only 2 L/min by cannula, since higher flows are always contraindicated in COPD",
+      "Give high-flow oxygen as needed to correct the hypoxia, since hypoxia is the greater danger",
+      "Remove all supplemental oxygen until the paramedics arrive and can reassess him",
+      "Switch him to room air and reassess his breathing and color again in 20 minutes"
     ],
     answerIndex: 1,
     explanation:
@@ -95,10 +95,10 @@ export const BATCH = [
     question:
       "After giving epinephrine via auto-injector to a patient in anaphylaxis, which finding would make you most concerned the reaction is not resolving and repeat dosing may be needed?",
     choices: [
-      "Heart rate decreasing from 130 to 100",
+      "Heart rate decreasing from 130 to 100 after the injection",
       "Persistent stridor and blood pressure that remains low",
-      "Hives beginning to fade",
-      "The patient reports feeling less anxious",
+      "Hives on the chest and arms beginning to fade and lighten",
+      "The patient reports feeling less anxious and short of breath"
     ],
     answerIndex: 1,
     explanation:
@@ -110,12 +110,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Which of the following is the earliest and most reliable sign that a patient's asthma exacerbation is worsening from moderate to severe?",
-    choices: [
-      "Increasing use of accessory muscles and inability to speak full sentences",
-      "The patient asks for a blanket because he feels cold",
-      "Mild nasal congestion",
-      "A request to use the restroom",
-    ],
+    choices: ["More accessory muscle use and inability to speak full sentences", "The patient asks for a blanket because he is feeling cold and tired", "Mild nasal congestion with a runny nose and sneezing", "A request to use the restroom before transport begins"],
     answerIndex: 0,
     explanation:
       "Increasing accessory muscle use and the inability to speak in full sentences (having to speak in short phrases or single words) reflect worsening work of breathing and are reliable, early clinical indicators of a severe exacerbation. The other findings are unrelated to respiratory severity.",
@@ -127,10 +122,10 @@ export const BATCH = [
     question:
       "A patient with a known peanut allergy accidentally ate a cookie containing peanuts 10 minutes ago. She now has generalized hives and mild lip swelling but is speaking normally, has clear lungs, and a blood pressure of 118/76. What best describes this presentation and initial management?",
     choices: [
-      "This is anaphylaxis with shock; epinephrine and aggressive fluid resuscitation are required immediately",
-      "This is a localized/mild allergic reaction without systemic compromise; monitor closely for progression while preparing to treat anaphylaxis if it develops",
-      "This is not an allergic reaction and requires no monitoring",
-      "This requires immediate needle decompression of the chest",
+      "Anaphylaxis with shock; epinephrine and aggressive fluids are needed right away",
+      "A mild reaction without systemic compromise; monitor and be ready for anaphylaxis",
+      "Not an allergic reaction at all, so no monitoring of the patient is needed",
+      "A problem that requires immediate needle decompression of the patient's chest"
     ],
     answerIndex: 1,
     explanation:
@@ -176,9 +171,9 @@ export const BATCH = [
       "Which of the following patients is MOST appropriate for EMT-assisted administration of a prescribed epinephrine auto-injector?",
     choices: [
       "A patient with isolated hives and normal vital signs who has never had a severe reaction",
-      "A patient with known bee-sting allergy now with wheezing, tongue swelling, and a systolic blood pressure of 78 mmHg",
-      "A patient with a headache and no known allergies",
-      "A patient with a sprained ankle and no allergy history",
+      "A bee-sting-allergic patient with wheezing, tongue swelling, and a systolic BP of 78 mmHg",
+      "A patient with a mild headache, normal vital signs, and no known allergies of any kind",
+      "A patient with a sprained ankle, no allergy history, and moderate pain on walking"
     ],
     answerIndex: 1,
     explanation:
@@ -207,14 +202,14 @@ export const BATCH = [
     question:
       "A 40-year-old male develops sudden difficulty breathing, widespread hives, and swelling of his lips within minutes of a wasp sting. He has no prescribed epinephrine. Bystanders offer their own auto-injector. What should you do?",
     choices: [
-      "Use the bystander's auto-injector on the patient since anaphylaxis is a life threat and most EMS systems allow this under standing order or medical direction",
-      "Refuse to use any medication not prescribed to the patient under any circumstances",
+      "Use the bystander's auto-injector if protocol or medical direction allows",
+      "Refuse to use any medication not prescribed to the patient, ever",
       "Wait for the patient to obtain his own prescription before treating",
-      "Give the patient the bystander's asthma inhaler instead",
+      "Give the patient the bystander's asthma inhaler instead"
     ],
     answerIndex: 0,
     explanation:
-      "Many EMS systems and protocols allow EMTs to administer epinephrine for anaphylaxis from a non-patient-specific source (bystander-supplied or EMS-stocked auto-injector) under standing orders or online medical direction, because anaphylaxis is rapidly life-threatening. Refusing to treat or substituting an inhaler would leave a true anaphylactic reaction untreated.",
+      "Some EMS protocols allow EMTs to give epinephrine for anaphylaxis from a source not prescribed to the patient, such as an EMS-stocked or bystander-supplied auto-injector, under standing orders or online medical direction. Where protocol or medical direction permits, this is appropriate because anaphylaxis is rapidly life-threatening. Refusing to treat or substituting an inhaler would leave a true anaphylactic reaction untreated.",
   },
   {
     id: "emt-medical-5013",
@@ -223,10 +218,10 @@ export const BATCH = [
     question:
       "PRIORITIZATION: You arrive at a scene with two patients in respiratory distress. Patient A has known asthma, RR 24, speaking in full sentences, mild wheeze. Patient B has known COPD, RR 34, one-word answers, silent chest, diaphoretic, and altered mentation. Which patient should be your immediate treatment priority?",
     choices: [
-      "Patient A, because asthma attacks worsen faster than COPD exacerbations",
-      "Patient B, because a silent chest, altered mentation, and inability to speak indicate impending respiratory failure",
-      "Both are equal priority and should be treated in the order they were found",
-      "Neither needs immediate intervention since both are talking",
+      "Patient A, because asthma attacks worsen faster than COPD flare-ups",
+      "Patient B: silent chest, altered mentation, and no speech mean failure is near",
+      "Both have equal priority and should be treated in the order they were found",
+      "Neither needs immediate intervention, since both patients are still talking"
     ],
     answerIndex: 1,
     explanation:
@@ -239,10 +234,10 @@ export const BATCH = [
     question:
       "Which statement about oxygen administration in a patient with a chronic history of COPD is MOST accurate?",
     choices: [
-      "Oxygen must never be given to any COPD patient under any circumstance",
-      "Oxygen should be titrated to relieve hypoxia and improve the patient's clinical status, monitoring closely for changes in mental status or respiratory effort",
-      "COPD patients should always receive exactly 15 L/min via nonrebreather regardless of symptoms",
-      "Oxygen has no effect on COPD patients and can be skipped entirely",
+      "Oxygen must never be given to any COPD patient under any circumstances",
+      "Titrate oxygen to relieve hypoxia, watching mental status and breathing",
+      "COPD patients always get exactly 15 L/min by nonrebreather, whatever the symptoms",
+      "Oxygen has no effect on COPD patients, so it can be skipped entirely"
     ],
     answerIndex: 1,
     explanation:
@@ -255,10 +250,10 @@ export const BATCH = [
     question:
       "A patient in anaphylaxis received one dose of epinephrine from her auto-injector 5 minutes ago. Her wheezing has improved, but she remains hypotensive and now says she feels faint. What is the most appropriate next step?",
     choices: [
-      "Place her supine (or in a position of comfort if pregnant/vomiting) and prepare for a possible repeat epinephrine dose per protocol/medical direction",
-      "Sit her fully upright to improve breathing since respiratory status improved",
-      "Withhold any further intervention since the wheezing improved",
-      "Give her oral fluids to drink to raise her blood pressure",
+      "Lay her supine (or comfort position if needed) and prepare a repeat epi dose",
+      "Sit her fully upright, since her breathing has improved with the first dose",
+      "Withhold further intervention, since the wheezing has already improved",
+      "Give her oral fluids to drink to help raise her blood pressure"
     ],
     answerIndex: 0,
     explanation:
@@ -305,10 +300,10 @@ export const BATCH = [
     question:
       "A patient with COPD is on 2 L/min home oxygen and tells you he sometimes feels drowsy and confused when his oxygen is turned up too high at home. Tonight his SpO2 is 91% and he is alert and conversational. What is the best approach?",
     choices: [
-      "Increase oxygen only as needed to relieve hypoxia while closely monitoring mental status, since a small subset of chronic CO2 retainers can become drowsy with excessive oxygen",
-      "Give no oxygen at all because any oxygen could sedate him",
-      "Immediately intubate him because of his oxygen sensitivity",
-      "Give him 15 L/min continuously regardless of his mental status",
+      "Titrate oxygen to relieve hypoxia and watch his mental status closely",
+      "Give no oxygen at all, since any oxygen could sedate him dangerously",
+      "Intubate him right away because of his known sensitivity to oxygen",
+      "Give 15 L/min continuously, regardless of any change in mental status"
     ],
     answerIndex: 0,
     explanation:
@@ -321,10 +316,10 @@ export const BATCH = [
     question:
       "Which of the following best distinguishes a true asthma attack from a panic attack with hyperventilation?",
     choices: [
-      "Panic attacks always cause wheezing on auscultation, asthma never does",
-      "Asthma typically presents with expiratory wheezing and prolonged expiration; panic attacks typically present with rapid, deep breathing and normal or clear breath sounds",
-      "There is no clinical difference and both are treated identically",
-      "Panic attacks always cause a fever and asthma never does",
+      "Panic attacks always cause wheezing on auscultation, and asthma never does",
+      "Asthma has wheezing and long exhalation; panic has fast breathing, clear sounds",
+      "There is no clinical difference, and both are treated in exactly the same way",
+      "Panic attacks always cause low SpO2 readings, and asthma rarely does"
     ],
     answerIndex: 1,
     explanation:
@@ -357,10 +352,10 @@ export const BATCH = [
     question:
       "A diabetic patient is found unresponsive with slow, snoring respirations. Blood glucose is 38 mg/dL. What is the correct EMT action?",
     choices: [
-      "Administer oral glucose immediately since it is fast-acting",
-      "Do not give oral glucose because she cannot protect her airway; position her, manage her airway, provide oxygen/ventilatory support as needed, and request ALS for IV dextrose or glucagon",
-      "Pour glucose gel directly down her throat to ensure absorption",
-      "Give her insulin to reverse the hypoglycemia",
+      "Give oral glucose right away, since it is fast-acting and she is hypoglycemic",
+      "No oral glucose (airway risk); position, manage the airway, support breathing, call ALS",
+      "Squeeze glucose gel into her mouth and rub it along the gums so it absorbs",
+      "Give her own insulin, since diabetics carry it to correct abnormal glucose levels"
     ],
     answerIndex: 1,
     explanation:
@@ -372,12 +367,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A type 1 diabetic reports she forgot to take her insulin for two days and has been urinating frequently with excessive thirst. She is tachypneic with deep, rapid breathing and has fruity-smelling breath. Blood glucose is 480 mg/dL. What is she most likely experiencing?",
-    choices: [
-      "Hypoglycemia from too much insulin",
-      "Diabetic ketoacidosis (DKA) from insufficient insulin",
-      "A simple viral illness unrelated to her diabetes",
-      "An allergic reaction to her insulin",
-    ],
+    choices: ["Hypoglycemia from too much insulin", "Diabetic ketoacidosis (DKA) from insufficient insulin", "A simple viral illness that is unrelated to her diabetes", "An allergic reaction to her insulin"],
     answerIndex: 1,
     explanation:
       "Missed insulin doses, polyuria, polydipsia, deep rapid (Kussmaul) respirations, fruity breath odor, and markedly elevated blood glucose are classic for diabetic ketoacidosis. This is the opposite process from hypoglycemia and is not an infection or allergic reaction, though DKA itself may be triggered by illness.",
@@ -388,12 +378,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "What is the primary EMT-level treatment priority for a patient in suspected diabetic ketoacidosis (DKA)?",
-    choices: [
-      "Administer oral glucose to further raise the blood sugar",
-      "Support airway/breathing, provide oxygen as needed, and transport promptly; DKA requires hospital-based insulin and IV fluid therapy that is beyond EMT scope",
-      "Give the patient's home insulin immediately at whatever dose they wish",
-      "Withhold transport until blood glucose returns to normal on scene",
-    ],
+    choices: ["Give oral glucose to raise the blood sugar further", "Support airway and breathing, oxygen as needed, transport promptly", "Give the patient's home insulin at whatever dose they choose to take", "Hold transport until the glucose returns to normal on scene"],
     answerIndex: 1,
     explanation:
       "DKA is a true emergency needing IV fluids and carefully titrated insulin, both beyond EMT scope, so the priority is supportive care (airway, breathing, oxygen as needed) and prompt transport. Giving oral glucose to an already hyperglycemic patient or administering insulin (not an EMT skill and dosing should never be patient- or EMT-directed on scene) would be inappropriate, as would delaying transport.",
@@ -405,10 +390,10 @@ export const BATCH = [
     question:
       "Before administering oral glucose to a hypoglycemic patient, which THREE conditions must all be met? (Select the option that correctly lists all required criteria.)",
     choices: [
-      "The patient must be conscious, able to swallow/protect the airway, and have a confirmed or strongly suspected low blood glucose",
-      "The patient must be unconscious, have a fever, and be over 65 years old",
-      "The patient must be a known diabetic, have chest pain, and be sitting upright",
-      "The patient must have a seizure history, be pregnant, and be hypertensive",
+      "Conscious, able to swallow and protect the airway, and suspected or known low glucose",
+      "Unconscious, running a fever, and over 65 years old at the time of the call",
+      "A known diabetic, having chest pain, and sitting fully upright on the stretcher",
+      "A history of seizures, currently pregnant, and having high blood pressure"
     ],
     answerIndex: 0,
     explanation:
@@ -421,10 +406,10 @@ export const BATCH = [
     question:
       "A hypoglycemic patient receives oral glucose and his mental status improves within a few minutes. What should you do next?",
     choices: [
-      "Immediately clear the patient to refuse transport since he is now normal",
-      "Reassess blood glucose and mental status, continue monitoring, and still recommend transport since hypoglycemia can recur",
-      "Give him a second full tube of oral glucose regardless of his current glucose level",
-      "Discharge him from EMS care with no further documentation",
+      "Clear the patient to refuse transport right away, since he is now normal",
+      "Recheck glucose and mental status, keep monitoring, and still advise transport",
+      "Give a second full tube of oral glucose, whatever his current glucose level",
+      "Release him from EMS care with no further documentation of the call"
     ],
     answerIndex: 1,
     explanation:
@@ -437,10 +422,10 @@ export const BATCH = [
     question:
       "Which of the following patients is the BEST candidate for EMT-administered oral glucose?",
     choices: [
-      "A seizing patient actively convulsing",
-      "An alert, oriented diabetic patient reporting shakiness, sweating, and a glucose reading of 55 mg/dL",
-      "An unconscious trauma patient with unknown glucose status",
-      "A patient in cardiac arrest",
+      "A patient who is seizing and actively convulsing right now",
+      "An alert, oriented diabetic who is shaky and sweaty with glucose 55",
+      "An unconscious trauma patient whose glucose level is unknown",
+      "A patient in cardiac arrest with CPR in progress on the scene"
     ],
     answerIndex: 1,
     explanation:
@@ -453,10 +438,10 @@ export const BATCH = [
     question:
       "An elderly diabetic patient on an oral hypoglycemic medication (not insulin) is found confused with a blood glucose of 48 mg/dL. Which statement about her risk is MOST accurate?",
     choices: [
-      "Oral hypoglycemic agents can cause prolonged hypoglycemia, so she should be transported and monitored even after glucose correction",
-      "Oral hypoglycemics cannot cause low blood sugar, so this must be a different cause",
-      "She should be released at home once her glucose reads normal, since oral medications wear off instantly",
-      "This is not a true emergency and does not require oxygen or monitoring",
+      "Oral agents can cause prolonged hypoglycemia, so transport and monitor even after correction",
+      "Oral hypoglycemic agents cannot cause low blood sugar, so another cause must be found",
+      "She can be released at home once her glucose is normal, since oral agents wear off quickly",
+      "This is not a true emergency and does not require any oxygen or ongoing monitoring"
     ],
     answerIndex: 0,
     explanation:
@@ -468,12 +453,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A patient with hyperosmolar hyperglycemic state (HHS) typically differs from DKA in which way?",
-    choices: [
-      "HHS usually occurs in type 2 diabetics, often with very high glucose and severe dehydration but less prominent ketoacidosis than DKA",
-      "HHS only occurs in children under age 5",
-      "HHS always presents with fruity breath and rapid deep breathing identical to DKA",
-      "HHS is caused by too much insulin, unlike DKA",
-    ],
+    choices: ["HHS: mostly type 2, very high glucose, severe dehydration, less ketosis", "HHS occurs only in children under age 5 and never in adults with diabetes", "HHS always presents with fruity breath and deep rapid breathing, exactly like DKA", "HHS is caused by taking too much insulin, which is the opposite of DKA"],
     answerIndex: 0,
     explanation:
       "HHS classically occurs in type 2 diabetics with extremely elevated glucose and profound dehydration, generally without the significant ketoacidosis and Kussmaul respirations seen in DKA. It is not a pediatric-only condition, and like DKA, it results from relative insulin deficiency, not excess insulin.",
@@ -485,10 +465,10 @@ export const BATCH = [
     question:
       "PRIORITIZATION: You have two patients with altered mental status. Patient A is a known diabetic, cool and diaphoretic, glucose 40 mg/dL. Patient B is a known diabetic, warm and dry, deep rapid breathing, glucose 550 mg/dL, and following commands. Which patient needs the more time-critical field intervention?",
     choices: [
-      "Patient A, because symptomatic hypoglycemia can rapidly progress to unresponsiveness or seizure and oral glucose can be given right now if she can swallow",
-      "Patient B, because his glucose is higher, meaning he is more critical",
-      "Neither needs intervention because both are diabetic and this is expected",
-      "They are equally low priority and can both wait for hospital arrival",
+      "Patient A: symptomatic hypoglycemia can worsen fast, and oral glucose can be given now",
+      "Patient B, since a higher glucose reading means he is the more critical of the two",
+      "Neither, since altered mental status is expected in diabetic patients",
+      "Both are equally low priority and can wait until hospital arrival"
     ],
     answerIndex: 0,
     explanation:
@@ -516,12 +496,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A diabetic patient's family states he 'just seemed to zone out' and is now unresponsive with a blood glucose of 30 mg/dL. He cannot swallow safely. What is the correct sequence of EMT actions?",
-    choices: [
-      "Give oral glucose, then manage his airway",
-      "Manage the airway and position to prevent aspiration, provide ventilatory/oxygen support as needed, and request ALS for glucagon or IV dextrose while preparing for rapid transport",
-      "Perform chest compressions immediately since he is unresponsive",
-      "Wait at the scene until he wakes up on his own",
-    ],
+    choices: ["Give oral glucose first, then manage his airway and breathing", "Protect the airway, support breathing, and call ALS for dextrose or glucagon", "Start chest compressions, since he is unresponsive and not moving at all", "Stay on scene until he wakes up on his own as his sugar level recovers"],
     answerIndex: 1,
     explanation:
       "An unconscious hypoglycemic patient who cannot swallow safely should not receive oral glucose; the priority is airway management/positioning, supportive oxygen/ventilation, and requesting ALS (glucagon IM is sometimes within EMT scope) with prompt transport. He has a pulse and is breathing (not stated as pulseless), so chest compressions are not indicated, and waiting passively is inappropriate for a time-critical hypoglycemic emergency.",
@@ -533,10 +508,10 @@ export const BATCH = [
     question:
       "Why is it important to obtain a blood glucose reading in ANY patient with altered mental status, regardless of known diabetes history?",
     choices: [
-      "Because hypoglycemia is a rapidly reversible and common cause of altered mental status that can mimic stroke, intoxication, or head injury",
-      "Because blood glucose testing is only useful in patients under 18 years old",
-      "Because it has no diagnostic value and is done only for documentation purposes",
-      "Because high blood glucose always requires immediate oral glucose administration",
+      "Hypoglycemia is common, quickly reversible, and can mimic stroke or intoxication",
+      "Blood glucose testing is only useful in patients who are under 18 years old",
+      "It has no diagnostic value and is done purely for documentation purposes",
+      "High blood glucose always requires immediate oral glucose administration"
     ],
     answerIndex: 0,
     explanation:
@@ -569,10 +544,10 @@ export const BATCH = [
     question:
       "A patient is found actively seizing with jerking of all four extremities. What is the EMT's primary responsibility during the active seizure?",
     choices: [
-      "Restrain the patient's limbs firmly to stop the movement",
-      "Protect the patient from injury (clear the area, do not restrain) and prepare to manage the airway once the seizure stops",
-      "Insert an oral airway forcefully during active convulsions",
-      "Give the patient oral glucose regardless of glucose level",
+      "Hold the limbs down firmly to stop the movement",
+      "Protect from injury, no restraint; airway after",
+      "Force an oral airway in during the convulsions",
+      "Give oral glucose whatever the glucose level is"
     ],
     answerIndex: 1,
     explanation:
@@ -585,10 +560,10 @@ export const BATCH = [
     question:
       "A patient has just stopped seizing and is now in the postictal period. What is the MOST appropriate immediate management?",
     choices: [
-      "Place her in the recovery position, ensure a patent airway, provide oxygen as needed, and reassess frequently",
-      "Leave her supine and unattended until she fully wakes up",
-      "Immediately give her oral glucose regardless of mental status",
-      "Restrain her to prevent further movement",
+      "Recovery position, open airway, oxygen as needed, and frequent reassessment",
+      "Leave the patient supine and unattended until they are fully awake again",
+      "Give oral glucose immediately, whatever the patient's level of consciousness",
+      "Restrain the patient's arms and legs to prevent any further movement"
     ],
     answerIndex: 0,
     explanation:
@@ -601,10 +576,10 @@ export const BATCH = [
     question:
       "A patient has a generalized seizure that does not stop and a second seizure begins before she regains consciousness between episodes. What condition does this describe, and why is it significant?",
     choices: [
-      "This describes status epilepticus, a life-threatening emergency requiring rapid transport and ALS intervention",
-      "This is a normal seizure pattern requiring no special urgency",
-      "This means she is faking the seizures",
-      "This is only significant in patients over 65",
+      "Status epilepticus, an emergency needing rapid transport and ALS",
+      "A normal seizure pattern that does not need any special urgency",
+      "A sign that the patient is faking seizures to get attention",
+      "A pattern that is significant only in patients over age 65"
     ],
     answerIndex: 0,
     explanation:
@@ -617,10 +592,10 @@ export const BATCH = [
     question:
       "Which of the following is the MOST important initial step in assessing a patient with altered mental status of unknown cause?",
     choices: [
-      "Assume it is a psychiatric problem and do not perform a physical exam",
-      "Ensure scene safety, assess and support the airway/breathing/circulation, and check a blood glucose level early",
-      "Immediately restrain the patient regardless of behavior",
-      "Wait for family to arrive before beginning any assessment",
+      "Assume it is a psychiatric problem and skip the physical exam entirely",
+      "Ensure safety, support airway, breathing, circulation, and check glucose early",
+      "Restrain the patient immediately, whatever their behavior is at the time",
+      "Wait for family members to arrive before beginning any assessment"
     ],
     answerIndex: 1,
     explanation:
@@ -631,13 +606,8 @@ export const BATCH = [
     domain: "Medical + OBGYN",
     level: "EMT",
     question:
-      "A 6-year-old with a fever of 103°F begins having a generalized tonic-clonic seizure lasting about 2 minutes, then stops on her own. What is this MOST consistent with?",
-    choices: [
-      "A febrile seizure, which is relatively common in young children with rapidly rising fevers",
-      "Meningitis, which always presents this way and requires no further workup",
-      "A stroke, which is common in young children",
-      "Intentional breath-holding",
-    ],
+      "A 3-year-old with a fever of 103°F begins having a generalized tonic-clonic seizure lasting about 2 minutes, then stops on her own. What is this MOST consistent with?",
+    choices: ["A febrile seizure, common in young children with rapidly rising fevers", "Meningitis, which always presents this way and requires no further workup", "A stroke, which is a common cause of seizures in young children", "Intentional breath-holding by the child that caused her to pass out"],
     answerIndex: 0,
     explanation:
       "A febrile seizure in a young child with a high, often rapidly rising fever, that is brief and self-limited, is a classic and relatively common presentation, though the patient still requires transport and evaluation to rule out more serious causes such as meningitis. Stroke is exceedingly rare in this age group, and this presentation is inconsistent with breath-holding.",
@@ -649,10 +619,10 @@ export const BATCH = [
     question:
       "Which set of causes should an EMT consider when a patient presents with new altered mental status? (Choose the most comprehensive, appropriate answer.)",
     choices: [
-      "Only alcohol intoxication should be considered",
-      "A broad differential including hypoglycemia, hypoxia, stroke, seizure/postictal state, head trauma, infection, poisoning/overdose, and psychiatric causes",
-      "Only psychiatric illness should be considered",
-      "Altered mental status is always caused by dehydration and nothing else",
+      "Only alcohol intoxication, since it is the most common cause of confusion",
+      "Glucose, hypoxia, stroke, seizure, trauma, infection, toxins, psychiatric",
+      "Only psychiatric illness, once an obvious medical cause seems unlikely",
+      "Only dehydration, since it is the usual cause of confusion in the elderly"
     ],
     answerIndex: 1,
     explanation:
@@ -682,10 +652,10 @@ export const BATCH = [
     question:
       "A patient with a known seizure disorder had a single, brief seizure witnessed by his coworker, and is now awake, alert, and oriented within 5 minutes with no injury. What is the most appropriate EMT approach?",
     choices: [
-      "Assess him thoroughly, check blood glucose, and still strongly recommend transport for evaluation even though he has returned to baseline",
-      "Leave immediately since he seems fine and no evaluation is needed",
-      "Restrain him because all postictal patients are combative",
-      "Skip vital signs since he is now alert",
+      "Assess fully, check glucose, and still recommend transport",
+      "Leave right away, since he seems fine and needs no evaluation",
+      "Restrain him, since all postictal patients become combative",
+      "Skip vital signs, since he is now alert and oriented"
     ],
     answerIndex: 0,
     explanation:
@@ -747,12 +717,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Why should you avoid placing anything (a bite block, fingers, or an oral airway) forcefully into the mouth of an actively seizing patient?",
-    choices: [
-      "Because it can cause dental or oral trauma and does not prevent tongue-biting injury, which usually occurs at the onset of the seizure",
-      "Because it will make the seizure last longer",
-      "Because it is required by protocol to insert an item only after the seizure ends",
-      "Because it has no risk at all and should always be attempted",
-    ],
+    choices: ["It can injure the mouth or teeth and won't stop tongue-biting, which occurs early", "It will make the seizure last longer and raise the risk of permanent brain injury", "Protocol requires inserting an item only after the seizure has fully ended", "It has no risk at all and should always be attempted during a seizure"],
     answerIndex: 0,
     explanation:
       "Forcing an object into a clenched jaw during a seizure risks dental and oral trauma and does not prevent the tongue-biting that typically already happens at seizure onset; it is not indicated. It does not affect seizure duration, and while airway management is appropriate once the seizure ends, the key teaching point is that forcing anything in during active convulsions is unsafe and ineffective.",
@@ -768,10 +733,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the Cincinnati Prehospital Stroke Scale?",
     choices: [
-      "It assesses facial droop, arm drift, and speech (slurred/abnormal) to help identify a possible stroke",
-      "It measures blood glucose to diagnose a stroke",
-      "It is used only to assess trauma patients for spinal injury",
-      "It evaluates lung sounds to diagnose pneumonia",
+      "It checks facial droop, arm drift, and abnormal speech to spot a possible stroke",
+      "It measures the blood glucose level to diagnose or rule out an acute stroke",
+      "It is used only to assess trauma patients for a possible spinal cord injury",
+      "It evaluates lung sounds on both sides of the chest to diagnose pneumonia"
     ],
     answerIndex: 0,
     explanation:
@@ -784,10 +749,10 @@ export const BATCH = [
     question:
       "A patient's family reports he suddenly could not speak clearly and his right arm became weak about 20 minutes ago. What is the SINGLE most important piece of history to obtain and document for the receiving stroke team?",
     choices: [
-      "His favorite meal from that morning",
-      "The exact time the patient was last known well (symptom onset or last seen normal)",
+      "What he ate for breakfast that morning",
+      "The time he was last known well",
       "Whether he has ever had a broken bone",
-      "His shoe size",
+      "Whether he has had a recent flu shot"
     ],
     answerIndex: 1,
     explanation:
@@ -800,10 +765,10 @@ export const BATCH = [
     question:
       "A patient presents with sudden right facial droop, slurred speech, and right arm weakness. Blood glucose is 96 mg/dL. What is the most appropriate EMT action?",
     choices: [
-      "Give oral glucose since altered speech could be hypoglycemia",
-      "Recognize signs consistent with an acute stroke, note the time last known well, and transport promptly to an appropriate stroke-capable facility per local protocol",
-      "Wait at the scene for symptoms to resolve on their own before deciding on transport",
-      "Assume this is a psychiatric event and do not transport",
+      "Give oral glucose, since slurred speech could be hypoglycemia",
+      "Recognize a likely stroke, note last known well, and transport to a stroke center",
+      "Wait on scene for the symptoms to resolve before deciding on transport",
+      "Assume a psychiatric event, since the glucose is normal, and do not transport"
     ],
     answerIndex: 1,
     explanation:
@@ -815,12 +780,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Which of the following best describes the BE-FAST acronym used to help recognize stroke, compared to FAST alone?",
-    choices: [
-      "BE-FAST adds Balance and Eyes (vision changes) to the standard Face, Arm, Speech, Time assessment, helping catch posterior circulation strokes that FAST alone may miss",
-      "BE-FAST replaces Face and Arm entirely with Blood pressure and Extremity strength",
-      "BE-FAST is used only for cardiac arrest recognition",
-      "BE-FAST stands for Breathing, Emesis, Fever, Airway, Skin, Temperature",
-    ],
+    choices: ["Adds Balance and Eyes to FAST, catching posterior strokes that FAST misses", "Replaces Face and Arm with Blood pressure and Extremity strength testing", "Is used for recognizing cardiac arrest in bystanders, not stroke", "Stands for Breathing, Emesis, Fever, Airway, Skin, and Temperature"],
     answerIndex: 0,
     explanation:
       "BE-FAST adds Balance (sudden loss of coordination/ataxia) and Eyes (sudden vision changes) to the traditional Face, Arm, Speech, Time criteria, improving detection of posterior circulation strokes that may not cause classic facial droop or arm weakness. It does not replace Face and Arm, and it is unrelated to cardiac arrest recognition or an unrelated mnemonic about breathing/emesis/fever.",
@@ -832,10 +792,10 @@ export const BATCH = [
     question:
       "A patient had slurred speech and left arm weakness that completely resolved after 15 minutes before EMS arrival. She now has a normal exam. What is the most appropriate action?",
     choices: [
-      "Tell her this was nothing and no evaluation is needed since symptoms resolved",
-      "Recognize this as a possible transient ischemic attack (TIA), which still requires prompt medical evaluation because it can precede a full stroke",
-      "Give her aspirin and discharge her from EMS care with no transport recommendation",
-      "Assume she was faking her symptoms since they resolved",
+      "Tell her it was nothing, and no evaluation is needed since the symptoms resolved",
+      "Treat it as a possible TIA, which needs prompt evaluation since a stroke may follow",
+      "Give her aspirin and release her from EMS care with no transport recommended",
+      "Assume she was faking her symptoms, since they resolved before EMS arrived"
     ],
     answerIndex: 1,
     explanation:
@@ -864,12 +824,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Why is early hospital notification (a 'stroke alert') important when transporting a patient with suspected acute stroke?",
-    choices: [
-      "It has no real benefit and is only a formality",
-      "It allows the receiving hospital to mobilize the stroke team and prepare for rapid imaging and potential time-sensitive treatment, minimizing delays",
-      "It is only useful for trauma patients, not medical patients",
-      "It replaces the need for a physical exam at the hospital",
-    ],
+    choices: ["It has no real benefit for the patient and is mainly a formality", "The hospital can mobilize the stroke team for imaging and treatment", "It is useful only for trauma patients, not for medical patients like this", "It replaces the need for a physical exam once the patient reaches the hospital"],
     answerIndex: 1,
     explanation:
       "Early stroke alert notification lets the hospital mobilize its stroke team and prepare for rapid CT imaging and potential thrombolytic or other time-sensitive treatment, directly reducing treatment delays ('time is brain'). It is a meaningful practice, applies specifically to stroke/medical patients, and does not replace the hospital's own evaluation.",
@@ -897,10 +852,10 @@ export const BATCH = [
     question:
       "PRIORITIZATION: Which stroke patient should be transported with the greatest urgency?",
     choices: [
-      "A patient whose symptoms began 8 hours ago with no change",
-      "A patient whose facial droop, slurred speech, and arm weakness began 25 minutes ago and are worsening",
-      "A patient with a chronic, unchanged facial droop from a stroke 5 years ago",
-      "A patient with mild, stable numbness in one finger for the past 2 days",
+      "A patient whose facial droop and weakness began 8 hours ago with no change since",
+      "A patient whose facial droop, slurred speech, and weakness began 25 minutes ago",
+      "A patient with a chronic, unchanged facial droop left from a stroke 5 years ago",
+      "A patient with mild, stable numbness in one finger that began about 2 days ago"
     ],
     answerIndex: 1,
     explanation:
@@ -913,10 +868,10 @@ export const BATCH = [
     question:
       "Which of the following is NOT part of a standard EMT-level stroke assessment?",
     choices: [
-      "Checking for facial droop",
-      "Assessing for arm drift",
-      "Assessing speech for slurring or abnormal word-finding",
-      "Administering a fibrinolytic (clot-busting) medication in the field",
+      "Checking the face for a one-sided droop when the patient smiles",
+      "Assessing for arm drift with both arms held out in front",
+      "Assessing speech for slurring or difficulty finding words",
+      "Giving a fibrinolytic (clot-busting) medication in the field"
     ],
     answerIndex: 3,
     explanation:
@@ -933,10 +888,10 @@ export const BATCH = [
     question:
       "A patient is found unresponsive with a respiratory rate of 4/min, pinpoint pupils, and an empty pill bottle labeled oxycodone nearby. Naloxone is available and within your EMS system's EMT scope of practice. What is the most appropriate action?",
     choices: [
-      "Withhold naloxone and only provide oxygen, because naloxone is never appropriate for EMTs",
-      "Support ventilations and administer naloxone (IN or IM) per protocol to reverse the life-threatening respiratory depression",
-      "Give the patient activated charcoal by mouth",
-      "Perform immediate defibrillation",
+      "Withhold naloxone and give oxygen only, because naloxone is outside the EMT scope",
+      "Support ventilations and give naloxone (IN or IM) per protocol to reverse the opioid",
+      "Give the patient activated charcoal by mouth to bind any remaining oxycodone",
+      "Apply the AED and defibrillate immediately to treat the slow respiratory rate"
     ],
     answerIndex: 1,
     explanation:
@@ -949,10 +904,10 @@ export const BATCH = [
     question:
       "After administering naloxone to a patient in opioid overdose, his respiratory rate improves and he becomes more alert. What should you anticipate?",
     choices: [
-      "The overdose is permanently reversed and no further monitoring is needed",
-      "Naloxone's effects can wear off before the opioid's effects do, so re-sedation and respiratory depression can recur, requiring ongoing monitoring and possible repeat dosing",
-      "He should immediately be released from EMS care",
-      "Naloxone has no time-limited effect and will protect him for the rest of the day",
+      "The overdose is permanently reversed, so no more monitoring is needed",
+      "Naloxone can wear off before the opioid, so sedation may return",
+      "He can be released from EMS care right away, since he is now alert",
+      "Naloxone protects him for the rest of the day, so no repeat is needed"
     ],
     answerIndex: 1,
     explanation:
@@ -965,10 +920,10 @@ export const BATCH = [
     question:
       "A patient who received naloxone becomes combative and agitated as he wakes up, pulling at your equipment. What should you consider about this reaction?",
     choices: [
-      "This is an expected reaction in some patients as opioid effects are reversed (precipitated withdrawal) and requires a calm, safe approach while continuing to monitor and treat",
-      "This means naloxone was given in error and should never have been used",
-      "This means he is having a heart attack",
-      "This means his overdose was not from opioids at all",
+      "Expected in some patients as opioids are reversed; stay calm, keep monitoring",
+      "Naloxone was given in error and should not have been used for this patient",
+      "He is having a heart attack caused by the naloxone given to him",
+      "His overdose was not from opioids, since naloxone should calm patients"
     ],
     answerIndex: 0,
     explanation:
@@ -980,12 +935,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A young child is found with an open bottle of adult acetaminophen tablets, some missing, and is currently alert and asymptomatic. What is the most appropriate action?",
-    choices: [
-      "Reassure the family that acetaminophen is completely harmless and no evaluation is needed",
-      "Treat this as a potential toxic ingestion, gather information (how many pills may be missing, time of ingestion, bottle/label), and transport for evaluation even though the child looks well now",
-      "Give the child ipecac to induce vomiting",
-      "Wait 24 hours at home to see if symptoms develop before seeking care",
-    ],
+    choices: ["Reassure the family that acetaminophen is harmless and no evaluation is needed", "Treat as possible toxic ingestion: note pill count and time, bring bottle, transport", "Give the child syrup of ipecac to induce vomiting before transport", "Wait 24 hours at home to see if symptoms develop before seeking care"],
     answerIndex: 1,
     explanation:
       "Acetaminophen overdose can be delayed in causing symptoms (liver injury may not manifest for a day or more) despite the patient appearing well initially, so any suspected significant ingestion should be treated seriously with information gathering and prompt transport/evaluation. Ipecac-induced vomiting is no longer recommended in modern toxicology practice, and waiting at home risks a preventable, serious delayed injury.",
@@ -997,10 +947,10 @@ export const BATCH = [
     question:
       "Which information is MOST important to gather when responding to a suspected poisoning or overdose?",
     choices: [
-      "What substance(s) were involved, how much, the route, and the time of exposure",
-      "The patient's favorite color",
-      "Whether the patient has ever traveled internationally",
-      "The patient's shoe size",
+      "The substance, amount, route, and time of exposure",
+      "The patient's favorite color and clothing",
+      "Whether the patient has traveled internationally",
+      "The patient's shoe size and recent purchases"
     ],
     answerIndex: 0,
     explanation:
@@ -1013,10 +963,10 @@ export const BATCH = [
     question:
       "A patient ingested an unknown quantity of a corrosive drain cleaner 10 minutes ago. He is conscious, in severe pain, with burns visible around his mouth. What should you AVOID doing?",
     choices: [
-      "Providing airway monitoring and supportive care while transporting rapidly",
-      "Inducing vomiting or giving activated charcoal, since these can worsen injury from a caustic/corrosive substance",
+      "Airway monitoring and supportive care while transporting rapidly",
+      "Inducing vomiting or giving charcoal, since both can worsen the burn",
       "Contacting medical direction or poison control for guidance",
-      "Bringing the container/label with the patient to the hospital if safely possible",
+      "Bringing the product container or label to the hospital if safe"
     ],
     answerIndex: 1,
     explanation:
@@ -1029,10 +979,10 @@ export const BATCH = [
     question:
       "A worker is found unresponsive in an enclosed space near a running generator. Coworkers report he complained of headache and nausea before losing consciousness. What should you strongly suspect, and what is your FIRST priority?",
     choices: [
-      "Suspect carbon monoxide poisoning; ensure scene safety and remove the patient from the toxic environment before treating him, using appropriate PPE/precautions",
-      "Suspect a simple fainting spell; treat him where he lies",
-      "Suspect a stroke only; do not consider the environment at all",
-      "Enter without any precautions since the generator is 'probably fine'",
+      "Suspect CO poisoning; make the scene safe and remove him before treating",
+      "Suspect a simple fainting spell, and treat him right where he lies",
+      "Suspect a stroke only, without considering the environment at all",
+      "Enter without precautions, since the generator is probably fine"
     ],
     answerIndex: 0,
     explanation:
@@ -1045,10 +995,10 @@ export const BATCH = [
     question:
       "Why can carbon monoxide poisoning be difficult to detect using standard pulse oximetry?",
     choices: [
-      "Standard pulse oximeters can display a falsely normal or high reading because they cannot reliably distinguish oxyhemoglobin from carboxyhemoglobin",
-      "Pulse oximeters always read very low in carbon monoxide poisoning, making it easy to detect",
-      "Carbon monoxide has no effect on pulse oximetry readings at all",
-      "Pulse oximeters cannot be used on any patient with headache",
+      "Standard oximeters can read falsely normal, since they can't tell O2Hb from COHb",
+      "Pulse oximeters always read very low in CO poisoning, which makes it easy to detect",
+      "Carbon monoxide has no effect on pulse oximetry readings of any kind",
+      "Pulse oximeters cannot be used on any patient who has a headache"
     ],
     answerIndex: 0,
     explanation:
@@ -1061,10 +1011,10 @@ export const BATCH = [
     question:
       "What is the appropriate initial EMT treatment for a patient with suspected carbon monoxide poisoning?",
     choices: [
-      "High-flow oxygen via nonrebreather mask, regardless of pulse oximetry reading, along with prompt transport",
+      "High-flow O2 by nonrebreather, whatever the SpO2, and prompt transport",
       "No oxygen, since it is not effective for carbon monoxide poisoning",
-      "Oral activated charcoal",
-      "Immediate needle decompression",
+      "Oral activated charcoal to absorb the carbon monoxide in the gut",
+      "Immediate needle decompression of the chest on the right side"
     ],
     answerIndex: 0,
     explanation:
@@ -1077,10 +1027,10 @@ export const BATCH = [
     question:
       "PRIORITIZATION: At a scene with multiple patients who ingested an unknown substance, which patient should be treated with the highest priority?",
     choices: [
-      "A patient who is awake, calm, and denies any symptoms",
-      "A patient with slurred speech, respiratory rate of 8/min, and decreasing responsiveness",
-      "A patient asking for water",
-      "A patient with mild nausea and normal vital signs",
+      "A patient who is awake and calm and denies any symptoms",
+      "Slurred speech, breathing 8/min, and falling responsiveness",
+      "A patient who is alert and asking for a glass of water",
+      "A patient with mild nausea and normal vital signs"
     ],
     answerIndex: 1,
     explanation:
@@ -1093,10 +1043,10 @@ export const BATCH = [
     question:
       "A patient took an intentional overdose of an unknown number of an antidepressant medication about an hour ago. She is currently alert, cooperative, and has normal vital signs. What is the most appropriate approach?",
     choices: [
-      "Since she looks fine now, tell her no treatment or transport is needed",
-      "Recognize that some overdoses have delayed toxicity (including cardiac effects), treat supportively, gather substance/timing information, and transport for evaluation and monitoring",
-      "Give her ipecac to make her vomit immediately",
-      "Restrain her against her will without attempting to build rapport or assess capacity, regardless of her cooperation",
+      "She looks fine now, so tell her that no treatment or transport is needed",
+      "Some overdoses cause delayed toxicity, including cardiac; support and transport",
+      "Give her syrup of ipecac so that she vomits up the pills right away",
+      "Restrain her against her will without building rapport or assessing capacity"
     ],
     answerIndex: 1,
     explanation:
@@ -1127,10 +1077,10 @@ export const BATCH = [
     question:
       "A patient has taken a large amount of an unknown stimulant drug and presents agitated, sweating, with a heart rate of 160 and a temperature of 104°F. What is the greatest immediate concern besides cardiac effects?",
     choices: [
-      "Hyperthermia, which can rapidly cause life-threatening complications and should be addressed with active cooling and rapid transport",
-      "Mild hunger, requiring food administration",
-      "The patient's clothing style",
-      "A minor skin rash unrelated to the overdose",
+      "Hyperthermia, which needs active cooling and rapid transport",
+      "Tachycardia, which should be treated first with vagal maneuvers",
+      "Agitation, which should be treated first with physical restraint",
+      "Dehydration, which should be treated first with oral fluids"
     ],
     answerIndex: 0,
     explanation:
@@ -1147,10 +1097,10 @@ export const BATCH = [
     question:
       "Before approaching a patient experiencing a behavioral/psychiatric emergency, what should the EMT prioritize?",
     choices: [
-      "Rushing in immediately to physically restrain the patient",
-      "Scene safety, including assessing for weapons, exit routes, and requesting law enforcement if the scene appears unsafe",
-      "Ignoring the patient's behavior entirely",
-      "Administering medication without assessment",
+      "Rush in right away to physically restrain the patient",
+      "Scene safety: weapons, exit routes, and police if unsafe",
+      "Ignore the patient's behavior and focus on vitals",
+      "Give medication before completing any assessment"
     ],
     answerIndex: 1,
     explanation:
@@ -1162,12 +1112,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Which communication technique is generally MOST effective when interacting with an anxious or agitated behavioral emergency patient?",
-    choices: [
-      "Speaking loudly and quickly to assert control",
-      "Using a calm, non-threatening tone, active listening, and simple clear language while maintaining a safe distance",
-      "Standing directly in front of the patient blocking their exit",
-      "Arguing with the patient about their beliefs",
-    ],
+    choices: ["Speaking loudly and quickly to establish control of the scene early", "A calm tone, active listening, and simple language from a safe distance", "Standing directly in front of the patient to block the exit from the room", "Arguing with the patient about their beliefs to help reorient them"],
     answerIndex: 1,
     explanation:
       "A calm, non-threatening approach with active listening and clear, simple communication, while maintaining a safe distance and an open exit path for both parties, tends to de-escalate behavioral emergencies most effectively. Loud/fast speech, blocking exits, or arguing can escalate agitation and increase danger.",
@@ -1179,10 +1124,10 @@ export const BATCH = [
     question:
       "A patient reports feeling hopeless and states he has been thinking about ending his life, with a specific plan. What is the most appropriate EMT approach?",
     choices: [
-      "Dismiss the comment as an exaggeration",
-      "Take the statement seriously, ensure scene/patient safety, avoid leaving the patient alone with access to means, and facilitate transport for evaluation",
-      "Tell the patient to 'just think positive' and leave",
-      "Refuse to document the statement in the patient care report",
+      "Dismiss the comment as an exaggeration and continue the assessment",
+      "Take it seriously, keep him from means, never leave him alone, transport",
+      "Tell him to think positive, then leave once he says he feels better",
+      "Leave the statement out of the report to protect his privacy and job"
     ],
     answerIndex: 1,
     explanation:
@@ -1195,10 +1140,10 @@ export const BATCH = [
     question:
       "In general, when may an EMT use physical restraint on a patient experiencing a behavioral emergency?",
     choices: [
-      "Whenever the EMT personally feels annoyed with the patient",
-      "When the patient poses a danger to themselves or others and less restrictive measures have failed, following local protocol and, when required, medical direction or law enforcement involvement",
-      "Restraint is never permitted under any circumstances",
-      "Only if the patient requests to be restrained",
+      "Whenever the patient is verbally rude or refuses to answer the EMT's questions",
+      "When the patient is a danger to self or others and less restrictive measures failed",
+      "Never, since physical restraint of any patient is outside the EMT scope of practice",
+      "Only if the patient gives verbal consent to being restrained before transport"
     ],
     answerIndex: 1,
     explanation:
@@ -1211,10 +1156,10 @@ export const BATCH = [
     question:
       "A patient with a known history of schizophrenia is found talking to people who are not present and appears frightened. Which underlying causes should still be considered before assuming this is purely psychiatric?",
     choices: [
-      "Only psychiatric illness; no other cause needs to be considered",
-      "Medical causes such as hypoglycemia, hypoxia, infection, or substance use, since psychiatric history does not rule out a concurrent medical emergency",
-      "The patient must be lying and needs no assessment",
-      "This can only be caused by dehydration",
+      "Only the psychiatric illness; no other cause needs to be considered",
+      "Medical causes like hypoglycemia, hypoxia, infection, or substances",
+      "Nothing, since the patient is likely exaggerating and needs no assessment",
+      "Only dehydration, since it is the most common cause of hallucinations"
     ],
     answerIndex: 1,
     explanation:
@@ -1226,12 +1171,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Which vital sign or physical finding pattern should raise concern that a behaviorally agitated patient may have a medical or toxicological cause rather than a purely psychiatric one?",
-    choices: [
-      "A calm affect with completely normal vital signs",
-      "Fever, abnormal pupils, significant tachycardia, or diaphoresis accompanying the agitation",
-      "The patient simply disagreeing with the EMT",
-      "A patient who is polite and cooperative",
-    ],
+    choices: ["A calm affect with completely normal vital signs throughout", "Fever, abnormal pupils, marked tachycardia, or sweating", "The patient simply disagreeing with the EMT's plan", "A patient who is polite and fully cooperative"],
     answerIndex: 1,
     explanation:
       "Fever, abnormal pupils, marked tachycardia, or diaphoresis alongside agitation suggest a possible medical or toxicological cause (such as infection, stimulant intoxication, or a toxidrome) rather than a purely psychiatric presentation, and warrant closer medical evaluation. Normal vitals, simple disagreement, or cooperative behavior are not red flags for an underlying medical cause.",
@@ -1241,16 +1181,16 @@ export const BATCH = [
     domain: "Medical + OBGYN",
     level: "EMT",
     question:
-      "A patient is exhibiting excited delirium: extreme agitation, superhuman-seeming strength, profuse sweating, and incoherent speech, after reportedly using stimulant drugs. What is the greatest immediate danger to this patient?",
+      "A patient is showing hyperactive delirium with severe agitation (formerly called excited delirium): extreme agitation, unusual strength, profuse sweating, and incoherent speech, after reportedly using stimulant drugs. What is the greatest immediate danger to this patient?",
     choices: [
-      "Sudden cardiac arrest and severe hyperthermia, making this a true medical emergency requiring rapid, coordinated intervention and transport",
-      "Nothing; this is a purely behavioral issue with no medical risk",
-      "The patient is at risk only of embarrassment",
-      "This condition resolves on its own with no need for urgent care",
+      "Sudden cardiac arrest and severe hyperthermia, needing rapid care",
+      "Nothing; it is a purely behavioral issue with no medical risk",
+      "Only embarrassment, since the episode will pass without harm",
+      "Only injury to bystanders, since the patient is not at risk"
     ],
     answerIndex: 0,
     explanation:
-      "Excited delirium is associated with a significant risk of sudden cardiac arrest and severe hyperthermia and must be treated as a true medical emergency requiring careful, coordinated management (often with law enforcement and ALS involvement) and rapid transport, not dismissed as purely behavioral. It is not a benign or self-resolving condition, and it carries real, serious mortality risk.",
+      "Hyperactive delirium with severe agitation is associated with a significant risk of sudden cardiac arrest and severe hyperthermia and must be treated as a true medical emergency requiring careful, coordinated management (often with law enforcement and ALS involvement) and rapid transport, not dismissed as purely behavioral. It is not a benign or self-resolving condition, and it carries real, serious mortality risk.",
   },
 
   // ---------------------------------------------------------------------
@@ -1263,10 +1203,10 @@ export const BATCH = [
     question:
       "A hiker is found confused, with hot, dry, flushed skin and a core temperature of 105°F after exercising in extreme heat. What condition should you suspect, and what is the priority treatment?",
     choices: [
-      "Heat exhaustion; give oral fluids only and no cooling",
-      "Heat stroke; begin rapid, aggressive cooling and transport emergently, since this is a life-threatening emergency",
-      "Hypothermia; apply warm blankets",
-      "A simple sunburn requiring no urgent treatment",
+      "Heat exhaustion; give oral fluids only, with no active cooling",
+      "Heat stroke; cool rapidly and aggressively and transport emergently",
+      "Hypothermia from exhaustion; cover him with warm blankets",
+      "A severe sunburn that needs only shade and cool compresses"
     ],
     answerIndex: 1,
     explanation:
@@ -1279,10 +1219,10 @@ export const BATCH = [
     question:
       "Which finding differentiates heat stroke from heat exhaustion?",
     choices: [
-      "The presence of significant altered mental status and a very high core temperature in heat stroke, versus normal or near-normal mentation in heat exhaustion",
+      "Heat stroke has altered mental status and very high temperature",
       "Heat exhaustion always has a higher temperature than heat stroke",
-      "There is no meaningful difference between the two conditions",
-      "Heat stroke only occurs in cold environments",
+      "Heat stroke has sweating, while heat exhaustion has dry skin",
+      "Heat stroke occurs only in elderly patients during heat waves"
     ],
     answerIndex: 0,
     explanation:
@@ -1294,12 +1234,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A patient with heat exhaustion is alert, sweating heavily, weak, and nauseated after working outdoors in the heat. What is the appropriate EMT treatment?",
-    choices: [
-      "Move her to a cool environment, remove excess clothing, and give oral fluids if she is alert and tolerating them, while monitoring for worsening symptoms",
-      "Immediately submerge her in ice water regardless of mental status",
-      "Give her nothing to drink and leave her in the sun",
-      "Wrap her tightly in blankets to induce sweating",
-    ],
+    choices: ["Move to a cool place, loosen clothing, oral fluids if alert, monitor", "Submerge her in ice water right away, whatever her mental status", "Give nothing by mouth and keep her in the sun until transport", "Wrap her tightly in blankets to help her sweat out the heat"],
     answerIndex: 0,
     explanation:
       "Heat exhaustion management includes moving the patient to a cooler environment, removing excess clothing, and providing oral fluids if she is alert and can tolerate them, while monitoring for progression to heat stroke. Aggressive ice-water immersion is generally reserved for heat stroke; withholding fluids or adding heat-retaining blankets would worsen her condition.",
@@ -1311,10 +1246,10 @@ export const BATCH = [
     question:
       "An elderly patient is found in a cold apartment, confused, with slurred speech and shivering that has stopped. Skin feels cold to the touch. What should you suspect, and how should you handle movement of this patient?",
     choices: [
-      "Suspect moderate to severe hypothermia; handle the patient gently, since rough movement can trigger dangerous cardiac dysrhythmias in a hypothermic heart",
-      "Suspect a simple case of being cold with no clinical significance; move the patient normally",
-      "Suspect heat stroke and begin cooling",
-      "There is no need to protect this patient from further heat loss during transport",
+      "Moderate to severe hypothermia; handle gently, since jostling can trigger arrhythmias",
+      "Simply being cold, with no clinical significance; move the patient as you normally would",
+      "Heat stroke from a malfunctioning heater; begin active cooling right away",
+      "Hypothermia, but there is no need to prevent further heat loss during transport"
     ],
     answerIndex: 0,
     explanation:
@@ -1343,10 +1278,10 @@ export const BATCH = [
     question:
       "A patient is pulled from a swimming pool after being submerged for an unknown period. He is unresponsive and not breathing, with a palpable pulse. What is the immediate priority?",
     choices: [
-      "Begin rescue breathing/ventilatory support promptly, since respiratory arrest is the primary immediate threat in drowning",
-      "Wait for ALS before doing anything",
-      "Perform chest compressions immediately since he has a pulse",
-      "Focus first on draining water from the lungs before any breathing support",
+      "Begin ventilations right away, since respiratory arrest is the main threat",
+      "Wait for ALS to arrive before providing any care to the patient at all",
+      "Begin chest compressions right away, even though he has a pulse",
+      "Drain water from the lungs first, before giving any breathing support"
     ],
     answerIndex: 0,
     explanation:
@@ -1359,10 +1294,10 @@ export const BATCH = [
     question:
       "A patient is stung by a jellyfish while swimming in the ocean and reports severe local pain with visible tentacle marks. There are no signs of systemic allergic reaction. What is a generally appropriate initial field approach, following local protocol?",
     choices: [
-      "Rinse the area with fresh water and scrub vigorously with sand",
-      "Follow local protocol for marine envenomation (which may include rinsing with vinegar or seawater as appropriate for the species, avoiding fresh water and vigorous rubbing which can trigger further nematocyst discharge), monitor for systemic reaction, and transport as needed",
-      "Apply direct ice to the wound with no other treatment considered",
-      "Immediately administer epinephrine to every jellyfish sting regardless of symptoms",
+      "Rinse with fresh water and scrub the area with sand to remove the tentacles",
+      "Follow protocol (often vinegar or seawater rinse), avoid fresh water and rubbing",
+      "Apply ice directly to the sting and take no other action unless pain worsens",
+      "Give epinephrine for every jellyfish sting, whether or not symptoms are systemic"
     ],
     answerIndex: 1,
     explanation:
@@ -1374,12 +1309,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A patient bitten by a venomous snake presents with pain, swelling, and progressive discoloration at the bite site. What is an appropriate EMT action?",
-    choices: [
-      "Apply a tight arterial tourniquet directly proximal to the bite and cut the wound to suck out venom",
-      "Keep the patient calm, immobilize the affected extremity at or below heart level (per local protocol), remove constrictive jewelry, mark and time swelling progression if possible, and transport promptly",
-      "Apply ice directly to the bite for an extended period",
-      "Encourage the patient to walk and move around to 'work out' the venom",
-    ],
+    choices: ["Apply a tight tourniquet above the bite and cut the wound to remove the venom", "Keep calm, immobilize at or below heart level, remove jewelry, mark swelling, transport", "Apply ice directly to the bite site for an extended period to slow the venom's spread", "Have the patient walk and move around to help the body clear the venom more quickly"],
     answerIndex: 1,
     explanation:
       "Standard snakebite management includes keeping the patient calm to slow venom spread, immobilizing the limb (typically at or below heart level per protocol), removing constrictive items before swelling worsens, and prompt transport; some protocols include marking/timing swelling progression. Tourniquets and incision/suction are outdated, harmful practices, prolonged ice application can worsen tissue injury, and encouraging exertion increases venom circulation.",
@@ -1390,12 +1320,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "PRIORITIZATION: You have two hypothermic patients from a boating accident. Patient A is shivering, alert, and cold. Patient B is not shivering, has slurred speech, and is minimally responsive. Which patient requires more urgent intervention?",
-    choices: [
-      "Patient A, because shivering is always more dangerous than not shivering",
-      "Patient B, because absent shivering with altered mental status indicates more severe hypothermia and greater risk of cardiac instability",
-      "They are equally urgent and order does not matter",
-      "Neither needs urgent care since both are from the same accident",
-    ],
+    choices: ["Patient A, since shivering is always more dangerous than not shivering", "Patient B: no shivering and altered mentation mean severe hypothermia", "They are equally urgent, so the order of care does not matter", "Neither needs urgent care, since both came from the same accident"],
     answerIndex: 1,
     explanation:
       "Loss of shivering combined with altered mental status indicates more severe hypothermia and a higher risk of dangerous cardiac dysrhythmias, making Patient B the more urgent priority requiring gentle handling and rapid, careful transport. Patient A, while still requiring treatment, is showing a compensatory response (shivering) and preserved mentation, indicating a less severe stage.",
@@ -1406,12 +1331,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A construction worker develops painful muscle cramps in his legs and abdomen after working in extreme heat, but is alert with normal mental status. What condition is this most consistent with, and what is appropriate treatment?",
-    choices: [
-      "Heat cramps; move to a cooler area, provide rest, and give oral fluids/electrolyte replacement if tolerated, with gentle stretching as appropriate",
-      "Heat stroke; begin aggressive ice-water immersion immediately",
-      "A heart attack; give aspirin and nitroglycerin",
-      "This is unrelated to heat exposure and requires no specific treatment approach",
-    ],
+    choices: ["Heat cramps; rest in a cool area, oral fluids or electrolytes, stretching", "Heat stroke; begin aggressive ice-water immersion right away on scene", "A heart attack; give aspirin and assist with nitroglycerin", "Unrelated to the heat, so no specific treatment approach is needed here"],
     answerIndex: 0,
     explanation:
       "Painful muscle cramps during heat exposure with normal mental status are classic for heat cramps, the mildest heat-related illness, managed with rest in a cooler environment and oral fluid/electrolyte replacement if tolerated. This is not heat stroke (which involves altered mentation), and it is not a cardiac event requiring cardiac medications.",
@@ -1427,10 +1347,10 @@ export const BATCH = [
     question:
       "A 55-year-old male presents with sudden, severe, tearing abdominal and back pain, along with a pulsatile mass in the abdomen and hypotension. What life-threatening condition should you strongly suspect?",
     choices: [
-      "A simple stomach ulcer",
-      "A possible abdominal aortic aneurysm, potentially ruptured",
-      "Mild constipation",
-      "A muscle strain from lifting",
+      "A bleeding stomach ulcer",
+      "A possibly ruptured AAA",
+      "Severe constipation",
+      "A back strain from lifting"
     ],
     answerIndex: 1,
     explanation:
@@ -1443,10 +1363,10 @@ export const BATCH = [
     question:
       "Which of the following is the MOST important prehospital priority for a patient with suspected abdominal aortic aneurysm?",
     choices: [
-      "Palpating the abdomen aggressively and repeatedly to assess the mass",
-      "Minimizing scene time, handling the patient gently, and transporting rapidly to an appropriate facility while treating for shock as needed",
-      "Encouraging the patient to walk to the ambulance to save time",
-      "Giving the patient a large meal to keep their strength up",
+      "Palpate the abdomen firmly and repeatedly to assess the mass",
+      "Short scene time, gentle handling, rapid transport, treat shock",
+      "Have the patient walk to the ambulance to save time",
+      "Give fluids by mouth to help maintain blood pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -1474,12 +1394,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Why should EMTs generally avoid giving food or drink to a patient with acute abdominal pain of unclear cause?",
-    choices: [
-      "Because the underlying cause may require surgery, and oral intake increases risks (aspiration, surgical delay/complications) if surgery is needed",
-      "Because food always makes abdominal pain worse regardless of cause",
-      "Because there is no reason; food and drink should always be given",
-      "Because it is required only for pediatric patients",
-    ],
+    choices: ["The cause may need surgery, and intake raises aspiration and surgical risks", "Food always makes abdominal pain worse, whatever the underlying cause is", "There is no reason; food and drink should be offered to keep them comfortable", "It is required only for pediatric patients who have abdominal pain"],
     answerIndex: 0,
     explanation:
       "Many causes of acute abdominal pain (such as appendicitis or bowel obstruction) may require surgery, and oral intake increases aspiration risk and can complicate anesthesia or surgical timing, so it is generally withheld pending evaluation. This is not a universal claim that food worsens all pain, and the principle applies broadly, not only to pediatric patients.",
@@ -1541,10 +1456,10 @@ export const BATCH = [
     question:
       "A patient with abdominal pain also reports chest tightness and shortness of breath, and his ECG (if monitored by ALS) shows changes concerning for ischemia. What important teaching point does this illustrate?",
     choices: [
-      "Abdominal pain can sometimes represent atypical presentation of a cardiac event, especially in certain populations (e.g., diabetics, women, older adults), so cardiac causes should remain on the differential",
+      "Abdominal pain can be an atypical cardiac presentation, so keep it on the list",
       "Abdominal pain is never related to the heart under any circumstances",
-      "Chest tightness and abdominal pain occurring together always means the patient is anxious and nothing else",
-      "This combination of findings has no clinical significance",
+      "Chest tightness with abdominal pain always means anxiety and nothing else",
+      "This combination of findings has no clinical significance for the EMT"
     ],
     answerIndex: 0,
     explanation:
@@ -1557,10 +1472,10 @@ export const BATCH = [
     question:
       "What is the most appropriate patient positioning for a conscious patient with acute abdominal pain and nausea, in the absence of trauma or hypotension?",
     choices: [
-      "Whatever position is most comfortable for the patient, often with knees drawn up, while monitoring closely",
-      "Forcing the patient to lie completely flat regardless of comfort",
-      "Standing the patient upright and having them walk continuously",
-      "Placing the patient prone (face down)",
+      "Whatever position is most comfortable, often knees drawn up, with monitoring",
+      "Make the patient lie completely flat, whatever their level of comfort",
+      "Stand the patient upright and have them walk continuously to ease the pain",
+      "Place the patient prone (face down) to put pressure on the abdomen"
     ],
     answerIndex: 0,
     explanation:
@@ -1577,10 +1492,10 @@ export const BATCH = [
     question:
       "A pregnant patient in labor tells you she feels the urge to push and crowning is visible at the vaginal opening. What is the most appropriate action?",
     choices: [
-      "Prepare for an imminent field delivery and support the delivery rather than attempting to transport, since crowning indicates delivery is imminent",
-      "Insist on immediate transport to the hospital and tell her not to push at all",
-      "Attempt to hold the baby's head back to delay delivery until arrival at the hospital",
-      "Perform a vaginal exam to check cervical dilation before deciding on further action",
+      "Prepare for imminent delivery on scene, since crowning means birth is near",
+      "Insist on immediate transport and tell her not to push under any circumstances",
+      "Hold the baby's head back to delay the delivery until arrival at the hospital",
+      "Perform a vaginal exam to check cervical dilation before deciding what to do"
     ],
     answerIndex: 0,
     explanation:
@@ -1593,10 +1508,10 @@ export const BATCH = [
     question:
       "During a normal vaginal delivery, after the infant's head delivers, what should the EMT check for and address immediately?",
     choices: [
-      "Whether the umbilical cord is wrapped around the infant's neck (nuchal cord) and gently reduce it if present",
-      "The infant's future eye color",
-      "The mother's blood type immediately before proceeding",
-      "Whether the placenta has delivered yet, before continuing with the birth",
+      "Whether the cord is around the neck (nuchal cord); gently slip it off if so",
+      "The infant's eye color and other features before the body delivers",
+      "The mother's blood type, which must be known before the birth continues",
+      "Whether the placenta has delivered yet, before continuing with the birth"
     ],
     answerIndex: 0,
     explanation:
@@ -1608,12 +1523,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Immediately after a healthy newborn is delivered, what are the priority initial steps in newborn care?",
-    choices: [
-      "Dry, warm, and stimulate the newborn, and position and clear the airway if needed",
-      "Immediately submerge the newborn in cold water",
-      "Clamp and cut the cord before checking the newborn's breathing status",
-      "Leave the newborn uncovered to prevent overheating",
-    ],
+    choices: ["Dry, warm, and stimulate the newborn, and position and clear the airway if needed", "Bathe the newborn right away in cool water to wash off blood and fluid", "Clamp and cut the umbilical cord first, before checking the newborn's breathing status", "Leave the newborn uncovered on the bed so that it does not overheat"],
     answerIndex: 0,
     explanation:
       "The initial steps of newborn care are to dry, warm, and stimulate the infant (which often prompts effective breathing), and position/clear the airway as needed; this is the foundation of newborn resuscitation. Cold water submersion is dangerous, cord clamping is not the first priority over assessing breathing, and newborns should be kept warm, not left exposed.",
@@ -1624,12 +1534,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "After drying, warming, and stimulating a newborn, the infant remains limp with a heart rate of 80 beats per minute and poor respiratory effort. What is the next appropriate action?",
-    choices: [
-      "Begin positive-pressure ventilation with a bag-valve mask at an appropriate rate",
-      "Wait several more minutes to see if the newborn improves on its own",
-      "Begin chest compressions immediately without first ventilating",
-      "Give the newborn oral glucose",
-    ],
+    choices: ["Begin positive-pressure ventilation with a bag-valve mask at an appropriate rate", "Wait several more minutes to see if the newborn improves on its own with warming", "Begin chest compressions immediately without first ventilating the newborn", "Give blow-by oxygen near the face and continue drying and stimulating"],
     answerIndex: 0,
     explanation:
       "For a newborn with a heart rate below 100 and poor respiratory effort despite initial stimulation, the next step in neonatal resuscitation is to begin positive-pressure ventilation. Chest compressions are not started before ensuring effective ventilation (compressions are reserved for a heart rate below 60 despite adequate PPV), waiting passively delays needed intervention, and oral glucose is never appropriate for a newborn in respiratory distress.",
@@ -1657,10 +1562,10 @@ export const BATCH = [
     question:
       "A woman at approximately 34 weeks gestation presents with painless, bright red vaginal bleeding. What condition should be strongly suspected, and what should be AVOIDED?",
     choices: [
-      "Possible placenta previa; avoid performing any vaginal examination in the field, since it could worsen hemorrhage",
-      "A normal finding requiring no special precautions",
-      "Appendicitis; perform a vaginal exam to confirm",
-      "A urinary tract infection only",
+      "Possible placenta previa; avoid any vaginal exam",
+      "A normal finding that needs no special precautions",
+      "Appendicitis; perform a vaginal exam to confirm it",
+      "A urinary tract infection, and nothing more serious"
     ],
     answerIndex: 0,
     explanation:
@@ -1673,10 +1578,10 @@ export const BATCH = [
     question:
       "A pregnant patient at 32 weeks presents with severe abdominal pain, a rigid/tender uterus, and dark vaginal bleeding after a motor vehicle collision. What condition should be suspected?",
     choices: [
-      "Placental abruption, a potentially life-threatening emergency for both mother and fetus",
-      "A normal Braxton Hicks contraction",
-      "A simple urinary tract infection",
-      "Round ligament pain, a benign condition",
+      "Placental abruption, a life threat to mother and fetus",
+      "Normal Braxton Hicks contractions in late pregnancy",
+      "A urinary tract infection unrelated to the crash",
+      "Round ligament pain, a benign condition of pregnancy"
     ],
     answerIndex: 0,
     explanation:
@@ -1689,10 +1594,10 @@ export const BATCH = [
     question:
       "A pregnant patient in her third trimester becomes hypotensive when placed supine on the stretcher, with improvement when tilted to her side. What is the underlying cause, and what should you do?",
     choices: [
-      "Supine hypotensive syndrome from the gravid uterus compressing the inferior vena cava; position her on her left side (or tilt the backboard/stretcher) to relieve compression",
-      "This is unrelated to her pregnancy and requires no positioning change",
-      "This means she is having a heart attack and needs aspirin",
-      "She should be placed flat on her back at all times regardless of symptoms",
+      "Supine hypotensive syndrome; keep her on her left side or tilted",
+      "A problem unrelated to pregnancy that needs no position change",
+      "A heart attack; give aspirin and keep her flat on her back",
+      "Normal for late pregnancy; keep her flat whatever her symptoms"
     ],
     answerIndex: 0,
     explanation:
@@ -1705,10 +1610,10 @@ export const BATCH = [
     question:
       "A pregnant patient at 36 weeks develops a severe headache, visual disturbances, and swelling of her hands and face. Her blood pressure is 168/108. What condition should be strongly suspected?",
     choices: [
-      "Preeclampsia, a serious hypertensive disorder of pregnancy requiring prompt transport and monitoring for progression to eclampsia (seizures)",
-      "A normal pregnancy symptom requiring no evaluation",
-      "Simple dehydration only",
-      "A migraine unrelated to her pregnancy that needs no urgent evaluation",
+      "Preeclampsia; transport promptly and watch for seizures",
+      "A normal pregnancy symptom that needs no evaluation",
+      "Simple dehydration, treated with oral fluids",
+      "A migraine unrelated to the pregnancy, not urgent"
     ],
     answerIndex: 0,
     explanation:
@@ -1721,10 +1626,10 @@ export const BATCH = [
     question:
       "A pregnant patient with known preeclampsia begins having a generalized tonic-clonic seizure. What is this condition now called, and what is the priority management?",
     choices: [
-      "Eclampsia; protect the patient from injury during the seizure, manage the airway afterward, position her on her left side, and transport emergently",
-      "This is unrelated to her pregnancy and should be treated as a routine seizure with no special considerations",
-      "This means the pregnancy is no longer at risk",
-      "No treatment is needed since eclamptic seizures always resolve without consequence",
+      "Eclampsia; protect her from injury, manage the airway, place her on her left side, and transport",
+      "A seizure unrelated to the pregnancy, to be treated as a routine seizure with no special care",
+      "A sign that the pregnancy is no longer at risk, so routine non-emergency transport is fine",
+      "Eclampsia, which needs no treatment because these seizures always resolve without harm"
     ],
     answerIndex: 0,
     explanation:
@@ -1737,10 +1642,10 @@ export const BATCH = [
     question:
       "During delivery, a loop of umbilical cord is visible protruding from the vagina before the infant's head. What condition is this, and what is the correct EMT action?",
     choices: [
-      "Umbilical cord prolapse; position the mother in a knee-chest or Trendelenburg position, keep gloved fingers in the vagina to gently relieve pressure on the cord if trained/protocol allows, and transport emergently without attempting to push the cord back in",
-      "This is a normal finding requiring no action",
-      "Immediately pull firmly on the visible cord to help deliver the infant faster",
-      "Push the cord back into the vagina and proceed with normal delivery",
+      "Cord prolapse; knee-chest or Trendelenburg, relieve pressure on the cord, transport",
+      "A normal finding during delivery that needs no special action or positioning change",
+      "Pull gently on the visible cord to help the infant deliver faster and reduce compression",
+      "Push the cord back inside the vagina and continue with a normal delivery on scene"
     ],
     answerIndex: 0,
     explanation:
@@ -1753,10 +1658,10 @@ export const BATCH = [
     question:
       "After a normal delivery, the placenta has not yet delivered and there is significant ongoing vaginal bleeding. What is the appropriate EMT management?",
     choices: [
-      "Forcefully pull on the umbilical cord to extract the placenta quickly",
-      "Do not pull on the cord; monitor for signs of shock, massage the uterine fundus per protocol if trained, and transport promptly, bringing the placenta if it delivers spontaneously",
-      "Ignore the bleeding since it always resolves on its own within a few hours",
-      "Pack the vagina tightly with gauze to stop all bleeding",
+      "Pull firmly on the cord to deliver the placenta and stop the bleeding",
+      "Do not pull the cord; watch for shock, massage the fundus, transport",
+      "Ignore the bleeding, since it always resolves within a few hours",
+      "Pack the vagina tightly with gauze to stop all of the bleeding"
     ],
     answerIndex: 1,
     explanation:
@@ -1769,10 +1674,10 @@ export const BATCH = [
     question:
       "A patient who delivered a healthy baby 10 minutes ago now has heavy, continuous vaginal bleeding and a soft, boggy uterus on palpation of the abdomen. What condition does this suggest, and what field intervention may help?",
     choices: [
-      "Uterine atony (the uterus failing to contract); gentle fundal massage per protocol may help the uterus contract and reduce bleeding, along with treating for shock and rapid transport",
-      "This is a completely normal amount of bleeding requiring no intervention",
-      "This means the delivery was performed incorrectly and nothing can be done",
-      "Only IV fluids can address this, and no other action is appropriate",
+      "Uterine atony; massage the fundus per protocol, treat for shock, transport",
+      "A normal amount of bleeding after delivery that needs no intervention",
+      "A sign the delivery was done incorrectly, and nothing more can be done",
+      "A torn placenta still inside, which must be pulled out by its cord"
     ],
     answerIndex: 0,
     explanation:
@@ -1785,10 +1690,10 @@ export const BATCH = [
     question:
       "A woman of childbearing age presents with sudden, severe unilateral lower abdominal pain, vaginal spotting, and dizziness. Her last menstrual period was 7 weeks ago and she has not had a pregnancy test. What life-threatening condition should you strongly consider?",
     choices: [
-      "A ruptured ectopic pregnancy, a time-critical emergency due to risk of severe internal hemorrhage",
-      "A simple menstrual cramp requiring no urgent evaluation",
-      "A common cold",
-      "A minor muscle strain",
+      "A ruptured ectopic pregnancy, which can cause severe internal bleeding",
+      "A simple menstrual cramp that does not need any urgent evaluation",
+      "A viral gastrointestinal illness that will resolve over a few days",
+      "A minor abdominal muscle strain from lifting something heavy"
     ],
     answerIndex: 0,
     explanation:
@@ -1801,10 +1706,10 @@ export const BATCH = [
     question:
       "A young woman presents with sudden, severe unilateral pelvic pain and nausea, with a history of an ovarian cyst. What gynecologic emergency should be considered, given the risk of loss of blood flow to the ovary?",
     choices: [
-      "Ovarian torsion, which can compromise blood flow to the ovary and requires prompt transport for evaluation",
-      "A normal, expected finding requiring no evaluation",
-      "This is always caused by exercise and needs no medical attention",
-      "This can only be a urinary tract infection",
+      "Ovarian torsion, which can cut off the ovary's blood supply; transport",
+      "A normal, expected finding that does not require any evaluation at all",
+      "A problem always caused by exercise that needs no medical attention",
+      "Only a urinary tract infection, which can be treated at a clinic later"
     ],
     answerIndex: 0,
     explanation:
@@ -1853,10 +1758,10 @@ export const BATCH = [
     question:
       "After a newborn is delivered and stabilized, when should the umbilical cord typically be clamped and cut by EMS, per common protocol?",
     choices: [
-      "After it has stopped pulsating (or per local protocol timing), using two clamps placed several inches apart, cutting between them",
-      "Immediately at the moment of delivery before assessing the newborn at all",
+      "Once pulsing stops (or per protocol), with two clamps apart, cut between them",
+      "Right at the moment of delivery, before assessing the newborn in any way",
       "Never; EMS should never clamp or cut the cord under any circumstances",
-      "Only after arrival at the hospital, no matter how long transport takes",
+      "Only after arrival at the hospital, however long the transport may take"
     ],
     answerIndex: 0,
     explanation:
@@ -1869,14 +1774,14 @@ export const BATCH = [
     question:
       "A newborn is delivered with thick, greenish-colored amniotic fluid noted at delivery, and the infant is initially limp with poor respiratory effort. What does the fluid color suggest, and how should initial management be adjusted?",
     choices: [
-      "Meconium staining; if the infant is not vigorous, prioritize clearing the airway (suctioning mouth then nose) before stimulating, per neonatal resuscitation guidance, to reduce aspiration risk",
-      "This is a normal, expected fluid color with no clinical significance",
-      "This means the infant has a fever and needs antibiotics immediately",
-      "This should be ignored completely and management proceeds exactly as for clear fluid",
+      "Meconium; if not vigorous, follow current neonatal airway and ventilation steps",
+      "A normal fluid color with no clinical significance for the newborn infant",
+      "A sign the infant has a fever and needs antibiotics started right away",
+      "Something to disregard, with care exactly the same as for clear fluid"
     ],
     answerIndex: 0,
     explanation:
-      "Thick, greenish amniotic fluid indicates meconium staining, and for a non-vigorous newborn (poor tone, poor respiratory effort), current neonatal resuscitation guidance emphasizes prioritizing airway clearing (suctioning) before vigorous stimulation to reduce the risk of meconium aspiration, then proceeding with standard resuscitation steps as needed. This is not a normal, insignificant finding, and it is not treated identically to clear fluid, nor does it indicate a need for field antibiotics.",
+      "Thick, greenish amniotic fluid indicates meconium staining. Current neonatal resuscitation guidance no longer recommends routine tracheal suctioning of a non-vigorous newborn. Clear the mouth and nose only if secretions obstruct the airway, then follow the standard steps: warm, dry, stimulate, and begin positive-pressure ventilation if breathing or heart rate is inadequate. The finding is significant, care differs from clear fluid, and it does not call for field antibiotics.",
   },
 
   // ---------------------------------------------------------------------
@@ -1889,12 +1794,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Naloxone administration by EMTs is generally supported under the National EMS Scope of Practice Model. Which route is commonly used at the EMT level?",
-    choices: [
-      "Intravenous push only, since EMTs routinely start IV lines",
-      "Intranasal (IN) or intramuscular (IM) administration, which do not require IV access",
-      "Endotracheal administration only",
-      "Naloxone can only ever be given by a physician in a hospital",
-    ],
+    choices: ["IV push only, since EMTs routinely start IV lines themselves", "Intranasal (IN) or intramuscular (IM), with no IV needed", "Endotracheal administration through a tube only", "None; only a physician in a hospital can give it"],
     answerIndex: 1,
     explanation:
       "Naloxone at the EMT level is commonly given intranasally or intramuscularly, routes that do not require IV access, which EMTs are generally not trained to obtain. IV push and endotracheal administration are advanced routes outside typical EMT scope, and naloxone is very much used in the prehospital, non-hospital setting.",
@@ -1905,12 +1805,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A patient with a history of COPD calls EMS for increased shortness of breath. He denies chest pain and has 1+ pitting edema in both ankles, distended neck veins, and crackles at the lung bases. What additional condition might be contributing to his presentation?",
-    choices: [
-      "Right-sided heart failure (cor pulmonale) complicating his chronic lung disease",
-      "A simple ankle sprain unrelated to his breathing",
-      "A broken toe",
-      "Nothing; these findings are unrelated to his respiratory complaint",
-    ],
+    choices: ["Right-sided heart failure (cor pulmonale) complicating his chronic lung disease", "A simple ankle sprain unrelated to his breathing, from a recent fall at home", "Gout in both ankles, a common joint problem in older patients with COPD", "Nothing at all; these findings are unrelated to his respiratory complaint"],
     answerIndex: 0,
     explanation:
       "Jugular venous distension, peripheral edema, and lung findings in a COPD patient can indicate right-sided heart failure (cor pulmonale) secondary to chronic pulmonary disease, an important contributing factor to his dyspnea. These findings are clinically related to his complaint, not coincidental or unrelated.",
@@ -1922,10 +1817,10 @@ export const BATCH = [
     question:
       "A patient using a home nebulizer for a respiratory illness tells you the medication is albuterol, prescribed to her. She is wheezing and in mild distress. What can an EMT do regarding this medication?",
     choices: [
-      "Assist her in using her own prescribed nebulizer treatment after confirming the medication and checking for contraindications, per local protocol",
-      "Take the nebulizer away because EMTs cannot touch prescribed respiratory equipment",
-      "Give her a different, unprescribed medication instead",
-      "Ignore her request entirely",
+      "Help her use her own prescribed nebulizer after checking the drug and contraindications",
+      "Take the nebulizer away, since EMTs cannot touch any prescribed respiratory equipment",
+      "Give her a different, unprescribed medication from the ambulance stock instead",
+      "Ignore her request entirely and transport her without any respiratory treatment"
     ],
     answerIndex: 0,
     explanation:
@@ -1937,12 +1832,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A patient in anaphylaxis has received epinephrine and albuterol per protocol but continues to have audible wheezing and mild respiratory distress, though he is speaking full sentences. What should you do?",
-    choices: [
-      "Continue supportive care, supplemental oxygen, and close monitoring, reassessing for signs of worsening that may require repeat epinephrine",
-      "Stop all treatment since he is speaking full sentences",
-      "Immediately intubate regardless of his current status",
-      "Give him food to eat to keep his strength up",
-    ],
+    choices: ["Continue oxygen and supportive care, monitor, and watch for need to repeat epi", "Stop all treatment, since he can now speak in full sentences without difficulty", "Intubate immediately to protect the airway, whatever his current airway status is", "Give a second dose of albuterol only, since the epinephrine has clearly failed"],
     answerIndex: 0,
     explanation:
       "Ongoing but improving symptoms after initial treatment call for continued supportive care, oxygen, and close reassessment, with readiness to repeat epinephrine if he worsens, rather than stopping treatment prematurely. Immediate intubation is not indicated for a patient speaking full sentences, and giving food risks aspiration and airway compromise.",
@@ -1954,10 +1844,10 @@ export const BATCH = [
     question:
       "Which best explains why patients experiencing anaphylaxis can rapidly develop hypotension?",
     choices: [
-      "Widespread vasodilation and increased capillary permeability cause fluid to shift out of the vascular space and blood vessels to dilate, reducing effective circulating volume and blood pressure",
-      "Anaphylaxis always causes the heart to stop beating entirely",
-      "Hypotension in anaphylaxis is caused only by blood loss",
-      "Anaphylaxis has no effect on blood pressure",
+      "Vasodilation and leaky capillaries shift fluid out of the vessels and drop pressure",
+      "Anaphylaxis stops the heart early, so pressure falls before any other symptoms",
+      "Hives on the skin cause enough blood loss through the skin to produce shock",
+      "Airway swelling raises chest pressure, which is the only cause of the hypotension"
     ],
     answerIndex: 0,
     explanation:
@@ -1970,10 +1860,10 @@ export const BATCH = [
     question:
       "A type 1 diabetic patient's blood glucose reads 'HIGH' (off the top of the glucometer's scale). She is alert, breathing deeply and rapidly, and has a fruity breath odor. What should you anticipate about her condition and treatment needs?",
     choices: [
-      "She likely has significant ketoacidosis and will need IV fluids and carefully titrated insulin at the hospital; prehospital care focuses on supportive treatment and prompt transport",
-      "She needs oral glucose immediately to lower her blood sugar",
-      "This is not a serious condition and does not require transport",
-      "She should be given her own insulin at whatever dose she prefers before transport",
+      "Likely DKA needing hospital fluids and insulin; give supportive care, transport",
+      "She needs oral glucose right away to bring her blood sugar back into range",
+      "It is not a serious condition and does not require transport to a hospital",
+      "Give her own insulin at whatever dose she prefers before you transport"
     ],
     answerIndex: 0,
     explanation:
@@ -1986,10 +1876,10 @@ export const BATCH = [
     question:
       "PRIORITIZATION: Among the following diabetic patients, which should be transported with the HIGHEST priority?",
     choices: [
-      "A patient with glucose of 180 mg/dL who is alert and asymptomatic",
+      "A patient with a glucose of 180 mg/dL who is alert, oriented, and asymptomatic",
       "A patient with glucose of 35 mg/dL who is unresponsive and unable to protect her airway",
-      "A patient with glucose of 140 mg/dL with mild fatigue",
-      "A patient with glucose of 110 mg/dL and no symptoms",
+      "A patient with a glucose of 140 mg/dL who reports mild fatigue after a long day",
+      "A patient with a glucose of 110 mg/dL who has no symptoms and normal vital signs"
     ],
     answerIndex: 1,
     explanation:
@@ -2001,12 +1891,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A patient with diabetes reports she gave herself extra insulin by mistake about 30 minutes ago and now feels shaky, sweaty, and anxious but is alert and oriented. Blood glucose is 58 mg/dL. What is the appropriate action?",
-    choices: [
-      "Give oral glucose since she is alert and able to safely swallow, then reassess and monitor closely with a recommendation for transport",
-      "Give her extra insulin to counteract the situation",
-      "Do nothing since she is still alert",
-      "Restrain her immediately",
-    ],
+    choices: ["Give oral glucose since she is alert and can swallow; reassess, recommend transport", "Give more insulin to counteract the reaction, since her sugar will rebound soon", "Do nothing for now, since she is alert and her symptoms will pass", "Restrain her immediately, since anxiety from low sugar can turn violent"],
     answerIndex: 0,
     explanation:
       "She is alert, oriented, and can safely swallow, meeting criteria for oral glucose; treatment should be followed by reassessment, ongoing monitoring, and a transport recommendation since hypoglycemia from excess insulin can recur or worsen. Giving more insulin would be dangerous, doing nothing ignores a treatable emergency, and restraint is not indicated for a cooperative, alert patient.",
@@ -2017,12 +1902,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Which statement about glucagon administration is most accurate for EMT-level care where it is included in scope?",
-    choices: [
-      "Glucagon can be given intramuscularly to raise blood glucose when IV access/oral glucose is not possible, such as in an unresponsive hypoglycemic patient",
-      "Glucagon lowers blood glucose and is used for hyperglycemia",
-      "Glucagon is only given orally",
-      "Glucagon has no role in prehospital diabetic emergencies",
-    ],
+    choices: ["Given IM, it raises glucose when IV or oral glucose is not possible", "It lowers blood glucose and is used for patients with hyperglycemia", "It is given only by mouth, in the same way as oral glucose gel", "It has no role in prehospital care of diabetic emergencies"],
     answerIndex: 0,
     explanation:
       "Glucagon, where within local EMT scope, is typically given intramuscularly to raise blood glucose in a hypoglycemic patient who cannot safely take oral glucose (e.g., unresponsive), by stimulating the liver to release stored glucose. It raises (not lowers) blood glucose, is not given orally, and does have a real prehospital role in some systems.",
@@ -2034,10 +1914,10 @@ export const BATCH = [
     question:
       "A patient is found seizing with no known seizure history, and bystanders report he was recently stung by a wasp and developed hives beforehand. What should you consider as a possible cause of this seizure?",
     choices: [
-      "Severe anaphylaxis progressing to hypoxia/hypotension severe enough to cause a seizure, requiring prompt epinephrine and airway management",
-      "This is unrelated to the wasp sting and requires no special consideration",
-      "This can only be a primary seizure disorder",
-      "No treatment is needed since seizures always resolve on their own",
+      "Severe anaphylaxis causing hypoxia or hypotension; epinephrine and airway",
+      "Unrelated to the sting, so it needs no special consideration at all",
+      "A primary seizure disorder, since hives cannot cause seizures",
+      "No treatment, since seizures always resolve on their own"
     ],
     answerIndex: 0,
     explanation:
@@ -2050,10 +1930,10 @@ export const BATCH = [
     question:
       "During a seizure, a patient vomits while still convulsing. What is the safest immediate management concern?",
     choices: [
-      "Turn the patient onto their side if possible (or position to allow drainage) to reduce aspiration risk, and suction the airway once safe to do so",
-      "Force the patient to sit fully upright immediately",
-      "Give the patient water to rinse their mouth during the seizure",
-      "Ignore the vomiting since it is not a concern during a seizure",
+      "Turn them on their side to drain, then suction once safe",
+      "Sit the patient fully upright right away to clear vomit",
+      "Give water to rinse the mouth while the seizure continues",
+      "Hold the jaw open and sweep the mouth during the seizure"
     ],
     answerIndex: 0,
     explanation:
@@ -2066,10 +1946,10 @@ export const BATCH = [
     question:
       "A patient with a history of alcohol use disorder has not had a drink in about 36 hours and now presents with tremors, agitation, and a witnessed generalized seizure. What should you consider?",
     choices: [
-      "Alcohol withdrawal seizure, which can be dangerous and requires prompt transport and monitoring",
-      "This is completely unrelated to his drinking history",
-      "This always means he has epilepsy and nothing else",
-      "No treatment or transport is needed since this is expected",
+      "Alcohol withdrawal seizure, which is dangerous; transport and monitor",
+      "Something completely unrelated to his history of heavy drinking",
+      "Proof that he has epilepsy, and nothing else could explain it",
+      "An expected event, so no treatment or transport is needed"
     ],
     answerIndex: 0,
     explanation:
@@ -2082,10 +1962,10 @@ export const BATCH = [
     question:
       "A stroke patient's family says his last known well time was 2 hours ago, but he was found down and symptoms could have started earlier. How should you document and report this?",
     choices: [
-      "Document the confirmed last known well time as reported, and clearly relay to the hospital that the actual onset could be earlier and is uncertain, since this affects treatment eligibility decisions",
-      "Simply guess an exact onset time to make the report sound more precise",
-      "Do not report any time information since it is uncertain",
-      "Assume the onset was exactly when he was found and not question it further",
+      "Report the last known well time, and tell the hospital the true onset may be earlier",
+      "Estimate an exact onset time so that the report sounds more precise and useful",
+      "Leave out all time information, since the true onset time is uncertain",
+      "Record onset as the moment he was found, without noting any uncertainty"
     ],
     answerIndex: 0,
     explanation:
@@ -2098,10 +1978,10 @@ export const BATCH = [
     question:
       "A stroke patient begins vomiting during transport with a partially obstructed airway from secretions. What is the priority action?",
     choices: [
-      "Suction the airway and position the patient to protect against aspiration while continuing supportive care",
-      "Ignore the vomiting and continue driving without changing anything",
-      "Give oral glucose to help with nausea",
-      "Sit the patient fully upright regardless of their level of consciousness",
+      "Suction and position to protect the airway, continuing supportive care",
+      "Ignore the vomiting and keep driving without changing anything at all",
+      "Give oral glucose to the patient to help settle the nausea",
+      "Sit the patient fully upright, whatever their level of consciousness"
     ],
     answerIndex: 0,
     explanation:
@@ -2114,10 +1994,10 @@ export const BATCH = [
     question:
       "A patient calls 911 for sudden weakness on one side that resolved completely by the time EMS arrives 10 minutes later, with a currently normal neurological exam. What should you tell the patient about transport?",
     choices: [
-      "Strongly recommend transport for evaluation since resolved symptoms could represent a TIA, which carries significant risk of a subsequent stroke",
+      "Strongly recommend transport, since a TIA carries a high risk of stroke",
       "Tell the patient there is nothing to worry about and no follow-up is needed",
-      "Refuse to document the event since it resolved",
-      "Tell the patient this was definitely just anxiety with certainty",
+      "Leave the event out of the report, since the symptoms have resolved",
+      "Tell the patient with certainty that this was anxiety and not a stroke"
     ],
     answerIndex: 0,
     explanation:
@@ -2131,9 +2011,9 @@ export const BATCH = [
       "A patient found unresponsive has an odor of alcohol on his breath. His family says he is a known heavy drinker. What is the MOST important principle to apply here?",
     choices: [
       "Assume alcohol is the only cause and skip further assessment, including glucose",
-      "Do not assume alcohol is the sole cause of unresponsiveness; still assess for hypoglycemia, trauma, and other causes, since alcohol intoxication can mask or coexist with other serious conditions",
-      "Refuse to treat him because of the alcohol odor",
-      "Immediately administer activated charcoal",
+      "Do not assume alcohol is the cause; check glucose, trauma and other causes",
+      "Decline to treat him, since alcohol intoxication is not a medical emergency",
+      "Give activated charcoal right away to absorb the alcohol in his stomach"
     ],
     answerIndex: 1,
     explanation:
@@ -2146,10 +2026,10 @@ export const BATCH = [
     question:
       "A patient took a large, intentional overdose of a beta-blocker medication and now has a heart rate of 38 and a blood pressure of 76/40. What is the appropriate EMT-level approach?",
     choices: [
-      "Support airway/breathing/circulation, provide oxygen as needed, treat for shock per protocol, and transport promptly, since specific antidotes and advanced interventions are beyond EMT scope",
-      "Give the patient an extra dose of their beta-blocker to 'balance it out'",
-      "Withhold all treatment since nothing can be done in the field",
-      "Perform immediate defibrillation regardless of rhythm",
+      "Support ABCs, give oxygen, treat for shock, and transport promptly",
+      "Give an extra dose of the beta-blocker to balance out the overdose",
+      "Withhold treatment, since nothing can be done for this in the field",
+      "Defibrillate immediately to reset the slow heart rhythm"
     ],
     answerIndex: 0,
     explanation:
@@ -2162,10 +2042,10 @@ export const BATCH = [
     question:
       "A patient ingested a large number of aspirin tablets 2 hours ago in a suicide attempt. She is currently alert, hyperventilating, and reports ringing in her ears (tinnitus). What should you understand about this presentation?",
     choices: [
-      "This is consistent with salicylate (aspirin) toxicity, which can cause tinnitus and altered acid-base status; she needs prompt transport and monitoring even though she is currently alert",
-      "Tinnitus and hyperventilation are unrelated to the aspirin ingestion",
-      "This means the ingestion was harmless since she is alert",
-      "No transport is needed since she can hear you clearly",
+      "Salicylate toxicity (tinnitus, acid-base changes); transport and monitor even though alert",
+      "Tinnitus and hyperventilation are unrelated to the aspirin and suggest a panic attack",
+      "The ingestion was harmless, since an alert patient at 2 hours is past the danger window",
+      "No transport is needed, since she can hear and speak clearly despite the ringing"
     ],
     answerIndex: 0,
     explanation:
@@ -2177,12 +2057,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A patient overdosed on acetaminophen and is currently asymptomatic but the ingestion was 4 hours ago. Why is it dangerous to assume 'no symptoms now' means 'no danger'?",
-    choices: [
-      "Acetaminophen toxicity, particularly liver injury, often has a delayed onset of symptoms, sometimes appearing a day or more after ingestion, so a currently asymptomatic patient can still be at serious risk",
-      "Acetaminophen never causes any harm regardless of the amount taken",
-      "Symptoms of acetaminophen overdose always appear within 10 minutes",
-      "There is no risk from acetaminophen overdose under any circumstances",
-    ],
+    choices: ["Liver injury often appears a day or more later, so a well patient can be at risk", "Acetaminophen is safe in any amount, so an asymptomatic patient can be released", "Symptoms of toxicity always appear within the first hour, so 4 hours means it is safe", "Toxicity only occurs with alcohol, so a patient who did not drink has no risk"],
     answerIndex: 0,
     explanation:
       "Acetaminophen overdose is notorious for a delayed presentation, with significant liver injury sometimes not apparent for 24 hours or more, so an asymptomatic patient shortly after ingestion can still require urgent evaluation and treatment. It is a real and potentially serious toxicity, and symptoms do not reliably appear within minutes.",
@@ -2212,10 +2087,10 @@ export const BATCH = [
     question:
       "A patient with agitation, dilated pupils, tachycardia, and hallucinations is suspected of using a hallucinogenic substance. He is not currently violent but is very anxious. What is the best initial approach?",
     choices: [
-      "Provide a calm, quiet environment, minimize stimulation, use reassuring communication, and monitor vital signs closely while considering other causes",
-      "Speak loudly and use bright lights to help him focus",
-      "Restrain him immediately without attempting verbal de-escalation",
-      "Leave him completely alone with no monitoring",
+      "Calm, quiet setting, low stimulation, reassurance, and close monitoring",
+      "Speak loudly and use bright lights to help him focus on you",
+      "Restrain him immediately without attempting any verbal de-escalation",
+      "Leave him alone in a dark room with no monitoring until transport"
     ],
     answerIndex: 0,
     explanation:
@@ -2228,10 +2103,10 @@ export const BATCH = [
     question:
       "A patient with a documented history of depression tells you calmly that she has a plan and access to means to end her life, but currently shows no outward signs of distress. What should you do?",
     choices: [
-      "Take her statement just as seriously as if she appeared visibly distressed, since a calm demeanor does not reduce real risk, and ensure her safety and transport for evaluation",
-      "Dismiss the statement because she appears calm",
-      "Tell her she is not being taken seriously because she is not crying",
-      "Leave her alone since she seems fine outwardly",
+      "Take it as seriously as visible distress, ensure her safety, and transport",
+      "Dismiss the statement, since a calm patient is not at real risk of harm",
+      "Tell her she will be taken seriously only once she shows real distress",
+      "Leave her at home with a referral, since she appears fine on the outside"
     ],
     answerIndex: 0,
     explanation:
@@ -2244,10 +2119,10 @@ export const BATCH = [
     question:
       "During a behavioral emergency call, the patient becomes verbally threatening and picks up a kitchen knife. What is the correct EMT action?",
     choices: [
-      "Retreat to a safe location and request law enforcement assistance before any further patient contact",
-      "Attempt to disarm the patient personally",
-      "Continue trying to talk to the patient at close range",
-      "Ignore the weapon and proceed with a physical exam",
+      "Retreat to safety and request law enforcement before further contact",
+      "Try to disarm the patient yourself before they can hurt anyone",
+      "Keep talking to the patient at close range to calm them",
+      "Ignore the weapon and continue with the physical exam"
     ],
     answerIndex: 0,
     explanation:
@@ -2260,10 +2135,10 @@ export const BATCH = [
     question:
       "A patient in mild heat exhaustion is nauseated and vomiting, making oral fluids unsafe to give. What should you do instead?",
     choices: [
-      "Move him to a cool environment, remove excess clothing, and prepare for transport with monitoring, deferring fluid replacement given his inability to tolerate oral intake safely",
-      "Force him to drink fluids despite ongoing vomiting",
-      "Give him nothing at all and provide no cooling measures",
-      "Immediately submerge him in ice water regardless of mental status",
+      "Cool environment, remove excess clothing, and transport with monitoring",
+      "Have him keep drinking small sips, even while he is vomiting",
+      "Give nothing by mouth and provide no cooling, since he is only mildly ill",
+      "Submerge him in ice water immediately, whatever his mental status"
     ],
     answerIndex: 0,
     explanation:
@@ -2276,10 +2151,10 @@ export const BATCH = [
     question:
       "A young athlete collapses during a summer practice with a core temperature of 106°F, confusion, and hot, sweaty (not necessarily dry) skin. Why is it important to know that heat stroke can present with either wet or dry skin?",
     choices: [
-      "Because relying solely on 'hot and dry skin' to diagnose heat stroke can cause a delay in recognizing exertional heat stroke, which often still has sweating present; altered mental status with severe hyperthermia is the key diagnostic feature, not skin moisture alone",
-      "Because skin moisture has no relationship to heat illness at all",
-      "Because sweaty skin always rules out heat stroke completely",
-      "Because dry skin always means the patient is well hydrated",
+      "Hot, dry skin is required to call it heat stroke, so check moisture first",
+      "Exertional heat stroke often still has sweating; mental status is key",
+      "Sweaty skin always rules out heat stroke and points to heat exhaustion",
+      "Dry skin means good hydration, so moist skin signals dehydration"
     ],
     answerIndex: 0,
     explanation:
@@ -2292,10 +2167,10 @@ export const BATCH = [
     question:
       "A hypothermic patient in cardiac arrest is found after prolonged cold water submersion. What is an important consideration regarding resuscitation efforts?",
     choices: [
-      "Resuscitation efforts may be continued longer than usual in significant hypothermia, since hypothermia can have a protective effect on the brain and organs, and patients have survived prolonged arrest in cold conditions",
-      "Resuscitation should never be attempted in a hypothermic cardiac arrest patient",
-      "Hypothermia has no effect on resuscitation decisions",
-      "CPR should be performed faster than normal in hypothermic patients",
+      "Resuscitation may continue longer, since hypothermia protects organs during arrest",
+      "Resuscitation should not be attempted after prolonged cold water submersion",
+      "Hypothermia has no effect on how long resuscitation should be continued",
+      "CPR should be faster than normal to make up for the slowed circulation"
     ],
     answerIndex: 0,
     explanation:
@@ -2308,10 +2183,10 @@ export const BATCH = [
     question:
       "A patient with frostbite to several fingers reports the digits are white, hard, and numb. What is the appropriate field management, per common protocol?",
     choices: [
-      "Protect the area from further trauma, remove constrictive jewelry, avoid rubbing or refreezing, and transport for controlled rewarming rather than attempting field rewarming unless specifically directed by protocol",
-      "Vigorously rub the fingers to restore circulation immediately",
-      "Apply direct high heat, such as a hot car heater vent, directly to the fingers",
-      "Pop any blisters present on the frostbitten skin",
+      "Protect the area, remove rings, avoid rubbing or refreezing, and transport for rewarming",
+      "Rub the fingers vigorously to restore circulation before transporting the patient",
+      "Warm the fingers directly in front of a hot car heater vent until color returns",
+      "Pop any blisters so that the fluid drains and the tissue can rewarm more evenly"
     ],
     answerIndex: 0,
     explanation:
@@ -2324,10 +2199,10 @@ export const BATCH = [
     question:
       "A scuba diver surfaces too quickly and develops joint pain, confusion, and shortness of breath shortly after. What condition should be suspected, and what treatment is critical?",
     choices: [
-      "Decompression sickness; give high-flow oxygen and arrange transport to a facility capable of hyperbaric treatment",
-      "A simple muscle cramp requiring no urgent care",
-      "Heat stroke, requiring ice-water immersion",
-      "A common cold unrelated to the diving activity",
+      "Decompression sickness; oxygen and transport for hyperbaric care",
+      "A simple muscle cramp from exertion that needs no urgent care",
+      "Heat stroke from the dive suit, treated with ice-water immersion",
+      "A common cold unrelated to diving, treated with rest and fluids"
     ],
     answerIndex: 0,
     explanation:
@@ -2359,12 +2234,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A dog bite victim has a deep laceration to the forearm with active bleeding but no signs of arterial spurting. What are appropriate EMT priorities, beyond direct wound care?",
-    choices: [
-      "Control bleeding with direct pressure, assess for other injuries, and gather information about the animal (vaccination status, whereabouts) for possible rabies risk assessment at the hospital",
-      "Ignore the bite entirely since it is not actively spurting blood",
-      "Immediately amputate the affected limb",
-      "Refuse to ask about the animal since it is not medically relevant",
-    ],
+    choices: ["Direct pressure, check for other injuries, and get the animal's vaccine status", "Ignore the bite, since bleeding that is not spurting does not need any field treatment", "Apply a tourniquet first, then rinse the wound for 15 minutes before transporting", "Avoid asking about the animal, since rabies risk is assessed only by the hospital"],
     answerIndex: 0,
     explanation:
       "Beyond controlling bleeding and assessing for other injuries, gathering information about the biting animal (vaccination status, if known, and whereabouts/ability to be located) is medically relevant for rabies risk assessment and treatment decisions at the hospital. This information should not be ignored, and amputation is never an appropriate field action for a laceration.",
@@ -2392,10 +2262,10 @@ export const BATCH = [
     question:
       "A patient with a known history of cirrhosis presents with vomiting large amounts of bright red blood. What is the priority EMT management?",
     choices: [
-      "Support the airway (positioning to prevent aspiration, suction as needed), treat for shock, provide oxygen, and transport rapidly, since this may represent life-threatening bleeding (e.g., from esophageal varices)",
-      "Give him food to settle his stomach",
-      "Delay transport until the bleeding fully stops on scene",
-      "Ignore the bleeding since cirrhosis patients commonly vomit",
+      "Protect the airway, treat for shock, give oxygen and transport rapidly",
+      "Give small sips of water or a little food to help settle his stomach",
+      "Stay on scene until the bleeding stops on its own, then begin transport",
+      "Lay him flat and supine to reduce the flow of blood to the esophagus"
     ],
     answerIndex: 0,
     explanation:
@@ -2408,10 +2278,10 @@ export const BATCH = [
     question:
       "A patient with abdominal pain also reports black, tarry stools over the past two days. What does this finding most likely represent?",
     choices: [
-      "Melena, suggesting upper gastrointestinal bleeding, which should be treated as a potentially serious finding",
-      "A normal variation in stool color with no significance",
-      "A sign of a broken bone",
-      "Evidence of a skin infection",
+      "Melena, suggesting upper GI bleeding; treat it as serious",
+      "A normal change in stool color from diet, with no significance",
+      "A side effect of antacids that needs no further concern",
+      "Lower GI bleeding from hemorrhoids, which is rarely serious"
     ],
     answerIndex: 0,
     explanation:
@@ -2423,12 +2293,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A pregnant patient at 39 weeks reports contractions that are 3 minutes apart, lasting 60 seconds, and she states she feels the urge to have a bowel movement (a common sign of imminent delivery). What is the appropriate next EMT action?",
-    choices: [
-      "Prepare for imminent delivery by visualizing the perineum for crowning before making a transport decision",
-      "Immediately begin rapid transport with lights and sirens without any assessment for crowning",
-      "Tell her to hold her legs together to delay delivery",
-      "Refuse to examine her at all due to modesty concerns",
-    ],
+    choices: ["Prepare for imminent delivery; check the perineum for crowning before deciding on transport", "Immediately begin rapid transport with lights and sirens without any assessment for crowning", "Tell her to hold her legs together to delay delivery", "Refuse to examine her at all due to modesty concerns"],
     answerIndex: 0,
     explanation:
       "The urge to have a bowel movement in a laboring patient with closely spaced contractions is a classic sign of imminent delivery, and the EMT should check for crowning to determine whether to prepare for field delivery or attempt transport. Rushing to transport without this assessment, physically restricting the mother, or refusing to examine her at all could result in an unsupported, uncontrolled delivery.",
@@ -2440,10 +2305,10 @@ export const BATCH = [
     question:
       "During a field delivery, the infant's shoulders appear to be stuck after the head has delivered (shoulder dystocia). What should the EMT do?",
     choices: [
-      "Avoid excessive traction on the head; apply gentle downward pressure on the head as directed by protocol/guidance (McRoberts-type positioning with knees to chest may help), and prepare for rapid transport if delivery cannot be completed promptly",
-      "Pull firmly and repeatedly on the infant's head until the shoulders free",
-      "Push the head back into the birth canal",
-      "Wait passively with no intervention or positioning changes",
+      "Avoid traction on the head; use McRoberts positioning, prepare for rapid transport",
+      "Pull firmly and repeatedly on the infant's head until the shoulders come free",
+      "Push the infant's head back into the birth canal and transport the mother at once",
+      "Wait without any intervention or position change for the shoulders to release"
     ],
     answerIndex: 0,
     explanation:
@@ -2456,10 +2321,10 @@ export const BATCH = [
     question:
       "A newborn is delivered and is crying vigorously, moving all extremities, and has a pink, well-perfused body with only slightly blue hands and feet. How should this newborn's condition generally be regarded?",
     choices: [
-      "This is a generally reassuring, vigorous newborn presentation; acrocyanosis (blue hands/feet) alone is a common, normal finding in the first minutes of life",
-      "This indicates the newborn is in severe distress and requires immediate chest compressions",
-      "This means resuscitation has already failed",
-      "The blue hands and feet mean the infant needs to be submerged in warm water immediately",
+      "A reassuring, vigorous newborn; blue hands and feet alone are normal at first",
+      "The newborn is in severe distress and needs immediate chest compressions",
+      "Resuscitation has already failed, and the newborn is unlikely to improve",
+      "The blue hands and feet mean the infant must be placed in warm water now"
     ],
     answerIndex: 0,
     explanation:
@@ -2471,12 +2336,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A newborn is delivered at an estimated 28 weeks gestation (significantly premature) and is small with thin skin and poor muscle tone. What special considerations are important for this newborn's care?",
-    choices: [
-      "Extra emphasis on preventing heat loss (drying, warming, skin-to-skin or appropriate wrapping), gentle handling, and heightened readiness for respiratory support, given the increased risks of prematurity",
-      "No special considerations are needed since all newborns are treated identically",
-      "The infant should be left uncovered to allow for better observation",
-      "Premature infants require no monitoring since they are typically robust",
-    ],
+    choices: ["Prevent heat loss, handle gently, and be ready to support breathing", "No special care is needed, since all newborns are managed the same way", "Leave the infant uncovered so that skin color can be watched", "Skip monitoring, since premature infants are usually robust"],
     answerIndex: 0,
     explanation:
       "Premature newborns are at significantly higher risk for hypothermia, respiratory distress, and other complications, so extra emphasis on warmth, gentle handling, and readiness to support breathing is critical. Leaving the infant uncovered or assuming no special care is needed would put a vulnerable premature newborn at serious risk.",
@@ -2487,12 +2347,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A woman reports severe, one-sided lower abdominal pain that occurs consistently in the middle of her menstrual cycle, with no fever and normal vital signs, and states this happens to her periodically. What is this most consistent with?",
-    choices: [
-      "Mittelschmerz, a benign condition related to ovulation, though other serious causes should still be considered if the presentation is different from her usual pattern",
-      "A life-threatening ruptured ectopic pregnancy in every case",
-      "Appendicitis in every case",
-      "This always requires emergency surgery",
-    ],
+    choices: ["Mittelschmerz (ovulation pain), but consider other causes if it differs from her usual pattern", "A ruptured ectopic pregnancy, since one-sided pelvic pain always means a tubal rupture", "Appendicitis, since right or left lower abdominal pain always comes from the appendix", "Ovarian torsion, which always needs emergency surgery regardless of her vital signs"],
     answerIndex: 0,
     explanation:
       "Recurrent, predictable mid-cycle one-sided pelvic pain with normal vitals and no fever is classic for mittelschmerz (ovulation pain), a generally benign condition, though EMTs should still assess for and remain alert to more serious causes if the pain pattern is different from the patient's usual experience or if other concerning findings are present. It is not automatically a ruptured ectopic pregnancy or appendicitis, and it does not always require emergency surgery.",
@@ -2503,12 +2358,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "A patient reports lower abdominal pain, fever, and abnormal vaginal discharge, with a history of multiple sexual partners. What condition should be considered?",
-    choices: [
-      "Pelvic inflammatory disease (PID), an infection that requires medical evaluation and treatment",
-      "A simple urinary tract infection that never requires evaluation",
-      "This is always a normal menstrual finding",
-      "This is unrelated to any infectious process",
-    ],
+    choices: ["Pelvic inflammatory disease, an infection needing evaluation and treatment", "A simple urinary tract infection that never needs any further evaluation", "A normal menstrual finding seen in every patient of this age group", "A problem unrelated to any infection, such as simple constipation"],
     answerIndex: 0,
     explanation:
       "Lower abdominal pain, fever, and abnormal discharge in this context raise concern for pelvic inflammatory disease, an infection of the reproductive organs that requires medical evaluation and treatment to prevent complications. This is not simply a normal menstrual finding, and while a UTI is a differential, this presentation still warrants evaluation, not automatic dismissal.",
@@ -2520,10 +2370,10 @@ export const BATCH = [
     question:
       "A pregnant patient at 30 weeks is involved in a low-speed motor vehicle collision with no visible injury and denies pain, but reports feeling the baby move normally. What is the appropriate EMT approach?",
     choices: [
-      "Still recommend transport and evaluation, since placental abruption and other injuries can occur even after seemingly minor trauma and may not be immediately apparent",
-      "Tell her no evaluation is needed since she feels fine and the baby is moving",
-      "Assume there is no risk to the pregnancy from any collision",
-      "Only assess her and skip any consideration of the fetus entirely",
+      "Still recommend evaluation, since abruption can follow minor trauma unseen",
+      "Tell her no evaluation is needed, since she feels fine and the baby moves",
+      "Assume there is no risk to the pregnancy from a low-speed collision",
+      "Assess only the mother and leave the fetus out of the assessment"
     ],
     answerIndex: 0,
     explanation:
@@ -2536,10 +2386,10 @@ export const BATCH = [
     question:
       "PRIORITIZATION: You respond to a scene with two obstetric patients. Patient A is at 38 weeks with mild, irregular contractions and no bleeding. Patient B is at 34 weeks with a rigid, tender uterus and dark vaginal bleeding after a fall. Which patient requires more urgent management and transport?",
     choices: [
-      "Patient A, because she is closer to full term",
-      "Patient B, because rigid tender uterus with bleeding after trauma suggests placental abruption, a life-threatening emergency for mother and fetus",
-      "Both patients are equally low priority",
-      "Neither patient needs transport",
+      "Patient A, because she is closer to full term and may deliver soon",
+      "Patient B: a rigid, tender, bleeding uterus after trauma suggests abruption",
+      "Both are equal priority, since both pregnancies are past 36 weeks",
+      "Neither needs transport, since bleeding late in pregnancy is often normal"
     ],
     answerIndex: 1,
     explanation:
@@ -2569,10 +2419,10 @@ export const BATCH = [
     question:
       "A woman who just delivered a healthy newborn 5 minutes ago now reports feeling dizzy, and you note her blood pressure is 84/50 with heart rate 128. What should you consider as a likely contributing cause?",
     choices: [
-      "Postpartum hemorrhage, which should prompt assessment of vaginal bleeding, fundal massage per protocol, treatment for shock, and rapid transport",
-      "This is a completely normal finding requiring no action after any delivery",
-      "This is unrelated to the delivery and requires no specific consideration of blood loss",
-      "This always means the newborn, not the mother, needs treatment",
+      "Postpartum hemorrhage: check bleeding, fundal massage, treat shock, transport",
+      "A completely normal finding after any delivery that requires no action",
+      "A problem unrelated to the delivery that needs no thought of blood loss",
+      "A sign that the newborn, not the mother, is the one who needs treatment"
     ],
     answerIndex: 0,
     explanation:
@@ -2585,10 +2435,10 @@ export const BATCH = [
     question:
       "A term newborn after delivery has good tone, is crying, and has a heart rate of 140. According to standard newborn assessment priorities, what should you check first, immediately after birth?",
     choices: [
-      "Whether the infant is term, has good tone, and is breathing or crying, since these three questions guide the immediate next steps of care",
-      "The newborn's exact birth weight to the gram before doing anything else",
-      "Whether the parents have chosen a name yet",
-      "The color of the infant's eyes",
+      "Term, good tone, and breathing or crying: these guide the next steps",
+      "The newborn's exact birth weight to the gram before anything else",
+      "Whether the newborn has passed urine or stool since delivery",
+      "The newborn's blood glucose level before any other care is given"
     ],
     answerIndex: 0,
     explanation:
@@ -2601,10 +2451,10 @@ export const BATCH = [
     question:
       "A pregnant patient at term reports her water broke (rupture of membranes) but she is not having contractions and there is no crowning. What is the appropriate transport decision?",
     choices: [
-      "She can generally be transported to the hospital in a position of comfort while monitoring for signs of imminent delivery or complications such as a prolapsed cord",
-      "She must deliver on scene regardless of her contraction status",
-      "Rupture of membranes always means delivery within the next minute",
-      "No transport is needed since her water breaking is not significant",
+      "Transport in a position of comfort, watching for delivery or prolapsed cord",
+      "She must deliver on scene now, whether or not she is having contractions",
+      "Rupture of membranes always means delivery within the next few minutes",
+      "No transport is needed, since her water breaking alone is not significant"
     ],
     answerIndex: 0,
     explanation:
@@ -2617,10 +2467,10 @@ export const BATCH = [
     question:
       "A patient in her third trimester reports decreased fetal movement over the past day compared to her usual pattern, with no pain or bleeding. What is the appropriate EMT approach?",
     choices: [
-      "Take the report seriously as it may indicate fetal distress, and recommend transport and evaluation even though she has no pain or bleeding",
-      "Tell her decreased fetal movement is never significant",
-      "Refuse transport since there is no pain or bleeding",
-      "Assume the baby is fine without any further consideration",
+      "Take it seriously as possible fetal distress and recommend transport",
+      "Tell her decreased fetal movement late in pregnancy is never significant",
+      "Decline transport, since there is no pain or bleeding to suggest a problem",
+      "Have her rest and recheck in a week, since babies have quiet periods"
     ],
     answerIndex: 0,
     explanation:
@@ -2634,9 +2484,9 @@ export const BATCH = [
       "PRIORITIZATION: Among these newborn findings immediately after delivery, which would require you to begin positive-pressure ventilation right away, after initial drying/warming/stimulation?",
     choices: [
       "Heart rate 150, vigorous cry, pink centrally with blue hands and feet",
-      "Heart rate 80, limp tone, weak and irregular respiratory effort despite stimulation",
-      "Heart rate 130, good tone, crying loudly",
-      "Heart rate 140, good tone, pink all over",
+      "Heart rate 80, limp tone, and weak, irregular breathing despite stimulation",
+      "Heart rate 130, good flexed tone, and crying loudly after drying",
+      "Heart rate 140, good tone, active movement, and pink all over"
     ],
     answerIndex: 1,
     explanation:

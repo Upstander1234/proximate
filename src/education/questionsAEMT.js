@@ -82,7 +82,7 @@ export const AEMT_QUESTIONS = [
       "Sinus tachycardia",
       "Supraventricular tachycardia",
       "Ventricular tachycardia",
-      "Atrial fibrillation",
+      "Atrial fibrillation (rapid)"
     ],
     answerIndex: 1,
     explanation:
@@ -118,10 +118,10 @@ export const AEMT_QUESTIONS = [
     question:
       "A trauma patient with signs of hemorrhagic shock has a systolic blood pressure of 78 mmHg. Local protocol calls for permissive hypotension. What is the most appropriate fluid resuscitation target?",
     choices: [
-      "Infuse crystalloid rapidly until systolic blood pressure reaches 120 mmHg",
-      "Withhold all IV fluids until arrival at the trauma center",
-      "Titrate crystalloid to maintain a palpable radial pulse or a systolic pressure around 80-90 mmHg",
-      "Give a single 2-liter bolus regardless of the resulting blood pressure",
+      "Infuse crystalloid rapidly until the systolic blood pressure reaches 120 mmHg",
+      "Withhold all IV fluids until arrival at the trauma center, whatever the pressure",
+      "Titrate crystalloid to a palpable radial pulse or a systolic pressure of 80-90 mmHg",
+      "Give a single 2-liter bolus regardless of the blood pressure that results"
     ],
     answerIndex: 2,
     explanation:
@@ -155,10 +155,10 @@ export const AEMT_QUESTIONS = [
     question:
       "A patient with a known history of anaphylaxis to bee stings presents with hives, audible wheezing, and a blood pressure of 82/50 mmHg after a sting 10 minutes ago. Which finding most strongly supports immediate epinephrine administration over antihistamine alone?",
     choices: [
-      "The presence of hives on the arms",
-      "The hypotension and wheezing indicating systemic, multi-system involvement",
-      "The patient's stated allergy history",
-      "The 10-minute time interval since the sting",
+      "The presence of hives on the arms and chest",
+      "Hypotension and wheezing, showing systemic involvement",
+      "The patient's stated history of a bee sting allergy",
+      "The 10-minute interval since the sting occurred"
     ],
     answerIndex: 1,
     explanation:
@@ -173,11 +173,7 @@ export const AEMT_QUESTIONS = [
     question:
       "Under most EMS scope-of-practice models, which of the following best describes the AEMT's role relative to the EMT and the Paramedic?",
     choices:
-      ["AEMTs may perform every skill within Paramedic scope except drug administration",
-      "AEMTs provide a limited set of advanced skills, including IV/IO access and a restricted medication list, beyond EMT scope but short of full Paramedic scope",
-      "AEMTs are limited to exactly the same scope of practice as an EMT",
-      "AEMTs may independently establish standing orders without medical direction",
-    ],
+      ["AEMTs may do every paramedic skill except giving any medications", "A limited set of advanced skills, like IV/IO and some drugs, short of paramedic", "AEMTs have exactly the same scope of practice as an EMT in every state", "AEMTs may write their own standing orders without any medical direction or oversight"],
     answerIndex: 1,
     explanation:
       "The AEMT level sits between EMT and Paramedic: it adds skills such as IV/IO access, a limited formulary, and supraglottic airway placement, but does not include the full Paramedic scope (e.g., endotracheal intubation, cardiac pacing, broader pharmacology). All EMS providers, including AEMTs, function under medical direction/protocols, not independent authority to create standing orders.",

@@ -14,7 +14,7 @@ while IFS= read -r key; do
     $PY transfer/edit.py "$pr" --key $k --label "$lab" --seed 11 --n 4 --from $ref 2>&1 | grep -E "picked|Error|Trace"
     [ -d derived/medic_bun_x_$k ] && $PY transfer/samecheck.py derived/medic_bun_x_$k
   elif [[ $kind == outfit ]]; then
-    R=(); if [[ $ref != - ]]; then [ -e "$ref" ] && R=(--ref "$ref") || R=(--ref "$O/$ref"); fi
+    R=(); if [[ $ref != - ]]; then [ -e "$ref" ] && R=(--ref "$ref") || R=(--ref "$([ -e "$O/$ref" ] && echo "$O/$ref" || echo "$O/_other_pose/$ref")"); fi
     $PY transfer/edit.py "$pr" --key $k --label "$lab" --seed 11 --n 4 $R 2>&1 | grep -E "picked|Error|Trace"
   else echo "unsupported kind $kind for $k"; continue; fi
   [ -d derived/medic_bun_x_$k ] && { $PY transfer/materialize.py derived/medic_bun_x_$k >/dev/null 2>&1; $PY transfer/legmask.py derived/medic_bun_x_$k >/dev/null 2>&1; }

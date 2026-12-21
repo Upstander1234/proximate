@@ -36,9 +36,9 @@ console.log("[FAILED ATTEMPTS]");
   for (let i = 0; i < 40; i++) {
     const { p } = fresh();
     p._laryngoTolerance = 3; p.airwayFluid = 0;
-    for (let k = 0; k < 3; k++) applyAirwayAttempt(p, "esophageal", { viewGrade: 1 });
+    for (let k = 0; k < 3; k++) applyAirwayAttempt(p, "esophagealRecognized", { viewGrade: 1 });
     if ((p._vomitReserve ?? 3) < 3) vomitedEarly++;
-    for (let k = 0; k < 4; k++) applyAirwayAttempt(p, "esophageal", { viewGrade: 1 });
+    for (let k = 0; k < 4; k++) applyAirwayAttempt(p, "esophagealRecognized", { viewGrade: 1 });
     if ((p._vomitReserve ?? 3) < 3) vomitedLate++;
   }
   check("no emesis within the miss tolerance", vomitedEarly === 0, `${vomitedEarly}/40`);
@@ -47,12 +47,12 @@ console.log("[FAILED ATTEMPTS]");
   let teethBad = 0, teethGood = 0;
   for (let i = 0; i < 200; i++) {
     const a = fresh().p; applyAirwayAttempt(a, "noview", { viewGrade: 4 }); if (a.teethBroken > 0) teethBad++;
-    const b = fresh().p; applyAirwayAttempt(b, "esophageal", { viewGrade: 1 }); if (b.teethBroken > 0) teethGood++;
+    const b = fresh().p; applyAirwayAttempt(b, "esophagealRecognized", { viewGrade: 1 }); if (b.teethBroken > 0) teethGood++;
   }
   check("poor view can break teeth, good view cannot", teethBad > 10 && teethGood === 0, `${teethBad}/200 vs ${teethGood}/200`);
   // Finite emesis: reserve never goes below zero and fluid stays bounded.
   const { p } = fresh(); p._laryngoTolerance = 0;
-  for (let k = 0; k < 30; k++) applyAirwayAttempt(p, "esophageal", { viewGrade: 3 });
+  for (let k = 0; k < 30; k++) applyAirwayAttempt(p, "esophagealRecognized", { viewGrade: 3 });
   check("emesis is finite and fluid bounded", p._vomitReserve >= 0 && p.airwayFluid <= 0.7, `reserve ${p._vomitReserve}, fluid ${p.airwayFluid.toFixed(2)}`);
 }
 
@@ -61,10 +61,10 @@ console.log("[SEDATION GATES THE CONSEQUENCES]");
   let awakeV = 0, sedV = 0;
   for (let i = 0; i < 60; i++) {
     const a = fresh().p; a._laryngoTolerance = 0;
-    for (let k = 0; k < 3; k++) applyAirwayAttempt(a, "esophageal", { viewGrade: 1 });
+    for (let k = 0; k < 3; k++) applyAirwayAttempt(a, "esophagealRecognized", { viewGrade: 1 });
     if (a._vomitReserve < 3) awakeV++;
     const b = fresh().p; b._laryngoTolerance = 0; b.sedationDepth = 0.95; b.consciousness = "unconscious";
-    for (let k = 0; k < 3; k++) applyAirwayAttempt(b, "esophageal", { viewGrade: 1 });
+    for (let k = 0; k < 3; k++) applyAirwayAttempt(b, "esophagealRecognized", { viewGrade: 1 });
     if (b._vomitReserve < 3) sedV++;
   }
   check("sedated patient vomits far less than awake", sedV < awakeV * 0.3, `${sedV}/60 vs ${awakeV}/60`);

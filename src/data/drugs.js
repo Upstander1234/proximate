@@ -124,7 +124,7 @@ export const DRUGS = {
     // but the platelet-rich clot still needs P2Y12 blockade and anticoagulation
     // for fuller suppression — see the dual-pathway note in conditions.js::acs.
     receptors: { antiplatelet: 0.6 },
-    note: "Give to ALL cardiac chest pain. Dissection is rare; the MI benefit outweighs the risk."
+    note: "Suspected cardiac chest pain. Contraindicated with allergy, active bleeding, or suspected aortic dissection."
   },
 
   oralGlucose: {
@@ -299,7 +299,7 @@ export const DRUGS = {
     receptors: { venodilation: 0.8, arteriolarDilation: 0.4 },
     hold: (v) => v.sbp < 100 && "SBP under 100. HOLD.",
     preloadDependent: true,
-    note: "Agency-supplied. AVOID in suspected dissection: it drops the pressure holding the tear closed."
+    note: "Agency-supplied. Contraindicated with hypotension, PDE-5 inhibitor use, suspected right-ventricular infarct, or suspected aortic dissection."
   },
 
   saline: {
@@ -430,7 +430,7 @@ export const DRUGS = {
     sedative: 0.1,   // direct opioid CNS depression; see pk.js overdoseTail and the sedationDepth note
     fx: { pain: -8 },                   // direct respiratory depression (opioid effect will be blocked by naloxone)
     receptors: {},                               // no α/β receptors; pain & RR handled via fx
-    note: "National Scope: parenteral analgesia is AEMT. PREFERRED over nitro in dissection."
+    note: "National Scope: parenteral analgesia is AEMT. Watch respiratory drive; naloxone reverses it."
   },
 
   morphine: {
@@ -1317,7 +1317,7 @@ export const DRUGS = {
     // so in ACS the two are additive (read multiplicatively in conditions.js).
     // 0.55 = a strong single-pathway effect on the fibrin limb.
     receptors: { anticoagulant: 0.55 },
-    note: "Anticoagulation in PE. Catastrophic in dissection or hemorrhage."
+    note: "Anticoagulant. Contraindicated with active bleeding, hemorrhagic stroke, or aortic dissection."
   },
 
   /* ================================================================
@@ -1470,7 +1470,9 @@ export const DRUGS = {
     // probe midazolam's entry used, matching the original (dead) -5 offset's
     // documented intent while staying clearly smaller than midazolam's -10.1.
     receptors: { arteriolarDilation: 0.058 },
-    fx: { pain: -9 },                   // sedation, mild SBP drop via arteriolarDilation
+    // Was fx:{pain:-9}. Etomidate is a hypnotic with no analgesic action (bug S);
+    // sedation comes from `sedative`, the SBP drop from arteriolarDilation.
+    fx: {},
     note: "RSI induction. Hemodynamically kind — which is why you reach for it in shock."
   },
 
@@ -1504,6 +1506,6 @@ export const DRUGS = {
     name: "Thrombolytic (alteplase)", route: "IV", lvl: 4,
     onset: 300, dur: 9999, max: 1,
     fx: { shunt: -0.35, coag: -30, plasminActivity: 1.0 },
-    note: "National Scope: thrombolytics are Paramedic-level. Massive PE. Catastrophic if it is a dissection."
+    note: "National Scope: thrombolytics are Paramedic-level. Contraindicated with active bleeding, recent trauma or surgery, hemorrhagic stroke, or aortic dissection."
   },
 };

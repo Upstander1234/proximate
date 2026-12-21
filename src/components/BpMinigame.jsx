@@ -4,6 +4,7 @@ import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 import EquipmentCard from "./EquipmentCard.jsx";
+import HintToggle from "./HintToggleMinigame.jsx";
 
 // Manual blood pressure by auscultation. A real arm with a real cuff and a
 // real manometer needle, not a label. Placing the stethoscope wrong (over
@@ -188,17 +189,17 @@ export default function BpMinigame({ open, kind, pat, assist, interrupted, onRes
     const loS = trueSbp - 6 * tol, hiS = trueSbp + 6 * tol;
     const loD = trueDbp - 6 * tol, hiD = trueDbp + 6 * tol;
     if (sysMark == null || diaMark == null) { fail("You let the cuff run all the way down without marking both sounds. No reading."); return; }
-    if (diaMark >= sysMark) { fail("That diastolic mark is at or above the systolic mark. Something was heard out of order — redo it."); return; }
+    if (diaMark >= sysMark) { fail("Your second mark is at or above your first. The two numbers make no reading."); return; }
     const sysOk = sysMark >= loS && sysMark <= hiS, diaOk = diaMark >= loD && diaMark <= hiD;
     if (sysOk && diaOk) { win(`${sysMark} over ${diaMark}, by auscultation. Clear first sound, clear disappearance.`); return; }
-    if (!sysOk && sysMark < loS) fail(`Systolic reads low (${sysMark}). The cuff likely wasn't inflated high enough before you started listening — the first beats were already there when you began.`);
+    if (!sysOk && sysMark < loS) fail(`Systolic reads low (${sysMark}). The cuff likely wasn't inflated high enough before you started listening, the first beats were already there when you began.`);
     else if (!sysOk) fail(`Systolic reads high (${sysMark}). You marked it before the sound was really there.`);
     else fail(`Diastolic reads off (${diaMark}). You marked it before the sound actually disappeared, or after you'd already stopped listening closely.`);
   };
 
   const body = () => {
     if (step === 0) return (<>
-      <Line>1. Place the stethoscope over the brachial artery, medial side of the antecubital fossa.</Line>
+      <><Line>Place the stethoscope.</Line><HintToggle k="bpListen" /></>
       {!chosen ? <Line>Click a spot on the arm.</Line> : (
         <Line>{goodSpot ? "Good pulse under the diaphragm." : "Weak or no pulse here. Wrong spot."}</Line>
       )}
@@ -208,13 +209,13 @@ export default function BpMinigame({ open, kind, pat, assist, interrupted, onRes
     if (step === 1) {
       const canRelease = pressure >= 40;
       return (<>
-        <Line>2. Press and hold the bulb to inflate the cuff. Go well past where you'd expect the pulse to disappear.</Line>
+        <><Line>Press and hold the bulb.</Line><HintToggle k="bpListen" /></>
         <button style={canRelease ? GO : NEUTRAL} disabled={!canRelease} onClick={() => setStep(2)}>Start releasing the valve</button>
       </>);
     }
     // step 2: deflate and auscultate
     return (<>
-      <Line>3. Press and hold the valve to crack it open and let the pressure fall slowly. Mark the first sound, then mark where it disappears.</Line>
+      <><Line>Press and hold the valve. Mark what you hear.</Line><HintToggle k="bpListen" /></>
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
         <div style={{ width: 14, height: 14, borderRadius: 6, background: audible ? C.hr : "#16202A", border: `1px solid ${audible ? C.hr : C.line}`,
           boxShadow: audible ? `0 0 8px ${C.hr}` : "none" }} />
@@ -235,7 +236,7 @@ export default function BpMinigame({ open, kind, pat, assist, interrupted, onRes
       <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Manual blood pressure</div>
         <EquipmentCard name={"bpcuff"} caption="Cuff, bulb and gauge" />
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
             The patient's condition just changed. Check the alert once you're done, or abandon now.

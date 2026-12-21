@@ -10,10 +10,11 @@
 // resolve, arrestWarning, critical, App.jsx) reads exactly what it did before.
 import { GRACE } from "./scope.js";
 import { SCEN } from "./data/scenarios.js";
+import { buildCustomScenario } from "./data/customScenario.js";
 import { MECHANISM_TREATABILITY } from "./physio/mortality.js";
 import { CONDITIONS } from "./physio/conditions.js";
 import { woundDef } from "./physio/wounds.js";
-import { Patient } from "./physio/patient.js";
+import { Patient, scenarioSex } from "./physio/patient.js";
 import { updateObstetric } from "./physio/obstetric.js";
 export { PK_PARAMS } from "./physio/pk.js";
 
@@ -81,17 +82,19 @@ function buildPatient(condKey, overrides, t) {
 // monitor and every legacy single-patient read.
 function ensureRoster(s) {
   if (s._roster && s._roster.length) return;
-  const scen = SCEN[s.scen] || {};
+  // Sandbox custom calls are not in SCEN; without this they built a healthy,
+  // condition-less patient whatever conditions the player picked.
+  const scen = (s.scen === "custom" && s.customParams ? buildCustomScenario(s.customParams) : SCEN[s.scen]) || {};
   s._roster = [];
   if (Array.isArray(scen.patients) && scen.patients.length) {
     scen.patients.forEach((p, i) => {
       const id = p.id || `p${i + 1}`;
-      const patient = buildPatient(p.condition, p.patient, s.t);
+      const patient = buildPatient(p.condition, { ...(p.patient || {}), sex: scenarioSex(p, p.patient) }, s.t);
       patient._id = id;   // lets pk.js scope s.doses to this patient — see giveDose()
       s._roster.push({ id, role: p.role || null, name: p.name || null, patient });
     });
   } else {
-    const patient = buildPatient(scen.condition, scen.patient, s.t);
+    const patient = buildPatient(scen.condition, { ...(scen.patient || {}), sex: scenarioSex(scen) }, s.t);
     patient._id = "primary";
     s._roster.push({ id: "primary", role: "primary", name: scen.patientName || null, patient });
   }

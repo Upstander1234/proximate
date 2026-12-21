@@ -18,6 +18,7 @@
 // all run) — this file only needs to pass the whole selected array through
 // as `condition`, unchanged from how a single key already worked.
 import { SCEN } from "./scenarios.js";
+import { pron, applyPron } from "../pronouns.js";
 import { CONDITIONS } from "../physio/conditions.js";
 import { CONDITION_INFO } from "../medicle.js";
 import { CONDITION_TAXONOMY } from "./conditionTaxonomy.js";
@@ -192,9 +193,9 @@ const HAND = {
   centralVertigo: {name: "Central vertigo (posterior circulation stroke)", correct: "STRK", dispatch: "Room spinning, plus new imbalance and slurred speech."},
   absenceSeizure: {name: "Absence seizure", correct: "SEIZ", dispatch: "Brief blank staring spells."},
   hypoglycemiaMaskedBleed: {name: "Hypoglycemia with a masked intracranial bleed", correct: "DIAB", dispatch: "Found down, low blood sugar, unwitnessed fall nearby."},
-  polytraumaFall: {name: "Polytrauma — fall", correct: "TRMA", dispatch: "Significant fall, multiple injuries."},
+  polytraumaFall: {name: "Polytrauma (fall)", correct: "TRMA", dispatch: "Significant fall, multiple injuries."},
   traumaPregnant: {name: "Trauma in pregnancy", correct: "TRMA", dispatch: "Pregnant patient, traumatic mechanism."},
-  polytraumaMoto: {name: "Polytrauma — motorcycle collision", correct: "TRMA", dispatch: "Motorcycle collision, multiple injuries."},
+  polytraumaMoto: {name: "Polytrauma (motorcycle collision)", correct: "TRMA", dispatch: "Motorcycle collision, multiple injuries."},
   pediatricDrowning: {name: "Pediatric drowning", correct: "RARF", dispatch: "Child pulled from the water, not breathing."},
   abdominalGSW: {name: "Penetrating abdominal trauma (GSW)", correct: "TRMA", dispatch: "Gunshot wound to the abdomen."},
   stabChestTension: {name: "Penetrating chest trauma / tension pneumothorax", correct: "TRMA", dispatch: "Stabbing, difficulty breathing."},
@@ -291,7 +292,7 @@ const HAND = {
   atropineOverdose: {name: "Anticholinergic toxidrome (atropine/plant alkaloid overdose)", correct: "ODPO", dispatch: "Agitated, confused, flushed and burning hot."},
   // Same recurring gap, a 7th time: RESP-037 (scenarios.js, queue item 28's
   // chlorine hazmat scenario) landed with no matching HAND entry.
-  toxicInhalationChlorine: {name: "Toxic gas inhalation (chlorine/irritant gas exposure)", correct: "SOBB", dispatch: "Coughing hard, eyes watering, can't catch his breath."},
+  toxicInhalationChlorine: {name: "Toxic gas inhalation (chlorine/irritant gas exposure)", correct: "SOBB", dispatch: "Coughing hard, eyes watering, can't catch {poss} breath."},
 };
 
 // Merge: hand-authored name/correct/dispatch (always) + imps/clothing (hand
@@ -305,9 +306,10 @@ const HAND = {
 // should never be allowed to take down every save in the game while it's
 // unfixed — so a missing entry degrades to a generic placeholder (loudly,
 // via console.warn, so it's still visible) instead of throwing.
+const MISSING_HAND = Object.keys(CONDITIONS).filter((k) => !HAND[k]);
+if (MISSING_HAND.length) console.warn(`customScenario.js: no HAND entry for ${MISSING_HAND.length} conditions (generic placeholder used): ${MISSING_HAND.join(", ")}`);
 export const CONDITION_META = Object.fromEntries(Object.keys(CONDITIONS).map((k) => {
   const hand = HAND[k];
-  if (!hand) console.warn(`customScenario.js: no HAND entry for condition "${k}" — falls back to a generic placeholder. Add one to HAND.`);
   const auto = SCENARIO_FIELDS_BY_CONDITION[k];
   return [k, {
     name: CONDITION_INFO[k]?.name || hand?.name || k,
@@ -347,14 +349,16 @@ export function buildCustomScenario({conditions, age, gender}) {
   // conditions were selected, fall back to scoring against all of them —
   // there's no better signal available for that edge case.
   const correctCodes = new Set((emergentMetas.length ? emergentMetas : metas).map((m) => m.correct));
+  const pronouns = gender === "male" ? "he" : gender === "female" ? "she" : "they";
+  const dispatch = applyPron(primary.dispatch, pron({pronouns}));
   return {
     cat: "sandbox", id: `CUSTOM-${keys.map((k) => k.toUpperCase()).join("_")}`,
-    pronouns: gender === "male" ? "he" : gender === "female" ? "she" : "they",
-    title: `${who}, ${a}. ${primary.dispatch}`,
+    pronouns,
+    title: `${who}, ${a}. ${dispatch}`,
     limit: 1200, transport: 480,
     bystanders: "A bystander flagged you down and is standing back now, watching.",
     units: [],
-    dispatch: [`${a}${genderLetter}. ${primary.dispatch}`,
+    dispatch: [`${a}${genderLetter}. ${dispatch}`,
       "Details limited — dispatch is working off a single caller."],
     update: [],
     impression: "You'll have to work this one from scratch — nobody wrote you a script for this presentation.",

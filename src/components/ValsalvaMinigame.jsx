@@ -15,7 +15,7 @@ const btn = (bg, bd, col) => ({ background: bg, border: `1px solid ${bd}`, color
 const GO = btn("#122A18", C.hr, C.hr);
 const NEUTRAL = btn("#10151A", C.line, C.text);
 
-export default function ValsalvaMinigame({ open, kind, pat, assist, interrupted, onResolve }) {
+export default function ValsalvaMinigame({ open, kind, assist, interrupted, onResolve }) {
   const [phase, setPhase] = useState("strain");   // strain | done
   const [p, setP] = useState(0);                  // pressure, mmHg
   const [t, setT] = useState(0);                  // seconds strained
@@ -50,7 +50,7 @@ export default function ValsalvaMinigame({ open, kind, pat, assist, interrupted,
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Valsalva maneuver</div>
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         {interrupted && phase === "strain" && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
             The patient's condition just changed. Stop now and attend to it, or abandon.

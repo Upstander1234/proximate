@@ -1,0 +1,103 @@
+// patientRuntime.js: runs the physiology engine for the 3D call, on the same fixed
+// 0.1 s step as the 2D game (proposal 6.2), from dispatch onward with no phase reset.
+// The engine is the only source of patient state; this file only steps it, records
+// commands, and publishes presentation values (breath phase, eyes, pupil size) that
+// the body renders. Nothing here writes physiology except through giveDose().
+import { physio, activePatient, giveDose, critical } from "../../physiology.js";
+import { loadScenario } from "./scenario3d.js";
+import { pupilState } from "../../physio/pupils.js";
+
+const STEP = 0.1;
+
+/** `scenario` is a key or an already loaded scenario (scenario3d.js). */
+export function createPatientRuntime(scenario = "od") {
+  const sc = typeof scenario === "string" ? loadScenario(scenario) : scenario;
+  const { S, pr, Subj, Poss } = sc;
+  const s = { scen: sc.key, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
+    patientName: sc.name, onSceneAt: null, fired: {}, ...(S.seed?.() ?? {}) };
+  let acc = 0, v = physio(s), breath = 0;
+  const happened = []; // the scenario's own scripted events, waiting to be told
+  const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1 };
+
+  function update(dt) {
+    if (sc.staging.startsAtArrival && s.onSceneAt == null) acc = 0;
+    else acc += dt;
+    while (acc >= STEP) {
+      acc -= STEP;
+      s.t = +(s.t + STEP).toFixed(3);
+      v = physio(s);
+      // The scenario's events, timed from arrival, as in the 2D tick.
+      (S.events || []).forEach((e, i) => {
+        if (s.onSceneAt == null || s.fired[i] || s.t - s.onSceneAt < e.at) return;
+        s.fired[i] = 1;
+        const r = e.fire(s);
+        if (r) { happened.push(r.text); if (r.set) Object.assign(s, r.set); }
+      });
+    }
+    // Presentation: breath cycle at the engine's rate; chest excursion scales with
+    // tidal volume relative to a 0.5 L adult breath. Inspiration about 40% of the
+    // cycle (I:E about 1:1.5 at rest). [A]
+    const pat = activePatient(s);
+    const rr = Math.max(0, v.rr ?? 0);
+    breath = (breath + (rr / 60) * dt) % 1;
+    const insp = 0.4;
+    const shape = breath < insp ? Math.sin((breath / insp) * Math.PI / 2) : Math.cos(((breath - insp) / (1 - insp)) * Math.PI / 2);
+    pres.breathPhase = breath;
+    pres.cons = v._cons;
+    pres.chest = rr > 0 ? shape * Math.min(1.5, (v.tv ?? 0) / 0.5) : 0;
+    // Eyes: open when awake; closed when drowsy or worse unless roused (a stimulus
+    // opens them briefly, see rouse()).
+    pres.eyesOpen = v._cons === "awake" || (pres._rousedUntil ?? -1) > s.t;
+    const pu = pupilState(pat, v);
+    pres.pupilMm = pu.L.mm; pres.pupilReact = pu.L.react;
+  }
+
+  /** Tap and shout. Returns what the player sees, derived from consciousness. */
+  function rouse() {
+    const c = v._cons;
+    const es = pr.plural ? "" : "s";
+    if (c === "awake") return `${Subj} look${es} at you.`;
+    if (c === "drowsy" || c === "confused") { pres._rousedUntil = s.t + 2.5; return `${Subj} groan${es}. ${Poss} eyes flutter open, then drift shut.`; }
+    return "No response.";
+  }
+
+  /** Penlight exam: size and reaction described, not numbers. */
+  function pupils() {
+    const mm = pres.pupilMm, r = pres.pupilReact;
+    const size = mm < 2.0 ? "pinpoint" : mm < 3.0 ? "small" : mm < 5.5 ? "midsize" : "dilated";
+    const react = r > 0.8 ? "brisk" : r > 0.4 ? "sluggish" : "barely reactive";
+    return `Pupils ${size}, equal, ${react} to light.`;
+  }
+
+  /**
+   * Hands-on bag-valve-mask ventilation. The player's own squeezes set the volume and rate factors
+   * (bvmQuality.js, the rule the 2D minigame uses); the engine scales its assisted ventilation by
+   * them and lets them lapse 12 s after the last update. The first push starts the dose.
+   */
+  function bvm(volQ, rateQ) {
+    const pat = activePatient(s);
+    pat.bvmVolQ = volQ; pat.bvmRateQ = rateQ; pat._bvmQualityAt = s.t;
+    s.bvm = 1; s.done.bvm = 1;
+    if (!s.doses.some((d) => d.id === "bvm")) giveDose(s, { id: "bvm", at: s.t });
+  }
+  function stopBvm() { s.doses = s.doses.filter((d) => d.id !== "bvm"); }
+
+  /** The player's impression judged by the scenario's own resolve, for the debrief only. */
+  function conclude(pi) {
+    const now = physio(s);
+    return S.resolve({ ...s, pi, patient: activePatient(s) }, now, critical(now, s));
+  }
+
+  return {
+    scenario: sc, conclude,
+    /** The crew is at the patient's side: scripted events start their clocks. */
+    arrive() { s.onSceneAt ??= s.t; },
+    /** Scripted events that have happened since the last call. */
+    takeEvents: () => happened.splice(0),
+    state: s,
+    get vitals() { return v; },
+    get patient() { return activePatient(s); },
+    pres, update, rouse, pupils, bvm, stopBvm,
+    give: (id, amount) => { const d = giveDose(s, { id, at: s.t, ...(amount != null ? { amount } : {}) }); s.given[id] = (s.given[id] ?? 0) + 1; return d; },
+  };
+}

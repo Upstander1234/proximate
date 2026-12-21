@@ -81,7 +81,7 @@ export default function DialogueDevPanel() {
 
   if (!open) {
     return (
-      <button onClick={() => setOpen(true)} style={{ position: "fixed", right: 10, bottom: 10, zIndex: 60,
+      <button onClick={() => setOpen(true)} style={{ position: "fixed", right: 84, top: 10, zIndex: 60, /* dev only: sits in the app header, never over game controls */
         fontFamily: MONO, fontSize: 9, letterSpacing: ".08em", padding: "5px 8px", borderRadius: 6,
         background: C.panel, color: C.dim, border: `1px solid ${C.line}`, cursor: "pointer" }}>
         DIALOGUE DEV

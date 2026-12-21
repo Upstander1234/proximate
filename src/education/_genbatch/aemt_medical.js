@@ -33,10 +33,10 @@ export const BATCH = [
     question:
       "An AEMT is ventilating an apneic adult patient with a bag-valve mask and a supraglottic airway in place. Which finding would most concern the AEMT that ventilation is inadequate?",
     choices: [
-      "Chest rise with each ventilation and improving SpO2",
-      "Diminished breath sounds bilaterally with rising end-tidal CO2 and falling SpO2",
-      "Mild gastric distention with adequate chest rise",
-      "A respiratory rate of 10 breaths per minute being delivered",
+      "Visible chest rise with each ventilation and a steadily improving SpO2 reading",
+      "Diminished breath sounds bilaterally with rising EtCO2 and a falling SpO2",
+      "Mild gastric distention with otherwise adequate chest rise on each breath",
+      "A ventilation rate of 10 breaths per minute being delivered through the device"
     ],
     answerIndex: 1,
     explanation:
@@ -48,12 +48,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Which of the following is an appropriate indication for AEMT placement of a supraglottic airway device?",
-    choices: [
-      "A conscious patient with an intact gag reflex who is talking normally",
-      "An unresponsive patient in cardiac arrest with no gag reflex who requires advanced airway management",
-      "A pediatric patient under 1 year of age in all circumstances",
-      "Any patient who simply requests a more secure airway",
-    ],
+    choices: ["A conscious patient with an intact gag reflex who is talking normally", "An unresponsive arrest patient with no gag reflex who needs an airway", "A pediatric patient under 1 year of age, in all circumstances", "Any patient who simply asks for a more secure airway device"],
     answerIndex: 1,
     explanation:
       "Supraglottic airways are indicated for unresponsive patients without a gag reflex, such as those in cardiac arrest, who need effective ventilation beyond a bag-valve mask alone. Placing one in a conscious patient with an intact gag reflex would provoke vomiting and aspiration, and device sizing limits generally exclude very young infants.",
@@ -83,12 +78,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient in severe respiratory distress from a suspected upper airway obstruction is unable to speak and has stridor. Which action is most appropriate for an AEMT?",
-    choices: [
-      "Attempt blind nasotracheal suctioning to clear the obstruction",
-      "Provide high-flow oxygen, position the patient for comfort, and transport rapidly while preparing to assist ventilation if the patient deteriorates",
-      "Perform a needle cricothyrotomy immediately",
-      "Delay transport until the obstruction fully resolves on its own",
-    ],
+    choices: ["Attempt blind nasotracheal suctioning to try to clear the obstruction", "High-flow oxygen, position of comfort, rapid transport, ready to ventilate", "Perform a needle cricothyrotomy immediately on scene before moving the patient", "Delay transport and keep the patient still until the obstruction resolves"],
     answerIndex: 1,
     explanation:
       "Upper airway obstruction with stridor is a critical, time-sensitive emergency; oxygen, positioning of comfort, and rapid transport with readiness to assist ventilation are appropriate AEMT-level actions. Blind suctioning could worsen swelling or push an obstruction deeper, and cricothyrotomy is generally outside AEMT scope and reserved as a last resort at higher levels of care.",
@@ -100,10 +90,10 @@ export const BATCH = [
     question:
       "A 45-year-old presents with acute shortness of breath, wheezing, and known asthma. After one nebulized albuterol treatment, the wheezing has slightly decreased but the patient remains tachypneic and anxious. What is the most appropriate next AEMT action?",
     choices: [
-      "Discontinue all treatment since the patient improved",
-      "Reassess vital signs and repeat bronchodilator therapy per protocol while continuing oxygen and preparing for possible deterioration",
-      "Immediately restrain the patient for anxiety",
-      "Administer intramuscular epinephrine regardless of the absence of anaphylaxis signs",
+      "Stop all treatment, since the patient has improved after one treatment",
+      "Reassess vitals and repeat the bronchodilator per protocol, ready for decline",
+      "Restrain the patient right away because of the anxiety and restlessness",
+      "Give IM epinephrine, even though there are no signs of anaphylaxis at all"
     ],
     answerIndex: 1,
     explanation:
@@ -132,10 +122,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the primary mechanism by which albuterol relieves bronchospasm?",
     choices: [
-      "Beta-2 adrenergic stimulation causing bronchial smooth muscle relaxation",
-      "Direct paralysis of the diaphragm",
-      "Antihistamine blockade at H1 receptors",
-      "Osmotic diuresis reducing airway edema",
+      "Beta-2 stimulation relaxing bronchial smooth muscle",
+      "Direct paralysis of the diaphragm to slow breathing",
+      "Antihistamine blockade at H1 receptors in the airway",
+      "Osmotic diuresis that reduces airway wall swelling"
     ],
     answerIndex: 0,
     explanation:
@@ -151,12 +141,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A 62-year-old male reports crushing substernal chest pain radiating to his left arm, is diaphoretic, and has a blood pressure of 132/84. He denies taking any erectile dysfunction medication. What is the most appropriate AEMT action regarding nitroglycerin?",
-    choices: [
-      "Withhold nitroglycerin because chest pain patients should never receive it",
-      "Assist the patient with his prescribed nitroglycerin (or administer per protocol) after confirming an adequate blood pressure and no contraindications",
-      "Give aspirin only and never nitroglycerin at the AEMT level",
-      "Administer nitroglycerin intravenously as a rapid bolus",
-    ],
+    choices: ["Withhold nitroglycerin, since chest pain patients should never receive it", "Assist with his nitro once BP is adequate and there are no contraindications", "Give aspirin only, since nitroglycerin is never allowed at the AEMT level", "Give nitroglycerin intravenously as a rapid bolus for faster relief"],
     answerIndex: 1,
     explanation:
       "With an adequate systolic blood pressure and no contraindications such as PDE-5 inhibitor use, AEMTs can assist with or administer nitroglycerin for suspected cardiac chest pain per protocol, along with aspirin. Nitroglycerin is never given as a rapid IV bolus by an AEMT, and withholding it entirely is not supported when there is no contraindication.",
@@ -168,10 +153,10 @@ export const BATCH = [
     question:
       "A patient with suspected acute coronary syndrome has a blood pressure of 88/56 mmHg. Why should nitroglycerin be withheld in this situation?",
     choices: [
-      "Nitroglycerin has no effect on blood pressure",
-      "Nitroglycerin causes vasodilation and could worsen hypotension, further compromising perfusion",
-      "Nitroglycerin is contraindicated only in patients under age 40",
-      "Nitroglycerin should be given only to hypertensive patients",
+      "Nitroglycerin has no effect at all on blood pressure",
+      "Its vasodilation could worsen hypotension and perfusion",
+      "Nitroglycerin is contraindicated only in patients under 40",
+      "Nitroglycerin should be given only to hypertensive patients"
     ],
     answerIndex: 1,
     explanation:
@@ -184,10 +169,10 @@ export const BATCH = [
     question:
       "Which of the following is the primary AEMT-level intervention for a stable patient in symptomatic bradycardia with adequate perfusion (normal mentation, no chest pain, stable blood pressure)?",
     choices: [
-      "Immediate transcutaneous pacing",
-      "High-flow oxygen if indicated, IV access, continuous monitoring, and transport, following local protocol",
-      "Synchronized cardioversion",
-      "Push-dose epinephrine",
+      "Immediate transcutaneous pacing at a rate of 70",
+      "Oxygen if indicated, IV access, monitoring and transport",
+      "Synchronized cardioversion at the lowest available energy",
+      "Push-dose epinephrine to raise the heart rate quickly"
     ],
     answerIndex: 1,
     explanation:
@@ -218,10 +203,10 @@ export const BATCH = [
     question:
       "What is the primary purpose of establishing IV access in a stable medical patient with no signs of shock, prior to transport?",
     choices: [
-      "It is required for every patient regardless of need",
-      "To provide a route for fluid or medication administration should the patient's condition change en route",
-      "To measure blood pressure directly",
-      "It has no clinical purpose and should never be performed",
+      "It is required for every single patient, whatever their need",
+      "To give a route for fluids or drugs if the patient changes en route",
+      "To measure the blood pressure directly through the IV catheter",
+      "It has no clinical purpose at all and should never be done"
     ],
     answerIndex: 1,
     explanation:
@@ -235,10 +220,10 @@ export const BATCH = [
     question:
       "An AEMT attempts peripheral IV access twice on a critically hypotensive trauma-adjacent medical patient (severe sepsis) without success. What is the most appropriate next step within AEMT scope?",
     choices: [
-      "Continue attempting peripheral IV access indefinitely",
-      "Consider intraosseous (IO) access per protocol to obtain a reliable route for fluids and medications",
+      "Continue attempting peripheral IV access for as long as it takes to succeed",
+      "Consider intraosseous (IO) access per protocol for fluids and medications",
       "Abandon all vascular access attempts and transport with no IV or IO access",
-      "Perform a central line placement",
+      "Place a central venous line in the field to provide reliable vascular access"
     ],
     answerIndex: 1,
     explanation:
@@ -266,12 +251,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient develops a rapidly growing hematoma at an IV insertion site during infusion. What should the AEMT do first?",
-    choices: [
-      "Increase the flow rate to flush the line",
-      "Stop the infusion, remove the catheter, and apply direct pressure",
-      "Ignore it since hematomas are never clinically significant",
-      "Advance the catheter further into the vein",
-    ],
+    choices: ["Increase the flow rate to flush the line", "Stop the infusion, remove the catheter, and apply direct pressure", "Ignore it, since hematomas are never clinically significant at all", "Advance the catheter further into the vein"],
     answerIndex: 1,
     explanation:
       "A growing hematoma indicates the catheter has infiltrated or a vessel wall has been damaged; the infusion should be stopped, the catheter removed, and direct pressure applied to control bleeding. Increasing flow or advancing the catheter would worsen infiltration, and hematomas should not be ignored.",
@@ -287,10 +267,10 @@ export const BATCH = [
     question:
       "A diabetic patient is found unresponsive with a blood glucose of 32 mg/dL. IV access cannot be obtained after two attempts. What is the most appropriate AEMT action?",
     choices: [
-      "Withhold glucose correction until IV access is obtained",
-      "Administer glucagon intramuscularly, or establish IO access for dextrose if permitted by protocol",
-      "Give oral glucose gel to the unresponsive patient",
-      "Transport without treating the hypoglycemia",
+      "Withhold glucose correction until IV access has finally been obtained",
+      "Give glucagon IM, or use IO access for dextrose if protocol permits",
+      "Give oral glucose gel to the patient even though they are unresponsive",
+      "Transport the patient without treating the low blood glucose at all"
     ],
     answerIndex: 1,
     explanation:
@@ -303,10 +283,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the mechanism of action of glucagon in treating hypoglycemia?",
     choices: [
-      "It directly supplies glucose to the bloodstream",
-      "It stimulates the liver to convert stored glycogen into glucose",
-      "It suppresses insulin production permanently",
-      "It has no effect on blood glucose",
+      "It directly supplies glucose into the bloodstream",
+      "It stimulates the liver to convert glycogen into glucose",
+      "It permanently suppresses the pancreas's insulin production",
+      "It has no measurable effect on blood glucose levels"
     ],
     answerIndex: 1,
     explanation:
@@ -321,8 +301,8 @@ export const BATCH = [
     choices: [
       "A patient with chronic alcoholism and depleted glycogen stores",
       "A well-nourished patient with normal liver function",
-      "A patient who ate a large meal earlier that day",
-      "A patient with no history of liver disease",
+      "A patient who ate a large carbohydrate meal earlier that day",
+      "A patient with no history of liver disease or alcohol use"
     ],
     answerIndex: 0,
     explanation:
@@ -352,10 +332,10 @@ export const BATCH = [
     question:
       "What is the primary AEMT-level prehospital treatment priority for a patient in suspected diabetic ketoacidosis with signs of dehydration and hypotension?",
     choices: [
-      "Administer glucagon regardless of the elevated blood glucose",
-      "Establish IV access and administer isotonic fluids per protocol while transporting for definitive care",
-      "Withhold all fluids to avoid worsening hyperglycemia",
-      "Give oral glucose to further raise blood sugar",
+      "Give glucagon, whatever the elevated blood glucose reading shows",
+      "IV access and isotonic fluids per protocol, with transport for care",
+      "Withhold all fluids to avoid making the hyperglycemia even worse",
+      "Give oral glucose to raise the blood sugar even further than it is"
     ],
     answerIndex: 1,
     explanation:
@@ -388,10 +368,10 @@ export const BATCH = [
     question:
       "A patient stung by a wasp develops stridor, wheezing, hives, and a blood pressure of 78/44 mmHg. Which medication and route is most appropriate as the first-line AEMT treatment?",
     choices: [
-      "Diphenhydramine intravenously as the sole treatment",
-      "Epinephrine 0.3 mg intramuscularly (1:1,000) into the lateral thigh",
-      "Albuterol nebulizer only, with no epinephrine",
-      "Epinephrine given intravenously as the first-line route",
+      "Diphenhydramine given intravenously as the sole treatment",
+      "Epinephrine 0.3 mg IM (1 mg/mL) into the lateral thigh",
+      "An albuterol nebulizer only, with no epinephrine given",
+      "Epinephrine given intravenously as the first-line route"
     ],
     answerIndex: 1,
     explanation:
@@ -404,10 +384,10 @@ export const BATCH = [
     question:
       "What is the primary physiologic effect of epinephrine that makes it effective for treating anaphylaxis?",
     choices: [
-      "Alpha and beta adrenergic stimulation causing vasoconstriction, bronchodilation, and increased cardiac contractility",
-      "Pure histamine blockade at H1 and H2 receptors",
-      "Osmotic diuresis reducing circulating volume",
-      "Direct suppression of the immune system for several days",
+      "Alpha and beta effects: vasoconstriction, bronchodilation, contractility",
+      "Pure histamine blockade at both H1 and H2 receptors in the tissues",
+      "Osmotic diuresis that reduces circulating volume and swelling",
+      "Direct suppression of the immune system for several days"
     ],
     answerIndex: 0,
     explanation:
@@ -420,10 +400,10 @@ export const BATCH = [
     question:
       "Ten minutes after IM epinephrine for anaphylaxis, a patient's stridor and hypotension have not improved. What is the most appropriate next step?",
     choices: [
-      "Assume the reaction has resolved and withhold further treatment",
-      "Reassess and consider a repeat dose of epinephrine per protocol along with continued airway and circulatory support",
+      "Assume the reaction has resolved and withhold any further treatment",
+      "Reassess and consider repeat epinephrine per protocol, with ongoing support",
       "Give a double dose of diphenhydramine as a substitute for epinephrine",
-      "Discontinue oxygen therapy",
+      "Discontinue oxygen therapy, since it has not helped the stridor"
     ],
     answerIndex: 1,
     explanation:
@@ -456,10 +436,10 @@ export const BATCH = [
     question:
       "A patient is found unresponsive with pinpoint pupils, a respiratory rate of 4 breaths per minute, and shallow tidal volume. Drug paraphernalia is nearby. What is the AEMT's priority action?",
     choices: [
-      "Administer naloxone before addressing the airway or breathing",
-      "Support ventilation with a bag-valve mask and high-flow oxygen first, then administer naloxone",
-      "Withhold naloxone because opioid overdose cannot be confirmed",
-      "Perform chest compressions immediately without checking for a pulse",
+      "Give naloxone before addressing the airway or breathing",
+      "Ventilate by BVM with high-flow oxygen first, then give naloxone",
+      "Withhold naloxone, since opioid overdose cannot be confirmed",
+      "Start chest compressions right away without checking a pulse"
     ],
     answerIndex: 1,
     explanation:
@@ -472,10 +452,10 @@ export const BATCH = [
     question:
       "What is the mechanism of action of naloxone in reversing opioid overdose?",
     choices: [
-      "It is a competitive opioid receptor antagonist that displaces opioids from their receptors",
+      "It competitively displaces opioids from their receptors as an antagonist",
       "It directly stimulates the respiratory center regardless of opioid presence",
-      "It metabolizes opioids in the liver instantly",
-      "It has sedative properties that calm the patient",
+      "It causes the liver to metabolize the opioids instantly and completely",
+      "It has sedative properties that calm the patient and slow breathing"
     ],
     answerIndex: 0,
     explanation:
@@ -488,10 +468,10 @@ export const BATCH = [
     question:
       "After receiving naloxone for a heroin overdose, a patient becomes combative and refuses further care. What should the AEMT consider regarding naloxone's duration of action?",
     choices: [
-      "Naloxone lasts longer than most opioids, so re-sedation is not a concern",
-      "Naloxone's effects may wear off before the opioid's, risking re-sedation and recurrent respiratory depression",
-      "Naloxone permanently reverses opioid effects with no need for further monitoring",
-      "Naloxone has no duration of action limits",
+      "Naloxone lasts longer than most opioids, so re-sedation is not a real concern",
+      "Naloxone may wear off before the opioid does, so respiratory depression can return",
+      "Naloxone permanently reverses opioid effects, so no further monitoring is needed",
+      "Naloxone has no limit on its duration of action once it has been administered"
     ],
     answerIndex: 1,
     explanation:
@@ -540,10 +520,10 @@ export const BATCH = [
     question:
       "A patient develops a generalized tonic-clonic seizure that has been continuous for 6 minutes. The patient has IV access. What is the most appropriate AEMT action?",
     choices: [
-      "Restrain the patient's extremities forcefully to stop the movements",
-      "Protect the patient from injury, manage the airway, and administer a benzodiazepine per protocol given the prolonged seizure duration",
-      "Insert an oral airway during the active seizure",
-      "Withhold all medication because seizures always resolve spontaneously within 10 minutes",
+      "Restrain the patient's arms and legs forcefully to stop the movements",
+      "Protect from injury, manage the airway, and give a benzodiazepine per protocol",
+      "Insert an oral airway between the teeth while the seizure is still active",
+      "Withhold medication, since seizures always resolve within 10 minutes"
     ],
     answerIndex: 1,
     explanation:
@@ -557,9 +537,9 @@ export const BATCH = [
       "Which of the following best describes the mechanism by which benzodiazepines terminate seizure activity?",
     choices: [
       "They enhance GABA-mediated inhibition in the central nervous system",
-      "They block sodium channels in cardiac tissue only",
-      "They directly raise blood glucose",
-      "They stimulate the sympathetic nervous system",
+      "They block sodium channels in cardiac tissue only, slowing conduction",
+      "They directly raise blood glucose to restore normal neuron function",
+      "They stimulate the sympathetic nervous system to override the seizure"
     ],
     answerIndex: 0,
     explanation:
@@ -572,10 +552,10 @@ export const BATCH = [
     question:
       "A postictal patient is breathing adequately but remains unresponsive to verbal stimuli 10 minutes after a witnessed seizure. What is the most appropriate management?",
     choices: [
-      "Assume the patient is faking and provide no further assessment",
-      "Maintain the airway, position the patient laterally if no trauma is suspected, check blood glucose, and continue reassessment",
-      "Immediately intubate regardless of adequate spontaneous breathing",
-      "Administer another dose of benzodiazepine solely because the patient is unresponsive",
+      "Assume the patient is faking and do no further assessment",
+      "Maintain the airway, lay on side if no trauma, check glucose, and reassess",
+      "Intubate right away, even though spontaneous breathing is adequate",
+      "Give another benzodiazepine dose just because the patient is unresponsive"
     ],
     answerIndex: 1,
     explanation:
@@ -589,10 +569,10 @@ export const BATCH = [
     question:
       "A 70-year-old presents with sudden left-sided facial droop, left arm weakness, and slurred speech that began 40 minutes ago. Blood glucose is 96 mg/dL. What is the AEMT's priority?",
     choices: [
-      "Administer oral glucose immediately",
-      "Recognize signs consistent with stroke, note the time of symptom onset, provide supportive care, and transport rapidly to an appropriate facility",
-      "Delay transport until symptoms fully resolve",
-      "Administer aspirin as the definitive treatment",
+      "Give oral glucose, since early hypoglycemia can look like a stroke",
+      "Note the onset time, give supportive care, and transport rapidly as a stroke",
+      "Wait on scene until the symptoms resolve, since many strokes are transient",
+      "Give aspirin as definitive treatment before transport to any hospital"
     ],
     answerIndex: 1,
     explanation:
@@ -624,13 +604,8 @@ export const BATCH = [
     domain: "Medical + OBGYN",
     level: "AEMT",
     question:
-      "Which of the following medications is within the standard AEMT formulary for pain and symptom management, alongside dextrose, glucagon, naloxone, epinephrine, nitroglycerin, albuterol, and aspirin?",
-    choices: [
-      "Oral glucose for a conscious, alert hypoglycemic patient who can protect their airway",
-      "Fentanyl for severe traumatic pain",
-      "Ketamine for procedural sedation",
-      "Rocuronium for rapid sequence intubation",
-    ],
+      "Which of the following medications is within the standard AEMT formulary, alongside dextrose, glucagon, naloxone, epinephrine, nitroglycerin, albuterol, and aspirin?",
+    choices: ["Oral glucose for an alert hypoglycemic patient", "Fentanyl for severe traumatic pain in adults", "Ketamine for procedural sedation and agitation", "Rocuronium for rapid sequence intubation"],
     answerIndex: 0,
     explanation:
       "Oral glucose is a core AEMT-level medication for a conscious, alert hypoglycemic patient able to safely swallow. Fentanyl, ketamine, and neuromuscular blockers such as rocuronium are typically paramedic-level medications, well outside the standard AEMT formulary.",
@@ -641,12 +616,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with a history of well-controlled hypertension reports severe abdominal pain of sudden onset with a rigid, tender abdomen on palpation. What is this presentation most concerning for?",
-    choices: [
-      "A benign, self-limited stomach ache",
-      "A potential surgical abdominal emergency, such as a perforated viscus or ruptured aneurysm",
-      "Simple constipation requiring no further evaluation",
-      "A normal finding after eating a large meal",
-    ],
+    choices: ["A benign, self-limited stomach ache that will pass on its own", "A possible surgical emergency, such as perforation or aneurysm", "Simple constipation that needs no further evaluation or transport", "A normal finding after eating a large, heavy meal late in the day"],
     answerIndex: 1,
     explanation:
       "Sudden severe pain with a rigid, tender ('board-like') abdomen is a classic sign of peritoneal irritation from a surgical emergency such as perforation, rupture, or significant intra-abdominal bleeding, requiring prompt transport and monitoring. This is not a benign finding that can be attributed to a meal or dismissed as constipation.",
@@ -659,10 +629,10 @@ export const BATCH = [
     question:
       "A patient with a suspected abdominal aortic aneurysm reports tearing back pain and has a blood pressure difference between the two arms. What is the priority AEMT action?",
     choices: [
-      "Encourage the patient to walk to the ambulance to assess exercise tolerance",
-      "Minimize movement, provide gentle supportive care, establish IV access en route, and transport promptly to an appropriate facility",
-      "Administer nitroglycerin aggressively to lower blood pressure as far as possible",
-      "Delay transport to obtain a full past medical history",
+      "Have the patient walk to the ambulance to check exercise tolerance",
+      "Limit movement, give gentle care, start IV en route, and transport",
+      "Give nitroglycerin aggressively to lower the pressure as far as possible",
+      "Delay transport to obtain a full past medical history on scene"
     ],
     answerIndex: 1,
     explanation:
@@ -690,12 +660,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Which finding best distinguishes heat exhaustion from heat stroke?",
-    choices: [
-      "Heat exhaustion typically presents with normal to slightly altered mentation and moist skin, while heat stroke presents with significantly altered mental status and often hot, dry skin",
-      "Heat exhaustion always causes seizures while heat stroke never does",
-      "Heat stroke is always a mild, self-limited condition",
-      "There is no meaningful clinical difference between the two",
-    ],
+    choices: ["Exhaustion: mostly normal mentation, moist skin; stroke: altered mentation, hot skin", "Heat exhaustion always causes seizures, while heat stroke never causes them at all", "Heat stroke is a mild, self-limited condition, while exhaustion is a true emergency", "There is no meaningful clinical difference, so both are treated exactly the same way"],
     answerIndex: 0,
     explanation:
       "Heat exhaustion generally presents with near-normal to mildly altered mental status and diaphoresis, while heat stroke involves significant CNS dysfunction (confusion, seizures, coma) and often hot, dry skin as sweating mechanisms fail — a critical distinction for triage and treatment urgency. Heat stroke is a severe, potentially fatal emergency, not a mild condition, and the two presentations are clinically distinguishable.",
@@ -711,10 +676,10 @@ export const BATCH = [
     question:
       "A pregnant patient at 38 weeks gestation reports the urge to push, and crowning is visible at the perineum. What is the most appropriate AEMT action?",
     choices: [
-      "Attempt to transport immediately to the hospital before delivery occurs",
-      "Prepare for an imminent field delivery, support the head as it delivers, and check for a nuchal cord",
-      "Have the patient cross her legs to delay delivery until arrival at the hospital",
-      "Insert a gloved hand into the vaginal canal to physically hold the baby back",
+      "Transport immediately so the baby can be delivered at the hospital instead",
+      "Prepare for imminent delivery, support the head, and check for a nuchal cord",
+      "Have the patient cross her legs to delay delivery until hospital arrival",
+      "Insert a gloved hand into the vaginal canal to hold the baby back"
     ],
     answerIndex: 1,
     explanation:
@@ -726,12 +691,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Immediately after a normal spontaneous vaginal delivery, the newborn is not breathing effectively despite drying and stimulation. What is the AEMT's next step?",
-    choices: [
-      "Begin positive pressure ventilation with a bag-valve mask sized for the newborn",
-      "Immediately perform chest compressions before addressing breathing",
-      "Wait several minutes to see if the newborn improves on its own",
-      "Submerge the newborn in cool water to stimulate breathing",
-    ],
+    choices: ["Begin positive pressure ventilation with a bag-valve mask sized for the newborn", "Immediately perform chest compressions before addressing the newborn's breathing", "Wait several minutes to see if the newborn starts breathing well on its own", "Give blow-by oxygen near the face and keep stimulating until breathing improves"],
     answerIndex: 0,
     explanation:
       "For a newborn not breathing effectively after drying and stimulation, positive pressure ventilation is the next step in neonatal resuscitation, since establishing effective ventilation is the priority intervention. Compressions are added only if the heart rate remains low despite effective ventilation, waiting risks hypoxic injury, and cold water immersion is inappropriate and dangerous.",
@@ -743,10 +703,10 @@ export const BATCH = [
     question:
       "During a field delivery, the umbilical cord is found wrapped around the newborn's neck (nuchal cord) after the head delivers but before the shoulders. What should the AEMT do first?",
     choices: [
-      "Immediately cut the cord regardless of tension",
-      "Attempt to gently slip the cord over the infant's head; if it cannot be reduced, clamp and cut it before completing delivery",
-      "Pull forcefully on the head to complete delivery despite the cord",
-      "Ignore the cord and proceed with normal delivery",
+      "Cut the cord right away, whatever its tension",
+      "Slip it gently over the head; if it will not move, clamp and cut it",
+      "Pull firmly on the head to finish the delivery despite the cord",
+      "Ignore the cord and continue with a normal delivery"
     ],
     answerIndex: 1,
     explanation:
@@ -793,10 +753,10 @@ export const BATCH = [
     question:
       "A postpartum patient continues to have heavy vaginal bleeding after placental delivery, soaking multiple pads. What is the most appropriate initial AEMT intervention?",
     choices: [
-      "Fundal massage and continued reassessment while establishing IV access and preparing for fluid resuscitation",
-      "Packing the vaginal canal tightly with gauze",
-      "Elevating the mother's legs and doing nothing else",
-      "Encouraging the mother to walk around to stimulate contraction",
+      "Fundal massage and reassessment, with IV access and fluids ready",
+      "Pack the vaginal canal tightly with gauze to stop the bleeding",
+      "Elevate the mother's legs and provide no other treatment at all",
+      "Have the mother walk around to help her uterus begin contracting"
     ],
     answerIndex: 0,
     explanation:
@@ -809,10 +769,10 @@ export const BATCH = [
     question:
       "A pregnant patient at 30 weeks gestation is found hypotensive after lying supine for an extended period, with symptoms resolving somewhat on positioning. What is the most likely cause?",
     choices: [
-      "Supine hypotensive syndrome from uterine compression of the inferior vena cava",
-      "A primary cardiac dysrhythmia unrelated to pregnancy",
-      "Simple orthostatic hypotension unrelated to pregnancy",
-      "Anaphylaxis",
+      "Supine hypotension from the uterus compressing the vena cava",
+      "A primary heart rhythm problem unrelated to the pregnancy",
+      "Simple orthostatic hypotension unrelated to the pregnancy",
+      "Anaphylaxis from an unknown allergen exposure"
     ],
     answerIndex: 0,
     explanation:
@@ -825,10 +785,10 @@ export const BATCH = [
     question:
       "What is the most appropriate positioning for a hypotensive patient in the third trimester of pregnancy during transport?",
     choices: [
-      "Supine with legs elevated only",
-      "Left lateral recumbent position, or a right hip wedge if supine positioning is required for another reason",
-      "Prone position",
-      "Sitting fully upright at all times",
+      "Supine with legs elevated to return blood to the heart",
+      "Left lateral, or a right hip wedge if supine is required",
+      "Prone, so the uterus is lifted off the large vessels",
+      "Sitting fully upright, which improves the mother's breathing"
     ],
     answerIndex: 1,
     explanation:
@@ -858,10 +818,10 @@ export const BATCH = [
     question:
       "A patient with known severe preeclampsia begins having a generalized tonic-clonic seizure (eclampsia). Along with airway management, which medication is most appropriate if within local AEMT protocol?",
     choices: [
-      "Magnesium sulfate, if within local protocol, or a benzodiazepine per protocol if magnesium is not carried",
-      "Insulin",
-      "Naloxone",
-      "High-dose oral aspirin",
+      "Magnesium sulfate per protocol (or a benzodiazepine if not carried)",
+      "Insulin to correct stress hyperglycemia that is lowering the seizure threshold",
+      "Naloxone in case an opioid is contributing to the seizure activity",
+      "High-dose oral aspirin to prevent clots forming in the placenta"
     ],
     answerIndex: 0,
     explanation:
@@ -891,10 +851,10 @@ export const BATCH = [
     question:
       "A patient at term reports feeling something in the vaginal canal, and on visualization, a loop of umbilical cord is visible protruding from the vagina before the presenting part. What is the priority AEMT action?",
     choices: [
-      "Attempt to push the cord back inside the vagina",
-      "Position the mother in knee-chest or Trendelenburg position, insert gloved fingers to gently relieve pressure of the presenting part off the cord, keep the cord warm and moist, administer oxygen, and transport rapidly",
-      "Have the mother stand and walk to the ambulance",
-      "Delay any intervention and wait for spontaneous delivery",
+      "Gently push the cord back inside, then transport with the mother lying supine",
+      "Knee-chest or Trendelenburg, lift the presenting part off the cord, keep it moist, transport",
+      "Have the mother walk to the ambulance so that gravity can help the delivery progress",
+      "Clamp and cut the visible cord right away, then wait for the delivery on scene"
     ],
     answerIndex: 1,
     explanation:
@@ -907,10 +867,10 @@ export const BATCH = [
     question:
       "During delivery, the newborn's shoulder becomes stuck behind the mother's pubic bone after the head delivers (shoulder dystocia). What is an appropriate AEMT maneuver?",
     choices: [
-      "Pull forcefully and directly on the newborn's head to free the shoulder",
-      "Have the mother flex her thighs sharply toward her abdomen (McRoberts maneuver) and apply gentle suprapubic pressure while preparing for rapid transport",
-      "Push the newborn's head back into the vaginal canal",
-      "Cut the umbilical cord immediately before the body delivers",
+      "Pull firmly and directly on the baby's head to free the shoulder",
+      "McRoberts with suprapubic pressure; prepare for transport",
+      "Push the newborn's head back into the canal, then transport",
+      "Cut the umbilical cord now, before the body delivers"
     ],
     answerIndex: 1,
     explanation:
@@ -922,15 +882,10 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A newborn is delivered and, after drying and stimulation, has a heart rate of 90 beats per minute and is breathing but appears cyanotic centrally. What is the most appropriate immediate action?",
-    choices: [
-      "Begin chest compressions immediately",
-      "Provide blow-by or supplemental oxygen while continuing to support and reassess the newborn, since a heart rate above 100 is the compression threshold",
-      "Withhold all oxygen since central cyanosis in a newborn is always normal",
-      "Immediately submerge the newborn in warm water",
-    ],
+    choices: ["Begin chest compressions right away at 3:1 ratio", "Begin positive-pressure ventilation, since HR is under 100", "Withhold oxygen, since central cyanosis is normal at birth", "Place the newborn in warm water to stimulate breathing"],
     answerIndex: 1,
     explanation:
-      "A heart rate of 90 is below the normal newborn range but above the threshold (below 60 despite effective ventilation) for starting chest compressions; supplemental oxygen and continued support with reassessment are appropriate while monitoring closely for deterioration. Central cyanosis is not a normal, ignorable finding, and warm water submersion is not an appropriate resuscitation step.",
+      "A newborn heart rate below 100 beats per minute after the initial steps (warming, drying, and stimulating) calls for positive-pressure ventilation. Chest compressions are started only if the heart rate stays below 60 despite 30 seconds of effective ventilation. Central cyanosis is not a normal finding to ignore, and warm water immersion is not a resuscitation step.",
   },
   // ---------------------------------------------------------------------
   // GERIATRIC / MISC MEDICAL
@@ -943,10 +898,10 @@ export const BATCH = [
     question:
       "An elderly patient with dementia and a urinary tract infection presents with new confusion and lethargy, but the family reports this is a significant change from baseline. What should the AEMT prioritize?",
     choices: [
-      "Assume all confusion is simply the patient's baseline dementia and dismiss it as unimportant",
-      "Recognize this as an acute change from baseline, perform a thorough assessment for treatable causes, and transport for evaluation",
-      "Withhold transport since dementia patients are always confused",
-      "Sedate the patient immediately for agitation",
+      "Assume all of the confusion is baseline dementia and dismiss it",
+      "Treat it as an acute change; assess for treatable causes and transport",
+      "Withhold transport, since patients with dementia are always confused",
+      "Sedate the patient immediately to manage the agitation"
     ],
     answerIndex: 1,
     explanation:
@@ -959,10 +914,10 @@ export const BATCH = [
     question:
       "Why are elderly patients at increased risk for atypical presentations of serious illness, such as a heart attack without chest pain?",
     choices: [
-      "Age-related changes in pain perception, comorbidities, and medications can blunt or mask classic symptoms",
-      "Elderly patients never experience serious illness",
-      "Elderly patients always exaggerate their symptoms",
-      "There is no physiologic basis for atypical presentations in the elderly",
+      "Aging, other illnesses, and medications can blunt or mask classic symptoms",
+      "Elderly patients never experience any serious illness at all",
+      "Elderly patients always exaggerate their symptoms to providers",
+      "There is no physiologic basis for atypical presentations in the elderly"
     ],
     answerIndex: 0,
     explanation:
@@ -992,10 +947,10 @@ export const BATCH = [
     question:
       "A patient with suspected severe hyperkalemia (missed dialysis, peaked T waves, widened QRS) is being transported. Which AEMT-level intervention is appropriate to support the patient while en route?",
     choices: [
-      "Administer albuterol nebulizer per protocol, which can temporarily shift potassium intracellularly, along with cardiac monitoring and rapid transport",
-      "Administer a bolus of potassium chloride",
-      "Withhold all treatment since AEMTs cannot address electrolyte emergencies in any way",
-      "Give oral glucose regardless of glucose level",
+      "Albuterol per protocol to shift potassium into cells, with monitoring and rapid transport",
+      "Give a bolus of potassium chloride to stabilize the cardiac cell membranes",
+      "Withhold all treatment, since AEMTs cannot address electrolyte emergencies at all",
+      "Give oral glucose, whatever the glucose level, to drive potassium into the cells"
     ],
     answerIndex: 0,
     explanation:
@@ -1009,9 +964,9 @@ export const BATCH = [
       "A patient with a history of alcohol use disorder presents with confusion, ataxia, and nystagmus. Which vitamin deficiency is classically associated with this presentation (Wernicke encephalopathy)?",
     choices: [
       "Thiamine (vitamin B1)",
-      "Vitamin C",
-      "Vitamin D",
-      "Vitamin K",
+      "Vitamin C (ascorbate)",
+      "Vitamin D (calciferol)",
+      "Vitamin K (clotting)"
     ],
     answerIndex: 0,
     explanation:
@@ -1024,10 +979,10 @@ export const BATCH = [
     question:
       "A patient with a history of alcohol use disorder is being given IV dextrose for suspected hypoglycemia. Why might some protocols recommend thiamine administration around the same time in this population, where within AEMT/EMS system protocol?",
     choices: [
-      "Dextrose alone can precipitate or worsen Wernicke encephalopathy in a thiamine-deficient patient by increasing glucose metabolism demands",
-      "Thiamine directly lowers blood glucose",
-      "Thiamine has no relationship to glucose metabolism",
-      "Dextrose always cures thiamine deficiency on its own",
+      "Dextrose can trigger or worsen Wernicke encephalopathy when thiamine is low",
+      "Thiamine directly lowers blood glucose and prevents dextrose overcorrection",
+      "Thiamine speeds the absorption of dextrose into the bloodstream from the IV",
+      "Dextrose given alone causes alcohol withdrawal seizures unless thiamine is given"
     ],
     answerIndex: 0,
     explanation:
@@ -1108,10 +1063,10 @@ export const BATCH = [
     question:
       "En route to a call, dispatch advises you are responding to a 66-year-old male with severe shortness of breath and a history of COPD, currently on home oxygen. What should you anticipate preparing prior to arrival?",
     choices: [
-      "Airway equipment, oxygen delivery devices, and nebulizer setup for possible bronchodilator therapy",
-      "Obstetric delivery equipment",
-      "Restraints for a combative psychiatric patient",
-      "No preparation is needed since the call type is unclear",
+      "Airway equipment, oxygen devices, and a nebulizer setup for bronchodilators",
+      "Obstetric delivery equipment and a newborn warming kit for a possible birth",
+      "Restraints and a sedation plan for a possibly combative psychiatric patient",
+      "No preparation at all, since the call type is still unclear from dispatch"
     ],
     answerIndex: 0,
     explanation:
@@ -1127,10 +1082,10 @@ export const BATCH = [
     question:
       "On arrival, the patient is sitting tripod, using accessory muscles, with diffuse expiratory wheezing and an SpO2 of 84% on his home 2 L/min nasal cannula. What is your priority action?",
     choices: [
-      "Increase supplemental oxygen to relieve the significant hypoxia while preparing to administer a nebulized bronchodilator",
-      "Immediately remove all supplemental oxygen because he has COPD",
-      "Withhold oxygen and wait for pulse oximetry to improve on its own",
-      "Apply a tourniquet to the affected extremity",
+      "Increase oxygen to relieve the hypoxia while preparing a bronchodilator",
+      "Remove all supplemental oxygen right away because he has COPD",
+      "Withhold any change and wait for his saturation to improve on its own",
+      "Keep the 2 L/min cannula and give nothing else until the hospital"
     ],
     answerIndex: 0,
     explanation:
@@ -1146,10 +1101,10 @@ export const BATCH = [
     question:
       "After a nebulized albuterol treatment and oxygen adjustment, the patient's SpO2 improves to 92% and wheezing decreases somewhat, though he remains tachypneic. During transport, what should the AEMT continue to monitor for?",
     choices: [
-      "Signs of fatigue, worsening respiratory effort, or deterioration that would indicate need for assisted ventilation",
-      "Nothing further, since one treatment is always fully curative",
-      "Only the patient's blood glucose level",
-      "Only whether the patient wants to be restrained",
+      "Signs of fatigue or worsening effort that call for assisted ventilation",
+      "Nothing more, since one treatment is always completely curative",
+      "Only the patient's blood glucose level, checked every few minutes",
+      "Only whether the patient's SpO2 stays above 92% at rest"
     ],
     answerIndex: 0,
     explanation:
@@ -1166,9 +1121,9 @@ export const BATCH = [
       "A patient with a history of congestive heart failure presents with severe dyspnea, pink frothy sputum, and bilateral crackles. Which condition does this most likely represent?",
     choices: [
       "Acute pulmonary edema from left-sided heart failure",
-      "A simple upper respiratory infection",
-      "Normal exercise-induced dyspnea",
-      "Spontaneous pneumothorax",
+      "A simple upper respiratory infection from a virus",
+      "Normal exercise-induced shortness of breath",
+      "Spontaneous pneumothorax with a collapsed lung"
     ],
     answerIndex: 0,
     explanation:
@@ -1182,10 +1137,10 @@ export const BATCH = [
     question:
       "A patient in acute pulmonary edema has a blood pressure of 158/94 mmHg and is in significant respiratory distress. Along with high-flow oxygen and positioning upright, which AEMT-level medication may be appropriate per protocol?",
     choices: [
-      "Nitroglycerin, given the adequate blood pressure and its venodilatory effect reducing cardiac preload",
-      "Glucagon",
-      "Oral glucose",
-      "Naloxone",
+      "Nitroglycerin, since the blood pressure is adequate",
+      "Glucagon, to strengthen cardiac contraction",
+      "Oral glucose, in case hypoglycemia is involved",
+      "Naloxone, in case opioids are depressing breathing"
     ],
     answerIndex: 0,
     explanation:
@@ -1197,12 +1152,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Why is positioning a patient with acute pulmonary edema in an upright, seated position generally beneficial?",
-    choices: [
-      "It reduces venous return to the heart and eases the work of breathing",
-      "It has no physiologic effect on breathing",
-      "It increases fluid backup into the lungs",
-      "It is done purely for patient comfort with no clinical benefit",
-    ],
+    choices: ["It reduces venous return and eases the work of breathing", "It has no physiologic effect on breathing", "It increases fluid backup into the lungs", "It is done purely for patient comfort with no clinical benefit"],
     answerIndex: 0,
     explanation:
       "An upright position reduces venous return to an already overloaded heart and improves diaphragmatic excursion, easing the work of breathing in pulmonary edema. It does not increase fluid backup and has a genuine, not merely comfort-based, physiologic benefit.",
@@ -1230,12 +1180,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A stable patient in supraventricular tachycardia at 180 bpm with a normal blood pressure and clear mentation is being transported. What is the most appropriate AEMT approach?",
-    choices: [
-      "Immediate synchronized cardioversion",
-      "Supportive care, continuous monitoring, IV access, and transport, following local protocol for possible vagal maneuvers if included in scope",
-      "Immediate defibrillation",
-      "Withhold all monitoring since the patient looks stable",
-    ],
+    choices: ["Immediate synchronized cardioversion before any transport begins", "Supportive care, monitoring, IV, transport; vagal maneuvers per protocol", "Immediate defibrillation, since the heart rate is over 150 beats a minute", "Stop the monitoring, since the patient looks stable, alert, and comfortable"],
     answerIndex: 1,
     explanation:
       "A stable tachycardic patient is managed with supportive, non-invasive measures — monitoring, IV access, and transport, with vagal maneuvers if within local AEMT scope — reserving cardioversion for unstable patients. Defibrillation is not appropriate for an organized rhythm with a pulse, and monitoring should never be withheld.",
@@ -1247,10 +1192,10 @@ export const BATCH = [
     question:
       "Which of the following best defines an unstable tachycardic patient requiring more aggressive intervention?",
     choices: [
-      "A patient with hypotension, altered mental status, chest pain, or signs of shock in the setting of tachycardia",
-      "Any patient with a heart rate above 100 regardless of other findings",
-      "A patient who is simply anxious about their heart rate",
-      "A patient with a normal blood pressure and clear mentation",
+      "Tachycardia with hypotension, altered mentation, chest pain, or shock signs",
+      "Any patient with a heart rate above 100, regardless of any other findings",
+      "A patient who is simply anxious and worried about their fast heart rate",
+      "A patient with a normal blood pressure and clear, alert mental status"
     ],
     answerIndex: 0,
     explanation:
@@ -1263,10 +1208,10 @@ export const BATCH = [
     question:
       "A patient with sickle cell disease presents with severe joint and bone pain during a vaso-occlusive crisis. What is the underlying pathophysiology of this pain?",
     choices: [
-      "Sickled red blood cells obstructing blood flow in small vessels, causing tissue ischemia",
-      "A simple viral infection with no vascular component",
-      "Direct bacterial infection of the bone in all cases",
-      "Normal growing pains unrelated to the disease",
+      "Sickled red cells block small vessels, causing tissue ischemia",
+      "A simple viral infection that has no vascular component at all",
+      "A direct bacterial infection of the bone in every single case",
+      "Normal growing pains that are unrelated to the sickle cell disease"
     ],
     answerIndex: 0,
     explanation:
@@ -1279,12 +1224,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with sickle cell disease in vaso-occlusive crisis reports 9/10 pain and appears dehydrated. Which supportive AEMT interventions are most appropriate?",
-    choices: [
-      "Oxygen if hypoxic, IV fluid administration for hydration, and appropriate pain management per protocol",
-      "Withholding all fluids and oxygen since sickle cell pain always resolves without treatment",
-      "Applying ice packs to affected joints as the primary treatment",
-      "Restricting oral or IV fluids to avoid overhydration",
-    ],
+    choices: ["Oxygen if hypoxic, IV fluids for hydration, and pain management per protocol", "Withholding all fluids and oxygen since sickle cell pain always resolves without treatment", "Applying ice packs to affected joints as the primary treatment", "Restricting oral or IV fluids to avoid overhydration"],
     answerIndex: 0,
     explanation:
       "Supportive care for vaso-occlusive crisis includes oxygen if the patient is hypoxic, IV fluids to improve hydration and reduce sickling, and pain management per protocol, since dehydration worsens sickling. Withholding fluids and oxygen, using ice as primary treatment, or restricting fluids would all be inappropriate for this condition.",
@@ -1295,12 +1235,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with a history of asthma who has been using her rescue inhaler frequently over the past several hours without relief now presents with a silent chest and minimal air movement. What does this finding indicate?",
-    choices: [
-      "Improving airflow and resolving bronchospasm",
-      "Severe, life-threatening bronchoconstriction with critically reduced air movement",
-      "A normal finding requiring no further intervention",
-      "Complete resolution of the asthma attack",
-    ],
+    choices: ["Improving airflow as the bronchospasm resolves", "Severe, life-threatening bronchospasm with little airflow", "A normal finding that needs no further intervention at all", "Complete resolution of the asthma attack"],
     answerIndex: 1,
     explanation:
       "A silent chest with minimal air movement in a patient with worsening asthma symptoms indicates critically severe bronchoconstriction — there is too little airflow to generate audible wheezing, a pre-respiratory-arrest sign requiring aggressive intervention. This is the opposite of improvement or resolution and is never a normal, reassuring finding.",
@@ -1331,10 +1266,10 @@ export const BATCH = [
     question:
       "A patient with a suspected pulmonary embolism presents with sudden pleuritic chest pain, dyspnea, and tachycardia after a recent long flight. What is the most appropriate AEMT management?",
     choices: [
-      "Withhold oxygen because chest pain is always cardiac in origin",
-      "Provide oxygen as indicated, position of comfort, IV access, continuous monitoring, and prompt transport",
-      "Perform needle decompression immediately",
-      "Administer nitroglycerin as the definitive treatment",
+      "Withhold oxygen, because chest pain is always cardiac in origin",
+      "Oxygen as indicated, comfort position, IV, monitoring, prompt transport",
+      "Perform needle decompression of the chest on the affected side right away",
+      "Give nitroglycerin as the definitive treatment for the embolism"
     ],
     answerIndex: 1,
     explanation:
@@ -1348,9 +1283,9 @@ export const BATCH = [
       "Which of the following is a significant risk factor for pulmonary embolism that an AEMT should recognize during history-taking?",
     choices: [
       "Recent prolonged immobility, such as a long flight or surgery",
-      "Regular daily exercise with no other risk factors",
-      "A recent normal annual physical exam",
-      "Drinking plenty of water throughout the day",
+      "Regular daily exercise with no other medical risk factors",
+      "A recent normal annual physical exam with no concerns",
+      "Drinking plenty of water consistently throughout the day"
     ],
     answerIndex: 0,
     explanation:
@@ -1365,9 +1300,9 @@ export const BATCH = [
       "A patient with a history of anxiety presents with rapid, deep breathing, perioral tingling, and carpopedal spasm. Vital signs are otherwise stable and SpO2 is 99% on room air. What is the most likely cause?",
     choices: [
       "Hyperventilation syndrome causing respiratory alkalosis",
-      "Severe hypoxia requiring high-flow oxygen",
-      "Diabetic ketoacidosis",
-      "Anaphylaxis",
+      "Severe hypoxia that requires high-flow oxygen by mask",
+      "Diabetic ketoacidosis with compensatory deep breathing",
+      "Anaphylaxis with early airway swelling and tingling"
     ],
     answerIndex: 0,
     explanation:
@@ -1429,10 +1364,10 @@ export const BATCH = [
     question:
       "For a patient in suspected thyroid storm with a heart rate of 160, fever, and agitation, what is the most appropriate AEMT-level management?",
     choices: [
-      "Supportive care including cooling measures, oxygen as indicated, IV access, cardiac monitoring, and rapid transport",
-      "Administer high-dose oral glucose as the primary treatment",
-      "Withhold all cooling measures to allow the fever to run its course",
-      "Administer insulin to lower the heart rate",
+      "Supportive care: cooling, oxygen as needed, IV, monitoring, rapid transport",
+      "High-dose oral glucose given as the primary treatment for the crisis",
+      "Withhold all cooling measures so the fever can run its natural course",
+      "Give insulin to bring the heart rate down before beginning transport"
     ],
     answerIndex: 0,
     explanation:
@@ -1461,10 +1396,10 @@ export const BATCH = [
     question:
       "What is the primary AEMT-level supportive treatment priority for a patient in suspected Addisonian crisis with hypotension?",
     choices: [
-      "IV fluid administration to support blood pressure, along with oxygen as indicated and rapid transport",
-      "Administer insulin to lower blood glucose",
-      "Withhold all IV fluids to avoid worsening the crisis",
-      "Administer high-dose aspirin",
+      "IV fluids to support blood pressure, oxygen as indicated, transport",
+      "Give insulin to bring the patient's blood glucose down quickly",
+      "Withhold all IV fluids so the crisis is not made worse",
+      "Give high-dose aspirin to improve blood flow to the organs"
     ],
     answerIndex: 0,
     explanation:
@@ -1478,9 +1413,9 @@ export const BATCH = [
       "A patient presents with severe right upper quadrant abdominal pain, nausea, and vomiting that began after eating a fatty meal. This presentation is most consistent with which condition?",
     choices: [
       "Acute cholecystitis (gallbladder inflammation)",
-      "Appendicitis",
-      "A simple headache",
-      "Normal digestion with no pathology",
+      "Acute appendicitis (appendix inflammation)",
+      "A simple tension headache with nausea",
+      "Normal digestion with no underlying pathology"
     ],
     answerIndex: 0,
     explanation:
@@ -1510,10 +1445,10 @@ export const BATCH = [
     question:
       "A patient with suspected appendicitis reports 8/10 abdominal pain. What is an appropriate AEMT consideration regarding pain management and physical exam?",
     choices: [
-      "Withhold all pain assessment and avoid ever documenting exam findings",
-      "Gently assess the abdomen, avoid deep or repeated palpation that could worsen discomfort or risk rupture, and manage pain per protocol while transporting promptly",
-      "Apply firm, repeated deep palpation to definitively diagnose appendicitis in the field",
-      "Give the patient a large oral meal to assess symptom response",
+      "Skip the pain assessment and never document any exam findings",
+      "Palpate gently, avoid deep pressing, treat pain per protocol, transport",
+      "Press deeply and repeatedly to confirm appendicitis in the field",
+      "Give the patient a light meal to see how the symptoms respond to it"
     ],
     answerIndex: 1,
     explanation:
@@ -1526,10 +1461,10 @@ export const BATCH = [
     question:
       "A patient with a history of chronic alcohol use presents with hematemesis (vomiting blood) and a distended abdomen. This presentation raises concern for which condition?",
     choices: [
-      "Bleeding esophageal varices from portal hypertension due to liver disease",
-      "A simple case of the common cold",
-      "Normal digestion",
-      "Allergic reaction to food",
+      "Bleeding esophageal varices from liver disease",
+      "A stomach virus with mild irritation of the lining",
+      "Swallowed blood from a simple nosebleed",
+      "An allergic reaction to something the patient ate"
     ],
     answerIndex: 0,
     explanation:
@@ -1542,12 +1477,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with suspected bleeding esophageal varices is actively vomiting blood and becoming increasingly tachycardic and pale. What is the AEMT's priority?",
-    choices: [
-      "Airway protection given aspiration risk, high-flow oxygen, large-bore IV access with fluid resuscitation per protocol, and rapid transport",
-      "Encourage the patient to lie flat on their back with no airway precautions",
-      "Withhold IV access since bleeding will resolve on its own",
-      "Delay transport to obtain a complete social history",
-    ],
+    choices: ["Airway protection, high-flow oxygen, large-bore IV, fluids per protocol, transport", "Have the patient lie flat on their back, with no special airway precautions taken", "Withhold IV access, since variceal bleeding usually stops on its own", "Delay transport to obtain a complete social and drinking history"],
     answerIndex: 0,
     explanation:
       "Active hematemesis with signs of shock requires airway protection (given high aspiration risk), oxygen, IV access with fluid resuscitation per protocol, and rapid transport, since this can be a life-threatening hemorrhage. Lying flat without airway precautions risks aspiration, withholding IV access ignores the shock state, and delaying transport for history-taking is inappropriate in a critical patient.",
@@ -1559,10 +1489,10 @@ export const BATCH = [
     question:
       "A patient with a history of Crohn's disease presents with severe diarrhea, abdominal cramping, and signs of dehydration including dry mucous membranes and tachycardia. What is the most appropriate AEMT priority?",
     choices: [
-      "Assess for dehydration and shock, establish IV access if indicated per protocol, and transport",
-      "Administer oral glucose regardless of blood sugar",
-      "Withhold all fluid support since diarrhea always resolves on its own",
-      "Perform a rectal exam in the field",
+      "Assess for dehydration and shock, start IV access per protocol if needed, and transport",
+      "Give oral glucose to replace lost calories regardless of the blood glucose reading",
+      "Withhold all fluid support, since diarrhea from Crohn's always resolves on its own",
+      "Perform a rectal exam in the field to check for bleeding before deciding on care"
     ],
     answerIndex: 0,
     explanation:
@@ -1574,12 +1504,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient reports sudden, severe flank pain radiating to the groin, along with nausea and blood-tinged urine. What condition is this most consistent with?",
-    choices: [
-      "Renal (kidney) colic from a kidney stone",
-      "A simple muscle strain",
-      "Normal menstrual cramping",
-      "Appendicitis",
-    ],
+    choices: ["Renal colic from a kidney stone", "A simple strain of the back muscles", "Normal menstrual cramping", "Acute appendicitis with rupture"],
     answerIndex: 0,
     explanation:
       "Sudden, severe flank pain radiating to the groin, with nausea and hematuria, is classic for renal colic caused by a kidney stone obstructing the ureter. This does not describe a muscle strain, normal menstrual cramping, or appendicitis (which presents with right lower quadrant abdominal pain).",
@@ -1591,12 +1516,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with severe renal colic is in significant distress, writhing and unable to find a comfortable position. What is an appropriate AEMT priority alongside transport?",
-    choices: [
-      "Provide pain management per protocol and supportive care, since renal colic pain is often severe and difficult to relieve with positioning alone",
-      "Restrain the patient to stop the movement",
-      "Withhold all pain management because kidney stones are never severe",
-      "Encourage vigorous exercise to pass the stone faster",
-    ],
+    choices: ["Pain management per protocol and supportive care, given severe pain", "Restrain the patient to stop the movement so assessment can continue", "Withhold all pain management, since kidney stones are rarely severe", "Encourage vigorous walking so that the stone passes faster"],
     answerIndex: 0,
     explanation:
       "Renal colic pain is often described as among the most severe pain a patient can experience and typically does not improve with positioning, so appropriate pain management per protocol along with supportive care and transport is appropriate. Restraining the patient, withholding pain management, or encouraging exercise are all inappropriate responses to this presentation.",
@@ -1624,10 +1544,10 @@ export const BATCH = [
     question:
       "Why is rapid transport particularly important for a patient with suspected testicular torsion?",
     choices: [
-      "The testicle's blood supply can be compromised, and timely surgical intervention (often within about 6 hours) is needed to preserve viability",
-      "There is no time sensitivity to this condition",
-      "It is a purely cosmetic concern with no functional significance",
-      "It always resolves without any treatment",
+      "Blood supply can be cut off, and surgery is needed within hours to save it",
+      "There is no time sensitivity, but the pain requires hospital-level control",
+      "It is mainly a cosmetic concern, with no long-term functional significance",
+      "It usually untwists on its own during transport, without any treatment"
     ],
     answerIndex: 0,
     explanation:
@@ -1640,10 +1560,10 @@ export const BATCH = [
     question:
       "A patient reports sudden onset of the 'worst headache of my life,' along with new visual disturbance and one-sided weakness. What should the AEMT suspect and prioritize?",
     choices: [
-      "A stroke or intracranial hemorrhage, requiring rapid neurological assessment, supportive care, and prompt transport to an appropriate stroke-capable facility",
-      "A common tension headache requiring no urgency",
-      "Simple dehydration requiring oral fluids only",
-      "A normal reaction to bright light",
+      "Stroke or intracranial hemorrhage, with rapid transport to a stroke center",
+      "A tension headache that can be managed with routine, non-urgent transport",
+      "Dehydration that will respond to oral fluids given on scene before transport",
+      "A migraine, since visual changes and weakness effectively rule out a stroke"
     ],
     answerIndex: 0,
     explanation:
@@ -1657,10 +1577,10 @@ export const BATCH = [
     question:
       "A patient with suspected acute stroke has a blood glucose of 45 mg/dL and is confused. What should the AEMT recognize about this finding?",
     choices: [
-      "Hypoglycemia can cause focal neurological symptoms mimicking a stroke, so it should be corrected and reassessed before attributing symptoms solely to stroke",
-      "Blood glucose is irrelevant to neurological symptoms and should not be checked",
-      "This confirms the diagnosis of stroke with no other consideration needed",
-      "Hypoglycemia should never be treated in a patient with possible stroke symptoms",
+      "Low glucose can mimic stroke, so correct it and reassess",
+      "Glucose is irrelevant to neurological symptoms and is not checked",
+      "This confirms the stroke diagnosis with nothing else to consider",
+      "Hypoglycemia should never be treated when stroke is suspected"
     ],
     answerIndex: 0,
     explanation:
@@ -1672,12 +1592,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with a known seizure disorder has a witnessed seizure lasting 90 seconds that self-terminates. The patient is now in a postictal state, breathing adequately. What is the most appropriate AEMT approach?",
-    choices: [
-      "Administer a benzodiazepine immediately regardless of seizure duration",
-      "Monitor the airway, position appropriately, check blood glucose, and allow the postictal period to resolve while continuing reassessment",
-      "Restrain the patient forcefully during the postictal period",
-      "Withhold all assessment because the seizure has stopped",
-    ],
+    choices: ["Give a benzodiazepine right away, whatever the seizure duration was", "Protect the airway, position, check glucose, and reassess as they recover", "Restrain the patient firmly during the postictal period to prevent injury", "Skip further assessment, since the seizure has already stopped by itself"],
     answerIndex: 1,
     explanation:
       "A brief, self-terminating seizure in a patient with a known seizure disorder is generally managed with airway monitoring, appropriate positioning, a glucose check, and continued reassessment during the postictal period, without needing benzodiazepines since the seizure has already stopped on its own. Forceful restraint and withholding assessment are both inappropriate.",
@@ -1689,10 +1604,10 @@ export const BATCH = [
     question:
       "Which of the following best distinguishes status epilepticus from a typical single seizure?",
     choices: [
-      "Status epilepticus involves a seizure lasting longer than about 5 minutes, or recurrent seizures without full recovery of consciousness between them",
-      "Status epilepticus is defined as any seizure lasting less than 30 seconds",
-      "There is no clinical difference between the two",
-      "Status epilepticus only occurs in patients without a seizure history",
+      "A seizure over about 5 minutes, or repeated seizures without recovery between",
+      "Any seizure lasting less than 30 seconds, especially if it happens twice",
+      "There is no clinical difference between status and a single seizure",
+      "Status epilepticus occurs only in patients with no seizure history"
     ],
     answerIndex: 0,
     explanation:
@@ -1706,10 +1621,10 @@ export const BATCH = [
     question:
       "A patient in status epilepticus receives a benzodiazepine per protocol, but seizure activity continues after an appropriate interval. What is the most appropriate next AEMT action?",
     choices: [
-      "Administer a repeat dose of benzodiazepine per protocol while continuing airway management and preparing for possible advanced airway needs, and contacting medical direction as needed",
-      "Assume nothing further can be done and stop all intervention",
-      "Withhold any further airway support",
-      "Give an additional dose of naloxone instead",
+      "Repeat the benzodiazepine per protocol, manage the airway, and contact medical direction",
+      "Stop further intervention, since a second dose of benzodiazepine is never permitted",
+      "Withhold airway support until the seizure ends, to avoid injuring the patient's mouth",
+      "Give naloxone instead, since opioids are the most common cause of refractory seizures"
     ],
     answerIndex: 0,
     explanation:
@@ -1722,10 +1637,10 @@ export const BATCH = [
     question:
       "A patient with a peanut allergy has eaten a food containing peanuts and now has mild lip tingling but no hives, respiratory symptoms, or hypotension. What is the most appropriate AEMT action?",
     choices: [
-      "Administer epinephrine immediately regardless of severity",
-      "Closely monitor for progression of symptoms, prepare epinephrine and other anaphylaxis treatment in case of deterioration, and transport",
-      "Dismiss the complaint entirely with no monitoring",
-      "Administer albuterol as the only treatment needed",
+      "Give epinephrine immediately, whatever the severity of the symptoms",
+      "Monitor closely, have epinephrine ready in case it worsens, and transport",
+      "Dismiss the complaint, since lip tingling alone is never serious",
+      "Give albuterol as the only treatment, since it prevents anaphylaxis"
     ],
     answerIndex: 1,
     explanation:
@@ -1754,10 +1669,10 @@ export const BATCH = [
     question:
       "A patient develops a biphasic anaphylactic reaction, with symptoms recurring after initial resolution with epinephrine. What should the AEMT understand about this phenomenon?",
     choices: [
-      "A second wave of symptoms can occur hours after the initial reaction resolves, even without re-exposure to the allergen, requiring continued monitoring and readiness to re-treat",
-      "Biphasic reactions never occur and are not a real clinical phenomenon",
-      "Once epinephrine is given, no further monitoring is ever needed",
-      "Biphasic reactions only occur in patients under age 5",
+      "Symptoms can return hours later without re-exposure, so keep monitoring",
+      "Biphasic reactions are not a real phenomenon and need no special planning",
+      "Once epinephrine works, no further monitoring is needed during transport",
+      "Biphasic reactions happen only in children under 5 years of age"
     ],
     answerIndex: 0,
     explanation:
@@ -1769,12 +1684,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient stung by a bee has only localized swelling, redness, and pain at the sting site with no systemic symptoms. What is the most appropriate classification and management?",
-    choices: [
-      "A local reaction, managed with supportive care, ice application, and monitoring for progression to a systemic reaction",
-      "Anaphylaxis requiring immediate epinephrine",
-      "A cardiac emergency requiring nitroglycerin",
-      "A diabetic emergency requiring dextrose",
-    ],
+    choices: ["A local reaction: supportive care, ice, and watching for progression", "Anaphylaxis, which needs immediate IM epinephrine and IV fluids", "A cardiac emergency, which needs aspirin and nitroglycerin", "A systemic allergic reaction, which needs nebulized albuterol right away"],
     answerIndex: 0,
     explanation:
       "Isolated local swelling, redness, and pain at a sting site without systemic symptoms represents a local reaction, appropriately managed with supportive care such as ice and continued monitoring for any progression toward a systemic or anaphylactic reaction. This does not meet criteria for anaphylaxis, and neither nitroglycerin nor dextrose applies to this presentation.",
@@ -1786,10 +1696,10 @@ export const BATCH = [
     question:
       "A patient presents with a sudden onset of severe crushing chest pain, diaphoresis, and nausea, with 12-lead findings suggestive of an inferior wall myocardial infarction. Which additional assessment finding should raise caution before administering nitroglycerin?",
     choices: [
-      "Suspected right ventricular involvement with relative preload dependence, since nitroglycerin can cause significant hypotension in this setting",
-      "A normal blood pressure with no other concerning findings",
-      "Mild nausea alone",
-      "A normal heart rate",
+      "A history of migraine headaches treated with a triptan last year",
+      "Possible right ventricular involvement, which makes him preload dependent",
+      "Mild nausea alone, which nitroglycerin can make somewhat worse",
+      "A normal heart rate, showing the heart is not under any strain"
     ],
     answerIndex: 0,
     explanation:
@@ -1802,10 +1712,10 @@ export const BATCH = [
     question:
       "Aspirin is given for suspected acute coronary syndrome primarily because of which mechanism?",
     choices: [
-      "It inhibits platelet aggregation, reducing clot propagation at the site of coronary plaque rupture",
-      "It directly dissolves existing clots",
-      "It has no effect on platelets or clotting",
-      "It is given solely for pain relief",
+      "It inhibits platelet aggregation, slowing clot growth at the plaque",
+      "It directly dissolves the existing clot in the coronary artery",
+      "It dilates the coronary arteries to improve blood flow",
+      "It is given mainly to relieve the patient's chest pain"
     ],
     answerIndex: 0,
     explanation:
@@ -1819,10 +1729,10 @@ export const BATCH = [
     question:
       "A patient with suspected ACS reports a true allergy to aspirin with prior anaphylaxis. What is the most appropriate AEMT action regarding aspirin?",
     choices: [
-      "Withhold aspirin due to the true allergy and continue with other appropriate treatment and transport",
-      "Administer aspirin anyway despite the reported anaphylaxis history",
-      "Administer double the normal aspirin dose to compensate",
-      "Refuse to treat the patient at all",
+      "Withhold aspirin because of the true allergy; continue other care and transport",
+      "Give the aspirin anyway, despite the patient's history of anaphylaxis to it",
+      "Give double the normal aspirin dose to compensate for the allergy risk",
+      "Refuse to treat the patient at all because of the reported allergy"
     ],
     answerIndex: 0,
     explanation:
@@ -1834,12 +1744,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient presents with substernal chest pressure that improves after taking his own prescribed nitroglycerin, but the pain returns within 10 minutes. What should the AEMT understand about this pattern?",
-    choices: [
-      "Recurrent pain after nitroglycerin relief does not rule out a significant cardiac event and warrants continued treatment per protocol and transport",
-      "This pattern definitively rules out any cardiac cause",
-      "The patient should be told the pain is not real",
-      "No further treatment or monitoring is needed once pain is relieved once",
-    ],
+    choices: ["Recurrent pain does not rule out a cardiac event; keep treating and transport", "This pattern definitively rules out any cardiac cause of the patient's pain", "Tell the patient the pain is likely anxiety and not a real medical problem", "No further treatment is needed, since the pain was relieved once by nitroglycerin"],
     answerIndex: 0,
     explanation:
       "Pain relief followed by recurrence does not rule out a significant cardiac event such as ongoing ischemia or infarction, so continued treatment per protocol, monitoring, and transport remain appropriate. Nitroglycerin response is not diagnostic in isolation, dismissing the patient's pain is inappropriate, and ongoing monitoring is essential.",
@@ -1850,12 +1755,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with a suspected drug overdose from an unknown substance presents with dilated pupils, agitation, tachycardia, and hyperthermia. This presentation is most consistent with which class of substance?",
-    choices: [
-      "A sympathomimetic stimulant (such as cocaine or methamphetamine)",
-      "An opioid",
-      "A benzodiazepine",
-      "Acetaminophen alone",
-    ],
+    choices: ["A sympathomimetic stimulant (cocaine or methamphetamine)", "An opioid such as fentanyl, heroin, or extended-release oxycodone", "A benzodiazepine such as alprazolam or diazepam, taken in a large dose", "Acetaminophen alone, early in a large intentional overdose"],
     answerIndex: 0,
     explanation:
       "Dilated pupils, agitation, tachycardia, and hyperthermia are classic sympathomimetic toxidrome findings, seen with stimulants like cocaine or methamphetamine. This is essentially the opposite picture from opioid or benzodiazepine toxicity (which cause sedation, small pupils, and often bradypnea), and acetaminophen toxicity does not typically cause this acute sympathomimetic picture.",
@@ -1868,10 +1768,10 @@ export const BATCH = [
     question:
       "A patient with suspected stimulant toxicity presents with severe agitation, tachycardia, and hyperthermia. What is the AEMT-level priority?",
     choices: [
-      "Ensure scene safety, provide supportive care including cooling and monitoring, and transport, avoiding physical restraint methods that could worsen hyperthermia or cause positional asphyxia",
-      "Administer naloxone as the definitive treatment",
-      "Physically restrain the patient in a prone position for an extended period with no monitoring",
-      "Withhold all assessment due to the patient's agitation",
+      "Safety, cooling, monitoring, transport; avoid prone or prolonged restraint",
+      "Give naloxone as the definitive treatment for stimulant toxicity",
+      "Restrain the patient prone for an extended period without monitoring",
+      "Withhold all assessment until the patient's agitation has settled down"
     ],
     answerIndex: 0,
     explanation:
@@ -1899,12 +1799,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with suspected benzodiazepine overdose presents with significant sedation and respiratory depression. Why is naloxone not an appropriate treatment for this presentation?",
-    choices: [
-      "Naloxone is a specific opioid receptor antagonist and has no reversal effect on benzodiazepines",
-      "Naloxone reverses benzodiazepines just as effectively as opioids",
-      "Naloxone is the first-line treatment for all sedative overdoses regardless of class",
-      "Naloxone has the same mechanism of action as flumazenil",
-    ],
+    choices: ["Naloxone is an opioid antagonist and does not reverse benzodiazepines", "Naloxone reverses benzodiazepines just as effectively as opioids", "Naloxone is the first-line treatment for all sedative overdoses regardless of class", "Naloxone has the same mechanism of action as flumazenil"],
     answerIndex: 0,
     explanation:
       "Naloxone specifically antagonizes opioid receptors and has no effect on benzodiazepines, which work through GABA receptors; management of benzodiazepine toxicity is primarily supportive (airway and ventilatory support) at the AEMT level. Naloxone does not reverse benzodiazepines, is not appropriate as a universal sedative reversal agent, and does not share a mechanism with flumazenil (a benzodiazepine-specific reversal agent generally outside AEMT scope).",
@@ -1933,10 +1828,10 @@ export const BATCH = [
     question:
       "A patient reports ingesting an unknown quantity of acetaminophen approximately 1 hour ago and currently feels fine with normal vital signs. What is the most appropriate AEMT approach?",
     choices: [
-      "Reassure the patient that no further care is needed since they feel fine",
-      "Obtain a thorough history including time and quantity ingested, provide supportive care, and transport for evaluation and possible antidote therapy, since serious toxicity can be delayed",
-      "Withhold transport since the patient has no current symptoms",
-      "Administer activated charcoal without considering timing or contraindications",
+      "Reassure the patient that no care is needed, since they feel fine",
+      "Get time and amount, give supportive care, transport; toxicity is delayed",
+      "Withhold transport, since the patient has no symptoms right now",
+      "Give activated charcoal without considering timing or contraindications"
     ],
     answerIndex: 1,
     explanation:
@@ -1949,10 +1844,10 @@ export const BATCH = [
     question:
       "A patient with suspected carbon monoxide poisoning presents with headache, nausea, and confusion after being found in a home with a malfunctioning heater. Pulse oximetry reads 98%. What should the AEMT understand about this reading?",
     choices: [
-      "Standard pulse oximetry cannot reliably distinguish carbon monoxide-bound hemoglobin from oxygen-bound hemoglobin, so a normal reading does not rule out significant carbon monoxide poisoning",
-      "A 98% reading definitively rules out carbon monoxide poisoning",
-      "Pulse oximetry is always inaccurate and should never be used",
-      "Carbon monoxide poisoning cannot cause any neurological symptoms",
+      "Pulse oximetry cannot tell CO-bound from oxygen-bound hemoglobin, so it does not rule it out",
+      "A 98% reading reliably rules out significant carbon monoxide poisoning in this patient",
+      "Pulse oximetry is inaccurate in every patient and should not be used during assessment",
+      "Carbon monoxide poisoning does not cause confusion, so another cause must be found"
     ],
     answerIndex: 0,
     explanation:
@@ -1965,12 +1860,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "For a patient with suspected significant carbon monoxide poisoning, what is the most appropriate AEMT treatment?",
-    choices: [
-      "High-flow oxygen via nonrebreather mask, removal from the source, and prompt transport",
-      "Room air only, since oxygen has no benefit",
-      "Withholding oxygen until a specialized carbon monoxide monitor is available",
-      "Low-flow oxygen via nasal cannula only",
-    ],
+    choices: ["High-flow oxygen by nonrebreather, removal from the source, and prompt transport", "Room air only, since oxygen has no benefit", "Withholding oxygen until a specialized carbon monoxide monitor is available", "Low-flow oxygen via nasal cannula only"],
     answerIndex: 0,
     explanation:
       "High-flow oxygen via nonrebreather mask helps displace carbon monoxide from hemoglobin more rapidly, along with removing the patient from the source of exposure and prompt transport. Room air, withholding oxygen, or low-flow delivery would all be inadequate for a patient with suspected significant carbon monoxide poisoning.",
@@ -1982,10 +1872,10 @@ export const BATCH = [
     question:
       "A patient with a documented seizure disorder related to a brain tumor has a seizure witnessed by bystanders. What special consideration might this AEMT need to keep in mind compared to a patient with idiopathic epilepsy?",
     choices: [
-      "The underlying structural cause may make ongoing management and monitoring for increased intracranial pressure or status epilepticus particularly important",
-      "No special consideration is needed since all seizures are managed identically regardless of cause",
-      "This patient never needs transport",
-      "Brain tumors never cause seizures",
+      "The structural cause makes watching for rising ICP or status epilepticus important",
+      "No special consideration, since all seizures are managed the same, whatever the cause",
+      "This patient never needs transport, since the seizure disorder is already known",
+      "Brain tumors never cause seizures, so the seizure must have some other cause"
     ],
     answerIndex: 0,
     explanation:
@@ -1998,10 +1888,10 @@ export const BATCH = [
     question:
       "A patient reports sudden, severe vertigo, nausea, and difficulty walking without any hearing changes, headache, or other neurological deficits. Given the range of causes of vertigo, what is an important consideration for the AEMT?",
     choices: [
-      "While many cases of vertigo are benign, careful neurological assessment is important since central causes such as stroke can occasionally present with isolated vertigo",
-      "Vertigo is always completely benign and requires no assessment",
-      "Vertigo is always caused by a stroke and requires emergency intervention regardless of exam findings",
-      "Vertigo cannot be evaluated in the prehospital setting under any circumstances",
+      "Most vertigo is benign, but assess neuro carefully since stroke can cause it",
+      "Vertigo is always completely benign and needs no assessment at all",
+      "Vertigo is always caused by a stroke and needs emergency treatment regardless",
+      "Vertigo simply cannot be evaluated in the prehospital setting at all"
     ],
     answerIndex: 0,
     explanation:
@@ -2030,10 +1920,10 @@ export const BATCH = [
     question:
       "Which combination of findings is most consistent with serotonin syndrome?",
     choices: [
-      "Agitation, hyperthermia, tremor, hyperreflexia, and autonomic instability (tachycardia, diaphoresis)",
-      "Bradycardia, pinpoint pupils, and hypothermia",
-      "Isolated joint pain with no other symptoms",
-      "A normal set of vital signs with no other findings",
+      "Agitation, hyperthermia, tremor, hyperreflexia, and unstable vitals",
+      "Bradycardia, pinpoint pupils, hypothermia, and slow breathing",
+      "Dry, flushed skin, urinary retention, and absent bowel sounds",
+      "Drooling, tearing, sweating, vomiting, and small pupils"
     ],
     answerIndex: 0,
     explanation:
@@ -2047,10 +1937,10 @@ export const BATCH = [
     question:
       "A patient with suspected serotonin syndrome presents with agitation, hyperthermia, and tachycardia. What is the most appropriate AEMT-level supportive management?",
     choices: [
-      "Supportive care including cooling measures, oxygen as indicated, IV access, monitoring, and prompt transport",
-      "Administer an additional serotonergic medication to counteract symptoms",
-      "Withhold cooling measures despite hyperthermia",
-      "Administer insulin",
+      "Supportive care: cooling, oxygen as needed, IV, monitoring, transport",
+      "Give another serotonergic medication to counteract the symptoms",
+      "Withhold any cooling measures, despite the patient's hyperthermia",
+      "Give insulin to bring down the heart rate and the temperature"
     ],
     answerIndex: 0,
     explanation:
@@ -2063,10 +1953,10 @@ export const BATCH = [
     question:
       "A patient with sepsis from a urinary tract infection presents with fever, tachycardia, hypotension, and altered mental status. What is the underlying pathophysiologic process driving this presentation?",
     choices: [
-      "A systemic inflammatory response to infection causing widespread vasodilation and impaired perfusion",
-      "A simple, localized bladder infection with no systemic effect",
-      "Normal aging with no pathologic process",
-      "Dehydration alone with no infectious component",
+      "A systemic response to infection causing vasodilation and poor perfusion",
+      "A simple, localized bladder infection with no systemic effects at all",
+      "Normal aging changes with no underlying disease process involved",
+      "Dehydration alone, with no infectious component to the illness"
     ],
     answerIndex: 0,
     explanation:
@@ -2079,12 +1969,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with suspected sepsis has a blood pressure of 78/48 mmHg, a heart rate of 128, and a temperature of 102.6°F. What is the most appropriate AEMT priority?",
-    choices: [
-      "IV fluid resuscitation per protocol, oxygen as indicated, and prompt transport to an appropriate facility",
-      "Withhold all fluids since fever always contraindicates IV fluids",
-      "Administer antipyretic medication as the sole treatment",
-      "Delay transport to obtain a comprehensive infection history before beginning any treatment",
-    ],
+    choices: ["IV fluid resuscitation per protocol, oxygen as indicated, and prompt transport to an appropriate facility", "Withhold all IV fluids, since a high fever is a contraindication to fluid resuscitation in sepsis", "Administer an antipyretic medication as the sole treatment and recheck the temperature", "Delay transport to obtain a comprehensive infection history before beginning any treatment"],
     answerIndex: 0,
     explanation:
       "Septic shock with hypotension requires prompt IV fluid resuscitation per protocol, oxygen as indicated, and rapid transport, since early treatment significantly affects outcomes in sepsis. Fever does not contraindicate fluids, antipyretics alone do not address the underlying shock, and delaying treatment or transport for history-taking in a hypotensive patient is inappropriate.",
@@ -2096,10 +1981,10 @@ export const BATCH = [
     question:
       "A patient with a suspected urinary tract infection progressing toward sepsis presents with confusion that is new for the patient. What does new-onset confusion in the setting of suspected infection suggest?",
     choices: [
-      "A possible sign of worsening systemic illness or early sepsis affecting cerebral perfusion or function, warranting close monitoring and prompt care",
-      "A normal, expected finding with no significance",
-      "This finding should always be ignored in elderly patients",
-      "This finding rules out any infectious process",
+      "Possible worsening systemic illness or early sepsis; monitor closely",
+      "A normal, expected finding with a UTI that has no real significance",
+      "A finding that can be ignored in elderly patients, since it is common",
+      "A sign that rules out any infection as the cause of the symptoms"
     ],
     answerIndex: 0,
     explanation:
@@ -2131,10 +2016,10 @@ export const BATCH = [
     question:
       "A patient with a known DNR (Do Not Resuscitate) order is found unresponsive and apneic with no pulse. A valid, properly executed DNR order is confirmed. What is the most appropriate AEMT action?",
     choices: [
-      "Begin full resuscitative measures including CPR and advanced airway management regardless of the DNR",
-      "Honor the valid DNR order, providing appropriate comfort measures, while following local protocol for confirming validity and any required notifications",
-      "Ignore the DNR because AEMTs are never permitted to honor them",
-      "Only honor DNR orders for patients under age 18",
+      "Begin full resuscitation, including CPR and an advanced airway, regardless of the DNR",
+      "Honor the valid DNR with comfort measures, following protocol for validity and notice",
+      "Ignore the DNR, since AEMTs are never permitted to honor these orders at all",
+      "Honor DNR orders only for patients who are under 18 years of age"
     ],
     answerIndex: 1,
     explanation:
@@ -2147,10 +2032,10 @@ export const BATCH = [
     question:
       "Why is it important for an AEMT to verify the validity of a presented DNR order (correct patient, signed, not expired per local requirements) before withholding resuscitation?",
     choices: [
-      "An invalid, expired, or unverifiable DNR order should not be relied upon, and resuscitation should generally proceed following standard protocol if validity cannot be confirmed",
-      "Validity never needs to be checked; any paper presented should always be honored",
-      "DNR orders never expire or require any verification",
-      "AEMTs should never ask questions about a DNR order under any circumstances",
+      "An invalid or unverifiable DNR should not be relied on; resuscitate per protocol",
+      "Validity never needs to be checked; any paper presented should be honored",
+      "DNR orders never expire, so only the patient's name needs to be checked",
+      "AEMTs should never ask any questions about a DNR order that is presented"
     ],
     answerIndex: 0,
     explanation:
@@ -2164,10 +2049,10 @@ export const BATCH = [
     question:
       "A patient in cardiac arrest is found with an implanted cardioverter-defibrillator (ICD) that is delivering repeated shocks while CPR is being performed by bystanders. What should the AEMT do?",
     choices: [
-      "Continue standard resuscitation care, using appropriate personal protective precautions, since the ICD shocks do not typically pose a significant risk to rescuers with basic precautions like avoiding direct contact with the patient during a shock",
-      "Refuse to touch the patient at all under any circumstances due to the ICD",
-      "Remove the ICD device immediately in the field before continuing care",
-      "Stop all resuscitation efforts solely because of the ICD",
+      "Continue standard resuscitation; ICD shocks pose little risk with basic precautions",
+      "Do not touch the patient at all while the ICD is still delivering shocks",
+      "Turn off the ICD with a magnet from the jump kit before any CPR is performed",
+      "Stop resuscitation, since the ICD is already treating the rhythm on its own"
     ],
     answerIndex: 0,
     explanation:
@@ -2180,10 +2065,10 @@ export const BATCH = [
     question:
       "What is a reasonable step for the AEMT to consider regarding an implanted cardioverter-defibrillator that continues to deliver shocks during ongoing resuscitation of a patient in cardiac arrest?",
     choices: [
-      "Applying a magnet over the device, if available and trained/authorized to do so per local protocol, can deactivate shock therapy without disabling pacing function",
-      "There is no way to address a repeatedly firing ICD in the field",
-      "The device must always be surgically removed before continuing care",
-      "The patient should be defibrillated at the exact same location as the ICD pocket to disable it",
+      "A magnet over the device, if authorized, stops shocks without disabling pacing",
+      "There is no way at all to address a repeatedly firing ICD in the field",
+      "The device must always be surgically removed before care can continue",
+      "Defibrillate directly over the ICD pocket so the shock disables the device"
     ],
     answerIndex: 0,
     explanation:
@@ -2211,12 +2096,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with a tracheostomy in respiratory distress has a tube that appears fully dislodged from the stoma. Suctioning does not resolve the distress. What should the AEMT consider next?",
-    choices: [
-      "Attempt to reinsert the tracheostomy tube (or an appropriately sized alternative per protocol) and, if unsuccessful, be prepared to ventilate via the stoma or, if the upper airway is patent, via standard methods, per local protocol",
-      "Assume nothing further can be done and transport with no further airway intervention",
-      "Insert the tracheostomy tube backward, since orientation does not matter",
-      "Cover the stoma completely and provide no ventilation at all",
-    ],
+    choices: ["Try to reinsert it (or a smaller tube per protocol); if that fails, ventilate via stoma or mouth", "Transport without any further airway intervention, since only a surgeon can replace the tube", "Insert the tracheostomy tube backward, since orientation does not matter in an emergency", "Cover the stoma completely and provide no ventilation until the patient reaches the hospital"],
     answerIndex: 0,
     explanation:
       "For a dislodged tracheostomy tube causing respiratory distress, attempting reinsertion (or use of an appropriately sized replacement device) per protocol, and being prepared to ventilate via the stoma or, if appropriate and the airway allows, via standard upper airway methods, addresses the underlying airway emergency. Doing nothing further, incorrect tube orientation, or covering the stoma without providing any ventilation would all allow the patient's condition to worsen.",
@@ -2243,12 +2123,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with an arteriovenous (AV) fistula for dialysis access presents with active bleeding from the fistula site after a needle was removed at a dialysis center. What is the appropriate AEMT management?",
-    choices: [
-      "Apply firm, direct pressure over the bleeding site, avoiding complete occlusion of the fistula for extended periods, and monitor for a palpable thrill/bruit",
-      "Apply a tourniquet proximal to the fistula as the first-line intervention",
-      "Ignore the bleeding since fistula bleeding is never significant",
-      "Apply ice directly to stop the bleeding as the sole intervention",
-    ],
+    choices: ["Firm direct pressure on the site without fully occluding the fistula", "A tourniquet placed above the fistula as the first-line intervention", "No intervention, since fistula bleeding is never significant", "Ice applied directly to the site as the only intervention"],
     answerIndex: 0,
     explanation:
       "Direct, firm pressure controls fistula bleeding while care should be taken to avoid completely occluding the fistula for prolonged periods, since this vital dialysis access can clot if blood flow is stopped for too long; checking for a thrill or bruit helps confirm the fistula remains patent. A tourniquet as first-line treatment risks fistula thrombosis, ignoring active bleeding is inappropriate, and ice alone is not an adequate primary intervention for active hemorrhage.",
@@ -2261,10 +2136,10 @@ export const BATCH = [
     question:
       "A dialysis patient develops confusion, headache, and nausea toward the end of a dialysis session, a presentation consistent with dialysis disequilibrium syndrome. What is the underlying mechanism?",
     choices: [
-      "Rapid removal of solutes from the blood creates an osmotic gradient that draws fluid into brain tissue, causing cerebral edema",
-      "A simple viral illness unrelated to dialysis",
-      "Normal expected improvement from dialysis with no concerning mechanism",
-      "Hyperglycemia caused directly by the dialysis process",
+      "Rapid solute removal creates an osmotic gradient that pulls water into the brain",
+      "A simple viral illness that just happens to be unrelated to the dialysis session",
+      "Normal, expected improvement from dialysis, with no concerning mechanism at all",
+      "Hyperglycemia caused directly by glucose in the dialysis fluid entering the blood"
     ],
     answerIndex: 0,
     explanation:
@@ -2276,12 +2151,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A geriatric patient on multiple medications, including a beta-blocker, presents in a suspected cardiac emergency with a heart rate of 62 and a blood pressure of 88/56 mmHg. Why might this patient's expected compensatory tachycardia be absent?",
-    choices: [
-      "Beta-blockers blunt the heart's normal compensatory increase in rate in response to hypotension or shock",
-      "Beta-blockers have no effect on heart rate",
-      "This heart rate is definitely a normal, reassuring finding with no clinical significance",
-      "Beta-blockers always cause severe tachycardia",
-    ],
+    choices: ["Beta-blockers blunt the heart's normal compensatory increase in rate during shock", "Beta-blockers have no effect on heart rate, so the rate of 62 reflects true stability", "This heart rate is definitely a normal, reassuring finding with no clinical significance", "Beta-blockers always cause severe tachycardia, so the rate should be well above 120"],
     answerIndex: 0,
     explanation:
       "Beta-blockers blunt the sympathetic nervous system's ability to increase heart rate in response to hypotension or shock, meaning a patient on these medications may not develop the expected compensatory tachycardia even when significantly compromised, which can mask the severity of their condition. Beta-blockers clearly do affect heart rate, this combination of findings is not reassuring but concerning, and beta-blockers reduce, not increase, heart rate.",
@@ -2294,10 +2164,10 @@ export const BATCH = [
     question:
       "An elderly patient on a beta-blocker presents in suspected shock with a relatively normal heart rate but low blood pressure, delayed capillary refill, and altered mentation. What should the AEMT recognize?",
     choices: [
-      "The normal heart rate does not rule out significant shock in this patient, and other perfusion findings should guide the assessment of severity",
-      "The normal heart rate definitively rules out shock",
-      "No further treatment is needed since the heart rate looks normal",
-      "Beta-blockers always cause a falsely elevated heart rate reading",
+      "A normal heart rate does not rule out shock; use other perfusion findings",
+      "The normal heart rate definitively rules out shock in this patient",
+      "No further treatment is needed, since the heart rate looks normal",
+      "Beta-blockers cause a falsely high heart rate reading on the monitor"
     ],
     answerIndex: 0,
     explanation:
@@ -2310,10 +2180,10 @@ export const BATCH = [
     question:
       "A patient with a history of atrial fibrillation on an anticoagulant medication presents after a fall with a minor head laceration but no other apparent injury. What special consideration applies to this patient?",
     choices: [
-      "Increased risk of significant intracranial bleeding even from a seemingly minor head injury, given the anticoagulant use",
-      "No special consideration is needed since the laceration appears minor",
-      "Anticoagulants have no effect on bleeding risk after trauma",
-      "This patient should be treated with less caution than a patient not on anticoagulants",
+      "Higher risk of brain bleeding even from a minor head injury, given anticoagulants",
+      "No special consideration, since the laceration itself appears minor",
+      "Anticoagulants have no effect at all on bleeding risk after trauma",
+      "This patient should be treated with less caution than one not on anticoagulants"
     ],
     answerIndex: 0,
     explanation:
@@ -2326,10 +2196,10 @@ export const BATCH = [
     question:
       "A patient reports taking a direct oral anticoagulant (such as a factor Xa inhibitor) and presents with new-onset severe headache after a minor fall. What is the most appropriate AEMT priority?",
     choices: [
-      "Thorough neurological assessment, monitoring for signs of deterioration, and transport with a high index of suspicion for intracranial hemorrhage",
-      "Reassure the patient that anticoagulants do not affect bleeding risk after a fall",
-      "Withhold transport since the fall was described as minor",
-      "Assume the headache is unrelated and provide no further assessment",
+      "Careful neuro assessment, watch for decline, and transport suspecting a brain bleed",
+      "Reassure the patient that anticoagulants do not change bleeding risk after a fall",
+      "Withhold transport, since the fall was described as minor and the exam looks normal",
+      "Assume the headache is unrelated to the fall and do no further neurologic assessment"
     ],
     answerIndex: 0,
     explanation:
@@ -2358,12 +2228,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient becomes acutely agitated and combative after naloxone precipitated opioid withdrawal. What is an appropriate AEMT approach to ongoing care?",
-    choices: [
-      "Ensure scene and personal safety, use verbal de-escalation, provide supportive care, and continue monitoring respiratory status closely since re-sedation can still occur",
-      "Administer another large dose of naloxone immediately regardless of respiratory status",
-      "Physically restrain the patient with no attempt at de-escalation or reassessment",
-      "Discontinue all monitoring since the patient is now awake and agitated",
-    ],
+    choices: ["Ensure safety, de-escalate verbally, give supportive care, and watch for re-sedation", "Give another large dose of naloxone right away, regardless of the patient's breathing", "Restrain the patient physically right away, with no attempt at verbal de-escalation", "Stop all monitoring, since the patient is now awake, agitated, and breathing well"],
     answerIndex: 0,
     explanation:
       "Ensuring safety, attempting verbal de-escalation, providing supportive care, and continuing to closely monitor respiratory status (since the patient can still become re-sedated as naloxone wears off) is the appropriate approach to a patient in precipitated withdrawal. Giving more naloxone without clear respiratory indication, restraining without attempting de-escalation first, and stopping monitoring are all inappropriate.",
@@ -2374,12 +2239,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with a documented allergy to penicillin is prescribed a cephalosporin antibiotic by their physician and takes it without incident. What should the AEMT understand about this?",
-    choices: [
-      "The cross-reactivity between penicillins and cephalosporins is generally lower than once thought, and many patients with a penicillin allergy tolerate cephalosporins without reaction",
-      "All patients allergic to penicillin will always have a severe reaction to any cephalosporin",
-      "Penicillin and cephalosporin allergies are always identical with no distinction",
-      "This scenario is impossible and could never actually occur",
-    ],
+    choices: ["Cross-reactivity is lower than once thought; many such patients tolerate them", "All penicillin-allergic patients will always react severely to any cephalosporin", "Penicillin and cephalosporin allergies are identical, with no distinction at all", "The patient must have been mislabeled, since this can never actually happen"],
     answerIndex: 0,
     explanation:
       "Current understanding recognizes that cross-reactivity between penicillins and cephalosporins is lower than historically believed, and many patients with a penicillin allergy can tolerate cephalosporins, though caution and physician guidance remain important. It is not accurate to say all such patients will always react, that the two allergies are identical, or that this scenario could not occur.",
@@ -2391,10 +2251,10 @@ export const BATCH = [
     question:
       "A patient reports a 'reaction' to a medication in the past that consisted only of mild nausea with no rash, swelling, or respiratory symptoms. How should the AEMT document and consider this history?",
     choices: [
-      "Document it as reported and note that it may represent a side effect rather than a true allergy, while still respecting the patient's stated history when considering treatment options",
-      "Automatically treat it as a severe, life-threatening allergy identical to anaphylaxis",
-      "Ignore the reported history entirely and disregard it in decision-making",
-      "Assume the patient is lying about the history",
+      "Document as reported, note it may be a side effect, and respect the history",
+      "Treat it as a severe, life-threatening allergy, the same as anaphylaxis",
+      "Ignore the reported history entirely and leave it out of all decisions",
+      "Assume the patient is mistaken about the history and do not record it"
     ],
     answerIndex: 0,
     explanation:
@@ -2407,10 +2267,10 @@ export const BATCH = [
     question:
       "A patient with a history of chronic obstructive pulmonary disease (COPD) reports using home oxygen at 2 L/min. During assessment, the AEMT notes an SpO2 of 90% on this home oxygen with no distress. What is the most appropriate action?",
     choices: [
-      "Continue the patient's current home oxygen flow rate, since 90% may represent this patient's normal baseline, and reassess for any change from baseline",
-      "Immediately switch to a nonrebreather mask at 15 L/min regardless of the patient's baseline or clinical status",
-      "Remove all supplemental oxygen entirely",
-      "Assume 90% always represents a medical emergency requiring aggressive intervention",
+      "Continue the home flow rate, since 90% may be this patient's baseline, and reassess",
+      "Switch to a nonrebreather at 15 L/min regardless of the patient's baseline or status",
+      "Remove all supplemental oxygen entirely to avoid suppressing the respiratory drive",
+      "Treat 90% as a medical emergency in every patient that needs aggressive intervention"
     ],
     answerIndex: 0,
     explanation:
@@ -2423,12 +2283,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A COPD patient whose baseline SpO2 is typically 90% now presents with an SpO2 of 78%, increased work of breathing, and confusion. What should the AEMT recognize about this change?",
-    choices: [
-      "This represents a significant acute change from baseline and should be treated as a respiratory emergency requiring appropriate oxygen therapy and further intervention",
-      "This is a normal finding for a COPD patient requiring no action",
-      "SpO2 changes in COPD patients are never clinically meaningful",
-      "Oxygen should be withheld because the patient has COPD",
-    ],
+    choices: ["A significant acute change from baseline; treat as a respiratory emergency", "A normal finding for a COPD patient, which needs no action beyond monitoring", "SpO2 changes in COPD are not meaningful, so assess mental status instead", "Oxygen should be withheld entirely because the patient has COPD"],
     answerIndex: 0,
     explanation:
       "A significant drop from a patient's known baseline SpO2, accompanied by increased work of breathing and new confusion, represents an acute deterioration requiring prompt oxygen therapy titrated to relieve hypoxia and further assessment/intervention as needed, not a normal or expected finding. Withholding oxygen due to a COPD diagnosis alone, in the face of severe hypoxia and altered mentation, would be inappropriate and dangerous.",
@@ -2439,12 +2294,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with a suspected drug overdose is found with multiple empty pill bottles nearby, including both an opioid and a benzodiazepine. The patient is unresponsive with a respiratory rate of 4. What is the most appropriate AEMT priority?",
-    choices: [
-      "Aggressively support ventilation and oxygenation first, since respiratory depression from either or both substances is the most immediate life threat, then consider naloxone for the opioid component",
-      "Administer naloxone alone with no attention to airway or ventilation",
-      "Withhold all treatment since mixed overdoses cannot be treated in the field",
-      "Focus exclusively on obtaining a complete medication history before providing any treatment",
-    ],
+    choices: ["Support ventilation and oxygenation first, then consider naloxone", "Give naloxone alone, without attention to the airway or ventilation", "Withhold treatment, since mixed overdoses cannot be treated in the field", "Get a complete medication history before providing any treatment"],
     answerIndex: 0,
     explanation:
       "In a mixed overdose with severe respiratory depression, supporting ventilation and oxygenation is the most immediate priority regardless of the specific substances involved, since naloxone will only address the opioid component and benzodiazepine-related respiratory depression will require ongoing ventilatory support. Giving naloxone without addressing ventilation first, withholding all treatment, or delaying care to gather a full history in a critically ill patient are all inappropriate.",
@@ -2455,12 +2305,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "Why might naloxone provide only partial improvement in a patient who has taken both an opioid and a benzodiazepine in significant quantities?",
-    choices: [
-      "Naloxone reverses only the opioid component of respiratory depression, so significant sedation and respiratory depression from the benzodiazepine can persist",
-      "Naloxone reverses both substances equally and completely",
-      "This scenario cannot occur since benzodiazepines and opioids cannot be taken together",
-      "Naloxone is more effective against benzodiazepines than opioids",
-    ],
+    choices: ["Naloxone reverses only the opioid, so benzodiazepine effects persist", "Naloxone reverses both substances equally and completely", "This cannot occur, since the two drugs are never taken together", "Naloxone works better against benzodiazepines than against opioids"],
     answerIndex: 0,
     explanation:
       "Because naloxone acts specifically on opioid receptors, it will not reverse the sedative and respiratory depressant effects of a co-ingested benzodiazepine, so a patient can remain significantly sedated or have ongoing respiratory depression even after effective opioid reversal, requiring continued ventilatory support. Naloxone does not act on benzodiazepine receptors at all, this combination is a real and recognized clinical scenario, and naloxone's mechanism is specific to opioids, not benzodiazepines.",
@@ -2471,12 +2316,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient with a suspected black widow spider bite presents with severe muscle cramping, abdominal rigidity, and diaphoresis. What is the underlying mechanism of this venom's effect?",
-    choices: [
-      "The venom (a neurotoxin) causes excessive release of neurotransmitters at nerve endings, leading to sustained muscle contraction and autonomic symptoms",
-      "The venom has purely local effects with no systemic symptoms possible",
-      "This presentation is unrelated to the bite and coincidental",
-      "The venom directly causes hypoglycemia as its primary effect",
-    ],
+    choices: ["A neurotoxin causes excess neurotransmitter release, with cramps and sweating", "The venom has only local effects, so no systemic symptoms are possible here", "The presentation is unrelated to the bite and simply coincidental", "The venom directly causes hypoglycemia, which then causes the muscle cramps"],
     answerIndex: 0,
     explanation:
       "Black widow spider venom is a neurotoxin that causes excessive release of neurotransmitters at neuromuscular junctions, leading to sustained, painful muscle cramping (sometimes with abdominal wall rigidity mimicking a surgical abdomen) and autonomic symptoms like diaphoresis. This is not a purely local-effect venom, the systemic symptoms are directly related to the bite, and the primary mechanism is not related to blood glucose.",
@@ -2488,12 +2328,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with severe abdominal rigidity and cramping after a suspected black widow spider bite is being assessed. Why is it important for the AEMT to obtain a clear history of the bite?",
-    choices: [
-      "The abdominal rigidity from envenomation can closely mimic a surgical abdominal emergency, so a clear history helps guide appropriate management and avoid confusion with other acute abdominal conditions",
-      "The history has no bearing on management in this case",
-      "Abdominal rigidity from a spider bite is never a real finding",
-      "This presentation should always be treated the same as appendicitis with identical interventions",
-    ],
+    choices: ["Envenomation rigidity can mimic a surgical abdomen; history guides care", "The history has no bearing on management in this particular case", "Abdominal rigidity from a spider bite is never a real clinical finding", "It should always be treated exactly the same as appendicitis"],
     answerIndex: 0,
     explanation:
       "Because venom-induced abdominal rigidity can closely resemble a true surgical abdomen, a clear history of the bite is valuable in guiding appropriate assessment and supportive care and avoiding confusion, while still providing appropriate supportive treatment and transport for either possibility. The history is clinically relevant, the finding is a real and recognized envenomation effect, and management should be based on the specific presentation rather than assuming an identical picture to appendicitis.",
@@ -2504,12 +2339,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A patient bitten by a venomous snake presents with progressive swelling, pain, and bruising extending up the affected limb. What is the most appropriate AEMT management regarding the affected extremity?",
-    choices: [
-      "Immobilize the extremity at or below heart level, remove constrictive jewelry, mark and time the leading edge of swelling if protocol allows, and transport promptly",
-      "Apply a tight tourniquet proximal to the bite as the first-line treatment",
-      "Attempt to suck out the venom with the mouth",
-      "Apply ice directly to the bite site as the primary treatment",
-    ],
+    choices: ["Immobilize at or below heart level, remove jewelry, mark swelling, transport", "Apply a tight tourniquet just above the bite as the first-line treatment", "Try to suck the venom out of the wound with your mouth", "Apply ice directly to the bite site as the main treatment"],
     answerIndex: 0,
     explanation:
       "Current recommended management for venomous snakebite includes immobilizing the limb at or below heart level, removing constrictive items that could worsen swelling-related complications, and, where local protocol includes it, marking and timing the leading edge of swelling to track progression, followed by prompt transport for antivenom if indicated. Tourniquets, mouth suction, and direct ice application are all outdated or contraindicated interventions that can worsen outcomes.",
@@ -2521,10 +2351,10 @@ export const BATCH = [
     question:
       "A patient with a suspected drug-facilitated sexual assault presents confused, with no clear memory of recent events. What is an important AEMT consideration in this situation?",
     choices: [
-      "Treat the patient with sensitivity, address any medical needs, preserve evidence where possible per local protocol, and avoid unnecessarily disturbing potential evidence",
-      "Focus exclusively on obtaining a detailed account of events before providing any medical care",
-      "Assume the patient is being untruthful",
-      "Disregard any concern for evidence preservation entirely",
+      "Get a detailed account of events first, before providing any medical care",
+      "Be sensitive, treat medical needs, and preserve evidence per local protocol",
+      "Assume the patient is being untruthful about what happened and document it",
+      "Disregard evidence preservation entirely, since EMS does not handle evidence"
     ],
     answerIndex: 0,
     explanation:
@@ -2537,10 +2367,10 @@ export const BATCH = [
     question:
       "A patient reports a history of Guillain-Barre syndrome and now presents with progressive ascending weakness and difficulty breathing. What is the underlying mechanism of this condition?",
     choices: [
-      "An autoimmune process attacking peripheral nerves, causing progressive weakness that can ascend and potentially compromise respiratory muscles",
-      "A primary cardiac dysrhythmia unrelated to the nervous system",
-      "A normal, benign variant of muscle fatigue",
-      "A simple electrolyte imbalance with no autoimmune component",
+      "An autoimmune attack on peripheral nerves that can reach breathing muscles",
+      "A primary cardiac dysrhythmia that is unrelated to the nervous system",
+      "A normal, benign variant of muscle fatigue after a viral illness",
+      "A simple electrolyte imbalance with no autoimmune component at all"
     ],
     answerIndex: 0,
     explanation:
@@ -2554,10 +2384,10 @@ export const BATCH = [
     question:
       "A patient with suspected Guillain-Barre syndrome has progressive weakness and is now reporting difficulty taking a deep breath. What is the AEMT's priority?",
     choices: [
-      "Closely monitor respiratory effort and vital capacity indicators, provide oxygen as indicated, and be prepared to assist ventilation, with rapid transport",
+      "Monitor breathing closely, give oxygen, be ready to ventilate, transport",
       "Reassure the patient that this condition never affects breathing",
-      "Withhold all monitoring since the weakness is expected to remain stable",
-      "Delay transport until the patient becomes unable to speak at all",
+      "Withhold monitoring, since the weakness is expected to stay stable now",
+      "Delay transport until the patient is no longer able to speak at all"
     ],
     answerIndex: 0,
     explanation:
@@ -2570,10 +2400,10 @@ export const BATCH = [
     question:
       "A patient with myasthenia gravis presents in myasthenic crisis with severe generalized weakness and difficulty swallowing and breathing. What is the AEMT's priority in this situation?",
     choices: [
-      "Close monitoring of airway and respiratory status, oxygen as indicated, and being prepared to assist ventilation, along with prompt transport",
-      "Assume the weakness will resolve spontaneously with no intervention needed",
-      "Encourage the patient to eat and drink normally despite swallowing difficulty",
-      "Withhold oxygen regardless of respiratory status",
+      "Watch airway and breathing closely, give O2 as indicated, be ready to ventilate",
+      "Assume the weakness will resolve on its own, so no intervention is needed",
+      "Encourage normal eating and drinking despite the difficulty with swallowing",
+      "Withhold oxygen whatever the respiratory status, to avoid worsening weakness"
     ],
     answerIndex: 0,
     explanation:
@@ -2586,10 +2416,10 @@ export const BATCH = [
     question:
       "A pregnant patient at 39 weeks presents in active labor with contractions 2 minutes apart and reports a strong urge to push. On visual inspection, no crowning is visible. What is the most appropriate action?",
     choices: [
-      "Prepare for the possibility of imminent delivery while beginning transport if time and distance allow, continuing to reassess frequently for crowning",
-      "Assume delivery is not imminent and delay any preparation",
-      "Have the patient hold her legs together to prevent delivery",
-      "Perform a digital vaginal exam to check cervical dilation",
+      "Prepare for imminent delivery, transport if time allows, recheck for crowning",
+      "Assume delivery is not imminent and delay preparation until she is crowning",
+      "Have her hold her legs together to delay delivery until hospital arrival",
+      "Perform a digital vaginal exam to check cervical dilation before moving"
     ],
     answerIndex: 0,
     explanation:
@@ -2602,10 +2432,10 @@ export const BATCH = [
     question:
       "Immediately after delivery, the AEMT should prioritize which action regarding the newborn to help prevent hypothermia?",
     choices: [
-      "Dry the newborn thoroughly, remove wet linens, and wrap the newborn in a warm, dry blanket, including covering the head",
+      "Dry thoroughly, remove wet linens, and wrap warmly, covering the head",
       "Leave the newborn wet to allow natural evaporative cooling",
-      "Submerge the newborn in cool water",
-      "Withhold any warming measures since newborns regulate temperature well on their own",
+      "Submerge the newborn briefly in cool water to stimulate it",
+      "Withhold warming, since newborns regulate temperature well on their own"
     ],
     answerIndex: 0,
     explanation:
@@ -2619,10 +2449,10 @@ export const BATCH = [
     question:
       "A newborn is delivered with meconium-stained amniotic fluid and is vigorous, crying, and breathing well immediately after birth. What is the most appropriate management?",
     choices: [
-      "Provide routine newborn care (dry, warm, stimulate, assess) since the newborn is vigorous, without needing aggressive tracheal suctioning based on vigor alone",
-      "Immediately perform deep tracheal suctioning regardless of the newborn's vigor",
-      "Withhold all newborn care because meconium staining is always fatal",
-      "Submerge the newborn in water to wash away the meconium immediately",
+      "Routine care (dry, warm, stimulate, assess); no suctioning is needed for meconium alone",
+      "Perform deep tracheal suctioning right away, regardless of how vigorous the newborn is",
+      "Withhold newborn care, since meconium staining is always fatal to the infant",
+      "Rinse the newborn in water immediately to wash the meconium off the skin"
     ],
     answerIndex: 0,
     explanation:
@@ -2634,12 +2464,7 @@ export const BATCH = [
     level: "AEMT",
     question:
       "A newborn delivered in the field is not vigorous, with poor tone and weak, gasping respirations, in the setting of meconium-stained fluid. What should the AEMT be prepared to do?",
-    choices: [
-      "Provide the initial steps of neonatal resuscitation, including positioning and clearing the airway as indicated, and be prepared to begin positive pressure ventilation if the newborn does not improve",
-      "Withhold all resuscitation efforts since meconium exposure is always immediately fatal",
-      "Wait 10 minutes with no intervention to see if the newborn improves spontaneously",
-      "Immediately begin chest compressions without first assessing heart rate or attempting ventilation",
-    ],
+    choices: ["Initial steps (position, clear airway as needed), then PPV if not improving", "Withhold resuscitation, since meconium exposure is always fatal", "Wait 10 minutes without intervening to see if the newborn improves", "Begin chest compressions before assessing the heart rate or ventilating"],
     answerIndex: 0,
     explanation:
       "A non-vigorous newborn with poor tone and weak respirations requires the initial steps of neonatal resuscitation, with the AEMT prepared to move quickly to positive pressure ventilation if the newborn does not improve with initial steps, following the standard neonatal resuscitation sequence. Withholding all resuscitation, waiting passively, or jumping straight to chest compressions without first assessing the need for and response to ventilation are all inappropriate.",
@@ -2651,10 +2476,10 @@ export const BATCH = [
     question:
       "A postpartum patient reports feeling lightheaded and has a blood pressure of 82/50 mmHg with a firm, well-contracted uterus and minimal vaginal bleeding. What should the AEMT consider as a possible cause of this presentation, distinct from uterine atony?",
     choices: [
-      "Other causes of postpartum hemorrhage or hypotension, such as a cervical or vaginal laceration, or a non-hemorrhagic cause, since the uterus is firm and bleeding is minimal",
-      "This presentation always confirms uterine atony regardless of the exam findings",
-      "No further evaluation is needed since the uterus is firm",
-      "This must be a normal, expected finding after any delivery",
+      "Other causes, like a cervical or vaginal laceration, or a non-bleeding cause",
+      "Uterine atony, which this picture always confirms whatever the exam shows",
+      "Nothing further, since a firm uterus rules out any serious problem",
+      "A normal, expected finding after any delivery that needs no action"
     ],
     answerIndex: 0,
     explanation:

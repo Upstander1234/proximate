@@ -77,8 +77,22 @@ def export(key, items):
             bind = {"fill": "slot", "trim": "slotTrim", "skin": "skin"}.get(gname)
             layers.append({"name": gname, "file": f"{key}/{fn}", **({"bind": bind} if bind else {}), **md})
         if layers:
-            items.append({"id": f"{key}:{slot}", "outfit": key, "slot": slot, "label": pinfo["label"] if slot in ("top", "bottom", "dress", "underwear") else f"{pinfo['label']} ({slot.replace('acc_', '')})",
+            band = garment_band(OUT, layers) if slot in ("bottom", "dress") else None
+            items.append({**({"band": band} if band else {}), "id": f"{key}:{slot}", "outfit": key, "slot": slot, "label": pinfo["label"] if slot in ("top", "bottom", "dress", "underwear") else f"{pinfo['label']} ({slot.replace('acc_', '')})",
                           "variantOf": m.get("variantOf", "").replace("medic_bun_x_", "") or None, "layers": layers})
+
+def garment_band(root, layers):
+    """Rows [top, bottom] a bottom or dress covers (2026-12-01). The renderer hides the base body's torso and legs in
+    that band so only the garment's own legs show: the jeans were drawn on a slimmer pose than the underwear body, and
+    its right thigh stuck out beside them in the character editor. Rows count when >= 6 px are opaque."""
+    a = None
+    for l in layers:
+        if l.get("bind") == "skin": continue
+        b = np.array(Image.open(os.path.join(root, l["file"])).convert("RGBA"))[..., 3] > 128
+        a = b if a is None else a | b
+    if a is None: return None
+    rows = np.nonzero(a.sum(1) >= 6)[0]
+    return [int(rows.min()), int(rows.max()) + 1] if len(rows) else None
 
 def main():
     keys = sys.argv[1:] or sorted(k[len("medic_bun_x_"):] for k in os.listdir(DER) if k.startswith("medic_bun_x_"))

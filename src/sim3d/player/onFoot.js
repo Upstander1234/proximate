@@ -1,0 +1,79 @@
+// onFoot.js: the player on foot. A first-person camera with an ellipsoid collider
+// (Babylon's camera collisions against meshes with checkCollisions), gravity, and
+// walking speeds from gait studies. Mouse look uses pointer lock while on foot.
+import { UniversalCamera, Vector3 } from "@babylonjs/core";
+
+// Comfortable walking speed about 1.4 m/s; brisk/jog for an emergency about 2.5 m/s
+// (Bohannon 1997, Age Ageing 26:15; jog threshold about 2.0-2.5 m/s). [A]
+export const WALK_MPS = 1.4, HURRY_MPS = 2.5;
+// Eye height of a 1.75 m adult about 1.63 m (eye at ~93% of stature). [A]
+export const EYE_M = 1.63;
+
+export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = {}) {
+  scene.collisionsEnabled = true;
+  scene.gravity = new Vector3(0, -9.81 / 60, 0); // per-frame units for camera gravity
+  const cam = new UniversalCamera("footCam", new Vector3(0, EYE_M, 0), scene);
+  cam.minZ = 0.05; cam.fov = 1.05;
+  // Ellipsoid radii: shoulder half-width 0.25 m; half of eye height so the bottom
+  // touches the floor when the eye is at EYE_M.
+  cam.ellipsoid = new Vector3(0.25, EYE_M / 2, 0.25);
+  cam.ellipsoidOffset = new Vector3(0, 0, 0);
+  cam.checkCollisions = true;
+  cam.applyGravity = false; // gravity is in the displacement passed to the collider below
+  cam.inputs.clear(); // movement and look are driven below, not by Babylon's defaults
+  let yaw = 0, pitch = 0, active = false;
+  let groundAt = null;  // (x, z, feetY) -> height of a stair under the player, or null
+  const keys = new Set();
+  const onKey = (e) => { if (!active) return; if (e.type === "keydown") keys.add(e.code); else keys.delete(e.code); };
+  addEventListener("keydown", onKey, { signal }); addEventListener("keyup", onKey, { signal });
+  const onMove = (e) => {
+    if (!active || document.pointerLockElement !== canvas) return;
+    yaw += e.movementX * 0.0025 * sensitivity();
+    pitch = Math.max(-1.45, Math.min(1.45, pitch - e.movementY * 0.0025 * sensitivity()));
+  };
+  addEventListener("mousemove", onMove, { signal });
+  canvas.addEventListener("click", () => { if (active && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); }, { signal });
+
+  function enter(at, facingYaw) {
+    active = true; yaw = facingYaw; pitch = 0;
+    // Place the ellipsoid center: eye at EYE_M above the ground under `at`.
+    cam.position.set(at.x, EYE_M + 0.05, at.z);
+    scene.activeCamera = cam;
+    keys.clear();
+  }
+  function exit() { active = false; keys.clear(); if (document.pointerLockElement === canvas) document.exitPointerLock?.(); }
+
+  function update(dt) {
+    if (!active) return;
+    const speed = keys.has("ShiftLeft") || keys.has("ShiftRight") ? HURRY_MPS : WALK_MPS;
+    const f = (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
+    const r = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
+    const len = Math.hypot(f, r) || 1;
+    const fx = Math.sin(yaw), fz = Math.cos(yaw);
+    const mx = ((f * fx + r * fz) / len) * speed * dt, mz = ((f * fz - r * fx) / len) * speed * dt;
+    // Horizontal move plus gravity, resolved against colliders in one call.
+    // FreeCamera._collideWithWorld (Babylon internal, returns nothing) moves the camera
+    // through the collision coordinator.
+    cam._collideWithWorld(new Vector3(mx, scene.gravity.y, mz));
+    // Stairs are not colliders (an ellipsoid cannot climb a riser and would slide back down a ramp):
+    // a flight is a walking surface the feet are lifted onto.
+    if (groundAt) {
+      const g = groundAt(cam.position.x, cam.position.z, cam.position.y - EYE_M);
+      if (g !== null && g > cam.position.y - EYE_M) cam.position.y = g + EYE_M;
+    }
+    cam.rotation.set(-pitch, yaw, 0);
+  }
+
+  return {
+    camera: cam, enter, exit, update,
+    setGround(fn) { groundAt = fn; },
+    // The listeners come off with the caller's AbortController; this releases the
+    // pointer lock, which outlives the scene.
+    dispose() { if (document.pointerLockElement === canvas) document.exitPointerLock(); },
+    get active() { return active; },
+    get position() { return cam.position; },
+    get yaw() { return yaw; }, set yaw(v) { yaw = v; },
+    get pitch() { return pitch; }, set pitch(v) { pitch = v; },
+    pressKey: (code, down) => onKey({ type: down ? "keydown" : "keyup", code }),
+  };
+}

@@ -1,0 +1,67 @@
+// furniture.js: what stands in the rooms of each floor plan (./interiors.js), as
+// plain boxes in the building's local frame. Sizes are [A] ordinary furniture.
+// Each piece is [x, z, width (x), depth (z), height, color, lift].
+const WOOD = "#8A6A48", CLOTH = "#4F6070", METAL = "#8C9298", WHITE = "#E4E6E2", DARK = "#3A3F45", RED = "#8E3B36";
+
+const PLANS = {
+  station(X, Z) {
+    const q = X - 8, out = [];
+    for (let x = -X + 1; x < q - 1; x += 0.65) out.push([x, -Z + 0.45, 0.6, 0.55, 1.9, RED]);         // gear lockers
+    for (let x = -X + 1.6; x < q - 2; x += 2.2) out.push([x, Z - 0.45, 1.8, 0.6, 1.8, METAL]);        // supply shelving
+    out.push([X - 4, Z / 2, 1.8, 0.9, 0.75, WOOD], [X - 4, Z - 0.6, 2.2, 0.9, 0.45, CLOTH], [X - 4, Z - 0.25, 2.2, 0.2, 0.9, CLOTH]);
+    out.push([q + 0.45, Z - 2, 0.65, 2.4, 0.9, WHITE]);                                                // kitchen counter
+    for (let x = q + 1.3; x < X - 1.2; x += 2.4) out.push([x, -Z + 1.1, 0.95, 2.0, 0.5, CLOTH], [x, -Z + 1.1, 0.95, 2.0, 0.12, CLOTH, 1.5]);
+    return out;
+  },
+  business(X, Z) {
+    const out = [];
+    for (let x = -X + 7; x < X - 7; x += 2.4) out.push([x, 0, 0.5, Math.max(1, 2 * Z - 3.6), 1.5, METAL]);
+    out.push([X - 5, 0, 0.3, 0.4, 0.3, DARK, 1.05]);                                                   // register
+    out.push([-X + 0.5, 0, 0.6, Math.max(1, 2 * Z - 3), 1.9, METAL]);                                  // stock shelving
+    return out;
+  },
+  residence(X, Z) {
+    return [
+      [-X + 1.2, -Z + 1.2, 1.6, 2.0, 0.5, CLOTH],                                                      // bed
+      [X - 3, -Z + 0.55, 2.0, 0.85, 0.45, CLOTH], [X - 3, -Z + 0.2, 2.0, 0.2, 0.9, CLOTH],             // couch
+      [X - 3, -Z + 1.7, 1.0, 0.6, 0.4, WOOD],
+      [X - 1.6, Z - 0.35, 2.8, 0.6, 0.9, WHITE],                                                       // kitchen counter
+      [-X + 0.45, Z - 0.4, 0.45, 0.65, 0.45, WHITE], [-X + 1.75, Z - 0.45, 1.3, 0.75, 0.55, WHITE],    // toilet, tub
+    ];
+  },
+  hospital(X, Z, rooms) {
+    const out = [[X - 7, Z - 2.5, 2.4, 0.8, 1.1, WOOD]];                                               // triage desk
+    for (const [name, r] of Object.entries(rooms)) {
+      if (!name.startsWith("bay")) continue;
+      const z = Math.sign(r.z) * (Z - 1.2);
+      out.push([r.x, z, 0.95, 2.05, 0.6, WHITE], [r.x + 0.9, z, 0.5, 0.5, 1.1, METAL]);
+    }
+    return out;
+  },
+  corridorBlock(X, Z, rooms) {
+    const out = [];
+    for (const [name, r] of Object.entries(rooms)) {
+      if (!name.startsWith("room")) continue;
+      const z = Math.sign(r.z) * (Z - 0.6);
+      out.push([r.x, z, 1.4, 0.7, 0.75, WOOD], [r.x, z - Math.sign(z) * 0.8, 0.5, 0.5, 0.45, DARK]);
+    }
+    return out;
+  },
+};
+
+/** The pieces for a layout, leaving out any that would stand on the stair or in a street doorway. */
+export function furnitureFor(layout) {
+  const { X, Z, shellDoors, stair } = layout;
+  const hits = (x, z, w, d, x0, x1, z0, z1) => x - w / 2 < x1 && x + w / 2 > x0 && z - d / 2 < z1 && z + d / 2 > z0;
+  const keep = [];
+  if (stair) {
+    const end = stair.zFoot + stair.dir * 5.6;
+    keep.push([stair.x0 - 0.6, stair.x1 + 0.6, Math.min(stair.zFoot, end) - 1.2, Math.max(stair.zFoot, end) + 1.2]);
+  }
+  for (const [side, gaps] of Object.entries(shellDoors)) for (const [g0, g1] of gaps) {
+    if (side === "px") keep.push([X - 1.5, X, g0, g1]); else if (side === "mx") keep.push([-X, -X + 1.5, g0, g1]);
+    else if (side === "pz") keep.push([g0, g1, Z - 1.5, Z]); else keep.push([g0, g1, -Z, -Z + 1.5]);
+  }
+  return (PLANS[layout.plan]?.(X, Z, layout.rooms) ?? []).filter(([x, z, w, d]) =>
+    Math.abs(x) + w / 2 <= X && Math.abs(z) + d / 2 <= Z && !keep.some((k) => hits(x, z, w, d, ...k)));
+}

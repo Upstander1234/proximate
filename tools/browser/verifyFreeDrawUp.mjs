@@ -6,7 +6,7 @@
 // plus a 10x fentanyl draw from a vial labeled in mcg.
 //
 // Run: node tools/browser/verifyFreeDrawUp.mjs   (needs `npx vite --port 5174`)
-import { launch, clickText, waitForPhase, toTitleScreen } from "./driver.mjs";
+import { launch, clickText, waitForPhase, toTitleScreen, toNameScreen, dragSlider } from "./driver.mjs";
 const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5174";
 
 async function freshCharacter(page) {
@@ -18,21 +18,13 @@ async function freshCharacter(page) {
   await waitForPhase(page, "disclaimer", 5000);
   await clickText(page, "I understand");
   await waitForPhase(page, "saves", 5000);
-  await clickText(page, "New save");
-  await waitForPhase(page, "disclaimer", 5000);
-  await clickText(page, "I understand");
-  await waitForPhase(page, "namesave", 5000);
+  await toNameScreen(page);
   await page.fill('input[placeholder="First"]', "Free");
   await page.fill('input[placeholder="Last"]', "Draw");
   await clickText(page, "Start");
   await waitForPhase(page, "loading", 5000).catch(() => {});
   await waitForPhase(page, "gmodePick", 5000);
 }
-const setRange = (page, label, v) => page.evaluate(([l, val]) => {
-  const el = document.querySelector(`input[type="range"][aria-label="${l}"]`) || document.querySelectorAll('input[type="range"]')[0];
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, String(val));
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-}, [label, v]);
 const st = (page) => page.evaluate(() => window.__proximateTestGetState());
 async function scene(page) {
   await page.evaluate(() => window.__proximateTestSetState({
@@ -49,7 +41,7 @@ async function draw(page, name, conc, syringe, ml) {
   await page.fill('input[aria-label="Search vials"]', name);
   await page.locator(`button[aria-label="Select vial: ${name}"]`).filter({ hasText: conc }).first().click();
   await page.getByRole("button", { name: `${syringe} mL syringe` }).click();
-  await setRange(page, "Plunger", ml);
+  await dragSlider(page, "Plunger", ml);
   for (let i = 0; i < 3; i++) await page.locator('svg g circle[r="10"]').first().click({ force: true }).catch(() => {});
   draw.lastText = await page.locator("text=Dose in hand").first().innerText().catch(() => "");
   await page.getByRole("button", { name: "Confirm and cap" }).click();
@@ -64,11 +56,10 @@ async function giveIM(page, label) {
   // An oversized draw raises the max-amount warning; the player may give it anyway.
   const anyway = page.getByRole("button", { name: "Give it anyway" });
   if (await anyway.isVisible({ timeout: 1500 }).catch(() => false)) { giveIM.warned = true; await anyway.click(); }
-  await page.getByRole("button", { name: "Pinch the muscle" }).click();
-  await setRange(page, "", 90);
+  await page.getByRole("button", { name: "Stretch the skin taut" }).click();
+  await dragSlider(page, "Needle angle", 90);
   await page.getByRole("button", { name: "Insert the needle" }).click();
-  const push = page.getByRole("button", { name: "Hold to push" });
-  await push.hover(); await page.mouse.down(); await page.waitForTimeout(2500); await page.mouse.up();
+  await dragSlider(page, "Plunger", 1, { durationMs: 15000 });
   await page.getByRole("button", { name: "Withdraw and release" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   for (let i = 0; i < 80; i++) { const s = await st(page); if ((s.doses || []).length > before) return s; await page.waitForTimeout(250); }

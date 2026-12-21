@@ -21,6 +21,22 @@ async function retryClick(locator, opts = {}) {
   throw lastErr;
 }
 
+// The Crew tab is a roster; task buttons exist only in the open card's
+// drawer. Open this card's drawer unless it is already open (the header
+// toggle closes an open one), search for the task so a category filter or the
+// blocked-task More list cannot hide it, and return the task locator.
+async function drawerTask(card, label) {
+  const toggle = card.getByTestId("crew-toggle");
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") await retryClick(toggle);
+  const search = card.getByTestId("crew-search");
+  await search.waitFor({ timeout: 4000 });
+  await search.fill(label);
+  const more = card.getByTestId("crew-more");
+  if ((await more.count()) && (await more.getAttribute("aria-expanded")) !== "true"
+      && !(await card.getByTestId("crew-task").filter({ hasText: label }).count())) await retryClick(more);
+  return card.getByTestId("crew-task").filter({ hasText: label }).first();
+}
+
 async function createSandboxCharacter(page) {
   await clickText(page, "Go on shift");
   await clickText(page, "I understand");
@@ -151,7 +167,7 @@ async function main() {
     await page.waitForSelector('[data-testid="crew-order-card"]', { timeout: 8000 });
     await page.waitForTimeout(200);
     let card = page.getByTestId("crew-order-card").filter({ hasText: st.crew[0].name });
-    await retryClick(card.getByText("Move the bystanders back", { exact: false }).first());
+    await retryClick(await drawerTask(card, "Move the bystanders back"));
     await page.waitForTimeout(300);
     st = await getState(page);
     if (st.cBusy?.[partnerId]?.taskId !== "crowd") throw new Error("expected crowd task to be assigned first");
@@ -165,7 +181,7 @@ async function main() {
     await page.waitForTimeout(100);
     const repBefore = (await getState(page)).reputation;
     card = page.getByTestId("crew-order-card").filter({ hasText: st.crew[0].name });
-    await retryClick(card.getByText("Compressions", { exact: false }).first());
+    await retryClick(await drawerTask(card, "Compressions"));
     await page.waitForTimeout(300);
     st = await getState(page);
     if (st.cBusy?.[partnerId]?.taskId !== "cpr")
@@ -183,7 +199,7 @@ async function main() {
     await page.waitForTimeout(100);
     const repBefore2 = (await getState(page)).reputation;
     card = page.getByTestId("crew-order-card").filter({ hasText: st.crew[0].name });
-    await retryClick(card.getByText("Move the bystanders back", { exact: false }).first());
+    await retryClick(await drawerTask(card, "Move the bystanders back"));
     await page.waitForTimeout(300);
     st = await getState(page);
     if (st.cBusy?.[partnerId]?.taskId !== "crowd") throw new Error("expected reassignment to crowd after the grace window");
@@ -196,7 +212,7 @@ async function main() {
     await page.waitForTimeout(100);
     const repBefore3 = (await getState(page)).reputation;
     card = page.getByTestId("crew-order-card").filter({ hasText: st.crew[0].name });
-    await retryClick(card.getByText("Compressions", { exact: false }).first());
+    await retryClick(await drawerTask(card, "Compressions"));
     await page.waitForTimeout(300);
     st = await getState(page);
     if (st.cBusy?.[partnerId]?.taskId !== "cpr") throw new Error("expected reassignment to cpr in sandbox");

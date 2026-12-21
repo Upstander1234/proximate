@@ -1,0 +1,1 @@
+Outfit and hair source images drawn in a pose other than the base pose (a hand on the hip, hands in pockets or arms out). Moved 2026-12-02. Judged by arm pose: sources with both arms hanging stayed in ../. Move back with git mv if a pose rule changes.

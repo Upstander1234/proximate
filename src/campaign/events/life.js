@@ -45,7 +45,7 @@ export const LIFE = [
   E({ id: "life_dentist", t: "The dentist", at: "any", c: 0.08,
     l: ["A molar has been aching for a week. The dentist says you've been grinding your teeth at night."], ch: [{ x: "Get a night guard", e: { money: -80, mood: -1, burnout: -2 } }] }),
   // ── Money ──
-  E({ id: "life_car_trouble", t: "Car trouble", at: "any", c: 0.08, w: (g) => g.life.day > 20,
+  E({ id: "life_car_trouble", t: "Car trouble", at: "any", c: 0.08, w: (g) => g.life.day > 20 && !!g.life.transport?.car,
     l: ["The check engine light comes on and the car makes a sound like a dying goose."], ch: [{ x: "Fix it properly", e: { money: -300, mood: -4 } }, { x: "Cheap fix and hope", e: { money: -90 }, f: { carHope: true } }] }),
   E({ id: "life_car_dies", t: "The car dies", at: "any", c: 0.2, w: (g) => g.life.flags?.carHope,
     l: ["The cheap fix was not a fix. The car dies on the way to a shift."], ch: [{ x: "Bus and bike for a while", e: { fatigue: 8, money: -150, mood: -6 }, f: { carHope: false } }] }),

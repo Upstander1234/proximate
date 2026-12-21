@@ -1,6 +1,11 @@
+import process from "node:process"
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+
+const coiHeaders = process.env.PROXIMATE_COI === "1"
+  ? { "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Embedder-Policy": "credentialless" }
+  : {}
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
@@ -18,6 +23,11 @@ export default defineConfig({
   // by default, which silently made that impossible regardless of whether
   // server/coopServer.mjs was reachable — `host: true` binds 0.0.0.0 (same
   // as `vite --host`) and makes Vite print the LAN URL to share.
-  server: { host: true },
-  preview: { host: true },
+  // PROXIMATE_COI=1 serves the page cross-origin isolated, which lets the
+  // Kokoro voice (src/dialogue/neuralTts.js) run multithreaded WASM: measured
+  // 2026-12-14 on an M4 Pro, generation went from 1.5x to 0.73x real time.
+  // Opt-in because COOP same-origin breaks Firebase signInWithPopup
+  // (src/education/auth.js). See CLAUDE.md "Voice lines".
+  server: { host: true, headers: coiHeaders },
+  preview: { host: true, headers: coiHeaders },
 })

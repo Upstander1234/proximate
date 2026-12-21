@@ -10,8 +10,9 @@ from transfer import kp
 def seg_dist(P, a, b):
     ab = b - a; t = np.clip(((P - a) @ ab) / max(1e-6, ab @ ab), 0, 1); return np.linalg.norm(P - (a + t[..., None] * ab), axis=-1)
 
-def run(d):
-    m = json.load(open(os.path.join(d, "manifest.json"))); L = {l["name"]: l for l in m["layers"]}
+def leg_mask(d, m=None):
+    """Bare-leg mask (bool HxW) of an outfit folder, computed from its layers; run() saves it, qc.py measures it."""
+    m = m or json.load(open(os.path.join(d, "manifest.json"))); L = {l["name"]: l for l in m["layers"]}
     H, W = m["height"], m["width"]; comp = np.zeros((H, W, 4), np.float32)
     for n in m["order"]:
         b = np.array(Image.open(os.path.join(d, L[n]["file"])).convert("RGBA")).astype(np.float32); a = b[..., 3:] / 255
@@ -29,7 +30,11 @@ def run(d):
             arm |= seg_dist(P, w_, tip) < 0.22 * shw
         if sh is not None and el is not None:
             arm |= seg_dist(P, np.array(sh, np.float32), np.array(el, np.float32)) < 0.16 * shw
-    legs = skin & (yy > hipY) & ~arm
+    return skin & (yy > hipY) & ~arm
+
+def run(d):
+    m = json.load(open(os.path.join(d, "manifest.json"))); H, W = m["height"], m["width"]
+    legs = leg_mask(d, m)
     out = np.zeros((H, W, 4), np.uint8); out[..., 3] = np.where(legs, 255, 0)
     Image.fromarray(out).save(os.path.join(d, "legs.webp"), lossless=True)
     # stored as a layer the renderer loads but never draws (not in "order"); kit builds carry it like any layer

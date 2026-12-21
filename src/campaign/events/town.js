@@ -1,4 +1,5 @@
 // Around Northwood: the park, the rec center, the streets. Bystander moments, regulars, small emergencies.
+import { weatherOf } from "../content/economy.js";
 import { E, cert, lvl, met, hr, season, weekend, tired } from "./dsl.js";
 
 const fa = (g) => cert(g, "firstaid");
@@ -43,7 +44,7 @@ export const TOWN = [
     l: ["A man is sleeping under the footbridge with one thin blanket. It's nineteen degrees."],
     ch: [{ x: "Wake him and tell him about the warming center", r: ["He knows about it. It's full. You give him your gloves."], e: { mood: -2 } },
       { x: "Call the nonemergency line for outreach", r: ["Outreach comes within the hour. You watch them talk him into the van."], e: { mood: 2 }, rep: 1 }] }),
-  E({ id: "park_cpr_bystander", t: "Collapse at the pickup game", at: "park", c: 0.05, w: (g) => fa(g) && g.life.day > 10,
+  E({ id: "park_cpr_bystander", t: "Collapse at the pickup game", at: "park", c: 0.05, w: (g) => fa(g) && g.life.day > 10 && !["storm", "snow"].includes(weatherOf(g).kind),
     l: ["At the basketball court a player goes down mid run and doesn't get up. He's gasping, then not."],
     ch: [{ x: "Start compressions, send someone for the AED at the rec center", r: ["Two shocks. A pulse by the time the medics arrive. Your arms shake for an hour afterward."], e: { confidence: 3, mood: -2, ambition: 1 }, rep: 4, f: { courtSave: true } },
       { x: "Freeze", r: ["Someone else starts CPR. You stand there with your hands in your hair."], e: { mood: -10, ambition: 1.5 } }] }),

@@ -1,8 +1,13 @@
 ﻿import React, { useState, useEffect, useRef } from "react";
+import { onDuty, lifeUnits, lifeActionHidden, shiftScore } from "./campaign/lifeCall.js";
+import { answerHistory } from "./call/history.js";
 import { C, MONO } from "./theme.js";
 import { clk, curve } from "./util.js";
 import { LEVELS, LNAME, CODES, LIM, STALE, SOFTSTALE, travelTimes, VEH_TYPE_TRAVEL_MULT } from "./scope.js";
+import { isPinned, pinnedReason, pickFallbackDriver, unitScreenShows } from "./extrication.js";
 import { PI, POCKETS, BAGS, RN, TASKS, STANDARD_BAG_KEYS } from "./gear.js";
+import { enterKit, togglePocket } from "./kitRules.js";
+import { PocketPicker, ImpressionPicker, DiagnosisInput } from "./components/KitPickers.jsx";
 import { ecgReadout, ecgPoints, artPoints, capnoPoints, respPoints } from "./ecg.js";
 import { DRUGS } from "./data/drugs.js";
 import { PROCS } from "./data/procedures.js";
@@ -11,26 +16,32 @@ import { STOCK_ITEMS, CONSUMES_STOCK, STOCK_CATEGORIES, CATEGORY_LABEL, maxCapac
 import { DRUG_CATEGORIES, PROC_CATEGORIES, drugCategoryOf, procCategoryOf } from "./data/categories.js";
 import { SCEN } from "./data/scenarios.js";
 import LifeHub from "./campaign/LifeHub.jsx";
-import { newLife, finishCallShift, shiftQueue, JOBS as LIFE_JOBS, PATHS as LIFE_PATHS } from "./campaign/life.js";
+import StoryTitle from "./campaign/StoryTitle.jsx";
+import DifficultyPick from "./campaign/DifficultyPick.jsx";
+import { setDifficulty as setLifeDifficulty0 } from "./campaign/content/difficulty.js";
+import { newLife, finishCallShift, finishLifeCall, JOBS as LIFE_JOBS, PATHS as LIFE_PATHS } from "./campaign/life.js";
 import AvatarMaker from "./avatar/AvatarMaker.jsx";
 import { avatarSrc, newAvatar } from "./avatar/index.js";
 import { useAvatarVersion } from "./avatar/useAvatarVersion.js";
 import { physio, critical, arrestWarning, giveDose, roster, setActivePatient, outcomeReport } from "./physiology.js";
+import { createCrewTask, limitedItemsActive, consumeStock, scenOf, conditionHas, patientAge, crewGateCtx, crewGateReason, woundsFor, orderTargetState, resolveOrderTarget, NOSTACK, deviceRegionLocked, doseActive } from "./call/crewTask.js";
 import { CONDITIONS } from "./physio/conditions.js";
 import { applyAirwayAttempt, bladeStimulus } from "./physio/airwayAttempt.js";
 import { recordIvMark } from "./access.js";
 import { resolveDoseMg, molOf } from "./physio/pk.js";
 import { woundDef, woundColor, WOUND_TYPES } from "./physio/wounds.js";
 import { CLOTH_LOCK, REGION_LABEL, lockedRegions, initialExposure, initialShoes } from "./clothing.js";
-import { LIB, PROC_ACTS } from "./actions.js";
+import { LIB, PROC_ACTS, bpMinigameSite, bpAttemptsKey, bpMinigamePat, manualBpResult, debriefVitalRows, shownSandboxBands,
+  OVERVIEW_LOG_KINDS, zthMishap, doneAfterBusy } from "./actions.js";
+import { ankleFindingVisible, iceOffered } from "./campaign/ankle.js";
 import { MODES, genUnits, myVehicle, seatsFor, totalSeatsFor, topLevel, blsAmbulance, KINDS, VEHICLE_KIND_ORDER, DEFAULT_ALLOWED,
   DEPARTMENT_ORDER, DEPARTMENT_KINDS, DEFAULT_ALLOWED_DEPARTMENTS, effectiveAllowedKinds, toAllowedSet, KIND_LEVELS, KIND_MIN_LEVEL_N, bagsForVehicle,
   failChance, effectiveCrewMorale, randRange,
   rollSceneRank,
   RECRUIT_BUDGET, recruitCost, genCandidatePool, genHospitalStaff, genPersonStats } from "./fleet.js";
 import { listSaves, newSaveId, writeSave, loadSave, deleteSave, exportSave, importSaveText } from "./saves.js";
-import { BACKGROUNDS, portraitFor, onImgError, AUDIO, vehicleArt, MODE_ART, EVENT_ART, PLACEHOLDERS,
-  playerPortraitLayers, jasonSpritePath, ICON_ART } from "./assets.js";
+import { BACKGROUNDS, portraitFor, onImgError, AUDIO, vehicleArt, MODE_ART, EVENT_ART,
+  playerPortraitLayers, jasonSpritePath, ICON_ART, realArt } from "./assets.js";
 import { DOWNTIME_EVENTS, rollDowntimeEvent } from "./downtimeEvents.js";
 import { generateDialogueSync, shouldSpeakUnprompted, pickUnpromptedEvent, pushDialogueMemory, requestLocalUpgrade } from "./dialogue/dialogueManager.js";
 import { neuralTts } from "./dialogue/neuralTts.js";
@@ -40,8 +51,10 @@ import { resolveActingCrew, npcId, rememberNpcLine } from "./dialogue/characterB
 import { ACHIEVEMENTS, newlyUnlocked } from "./achievements.js";
 import { useVoiceCommands } from "./hooks/useVoiceCommands.js";
 import { isTaskBlocked, rollPartnerLimitation, LIMITATIONS } from "./limitations.js";
+import { orderBlockReason, padsFirst, preArrivalTasks } from "./orderGates.js";
+import { DEFAULT_IV_GAUGE, NO_TQ_LIMB_LINE, validateTarget } from "./orderTargets.js";
 import { CONDITION_INFO, groundTruthConditions, matchesCondition } from "./medicle.js";
-import { REFLECTION_PROMPTS, REFLECTION_PRIMARY_DELTA, REFLECTION_SECONDARY_DELTA, initializeCampaignNames,
+import { shuffled, REFLECTION_PROMPTS, REFLECTION_PRIMARY_DELTA, REFLECTION_SECONDARY_DELTA, initializeCampaignNames,
   campaignName, campaignGender, CAMPAIGN_NAME_SLOTS,
   effectiveFitness, staminaFitness, fitnessCostMult, campaignFumbleChance, PHYSICAL_ACTION_IDS, FATIGUE_PER_PHYSICAL_ACTION,
   clampFatigue, campaignBagCap, betweenCallRecovery,
@@ -71,6 +84,10 @@ import { REFLECTION_PROMPTS, REFLECTION_PRIMARY_DELTA, REFLECTION_SECONDARY_DELT
   STATION_INTERLUDE1_OPTS, STATION_INTERLUDE2_FOOD, STATION_INTERLUDE2_LATE_OPTS,
   TUTORIAL_FINALE_OPTIONS } from "./campaign/index.js";
 import { drawName, drawNameByGender, firstName } from "./names.js";
+import { scenarioSex } from "./physio/patient.js";
+import { cprBlockReason, chestKitOffered, keepVisibleReason, woundDisplay, amaAllowed, transportNeedsConfirm,
+  obstetricTaskAllowed, isObstetricCondition, uniqueUnitNames } from "./traumaRules.js";
+import { buildIndicationCtx, splitByIndication, declareDeathIndicated } from "./indications.js";
 import { friendshipTier, toneBucket, createRelationship, adjustFriendship, adjustRomance, wasQuietMomentEligible } from "./relationships.js";
 import { CONDITION_LIST, CONDITION_META, buildCustomScenario } from "./data/customScenario.js";
 import { TAXONOMY, CONDITION_TAXONOMY } from "./data/conditionTaxonomy.js";
@@ -81,10 +98,10 @@ import { getCustomScope } from "./customScopes.js";
 import { pron, applyPron, PRONOUN_SETS } from "./pronouns.js";
 import { HOSPITAL_TYPES, HOSPITAL_ORDER, effTransportTime, destinationNote, chooseDestination, designationLabel } from "./data/hospitals.js";
 import { MAPS, mapFor } from "./data/maps.js";
-import { mulberry32, pickIncidentBuilding, pickPointOnStreet, shortestPath, nearestStation, pathToWaypoints, describeIncidentLocation } from "./mapGraph.js";
+import { mulberry32, pickIncidentBuilding, pickPointOnStreet, shortestPath, nearestStation, describeIncidentLocation } from "./mapGraph.js";
 import CityMap from "./components/CityMap.jsx";
+import DispatchUpdate from "./components/DispatchUpdate.jsx";
 import { useCoop, randomRoomCode, COOP_MAX_PEERS } from "./coop.js";
-import { TESTER_KEY, TESTER_PASSWORD, isTesterUnlocked } from "./testerGate.js";
 
 // Baked in at build time for an itch.io (or any static-hosted) build via a
 // .env file's VITE_COOP_RELAY_URL — see docs/itch_deploy.md. Falls back to
@@ -92,21 +109,6 @@ import { TESTER_KEY, TESTER_PASSWORD, isTesterUnlocked } from "./testerGate.js";
 // coop-server` still works unconfigured, exactly as before.
 const DEFAULT_COOP_URL = import.meta.env.VITE_COOP_RELAY_URL || "ws://localhost:8787";
 
-// Every action id that start() routes into a mini-game popup (mirrors the
-// id lists in start() itself — see the accessMinigame dispatch block). The
-// real time cost for these is however long the player takes playing the
-// mini-game, plus the fixed POST_MINIGAME_CONFIRM_S confirmation window —
-// a flat pre-play "Xs" estimate next to the action is stale/misleading and
-// is suppressed for these ids wherever the action list renders a time badge.
-const MINIGAME_ACTION_IDS = new Set([
-  "iv","io","laryngoscopy","ett","cric","sga","prep","pupils","lungs","heart","bvm","splint","manualBP",
-  "tq","pack","directPressure",
-  "needleD","chestSeal","defib","aedShock","headTilt","jawThrust","cCollar","cspine","opa","npa","suction",
-  "o2nc","o2nrb","fundalMassage","recovery","abdThrust","traction","ultrasound","cardiovert","pacing",
-  "icdMagnet","chestTube","lucas","pelvicBinder","artLine","reboa","paCath","cpap","vent","mouthMask","mouthMouth",
-  "gluc","cpr",
-]);
-const opensMinigame=(a)=>MINIGAME_ACTION_IDS.has(a.id)||/^attach_/.test(a.id)||!!(a.drug&&DRUGS[a.drug]);
 import Shell from "./components/Shell.jsx";
 import BootScreen from "./components/BootScreen.jsx";
 import CreditsScreen from "./components/CreditsScreen.jsx";
@@ -121,7 +123,16 @@ import PupilMinigame from "./components/PupilMinigame.jsx";
 import GiveMedMinigame from "./components/GiveMedMinigame.jsx";
 import HangMinigame from "./components/HangMinigame.jsx";
 import TwelveLeadPrint from "./components/TwelveLeadPrint.jsx";
+import { MeasuredContext } from "./components/measuredContext.js";
+import { startHold, dropReleasedHolds, visibleDone, doneRowsFor, overviewEntries, isRepeatArrival, isNearBottom } from "./traceRules.js";
+import { printoutVitals, vitalRowLabel, missingVitalText, monitorStatus, missLine, shockResultLine } from "./displayRules.js";
+import { monitorAlarms, alarmAudible, silenceAlarms } from "./monitorAlarms.js";
+import { monitoringTick } from "./call/monitoring.js";
+import { visibleEventTick, oxygenSupplyTick } from "./call/patientEvents.js";
+import { failedAttemptBusy, actionTooltip, shownDiagnosisHints } from "./handholdingRules.js";
 import GlucometerMinigame from "./components/GlucometerMinigame.jsx";
+import PalpationMinigame from "./components/PalpationMinigame.jsx";
+import { examSource, palpationReport } from "./palpation.js";
 import DeviceMinigame from "./components/DeviceMinigame.jsx";
 import PulseOxScreen from "./components/PulseOxScreen.jsx";
 import CprMinigame from "./components/CprMinigame.jsx";
@@ -134,11 +145,11 @@ import SplintMinigame from "./components/SplintMinigame.jsx";
 import BleedingControlMinigame from "./components/BleedingControlMinigame.jsx";
 import BpMinigame from "./components/BpMinigame.jsx";
 import BodyMap from "./components/BodyMap.jsx";
+import MedicalMenu from "./components/MedicalMenu.jsx";
 import { VNScene, VNBox, VNDialogue, VNHeader, VNSprite } from "./components/VNShell.jsx";
 import CampusMapOverlay from "./components/CampusMapOverlay.jsx";
-import DrivingScene from "./components/DrivingScene.jsx";
-import Coop3DWalk from "./components/Coop3DWalk.jsx";
-import FreeExplore from "./components/FreeExplore.jsx";
+import CrewDrawer from "./components/CrewDrawer.jsx";
+import { toggleOpen } from "./crewMenu.js";
 
 // Shared by every VN scene that reacts to VNDialogue's onLineChange to drive
 // a character's sprite pose (see VNSprite's `pose` prop, VNShell.jsx) — the
@@ -148,7 +159,7 @@ import FreeExplore from "./components/FreeExplore.jsx";
 // track both independently: a narration line (no speaker) clears everyone
 // back to idle, a normal speaker line only ever touches that ONE speaker's
 // entry, leaving whoever else is on screen exactly as they were.
-export const vnLineChange=(setG)=>(line)=>setG(s=>({...s,
+const vnLineChange=(setG)=>(line)=>setG(s=>({...s,
   vnPose: !line.speaker ? {} : {...s.vnPose,[line.speaker]:line.pose||null}}));
 
 // Resolves a campaign.js CH1_DIALOGUE entry array (each line's `speaker` is
@@ -171,8 +182,18 @@ const ch1Lines=(entries,ctx)=>entries.map(l=>({
 // Autoplay policy means the FIRST play() must be inside a user gesture, so
 // this only starts once `unlocked` flips (set from a click handler), same
 // constraint useSiren/unlockSpeech already work around for the siren/voice.
-const MENU_PHASES=new Set(["title","faq","tut","disclaimer","saves","namesave","loading","gmodePick","testerGate","freeExplorePick",
-  "learningMode","campaignRenderPref","campaignDisclaimer","campaignCoincidence","campaignLetter","campaignCustomize","campaignWelcome","campaignReflection",
+// Zero-To-Hero start: the campaign's character is fixed (a Layperson PATROL volunteer in Northwood) and the
+// story opens with the life-path choice. Identity (gender presentation, pronouns, look) is reset so it is
+// chosen on campaignCustomize, the campaign's own "who are you" screen.
+function zthStart(s){
+  const patrol=KINDS.patrol;
+  return {...s,gmode:"career",learningMode:"zth",level:"layperson",department:"Campus PD",
+    myVeh:{transport:false,...patrol.vehicle,kind:"patrol",name:patrol.label},
+    mode:"city",scopeOff:{},scopeOverride:{},phase:"lifePathPick",
+    playerGender:"",playerPronouns:"",campaignAppearance:null};
+}
+const MENU_PHASES=new Set(["title","storyTitle","faq","tut","disclaimer","saves","namesave","loading","gmodePick",
+  "campaignDisclaimer","campaignCoincidence","campaignLetter","campaignCustomize","campaignWelcome","campaignReflection",
   "campaignStatsReveal","campaignLaptop","campaignHeatStrokeSim","campaignHeatStrokeAftermath",
   "campaignPatrolDeclineInterstitial",
   "campaignLibraryEncounter","campaignNormieEnding","campaignStation","campaignIntro","campaignSupervisorClass","campaignPatrolBriefing",
@@ -240,6 +261,16 @@ function useSiren(on,volume=1){useEffect(()=>{if(!on)return;let ctx,osc,iv;
     osc.type="sawtooth";g.gain.value=.02*Math.max(0,Math.min(1,volume));osc.connect(f);f.connect(g);g.connect(ctx.destination);osc.start();
     let up=1;iv=setInterval(()=>{osc.frequency.linearRampToValueAtTime(up?880:610,ctx.currentTime+.55);up=!up;},550);
   }catch{/* ignore */}return()=>{clearInterval(iv);try{osc.stop();ctx.close();}catch{/* ignore */}};},[on,volume]);}
+
+// Monitor alarm: two short beeps every 1.5 s while an unsilenced alarm is active.
+function useAlarmTone(on,volume=1){useEffect(()=>{if(!on)return;let ctx,iv;
+  try{ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const level=.05*Math.max(0,Math.min(1,volume));
+    const beep=(at)=>{const o=ctx.createOscillator(),g=ctx.createGain();
+      o.type="square";o.frequency.value=960;g.gain.value=level;o.connect(g);g.connect(ctx.destination);o.start(at);o.stop(at+.12);};
+    const pair=()=>{beep(ctx.currentTime);beep(ctx.currentTime+.2);};
+    pair();iv=setInterval(pair,1500);
+  }catch{/* ignore */}return()=>{clearInterval(iv);try{ctx.close();}catch{/* ignore */}};},[on,volume]);}
 
 // Reads dialogue aloud: the initial dispatch call, and any log line that's
 // either explicitly radio traffic (kind "disp"), a patient quote (kind
@@ -441,10 +472,10 @@ function useReadAloud(log,voice,dispatchCue,volume=1,patientGender=null){
 // returning player's own choice still persists across calls; this only
 // changes what a BRAND NEW save starts at. Still fully adjustable any time
 // via SettingsOverlay or the TIME SCALE picker itself.
-export const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,speed:1,scopeOff:{},scopeOverride:{},scopeLocked:0,oosUsed:{},practiceScenarios:0,
+const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,speed:1,scopeOff:{},scopeOverride:{},scopeLocked:0,oosUsed:{},practiceScenarios:0,
   t:0,onSceneAt:null,pockets:[],bags:[],stretcher:0,
   log:[],vitals:{},findings:[],evidence:[],done:{},fired:{},doses:[],given:{},givenAmt:{},infusions:[],crew:[],
-  busy:null,cBusy:{},ivSites:[],ivGauge:{},accessTypes:{},exposed:{},shoesOff:{},pi:null,committedAt:null,transportT:0,outcome:null,
+  busy:null,cBusy:{},ivSites:[],ivGauge:{},accessTypes:{},exposed:{},tqNoLimbSaid:0,shoesOff:{},pi:null,committedAt:null,transportT:0,outcome:null,
   // F44: a snapshot of outcomeReport(s) — the OBJECTIVE physiological outcome
   // (neuro outcome, ROSC/downtime, irreversible/reversible injury, troponin,
   // lethal-mechanism-treatable) — taken at the same moment g.outcome itself is
@@ -471,13 +502,13 @@ export const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,spee
   // procedureAssist.js's own multiplier), so an existing save loading this
   // field for the first time behaves exactly as it always did.
   procedureAssist:"standard",
-  region:"torso",tab:"assess",panel:"actions",micnOpen:0,newUnit:null,
+  region:"torso",tab:"assess",panel:"actions",classicUi:0,micnOpen:0,newUnit:null,
   rolled:0,suctioned:0,bvm:0,base:0,calcium:0,flushed:0,prepped:0,preppedDraw:null,medErrors:[],leadsOn:0,leadsSecured:0,
-  devices:{},defib:{energy:null,charged:0},bpMode:null,devTick:0,ecgInterp:null,autoBPAt:null,ecgTxAt:null,
+  devices:{},defib:{energy:null,charged:0},bpMode:null,devTick:0,ecgInterp:null,autoBPAt:null,autoBPEvery:0,autoBPLast:null,alarmSilenced:[],ecgTxAt:null,
   o2Psi:2000,
   vomited:0,aspirated:0,cleared:0,pushedDeeper:0,badOrder:0,refused:0,paCath:0,arrestLogged:0,
   sizedUp:0,ppe:0,injuries:[],
-  mode:null,myVeh:null,sceneUnits:[],planned:{},commandLevel:0,commander:null,forcedTask:null,handoffDone:0,
+  mode:null,myVeh:null,sceneUnits:[],arrivedUnits:[],planned:{},commandLevel:0,commander:null,forcedTask:null,handoffDone:0,handoffAck:0,
   monitorBy:null,lastMon:0,occupants:[],abandoned:[],loadOpen:0,pendingPI:null,loadRiders:[],loadDriver:null,transportUnitId:null,
   // Destination choice, made at the doors before the wheels roll (see
   // data/hospitals.js). Transient, reset every new call like loadOpen —
@@ -485,19 +516,9 @@ export const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,spee
   destHospitalType:null,
   allowedKinds:DEFAULT_ALLOWED,arrivalArrest:null,confirmDeath:0,department:null,allowedDepartments:DEFAULT_ALLOWED_DEPARTMENTS,
   saveId:null,saveName:"",gmode:null,career:null,customParams:null,pendingHandoffUnit:null,
-  playerFirst:"John",playerLast:"Doe",playerGender:"",playerPronouns:"",
+  playerFirst:"",playerLast:"",playerGender:"",playerPronouns:"",
   firstStreak:0,firstVar:1,sceneRank:null,sandboxFirst:null,protocol:"national",weather:"clear",timeOfDay:"day",lastProtocol:0,settingsOpen:0,volume:1,musicVolume:1,voiceVolume:1,lastSaveAt:null,
   call911:0,call911Asked:0,candidatePool:[],policeCalled:0,alsRequested:0,bystanderDismissed:0,securedIds:[],money:0,speedBoost:1,hazardEventRolled:0,learningMode:null,
-  // Upfront 2D/3D render preference, picked once at campaignRenderPref (just
-  // after the zth learningMode pick) and changeable later in Settings.
-  // IMPORTANT: this flag currently changes NOTHING about rendering — every
-  // scene renders identically regardless of value. This project's Three.js
-  // work (Coop3DWalk/Coop3DDrive) is co-op-only today; real 3D rendering for
-  // solo/campaign scenes (starting with the heat-stroke incident) is
-  // deferred — see CLAUDE.md's F1 queue item. This field only stores the
-  // player's stated preference so that work can land later without a save
-  // migration.
-  prologueRenderPref:null,
   achievements:[],achievementsOpen:0,lifetimeStats:{callsRun:0,callsSurvived:0,correctImpressions:0,currentSurvivalStreak:0,bestSurvivalStreak:0,heroicActions:0,fiveStarCalls:0,perfectShifts:0},
   // F7: a one-shot queue of just-unlocked achievement ids, read by
   // AchievementToast.jsx and popped off as each one is shown. Separate from
@@ -545,46 +566,20 @@ export const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,spee
   // clears it once the response window closes, whether or not pain
   // actually fell. null means no dose is currently being watched.
   _analgesiaCheckAt:null,_analgesiaBaselinePain:0,
-  pendingDowntimeEvent:null,offDutyDone:0,afterDisclaimer:null,pendingGmode:null,scopeProfile:"national2019",
+  pendingDowntimeEvent:null,offDutyDone:0,afterDisclaimer:null,scopeProfile:"national2019",
   // F22: patient refusal / AMA flow. amaOpen/amaStep drive the modal wizard
   // (capacity judgment -> risks -> signature); `ama` is the record left
   // behind once it completes, read by pickImpression to score the process
   // itself (capacity actually checked AND actually present) separately from
   // the scenario's own clinical resolve().
-  amaOpen:0,amaStep:null,ama:null,
+  amaOpen:0,amaStep:null,ama:null,transportConfirm:0,
   // Recurring hospital staff (Medical Director + ER doctors/nurses/techs/RTs),
   // generated once per career save and carried for its whole life — see
   // fleet.js's genHospitalStaff and the "loading" phase below.
   hospitalStaff:null,receivingTeam:null,
-  // Driving scene — per-call, reset every new call like the rest of the
-  // live-patient state (not carried; see CARRY). driveMiniDone gates the
-  // <DrivingScene> render in the response-phase screen: it shows once,
-  // reports a score back via speedBoost/g.log, then stays hidden for the
-  // rest of THIS call's dead-time-to-scene.
-  driveMiniDone:0,
-  // Real elapsed drive time at arrival (App.jsx's tick effect), used to
-  // anchor the approach phase's own walk-in budget to when the drive
-  // ACTUALLY finished instead of a pre-drive time estimate. null until set.
-  driveArrivedAt:null,
-  // Set by DrivingScene.jsx's onCrash when a major collision happens —
-  // {atFault,obstacle,speed,siren}. Read once by the "crashWake" phase
-  // below, then discarded on the reset back to normal play.
-  crashInfo:null,
-  // 3D mode: whether the "station" phase's whiteboard call-picker overlay
-  // is open (false = show the walkable 3D station room instead). Reset to
-  // false by every full blank()-based transition; explicitly reset at the
-  // few "station" transitions that don't spread blank() (see those sites).
-  stationBoardOpen:false,
   // F22 co-op (same-network first version) — see src/coop.js. null when not
   // in a co-op session; {url,room,status,peers} while connecting/connected.
   coop:null,
-  // Co-op-only 3D driving/walking telemetry (DrivingScene/Coop3DWalk),
-  // synced through the SAME coop.js whole-state broadcast everything else
-  // uses — {drive:{carX,speed,dist,elapsed,crashes,curbHits}} written only
-  // by the elected driver so passengers' scenes mirror it, and
-  // {walk:{[clientId]:{x,z,yaw,name}}} written per-player so everyone sees
-  // everyone else walking in. Reset per-call like driveMiniDone, not carried.
-  coop3d:null,
   // Medical Education Mode only — see the "scope" phase toggle and the
   // command-hierarchy check in the tick loop.
   alwaysCommand:0,
@@ -599,10 +594,8 @@ export const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,spee
   // guesses ({text,correct}); mdSolved is the subset of ground-truth
   // condition keys already correctly guessed; mdSkipped lets a player opt
   // out and go straight to the reveal.
-  mdGuesses:[],mdSolved:[],mdSkipped:0,
+  mdGuesses:[],mdSolved:[],mdSkipped:0,mdHintsRequested:0,
    transportSkipStart:null,
-   transportSkipVitals:null,
-   transportSkipPenalty:0,
   // Zero-To-Hero campaign — character creation (design doc §1). Appearance
   // is cosmetic flavor with no GAMEPLAY consumer (nothing outside this one
   // screen reads it for scoring/dialogue branching) — it DOES drive the
@@ -629,7 +622,7 @@ export const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,spee
   // confidence/knowledge/ambition/fatigue above.
   relationships:{},
   // Transient UI flag for the off-duty "call a relationship" sub-card — NOT
-  // in CARRY, same footing as driveMiniDone: per-screen-instance, not a
+  // in CARRY: per-screen-instance, not a
   // standing setting.
   relCallOpen:0,
   // §1.5.2/§1.5.3 — crew-wide morale and career reputation. Distinct from
@@ -949,20 +942,17 @@ export const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,spee
   // against this, checked at Ch.9's hub rather than on every call
   // (creditOutcome, the shared per-call credit site, is out of scope for
   // this batch to touch — see the Ch.9 hub's own comment for why).
-  paramedicCertCallsSnapshot:0});
+  paramedicCertCallsSnapshot:0,lifeCallActive:0});
 // Fields carried across a "new call, same shift" reset — everything about
 // who you are and which save you're in, but none of the live-patient state.
 const CARRY=["level","roster","scopeOff","scopeOverride","scopeLocked","practiceScenarios","speed","muted","voice","mode","myVeh","department","allowedDepartments",
   "saveId","saveName","gmode","career","allowedKinds","candidatePool","hospitalStaff",
-  "firstStreak","firstVar","protocol","scopeProfile","weather","timeOfDay","volume","musicVolume","voiceVolume","alwaysCommand","partnerLimited","voiceCommandsEnabled",
+  "firstStreak","firstVar","protocol","scopeProfile","weather","timeOfDay","volume","musicVolume","voiceVolume","classicUi","alwaysCommand","partnerLimited","voiceCommandsEnabled",
   "playerFirst","playerLast","playerGender","playerPronouns","money","learningMode","achievements","lifetimeStats",
   "campaignAppearance","campaignNames","fitness","confidence","knowledge","ambition","fatigue","relationships","morale","reputation",
   // Zero-To-Hero open week (src/campaign/life.js): clock, location, needs, rent, shift record.
-  "life","lifeJob","lifeUnitSaved","avatar","lifePath",
-  // prologueRenderPref is on the same footing as campaignEmsInterest just
-  // below — a persistent, one-time-but-revisable fact about the character/
-  // session that must survive a reset, not per-call transient state.
-  "campaignEmsInterest","prologueRenderPref","heatStrokeMovedToShade","heatStrokeHesitated",
+  "life","lifeJob","lifeUnitSaved","lifeCallActive","avatar","lifePath",
+  "campaignEmsInterest","heatStrokeMovedToShade","heatStrokeHesitated",
   "arrivalPromptSeen","ch1Done","ch1MoneySeeded","ch1ShiftIdx","ch1TutorialDone",
   "frequentFlyerName","frequentFlyerGender","frequentFlyerEncounters",
   "emrCertified","ch2Done","ch3ForkChoice","ch3Done",
@@ -983,7 +973,6 @@ const CARRY=["level","roster","scopeOff","scopeOverride","scopeLocked","practice
 // so they work equally inside setG(s=>...) transition callbacks and inside
 // the component body. Career (zth or mos) is always limited; Sandbox opts
 // in via the "Limited Items" toggle on its scope-customization screen.
-const limitedItemsActive=(s)=>s.gmode==="career"||(s.gmode==="sandbox"&&!!s.limitedItems);
 
 // The manual setup flow now asks only for provider level, scope, and
 // protocols. These defaults keep every existing dispatch/transport system
@@ -1032,9 +1021,6 @@ const stockIdForId=(id)=>CONSUMES_STOCK.has(id)?id:null;
 // Decrement one unit of an item's CARRIED stock, floored at 0. Mutates the
 // draft state object in place, matching this file's own convention (see
 // `apply()` above) rather than returning a copy.
-const consumeStock=(s,itemId)=>{if(!itemId||!s.supplyStock)return;
-  s.supplyStock={...s.supplyStock,[itemId]:Math.max(0,(s.supplyStock[itemId]??0)-1)};
-  if((s.supplyStock[itemId]??0)<=0) s.stockoutThisCall=1;};
 // Fully refills both pools from the current loadoutSelection — the
 // "Decontaminate & Restock" debrief action, and the Sandbox 5-call
 // auto-refresh, both funnel through this. The station (and, for Sandbox,
@@ -1060,7 +1046,10 @@ const restockLoadout=(s)=>{if(!s.loadoutSelection)return s;
 // zth shift that happens to draw the same three scenarios by chance.
 const isTutorialShift=(s)=>s.learningMode==="zth"&&s.career&&s.career.queue.length===3&&
   s.career.queue[0]==="benignFaint"&&s.career.queue[1]==="od"&&s.career.queue[2]==="seizure";
-const withLoadoutRefresh=(s)=>{if(!limitedItemsActive(s))return s;
+const withLoadoutRefresh=(s)=>{
+  // A new call's kit screen starts with the uniform items this level may carry.
+  s=enterKit(s,s.level?LEVELS[s.level].n:0);
+  if(!limitedItemsActive(s))return s;
   // F32: scope-gate the default loadout — a Layperson's rig doesn't start
   // pre-packed with paramedic-only drugs. Module-level, so it recomputes L
   // the same way App()'s own `L` does (g.level -> LEVELS[...].n) rather than
@@ -1331,8 +1320,11 @@ const sandboxRating=(g,o)=>{
     :overall>=70?"Solid, with room to tighten up."
     :overall>=55?"Shaky — go back through what was left undone."
     :"Rough call. Work the fundamentals.";
-  const outVitals=bands.filter(([,ok])=>!ok).map(([k])=>k);
-  return {stab,practice,overall,grade,inBand,total,outVitals,line};
+  // What the player is shown: the SpO2 band reads the engine's true value, so
+  // it is dropped when SpO2 was never measured. stab above keeps every band.
+  const shown=shownSandboxBands(bands,g.vitals);
+  const outVitals=shown.filter(([,ok])=>!ok).map(([k])=>k);
+  return {stab,practice,overall,grade,inBand:shown.filter(([,ok])=>ok).length,total:shown.length,outVitals,line};
 };
 // Every call a student partner rides, their odds of fumbling a skill at
 // their own certification level improve — 10% at first, -0.5%/call, floor 0.
@@ -1347,14 +1339,13 @@ const bumpRoster=(s)=>{
     const next={...p,morale:Math.max(0,Math.min(100,morale)),fatigue};
     return p.student?{...next,exp:Math.min(20,(p.exp||0)+1)}:next;
   });};
-export const carry=(s)=>{const out=Object.fromEntries(CARRY.map(k=>[k,s[k]]));
+const carry=(s)=>{const out=Object.fromEntries(CARRY.map(k=>[k,s[k]]));
   out.roster=bumpRoster(s); return out;};
 
 // A scenario is either a hand-authored entry in SCEN, or — for Sandbox's
 // "build your own" — rebuilt on the fly from `customParams` every time
 // (never stored as an object itself, since scenario objects carry
 // functions that JSON/localStorage can't round-trip).
-const scenOf=(s)=>s.scen==="custom"?(s.customParams?buildCustomScenario(s.customParams):null):SCEN[s.scen];
 
 // A real, previously-dead defect (F7 standing workstream): `ecgReadout()`
 // (ecg.js) gives a fixed, generic finding per rhythm KIND — e.g. every
@@ -1386,9 +1377,26 @@ function ecgLiveText(state,v){
 // physiology.js's own composition-order comment) instead of the single-key
 // `CONDITIONS[cond]?.wounds` lookup that silently returned nothing for an
 // array condition.
-const conditionHas=(condKey,key)=>Array.isArray(condKey)?condKey.includes(key):condKey===key;
-const woundsFor=(condKey)=>{const keys=Array.isArray(condKey)?condKey:[condKey];
-  return keys.reduce((acc,k)=>({...acc,...(CONDITIONS[k]?.wounds||{})}),{});};
+// Crew order indication gates (src/orderGates.js). One context builder for
+// every path that starts a crew task, so the panel, order(), the
+// auto-director, pre-assigned arrival tasks and crewFn's completion re-check
+// all read the same state. "fbao" is resolved here exactly as crewFn's own
+// clearance path resolves it.
+// Crew order targets (src/orderTargets.js). What the player can see (exposed
+// wounds, the same rule as the body map), which limbs already carry a
+// tourniquet or a line, and which limbs other busy crew are already working
+// on for the same task, so two hands never share a limb.
+// The player's choice wins; with none, a default from what is observable only.
+// Returns null for tasks that do not act on a limb.
+// Obstetric/newborn crew rows are hidden on an adult male (traumaRules.js).
+const obstetricOk=(s,t)=>{const SC=scenOf(s);
+  return obstetricTaskAllowed(t,{sex:s.patient?.sex??(SC?scenarioSex(SC,SC.patient):null),ageYears:patientAge(s),
+    pregnancy:!!s.patient?._pregnancy||isObstetricCondition(SC?.condition)});};
+// Wound label and color for display (w.severity itself drives bleeding).
+const woundShown=(s,region,w)=>{if(!w) return null;
+  const declared=[].concat(scenOf(s).condition).map(k=>CONDITIONS[k]?.initial?.ptx).find(p=>p==="ptx"||p==="tptx");
+  return woundDisplay(w,region,s.patient?.ptx==="ptx"||s.patient?.ptx==="tptx"?s.patient.ptx:declared)
+    ||{label:WOUND_TYPES[w.type].label,severity:w.severity,color:woundColor(w),desc:woundDef(w)?.desc};};
 
 // Weather and time-of-day stretch everyone's response time; heavier weather /
 // worse hour = longer ETAs for the other units (and, narratively, for you).
@@ -1407,7 +1415,7 @@ function scheduleUnits(s, units){
   if(s.gmode==="sandbox"&&s.sandboxFirst!=null)
     rank=s.sandboxFirst?1:Math.max(2,rollSceneRank(region,vehType,s.firstStreak||0,s.firstVar||1));
   else rank=rollSceneRank(region,vehType,s.firstStreak||0,s.firstVar||1);
-  let u=units.map(x=>({...x, eta:x.eta*wm*(0.8+Math.random()*0.5)})).sort((a,b)=>a.eta-b.eta);
+  let u=uniqueUnitNames(units).map(x=>({...x, eta:x.eta*wm*(0.8+Math.random()*0.5)})).sort((a,b)=>a.eta-b.eta);
   if(rank===1){
     u=u.map(x=>({...x, eta:Math.max(x.eta, need+randRange(20,140)), preArrived:false}));
   } else {
@@ -1432,8 +1440,6 @@ function scheduleUnits(s, units){
 // tier-2 template) for an open-ended, in-character reply — see
 // askPatientFreeText's own header for why facts stay deterministic while
 // open conversation doesn't.
-const SAMPLE_KEYWORDS=/allerg|medicat|\bmeds?\b|\bpill|prescri|\bdrug|history|\bhx\b|surger|condition|illness|diagnos|\beat|\bate\b|\bmeal|\bfood|\bdrink|led up|leading up|before this|before it started|doing before/i;
-const OPQRST_KEYWORDS=/onset|start(ed)?|when did|begin|began|worse|better|provok|trigger|\bcaus|describe.*(pain|it|feel)|feel like|quality|radiat|spread|scale|out of ten|\b\d+ to \d+\b|how bad|how long|since when|constant|come and go|comes and goes/i;
 // A one-shot question tracked per-vocabulary the same way the old two
 // buttons were (sampleAsked/opqrstAsked) — a scenario's authored paragraph
 // is meant to be delivered once; asking a differently-worded SAMPLE-ish
@@ -1464,6 +1470,13 @@ const BackBtn=({toPhase,label="← Back",confirmMsg,reset,setG})=>(
     style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:12,padding:"6px 12px",borderRadius:6,cursor:"pointer",whiteSpace:"nowrap"}}>
     {label}</button>);
 
+// A log that stays on its newest line unless the player has scrolled up.
+function StickyLog({count,children,...props}){
+  const ref=useRef(null), pinned=useRef(true);
+  useEffect(()=>{const el=ref.current; if(el&&pinned.current) el.scrollTop=el.scrollHeight;},[count]);
+  return <div {...props} ref={ref} onScroll={e=>{pinned.current=isNearBottom(e.currentTarget);}}>{children}</div>;
+}
+
 export default function App({onHome}={}){
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
   const [g,setG]=useState(blank);
@@ -1472,6 +1485,14 @@ export default function App({onHome}={}){
   // not part of `g`: it's a draft the player is typing, not something a
   // save needs to remember.
   const [askInput,setAskInput]=useState("");
+  // Crew tab limb/gauge chips for tourniquet and IV orders, keyed
+  // `${crewId}|${taskId}`. UI-only selection; the order itself carries it.
+  const [orderPick,setOrderPick]=useState({});
+  // Crew tab: which responder's order drawer is open (one at a time). Local
+  // UI state, not a saved game field.
+  const [openCrewId,setOpenCrewId]=useState(null);
+  // Medical Menu "More" toggle, open per `${region}/${tab}`. UI-only, not saved.
+  const [menuMoreOpen,setMenuMoreOpen]=useState({});
   // Autosave every 5 minutes of real time to the active slot (on top of the
   // existing save-around-each-call behavior). Reads the latest state through
   // a ref so the interval doesn't need to be torn down on every keystroke.
@@ -1542,13 +1563,8 @@ export default function App({onHome}={}){
   // Credits are the very first screen of a fresh session, once; afterwards they
   // live behind the title screen's Credits button (phase "credits").
   const [firstCredits,setFirstCredits]=useState(()=>{try{return !localStorage.getItem(CREDITS_SEEN_KEY);}catch{return true;}});
-  const [exploreMapId,setExploreMapId]=useState("city");
-  const [exploreSpawnVehicle,setExploreSpawnVehicle]=useState(false);
-  // Tester-gate password field — UI-only, never persisted, same footing as
-  // exploreSpawnVehicle above.
-  const [testerPwInput,setTesterPwInput]=useState("");
-  const [testerPwError,setTesterPwError]=useState(false);
-  // Which case is currently highlighted in each organ system's dropdown on
+  // Tester-gate password field — UI-only, never persisted.
+    // Which case is currently highlighted in each organ system's dropdown on
   // the Sandbox case-picker (g.phase==="cat") — keyed by system name, reset
   // implicitly since it's UI-only (not gameplay state, same as mapView).
   const [sysCaseSelect,setSysCaseSelect]=useState({});
@@ -1574,6 +1590,11 @@ export default function App({onHome}={}){
   // regardless of the exact stale-render path that let it slip through — add
   // !!g.scen as a hard second gate (title/menu screens never have a scenario set).
   useSiren((g.phase==="response"||g.phase==="transport")&&!!g.scen&&!g.muted&&L!==0,(g.muted?0:1)*(g.musicVolume??1));
+  // Alarms come from the measured record only, and stop with the call.
+  const alarms=(g.phase==="scene"||g.phase==="transport")&&g.scen?monitorAlarms(g.vitals,g.devices,g.t):[];
+  const alarmLive=alarmAudible(alarms,g.alarmSilenced);
+  const silenceNow=()=>setG(s=>({...s,alarmSilenced:silenceAlarms(monitorAlarms(s.vitals,s.devices,s.t))}));
+  useAlarmTone(alarmLive&&!g.muted,g.musicVolume??1);
   useReadAloud(g.log,g.voice,(g.phase==="kit"&&SC&&L!==0)?SC.dispatch.join(". "):null,(g.voiceVolume??1),g.patient?.sex||null);
   // Autosave: before every case (entering "kit", right after a scenario is
   // picked and before anything happens to the patient) and after every
@@ -1631,36 +1652,20 @@ export default function App({onHome}={}){
     });
     return [...seen.values()].map(toks=>toks.join("/"));
   };
-  // A route-specific, honest onset estimate for the "in." log line — pk.js's
-  // real per-route absorption model (DrugInstance) makes IM/IN/enteral
-  // genuinely slower than IV/IO now, so a single static d.onset field (which
-  // only ever described the drug's fastest, IV-bolus-like route) would be
-  // actively wrong for the others. IM ka=0.09/min and IN ka=0.11/min in
-  // pk.js both put practical onset in the 8-20 minute range; enteral's
-  // ka=0.035/min (sublingual 0.12/min) puts it slower still — these are the
-  // same order-of-magnitude figures already cited in pk.js's own comments
-  // for those branches, not independently invented here.
-  const routeOnsetSec=(routeLabel,d)=>{
-    if(routeLabel.includes("IV")||routeLabel.includes("IO")) return d.onset;
-    if(routeLabel==="IM") return Math.max(d.onset,600);
-    if(routeLabel==="IN") return Math.max(d.onset,480);
-    if(routeLabel==="ODT"||routeLabel==="PO"||routeLabel==="SL") return Math.max(d.onset,900);
-    return d.onset;
-  };
   // F4: the FIRST time this browser ever clicks "Go on shift," show the
   // liability disclaimer before proceeding — a flag in localStorage (not a
   // save field) since it's about the person at the keyboard having seen it
   // once, not about any one save profile.
   const DISCLAIMER_KEY="proximate_disclaimer_seen";
   const goOnShiftPhase=()=>{try{if(localStorage.getItem(DISCLAIMER_KEY)) return "saves";}catch{/* storage unavailable */} return "disclaimer";};
+  // 2026-12-01: the tester password gate and the Master of Your Scope mode were removed. Career starts
+  // Zero-To-Hero for a new save; a save that already has a learning mode (old Master of Your Scope saves
+  // included) goes on to its own setup as before.
   const goGmode=(mode)=>setG(s=>{
-    if(mode!=="career"&&mode!=="coop") return s;
-    if(isTesterUnlocked()){
-      return mode==="career"?{...s,gmode:"career",phase:s.learningMode?"level":"learningMode"}:{...s,phase:"coopSetup"};
-    }
-    return {...s,pendingGmode:mode,phase:"testerGate"};
+    if(mode==="coop") return {...s,phase:"coopSetup"};
+    if(mode!=="career") return s;
+    return s.learningMode?{...s,gmode:"career",phase:"level"}:zthStart(s);
   });
-  const NOSTACK=["cpr","bvm","mouthMask","mouthMouth"];   // continuous procedures — one at a time
   // F3: continuous monitoring cannot come from thin air — a crew member can
   // only run the LIVE "Monitor vitals" task once at least one device that
   // actually produces a continuous reading (pulse ox, BP cuff, ECG leads) is
@@ -1677,10 +1682,6 @@ export default function App({onHome}={}){
   // shouldn't be able to do it either, any more than clicking the button
   // themselves would work for the player. Only "leads" is affected today
   // (pulseox/bpcuff attach to a bare finger/sleeve, not cloth-locked).
-  const deviceRegionLocked=(s,deviceId)=>{
-    const region=DEVICES[deviceId]?.region;
-    return !!(region&&CLOTH_LOCK[region]?.includes(`attach_${deviceId}`)&&!s.exposed?.[region]);
-  };
   // Crew AI — genuine life-threat tasks that may preempt a crew member
   // currently doing something non-urgent (see the autonomous-direction
   // block below). Deliberately a short, hand-picked list, not every high-lvl
@@ -1694,10 +1695,7 @@ export default function App({onHome}={}){
   // never costs reputation — that's the crew's own judgment, not the
   // player's.
   const REORDER_GRACE_SEC=60;
-  const srcOf=(id)=>DRUGS[id]||PROCS[id];
   // A continuous procedure counts as "already running" if its dose is still active.
-  const doseActive=(s,id)=>{const src=srcOf(id); if(!src) return false;
-    return (s.doses||[]).some(d=>d.id===id&&(d.patientId==null||d.patientId===s.activePatientId)&&curve(s.t-d.at,src.onset||30,src.dur||600)>0);};
   // Every task a hand is CURRENTLY performing (you + each crew member), by id.
   const workingIds=(()=>{const s=new Set(); if(g.busy) s.add(g.busy.id);
     Object.values(g.cBusy||{}).forEach(b=>{if(b.taskId) s.add(b.taskId);}); return s;})();
@@ -1728,7 +1726,7 @@ export default function App({onHome}={}){
   const staleColor=(age,fresh)=>age>STALE?C.amber:age>SOFTSTALE?SOFTAMBER:fresh;
 
   const apply=(s,r)=>{if(!r)return s;
-    if(r.say) s.log=[...s.log,{t:s.t,kind:r.kind||"obs",text:r.say}];
+    if(r.say) s.log=[...s.log,{t:s.t,kind:r.kind||"obs",text:r.say,...(r.staleWhenExposed?{staleWhenExposed:r.staleWhenExposed}:{})}];
     if(r.find) s.findings=[...s.findings,r.find];
     if(r.evid) s.evidence=[...s.evidence,r.evid];
     if(r.meas) Object.entries(r.meas).forEach(([k,v])=>{s.vitals={...s.vitals,[k]:{value:v,at:s.t}};});
@@ -1757,6 +1755,8 @@ export default function App({onHome}={}){
   //     carrying the player's own text — tier 3 (if enabled) can actually
   //     read and respond to what was typed; tier 2's own player_question
   //     pool is the offline fallback.
+  // Severe on the 0 to 10 scale, the usual clinical cut.
+  const SEVERE_PAIN=7;
   const askPatientFreeText=(rawText)=>setG(s=>{
     const text=(rawText||"").trim();
     // askPending blocks a second question from stacking a new generation on
@@ -1770,61 +1770,31 @@ export default function App({onHome}={}){
       apply(n,{say:"Patient is unable to respond.",kind:"warn"});
       return n;
     }
-    const isSample=SAMPLE_KEYWORDS.test(text);
-    const isOpqrst=OPQRST_KEYWORDS.test(text);
-    if(isSample||isOpqrst){
-      // Ambiguous phrasing (rare — matches both vocabularies) resolves to
-      // whichever history hasn't been asked yet, so a single well-rounded
-      // question still surfaces new content instead of always favoring one.
-      const key=isSample&&isOpqrst?(n.opqrstAsked?"sample":"opqrst"):isSample?"sample":"opqrst";
-      const askedFlag=key==="opqrst"?"opqrstAsked":"sampleAsked";
-      if(n[askedFlag]){
-        apply(n,{say:"Patient repeats themselves — nothing new to add.",kind:"obs"});
-      } else {
-        const probes=scenOf(n).probes||{};
-        const pr=key==="opqrst"?(probes.opqrst||probes.history):probes.sample;
-        const fallback=key==="sample"
-          ? {say:'"Allergies — none that I know of. Medications — nothing I take regularly. No real medical history. I last ate a few hours ago. Nothing unusual led up to this."',
-             kind:"pt",find:"SAMPLE: NKDA, no regular meds, no significant hx, last oral intake hrs ago."}
-          : {say:"No further history offered — nothing more to go on.",kind:"obs"};
-        const r=pr?pr(n,v):fallback;
-        apply(n,{...r,set:{...(r.set||{}),[askedFlag]:1}});
-        // Real per-NPC "brain" hookup (characterBrain.js): the authoritative,
-        // clinically-authored facts are already locked into the log above —
-        // this is a SEPARATE, purely additive attempt at tier 3 (never tier
-        // 2 — a generic template would add nothing here) to have the SAME
-        // patient, in their own established personality and current
-        // emotional state, restate those exact facts in their own words
-        // right after. Never replaces the authoritative line; see
-        // dialogueProvider.js's whatHappenedLine/factGuardrailOk for the
-        // prompt instruction and the runtime safety check that keeps a bad
-        // generation from ever reaching the player even here. Silently does
-        // nothing if AI is disabled/unavailable/fails the guardrail — the
-        // authoritative text the player already has is the complete,
-        // correct answer either way.
-        if(r.say){
-          const facts=String(r.say).replace(/^"|"$/g,"").trim();
-          const evt={type:key==="opqrst"?"opqrst_history":"sample_history",speaker:"patient",text,facts};
-          const entryId=`dlg_ask_${key}_${Math.round(n.t*10)}`;
-          const upgradeP=requestLocalUpgrade(evt,n,v,(upgraded)=>{
-            setG(s2=>({...s2,
-              log:[...s2.log,{t:n.t,id:entryId,...dialogueLineFor(upgraded.speaker,upgraded.text,null,s2.idKnown?s2.patientName:null)}],
-              dialogueMemory:pushDialogueMemory(s2.dialogueMemory,upgraded.text),
-              npcBrains:rememberNpcLine(s2.npcBrains,npcId("patient"),"patient",s2.idKnown?s2.patientName:null,upgraded.text)}));
-          });
-          // requestLocalUpgrade() returns undefined synchronously when AI is
-          // disabled/unavailable (see its own header) -- only a genuine,
-          // real async attempt sets askPending, so it never gets stuck true
-          // when there was never going to be a settle event to clear it.
-          if(upgradeP&&typeof upgradeP.finally==="function"){
-            n.askPending=true;
-            upgradeP.finally(()=>setG(s2=>({...s2,askPending:false})));
-          }
-        }
+    const handled=answerHistory(n,v,text,{probes:scenOf(n)?.probes,age:scenOf(n)?.patient?.age,apply,onFacts:({key,r})=>{
+      // Real per-NPC "brain" hookup (characterBrain.js): the authoritative, clinically-authored facts
+      // are already in the log. This is a separate, purely additive attempt at tier 3 (never tier 2) to
+      // have the same patient restate those exact facts in their own words right after. It never
+      // replaces the authoritative line (see factGuardrailOk), and does nothing if AI is off.
+      const facts=String(r.say).replace(/^"|"$/g,"").trim();
+      const evt={type:key==="opqrst"?"opqrst_history":"sample_history",speaker:"patient",text,facts};
+      const entryId=`dlg_ask_${key}_${Math.round(n.t*10)}`;
+      const upgradeP=requestLocalUpgrade(evt,n,v,(upgraded)=>{
+        setG(s2=>({...s2,
+          log:[...s2.log,{t:n.t,id:entryId,...dialogueLineFor(upgraded.speaker,upgraded.text,null,s2.idKnown?s2.patientName:null)}],
+          dialogueMemory:pushDialogueMemory(s2.dialogueMemory,upgraded.text),
+          npcBrains:rememberNpcLine(s2.npcBrains,npcId("patient"),"patient",s2.idKnown?s2.patientName:null,upgraded.text)}));
+      });
+      // requestLocalUpgrade() returns undefined synchronously when AI is
+      // disabled/unavailable (see its own header) -- only a genuine,
+      // real async attempt sets askPending, so it never gets stuck true
+      // when there was never going to be a settle event to clear it.
+      if(upgradeP&&typeof upgradeP.finally==="function"){
+        n.askPending=true;
+        upgradeP.finally(()=>setG(s2=>({...s2,askPending:false})));
       }
-      return n;
-    }
-    const evt={type:"player_question",speaker:"patient",text};
+    }});
+    if(handled) return n;
+    const evt={type:"player_question",speaker:"patient",text,...((v.pain||0)<SEVERE_PAIN&&v._cons==="awake"?{bucket:"calm"}:{})};
     const line=generateDialogueSync(evt,n,v);
     let patch={};
     if(line){
@@ -2032,8 +2002,9 @@ export default function App({onHome}={}){
             s.evidence=[...(s.evidence||[]),`Allergic reaction to ${d.name} — wheeze and swelling within moments of administration.`];
             allergyNote=` ALLERGIC REACTION — the chart never had this listed, but the patient's airway does not agree. Wheeze, swelling, tightening fast.`;
           }
-          const dir=Object.entries(d.fx||{}).filter(([,m])=>m).map(([p,m])=>`${p.toUpperCase()} ${m>0?"↑":"↓"}${Math.abs(m)}`).join("  ");
-          return {say:`${d.name} in${amtText}.${sanityNote}${dir?"   ["+dir+" · onset "+routeOnsetSec(routeLabel,d)+"s]":""}${allergyNote}`,kind:allergyNote?"crit":"good"};}});});});
+          // Bug U: the log used to append raw engine fx keys ("[SHUNT ↓0.35 COAG ↓30 · onset 300s]").
+          // Effects are for the player to observe on the patient, not read off a tag.
+          return {say:`${d.name} in${amtText}.${sanityNote}${allergyNote}`,kind:allergyNote?"crit":"good"};}});});});
     // Pump control for every running infusion line: raise, lower or stop, each a new line segment
     // in s.infusions (the one record the PK layer reads), so titrating is a physical act with a cost.
     (g.infusions||[]).filter(l=>l.to==null).forEach(l=>{
@@ -2068,10 +2039,10 @@ export default function App({onHome}={}){
       // flow rate for THIS line specifically. Defaults to 18g (today's
       // unchanged behavior) for an IO or a pre-rebuild save.
       if(p.id==="iv"&&a?._ivGauge) s.ivGauge={...(s.ivGauge||{}),[site]:a._ivGauge};
-      return {say:`${pr.name}. ${site==="torso"?"IO needle seated in the manubrium, aspirate confirms marrow.":"Eighteen's in, flushes clean."} — drugs are live on this ${site==="torso"?"site":"limb"}.`,kind:"good",
+      return {say:`${pr.name}. ${site==="torso"?"IO needle seated in the manubrium, aspirate confirms marrow.":`${p.id==="iv"?((a?._ivGauge||(s.ivGauge||{})[site]||DEFAULT_IV_GAUGE)+" gauge"):"IO needle"} is in, flushes clean.`} Drugs are live on this ${site==="torso"?"site":"limb"}.`,kind:"good",
         set:{region:site,tab:"meds",panel:"actions"}};}
-    if(["opa","npa","sga","bvm","suction","mouthMask"].includes(p.id)&&s.vomited&&!s.rolled){s.aspirated=1;
-      return {say:"You go into an airway full of vomit and drive it down. He aspirates. CLEAR the airway before you MANAGE it — ROLL HIM FIRST.",kind:"crit"};}
+    if(["opa","npa","sga","bvm","suction","mouthMask"].includes(p.id)&&s.vomited&&!s.rolled){s.aspirated=1;const pr=pron(scenOf(s));
+      return {say:`You go into an airway full of vomit and drive it down. ${pr.Subj} ${pr.v("aspirate")}. CLEAR the airway before you MANAGE it: ROLL ${pr.obj.toUpperCase()} FIRST.`,kind:"crit"};}
     if(p.id==="suction"){s.suctioned=1;return {say:"Clear.",kind:"good"};}
     if(p.id==="recovery"){s.rolled=1;return {say:(v.hr>0&&v.rr>=10)?"On the side. Pulse present, breathing adequately — exactly where they belong.":"Onto the side. It drains. The airway is theirs again.",kind:"good"};}
     if(p.id==="bvm"||p.id==="mouthMask"||p.id==="mouthMouth"){s.bvm=1;
@@ -2089,8 +2060,8 @@ export default function App({onHome}={}){
     // codebase could ever clear its airway. Checking the CONDITION instead
     // of the scenario key fixes both: fbao (unaffected, already worked)
     // and choking40 (now real).
-    if(p.id==="cpr"&&conditionHas(scenOf(s).condition,"fbao")&&!s.cleared&&!s.pushedDeeper){s.cleared=1;giveDose(s,{id:"cpr",at:s.t});
-      return {say:"Compressions. Third one, and the bolus comes up into her mouth. You sweep it out with a finger because now you can SEE it. Her chest rises on the next breath.",kind:"good",
+    if(p.id==="cpr"&&conditionHas(scenOf(s).condition,"fbao")&&!s.cleared&&!s.pushedDeeper){s.cleared=1;giveDose(s,{id:"cpr",at:s.t});const pr=pron(scenOf(s));
+      return {say:`Compressions. Third one, and the bolus comes up into ${pr.poss} mouth. You sweep it out with a finger because now you can SEE it. ${pr.Poss} chest rises on the next breath.`,kind:"good",
         evid:"Compressions in an unconscious complete FBAO — the correct maneuver (NREMT 14898)."};}
     // Same gap, the ALS side: the GENERIC laryngoscopy procedure (unlike
     // fbao's own scenario-specific `clearFB` extra) never set s.cleared
@@ -2100,8 +2071,8 @@ export default function App({onHome}={}){
     // could not clear the airway. Direct laryngoscopy + Magill forceps IS
     // the definitive move both scenarios' own probe/resolve text already
     // describes — wiring it here makes the mechanic match the text.
-    if(p.id==="laryngoscopy"&&conditionHas(scenOf(s).condition,"fbao")&&!s.cleared&&!s.pushedDeeper){s.cleared=1;giveDose(s,{id:p.id,at:s.t});
-      return {say:"Blade in, direct visualization, and the forceps take the obstruction out under vision. Her chest rises on the next breath.",kind:"good",
+    if(p.id==="laryngoscopy"&&conditionHas(scenOf(s).condition,"fbao")&&!s.cleared&&!s.pushedDeeper){s.cleared=1;giveDose(s,{id:p.id,at:s.t});const pr=pron(scenOf(s));
+      return {say:`Blade in, direct visualization, and the forceps take the obstruction out under vision. ${pr.Poss} chest rises on the next breath.`,kind:"good",
         evid:"Direct laryngoscopy + Magill forceps — definitive removal of a visualized foreign body."};}
     if(p.id==="abdThrust"&&v.hr===0){const pr=pron(scenOf(s));
       return {say:`${pr.Subj} ${pr.is} on the floor and unconscious. You cannot get behind ${pr.obj}. Abdominal thrusts do nothing here.`,kind:"warn"};}
@@ -2112,18 +2083,18 @@ export default function App({onHome}={}){
       s.lastAnalysis={shockable,at:s.t};
       if(shockable) return {say:'"SHOCK ADVISED." Stand clear.',kind:"warn"};
       return (v.hr>0&&v.sbp>=LIM.sbpCarotid)
-        ?{say:'"No shock advised." She has a pulse. It was never going to shock.'}
+        ?{say:applyPron('"No shock advised." {Subj} {has} a pulse. It was never going to shock.',pron(scenOf(s)))}
         :{say:'"No shock advised." No pulse, and no shock — that is PEA. The AED can see the electricity and it knows a shock will not help. COMPRESSIONS.',kind:"warn",
           evid:"AED: no shock advised + pulseless → PEA."};}
     if(p.id==="aedShock"){s.lastAnalysis=null;giveDose(s,{id:p.id,at:s.t});
-      return {say:"Shock delivered. Resume compressions immediately.",kind:"good"};}
+      return {say:shockResultLine(p.id),kind:"obs"};}
     if(p.id==="defib"){
       const padsOn=s.padsOn||s.devices?.pads;
       if(!padsOn) return {say:"Nothing is connected to the patient. Apply defib pads (and the monitor cable) before you charge.",kind:"warn"};
       if(!s.defib||s.defib.energy==null) return {say:"Select an energy on the monitor first. You do not charge — or shock — at an unknown dose.",kind:"warn"};
       if(!s.defib.charged) return {say:`Charge to ${s.defib.energy} J first. On the monitor: select energy, CHARGE, then shock.`,kind:"warn"};
       const j=s.defib.energy; s.lastAnalysis=null; giveDose(s,{id:p.id,at:s.t}); s.defib={energy:j,charged:0};
-      return {say:`${j} J delivered. Everyone clear — resume compressions immediately.`,kind:"good"};
+      return {say:shockResultLine(p.id,j),kind:"obs"};
     }
     if(p.id==="ecgAcquire"){s.leadsOn=1;
       // Acquiring must NOT hand the player the diagnosis. The strip goes
@@ -2170,9 +2141,11 @@ export default function App({onHome}={}){
     // branch never matched anything; removed along with the PROCS.glucometer
     // entry and every s.given.glucometer/categories.js reference that made
     // the same id mistake (see scenarios.js/categories.js).
-    giveDose(s,{id:p.id,at:s.t,...(a&&a._vq!=null?{quality:a._vq,legRaise:!!a._leg}:{})});
-    const dir=Object.entries(pr.fx||{}).filter(([,m])=>m).map(([k,m])=>`${k.toUpperCase()} ${m>0?"↑":"↓"}${Math.abs(m)}`).join("  ");
-    return {say:`${pr.name}.${dir?"   ["+dir+"]":""}`,kind:"good"};}}));
+    // A tourniquet occludes only the limb it is on: pk.js subtracts that
+    // limb's own wound bleed when the dose carries a location.
+    giveDose(s,{id:p.id,at:s.t,...(p.id==="tq"&&LIMBS.includes(p.region)?{location:p.region}:{}),...(a&&a._vq!=null?{quality:a._vq,legRaise:!!a._leg}:{})});
+    const shock=shockResultLine(p.id,a?._energyJ);
+    return shock?{say:shock,kind:"obs"}:{say:`${pr.name}.`,kind:"good"};}}));
 
   // §6 — General tab: body-part independent, available under any region (region tracks g.region).
   const generalActs=()=>SC?[
@@ -2185,7 +2158,7 @@ export default function App({onHome}={}){
       run:(s)=>{s.sizedUp=1; const hz=SC.hazard;
         return {say:hz?`SCENE: ${hz} ${SC.impression}`:SC.impression,kind:hz?"crit":"obs",
           find:"Scene size-up complete.",evid:hz?`Scene hazard identified — ${hz}`:null};}},
-    {id:"ppe",region:g.region,tab:"general",label:"Don PPE — gloves, eye protection",gerund:"Gloving up",cost:5,lvl:0,once:1,
+    {id:"ppe",region:g.region,tab:"general",label:"Don PPE: gloves, eye protection",gerund:"Gloving up",cost:5,lvl:0,once:1,
       run:(s)=>{s.ppe=1;return {say:"Gloved and eye-protected. Your hands are clean to work.",kind:"good",find:"PPE donned."};}},
     {id:"genImp",region:g.region,tab:"general",label:"General impression",gerund:"Forming a general impression",cost:15,lvl:0,once:1,
       run:(s)=>{const inj=SC.injuries||[]; s.injuries=inj; const names=inj.map(k=>RN[k]).join(", ");
@@ -2217,7 +2190,7 @@ export default function App({onHome}={}){
           kind:"beat",set:{call911:1,call911Asked:1,tutorialHeatStroke911At:s.t}};
         let units=genUnits(s.mode,{allowed:effectiveAllowedKinds(s.allowedKinds,s.allowedDepartments),severity:s.code});
         if(!units.some(u=>u.vehicle.transport)) units.push(blsAmbulance(s.mode));
-        units=units.map(u=>({...u,eta:s.t+u.eta})).sort((a,b)=>a.eta-b.eta);
+        units=uniqueUnitNames(units).map(u=>({...u,eta:s.t+u.eta})).sort((a,b)=>a.eta-b.eta);
         return {say:"911 — help is on the way.",kind:"beat",set:{call911:1,call911Asked:1,sceneUnits:units}};}}]:[]),
     // F2: "call police" — only offered when the scenario has actually flagged
     // a crime/unsafe-scene concern (SC.crimeSuspected), not on every call. PD
@@ -2231,7 +2204,7 @@ export default function App({onHome}={}){
           name:"PD "+(100+Math.floor(Math.random()*799)), vehicle:KINDS.pd.vehicle, personnel:KINDS.pd.crewFn({emrBias:0.3}),
           solo:false, eta:s.t+Math.round(etaBase*(0.85+Math.random()*0.3)), arrived:false};
         return {say:"Dispatch copies — PD is responding for scene safety.",kind:"beat",
-          set:{policeCalled:1,sceneUnits:[...(s.sceneUnits||[]),unit].sort((a,b)=>a.eta-b.eta)}};}}]:[]),
+          set:{policeCalled:1,sceneUnits:[...(s.sceneUnits||[]),...uniqueUnitNames([unit],(s.sceneUnits||[]).map(u=>u.name))].sort((a,b)=>a.eta-b.eta)}};}}]:[]),
     // F2: BLS/ALS acuity is a live decision, not a fixed label — request an
     // ALS intercept if none is coming, or (AEMT+ only, since that's the
     // provider level actually authorized to make that call) cancel one that
@@ -2244,7 +2217,7 @@ export default function App({onHome}={}){
           name:"Medic "+(1+Math.floor(Math.random()*9)), vehicle:KINDS[kind].vehicle, personnel:KINDS[kind].crewFn({key:s.mode,emrBias:0.3}),
           solo:false, eta:s.t+Math.round(etaBase*(0.85+Math.random()*0.3)), arrived:false};
         return {say:"Dispatch copies — ALS is responding to intercept.",kind:"beat",
-          set:{alsRequested:1,sceneUnits:[...(s.sceneUnits||[]),unit].sort((a,b)=>a.eta-b.eta)}};}}]:[]),
+          set:{alsRequested:1,sceneUnits:[...(s.sceneUnits||[]),...uniqueUnitNames([unit],(s.sceneUnits||[]).map(u=>u.name))].sort((a,b)=>a.eta-b.eta)}};}}]:[]),
     ...(!g.practiceScenarios&&L>=3&&(g.sceneUnits||[]).some(u=>topLevel(u)>=3&&!u.arrived)?[{id:"cancelALS",region:g.region,tab:"general",
       label:"Downgrade — cancel inbound ALS",gerund:"Cancelling ALS response",cost:10,lvl:3,once:1,
       run:(s)=>({say:"Dispatch copies — ALS response cancelled, BLS will handle transport.",kind:"obs",
@@ -2288,8 +2261,10 @@ export default function App({onHome}={}){
       const doneKey=`expose@${region}`, rl=REGION_LABEL[region];
       const reveal=(s)=>{s.exposed={...(s.exposed||{}),[region]:1};
         const w=woundsFor(scenOf(s).condition)[region], d=woundDef(w);
-        if(!d) return {say:"Skin exposed. Nothing remarkable.",kind:"obs"};
-        return {say:d.desc+(w.note?` ${w.note}`:""),kind:d.bleed>0?"crit":"warn",find:`${WOUND_TYPES[w.type].label} (${w.severity}) — ${rl}.`};};
+        if(!d){const ankle=ankleFindingVisible(scenOf(s).condition,region,s.exposed,s.shoesOff);
+          return ankle?{say:ankle.text,kind:"obs",find:`${ankle.text} (${rl})`}:{say:"Skin exposed. Nothing remarkable.",kind:"obs"};}
+        const shown=woundShown(s,region,w);
+        return {say:shown.desc+(w.note?` ${w.note}`:""),kind:d.bleed>0?"crit":"warn",find:`${shown.label} (${shown.severity}), ${rl}.`};};
       // Full removal (and, for a shirt, cutting it off) also frees whatever
       // this garment shares with the paired region(s).
       const revealFull=(s)=>{const r=reveal(s);
@@ -2316,7 +2291,9 @@ export default function App({onHome}={}){
     id:`tqRemove_${l}`,region:l,tab:"procedures",lvl:0,cost:10,
     label:`Remove tourniquet — ${REGION_LABEL[l]}`,gerund:"Removing the tourniquet",
     run:(s)=>{const dn={...s.done}; delete dn[`tq@${l}`]; s.done=dn;
-      const idx=(s.doses||[]).findIndex(d=>d.id==="tq");
+      // The dose on THIS limb; an old save's tourniquet dose has no location.
+      let idx=(s.doses||[]).findIndex(d=>d.id==="tq"&&d.location===l);
+      if(idx<0) idx=(s.doses||[]).findIndex(d=>d.id==="tq"&&!d.location);
       if(idx>=0) s.doses=[...s.doses.slice(0,idx),...s.doses.slice(idx+1)];
       return {say:"Tourniquet removed.",kind:"obs"};}}));
 
@@ -2357,8 +2334,18 @@ export default function App({onHome}={}){
   const shoeActs=()=>{if(!SC?.clothing?.shoes) return [];
     return ["legR","legL"].map(r=>({
       id:`shoe_${r}`,region:r,tab:"procedures",once:1,doneKey:`shoe@${r}`,
-      label:`Remove shoe — ${REGION_LABEL[r]}`,gerund:"Removing the shoe",cost:5,lvl:0,
-      run:(s)=>{s.shoesOff={...(s.shoesOff||{}),[r]:1};return {say:"Shoe off.",kind:"obs"};}}));};
+      label:`Remove shoe (${REGION_LABEL[r]})`,gerund:"Removing the shoe",cost:5,lvl:0,
+      run:(s)=>{s.shoesOff={...(s.shoesOff||{}),[r]:1};
+        const ankle=ankleFindingVisible(scenOf(s)?.condition,r,s.exposed,s.shoesOff);
+        return ankle?{say:`Shoe off. ${ankle.text}`,kind:"obs",find:`${ankle.text} (${REGION_LABEL[r]})`}:{say:"Shoe off.",kind:"obs"};}}));};
+
+  // minorSprain: an ice pack over the injured ankle, offered only once the
+  // ankle can be seen (iceOffered). A log line only: no fx, no dose, no
+  // patient writes; done is stamped by the normal action path.
+  const iceActs=()=>(SC&&iceOffered(SC.condition,g.exposed,g.shoesOff))?[{
+      id:"ice_legR",region:"legR",tab:"procedures",once:1,doneKey:"ice@legR",
+      label:"Ice pack on the right ankle",gerund:"Applying an ice pack",cost:5,lvl:0,
+      run:()=>({say:"Cold pack wrapped in a cloth and held over the outside of the right ankle.",kind:"obs"})}]:[];
 
   // Attach / remove monitoring equipment. Attaching registers the device in
   // g.devices (the loop then keeps its readings live once a second and draws
@@ -2390,7 +2377,7 @@ export default function App({onHome}={}){
     });
     return out;};
 
-  const acts=()=>SC?[...LIB,...procActs(),...medActs(),...generalActs(),...exposureActs(),...shoeActs(),...deviceActs(),...tqRemoveActs(),...contProcStopActs(),...(SC.extra||[])].filter(a=>ok(a.id)):[];
+  const acts=()=>SC?[...LIB,...procActs(),...medActs(),...generalActs(),...exposureActs(),...shoeActs(),...iceActs(),...deviceActs(),...tqRemoveActs(),...contProcStopActs(),...(SC.extra||[])].filter(a=>ok(a.id)&&(!a.show||a.show(g))&&!lifeActionHidden(g,a.id,L)):[];  // show(g): optional context gate (bug N)
 
   // Shared crew-task resolution (used by manual orders AND pre-assigned tasks).
   // Declared here — ahead of the tick effect below, which references it —
@@ -2400,223 +2387,8 @@ export default function App({onHome}={}){
   // before its old, later declaration never actually threw at runtime, but
   // it left the ordering fragile. Same reasoning for pickForcedOrder/
   // handoffResolve below.
-  const crewFn=(c,t)=>(m,v)=>{
-    const pr=pron(scenOf(m));
-    if(t.vitals){
-      // Crew are held to the same equipment limits the player already is —
-      // HR/RR are manual skills (a pulse count at the wrist, a chest count),
-      // real without any device, but SpO2 needs a pulse ox on the patient
-      // and a cuff BP needs the cuff on, exactly like the player's own
-      // deviceActs()/attach_<id> actions (App.jsx, above) require before
-      // either reading is obtainable at all. A crew member reporting a
-      // number for a vital nothing is actually attached to read was a real
-      // gap — this reuses the SAME g.devices bookkeeping the player's own
-      // pulseox/bpcuff actions already write.
-      const hasPO=!!m.devices?.pulseox, hasBP=!!m.devices?.bpcuff;
-      m.vitals={...m.vitals,HR:{value:`${v.hr}`,at:m.t},RR:{value:`${v.rr}`,at:m.t},
-        ...(hasBP?{"BP (R)":{value:`${v.sbp}/${v.dbp}`,at:m.t}}:{}),
-        ...(hasPO?{"SpO₂":{value:`${v.spo2}%`,at:m.t}}:{})};
-      const parts=[`${v.hr}`, hasBP?`${v.sbp} over ${v.dbp}`:"no cuff on, no blood pressure",
-        hasPO?`sats ${v.spo2}`:"no pulse ox on, no sats", `respers ${v.rr}`];
-      return {say:`${c.name.toUpperCase()}: "${parts.join(", ")}."`,kind:(hasBP&&hasPO)?"good":"warn"};}
-    // Mirrors the vitals branch above, for TASKS' glucoseCheck flag (LA
-    // County TP 1203, Diabetic Emergencies). Stamps done.gluc so this reads
-    // as complete to anything checking the same key the player's own "gluc"
-    // action sets (BodyMap's touched-region marker, once-per-call gating).
-    if(t.glucoseCheck){m.vitals={...m.vitals,Glu:{value:`${v.glu} mg/dL`,at:m.t}};
-      m.done={...(m.done||{}),gluc:{at:m.t}};
-      return {say:`${c.name.toUpperCase()}: "${v.glu} milligrams per deciliter."`,kind:"good"};}
-    // Crew AI batch: a generic wrapper around an existing, real player-facing
-    // exam action (src/actions.js' LIB) — reuses that action's own `run`/
-    // `probe` composition (App.jsx's start(), a.probe&&(scenOf(s).probes||{})
-    // [a.probe]) instead of re-deriving scenario-specific findings text a
-    // second time. This is what makes assessment tasks (pupils, skin, a
-    // stroke screen…) real crew-directable content rather than duplicated
-    // clinical text — see TASKS' new assessId-bearing entries.
-    if(t.assessId){ const a=LIB.find(x=>x.id===t.assessId); if(!a) return null;
-      const apr=a.probe&&(scenOf(m).probes||{})[a.probe];
-      const b=a.run?a.run(m,v):null; const r=apr?apr(m,v):null;
-      const res=r?{...(b||{}),...r}:b;
-      m.done={...(m.done||{}),[a.doneKey||a.id]:{at:m.t}};
-      return res?.say?{...res,say:`${c.name.toUpperCase()}: ${res.say}`}:{say:`${c.name.toUpperCase()}: "Nothing remarkable."`,kind:"obs"};}
-    // LA County TP 1216-P, Newborn/Neonate Resuscitation. The newborn is a
-    // real, separate roster patient (id "newborn", physiology.js's own
-    // multi-patient roster) with a bespoke `_neo` vigour state machine
-    // (conditions.js's neonatalTransition) — not a drug/procedure `dose`,
-    // so this can't use the generic t.dose path. Mirrors the SAME
-    // scenario-local action handlers `pph`'s own `nbDry`/`nbBag`/`nbComp`
-    // extras already use (src/data/scenarios.js), generalized so a
-    // crew-directed protocol rule can trigger the identical mechanism for
-    // ANY scenario that spawns a "newborn" roster entry, not just that one
-    // scenario's own player-facing buttons.
-    if(t.neoAction){const nb=m._roster?.find(e=>e.id==="newborn")?.patient;
-      if(!nb) return {say:`${c.name.toUpperCase()}: "No baby yet."`,kind:"obs"};
-      nb._neo=nb._neo||{};
-      if(t.neoAction==="stimulate"){nb._neo.stimulated=true;
-        const hr=Math.round(nb.hr||0);
-        return {say:`${c.name.toUpperCase()}: "Drying and stimulating. Heart rate ${hr}."`,kind:hr<100?"warn":"good"};}
-      if(t.neoAction==="ppv"){nb._neo.ppv=true;
-        return {say:`${c.name.toUpperCase()}: "Bagging the newborn, about forty a minute."`,kind:"good"};}
-      if(t.neoAction==="compressions"){
-        // Same real safety guard the scenario's own nbComp action already
-        // enforces: newborn arrests are hypoxic — compressions without
-        // ventilation first is the wrong order, not just a suboptimal one.
-        if(!nb._neo.ppv) return {say:`${c.name.toUpperCase()}: "Not without ventilating first — their arrests are hypoxic."`,kind:"warn"};
-        nb._neo.compressions=true;
-        return {say:`${c.name.toUpperCase()}: "Three-to-one compressions, coordinated with the bag."`,kind:"good"};}
-      if(t.neoAction==="epi"){
-        // Queue item 65: real NRP epinephrine indication — HR<60 DESPITE
-        // effective PPV+compressions. Same order-of-operations guard
-        // `compressions` already enforces. Weight-scaled at the real NRP
-        // IV/IO dose (0.01 mg/kg, 0.1 mg/mL concentration) against the
-        // newborn's OWN weight (obstetric.js seeds it from preg.birthWeight
-        // or a 3.3 kg term default) — the actual point of this fix: a flat
-        // adult 1 mg epiIV dose would be ~30x this baby's real dose.
-        // Deliberately a bespoke `_neo` flag, not a routed PK dose, matching
-        // this whole state machine's own established design (see the
-        // header comment above) — the newborn's course is not modeled as a
-        // continuous receptor/concentration curve, so there is no PK
-        // consumer for a routed dose to feed.
-        if(!nb._neo.compressions) return {say:`${c.name.toUpperCase()}: "Not yet — this needs effective compressions and ventilation first."`,kind:"warn"};
-        const wt=nb.weight||3.3, mg=Math.round(wt*0.01*1000)/1000;
-        // A real routed dose on the newborn (patientId stamped directly; giveDose would stamp the active patient). The
-        // dose resolves to 0.01 mg/kg of the baby's own weight and acts through the PK layer's alpha drive.
-        m.doses=[...(m.doses||[]),{id:"epiIV",at:m.t,route:"IV/IO",patientId:nb._id}];
-        return {say:`${c.name.toUpperCase()}: "Epi, ${mg} mg IV/IO — ${wt} kilo baby, point-oh-one per kilo."`,kind:"good"};}
-      if(t.neoAction==="saline"){
-        // NRP volume expansion for suspected blood loss: 10 mL/kg normal saline as a real
-        // weight-sized fluid dose on the newborn (the fluid PK path scales every load by volumeL).
-        if(!nb._neo.ppv) return {say:`${c.name.toUpperCase()}: "Ventilation first. Fluid is for the baby who stays pale despite good breaths."`,kind:"warn"};
-        const wt=nb.ageProfile?.weight||nb.weight||3.3, mL=Math.round(wt*10);
-        m.doses=[...(m.doses||[]),{id:"saline",at:m.t,route:"IO",volumeL:mL/1000,patientId:nb._id}];
-        nb._neo.saline=(nb._neo.saline||0)+1;
-        m.given={...(m.given||{}),nbSaline:((m.given||{}).nbSaline||0)+1};
-        return {say:`${c.name.toUpperCase()}: "${mL} mL saline going in, ten per kilo for a ${wt} kilo baby."`,kind:"good"};}
-    }
-    if(t.ivAttempt){const free=LIMBS.find(l=>!(m.ivSites||[]).includes(l));
-      if(!free) return {say:`${c.name.toUpperCase()}: ${applyPron(t.report,pr)}`,kind:"warn"};
-      if(limitedItemsActive(m)&&(m.supplyStock?.iv??0)<=0)
-        return {say:`${c.name.toUpperCase()}: "No catheters left in the box."`,kind:"warn"};
-      m.ivSites=[...(m.ivSites||[]),free];
-      if(limitedItemsActive(m)) consumeStock(m,"iv");
-      return {say:`${c.name.toUpperCase()}: "Eighteen in the ${RN[free].toLowerCase()}, flushes clean."`,kind:"good"};}
-    if(t.tqAttempt){const free=LIMBS.find(l=>!m.done?.[`tq@${l}`]);
-      if(!free) return {say:`${c.name.toUpperCase()}: ${applyPron(t.report,pr)}`,kind:"warn"};
-      if(limitedItemsActive(m)&&(m.supplyStock?.tq??0)<=0)
-        return {say:`${c.name.toUpperCase()}: "Out of tourniquets — nothing left to put on."`,kind:"warn"};
-      m.done={...(m.done||{}),[`tq@${free}`]:{at:m.t}};
-      giveDose(m,{id:"tq",at:m.t});
-      if(limitedItemsActive(m)) consumeStock(m,"tq");
-      return {say:`${c.name.toUpperCase()}: "High and tight on the ${RN[free].toLowerCase()}, windlass locked, time written on ${pr.poss} forehead."`,kind:"good"};}
-    if(t.fetch){const allowed=bagsForVehicle(m.myVeh)||STANDARD_BAG_KEYS;
-      const miss=allowed.filter(b=>!m.bags.includes(b));
-      if(miss[0]){ m.bags=[...m.bags,miss[0]];
-        return {say:`${c.name.toUpperCase()}: "Got the ${BAGS[miss[0]].name.toLowerCase()}." You never left the patient.`,kind:"good"};}
-      // Every bag category is already carried — with limited items active,
-      // a crew member can instead run back to the truck's own unbagged
-      // reserve and top off whatever's running low (see loadout.js's
-      // truckReserve pool). Bounded by what was actually loaded onto the
-      // truck at the loadout page; once that's empty too, fetch is a
-      // genuine dead end until the next restock.
-      if(limitedItemsActive(m)&&m.supplyStock&&m.truckReserve){
-        const topped=[];
-        Object.keys(m.supplyStock).forEach(id=>{
-          const short=(m.loadoutSelection?.carried?.[id]??0)-(m.supplyStock[id]??0);
-          const avail=m.truckReserve[id]??0;
-          const take=Math.min(short,avail);
-          if(take>0){m.supplyStock={...m.supplyStock,[id]:m.supplyStock[id]+take};
-            m.truckReserve={...m.truckReserve,[id]:avail-take}; topped.push(STOCK_ITEMS[id]?.label||id);}});
-        return {say:topped.length?`${c.name.toUpperCase()}: "Grabbed more ${topped.slice(0,3).join(", ").toLowerCase()}${topped.length>3?", and a few other things,":""} off the truck."`
-          :`${c.name.toUpperCase()}: "Truck's reserve is empty too — this is all we've got."`,kind:topped.length?"good":"warn"};}
-      return {say:`${c.name.toUpperCase()}: "Nothing left on the truck to bring — this rig's out of bags."`,kind:"good"};}
-    // Registers the SAME s.devices[id] entry deviceActs()'s own attach_<id>
-    // player action does — a real device on the patient, not just a report.
-    if(t.attachDevice){
-      if(deviceRegionLocked(m,t.attachDevice)){
-        const region=DEVICES[t.attachDevice].region;
-        return {say:`${c.name.toUpperCase()}: "Can't get the leads on, his ${REGION_LABEL[region].toLowerCase()} is still covered."`,kind:"warn"};
-      }
-      m.devices={...(m.devices||{}),[t.attachDevice]:{at:m.t}};
-      // A trained crew member's own placement, not the player's minigame
-      // precision — competent but not perfect, so some baseline artifact
-      // is still real until the leads settle (see the artifact calc below).
-      if(t.attachDevice==="leads"){m.leadsOn=1;m.leadsSecured=0;m.leadsPlacementQuality=0.85;} }
-    // Contraindication enforcement, mirroring medActs()'s own d.hold(v) check
-    // (App.jsx's player dosing path, e.g. nitro's SBP<100 hold) — a real gap:
-    // crew-directed doses skipped this entirely, so a crew member could be
-    // ordered to push a contraindicated drug (nitro on a hypotensive patient)
-    // that the player's own UI would have blocked. Only drugs that declare
-    // `hold` are affected (e.g. nitro); this is a no-op for every other drug
-    // and for non-drug `t.dose` (DRUGS[undefined] is undefined).
-    const dHold=DRUGS[t.dose];
-    if(dHold&&dHold.hold){
-      const h=dHold.hold(v);
-      if(h) return {say:`${c.name.toUpperCase()}: "${h}"`,kind:"warn"};
-    }
-    // Max-dose enforcement, mirroring medActs()'s own s.given[id]/DRUGS[id].max
-    // check (App.jsx's player dosing path) — a real, previously-undiscovered
-    // gap: crew-directed doses called giveDose() directly with no cap check
-    // at all, so a crew member could be ordered to push a capped drug past
-    // its protocol ceiling indefinitely. Only DRUGS entries carry `max`
-    // (procedures like cpr/bvm never do), so this is a no-op for every
-    // non-drug `t.dose`.
-    const dCap=DRUGS[t.dose];
-    if(dCap&&dCap.max){
-      const given=(m.given?.[t.dose]||0)+1;
-      if(given>dCap.max) return {say:`${c.name.toUpperCase()}: "We're already at max dose on that — call Base."`,kind:"warn"};
-      m.given={...(m.given||{}),[t.dose]:given};
-    }
-    if(t.dose&&!(NOSTACK.includes(t.dose)&&doseActive(m,t.dose))) giveDose(m,{id:t.dose,at:m.t});
-    if(t.sets) Object.assign(m,t.sets);
-    // Queue item 60, part 3 — FBAO-clearance was previously reachable ONLY
-    // through the player's own hands (this file's start()-level special
-    // cases for p.id==="cpr"/"laryngoscopy", plus fbao's own scenario-local
-    // "clearFB" Magill-forceps extra) — a crew member directed to clear the
-    // SAME obstructed airway had no path that ever set s.cleared at all,
-    // even the crew "Compressions" task (t.dose:"cpr"), which doses CPR for
-    // real but never ran through start()'s special-case check because that
-    // check lives on the PLAYER action path, not crewFn. Fixed by calling
-    // the exact same resolution this file's own player-facing checks
-    // already use (conditionHas(...,"fbao"), the !cleared/!pushedDeeper
-    // guards) from crewFn too, not a second, parallel clearance rule.
-    // t.fbaoClear (BLS/lvl 0) lets ANY crew member — including a directed
-    // CPR compressor — clear a complete FBAO exactly as real guidelines
-    // teach (compressions ARE the maneuver once the patient is
-    // unconscious, no forceps required); t.fbaoMagill (ALS/lvl 4) is the
-    // definitive direct-laryngoscopy-and-forceps removal, matching the
-    // scope tier fbao's own scenario-local "clearFB" extra already
-    // requires (bag:"airway", lvl 4).
-    if((t.fbaoClear||t.fbaoMagill)&&conditionHas(scenOf(m).condition,"fbao")&&!m.cleared&&!m.pushedDeeper){
-      m.cleared=1;
-      if(t.dose) giveDose(m,{id:t.dose,at:m.t});
-      return {say:`${c.name.toUpperCase()}: ${applyPron(t.report,pr)}`,kind:"good"};}
-    if((t.fbaoClear||t.fbaoMagill)&&m.pushedDeeper){
-      return {say:`${c.name.toUpperCase()}: "It's past the cords now, wedged. I can't reach it."`,kind:"warn"};}
-    if((t.fbaoClear||t.fbaoMagill)&&!conditionHas(scenOf(m).condition,"fbao")){
-      // Directed against a patient with no real foreign-body obstruction —
-      // a real, honest refusal rather than silently no-opping or clearing
-      // an airway that was never actually blocked.
-      return {say:`${c.name.toUpperCase()}: "There's nothing obstructing this airway."`,kind:"warn"};}
-    // A crew-ordered task never runs through start(), which is what normally
-    // stamps s.done[id] for the player's own actions — so any check reading
-    // s.done.X (scope-lock "already done" guards, a scenario's own resolve())
-    // stayed blind to identical work a crew member did instead. A task opts
-    // in with its own doneKey (see TASKS' "leads" entry) rather than this
-    // defaulting to t.id, since not every crew task corresponds to a
-    // player-facing action id.
-    // a previous item in the queue: a TASKS entry with a bare `t.dose` and no explicit
-    // `doneKey` used to stamp nothing at all, silently leaving s.done blind to
-    // crew-directed work a player's own equivalent action (whose doneKey
-    // defaults to a.id, e.g. "o2nrb") DOES stamp — e.g. crew-directed "o2"
-    // (dose:"o2nrb") never set s.done.o2nrb, even though the player's own
-    // o2nrb action does. Default to t.dose, mirroring the player-action
-    // convention (a.doneKey||a.id), so a crew task's completion is visible
-    // under the same key a scenario/resolve() check already reads. Any task
-    // that already declares its own doneKey (e.g. TASKS' "leads" entry) is
-    // completely unaffected — this only fills in the previously-blank case.
-    const crewDoneKey=t.doneKey||t.dose;
-    if(crewDoneKey) m.done={...(m.done||{}),[crewDoneKey]:{at:m.t}};
-    return t.report?{say:`${c.name.toUpperCase()}: ${applyPron(t.report,pr)}`,kind:"good"}:null;};
+  // The completion rule is shared with the 3D call (src/call/crewTask.js).
+  const crewFn=createCrewTask();
 
   // Defibrillation is a real team action, not a local checklist toggle: clear
   // interrupts every active player/crew task first, then runs the device's
@@ -2693,7 +2465,7 @@ export default function App({onHome}={}){
   const handoffResolve=(n)=>{physio(n);   // ensure n.patient is populated before the snapshot below
     return creditOutcome({...n,phase:"debrief",busy:null,cBusy:{},forcedTask:null,newUnit:null,physioOutcome:outcomeReport(n),
     outcome:{died:0,correct:1,handoff:true,truth:"You handed over care.",
-      cause:`As a ${LEVELS[n.level].name}, your task was to keep this patient alive until a higher licence arrived. ${n.commander?.name||"A higher-level provider"} has taken over and is transporting. Handing off cleanly is the right outcome — you did the part that was yours to do.`,
+      cause:`As a ${LEVELS[n.level].name}, your task was to keep this patient alive until a higher license arrived. ${n.commander?.name||"A higher-level provider"} has taken over and is transporting. Handing off cleanly is the right outcome — you did the part that was yours to do.`,
       notes:[]}});};
 
   // Chapter 1 background dispatch — a real per-unit availability state
@@ -2798,7 +2570,7 @@ export default function App({onHome}={}){
     // advancing while a mini-game is open, same as any other unblocked scene
     // moment; the "abandon" escape hatch below (accessMinigameAlertBaseline)
     // is what gives the player a real reason to reach for it.
-    if(!live.includes(g.phase)||g.micnOpen||g.newUnit||g.loadOpen||g.settingsOpen||g.confirmDeath||g.achievementsOpen||g.relationshipsOpen||g.ch1TutorialActive) return;
+    if(!live.includes(g.phase)||g.micnOpen||unitScreenShows(g)||g.loadOpen||g.settingsOpen||g.confirmDeath||g.achievementsOpen||g.relationshipsOpen||g.ch1TutorialActive) return;
     const iv=setInterval(()=>setG((s)=>{
       // settingsOpen pauses the clock like the other modal states: with the
       // settings overlay up, time (and patient deterioration, which is driven by
@@ -2807,33 +2579,17 @@ export default function App({onHome}={}){
       // is the same class of pause: a player reading a tutorial step should not
       // lose sim time or have their patient deteriorate underneath them.
       // accessMinigame is intentionally absent here too — see the comment above.
-      if(!live.includes(s.phase)||s.micnOpen||s.newUnit||s.loadOpen||s.settingsOpen||s.confirmDeath||s.achievementsOpen||s.relationshipsOpen||s.ch1TutorialActive) return s;
-      const S=scenOf(s),dt=.1*(s.speed??1);
+      if(!live.includes(s.phase)||s.micnOpen||unitScreenShows(s)||s.loadOpen||s.settingsOpen||s.confirmDeath||s.achievementsOpen||s.relationshipsOpen||s.ch1TutorialActive) return s;
+      // Skip Transport (bug D): fast-forwards the ride at 20x; physiology keeps
+      // evolving, so the patient arrives in whatever state the ride produced.
+      const S=scenOf(s),dt=.1*(s.speed??1)*(s.phase==="transport"&&s.transportSkipStart!=null?20:1);
       let n={...s,t:s.t+dt};
       const {drive,need}=travelTimes(s);
       if(s.phase==="response"){
-        // Driving-mode rewrite: when <DrivingScene> is actually up (a real
-        // vehicle, driving mode not toggled off), arrival is real — the
-        // scene calls onFinish (setting driveMiniDone) the moment the car's
-        // own position reaches the destination, not on a fixed timer. This
-        // tick just advances the patient clock and waits for that flag.
-        // Layperson/no-vehicle responses, driving-mode-off, and a locked
-        // (non-tester) session all never mount <DrivingScene> at all, so
-        // they keep the original, honest fixed-time fallback
-        // (`n.t>=drive`) — nothing to gate arrival on. The 3D scenes are
-        // tester-gated the same way Career/Co-op are (isTesterUnlocked()).
-        const showsDriveScene=s.myVeh&&s.myVeh.type!=="none"&&s.drivingModeEnabled!==false&&isTesterUnlocked();
-        if(showsDriveScene) return s.driveMiniDone?{...n,phase:"approach"}:n;
         return n.t>=drive?{...n,phase:"approach"}:n;
       }
       if(s.phase==="approach"){
-        // Approach's own walk-in budget is time-based, unchanged — but its
-        // TARGET is now anchored to the REAL drive-arrival time
-        // (s.driveArrivedAt) when one exists, rather than the original
-        // pre-drive `need` estimate, since the real drive can now take more
-        // or less time than that formula guessed.
-        const approachNeed=s.driveArrivedAt!=null?s.driveArrivedAt+(need-drive):need;
-        if(n.t>=approachNeed){
+        if(n.t>=need){
           // Seed the visible-emergent-event edge-detection flags (below,
           // where the general scene/transport tick runs) from the patient's
           // REAL presenting state at the moment of arrival — not a false
@@ -2888,16 +2644,41 @@ export default function App({onHome}={}){
       /* arriving units (mode complement) — personnel become crew, command may shift */
       (n.sceneUnits||[]).forEach((u)=>{ if(!u.arrived && !u.cancelled && n.onSceneAt && n.t>=u.eta){
         n.sceneUnits=n.sceneUnits.map(x=>x.id===u.id?{...x,arrived:true}:x);
+        if(isRepeatArrival(n.arrivedUnits,u)) return;
+        n.arrivedUnits=[...(n.arrivedUnits||[]),u.name];
         const newCrew=u.personnel.map((p,pi)=>({id:u.id+"_"+pi,name:p.name,
           level:p.level,unitId:u.id,vehicle:u.vehicle,solo:u.solo,role:"onscene",pilot:!!p.pilot,
           fatigue:p.fatigue,morale:p.morale,baseSkill:p.baseSkill,yearsExp:p.yearsExp}));
-        n.crew=[...n.crew,...newCrew]; n.newUnit={unit:u,crew:newCrew};
+        n.crew=[...n.crew,...newCrew];
+        // Whether this arrival would have raised the unit screen. The screen
+        // itself is decided after the command hierarchy below: a player who
+        // keeps command gets a log line instead (no pause, no panel switch).
+        const unitNotice=!n.lifeCallActive||Math.max(0,...newCrew.map(c=>LEVELS[c.level].n))>(n.commandLevel||0);
+        let ch1Takeover=false;
         n.log=[...n.log,{t:n.t,kind:"disp",text:`${u.name} ${u.preArrived?"is already on scene":"on scene"} — ${u.personnel.map(p=>`${p.name} (${p.pilot?"Pilot":LEVELS[p.level].name})`).join(", ")}.`}];
         // pre-assigned task auto-starts if a capable, free hand is on this unit
-        const pt=n.planned[u.id]; if(pt){const t=TASKS.find(x=>x.id===pt);
-          const hand=newCrew.find(c=>LEVELS[c.level].n>=t.lvl&&!n.cBusy[c.id]&&!c.pilot);
-          if(hand){n.cBusy={...n.cBusy,[hand.id]:{name:hand.name,task:t.name,taskId:t.id,dur:t.dur,left:t.dur,fn:crewFn(hand,t)}};
-            n.log=[...n.log,{t:n.t,kind:"good",text:`${hand.name} begins ${t.name.toLowerCase()} — pre-assigned.`}];}}
+        // Indication gate (src/orderGates.js): a pre-assigned task is re-read
+        // against the patient the unit actually finds. An electrical therapy
+        // blocked only for lack of pads becomes "apply pads"; anything else
+        // blocked is refused out loud and not started.
+        const pt=n.planned[u.id]; if(pt){let t=TASKS.find(x=>x.id===pt);
+          const gctx=t?crewGateCtx(n,physio(n)):null;
+          if(t&&padsFirst(t.id,gctx)) t=TASKS.find(x=>x.id==="applyPads");
+          const why=t?orderBlockReason(t.id,gctx):null;
+          const hand=t&&newCrew.find(c=>LEVELS[c.level].n>=t.lvl&&!n.cBusy[c.id]&&!c.pilot);
+          // Limb target (src/orderTargets.js): a pre-assigned tourniquet or
+          // line goes on a limb derived from what is observable; with no
+          // observed bleeding limb the task is skipped, no hand occupied.
+          const tg=t&&hand&&!why?resolveOrderTarget(n,t,null,null):null;
+          if(hand&&why){n.log=[...n.log,{t:n.t,kind:"warn",text:`${hand.name.toUpperCase()}: "${why}"`}];}
+          else if(hand&&tg&&!tg.limb){
+            if(t.tqAttempt&&!n.tqNoLimbSaid){n.tqNoLimbSaid=1;n.log=[...n.log,{t:n.t,kind:"warn",text:`${hand.name.toUpperCase()}: "${NO_TQ_LIMB_LINE}"`}];}}
+          else if(hand&&t.monitor&&!MONITOR_DEVICES.some(d=>n.devices?.[d])){
+            n.log=[...n.log,{t:n.t,kind:"warn",text:`${hand.name.toUpperCase()}: "Nothing's attached to read from, get a pulse ox, cuff, or leads on first."`}];}
+          else if(hand){n.cBusy={...n.cBusy,[hand.id]:{name:hand.name,task:t.name,taskId:t.id,dur:t.dur,left:t.dur,fn:crewFn(hand,t,tg),...(tg?{target:tg}:{})}};
+            if(t.monitor){n.monitorBy=hand.id;n.lastMon=n.t-99;}
+            n.done=startHold(n.done,t,hand.id,n.t);
+            n.log=[...n.log,{t:n.t,kind:"good",text:`${hand.name} begins ${t.name.toLowerCase()}${tg?.limb?` on the ${RN[tg.limb].toLowerCase()}`:""}, pre-assigned.`}];}}
         // command hierarchy
         const topN=Math.max(...newCrew.map(c=>LEVELS[c.level].n));
         // F32: a unit arriving at a higher scope than anyone already on
@@ -2937,7 +2718,7 @@ export default function App({onHome}={}){
         // supply-merge above (harmless, the call is ending regardless).
         if(n.learningMode==="zth"&&!n.ch1Done&&LEVELS[n.level].n===0&&topN>=1&&!n.ch1CallEnding){
           const boss=newCrew.find(c=>LEVELS[c.level].n===topN);
-          n.ch1CallEnding={by:boss.name};
+          n.ch1CallEnding={by:boss.name}; ch1Takeover=true;
         } else if(LEVELS[n.level].n===0){
           // Layperson: an arriving ambulance marks the scene "pending" handoff,
           // but care does not actually transfer — and the call does not end —
@@ -2956,6 +2737,15 @@ export default function App({onHome}={}){
           n.commandLevel=topN; n.commander={name:boss.name,level:boss.level,id:boss.id};
           n.forcedTask=pickForcedOrder(n,boss);
           n.log=[...n.log,{t:n.t,kind:"warn",text:`${boss.name} assumes command: "${n.forcedTask.label}"`}];}
+        // The "unit on scene" screen pauses the clock and blocks every click,
+        // so it is reserved for an arrival that changes who is in command (the
+        // player is outranked and handed an order, or Chapter 1's takeover).
+        // A player who keeps command gets a dispatch log line instead.
+        if(unitNotice){
+          const keeps=!ch1Takeover&&(LEVELS[n.level].n>=(n.commandLevel||0)||(n.gmode==="sandbox"&&n.alwaysCommand));
+          if(keeps) n.log=[...n.log,{t:n.t,kind:"disp",text:`${u.name} reports to you. You keep medical command.`}];
+          else n.newUnit={unit:u,crew:newCrew};
+        }
       }});
       // Chapter 1's EMR+ takeover (set inside the forEach just above) ends
       // the whole tick here, before any further scene logic runs — no
@@ -2989,7 +2779,8 @@ export default function App({onHome}={}){
         if(!mitigated&&Math.random()<0.3){
           n.busy=null;
           n.log=[...n.log,{t:n.t,kind:"crit",
-            text:"The scene hazard you flagged makes itself known again — everyone's attention is pulled off the patient for a moment. Whatever you were doing is lost."}];
+            // Bug AA: the player never "flags" anything; the hazard was reported to them at size-up.
+            text:"The hazard noted at size-up interrupts the work. Everyone's attention is pulled off the patient for a moment, and whatever you were doing is lost. Calling police or assigning someone to secure the scene prevents this."}];
           n.crew=(n.crew||[]).map(c=>({...c,morale:Math.max(0,(c.morale??90)-randRange(3,10))}));
         }
       }
@@ -3007,7 +2798,7 @@ export default function App({onHome}={}){
           if(r.kind==="crit") n.eventAlertQueue=[...(n.eventAlertQueue||[]),{id:`scenEvt_${i}_${Math.round(n.t)}`,text:r.text}];}}});
 
       if(n.busy){const l=n.busy.left-dt;
-        if(l<=0){const fn=n.busy.fn,cm=n.busy.commit,bid=n.busy.id,dk=n.busy.doneKey;n.busy=null;n=apply(n,fn(n,physio(n)));
+        if(l<=0){const fn=n.busy.fn,cm=n.busy.commit,bid=n.busy.id,dk=n.busy.doneKey,ended=n.busy;n.busy=null;n=apply(n,fn(n,physio(n)));
           // F5: start() stamps done[key].at at the moment the action is
           // CLICKED, so it can sit well before the busy timer actually
           // finishes — for a costly procedure (IV, a long drug push, a
@@ -3016,7 +2807,9 @@ export default function App({onHome}={}){
           // scrolling log's own t:n.t (which apply() above already stamps
           // correctly, at completion). Re-stamp here, once the action has
           // actually landed, so both readouts agree on when it happened.
-          if(dk) n.done={...n.done,[dk]:{at:n.t}};
+          // A fumbled/stumbled attempt instead gives back the entry that existed
+          // before it (doneAfterBusy), so it can be retried.
+          if(dk) n.done=doneAfterBusy(n.done,ended,n.t);
           // Limited-items: the effect only lands here (not at start()), so a
           // cancelled action correctly never consumes supply — matching
           // cancelAction()'s own "the effect only lands when the timer
@@ -3029,6 +2822,7 @@ export default function App({onHome}={}){
       Object.entries(cb).forEach(([cid,b])=>{const l=b.left-dt;
         if(l<=0){delete cb[cid];n=apply(n,b.fn(n,physio(n)));} else cb[cid]={...b,left:l};});
       n.cBusy=cb;
+      n.done=dropReleasedHolds(n.done,n.cBusy);
 
       /* Protocol-driven crew direction. A capable crew member — F14 broadened
          this from "a provider who OUTRANKS the player" to "a provider at or
@@ -3064,7 +2858,8 @@ export default function App({onHome}={}){
         if(boss && n.t-(n.lastProtocol||0)>=4){
           const proto=getProtocol(n.protocol);
           const running=new Set(Object.values(n.cBusy).map(b=>b.taskId).filter(Boolean));
-          const recs=evaluateProtocol(proto,{v:physio(n),s:n},running);
+          const protoV=physio(n);
+          const recs=evaluateProtocol(proto,{v:protoV,s:n},running);
           let assigned=false;
           const assessed=!!(n.devices&&MONITOR_DEVICES.some(d=>n.devices[d]))||!!(n.vitals&&Object.keys(n.vitals).length>0);
           // Best-fit candidate for a task: every eligible crew member who
@@ -3083,13 +2878,15 @@ export default function App({onHome}={}){
           // Assign hand to task with the same real fumble-risk/morale-hit
           // model order() uses for a manual order — an auto-directed
           // intervention is no longer guaranteed-perfect.
-          const assignHand=(hand,t,note)=>{
+          const assignHand=(hand,t,note,tg)=>{
             if(t.monitor){ n.monitorBy=hand.id; n.lastMon=n.t-99;
               n.cBusy={...n.cBusy,[hand.id]:{name:hand.name,task:t.name,taskId:t.id,dur:9999,left:9999,startedAt:n.t,fn:()=>null}};
+              n.done=startHold(n.done,t,hand.id,n.t);
             } else {
               const willFail=Math.random()<failChance(effectiveCrewMorale(hand,n.morale),t.lvl);
-              const fn=willFail?()=>({say:`${hand.name.toUpperCase()}: "Damn — that didn't go right."`,kind:"warn"}):crewFn(hand,t);
-              n.cBusy={...n.cBusy,[hand.id]:{name:hand.name,task:t.name,taskId:t.id,dur:t.dur,left:t.dur,startedAt:n.t,fn}};
+              const fn=willFail?()=>({say:`${hand.name.toUpperCase()}: "Damn — that didn't go right."`,kind:"warn"}):crewFn(hand,t,tg);
+              n.cBusy={...n.cBusy,[hand.id]:{name:hand.name,task:t.name,taskId:t.id,dur:t.dur,left:t.dur,startedAt:n.t,fn,...(tg?{target:tg}:{})}};
+              n.done=startHold(n.done,t,hand.id,n.t);
               if(willFail){ const hit=randRange(0,15);
                 n.crew=n.crew.map(cm=>cm.id===hand.id?{...cm,morale:Math.max(0,(cm.morale??90)-hit)}:cm);
                 n.roster=(n.roster||[]).map(p=>p.id===hand.id?{...p,morale:Math.max(0,(p.morale??90)-hit)}:p);
@@ -3097,7 +2894,7 @@ export default function App({onHome}={}){
             }
             // Bug H: a solo crew member is both director and doer; don't log "X directs X".
             const who=boss.id===hand.id?`${hand.name} starts`:`${boss.name} directs ${hand.name}`;
-            n.log=[...n.log,{t:n.t,kind:"good",text:`${who}: ${t.name.toLowerCase()}, ${note}.`}];
+            n.log=[...n.log,{t:n.t,kind:"good",text:`${who}: ${t.name.toLowerCase()}${tg?.limb?`, ${RN[tg.limb].toLowerCase()}`:""}, ${note}.`}];
           };
           // Two DIFFERENT rules can legitimately name the same task (e.g. LA
           // County's saline_shock/saline_rosc/saline_sepsis rules all point
@@ -3109,12 +2906,33 @@ export default function App({onHome}={}){
           // into `running` itself (which evaluateProtocol also uses to
           // decide whether a rule fires at all, a broader/different check).
           const claimedThisCycle=new Set();
+          // Indication gate (src/orderGates.js), read once per cycle. A
+          // blocked task is skipped silently (no hand is pulled off other work
+          // for it), except an electrical therapy blocked only because pads
+          // are not on yet: then the crew puts the pads on, so the indicated
+          // shock/pace/cardioversion is not stranded behind a missing step.
+          const gctx=crewGateCtx(n,protoV);
           for(const rec of recs){
-            const t=TASKS.find(x=>x.id===rec.task); if(!t) continue;
+            let t=TASKS.find(x=>x.id===rec.task); if(!t) continue;
+            let note=rec.note;
+            if(!obstetricOk(n,t)) continue;
+            if(padsFirst(t.id,gctx)){
+              if(running.has("applyPads")||claimedThisCycle.has("applyPads")) continue;
+              t=TASKS.find(x=>x.id==="applyPads"); if(!t) continue;
+              note="pads on first";
+            }
+            if(orderBlockReason(t.id,gctx)) continue;
             if(claimedThisCycle.has(t.id)) continue;
             if(exclGroupOf(t.id)&&exclConflict(n,t.id,null)) continue;   // don't double up a ventilation method
             if(t.monitor&&!MONITOR_DEVICES.some(d=>n.devices?.[d])) continue;   // nothing attached to read from yet
             if(t.attachDevice&&deviceRegionLocked(n,t.attachDevice)) continue;   // region still covered
+            // Limb target (src/orderTargets.js), from what is observable only.
+            // No observed bleeding limb: skip the tourniquet without pulling a
+            // hand, and say so once per call (this loop cycles repeatedly).
+            const tg=resolveOrderTarget(n,t,null,null);
+            if(tg&&!tg.limb){
+              if(t.tqAttempt&&!n.tqNoLimbSaid){n.tqNoLimbSaid=1;n.log=[...n.log,{t:n.t,kind:"warn",text:`${boss.name.toUpperCase()}: "${NO_TQ_LIMB_LINE}"`}];}
+              continue;}
             const urgent=URGENT_TASKS.has(t.id);
             const isAssessTask=!!(t.vitals||t.glucoseCheck||t.monitor||t.assessId||t.attachDevice);
             if(!urgent&&!isAssessTask&&!assessed) continue;   // assess before treat
@@ -3136,58 +2954,15 @@ export default function App({onHome}={}){
             }
             if(!hand) continue;
             claimedThisCycle.add(t.id);
-            assignHand(hand,t,rec.note);
+            assignHand(hand,t,note,tg);
             assigned=true;
           }
           if(assigned) n.lastProtocol=n.t;
         }
       }
 
-      /* Continuous monitoring — a hand on the monitor keeps the numbers live in real time. */
-      if(n.monitorBy){
-        if(!n.crew.some(c=>c.id===n.monitorBy)){ n.monitorBy=null; }   // that hand left the scene
-        else if(n.t-n.lastMon>=1){ const mv=physio(n);
-          // Same equipment gate as the crew "Full set of vitals" task above
-          // -- a live monitor can only refresh the specific readings a
-          // device is actually attached for. BP cycles automatically once
-          // the cuff is on (real NIBP behavior); a continuous SpO2 trace
-          // needs the pulse ox specifically, not just "some device."
-          n.vitals={...n.vitals,HR:{value:`${mv.hr}`,at:n.t},RR:{value:`${mv.rr}`,at:n.t},
-            ...(n.devices?.bpcuff?{"BP (R)":{value:`${mv.sbp}/${mv.dbp}`,at:n.t}}:{}),
-            ...(n.devices?.pulseox?{"SpO₂":{value:`${mv.spo2}%`,at:n.t}}:{})};
-          n.lastMon=n.t; }
-      }
-
-      /* A transmitted 12-lead comes back read by the base physician after a
-         short delay — this is how a sub-paramedic provider legally gets an
-         interpretation. It lands on the Monitor tab. */
-      if(n.ecgTxAt!=null && n.t-n.ecgTxAt>=15){
-        const rv=physio(n); const read=ecgLiveText(n,rv)||"Rhythm unclear on the transmitted strip.";
-        n.ecgInterp=read; n.ecgTxAt=null;
-        n.log=[...n.log,{t:n.t,kind:"disp",text:`BASE: "We have your twelve-lead. Read is — ${read}"`}];
-      }
-
-      /* Automated cuff cycling in the background — after ~30s it lands an
-         APPROXIMATE pressure (rounded, slight jitter) into the vitals without
-         tying up the player's hands. Manual BP is the exact number but you
-         have to stand there for the full cycle to get it. */
-      if(n.autoBPAt!=null && n.t-n.autoBPAt>=30){
-        const bv=physio(n); const jit=(x)=>5*Math.round((x+(Math.random()*8-4))/5);
-        const asbp=jit(bv.sbp), adbp=jit(bv.dbp);
-        n.vitals={...n.vitals,"BP (R)":{value:`${asbp}/${adbp}`,at:n.t}};
-        n.log=[...n.log,{t:n.t,kind:"obs",text:`Auto-cuff: ${asbp}/${adbp} (approximate).`}];
-        n.autoBPAt=null;
-      }
-
-      /* Attached devices report their own readings once a second, independent
-         of a crew member holding the monitor. Pulse ox → SpO₂ + PR; capno →
-         EtCO₂; art line → BP. Removing the device stops these updates. */
-      if(n.devices&&Object.keys(n.devices).length&&n.t-n.devTick>=1){
-        const dv=physio(n); let vit={...n.vitals};
-        Object.keys(n.devices).forEach(id=>{const d=DEVICES[id];
-          const r=d&&d.reads&&d.reads(dv); if(r) Object.entries(r).forEach(([k,val])=>{vit[k]={value:val,at:n.t};});});
-        n.vitals=vit; n.devTick=n.t;
-      }
+      /* Monitor and device refresh: src/call/monitoring.js (shared with the 3D call runtime). */
+      monitoringTick(n,physio,{ecgText:ecgLiveText});
 
       /* The patient no longer dies on scene or in the truck — only the hospital doors
          decide it. Mid-run, a DANGER SIGN is noted in the narrative the moment it's
@@ -3201,33 +2976,11 @@ export default function App({onHome}={}){
           n.log=[...n.log,{t:n.t,kind:"crit",text:"★ "+arr.cause.toUpperCase()+": "+arr.story}]; } }
       else n.arrestLogged=0;   // pulled back from the brink — the flag resets
 
-      /* VISIBLE emergent clinical events, general and physiology-driven, not
-         scenario-scripted. physio(n) just ran (above, via arrestWarning), so
-         n.patient is fresh this tick. Edge-triggered against the PREVIOUS
-         tick's own flags (n._seizingFlag/n._unresponsiveFlag, carried on the
-         state object itself) — a continuous state crossing INTO the alerted
-         condition fires once, not every tick it stays true. Deliberately
-         restricted to things a bystander could actually SEE happen with no
-         equipment: a seizure starting, or a patient going from
-         talking/responsive to genuinely unresponsive. Explicitly NOT here:
-         the onset of cardiac arrest itself (arr, just above) — there is no
-         way to visually determine a rhythm changed; only its downstream,
-         visible consequence (the patient going unresponsive) is alertable,
-         and that's already covered by the consciousness check below. */
-      if(n.patient){
-        const wasSeizing=!!n._seizingFlag, isSeizing=!!n.patient.seizing;
-        if(isSeizing&&!wasSeizing) n.eventAlertQueue=[...(n.eventAlertQueue||[]),
-          {id:`seize_${Math.round(n.t)}`,text:"The patient begins seizing."}];
-        else if(!isSeizing&&wasSeizing) n.eventAlertQueue=[...(n.eventAlertQueue||[]),
-          {id:`seizeend_${Math.round(n.t)}`,text:"The seizure has stopped."}];
-        n._seizingFlag=isSeizing;
-        const wasUnresponsive=!!n._unresponsiveFlag,
-          isUnresponsive=n.patient.consciousness==="unconscious"||n.patient.consciousness==="coma";
-        if(isUnresponsive&&!wasUnresponsive) n.eventAlertQueue=[...(n.eventAlertQueue||[]),
-          {id:`unresp_${Math.round(n.t)}`,text:"The patient stops responding."}];
-        else if(!isUnresponsive&&wasUnresponsive) n.eventAlertQueue=[...(n.eventAlertQueue||[]),
-          {id:`recover_${Math.round(n.t)}`,text:"The patient starts responding again."}];
-        n._unresponsiveFlag=isUnresponsive;
+      const seen=visibleEventTick(n);   // src/call/patientEvents.js: seizure and unresponsive edges
+      if(seen){
+        // Bug T: going unresponsive under the player's own sedative or paralytic (RSI) is expected; the
+        // crew and family should not react as if the patient just crashed. The factual alert still fires.
+        const {seizureStarted,seizureStopped,becameUnresponsive,recovered,drugExplained}=seen;
 
         /* F0 — crew-voiced reaction to the SAME edge-triggered events, both
            directions now, a real consumer for DialoguePanel's own "CREW"
@@ -3256,10 +3009,10 @@ export default function App({onHome}={}){
           // here so both the immediate line and the async tier-3 patch below
           // remember into the SAME bucket for the SAME person.
           const cid=npcId("crew",actingCrew?.id);
-          const evt=(isSeizing&&!wasSeizing)?{type:"crew_seizure_reaction",speaker:"crew",bucket:"calm",crewId:actingCrew?.id}
-            :(!isSeizing&&wasSeizing)?{type:"crew_seizure_ended_reaction",speaker:"crew",bucket:"calm",crewId:actingCrew?.id}
-            :(isUnresponsive&&!wasUnresponsive)?{type:"crew_unresponsive_reaction",speaker:"crew",bucket:"calm",crewId:actingCrew?.id}
-            :(!isUnresponsive&&wasUnresponsive)?{type:"crew_recovery_reaction",speaker:"crew",bucket:"calm",crewId:actingCrew?.id}:null;
+          const evt=seizureStarted?{type:"crew_seizure_reaction",speaker:"crew",bucket:"calm",crewId:actingCrew?.id}
+            :seizureStopped?{type:"crew_seizure_ended_reaction",speaker:"crew",bucket:"calm",crewId:actingCrew?.id}
+            :(becameUnresponsive&&!drugExplained)?{type:"crew_unresponsive_reaction",speaker:"crew",bucket:"calm",crewId:actingCrew?.id}
+            :recovered?{type:"crew_recovery_reaction",speaker:"crew",bucket:"calm",crewId:actingCrew?.id}:null;
           if(evt){
             const line=generateDialogueSync(evt,n,vNow);
             if(line){
@@ -3303,10 +3056,10 @@ export default function App({onHome}={}){
            bystander voice for it too is exactly the "exhaustive bystander
            dialogue system" this slice is scoped to avoid; two real trigger
            moments is enough to prove the architecture reuses cleanly. */
-        if(n.phase==="scene"&&((isSeizing&&!wasSeizing)||(isUnresponsive&&!wasUnresponsive))){
+        if(n.phase==="scene"&&(seizureStarted||(becameUnresponsive&&!drugExplained))){
           const bctx=buildDialogueContext(n,vNow);
           if(bctx?.bystander?.present){
-            const bevt=(isSeizing&&!wasSeizing)
+            const bevt=seizureStarted
               ?{type:"bystander_seizure_reaction",speaker:"bystander",bucket:"calm"}
               :{type:"bystander_unresponsive_reaction",speaker:"bystander",bucket:"calm"};
             const bline=generateDialogueSync(bevt,n,vNow);
@@ -3415,27 +3168,7 @@ export default function App({onHome}={}){
           log:[...n.log,{t:n.t,kind:"beat",text:receivingTeam
             ?`Backing into the bay. ${receivingTeam.doc.name} and ${receivingTeam.nurse.name} meet you at the doors — give them your impression.`
             :"Backing into the bay. Doors open — give them your impression."}]};}
-      // Granular equipment realism: finite oxygen supply. Real EMS D-cylinder
-      // duration formula (0.16 L/psi constant for a D cylinder, 200 psi safe
-      // residual): minutes = (psi - 200) * 0.16 / flow_lpm — rearranged, psi
-      // depletes at flow_lpm/0.16 per minute. Mouth-to-mask/mouth-to-mouth use
-      // exhaled/room air, not a tank, so they're not in this table. Only one
-      // O2-tank device is ever realistically in use at a time; if more than
-      // one dose happens to be active, the higher flow rate governs.
-      if((n.phase==="scene"||n.phase==="transport")){
-        const O2_FLOW_LPM={o2nc:4,o2nrb:15,bvm:15,vent:15,cric:15};
-        const activeO2=Object.keys(O2_FLOW_LPM).filter(id=>doseActive(n,id));
-        const flow=activeO2.length?Math.max(...activeO2.map(id=>O2_FLOW_LPM[id])):0;
-        if(flow>0&&(n.o2Psi??2000)>200){
-          n.o2Psi=Math.max(0,(n.o2Psi??2000)-(flow/0.16)*(dt/60));
-          if(n.o2Psi<=200){
-            // Tank hit its safe-residual reserve — delivery stops for real,
-            // the same as a rescuer discovering an empty cylinder mid-call.
-            n.doses=n.doses.filter(d=>!activeO2.includes(d.id));
-            n.log=[...n.log,{t:n.t,kind:"crit",text:"⚠ Oxygen tank hit its reserve — delivery has stopped. Swap the cylinder."}];
-          }
-        }
-      }
+      oxygenSupplyTick(n,dt,doseActive);   // finite oxygen: src/call/patientEvents.js
       if(n.phase==="scene"&&n.onSceneAt&&(n.t-n.onSceneAt)>=S.limit) return resolve(n,critical(physio(n),n));
       return n;
     }),100);
@@ -3506,6 +3239,19 @@ export default function App({onHome}={}){
     // rule every other action in this game still honors. Do not add a
     // Sandbox gate here to "fix" this — it would be undoing an explicit
     // design decision, not closing a gap.
+    // Compressions need a reason (traumaRules.js). Refused at click time, not
+    // by disabling the button, which would give away the pulse.
+    if((a.id==="cpr"||a.id==="lucas")&&!a._skipMinigame){
+      const why=cprBlockReason({v:physio(s),conditionIsFbao:conditionHas(scenOf(s).condition,"fbao")&&!s.cleared,
+        ageYears:patientAge(s),ordered:s.forcedTask?.actId===a.id,compressing:(s.patient?.cprActive||0)>0.05});
+      if(why){
+        const felt=s.done.carotid?"You already felt a carotid pulse. ":s.vitals?.HR?"A pulse rate has been recorded. ":"Check for a pulse first. ";
+        return {...s,log:[...s.log,{t:s.t,kind:"warn",text:felt+why}]};}
+    }
+    if(["ett","laryngoscopy","sga","cric","bvm"].includes(a.id)&&!a._skipMinigame){
+      const why=crewGateReason(s,physio(s),a.id);
+      if(why) return {...s,log:[...s.log,{t:s.t,kind:"warn",text:why}]};
+    }
     if(["iv","io","laryngoscopy","ett","cric","sga","prep","pupils"].includes(a.id)&&!a._skipMinigame){
       // alertBaseline: how many eventAlertQueue entries existed the moment
       // this attempt opened (spec 2.5's escape hatch — see the tick-loop
@@ -3519,11 +3265,16 @@ export default function App({onHome}={}){
         attempts:(s.accessAttempts||{})[`${a.id}@${a.region}`]||0,
         alertBaseline:(s.eventAlertQueue||[]).length}};
     }
+    // Abdominal palpation: the player's own hand (PalpationMinigame).
+    if(a.id==="palp"&&!a._skipMinigame){
+      return {...s,accessMinigame:{action:a,kind:"palp",site:a.region,
+        attempts:0,alertBaseline:(s.eventAlertQueue||[]).length}};
+    }
     // Tourniquet, needle decompression, chest seal, BVM and defibrillation.
     // Stethoscope exam: real recordings retimed to the engine's exact rates.
     if((a.id==="lungs"||a.id==="heart")&&!a._skipMinigame){
       // A stethoscope needs skin: the chest has to be bared first.
-      if(!s.exposed?.torso) return {...s,log:[...s.log,{t:s.t,kind:"warn",
+      if(!s.exposed?.torso) return {...s,log:[...s.log,{t:s.t,kind:"warn",staleWhenExposed:"torso",
         text:"You can't hear anything through their shirt. Expose the chest first."}]};
       return {...s,accessMinigame:{action:a,kind:"auscultate",mode:a.id==="lungs"?"lungs":"heart",site:a.region,
         attempts:0,alertBaseline:(s.eventAlertQueue||[]).length}};
@@ -3553,11 +3304,11 @@ export default function App({onHome}={}){
     // an automatic cuff needs no technique. Needs the cuff already applied
     // (DeviceMinigame's own bpcuff attach) — if it isn't, fall through to the
     // normal proc-action path below so the existing "no cuff" warning fires.
-    if(a.id==="manualBP"&&!a._skipMinigame&&s.devices?.bpcuff){
-      return {...s,accessMinigame:{action:a,kind:"bp",site:a.region,
-        attempts:(s.accessAttempts||{})[`manualBP@${a.region}`]||0,
-        alertBaseline:(s.eventAlertQueue||[]).length}};
-    }
+    // bpR/bpL (the menu entries) open it too, on whichever arm was picked.
+    {const bpSite=bpMinigameSite(a,s.devices);
+      if(bpSite) return {...s,accessMinigame:{action:a,kind:"bp",site:bpSite,
+        attempts:(s.accessAttempts||{})[bpAttemptsKey(bpSite)]||0,
+        alertBaseline:(s.eventAlertQueue||[]).length}};}
     // Bleeding control: tourniquet, wound packing and direct pressure are
     // one real sequence (BleedingControlMinigame) instead of three separate
     // flat actions — direct pressure first, then a real branch to packing
@@ -3663,11 +3414,10 @@ export default function App({onHome}={}){
     const viaMinigame=!!a._skipMinigame;
     const stumbled=zth&&!viaMinigame&&(s.fatigue||0)>=FATIGUE_STUMBLE_THRESHOLD&&Math.random()<FATIGUE_STUMBLE_CHANCE;
     const fumbled=!stumbled&&zth&&!viaMinigame&&Math.random()<campaignFumbleChance(s.confidence,s.knowledge);
-    const fn=stumbled
-      ?()=>({say:"You stumble, dangerously exhausted — that didn't land.",kind:"warn"})
-      :fumbled
-      ?()=>({say:"Your hands aren't quite there yet — that didn't land the way you meant to.",kind:"warn"})
-      :(n,v)=>{const b=a.run?a.run(n,v,a):null;const r=pr?pr(n,v):null;return r?{...(b||{}),...r}:b;};
+    const mishap=zthMishap(stumbled,fumbled);
+    const fn=mishap
+      ?()=>mishap
+      :(n,v)=>{const x=examSource(a,pr,n,v);return a._palp?palpationReport(x,a._palp):x;};
     // F1: an action performed above the player's own certification level only
     // reaches here because the scope-OVERRIDE switch let it through (why()'s
     // lock check exempts overridden ids) — record it so sandboxRating's
@@ -3746,7 +3496,8 @@ export default function App({onHome}={}){
         });
       }
     }
-    return {...s,oosUsed:oos,fatigue,done:{...s.done,[a.doneKey||a.id]:{at:s.t}},...dlgPatch,busy:{id:a.id,doneKey:a.doneKey||a.id,label:a.gerund,dur,left:dur,fn,commit:!!a.commit}};});
+    return {...s,oosUsed:oos,fatigue,done:{...s.done,[a.doneKey||a.id]:{at:s.t}},...dlgPatch,busy:{id:a.id,doneKey:a.doneKey||a.id,label:a.gerund,dur,left:dur,fn,commit:!!a.commit,
+      mishap:!!mishap,prevDone:s.done[a.doneKey||a.id]||null}};});
 
   // Cancel your own in-progress action. The action's effect only lands when
   // the timer completes, so cancelling mid-way applies nothing — it just frees
@@ -3837,7 +3588,11 @@ export default function App({onHome}={}){
   // compressions going without a gap (a fresh dose now), and order the task.
   const handOff=(taskId,cid,sum)=>{
     const c=(g.crew||[]).find(x=>x.id===cid), t=TASKS.find(x=>x.id===taskId);
-    if(!c||!t) return;
+    if(!c||!t){
+      setG(s=>({...s,log:[...s.log,{t:s.t,kind:"warn",text:c?"There is no task to hand off.":"Nobody there to take over. Choose someone who is still on scene."}]}));
+      return;}
+    // A hand-off the crew would refuse just goes to order(), which says why.
+    if(crewGateReason(g,physio(g),taskId)){setG(s=>({...s,accessMinigame:null}));order(c,t);return;}
     setG(s=>{const m={...s,accessMinigame:null};
       if(taskId==="cpr"){ giveDose(m,{id:"cpr",at:s.t}); if(sum) m.fatigue=cprFatigue(s,sum.count); }
       m.log=[...s.log,{t:s.t,kind:"obs",text:sum?`You hand compressions to ${c.name} after ${cprSummaryText(sum)}.`:`You hand the bag to ${c.name}.`}];
@@ -3883,11 +3638,12 @@ export default function App({onHome}={}){
       // fires so the cost/done-marking/repeat-attempt bookkeeping matches
       // every other proc action, it just doesn't route through the generic
       // manualBP run() (which would report the exact true numbers).
+      // bpR/bpL are assessment entries, not PROCS: a dose record for them
+      // would only show up as a bogus "GIVEN" line in the debrief.
       setG(s=>{const sbp=detail?.sbp, dbp=detail?.dbp;
         const m={...s,accessMinigame:null};
-        giveDose(m,{id:"manualBP",at:s.t});
-        return apply(m,{say:`${sbp} over ${dbp}, by auscultation.`,kind:"obs",
-          meas:{"BP (R)":`${sbp}/${dbp}`},find:`BP ${sbp}/${dbp} (manual).`});});
+        if(PROCS[mg.action.id]) giveDose(m,{id:mg.action.id,at:s.t});
+        return apply(m,manualBpResult(mg.action.id,sbp,dbp,s.vitals));});
       return;
     }
     if(outcome===PROCEDURE_OUTCOME.SUCCESS&&mg.kind==="bleedingControl"){
@@ -3922,7 +3678,7 @@ export default function App({onHome}={}){
       // not continuous" bar applies to the GOOD outcome too, not just pain).
       setG(s=>{
         let dlgPatch={};
-        if(s.patient?.consciousness==="awake"&&Math.random()<0.35){
+        if(mg.kind!=="palp"&&s.patient?.consciousness==="awake"&&Math.random()<0.35){
           const vNow=physio(s);
           const evt={type:"procedure_success_relief"};
           const line=generateDialogueSync(evt,s,vNow);
@@ -3959,7 +3715,9 @@ export default function App({onHome}={}){
       const pumpExtra=(mg.kind==="hang"&&detail&&detail.pumpMlH>0)?{_pumpMlH:detail.pumpMlH}:{};
       const valsalvaExtra=(mg.kind==="valsalva"&&detail&&detail.quality!=null)?{_vq:detail.quality,_leg:!!detail.legRaise}:{};
       const flushExtra=(mg.kind==="give"&&detail&&detail.flushMlPerSec>0)?{_flushRate:detail.flushMlPerSec}:{};
-      start({...mg.action,_skipMinigame:true,_override:!!(mg.warnings&&mg.warnings.length),cost:POST_MINIGAME_CONFIRM_S,...leadsExtra,...gaugeExtra,...drawExtra,...flushExtra,...pumpExtra,...valsalvaExtra});
+      const shockExtra=(mg.kind==="monitor"&&detail?.energyJ)?{_energyJ:detail.energyJ}:{};
+      const palpExtra=mg.kind==="palp"?{_palp:detail?.presses||[]}:{};
+      start({...mg.action,_skipMinigame:true,_override:!!(mg.warnings&&mg.warnings.length),cost:POST_MINIGAME_CONFIRM_S,...shockExtra,...leadsExtra,...gaugeExtra,...drawExtra,...flushExtra,...pumpExtra,...valsalvaExtra,...palpExtra});
       return;
     }
     const key=`${mg.kind}@${mg.site}`;
@@ -3971,12 +3729,13 @@ export default function App({onHome}={}){
     // double-fire a second line for the exact same single event.
     setG(s=>{
       const attempts=((s.accessAttempts||{})[key]||0)+1;
-      const retryCost=Math.max(5,Math.round((mg.action.cost||15)*0.3*Math.min(attempts,3)));
+      // The retry cost (failedAttemptBusy, src/handholdingRules.js) is the
+      // tail of the attempt the player made, under its own name; no
+      // unordered "Repositioning" task.
       return {...s,accessMinigame:null,
         accessAttempts:{...(s.accessAttempts||{}),[key]:attempts},
-        busy:{id:"accessMiss",doneKey:null,label:"Repositioning",dur:retryCost,left:retryCost,
-          fn:()=>({say:detail||"Missed — reposition and try again.",kind:"warn"}),commit:false},
-        log:[...s.log,{t:s.t,kind:"obs",text:detail||"IV attempt missed."}]};
+        busy:{...failedAttemptBusy(mg.action,attempts),fn:()=>null,commit:false},
+        log:[...s.log,{t:s.t,kind:"obs",text:missLine(mg.kind,mg.action.label,detail)}]};
     });
   };
 
@@ -4011,17 +3770,29 @@ export default function App({onHome}={}){
   // little reputation in Career; Sandbox/Medical Simulation has no
   // reputation to spend, so it's always free there, and redirecting after
   // the grace window has passed is free everywhere.
-  const order=(c,t)=>setG(s=>{
+  const order=(c,t,target)=>setG(s=>{
     const prev=s.cBusy[c.id];
     if(isTaskBlocked(c,t.id)) return {...s,log:[...s.log,{t:s.t,kind:"warn",
       text:`${c.name.toUpperCase()}: "I can't — ${LIMITATIONS[c.limitation].note.toLowerCase()}"`}]};
     if(t.monitor&&!MONITOR_DEVICES.some(d=>s.devices?.[d])) return {...s,log:[...s.log,{t:s.t,kind:"warn",
       text:`${c.name.toUpperCase()}: "Nothing's attached to read from, get a pulse ox, cuff, or leads on first."`}]};
     if(t.attachDevice&&deviceRegionLocked(s,t.attachDevice)) return {...s,log:[...s.log,{t:s.t,kind:"warn",
-      text:`${c.name.toUpperCase()}: "Can't, ${REGION_LABEL[DEVICES[t.attachDevice].region].toLowerCase()}'s still covered, expose it first."`}]};
+      text:`${c.name.toUpperCase()}: "Can't, ${REGION_LABEL[DEVICES[t.attachDevice].region].toLowerCase()}'s still covered, expose it first."`,staleWhenExposed:DEVICES[t.attachDevice].region}]};
+    if(!obstetricOk(s,t)) return {...s,log:[...s.log,{t:s.t,kind:"warn",
+      text:`${c.name.toUpperCase()}: "That doesn't apply to this patient."`}]};
+    // Indication/prerequisite gate (src/orderGates.js). Clicks and voice
+    // commands both land here, so a voice order gets the same spoken refusal.
+    const gateWhy=crewGateReason(s,physio(s),t.id);
+    if(gateWhy) return {...s,log:[...s.log,{t:s.t,kind:"warn",text:`${c.name.toUpperCase()}: "${gateWhy}"`}]};
     const vConflict=exclConflict(s,t.id,prev?.taskId);
     if(vConflict) return {...s,log:[...s.log,{t:s.t,kind:"warn",
       text:`${c.name.toUpperCase()}: "We already have ${(PROCS[vConflict]?.name||vConflict).toLowerCase()} running, can't run two at once."`}]};
+    // Limb target (src/orderTargets.js): resolved now and stored on the busy
+    // entry; a limb the crew cannot use is refused out loud, no stock spent,
+    // never swapped for another limb.
+    const tg=resolveOrderTarget(s,t,target,c.id);
+    {const targetWhy=tg?validateTarget(t.id,tg.limb,orderTargetState(s,t.id,c.id)):null;
+      if(targetWhy) return {...s,log:[...s.log,{t:s.t,kind:"warn",text:`${c.name.toUpperCase()}: "${targetWhy}"`}]};}
     const redirected=prev&&prev.taskId!==t.id;
     const tooSoon=redirected&&s.t-(prev.startedAt??s.t)<REORDER_GRACE_SEC&&s.gmode!=="sandbox";
     const n={...s,
@@ -4029,11 +3800,12 @@ export default function App({onHome}={}){
       reputation:tooSoon?clampReputation((s.reputation||0)-1):s.reputation,
       log:[...s.log,
         ...(redirected?[{t:s.t,kind:"obs",text:`${c.name.toUpperCase()}: stops, ${prev.task.toLowerCase()} cancelled.`}]:[]),
-        {t:s.t,kind:"disp",text:`YOU: "${c.name}, ${t.name.toLowerCase()}."`},
-        {t:s.t,kind:"good",text:`${c.name.toUpperCase()}: ${t.readback}`},
+        {t:s.t,kind:"disp",text:`YOU: "${c.name}, ${t.name.toLowerCase()}${tg?.limb?`, ${RN[tg.limb].toLowerCase()}${t.ivAttempt?`, ${tg.gauge} gauge`:""}`:""}."`},
+        {t:s.t,kind:"good",text:`${c.name.toUpperCase()}: ${applyPron(t.readback,pron(scenOf(s)))}`},
         ...(tooSoon?[{t:s.t,kind:"warn",text:`Pulling ${c.name} off a task that fast reads as indecisive — a small reputation hit.`}]:[])]};
     if(t.monitor){ n.monitorBy=c.id; n.lastMon=n.t-99;   // start live immediately
       n.cBusy={...n.cBusy,[c.id]:{name:c.name,task:"Monitoring vitals",taskId:"monitor",dur:9999,left:9999,startedAt:n.t,fn:()=>null}};
+      n.done=startHold(n.done,t,c.id,n.t);
       return n; }
     const dur=t.dur>9000?t.dur:t.dur+(c.student?5:0);
     // Everyone's fail odds run off their own fatigue/morale/skill/experience
@@ -4042,8 +3814,13 @@ export default function App({onHome}={}){
     // failChance already reads, via effectiveCrewMorale — self-neutralizing
     // at g.morale===50, so non-Career saves are unaffected.
     const willFail=Math.random()<failChance(effectiveCrewMorale(c,s.morale),t.lvl);
-    const fn=willFail?()=>({say:`${c.name.toUpperCase()}: "Shit! I missed."`,kind:"warn"}):crewFn(c,t);
-    n.cBusy={...n.cBusy,[c.id]:{name:c.name,task:t.name,taskId:t.id,dur,left:dur,startedAt:n.t,fn}};
+    // Bug X: a failed task used to end on a bare "Shit! I missed." for every task
+    // type, with no prompt that it needed re-ordering.
+    const missLine=/^(iv|io)/i.test(t.id||"")?"Missed the stick. Want me to go again?"
+      :`Couldn't get that done (${t.name.toLowerCase()}). Want me to try again?`;
+    const fn=willFail?()=>({say:`${c.name.toUpperCase()}: "${missLine}"`,kind:"warn"}):crewFn(c,t,tg);
+    n.cBusy={...n.cBusy,[c.id]:{name:c.name,task:t.name,taskId:t.id,dur,left:dur,startedAt:n.t,fn,...(tg?{target:tg}:{})}};
+    n.done=startHold(n.done,t,c.id,n.t);
     if(willFail){ // a fumble costs morale, both for the rest of this call and going forward
       const hit=randRange(0,15);
       n.crew=n.crew.map(cm=>cm.id===c.id?{...cm,morale:Math.max(0,(cm.morale??90)-hit)}:cm);
@@ -4059,7 +3836,7 @@ export default function App({onHome}={}){
   // both the click-based panel AND the voice-command matcher (below) read
   // one shared definition rather than two that could drift apart.
   const orderableTasksFor=(c)=>{const cl=LEVELS[c.level].n, busy=g.cBusy[c.id];
-    return TASKS.filter(t=>{const out=t.lvl>cl;
+    return TASKS.filter(t=>{const out=t.lvl>cl||!obstetricOk(g,t);
       const outranks=!out&&cl>L;
       const noDevice=!out&&!outranks&&t.monitor&&!MONITOR_DEVICES.some(d=>g.devices?.[d]);
       const dup=!out&&!outranks&&t.id!==busy?.taskId&&((t.dose&&(workingIds.has(t.dose)||doseActive(g,t.dose)))||(t.id==="iv"&&(g.ivSites||[]).length>=LIMBS.length)||(t.id==="tq"&&LIMBS.every(l=>g.done?.[`tq@${l}`]))||(!!exclGroupOf(t.id)&&!!exclConflict(g,t.id,busy?.taskId)));
@@ -4089,18 +3866,29 @@ export default function App({onHome}={}){
     const amb=ambUnitOf(s); if(!amb) return [];
     return s.crew.filter(c=>c.unitId===amb.id);};
   const autoAssign=(s)=>{const pool=ambulanceCrewPool(s);
+    const myAmb=s.myVeh&&s.myVeh.transport;
+    const amb=ambUnitOf(s);
+    const ownUnitIds=myAmb?["own"]:[amb?.id||"own"];
+    if(pool.length===0&&(myAmb||amb)){
+      return {driver:pickFallbackDriver(s.crew,{ownUnitIds})?.id??null,riders:[]};
+    }
     if(pool.length===0) return {driver:null,riders:[]};
     const byLevelAsc=[...pool].sort((a,b)=>LEVELS[a.level].n-LEVELS[b.level].n);
     const driver=byLevelAsc[0];
     const rest=byLevelAsc.slice(1).sort((a,b)=>LEVELS[b.level].n-LEVELS[a.level].n);
     return {driver:driver.id, riders:rest.slice(0,2).map(r=>r.id)};};
-  const beginTransport=()=>setG(s=>{const s2={...s,transportUnitId:null};const {driver,riders}=autoAssign(s2);
+  const beginTransport=()=>setG(s=>{if(isPinned(scenOf(s), s)) return s;const s2={...s,transportUnitId:null};const {driver,riders}=autoAssign(s2);
     return {...s2,loadOpen:1,loadRiders:riders,loadDriver:driver};});
   const chooseTransportUnit=(uid)=>setG(s=>{const s2={...s,transportUnitId:uid};const {driver,riders}=autoAssign(s2);
     return {...s2,loadRiders:riders,loadDriver:driver};});
-  const depart=()=>setG(s=>{const myAmb=s.myVeh&&s.myVeh.transport,pool=s.crew,find=(id)=>pool.find(p=>p.id===id);
+  const depart=()=>setG(s=>{if(isPinned(scenOf(s), s)) return s;const myAmb=s.myVeh&&s.myVeh.transport,pool=s.crew,find=(id)=>pool.find(p=>p.id===id);
     const {driver,riders:riderIds}=autoAssign(s);
-    const driverName=find(driver)?.name||(myAmb?"You — no crew to drive, took the wheel yourself":"—");
+    const driverObj=find(driver);
+    const driverName=driverObj?.name||(myAmb?"You, no crew to drive, took the wheel yourself":"—");
+    // A driver borrowed from another unit on scene (pickFallbackDriver in
+    // autoAssign): the transporting rig had no crew of its own to drive it.
+    const transportUnitId=myAmb?"own":ambUnitOf(s)?.id;
+    const borrowedDriver=driverObj&&driverObj.unitId!==transportUnitId?driverObj:null;
     const riders=riderIds.map(find).filter(Boolean);
     const meName=(`${s.playerFirst||""} ${s.playerLast||""}`).trim()||"You";
     const occupants=[`${meName} — lead`,driverName+" — driver",...riders.map(r=>r.name)];
@@ -4108,7 +3896,7 @@ export default function App({onHome}={}){
     if(!myAmb){const taken=new Set([driver,...riderIds]);
       const spare=pool.find(p=>!taken.has(p.id));
       abandoned.push(spare?`Your chase car — ${spare.name} driving it back to station`:"Your chase car — LEFT ON SCENE (no one to drive it)");}
-    riders.forEach(r=>{if(r.solo&&r.vehicle&&!["bls","als"].includes(r.vehicle.type))
+    [...(borrowedDriver?[borrowedDriver]:[]),...riders].forEach(r=>{if(r.solo&&r.vehicle&&!["bls","als"].includes(r.vehicle.type))
       abandoned.push(`${r.name}'s ${r.vehicle.type} left on scene — arrived alone`);});
     // §T — only the hands actually riding in this truck keep working. Whoever
     // was left on scene stops whatever they were doing the instant the doors shut.
@@ -4127,6 +3915,7 @@ export default function App({onHome}={}){
     return {...s,phase:"transport",committedAt:s.t,busy:null,crew,cBusy,monitorBy,sceneUnits,
       panel:"report",loadOpen:0,occupants,abandoned,
       log:[...s.log,{t:s.t,kind:"beat",text:`${occupants.length} in the box. Doors shut. Code ${s.code}. Wheels rolling.`},
+      ...(borrowedDriver?[{t:s.t,kind:"beat",text:`${borrowedDriver.name} drives.`}]:[]),
         ...abandoned.map(a=>({t:s.t,kind:"warn",text:"⚠ "+a})),...ceaseLog,...cancelLog]};});
 
   // §911 — for a layperson, nobody is coming until THIS fires. Units are
@@ -4144,7 +3933,8 @@ export default function App({onHome}={}){
       log:[...s.log,{t:s.t,kind:"beat",text:'911 — "Northwood PATROL is already in the area, they\'re closer than we are — they\'re on their way."'}]};
     let units=genUnits(s.mode,{allowed:effectiveAllowedKinds(s.allowedKinds,s.allowedDepartments),severity:s.code});
     if(!units.some(u=>u.vehicle.transport)) units.push(blsAmbulance(s.mode));
-    units=units.map(u=>({...u,eta:s.t+u.eta})).sort((a,b)=>a.eta-b.eta);
+    if(s.lifeCallActive) units=lifeUnits(units);
+    units=uniqueUnitNames(units).map(u=>({...u,eta:s.t+u.eta})).sort((a,b)=>a.eta-b.eta);
     return {...s,call911:1,call911Asked:1,sceneUnits:units,
       log:[...s.log,{t:s.t,kind:"beat",text:"911 — help is on the way."}]};});
 
@@ -4163,7 +3953,10 @@ export default function App({onHome}={}){
   const amaCapacityNo=()=>setG(s=>({...s,amaOpen:0,amaStep:null,
     log:[...s.log,{t:s.t,kind:"good",text:"Correctly recognized the patient does not currently have the capacity to refuse care — continuing care instead."}]}));
   const amaExplainRisks=()=>setG(s=>({...s,amaStep:"signature"}));
-  const amaSign=()=>setG(s=>{physio(s);   // ensure s.patient is populated before the snapshot below
+  const amaSign=()=>setG(s=>{const vNow=physio(s);   // ensure s.patient is populated before the snapshot below
+    // Consciousness can drop while the wizard is open.
+    if(!amaAllowed(vNow._cons)) return {...s,amaOpen:0,amaStep:null,log:[...s.log,{t:s.t,kind:"warn",
+      text:"The patient can no longer follow this well enough to sign. A refusal cannot be taken. Continue care."}]};
     // F44: snapshot outcomeReport(s) here — s.phase is still "scene" at this
     // point (only the returned object's phase reads "arrived"). Carries
     // forward through withPI/creditOutcome at pickImpression() below.
@@ -4234,7 +4027,7 @@ export default function App({onHome}={}){
   // continuous-procedure re-offer (once `procBusy` clears) was unreachable.
   // NOSTACK ids now bypass the done-check entirely; procBusy (below in `why`)
   // still correctly hides the button for the whole time it is actively running.
-  // Procedure-gameplay pass: "Your hands are full" used to gate EVERY
+  // Procedure-gameplay pass: the busy-hands block used to gate EVERY
   // action, not just a second hands-on one — checking a pupil, asking a
   // SAMPLE question, or radioing for ALS all sat behind the exact same
   // block as starting a second IV would. Real EMS crews do this
@@ -4250,24 +4043,23 @@ export default function App({onHome}={}){
   // unaffected by this, they still pause everything, matching how a real
   // provider mid-stick isn't simultaneously doing anything else either.
   const busyBlocks=(a)=>!!g.busy&&a.tab!=="assess"&&a.tab!=="general";
-  const Btn=(a)=>{const w=why(a),d=busyBlocks(a)||(a.once&&!NOSTACK.includes(a.id)&&g.done[a.doneKey||a.id])||(a.req&&!a.req(g))||!!w;
-    if(d) return null;
-    return (<button key={a.id} onClick={()=>start(a)} disabled={d} title={a.tip||""}
+  const Btn=(a)=>{let w=why(a);const done=!!(a.once&&!NOSTACK.includes(a.id)&&g.done[a.doneKey||a.id]),req=a.req&&!a.req(g);
+    let d=busyBlocks(a)||done||req||!!w;
+    // Chest seal / needle on an exposed, injured chest stay listed with the
+    // reason when only the bag or once-done state blocks them.
+    const keep=d&&!busyBlocks(a)&&!req&&a.region==="torso"&&chestKitOffered({actionId:a.id,exposed:!!g.exposed?.torso,
+      woundType:woundsFor(SC?.condition).torso?.type,v:g.patient?physio(g):null,
+      measuredSpo2:crewGateCtx(g,null).measuredSpo2,measuredSbp:crewGateCtx(g,null).measuredSbp})?keepVisibleReason(w,done):null;
+    if(keep) w=keep;
+    if(d&&!keep) return null;
+    return (<button key={a.id} onClick={()=>start(a)} disabled={d} title={actionTooltip(a)}
       className="text-left px-3 py-2 rounded w-full"
       style={{background:a.commit?"#2A1418":a.tab!=="assess"?"#16241C":C.panelHi,
         border:`1px solid ${a.commit?C.red:a.lvl===5?C.violet:a.tab!=="assess"?"#2E4A3A":C.line}`,
         color:d?C.faint:a.commit?C.red:C.text,fontSize:13,cursor:d?"not-allowed":"pointer",opacity:d?.3:1}}>
       <div>{a.label}{a.drug&&g.given[a.drug]?<span style={{color:C.hr,fontFamily:MONO,fontSize:10}}> ×{g.given[a.drug]}</span>:null}
         {a.prepped&&a.drug?<span style={{color:C.hr,fontFamily:MONO,fontSize:9}}> · PRE-DRAWN ½</span>:null}</div>
-      <div style={{fontFamily:MONO,fontSize:10,color:w?C.red:C.dim,marginTop:2}}>
-        {/* Provider-level suffix removed: any button rendered here has
-            already passed why()'s own a.lvl>L scope gate (line ~4105), so
-            "· EMT+" was purely decorative, not enforcement — and for a
-            minigame action, whose time text collapses to "" above, it left
-            a bare " · LEVEL+" fragment with nothing before the separator
-            (the orphaned-dot bug). The real gate is untouched; this only
-            drops the redundant, buggy re-display of it. */}
-        {w||(opensMinigame(a)?"":`${Math.round(a.cost)}s`)}</div>
+      {w&&<div style={{fontFamily:MONO,fontSize:10,color:C.red,marginTop:2}}>{w}</div>}
     </button>);};
 
   // Voice-activated crew commands AND player self-commands (settings-gated,
@@ -4326,7 +4118,7 @@ export default function App({onHome}={}){
   /* ═══ TITLE ═══ */
   if(g.phase==="title") return (<Shell g={g} setG={setG} css={css}>
     <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",minHeight:"calc(100dvh - 48px)",
-        position:"relative",backgroundImage:`linear-gradient(${C.bg}ee, ${C.bg}ee), url(${BACKGROUNDS.stationExterior})`,
+        position:"relative",backgroundImage:`linear-gradient(${C.bg}ee, ${C.bg}ee), url(${BACKGROUNDS.stationDusk})`,
         backgroundSize:"cover",backgroundPosition:"center",borderRadius:8}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:46,letterSpacing:".44em",paddingLeft:".44em"}}>PROXIMATE</div>
       <div className="f2" style={{width:130,height:1,background:C.line,margin:"24px 0"}}/>
@@ -4348,43 +4140,30 @@ export default function App({onHome}={}){
           style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:14}}>Credits</button>
         <button onClick={()=>setG(s=>({...s,phase:goOnShiftPhase()}))} className="px-7 py-3 rounded"
           style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>▲ Go on shift</button>
+        <button onClick={()=>setG(s=>({...s,phase:"storyTitle"}))} className="px-7 py-3 rounded"
+          style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:14}}>★ Story Mode: Zero-To-Hero</button>
       </div>
-      {/* Free Explore — a TEMPORARY, dev-facing free-roam mode (not a real
-          gamemode, not saved, not part of the numbered front-end queue).
-          Kept visually secondary to the real "Go on shift" flow. */}
-      <button onClick={()=>setG(s=>({...s,phase:"freeExplorePick"}))} className="mt-3"
-        style={{background:"none",border:"none",color:C.faint,fontSize:11,fontFamily:MONO,letterSpacing:".08em",textDecoration:"underline",cursor:"pointer"}}>
-        🚶 Free Explore (beta) — walk around a map, no call</button>
       {onHome&&<button onClick={onHome} className="mt-3"
         style={{background:"none",border:"none",color:C.faint,fontSize:11,fontFamily:MONO,letterSpacing:".08em",cursor:"pointer"}}>
         ← Back to main menu</button>}
     </div></Shell>);
 
-  /* ═══ FREE EXPLORE — temporary, dev-facing free-roam mode. Pick a map,
-     walk around it, exit back to the title screen. Not gameplay, not
-     saved, not gated behind character creation. ═══ */
-  if(g.phase==="freeExplorePick"){
-    const opts=[["city","Northwood City"],["suburban","Suburban"],["rural","Rural"]];
-    return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:520,margin:"0 auto",paddingTop:60,textAlign:"center"}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:12,letterSpacing:".2em",color:C.amber}}>🚶 FREE EXPLORE (beta)</div>
-      <div style={{fontSize:13,color:C.dim,marginTop:14,lineHeight:1.7}}>
-        Walk around a map with no call, no timer, no objective. Every building on
-        the map renders as a labeled box, no real 3D models — this is a
-        temporary layout-inspection tool, not a real gamemode.</div>
-      <label style={{display:"flex",alignItems:"center",justifyContent:"center",gap:8,marginTop:20,fontSize:12,color:C.dim,cursor:"pointer"}}>
-        <input type="checkbox" checked={exploreSpawnVehicle} onChange={(e)=>setExploreSpawnVehicle(e.target.checked)}/>
-        🚗 Spawn with a vehicle (drive around, park and walk any time)
-      </label>
-      <div style={{display:"flex",gap:10,justifyContent:"center",marginTop:16,flexWrap:"wrap"}}>
-        {opts.map(([id,label])=>(<button key={id} onClick={()=>{setExploreMapId(id);setG(s=>({...s,phase:"freeExplore"}));}}
-          className="px-6 py-3 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:13}}>{label}</button>))}
-      </div>
-      <button onClick={()=>setG(s=>({...s,phase:"title"}))} className="mt-6"
-        style={{background:"none",border:"none",color:C.faint,fontSize:12,fontFamily:MONO,cursor:"pointer"}}>← back</button>
-    </div></Shell>);
-  }
-  if(g.phase==="freeExplore"){
-    return <FreeExplore mapId={exploreMapId} map={MAPS[exploreMapId]} spawnVehicle={exploreSpawnVehicle} onExit={()=>setG(s=>({...s,phase:"title"}))}/>;
+  /* ═══ STORY TITLE — Zero-To-Hero's own main menu (campaign/StoryTitle.jsx). New Story makes a save and goes
+     straight into the campaign (liability notice, then the life-path choice); Continue resumes a saved story. ═══ */
+  if(g.phase==="storyTitle"){
+    const onNew=()=>{
+      const id=newSaveId();
+      const fresh=zthStart({...blank(),saveId:id,saveName:"Zero-To-Hero",playerFirst:"",playerLast:"",
+        candidatePool:genCandidatePool(),hospitalStaff:genHospitalStaff()});
+      const st={...fresh,phase:goOnShiftPhase()==="saves"?"lifePathPick":"disclaimer",afterDisclaimer:"lifePathPick"};
+      writeSave(id,st,{name:st.saveName,gmode:"career",level:st.level,careerIdx:0});
+      setG(()=>st);};
+    const onContinue=(id)=>{const st=loadSave(id); if(!st){alert("Couldn't read that save.");return;}
+      const merged={...blank(),...st};
+      const gone=merged.phase==="learningMode"||merged.phase==="testerGate";   // removed 2026-12-01
+      const resume=merged.phase==="shiftSummary"?"shiftSummary":merged.life?"life":gone?"gmodePick":(MENU_PHASES.has(merged.phase)||/^(campaign|lifePath)/.test(merged.phase||"")?merged.phase:"station");
+      setG(()=>({...merged,phase:resume}));};
+    return (<Shell g={g} setG={setG} css={css}><StoryTitle onNew={onNew} onContinue={onContinue} onBack={()=>setG(s=>({...s,phase:"title"}))}/></Shell>);
   }
 
   /* ═══ LIABILITY DISCLAIMER — shown before the very first shift this browser
@@ -4406,7 +4185,7 @@ export default function App({onHome}={}){
       </div>
       <button onClick={()=>{try{localStorage.setItem(DISCLAIMER_KEY,"1");}catch{/* storage unavailable */} setG(s=>({...s,phase:s.afterDisclaimer||"saves",afterDisclaimer:null}));}}
         className="px-7 py-3 rounded mt-6" style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>
-        I understand — continue</button>
+        I understand, continue</button>
     </div></Shell>);
   }
 
@@ -4454,10 +4233,10 @@ export default function App({onHome}={}){
       <div className="f1 mt-5 flex flex-col gap-3">
         {[["THE CLOCK NEVER STOPS","One pair of hands. While you cannulate, the disease keeps working. The patient's clock starts when you REACH them — not at the tones."],
           ["NOTHING IS ON SCREEN THAT YOU DID NOT GO AND GET","Vitals start blank and go STALE. A pressure from four minutes ago is not a pressure."],
-          ["THE BODY IS THE MENU","Blood pressure lives under the arms. BOTH of them. Nothing will remind you that she has two."],
+          ["THE BODY IS THE MENU","Blood pressure lives under the arms. BOTH of them. Nothing will remind you that there are two."],
           ["THE STRIP IS ON THE SCREEN — READ IT YOURSELF","Acquiring a 12-lead shows you the read directly. Nobody interprets it for you."],
           ["EVERY PAIR OF HANDS HAS ITS OWN LICENCE","Bystanders are already there. Units arrive mid-call. You command them — and only within THEIR scope. They read the order back. Then they report the result."],
-          ["BASE CONTACT IS A CONSULTATION, NOT AN ABDICATION","The physician is working from the report YOU gave her, and sometimes she is wrong. Accept, Question, or Refuse — but you can only refuse with a finding you actually have."],
+          ["BASE CONTACT IS A CONSULTATION, NOT AN ABDICATION","The physician is working from the report YOU gave, and sometimes the physician is wrong. Accept, Question, or Refuse, but you can only refuse with a finding you actually have."],
           ["YOU ARE GRADED ON REASONING, NOT ON GUESSING","Commit with no evidence and survive anyway, and the debrief will say you got lucky. Which is worse than being wrong."],
         ].map(([h,b],i)=>(<div key={i} className="p-4 rounded" style={{background:C.panel,border:`1px solid ${C.line}`}}>
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".14em",color:C.amber,marginBottom:6}}>{h}</div>
@@ -4482,22 +4261,25 @@ export default function App({onHome}={}){
       const merged={...blank(),...st};
       const setupDone=!!(merged.level&&merged.myVeh&&merged.department&&merged.gmode);
       if(!setupDone){setG(()=>merged);return;}
+      // A Zero-To-Hero life save resumes in the open week at LifeHub, where
+      // any started shift (startableShift) still awaits — never at the
+      // career station screen, which a life save has no use for.
       // A career shift that had already run its full queue of calls (its
       // last autosave landed on shiftSummary) must NOT be dumped back into
       // "station" — station's "Get the call" would then index past the end
       // of an exhausted career queue and crash. Send it back to the
       // shift-summary screen instead; anything else resumes at the station.
       const exhausted=merged.gmode==="career"&&merged.career&&merged.career.idx>=(merged.career.queue?.length??0);
-      setG(()=>({...merged,phase:exhausted?"shiftSummary":"station"}));};
+      setG(()=>({...merged,phase:merged.life?"life":exhausted?"shiftSummary":"station"}));};
     const doDelete=(id)=>{if(!window.confirm("Delete this save? This cannot be undone.")) return;
       deleteSave(id); setG(s=>({...s}));};
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:680,margin:"0 auto",paddingTop:24}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         SAVES<BackBtn toPhase="title" setG={setG}/></div>
       <div className="f1" style={{fontSize:12.5,color:C.faint,marginTop:8,lineHeight:1.6}}>
-        Saved to this browser. Autosaves before and after every call — export a save if you want a copy that survives clearing your browser data.</div>
+        Saved to this browser. Autosaves before and after every call. Export a save if you want a copy that survives clearing your browser data.</div>
       <div className="f2 flex gap-2 flex-wrap mt-4">
-        <button onClick={()=>setG(s=>({...s,phase:"disclaimer",afterDisclaimer:"namesave",saveName:"",playerFirst:"John",playerLast:"Doe",playerGender:"",playerPronouns:""}))} className="px-5 py-3 rounded"
+        <button onClick={()=>setG(s=>({...s,phase:goOnShiftPhase()==="saves"?"namesave":"disclaimer",afterDisclaimer:"namesave",saveName:"",playerFirst:"",playerLast:"",playerGender:"",playerPronouns:""}))} className="px-5 py-3 rounded"
           style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13.5}}>+ New save</button>
         <label className="px-5 py-3 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:13.5,cursor:"pointer"}}>
           Import save…<input type="file" accept="application/json" onChange={doImport} style={{display:"none"}}/></label>
@@ -4532,7 +4314,7 @@ export default function App({onHome}={}){
 
   if(g.phase==="namesave"){
     const nm=g.saveName||"";
-    const pfirst=g.playerFirst??"John", plast=g.playerLast??"Doe";
+    const pfirst=g.playerFirst??"", plast=g.playerLast??"";
     const fullName=`${pfirst} ${plast}`.trim();
     const begin=()=>{const id=newSaveId();
       // candidatePool/hospitalStaff used to be rolled by the "loading" phase's
@@ -4542,17 +4324,13 @@ export default function App({onHome}={}){
       // take no arguments and need nothing from a later phase.
       const fresh={...blank(),saveId:id,saveName:nm||(fullName||"New save"),
         playerFirst:pfirst.trim()||"John",playerLast:plast.trim()||"Doe",
-        playerGender:g.playerGender||"",playerPronouns:g.playerPronouns||"",
         candidatePool:genCandidatePool(),hospitalStaff:genHospitalStaff(),
         phase:"loading"};
       writeSave(id,fresh,{name:fresh.saveName,gmode:null,level:null,careerIdx:0});
       setG(()=>fresh);};
-    const PRO=["he/him","she/her","they/them"];
-    const GEN=["Male","Female","Non-binary"];
+    // Gender and pronouns are not asked here: nothing outside the story reads them, and the story asks on its
+    // own character screen (campaignCustomize).
     const lbl=(t)=>(<div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:6,marginTop:18}}>{t}</div>);
-    const chip=(active,onClick,text)=>(<button key={text} onClick={onClick}
-      style={{background:active?"#16241C":"transparent",border:`1px solid ${active?C.hr:C.line}`,color:active?C.hr:C.dim,
-        fontSize:12,padding:"6px 11px",borderRadius:6,cursor:"pointer"}}>{text}</button>);
     const fieldStyle={background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:15,outline:"none"};
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:520,margin:"0 auto",paddingTop:44}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
@@ -4568,25 +4346,9 @@ export default function App({onHome}={}){
           className="f1 px-4 py-3 rounded" style={{...fieldStyle,flex:1}}/>
       </div>
 
-      {lbl("GENDER (OPTIONAL)")}
-      <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
-        {GEN.map(gv=>chip(g.playerGender===gv,()=>setG(s=>({...s,playerGender:s.playerGender===gv?"":gv})),gv))}
-        <input value={GEN.includes(g.playerGender)?"":(g.playerGender||"")} onChange={(e)=>setG(s=>({...s,playerGender:e.target.value}))}
-          placeholder="or type your own" maxLength={24}
-          style={{flex:"1 1 140px",background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:13,padding:"7px 10px",borderRadius:6,outline:"none"}}/>
-      </div>
-
-      {lbl("PRONOUNS (OPTIONAL)")}
-      <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"}}>
-        {PRO.map(pv=>chip(g.playerPronouns===pv,()=>setG(s=>({...s,playerPronouns:s.playerPronouns===pv?"":pv})),pv))}
-        <input value={PRO.includes(g.playerPronouns)?"":(g.playerPronouns||"")} onChange={(e)=>setG(s=>({...s,playerPronouns:e.target.value}))}
-          placeholder="or type your own" maxLength={24}
-          style={{flex:"1 1 140px",background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:13,padding:"7px 10px",borderRadius:6,outline:"none"}}/>
-      </div>
-
       {lbl("SAVE LABEL (OPTIONAL)")}
       <input value={nm} onChange={(e)=>setG(s=>({...s,saveName:e.target.value}))}
-        placeholder={`e.g. Medic 12 — ${pfirst.trim()||"Alex"}`} maxLength={40}
+        placeholder={`e.g. Medic 12, ${pfirst.trim()||"Alex"}`} maxLength={40}
         onKeyDown={(e)=>{if(e.key==="Enter") begin();}}
         className="f1 w-full px-4 py-3 rounded" style={{...fieldStyle,fontSize:14}}/>
 
@@ -4612,61 +4374,14 @@ export default function App({onHome}={}){
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         HOW DO YOU WANT TO WORK<BackBtn toPhase="namesave" setG={setG}/></div>
       <div className="f2 flex flex-col gap-3 mt-6">
-        <button onClick={()=>goGmode("career")} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.red}`}}>
-          <div style={{fontSize:17,fontWeight:600,color:C.red}}>Career Mode <span style={{fontFamily:MONO,fontSize:10,color:C.faint,fontWeight:400}}>FOR FUN</span>{!isTesterUnlocked()&&<span style={{fontFamily:MONO,fontSize:10,color:C.faint,fontWeight:400}}> 🔒 TESTERS ONLY</span>}</div>
-          <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
-            Five calls, back to back, no picking and choosing. When the shift ends you get a debrief on how you did against your own scope of practice.
-            {g.learningMode&&<span style={{display:"block",fontFamily:MONO,fontSize:10,color:C.faint,marginTop:4}}>Learning mode: {g.learningMode==="zth"?"Zero-To-Hero":"Master of Your Scope"} (locked for this save)</span>}</div></button>
         <button onClick={()=>setG(s=>({...s,gmode:"sandbox",phase:"level"}))} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`}}>
           <div style={{fontSize:17,fontWeight:600}}>Medical Education Mode <span style={{fontFamily:MONO,fontSize:10,color:C.faint,fontWeight:400}}>SANDBOX</span></div>
           <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
             Run any written scenario on demand, or build your own — pick the condition, the age, the gender — and drop straight into it. No fixed length, no shift summary.</div></button>
         <button onClick={()=>goGmode("coop")} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`}}>
-          <div style={{fontSize:17,fontWeight:600}}>Co-op <span style={{fontFamily:MONO,fontSize:10,color:C.faint}}>UP TO {COOP_MAX_PEERS} PLAYERS</span>{!isTesterUnlocked()&&<span style={{fontFamily:MONO,fontSize:10,color:C.faint,fontWeight:400}}> 🔒 TESTERS ONLY</span>}</div>
+          <div style={{fontSize:17,fontWeight:600}}>Co-op <span style={{fontFamily:MONO,fontSize:10,color:C.faint}}>UP TO {COOP_MAX_PEERS} PLAYERS</span></div>
           <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
             Share one call with up to {COOP_MAX_PEERS-1} other people — on your Wi-Fi/LAN or anywhere online — by connecting to the same relay and room code.</div></button>
-      </div>
-    </div></Shell>);
-  }
-
-  /* ═══ TESTER GATE — Career Mode / Co-op are password-gated while under
-     development (see the TESTER_KEY/isTesterUnlocked/goGmode helpers above).
-     Medical Simulation mode never routes through here. Once unlocked, the
-     flag lives in localStorage for this browser, so a tester only enters
-     the password once, not per-save. g.pendingGmode carries which button
-     was clicked (the same "remember where to go next" idiom afterDisclaimer
-     already uses for the liability disclaimer). ═══ */
-  if(g.phase==="testerGate"){
-    const submit=()=>{
-      if(testerPwInput===TESTER_PASSWORD){
-        try{localStorage.setItem(TESTER_KEY,"1");}catch{/* storage unavailable */}
-        setTesterPwInput("");setTesterPwError(false);
-        setG(s=>{
-          const mode=s.pendingGmode;
-          if(mode==="career") return {...s,gmode:"career",phase:s.learningMode?"level":"learningMode",pendingGmode:null};
-          if(mode==="coop") return {...s,phase:"coopSetup",pendingGmode:null};
-          return {...s,phase:"gmodePick",pendingGmode:null};
-        });
-      }else{
-        setTesterPwError(true);
-      }
-    };
-    return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:420,margin:"0 auto",paddingTop:80,textAlign:"center"}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim}}>🔒 TESTERS ONLY</div>
-      <div style={{fontSize:13,color:C.dim,marginTop:14,lineHeight:1.7}}>
-        This mode is still under development and is only open to authorized testers right now.
-        Enter the tester password to continue.</div>
-      <input type="password" autoFocus value={testerPwInput}
-        onChange={(e)=>{setTesterPwInput(e.target.value);setTesterPwError(false);}}
-        onKeyDown={(e)=>{if(e.key==="Enter") submit();}}
-        placeholder="Password" className="w-full px-4 py-3 rounded mt-6"
-        style={{background:C.panel,border:`1px solid ${testerPwError?C.red:C.line}`,color:C.text,fontSize:14,textAlign:"center"}}/>
-      {testerPwError&&<div style={{fontSize:12,color:C.red,marginTop:8}}>Incorrect password.</div>}
-      <div style={{display:"flex",gap:10,justifyContent:"center",marginTop:16}}>
-        <button onClick={submit} className="px-7 py-3 rounded"
-          style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>▲ Unlock</button>
-        <button onClick={()=>{setTesterPwInput("");setTesterPwError(false);setG(s=>({...s,phase:"gmodePick",pendingGmode:null}));}}
-          className="px-6 py-3 rounded" style={{background:"none",border:`1px solid ${C.line}`,color:C.dim,fontSize:14}}>← Back</button>
       </div>
     </div></Shell>);
   }
@@ -4748,76 +4463,6 @@ export default function App({onHome}={}){
   }
 
   /* ═══ LEARNING MODE — career-only, PERMANENT for this save (F11) ═══ */
-  if(g.phase==="learningMode"){
-    // Once set, this never changes for the save — gmodePick's Career button
-    // reads g.learningMode and skips straight past this phase from then on.
-    // F17 (the Career Mode overhaul, not attempted here) gates its entire
-    // content split on this field, so the save-shape decision is made here:
-    // a plain string on `g`, carried like every other identity field.
-    // F17 step 7: Zero-To-Hero now drops straight into the campaign instead
-    // of the manual level/department/vehicle/scope wizard — a guided-
-    // campaign player doesn't pick their own gear on day one. The character
-    // this campaign is about is fixed: a Northwood University PATROL
-    // volunteer, solo, on foot, Layperson scope (see fleet.js's "patrol"
-    // vehicle kind). Master of Your Scope is unaffected — it IS today's
-    // manual wizard, per this mode's own spec.
-    const pick=(m)=>setG(s=>{
-      if(m!=="zth") return {...s,learningMode:m,phase:"level"};
-      const patrol=KINDS.patrol;
-      return {...s,learningMode:m,level:"layperson",department:"Campus PD",
-        myVeh:{transport:false,...patrol.vehicle,kind:"patrol",name:patrol.label},
-        // Northwood University's PATROL program is campus-based, dense
-        // coverage — the "City" MODES entry, not the prior "suburban"
-        // default (which had no particular basis; the campaign was never
-        // routed through the "WHERE ARE YOU WORKING" picker to justify it).
-        mode:"city",scopeOff:{},scopeOverride:{},phase:"lifePathPick",
-        // campaignCustomize (the real "who are you" moment, §2.2) is the
-        // authoritative identity screen for this campaign — reset gender/
-        // pronouns/appearance here so nothing carries over from the generic
-        // namesave screen's own (optional, easy-to-miss) gender picker.
-        // Previously only playerFirst/Last/saveName were reset on "+ New
-        // save"; gender could still arrive at campaignCustomize already
-        // set from namesave, which read as "auto-selected to Male" even
-        // though nothing in campaignCustomize itself defaults it that way.
-        playerGender:"",playerPronouns:"",campaignAppearance:null};
-    });
-    return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:680,margin:"0 auto",paddingTop:40}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        HOW DO YOU WANT TO LEARN
-        <BackBtn toPhase="gmodePick" setG={setG}/>
-      </div>
-      <div className="f1" style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.6,display:"flex",alignItems:"center",gap:6}}>
-        <span>🔒</span> This choice is permanent for this save — pick once, and Career mode won't ask again. Sandbox is unaffected either way.
-      </div>
-      {/* F16: banners per src/assets/ui/ZeroToHeroMode.md and MasterOfYourScopeMode.md
-          — amber key light for the guided path, cooler teal for the mastery path. */}
-      <div className="f2 flex flex-col gap-3 mt-6">
-        <button onClick={()=>pick("zth")} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.amber}`}}>
-          <img src={MODE_ART.zth} onError={onImgError} alt="" style={{width:"100%",maxHeight:110,objectFit:"cover",borderRadius:6,marginBottom:10}}/>
-          <div style={{fontSize:17,fontWeight:600,color:C.amber}}>Zero-To-Hero</div>
-          <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
-            A guided campaign. Start as a Layperson and earn every certification along the way, with a story that
-            follows your promotions, from your first PATROL shift through Paramedic and beyond.</div></button>
-        <button onClick={()=>pick("mos")} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.spo2}`}}>
-          <img src={MODE_ART.mos} onError={onImgError} alt="" style={{width:"100%",maxHeight:110,objectFit:"cover",borderRadius:6,marginBottom:10}}/>
-          <div style={{fontSize:17,fontWeight:600,color:C.spo2}}>Master of Your Scope</div>
-          <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
-            Open-world. Pick your provider level up front like today's Career mode and work within it — no guided
-            story, no forced promotions.</div></button>
-      </div>
-    </div></Shell>);
-  }
-
-  /* ═══ CAMPAIGN RENDER PREFERENCE — an upfront 2D/3D picker, shown once per
-     ZTH save between the learningMode pick and campaignDisclaimer.
-     STORE-ONLY: whichever option is picked, campaignDisclaimer onward
-     renders identically. There is no real 3D content for this campaign's
-     solo scenes yet — this project's Three.js work (Coop3DWalk/Coop3DDrive)
-     is co-op-only today. Picking "3D" here only sets g.prologueRenderPref;
-     it changes no background, sprite, or scene. See CLAUDE.md's F1 queue
-     item for the deferred real-3D-heat-stroke-scene work this sets up for
-     later. Revisitable afterward via SettingsOverlay's own RENDER STYLE
-     row, mirroring the drivingModeEnabled toggle. ═══ */
   /* Zero-To-Hero life path, chosen before the save starts (campaign/life.js PATHS). All three
      start in the open week after character creation; the opening is a story event. */
   if(g.phase==="lifePathPick"){
@@ -4829,17 +4474,17 @@ export default function App({onHome}={}){
       return {...s,lifePath:path,...unit,mode:"suburban",phase:"campaignCustomize"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.dormRoom}>
-      <VNHeader title="AFTER HIGH SCHOOL" onBack={()=>setG(s=>({...s,phase:"learningMode"}))}/>
+      <VNHeader title="AFTER HIGH SCHOOL" onBack={()=>setG(s=>({...s,phase:"gmodePick"}))}/>
       <VNBox wide>
-        <div style={{fontSize:14.5,lineHeight:1.7,marginBottom:16}}>
+        <div style={{fontSize:14.5,lineHeight:1.55,marginBottom:10}}>
           Graduation was last week. You want to work in EMS someday, but first you have to decide what the next few years look like.
           School takes hours out of every week and costs money, but it opens doors later.</div>
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {Object.entries(LIFE_PATHS).map(([id,P])=>(
-            <button key={id} onClick={()=>choose(id)} className="text-left px-4 py-3 rounded"
+            <button key={id} onClick={()=>choose(id)} className="text-left px-4 py-2 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA"}}>
               <div style={{fontWeight:600,fontSize:15}}>{P.name}</div>
-              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:6,fontSize:12.5,lineHeight:1.6}}>
+              <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,marginTop:4,fontSize:12.5,lineHeight:1.45}}>
                 <div style={{color:C.hr}}>{P.pros.map(t=><div key={t}>+ {t}</div>)}</div>
                 <div style={{color:C.amber}}>{P.cons.map(t=><div key={t}>- {t}</div>)}</div>
               </div>
@@ -4849,31 +4494,6 @@ export default function App({onHome}={}){
     </VNScene></Shell>);
   }
 
-  if(g.phase==="campaignRenderPref"){
-    const pick=(pref)=>setG(s=>({...s,prologueRenderPref:pref,phase:"campaignDisclaimer"}));
-    return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:680,margin:"0 auto",paddingTop:40}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        HOW DO YOU WANT TO SEE IT
-        <BackBtn toPhase="learningMode" setG={setG}/>
-      </div>
-      <div className="f1" style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.6}}>
-        3D rendering isn't available for every scene yet — some scenes will still show as 2D visual-novel screens
-        either way. You can change this later in Settings. (Placeholder copy — polish later.)
-      </div>
-      <div className="f2 flex flex-col gap-3 mt-6">
-        <button onClick={()=>pick("2d")} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`}}>
-          <div style={{fontSize:17,fontWeight:600}}>2D</div>
-          <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>Visual-novel style throughout.</div>
-        </button>
-        <button onClick={()=>pick("3d")} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`}}>
-          <div style={{fontSize:17,fontWeight:600}}>3D</div>
-          <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
-            Use interactive 3D scenes where available. Not every scene has one yet — those will still show as 2D for now.
-          </div>
-        </button>
-      </div>
-    </div></Shell>);
-  }
 
   /* ═══ CAMPAIGN DISCLAIMER — design doc §1.1. A separate flag/copy from the
      game-wide liability disclaimer (g.afterDisclaimer/DISCLAIMER_KEY, above):
@@ -4887,7 +4507,7 @@ export default function App({onHome}={}){
     // physically "is" in this story — reading this on their phone/laptop in
     // the room they're about to decorate at campaignCustomize.
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.dormRoom}>
-      <VNHeader title="ZERO-TO-HERO" onBack={()=>setG(s=>({...s,phase:"campaignRenderPref"}))}/>
+      <VNHeader title="ZERO-TO-HERO" onBack={()=>setG(s=>({...s,phase:"gmodePick"}))}/>
       {/* Reworded per operator instruction: the original text said "I took some
           liberties" without saying who "I" is or why the liberties exist. This
           version is explicit that the campaign was written by one EMT, not a
@@ -4932,7 +4552,7 @@ export default function App({onHome}={}){
      other campaign beat in this file is its own phase step. ═══ */
   if(g.phase==="campaignLetter"){
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.dormRoom}>
-      <VNHeader title="NORTHWOOD UNIVERSITY — ADMISSIONS" onBack={()=>setG(s=>({...s,phase:"campaignCoincidence"}))}/>
+      <VNHeader title="NORTHWOOD UNIVERSITY: ADMISSIONS" onBack={()=>setG(s=>({...s,phase:"campaignCoincidence"}))}/>
       <VNBox>
         <div className="f1 p-5 rounded" style={{background:"#FBF6E8",color:"#2A2116",border:"1px solid #C9B98A",fontSize:14,lineHeight:1.9}}>
           {LETTER_GREETING}<br/><br/>
@@ -4972,8 +4592,7 @@ export default function App({onHome}={}){
     // previously had three of four silently pre-answered with no chip ever
     // visibly clicked; a pre-filled, still-editable text field isn't the
     // same defect.
-    const pfirst=g.playerFirst??"John", plast=g.playerLast??"Doe";
-    const GEN=["Male","Female","Non-binary"];
+    const pfirst=g.playerFirst??"", plast=g.playerLast??"";
     const GEN_TAG={Male:"male",Female:"female","Non-binary":"nonbinary"};
     // §2.2 originally specified 5 hairstyles and exactly 3 outfits
     // ("hoodie, t-shirt, or light jacket"). Per explicit direct operator
@@ -5027,7 +4646,12 @@ export default function App({onHome}={}){
     // Nothing is pre-selected, so Confirm is now gated on every field
     // actually being chosen — previously it had no gate at all and would
     // silently commit whatever defaults were showing.
-    const canConfirm=!!(pfirst.trim()&&plast.trim()&&g.playerGender);
+    // Pronouns are the one identity question asked here; the avatar's own Body control covers appearance, so
+    // there is no separate "gender presentation" row any more. playerGender is derived from the pronouns for
+    // the older readers (name randomizer, legacy portraits).
+    const PRONOUNS=[["he","he/him","Male"],["she","she/her","Female"],["they","they/them","Non-binary"]];
+    const setPronouns=(k)=>setG(s=>{const p=PRONOUNS.find(x=>x[0]===k); return {...s,playerPronouns:k,playerGender:p[2]};});
+    const canConfirm=!!(pfirst.trim()&&plast.trim()&&g.playerPronouns);
     // §2.2: Confirm no longer jumps straight to campaignReflection — it goes
     // to campaignWelcome first ("the screen briefly flashes Welcome,
     // [PlayerName]"), which is where the stats/campaignNames seeding
@@ -5038,23 +4662,6 @@ export default function App({onHome}={}){
     // independent chip rows with no combined picture. `cycle` wraps
     // around in either direction and treats "nothing chosen yet" as
     // "start from the first/last option" rather than crashing on indexOf(-1).
-    const cycle=(arr,cur,dir)=>{
-      const i=arr.indexOf(cur);
-      if(i<0) return dir>0?arr[0]:arr[arr.length-1];
-      return arr[(i+dir+arr.length)%arr.length];
-    };
-    const arrowBtn=(dir,onClick)=>(<button onClick={onClick} className="px-3 py-2 rounded"
-      style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.amber,fontSize:16,cursor:"pointer",lineHeight:1,minWidth:38}}>
-      {dir<0?"‹":"›"}</button>);
-    const attrRow=(label,value,options,onSet)=>(<div key={label}>
-      {lbl(label)}
-      <div style={{display:"flex",alignItems:"center",gap:10}}>
-        {arrowBtn(-1,()=>onSet(cycle(options,value,-1)))}
-        <div style={{flex:1,textAlign:"center",fontSize:14,color:value?C.text:C.faint}}>
-          {value||"— click an arrow to choose —"}</div>
-        {arrowBtn(1,()=>onSet(cycle(options,value,1)))}
-      </div>
-    </div>);
     // Composited layers, bottom to top: base body, outfit, hair, eyes — see
     // the layered-portrait comment on playerBasePath/etc. in assets.js.
     // playerPortraitLayers() (assets.js) is the single source of truth for
@@ -5065,22 +4672,27 @@ export default function App({onHome}={}){
       <VNHeader title="WHO ARE YOU?" onBack={()=>setG(s=>({...s,phase:s.lifePath&&s.lifePath!=="university"?"lifePathPick":"campaignLetter"}))}/>
       <VNBox wide>
         <div style={{fontSize:13.5,color:C.dim,lineHeight:1.7}}>
-          A soft-focus dorm room, boxes half-unpacked. Move-in day is close. There's no one here to tell you what
-          you're supposed to look like — so, for once, you get to decide. Who are you going to be here?</div>
+          A small apartment, boxes half-unpacked. Move-in day is close. There's no one here to tell you what
+          you're supposed to look like, so for once you get to decide. Who are you going to be here?</div>
 
         {lbl("NAME")}
         <div style={{display:"flex",gap:8}}>
           <input value={pfirst} onChange={(e)=>setG(s=>({...s,playerFirst:e.target.value}))}
             placeholder="First" maxLength={24} className="f1 px-4 py-3 rounded"
-            style={{background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:15,outline:"none",flex:1}}/>
+            style={{background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:15,outline:"none",flex:1,minWidth:0}}/>
           <input value={plast} onChange={(e)=>setG(s=>({...s,playerLast:e.target.value}))}
             placeholder="Last" maxLength={24} className="f1 px-4 py-3 rounded"
-            style={{background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:15,outline:"none",flex:1}}/>
+            style={{background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:15,outline:"none",flex:1,minWidth:0}}/>
           <button onClick={randomizeName} title="Randomize name" className="px-3 rounded"
             style={{background:C.panelHi,border:`1px solid ${C.line}`,fontSize:18,cursor:"pointer"}}>🚑</button>
         </div>
 
-        {attrRow("GENDER PRESENTATION",g.playerGender,GEN,(v)=>setG(s=>({...s,playerGender:v})))}
+        {lbl("PRONOUNS")}
+        <div style={{display:"flex",gap:8}}>
+          {PRONOUNS.map(([k,label])=>{const on=g.playerPronouns===k; return (<button key={k} onClick={()=>setPronouns(k)}
+            className="px-4 py-2 rounded" style={{flex:1,background:on?"#2A2014":C.panelHi,border:`1px solid ${on?C.amber:C.line}`,
+              color:on?C.amber:C.dim,fontSize:14,cursor:"pointer"}}>{label}</button>);})}
+        </div>
         {lbl("LOOK")}
         <AvatarMaker value={g.avatar||newAvatar()} onChange={(a)=>setG(s=>({...s,avatar:a}))}/>
 
@@ -5088,7 +4700,7 @@ export default function App({onHome}={}){
           style={{background:canConfirm?"#1A1510":C.panelHi,border:`1px solid ${canConfirm?C.amber:C.line}`,
             color:canConfirm?C.amber:C.faint,fontSize:14,cursor:canConfirm?"pointer":"default"}}>
           ▲ Confirm</button>
-        {!canConfirm&&<div style={{fontSize:11,color:C.faint,marginTop:8}}>Pick a name and a gender presentation to continue.</div>}
+        {!canConfirm&&<div style={{fontSize:11,color:C.faint,marginTop:8}}>Pick a name and pronouns to continue.</div>}
       </VNBox>
     </VNScene></Shell>);
   }
@@ -5138,12 +4750,12 @@ export default function App({onHome}={}){
       {/* §2.3's opening beat — shown once, only ahead of the first prompt. */}
       {idx===0&&<div style={{fontSize:13,color:"#C9BFA8",fontStyle:"italic",lineHeight:1.7,textAlign:"center",
         maxWidth:520,margin:"0 auto 14px",padding:"0 16px"}}>
-        Looking out at the campus quad from your new studio apartment: "New city, new school… I guess it's time
+        Looking out at the campus quad from your new apartment: "New town, new school… I guess it's time
         to figure out who I want to be here."</div>}
-      <VNBox wide label={`${idx+1} / ${REFLECTION_PROMPTS.length} — SELF-REFLECTION`}>
+      <VNBox wide label={`${idx+1} / ${REFLECTION_PROMPTS.length}: SELF-REFLECTION`}>
         <div style={{fontSize:18,lineHeight:1.7}}>{prompt.scene}</div>
         <div className="flex flex-col gap-2 mt-6">
-          {prompt.options.map((o,i)=>(<button key={i} onClick={()=>choose(o)} className="text-left px-4 py-3 rounded"
+          {shuffled(prompt.options,`${g.saveId}:${prompt.id}`).map((o,i)=>(<button key={i} onClick={()=>choose(o)} className="text-left px-4 py-3 rounded"
             style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
             <div>{o.label}</div>
             {o.flavor&&<div style={{fontSize:12,color:C.dim,marginTop:5,fontStyle:"italic"}}>{o.flavor}</div>}</button>))}
@@ -5169,7 +4781,8 @@ export default function App({onHome}={}){
           // Every path starts the open week here; the opening story events take it from there.
           if(s.lifePath){
             const life=newLife(s.lifePath);
-            return {...s,life,money:(s.money||0)+LIFE_PATHS[s.lifePath].startMoney,arrivalPromptSeen:true,ch1Done:1,phase:"life"};
+            // Difficulty is chosen once, before the first day (setDifficulty locks it after).
+            return {...s,life,money:(s.money||0)+LIFE_PATHS[s.lifePath].startMoney,arrivalPromptSeen:true,ch1Done:1,phase:"lifeDifficulty"};
           }
           return {...s,phase:"campaignLaptop"};})} className="px-7 py-3 rounded mt-7"
           style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:14}}>
@@ -5190,6 +4803,10 @@ export default function App({onHome}={}){
      toast being unreachable from any phase — is now fixed for every OTHER
      achievement-credit site; this scene predates that fix and intentionally
      keeps its bespoke banner rather than switching to the generic one.) ═══ */
+  if(g.phase==="lifeDifficulty"){
+    return (<Shell g={g} setG={setG} css={css}><DifficultyPick value={g.life?.difficulty?.id} onPick={(id)=>setG(s=>({...setLifeDifficulty0(s,id),phase:"life"}))}/></Shell>);
+  }
+
   if(g.phase==="campaignLaptop"){
     const unlockedId=g.campaignEmsInterest==="yes"?"ems_wannabe":g.campaignEmsInterest==="no"?"not_so_ems":null;
     const unlockedAch=unlockedId&&ACHIEVEMENTS.find(a=>a.id===unlockedId);
@@ -5407,9 +5024,7 @@ export default function App({onHome}={}){
      discrete phase" convention (every other transition, however short, is
      its own phase) and needs no local useState/useEffect fade-timer, unlike
      every other phase branch in this file. The fade itself is a pure CSS
-     opacity animation — no JS timer — in the same "black overlay" spirit as
-     DrivingScene.jsx's fade div, reimplemented without its ref-driven rAF
-     loop since this is a static VN beat, not a live 3D scene. Deliberately
+     opacity animation, no JS timer. Deliberately
      says only "Two weeks pass." (present tense) rather than repeating "two
      weeks later" — campaignLibraryEncounter's own header already carries
      that line; this screen is the transition, not the arrival. ═══ */
@@ -5748,9 +5363,8 @@ export default function App({onHome}={}){
       {icon:"🩸",title:"Bleeding control",body:PROCS.tq.note+" Direct pressure first if you can hold it; the tourniquet if you can't, or if the bleeding is life-threatening."},
       {icon:"😮‍💨",title:"Rescue breaths",body:PROCS.mouthMask.note},
       {icon:"📻",title:"Giving a radio report",body:"When help arrives, hand off what you saw in order: who the "+
-        "patient is, what happened, what you found, what you did about it. Real crews call this an IMIST-AMBO report "+
-        "— you'll give one after every call, and it's graded on whether you actually SAY what you found, not on "+
-        "hitting exact words."},
+        "patient is, what happened, what you found, what you did about it. Real crews use a set structure for it, "+
+        "and you'll give one after every call."},
     ];
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadNight}>
       <VNHeader title="PATROL FIELD BRIEFING — HANDOUT"/>
@@ -5927,8 +5541,8 @@ export default function App({onHome}={}){
             style={{background:on?"#16241C":C.panelHi,border:`1px solid ${on?C.hr:C.line}`}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
               <span style={{display:"flex",alignItems:"center",gap:8}}>
-                <img src={vehicleArt(K.vehicle.type)} onError={onImgError} alt="" width={24} height={24}
-                  style={{borderRadius:4,objectFit:"cover",border:`1px solid ${C.line}`}}/>
+                {vehicleArt(K.vehicle.type)&&<img src={vehicleArt(K.vehicle.type)} onError={onImgError} alt="" width={24} height={24}
+                  style={{borderRadius:4,objectFit:"cover",border:`1px solid ${C.line}`}}/>}
                 <span style={{fontSize:15,fontWeight:600,color:on?C.hr:C.text}}>{K.label}</span></span>
               {!K.vehicle.transport&&<span style={{fontFamily:MONO,fontSize:10,color:C.red}}>NO TRANSPORT</span>}</div>
             <div style={{fontSize:12,color:C.dim,marginTop:3,lineHeight:1.5}}>{K.agency} · {seats} seat{seats===1?"":"s"}</div>
@@ -6026,14 +5640,13 @@ export default function App({onHome}={}){
             </div>
             <span style={{fontFamily:MONO,fontSize:10,color:C.faint,padding:"4px 9px"}}>fixed crew</span>
           </div>);
-          const fail=failChance(p,LEVELS[p.level].n)*100;
           return (<div key={p.id} className="p-3 rounded" style={{background:C.panelHi,border:`1px solid ${p.student?C.amber:C.line}`,
               display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}}>
             <div>
               <div style={{fontSize:14,fontWeight:600}}>{p.name} <span style={{fontFamily:MONO,fontSize:10,color:C.faint}}>{LEVELS[p.level].name.toUpperCase()}</span>
                 <span style={{fontFamily:MONO,fontSize:10,color:C.hr,marginLeft:8}}>{p.cost||0} pts</span></div>
               <div style={{fontSize:11,color:p.student?C.amber:C.dim,marginTop:2}}>
-                {p.student?`STUDENT — +5s/action · `:""}{fail.toFixed(2)}% fumble on their own top-level skills</div>
+                {p.student?"STUDENT: +5s per action":""}</div>
               <div style={{fontFamily:MONO,fontSize:9.5,color:C.faint,marginTop:2}}>
                 fatigue {p.fatigue} · morale {p.morale} · skill {p.baseSkill} · {p.yearsExp}yr exp</div>
             </div>
@@ -6168,8 +5781,8 @@ export default function App({onHome}={}){
       <div className="f2 p-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,marginTop:16}}>
         <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.amber,marginBottom:4}}>YOUR RIG</div>
         <div style={{fontSize:13,color:C.text,display:"flex",alignItems:"center",gap:8}}>
-          <img src={vehicleArt((g.myVeh||myVehicle(g.level,null)).type)} onError={onImgError} alt=""
-            width={28} height={28} style={{borderRadius:4,objectFit:"cover",border:`1px solid ${C.line}`}}/>
+          {vehicleArt((g.myVeh||myVehicle(g.level,null)).type)&&<img src={vehicleArt((g.myVeh||myVehicle(g.level,null)).type)} onError={onImgError} alt=""
+            width={28} height={28} style={{borderRadius:4,objectFit:"cover",border:`1px solid ${C.line}`}}/>}
           {g.myVeh?g.myVeh.name:myVehicle(g.level,null).name}
           {g.myVeh&&!g.myVeh.transport&&<span style={{color:C.red,fontSize:11}}> — you will need an ambulance to transport</span>}</div>
         {g.roster.length>0&&<div style={{fontSize:12,color:C.dim,marginTop:4}}>
@@ -6193,8 +5806,18 @@ export default function App({onHome}={}){
         <span>SCOPE OF PRACTICE</span><BackBtn toPhase="level" setG={setG}/></div>
       <div className="f2 mt-6 p-4 rounded" style={{background:C.panel,border:`1px solid ${C.line}`}}>
         <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.spo2,marginBottom:8}}>CURRENTLY CONFIGURED</div>
-        <div style={{fontSize:15,fontWeight:600}}>{activeScopeName}</div>
+        {/* Two different stored values: g.level is the provider level picked
+            on the previous screen, g.scopeProfile is the scope-of-practice
+            document that assigns each item's minimum level. Showing only the
+            document read as if the level pick had not taken. */}
+        <div style={{fontSize:15,fontWeight:600}}>Provider level: {LEVELS[g.level]?.name||"not chosen"}</div>
+        <div style={{fontSize:13.5,marginTop:4}}>Scope document: {activeScopeName}</div>
         <div style={{fontSize:12.5,color:C.dim,marginTop:6,lineHeight:1.6}}>
+          {/* Level 5 is the top of every scope table (effectiveLvl returns a
+              0-5 level), so nothing locks by level there; a disabled item
+              (scopeOff, App.jsx ok()) still locks at any level, so the note
+              only shows when nothing is disabled. */}
+          {L===5&&offCount===0&&"No scope restrictions apply at this level. "}
           {offCount>0&&`${offCount} item${offCount>1?"s":""} disabled. `}
           {overCount>0&&`${overCount} item${overCount>1?"s":""} overridden above your level. `}
           {offCount===0&&overCount===0&&"No changes from this scope's own defaults."}
@@ -6224,7 +5847,7 @@ export default function App({onHome}={}){
           </span>
           <span style={{fontFamily:MONO,fontSize:18,color:g.practiceScenarios?C.hr:C.faint}}>{g.practiceScenarios?"☑":"☐"}</span>
         </button>
-        {g.scopeLocked&&<div style={{fontSize:11,color:C.faint,marginTop:8}}>Practice Scenarios is locked with the rest of this save's setup.</div>}
+        {!!g.scopeLocked&&<div style={{fontSize:11,color:C.faint,marginTop:8}}>Practice Scenarios is locked with the rest of this save's setup.</div>}
       </div>
       {/* Medical Education Mode only: running calls and getting feedback on
           YOUR decisions is the whole point of this mode, so an arriving
@@ -6316,7 +5939,7 @@ export default function App({onHome}={}){
           // campaignIntro) and station interludes are the only interstitial
           // content during those three calls, not a random draw.
           const ev=s.gmode==="career"&&!isTutorialShift(s)&&Math.random()<0.4?rollDowntimeEvent(null,s.learningMode==="zth",s.morale):null;
-          return {...s,phase:"station",pendingDowntimeEvent:ev?ev.id:null,stationBoardOpen:false};
+          return {...s,phase:"station",pendingDowntimeEvent:ev?ev.id:null};
         })} className="px-8 py-3 rounded mt-8"
         style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:15}}>▲ Begin</button>
     </div></Shell>);
@@ -6324,18 +5947,6 @@ export default function App({onHome}={}){
 
   /* ═══ STATION — waiting between calls (first call and every one after) ═══ */
   if(g.phase==="station"){
-    // "3D mode": on the city map, with driving mode on, the pre-dispatch
-    // station screen is a real walkable 3D room instead of a flat list —
-    // the player walks up to a wall-mounted whiteboard and presses E to
-    // open the SAME call-picker UI below as an overlay (g.stationBoardOpen),
-    // rather than jumping straight to it. Every other map/mode keeps the
-    // plain 2D screen below, completely untouched.
-    const show3DStation=mapFor(g)?.id==="city"&&g.drivingModeEnabled!==false&&isTesterUnlocked();
-    if(show3DStation&&!g.stationBoardOpen){
-      return <DrivingScene mode="station" map={mapFor(g)} weather={g.weather} timeOfDay={g.timeOfDay}
-        onOpenBoard={()=>setG(s=>({...s,stationBoardOpen:true}))}
-        paused={!!(g.micnOpen||g.newUnit||g.loadOpen||g.settingsOpen||g.confirmDeath||g.achievementsOpen||g.relationshipsOpen||g.accessMinigame)}/>;
-    }
     const getCall=()=>{setPractice(null); setG(s=>{
       if(s.gmode==="career"&&s.career){
         if(s.career.idx>=s.career.queue.length) return {...s,phase:"shiftSummary"};
@@ -6674,8 +6285,8 @@ export default function App({onHome}={}){
     }
     if(downtimeEvent) return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:560,margin:"0 auto",paddingTop:60}}>
       <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.violet,marginBottom:10}}>AT THE STATION — BETWEEN CALLS</div>
-      <img src={EVENT_ART[downtimeEvent.art]||PLACEHOLDERS.generic} onError={onImgError} alt=""
-        style={{width:"100%",maxHeight:180,objectFit:"cover",borderRadius:8,border:`1px solid ${C.line}`,marginBottom:16}}/>
+      {realArt(EVENT_ART[downtimeEvent.art])&&<img src={EVENT_ART[downtimeEvent.art]} onError={onImgError} alt=""
+        style={{width:"100%",maxHeight:180,objectFit:"cover",borderRadius:8,border:`1px solid ${C.line}`,marginBottom:16}}/>}
       <div style={{fontSize:19,fontWeight:600}}>{eventTitle}</div>
       <div style={{fontSize:13.5,color:C.dim,marginTop:10,lineHeight:1.7}}>{eventText}</div>
       <div className="flex flex-col gap-2 mt-6">
@@ -6692,12 +6303,6 @@ export default function App({onHome}={}){
         {g.learningMode==="zth"&&<button onClick={()=>setG(s=>({...s,campusMapOpen:1}))}
           style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:10,padding:"3px 8px",borderRadius:6,cursor:"pointer",letterSpacing:"normal",fontFamily:MONO}}>
           🗺 map</button>}
-        {/* 3D mode: this screen is the whiteboard overlay — offer a way
-            back to walking around the station room instead of the flat
-            list, matching every other overlay's own close affordance. */}
-        {mapFor(g)?.id==="city"&&g.drivingModeEnabled!==false&&isTesterUnlocked()&&<button onClick={()=>setG(s=>({...s,stationBoardOpen:false}))}
-          style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:10,padding:"3px 8px",borderRadius:6,cursor:"pointer",letterSpacing:"normal",fontFamily:MONO}}>
-          ← back to the floor</button>}
       </div>
       <div style={{fontSize:20,fontWeight:600,marginTop:14}}>Boots by the rig. Radio on. Waiting on the tones.</div>
       <div style={{fontSize:13,color:C.dim,marginTop:10}}>
@@ -6968,6 +6573,9 @@ export default function App({onHome}={}){
                 <button onClick={()=>pickExact(selected)} className="px-4 py-2 rounded"
                   style={{background:C.panelHi,border:`1px solid ${C.spo2}`,color:C.spo2,fontFamily:MONO,fontSize:11,whiteSpace:"nowrap"}}>Go ▸</button>
               </div>
+              {SCEN[selected]&&<div style={{fontSize:11.5,color:C.dim,marginTop:4,lineHeight:1.5}}>
+                <div style={{color:C.text}}>{SCEN[selected].title}</div>
+                <div>{SCEN[selected].dispatch?.[0]}</div></div>}
             </div>);});})()}
       </div>
       <div className="f2 mt-6 p-4 rounded" style={{background:C.panel,border:`1px solid ${C.violet}`}}>
@@ -7073,7 +6681,15 @@ export default function App({onHome}={}){
     const bagCap=ch1LaypersonGearup?1
       :g.learningMode==="zth"?campaignBagCap(g.fitness,Math.min(3,bagChoices.length))
       :Math.min(3,bagChoices.length);
-    const ready=g.stretcher||g.bags.length===bagCap||(L===0&&!ch1LaypersonGearup);
+    // One source of truth for the Roll button: everything still missing,
+    // in player words. `ready` (and the button's disabled state) derive from it.
+    const missing=[];
+    if(L!==0&&!CODES[g.code]) missing.push("Pick a response code.");
+    if(!(g.stretcher||g.bags.length===bagCap||(L===0&&!ch1LaypersonGearup))){
+      const left=bagCap-g.bags.length;
+      missing.push(left>0?`Pick ${left} more bag${left>1?"s":""}.`:`Carry only ${bagCap} bag${bagCap>1?"s":""}.`);
+    }
+    const ready=missing.length===0;
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:780,margin:"0 auto",paddingTop:16}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".22em",color:C.amber,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         {/* Bug fix: this was hardcoded to "cat" (Sandbox's scenario picker)
@@ -7081,9 +6697,9 @@ export default function App({onHome}={}){
             screen landed in Sandbox instead of back at their own station —
             matches the branching the two mid-call "Abandon call" buttons
             already use. */}
-        <span>▶▶ CROSSING THE BAY</span><BackBtn toPhase={g.gmode==="career"?"station":"cat"} label={g.gmode==="career"?"← Back to station":"← Back to scenario select"} setG={setG}/></div>
+        <span>▶▶ {g.lifeCallActive?(onDuty(g)?"CALL OUT":"RIGHT HERE"):"GEAR UP"}</span><BackBtn toPhase={g.gmode==="career"?"station":"cat"} label={g.gmode==="career"?"← Back to station":"← Back to scenario select"} setG={setG}/></div>
       <div className="f1 p-4 rounded mt-4" style={{background:C.panel,border:`1px solid ${C.line}`}}>
-        {L!==0?<>
+        {L!==0||onDuty(g)?<>
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.spo2,marginBottom:8}}>DISPATCH</div>
           {SC.dispatch.map((d,i)=><div key={i} style={{fontSize:14,lineHeight:1.7}}>— {d}</div>)}
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim,marginTop:10}}>
@@ -7115,15 +6731,7 @@ export default function App({onHome}={}){
             <div style={{fontSize:10.5,color:C.dim,marginTop:3,lineHeight:1.45}}>{c.note}</div></button>))}
         </div></div>}
       <div className="f2 mt-5">
-        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:8}}>ON YOUR UNIFORM — FREE</div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          {Object.entries(POCKETS).map(([k,p])=>{const lock=(p.min??0)>L&&L<5,on=g.pockets.includes(k);
-            return (<button key={k} disabled={lock} onClick={()=>setG(s=>({...s,pockets:on?s.pockets.filter(x=>x!==k):[...s.pockets,k]}))}
-              className="text-left px-3 py-2 rounded" style={{background:on?"#16241C":C.panelHi,
-                border:`1px solid ${on?C.hr:C.line}`,color:lock?C.faint:C.text,opacity:lock?.35:1}}>
-              <div style={{fontSize:12.5,fontWeight:500}}>{p.name}</div>
-              <div style={{fontSize:10,color:C.dim,marginTop:2}}>{p.note}</div></button>);})}
-        </div></div>
+        <PocketPicker pockets={g.pockets} L={L} onToggle={k=>setG(s=>({...s,pockets:togglePocket(s.pockets,k)}))}/></div>
       {(L>=1||ch1LaypersonGearup)&&(<div className="f2 mt-5">
         <div className="flex justify-between mb-2">
           <span style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim}}>
@@ -7213,7 +6821,7 @@ export default function App({onHome}={}){
         if(isFlyer){
           const newEncounters=(s.frequentFlyerEncounters||0)+1;
           if(s.frequentFlyerName){ patientName=s.frequentFlyerName; }
-          else{ const draw=drawNameByGender(); patientName=draw.name; flyerPatch.frequentFlyerGender=draw.gender; }
+          else{ const draw=drawNameByGender(scenarioSex(dispatchScen)); patientName=draw.name; flyerPatch.frequentFlyerGender=draw.gender; }
           flyerPatch.frequentFlyerName=patientName; flyerPatch.frequentFlyerEncounters=newEncounters;
           // A "figures, same as last time" beat once this is a repeat
           // appearance — including the OD call, where it lands hardest
@@ -7222,30 +6830,27 @@ export default function App({onHome}={}){
           if(newEncounters>=2) flyerLog=ch1Lines(CH1_DIALOGUE.frequentFlyerRecognition,{name:patientName})
             .map(l=>({t:s.t,kind:"disp",text:l.text}));
         }else{
-          patientName=drawNameByGender(dispatchScen?.patient?.gender||dispatchScen?.patient?.sex||null).name;
+          // Bug G: draw from the SAME sex the engine patient gets (scenarioSex, default
+          // male), or a "female" name could land on a male patient and pronouns diverge.
+          patientName=drawNameByGender(scenarioSex(dispatchScen)).name;
         }
         const sWithLoc={...s,locations};
         let units=[];let sceneRank=1,nextStreak=s.firstStreak||0;
-        if(!isLay&&!s.practiceScenarios){let raw=genUnits(s.mode,{allowed:effectiveAllowedKinds(s.allowedKinds,s.allowedDepartments),severity:s.code});
+        if((!isLay||onDuty(s))&&!s.practiceScenarios){let raw=genUnits(s.mode,{allowed:effectiveAllowedKinds(s.allowedKinds,s.allowedDepartments),severity:s.code});
+          if(s.lifeCallActive) raw=lifeUnits(raw);
           const veh=s.myVeh||myVehicle(s.level,null);
           if(!veh.transport&&!raw.some(u=>u.vehicle.transport)) raw.push(blsAmbulance(s.mode));
           const sched=scheduleUnits(sWithLoc,raw); units=sched.units; sceneRank=sched.rank;
           nextStreak=sceneRank===1?0:(s.firstStreak||0)+1;}
-        // DRIVING MODE off (Settings), OR a locked (non-tester) session —
-        // skip the interactive minigame from the start — driveMiniDone is
-        // set immediately rather than via an effect, so nothing renders it,
-        // but travelTimes()'s own computed `need` (now real map-derived
-        // geometry) still governs the phase's elapsed time identically
-        // either way. The 3D scenes are tester-gated the same way
-        // Career/Co-op are (isTesterUnlocked()).
         return {...s,locations,mapVersion:dispatchMap.version,
-          phase:"response",sceneUnits:units,crew:ownCrew,call911:isLay||s.practiceScenarios?0:1,call911Asked:0,
+          phase:"response",sceneUnits:units,crew:ownCrew,call911:(isLay&&!onDuty(s))||s.practiceScenarios?0:1,call911Asked:0,
           sceneRank,firstStreak:nextStreak,
-          ...((s.drivingModeEnabled===false||!isTesterUnlocked())?{driveMiniDone:1}:{}),
           patientName,...flyerPatch,log:[...(s.log||[]),...flyerLog],
           planned:{},commandLevel:LEVELS[s.level].n,commander:null,forcedTask:null};})} className="px-8 py-3 rounded mt-5"
         style={{background:ready?"#2A1418":C.panelHi,border:`1px solid ${ready?C.red:C.line}`,color:ready?C.red:C.faint,fontSize:14}}>
-        ▲ {L!==0?`Roll — ${CODES[g.code].name}`:"Head over"}</button>
+        ▲ {L!==0?`Roll - ${CODES[g.code]?.name||"pick a code"}`:"Head over"}</button>
+      {missing.length>0&&<div style={{fontSize:12,color:C.amber,marginTop:8,lineHeight:1.6}}>
+        {missing.map(m=><div key={m}>{m}</div>)}</div>}
     </div></Shell>);
   }
 
@@ -7338,137 +6943,23 @@ export default function App({onHome}={}){
     </div></Shell>);
   }
 
-  // Driving-mode rewrite: a MAJOR crash (DrivingScene.jsx's own onCrash —
-  // a pedestrian or in-lane car hit above its speed threshold) is a real,
-  // punishing event, not a speed penalty. Reuses the existing VN shell
-  // (VNScene/VNHeader/VNBox/VNDialogue — the same machinery every campaign
-  // beat already uses) for the "waking up in the hospital" beat, with a
-  // real, transparent fault line built from signals captured at the
-  // moment of impact (was the player over a safe speed, was it a
-  // pedestrian). "Continue" reuses BackBtn's own {...blank(),...carry(s)}
-  // reset shape (the unit is out of service, same structural outcome as
-  // "Abandon call") but bakes in real reputation/fatigue penalties first —
-  // a fault crash costs more reputation than an unavoidable one.
-  if(g.phase==="crashWake"){
-    const ci=g.crashInfo||{};
-    const faultLine=ci.atFault
-      ? (ci.obstacle==="pedestrian"
-          ? "You hit a pedestrian. You were driving faster than was safe for the conditions — this one's on you."
-          : `You were driving well over a safe speed (${ci.speed} m/s) when you hit another vehicle. This one's on you.`)
-      : "The other vehicle pulled out without warning — you didn't have time to react. Not your fault, but the rig is out of service either way.";
-    const lines=[
-      {text:"Everything goes white, then black."},
-      {text:"…"},
-      {text:"You wake up in a hospital bed. Your head is pounding. Someone in scrubs is asking if you know what day it is."},
-      {text:faultLine},
-      {text:ci.siren?"Your lights and siren were on — the other driver should have seen you coming.":"Your lights and siren were off at the time."},
-      {text:"Your rig is totaled. The call you were headed to went to another unit."},
-    ];
-    const cont=()=>setG(s=>{
-      const atFault=s.crashInfo?.atFault;
-      const repPenalty=atFault?15:5;
-      const patched={...s,reputation:Math.max(0,(s.reputation||0)-repPenalty),
-        fatigue:Math.min(100,(s.fatigue||0)+25)};
-      return {...blank(),...carry(patched),phase:s.gmode==="career"?"station":"cat"};
-    });
-    return (<>
-      <VNScene bg={BACKGROUNDS.stationExterior} dim>
-        <VNHeader title="AMBULANCE CRASH"/>
-        <VNBox label={ci.atFault?"AT FAULT":"NOT AT FAULT"}>
-          <VNDialogue lines={lines} onDone={cont}/>
-        </VNBox>
-      </VNScene>
-    </>);
-  }
-
   if(g.phase==="response"||g.phase==="approach"){
-    const app=g.phase==="approach"; const {drive,need}=travelTimes(g);
-    // The real 3D drive-in (DrivingScene.jsx) runs for every mode now —
-    // Sandbox, Career, Master of Your Scope, Zero-To-Hero, and co-op alike
-    // — replacing what used to be two separate implementations (a 2D
-    // top-down canvas minigame for solo play, a co-op-only 3D scene). In
-    // co-op, one connected player is deterministically elected "driver"
-    // (lowest client id) since co-op has no per-action authority model —
-    // everyone else rides along, mirroring the driver's telemetry; solo
-    // play is just the isDriver:true case with no coop-specific props.
-    // Walking (Coop3DWalk.jsx, below) is unchanged and stays co-op-only —
-    // see that file's own header for why.
-    const coop3d=g.coop?.status==="connected";
-    const coopPlayers=g.coop?.players||[];
-    const coopDriverId=coopPlayers.map(p=>p.id).slice().sort()[0];
-    const coopIsDriver=!coop3d||!coopDriverId||coopDriverId===g.coop?.myId;
-    const coopDriverName=coopPlayers.find(p=>p.id===coopDriverId)?.name;
-    // Real per-call data for Coop3DWalk's target/layout (map-expansion
-    // batch, CLAUDE.md item 5) — the exact incident BUILDING dispatch drew,
-    // reconstructed deterministically from the persisted dispatch seed
-    // (g.locations.seed): dispatch itself only kept the bare node id in
-    // g.locations.incident (see the dispatch handler's own comment), not
-    // which specific building at that node was picked, so re-running the
-    // SAME pickIncidentBuilding(rng) draw against the same seed reproduces
-    // it exactly — the identical "seed once, reconstruct on demand" idiom
-    // g.locations.seed already exists for. The building's own `offset`
-    // (already authored in real meters, previously read only by CityMap.jsx
-    // for icon placement) becomes the real walk-in TARGET, so distance
-    // genuinely varies call to call instead of a fixed ~130m; nearby
-    // buildings within 120m (excluding the incident itself) become the
-    // LAYOUT, capped at 6 so a dense city block doesn't overload the scene.
-    // locOnStreet scenarios (no specific building) and any reconstruction
-    // failure fall through to null, and Coop3DWalk's own fallback constants
-    // take over — a real, honest simplification, not a silent bug.
-    const walkMapData=(app&&coop3d&&g.drivingModeEnabled!==false&&isTesterUnlocked()&&g.locations?.incident?.type==="node"&&!SC?.locOnStreet)?(()=>{
-      const wmap=mapFor(g);
-      const incidentBuilding=pickIncidentBuilding(wmap,SC,mulberry32(g.locations.seed??0));
-      const node=incidentBuilding&&wmap.nodes.find(n=>n.id===incidentBuilding.node);
-      if(!incidentBuilding||!node) return null;
-      const off=incidentBuilding.offset||{dx:0,dy:0};
-      const originX=node.x+off.dx, originY=node.y+off.dy;
-      const nearby=wmap.buildings
-        .filter(b=>b.id!==incidentBuilding.id)
-        .map((b,i)=>{
-          const n2=wmap.nodes.find(n=>n.id===b.node);
-          if(!n2) return null;
-          const o2=b.offset||{dx:0,dy:0};
-          const relX=(n2.x+o2.dx)-originX, relY=(n2.y+o2.dy)-originY;
-          const dist=Math.hypot(relX,relY);
-          return {relX,relY,dist,i};
-        })
-        .filter(p=>p&&p.dist>3&&p.dist<120)
-        .sort((a,b)=>a.dist-b.dist)
-        .slice(0,6)
-        .map((p,i)=>({x:p.relX,z:-p.relY,w:7+(i%3)*1.5,d:8+(i%2)*2,h:10+(i%4)*5}));
-      return {target:{x:off.dx,z:-off.dy},layout:nearby};
-    })():null;
-    // Real per-call route for DrivingScene (map-expansion batch, CLAUDE.md
-    // item 5) — the SAME shortestPath(station,incident) call scope.js's own
-    // travelTimes() already makes (so the drive-in scene's visual route
-    // never disagrees with the real timer driving the phase), resolved into
-    // real world-space waypoints (mapGraph.js's pathToWaypoints). Fewer than
-    // 2 waypoints (station and incident resolve to the same node — a real,
-    // if rare, case) or missing g.locations falls through to null, and
-    // DrivingScene's own fallback straight corridor takes over — the same
-    // honest simplification Coop3DWalk's target/layout already uses.
-    const driveRoute=(!app&&g.myVeh&&g.myVeh.type!=="none"&&!g.driveMiniDone&&g.locations?.station&&g.locations?.incident)?(()=>{
-      const dmap=mapFor(g);
-      const {path}=shortestPath(dmap,g.locations.station,g.locations.incident,g.weather||"clear");
-      const wp=pathToWaypoints(dmap,path);
-      return wp.length>=2?wp:null;
-    })():null;
+    const app=g.phase==="approach"; const {need}=travelTimes(g);
     // A real dispatch address/location line (map-expansion content pass) —
-    // reconstructed from the persisted seed, same idiom as walkMapData
-    // above; g.locations only exists once dispatch has actually happened,
+    // reconstructed from the persisted seed; g.locations only exists once dispatch has actually happened,
     // so this reads as "Northwood Auto Shop" / "corner of 3rd Ave and Main
     // St" rather than nothing, the real payoff of maps.js's rich naming
     // data most of it had never reached the player before this batch.
     const addressLine=g.locations?describeIncidentLocation(mapFor(g),SC,g.locations.seed,g.locations.incident):null;
     return (<Shell g={g} setG={setG} css={css} lights={!app&&g.code===3}>
       <div className={app?"":"rock"} style={{maxWidth:620,margin:"0 auto",paddingTop:40}}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12}}>
-          <div>
-            <div style={{fontFamily:MONO,fontSize:11,letterSpacing:".22em",color:app?C.amber:C.red}}>
-              {app?"ON FOOT TO THE PATIENT":`RESPONDING · ${CODES[g.code].name.toUpperCase()}`}</div>
-            {addressLine&&<div style={{fontFamily:MONO,fontSize:11,color:C.dim,marginTop:3}}>Dispatched to {addressLine}</div>}
-          </div>
-          <div style={{display:"flex",gap:8}}>
+        {/* Title and buttons share one row that may wrap; the address sits on
+            its own full-width row below, so neither the buttons nor the fixed
+            top-right overlays can cover it. */}
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+          <div style={{fontFamily:MONO,fontSize:11,letterSpacing:".22em",color:app?C.amber:C.red}}>
+            {app||g.lifeJob==="bystander"?"ON FOOT TO THE PATIENT":`RESPONDING · ${CODES[g.code].name.toUpperCase()}`}</div>
+          <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
           <button onClick={()=>setG(s=>({...s,muted:!s.muted}))} title={g.muted?"Sound is off":"Sound is on"}
             style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:6,color:g.muted?C.faint:C.spo2,
               fontFamily:MONO,fontSize:11,padding:"5px 9px",cursor:"pointer",whiteSpace:"nowrap"}}>
@@ -7480,66 +6971,12 @@ export default function App({onHome}={}){
           <BackBtn toPhase={g.gmode==="career"?"station":"cat"} label="← Abandon call" reset confirmMsg={g.gmode==="career"?"Abandon this call and return to the station? Your progress on this patient will be lost.":"Abandon this call and return to scenario select? Your progress on this patient will be lost."} setG={setG}/>
           </div>
         </div>
+        {addressLine&&<div style={{fontFamily:MONO,fontSize:11,color:C.dim,marginTop:6,width:"100%"}}>Dispatched to {addressLine}</div>}
         <div style={{height:3,background:C.line,marginTop:14,borderRadius:2}}>
           <div style={{height:"100%",width:`${Math.min(100,(g.t/need)*100)}%`,background:app?C.amber:C.red,borderRadius:2}}/></div>
-        <div style={{fontFamily:MONO,fontSize:30,marginTop:20}}>{clk(need-g.t)}</div>
-        {/* Real WASD 3D driving (DrivingScene.jsx) — a physics-based segment
-            during a vehicle response, for every mode. A layperson/on-foot
-            response has no vehicle to drive, so it's skipped entirely.
-            Graded performance (avg speed maintained, collisions, curb hits)
-            feeds g.speedBoost — a clean drive arrives composed (faster
-            actions all call), a rough one arrives shaken. Runs until the
-            real, map-derived travel time (drive, above) elapses and the
-            tick loop moves the phase on — see the outer tick effect's own
-            comment for why this component has no fixed run length.
-            Tester-gated the same way Career/Co-op are (isTesterUnlocked())
-            — a locked (public, non-tester) session never mounts this and
-            falls straight to the plain 2D fallback below, same as
-            driving-mode-off. */}
-        {!app&&g.myVeh&&g.myVeh.type!=="none"&&!g.driveMiniDone&&g.drivingModeEnabled!==false&&isTesterUnlocked()&&
-          <DrivingScene code={g.code} vehName={g.myVeh.name} vehType={g.myVeh.type} map={mapFor(g)} isDriver={coopIsDriver} driverName={coopDriverName}
-            sharedDrive={g.coop3d?.drive} route={driveRoute} weather={g.weather} timeOfDay={g.timeOfDay}
-            paused={!!(g.micnOpen||g.newUnit||g.loadOpen||g.settingsOpen||g.confirmDeath||g.achievementsOpen||g.relationshipsOpen||g.accessMinigame)}
-            onBroadcast={coop3d?(snap)=>setG(s=>({...s,coop3d:{...s.coop3d,drive:snap}})):undefined}
-            onFinish={(result)=>setG(s=>{
-              const perf=Math.max(0,Math.min(1,result.score/100));
-              const delta=(perf-0.5)*0.24-result.crashes*0.05-result.curbHits*0.01;
-              const speedBoost=Math.max(0.5,Math.min(1.3,(s.speedBoost||1)-delta));
-              const text=result.crashes>0
-                ? `You clipped ${result.crashes>1?"a couple of obstacles":"something"} on the drive in — a little shaken, but rolling.`
-                : result.score>=70 ? "Clean, confident driving the whole way in."
-                : "You made it in — a little ragged, but you made it.";
-              // driveArrivedAt: the REAL elapsed drive time (DrivingScene now
-              // reports onFinish at real arrival, not on a fixed timer — see
-              // the tick effect below, which now gates response->approach on
-              // driveMiniDone instead of n.t>=drive). The approach phase's own
-              // walk-in budget is recomputed from this real point rather than
-              // the original pre-drive estimate.
-              return {...s,driveMiniDone:1,driveArrivedAt:s.t,speedBoost,
-                log:[...s.log,{t:s.t,kind:result.crashes>0?"crit":"good",text}]};
-            })}
-            onCrash={(info)=>setG(s=>({...s,phase:"crashWake",crashInfo:info}))}/>}
-        {/* Co-op-only real first-person walk-in — see Coop3DWalk.jsx's own
-            header. Solo/Career/Sandbox keep the plain approach screen below
-            (free PPE/size-up buttons, no walking mechanic) untouched. Gated
-            on the SAME g.drivingModeEnabled toggle DrivingScene uses (see
-            SettingsOverlay's "DRIVING MODE" row) — a player on weaker
-            hardware can turn off both real-time WebGL scenes and still play
-            every mode, since neither one gates the underlying
-            response/approach timing (App.jsx's tick loop). Off falls
-            straight through to the same plain free-action buttons below.
-            Also tester-gated (isTesterUnlocked()) — moot in practice since
-            coop3d itself requires Co-op mode, already tester-gated at
-            entry, but kept explicit for the same defense-in-depth reason
-            walkMapData's own computation above is. */}
-        {app&&coop3d&&g.drivingModeEnabled!==false&&isTesterUnlocked()&&
-          <Coop3DWalk myId={g.coop?.myId} myName={g.coop?.name} peerCount={coopPlayers.length||1}
-            sharedPositions={g.coop3d?.walk} destLabel={SC.dispatch?.[0]}
-            target={walkMapData?.target} layout={walkMapData?.layout}
-            paused={!!(g.micnOpen||g.newUnit||g.loadOpen||g.settingsOpen||g.confirmDeath||g.achievementsOpen||g.relationshipsOpen||g.accessMinigame)}
-            onBroadcast={(pos)=>setG(s=>({...s,coop3d:{...s.coop3d,walk:{...(s.coop3d?.walk||{}),[s.coop?.myId]:pos}}}))}
-            onArrive={()=>setG(s=>({...s,log:s.log.some(l=>l.text==="On scene — the crew has made it in on foot.")?s.log
-              :[...s.log,{t:s.t,kind:"good",text:"On scene — the crew has made it in on foot."}]}))}/>}
+        {/* A countdown to arrival (travelTimes' need), so it falls by design. */}
+        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim,marginTop:18}}>ARRIVING IN</div>
+        <div style={{fontFamily:MONO,fontSize:30,marginTop:2}}>{clk(need-g.t)}</div>
         {/* F7: PPE and scene size-up are genuinely free time here — the walk
             in (or, for a crewed rig, the ride) is dead time the game
             otherwise wastes. Setting the SAME done-flags the in-scene general
@@ -7549,7 +6986,7 @@ export default function App({onHome}={}){
         {!g.ppe&&<button onClick={()=>setG(s=>({...s,ppe:1,done:{...s.done,ppe:{at:s.t}},
             log:[...s.log,{t:s.t,kind:"obs",text:app?"Gloved and eye-protected on the walk in.":"Gloved and eye-protected en route."}]}))}
           className="text-left px-4 py-2.5 rounded w-full mt-5" style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:13}}>
-          Don PPE — gloves, eye protection<div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>Free right now — you're not on scene yet.</div></button>}
+          Don PPE: gloves, eye protection<div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>Free right now, you're not on scene yet.</div></button>}
         {app&&!g.sizedUp&&<button onClick={()=>setG(s=>({...s,sizedUp:1,done:{...s.done,sizeup:{at:s.t}},
             // F18: read the same source as the in-scene "Scene size-up" action
             // (SC.impression) instead of a short generic inline string, so the
@@ -7559,15 +6996,13 @@ export default function App({onHome}={}){
             evidence:SC.hazard?[...s.evidence,`Scene hazard identified — ${SC.hazard}`]:s.evidence}))}
           className="text-left px-4 py-2.5 rounded w-full mt-2" style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:13}}>
           Scene size-up<div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>Look it over before you're committed to it.</div></button>}
-        {!app&&(<div className="p-4 rounded mt-6" style={{background:C.panel,border:`1px solid ${C.line}`}}>
-          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.spo2,marginBottom:10}}>DISPATCH — UPDATE</div>
-          {SC.update.map((u,i)=><div key={i} style={{fontSize:14,lineHeight:1.75}}>— {u}</div>)}</div>)}
+        {!app&&<DispatchUpdate updates={SC.update} panel={C.panel} line={C.line} accent={C.spo2} font={MONO}/>}
         {!app&&g.sceneUnits&&g.sceneUnits.length>0&&(<div className="p-4 rounded mt-5" style={{background:C.panel,border:`1px solid ${C.line}`}}>
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.amber,marginBottom:4}}>RESPONDING UNITS — PLAN THE SCENE</div>
           <div style={{fontSize:11.5,color:C.dim,marginBottom:10,lineHeight:1.6}}>
             Give a unit a job now and they start it the instant they arrive. One task per unit — pick within their scope.</div>
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
-            {g.sceneUnits.map(u=>{const tl=topLevel(u),avail=TASKS.filter(t=>t.lvl<=tl);
+            {g.sceneUnits.map(u=>{const tl=topLevel(u),avail=preArrivalTasks(TASKS.filter(t=>obstetricOk(g,t)),SC,tl);
               return (<div key={u.id} style={{borderTop:`1px solid ${C.line}`,paddingTop:8}}>
                 <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
                   <span style={{fontSize:13,fontWeight:600}}>{u.name}</span>
@@ -7575,15 +7010,17 @@ export default function App({onHome}={}){
                 <div style={{fontFamily:MONO,fontSize:10,color:C.faint,marginTop:2}}>
                   {u.label} · {u.personnel.map(p=>p.pilot?"Pilot":LEVELS[p.level].name).join(", ")}{u.solo?" · arrives alone":""}</div>
                 <div style={{display:"flex",gap:5,flexWrap:"wrap",marginTop:6}}>
-                  {avail.slice(0,7).map(t=>{const on=g.planned[u.id]===t.id;
+                  {/* preArrivalTasks (src/orderGates.js) reads only the dispatch
+                      text: CPR/airway/pads for an arrest, neutral arrival tasks
+                      otherwise. Its result is fixed for the call (same SC, same
+                      unit level), so a planned task can never fall off the list. */}
+                  {avail.map(t=>{const on=g.planned[u.id]===t.id;
                     return (<button key={t.id} onClick={()=>setG(s=>({...s,planned:{...s.planned,[u.id]:on?null:t.id}}))}
                       style={{background:on?"#16241C":"transparent",border:`1px solid ${on?C.hr:C.line}`,color:on?C.hr:C.dim,
                         fontFamily:MONO,fontSize:10,padding:"3px 7px",borderRadius:6,cursor:"pointer"}}>{t.name}</button>);})}
                 </div>
               </div>);})}
           </div></div>)}
-        {!app&&<button onClick={()=>setG(s=>({...s,t:drive}))} className="px-5 py-2 rounded mt-5"
-          style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:12}}>▶▶ Skip to arrival</button>}
       </div></Shell>);
   }
 
@@ -7627,7 +7064,7 @@ export default function App({onHome}={}){
           <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:4}}>Lowest level drives. Highest level, plus up to one more, rides in back with you.</div>
           <div style={{marginTop:14}}>
             <div style={{fontFamily:MONO,fontSize:10,color:C.spo2,letterSpacing:".14em"}}>DRIVER</div>
-            <div style={{fontSize:13,marginTop:3}}>{driver?`${driver.name} — ${driver.pilot?"Pilot":LEVELS[driver.level].name}${driver.student?" (student)":""}`:"You — no crew to drive, took the wheel yourself"}</div>
+            <div style={{fontSize:13,marginTop:3}}>{driver?`${driver.name} — ${driver.pilot?"Pilot":LEVELS[driver.level].name}${driver.student?" (student)":""}`:"You, no crew to drive, took the wheel yourself"}</div>
           </div>
           <div style={{marginTop:14}}>
             <div style={{fontFamily:MONO,fontSize:10,color:C.spo2,letterSpacing:".14em"}}>IN THE BACK WITH YOU</div>
@@ -7669,10 +7106,10 @@ export default function App({onHome}={}){
                     → {resolved.name}{label?` · ${label}`:""}</div>}</button>);})}
             </div>
           </div>
-          <button onClick={depart} disabled={!g.destHospitalType} className="px-6 py-3 rounded mt-5"
+          <button onClick={depart} disabled={!!isPinned(SC, g)||!g.destHospitalType} className="px-6 py-3 rounded mt-5"
             style={{background:g.destHospitalType?"#16241C":"#12100E",border:`1px solid ${g.destHospitalType?C.hr:C.line}`,
               color:g.destHospitalType?C.hr:C.faint,fontSize:14,cursor:g.destHospitalType?"pointer":"not-allowed"}}>
-            {g.destHospitalType?"▲ Doors shut — transport":"Pick a destination first"}</button>
+            {isPinned(SC, g)?pinnedReason(SC, g):g.destHospitalType?"▲ Doors shut — transport":"Pick a destination first"}</button>
         </>}
         <button onClick={()=>setG(s=>({...s,loadOpen:0,transportUnitId:null}))} className="px-4 py-2 rounded mt-3"
           style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:12,marginLeft:10}}>Back to scene</button>
@@ -7680,7 +7117,7 @@ export default function App({onHome}={}){
   }
 
   /* ═══ ARRIVED — PROVIDER IMPRESSION, DECIDED AT THE DOORS ═══ */
-  /* ═══ VERBAL HANDOFF (F22) — a typed IMIST-AMBO-style report at the exact
+  /* ═══ VERBAL HANDOFF (F22) — a typed structured report at the exact
      transfer-of-care moment, graded against g.evidence — the same findings
      the call itself already collected, per this queue item's own suggested
      approach ("the scoring rubric can read straight off g.evidence/probe
@@ -7691,7 +7128,9 @@ export default function App({onHome}={}){
      report is "complete" if it actually mentions the findings you gathered,
      not if it matches pre-written text. Shown once per call
      (g.handoffDone, transient — resets every new call like g.evidence). ═══ */
-  if(g.phase==="arrived"&&!g.ama&&!g.handoffDone&&SC.imps?.length){
+  // Bug K: submit sets handoffDone, which used to drop this screen at once, so the
+  // graded result never showed. It now stays up until "Continue" (handoffAck).
+  if(g.phase==="arrived"&&!g.ama&&!g.handoffAck&&SC.imps?.length){
     const gradeHandoff=(text)=>{
       const t=(text||"").toLowerCase();
       const evid=g.evidence||[];
@@ -7710,18 +7149,16 @@ export default function App({onHome}={}){
       <div className="p-6 rounded" style={{background:C.panel,border:`1px solid ${C.spo2}`}}>
         <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.spo2,marginBottom:8}}>VERBAL HANDOFF — GIVE YOUR REPORT</div>
         <div style={{fontSize:13,color:C.dim,marginBottom:14,lineHeight:1.7}}>
-          The doors are opening. Give a real IMIST-AMBO-style report — Identification, Mechanism/complaint, Injuries/
-          Information, Signs, Treatment, Allergies, Medications, Background, Other — in your own words. This is graded
-          on whether you actually MENTION what you found, not on hitting exact phrasing.</div>
+          The doors are opening.</div>
         {!grade
           ? <>
               <textarea value={g.handoffText||""} onChange={(e)=>setG(s=>({...s,handoffText:e.target.value}))}
-                placeholder="e.g. 45-year-old male, chest pain onset 20 minutes ago, BP 88/54, HR 118, given aspirin and nitro..."
+                placeholder="Your report" aria-label="Verbal handoff report"
                 rows={5} className="w-full px-3 py-2 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:13,resize:"vertical"}}/>
               <div className="flex gap-2 mt-3">
                 <button onClick={submit} className="px-5 py-2.5 rounded"
                   style={{background:"#0F2A1E",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Give report</button>
-                <button onClick={()=>setG(s=>({...s,handoffDone:1,handoffGrade:{pct:0,covered:[],missed:g.evidence||[]}}))}
+                <button onClick={()=>setG(s=>({...s,handoffDone:1,handoffAck:1,handoffGrade:{pct:0,covered:[],missed:g.evidence||[]}}))}
                   className="px-5 py-2.5 rounded" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.faint,fontSize:12.5}}>
                   Skip — hand off silently</button>
               </div>
@@ -7731,7 +7168,7 @@ export default function App({onHome}={}){
                 {grade.pct}% of gathered findings mentioned.</div>
               {grade.missed.length>0&&<div style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.7}}>
                 Not mentioned: {grade.missed.join("; ")}</div>}
-              <button onClick={()=>setG(s=>({...s,phase:"arrived"}))} className="px-6 py-3 rounded mt-5"
+              <button onClick={()=>setG(s=>({...s,phase:"arrived",handoffAck:1}))} className="px-6 py-3 rounded mt-5"
                 style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:14}}>
                 Continue to provider impression</button>
             </>}
@@ -7746,21 +7183,17 @@ export default function App({onHome}={}){
         <div style={{fontSize:13,color:C.dim,marginBottom:14,lineHeight:1.7}}>
           {g.ama
             ?"The refusal is signed and this call is closed. Declare what you think this was anyway — it goes on the paperwork, and it's what you'll have to defend if this patient calls back worse."
-            :"The doors are about to open. Declare what you think this is — it decides the destination and what you will have to defend on the report you are about to give."}
+            :g.handoffDone
+              ?"Report given. Now commit to what you think this is. It goes on the chart, and it is what the receiving team will hold you to."
+              :"The doors are about to open. Declare what you think this is. It goes on the chart, and it is what the receiving team will hold you to."}
           {!g.ama&&g.receivingTeam&&<span style={{display:"block",marginTop:6,color:C.faint,fontSize:11.5}}>
             Receiving: {[g.receivingTeam.doc.name,g.receivingTeam.nurse.name,g.receivingTeam.rt?.name,g.receivingTeam.tech?.name].filter(Boolean).join(" · ")}</span>}</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-          {SC.imps.map(k=>(<button key={k} disabled={L===0} onClick={()=>pickImpression(k)} className="text-left px-3 py-2 rounded"
-            style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13,opacity:L===0?.4:1}}>
-            <div className="flex justify-between"><span>▲ {PI[k].n}</span>
-              {PI[k].base?<span style={{fontFamily:MONO,fontSize:9,color:C.faint}}>BASE</span>:null}</div>
-            {PI[k].hint&&<div style={{fontSize:10,color:C.dim,marginTop:2}}>{PI[k].hint}</div>}</button>))}
-        </div>
+        <ImpressionPicker disabled={L===0} onPick={pickImpression}/>
       </div></div></Shell>);
   }
 
   /* ═══ NEW UNIT ═══ */
-  if(g.newUnit){const {unit:u}=g.newUnit; const iCommand=L>=g.commandLevel; const boss=g.commander;
+  if(unitScreenShows(g)){const {unit:u}=g.newUnit; const iCommand=L>=g.commandLevel; const boss=g.commander;
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:560,margin:"0 auto",paddingTop:100}}>
       <div className="f1 p-6 rounded" style={{background:C.panel,border:`1px solid ${iCommand?C.hr:C.amber}`}}>
         <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:iCommand?C.hr:C.amber,marginBottom:12}}>UNIT ON SCENE</div>
@@ -7799,7 +7232,7 @@ export default function App({onHome}={}){
     const mdPr=PRONOUN_SETS[md?.pronouns]||PRONOUN_SETS.she;
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:700,margin:"0 auto",paddingTop:30}}>
       <div className="f1 p-6 rounded" style={{background:C.panel,border:`1px solid ${C.spo2}`}}>
-        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.spo2,marginBottom:14}}>BASE HOSPITAL — {md?.name||"MICN"}</div>
+        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.spo2,marginBottom:14}}>BASE HOSPITAL: {md?.name||"MICN"}</div>
         <div style={{fontFamily:MONO,fontSize:11,color:C.dim,lineHeight:1.9,marginBottom:16,borderLeft:`2px solid ${C.line}`,paddingLeft:12}}>
           <div>WHAT YOU GAVE {mdPr.obj.toUpperCase()}</div>
           <div style={{color:C.text}}>{PI[g.pi]?.n||"no impression declared"}</div>
@@ -7828,7 +7261,8 @@ export default function App({onHome}={}){
 
   /* ═══ DEBRIEF ═══ */
   if(g.phase==="debrief"){const o=g.outcome, lucky=!o.died&&g.evidence.length<2;
-    const ROWS=["HR","BP (R)","BP (L)","SpO₂","RR","EtCO₂","Glu"];
+    // SpO2 is left out entirely when it was never measured (debriefVitalRows).
+    const ROWS=debriefVitalRows(g.vitals);
     const gaps=ROWS.filter(k=>!g.vitals[k]);
     // End-of-call diagnosis-guessing game ("Medicdle"). truthKeys is [] for
     // the content-only scenarios (doa/prankCall/benignFaint/minorSprain/
@@ -7839,31 +7273,22 @@ export default function App({onHome}={}){
     const mdSolvedSet=new Set(mdSolved);
     const mdDone=truthKeys.length===0||!!g.mdSkipped||mdSolvedSet.size>=truthKeys.length||mdGuesses.length>=6;
     const ddUnsolved=truthKeys.filter(k=>!mdSolvedSet.has(k));
-    const ddWrongCount=mdGuesses.filter(x=>!x.correct).length;
     const mdHintQueue=(()=>{const lists=ddUnsolved.map(k=>CONDITION_INFO[k].hints);
       const max=Math.max(0,...lists.map(l=>l.length)); const q=[];
       for(let i=0;i<max;i++) lists.forEach(l=>{if(l[i]) q.push(l[i]);}); return q;})();
-    const mdShownHints=mdHintQueue.slice(0,ddWrongCount);
-    const submitDdGuess=(textArg)=>{const text=(textArg??mdInput).trim(); if(!text||mdDone) return;
+    // Hints are opt-in: nothing shows until the player asks (Hint button).
+    const mdHintsRequested=g.mdHintsRequested||0;
+    const mdShownHints=shownDiagnosisHints(mdHintQueue,mdHintsRequested);
+    const submitDdGuess=()=>{const text=mdInput.trim(); if(!text||mdDone) return;
       const hit=ddUnsolved.find(k=>matchesCondition(text,k));
       setG(s=>({...s,mdGuesses:[...(s.mdGuesses||[]),{text,correct:!!hit}],
         mdSolved:hit?[...(s.mdSolved||[]),hit]:(s.mdSolved||[])}));
       setmdInput("");};
-    // Type-ahead over every condition the engine actually implements
-    // (CONDITION_INFO's own key list — not just truthKeys, since the whole
-    // point of the game is picking the right one out of the full library
-    // without being told which conditions are even in play). Scroll, don't
-    // scan: sorted alphabetically, filtered against both the name and its
-    // aliases so an abbreviation like "mi" or "svt" still surfaces the entry.
-    const mdAllKeys=Object.keys(CONDITION_INFO).sort((a,b)=>CONDITION_INFO[a].name.localeCompare(CONDITION_INFO[b].name));
-    const mdQuery=mdInput.trim().toLowerCase();
-    const mdMatches=mdQuery.length===0?[]:mdAllKeys.filter(k=>{const info=CONDITION_INFO[k];
-      return info.name.toLowerCase().includes(mdQuery)||info.aliases.some(a=>a.toLowerCase().includes(mdQuery));}).slice(0,12);
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:820,margin:"0 auto",paddingTop:16}}>
       {(<div className="f1 p-5 rounded mb-4" style={{background:C.panel,border:`1px solid ${C.line}`}}>
         <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.spo2,marginBottom:12}}>RADIO REPORT, AS DELIVERED</div>
         <div style={{fontFamily:MONO,fontSize:12,lineHeight:1.95}}>
-          <div><span style={{color:C.dim}}>UNIT</span>  Medic 12 · {LEVELS[g.level].name}{g.roster.length?` + ${g.roster.length} crew`:" · solo"}</div>
+          <div><span style={{color:C.dim}}>UNIT</span>  {g.lifeCallActive?g.myVeh?.name||"On foot":"Medic 12"} · {LEVELS[g.level].name}{g.roster.length?` + ${g.roster.length} crew`:" · solo"}</div>
           <div><span style={{color:C.dim}}>PATIENT</span>  {SC.title}</div>
           <div><span style={{color:C.dim}}>IMPRESSION</span>  {g.pi?PI[g.pi].n:<span style={{color:C.red}}>NONE DECLARED</span>}</div>
           <div style={{marginTop:8,color:C.dim}}>VITALS</div>
@@ -7881,42 +7306,29 @@ export default function App({onHome}={}){
           {g.doses.length>0&&<><div style={{marginTop:8,color:C.dim}}>GIVEN</div>
             {g.doses.map((d,i)=>{const s2=DRUGS[d.id]||PROCS[d.id];
               return <div key={i} style={{paddingLeft:14}}><span style={{color:C.faint}}>{clk(d.at-(g.onSceneAt??0))}</span> {s2?.name||d.id}</div>;})}</>}
-          <div style={{marginTop:8}}><span style={{color:C.dim}}>BASE</span>  <span style={{color:g.base?C.hr:C.red}}>{g.base?"CONTACTED":"NOT CONTACTED"}</span></div>
+          <div style={{marginTop:8}}><span style={{color:C.dim}}>BASE</span>  <span style={{color:g.base?C.hr:C.red}}>{g.base?"CONTACTED":g.lifeCallActive?"not required":"NOT CONTACTED"}</span></div>
         </div>
-        {gaps.length>0&&<div style={{fontSize:12.5,color:C.amber,marginTop:14,lineHeight:1.7,borderTop:`1px solid ${C.line}`,paddingTop:12}}>
-          You told the receiving physician "I don't have one" {gaps.length} {gaps.length===1?"time":"times"}.
-          Every blank is a question you chose not to answer.</div>}
+        {gaps.length>0&&!(g.lifeCallActive&&L===0)&&<div style={{fontSize:12.5,color:C.amber,marginTop:14,lineHeight:1.7,borderTop:`1px solid ${C.line}`,paddingTop:12}}>
+          {/* Bug AB: this used to claim the player "told the receiving physician 'I don't have one'",
+              although no handoff Q&A happens; it counts vitals never obtained. */}
+          {gaps.length} {gaps.length===1?"vital was":"vitals were"} never obtained ({gaps.join(", ")}).
+          Each is a question the receiving physician will ask that you could not have answered.</div>}
       </div>)}
       {!mdDone&&<div className="f1 p-6 rounded" style={{background:C.panel,border:`1px solid ${C.spo2}`}}>
         <div style={{fontFamily:MONO,fontSize:11,letterSpacing:".2em",color:C.spo2}}>GUESS THE DIAGNOSIS</div>
         <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.6}}>
-          This patient had {truthKeys.length} condition{truthKeys.length>1?"s":""} to find.
-          {" "}{Math.max(0,6-mdGuesses.length)} guess{6-mdGuesses.length===1?"":"es"} left.</div>
+          {Math.max(0,6-mdGuesses.length)} guess{6-mdGuesses.length===1?"":"es"} left.</div>
         {mdSolved.length>0&&<div style={{marginTop:12}}>
           {mdSolved.map(k=>(<div key={k} style={{fontSize:14,color:C.hr}}>✓ {CONDITION_INFO[k].name}</div>))}</div>}
         {mdShownHints.length>0&&<div className="mt-4 pt-4" style={{borderTop:`1px solid ${C.line}`}}>
           <div style={{fontFamily:MONO,fontSize:9.5,letterSpacing:".14em",color:C.amber,marginBottom:6}}>HINTS</div>
           {mdShownHints.map((h,i)=>(<div key={i} style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>· {h}</div>))}</div>}
+        {mdHintsRequested<mdHintQueue.length&&<button onClick={()=>setG(s=>({...s,mdHintsRequested:(s.mdHintsRequested||0)+1}))}
+          className="mt-3 px-3 py-1.5 rounded" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:12}}>Hint</button>}
         {mdGuesses.length>0&&<div className="mt-4 pt-4" style={{borderTop:`1px solid ${C.line}`}}>
           <div style={{fontFamily:MONO,fontSize:9.5,letterSpacing:".14em",color:C.faint,marginBottom:6}}>PAST GUESSES</div>
           {mdGuesses.map((x,i)=>(<div key={i} style={{fontSize:12,color:x.correct?C.hr:C.red}}>{x.correct?"✓":"✗"} {x.text}</div>))}</div>}
-        <div className="flex gap-2 mt-5">
-          <input value={mdInput} onChange={e=>setmdInput(e.target.value)}
-            onKeyDown={e=>{if(e.key==="Enter") submitDdGuess();}}
-            placeholder="Start typing a condition..." className="px-3 py-2 rounded flex-1"
-            style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:13}}/>
-          <button onClick={()=>submitDdGuess()} className="px-4 py-2 rounded"
-            style={{background:"#0F2A1E",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Guess</button>
-        </div>
-        {mdMatches.length>0&&<div className="mt-2 rounded" style={{maxHeight:200,overflowY:"auto",
-            background:C.panelHi,border:`1px solid ${C.line}`}}>
-          {mdMatches.map(k=>{const already=mdSolvedSet.has(k);
-            return (<button key={k} disabled={already} onClick={()=>submitDdGuess(CONDITION_INFO[k].name)}
-              className="text-left w-full px-3 py-2" style={{display:"block",background:"transparent",border:"none",
-                borderBottom:`1px solid ${C.line}`,color:already?C.faint:C.text,fontSize:12.5,
-                cursor:already?"default":"pointer"}}>
-              {already?"✓ ":""}{CONDITION_INFO[k].name}</button>);})}
-        </div>}
+        <DiagnosisInput value={mdInput} onChange={setmdInput} onSubmit={submitDdGuess}/>
         <button onClick={()=>setG(s=>({...s,mdSkipped:1}))} className="mt-3 block"
           style={{background:"transparent",border:"none",color:C.faint,fontSize:11.5,textDecoration:"underline",cursor:"pointer"}}>
           Skip — just show me</button>
@@ -7932,7 +7344,7 @@ export default function App({onHome}={}){
         // read, per this queue item's own explicit constraint.
         const hasComplication=!o.died&&!lucky&&o.notes.length>0;
         const band=o.died?{label:"PATIENT DIED",color:C.red}
-          :lucky?{label:"SURVIVED — BUT UNEARNED",color:C.amber}
+          :lucky?{label:"SURVIVED, BUT UNEARNED",color:C.amber}
           :hasComplication?{label:"SURVIVED — WITH A DEFICIT",color:C.amber}
           :{label:"PATIENT SURVIVED",color:C.hr};
         return (<div className="f1 p-6 rounded" style={{background:C.panel,border:`1px solid ${band.color}`}}>
@@ -7940,7 +7352,7 @@ export default function App({onHome}={}){
           {band.label}</div>
         {hasComplication&&<div style={{fontSize:12.5,color:C.dim,marginTop:6,lineHeight:1.6}}>
           The patient lived, but something in how you got there is worth a second look — see PROTOCOL below.</div>}
-        <div style={{fontSize:22,fontWeight:600,marginTop:12}}>It was {o.truth.toLowerCase()}.</div>
+        <div style={{fontSize:22,fontWeight:600,marginTop:12}}>{o.handoff?o.truth:`It was ${o.truth.toLowerCase()}.`}</div>
         {truthKeys.length>0&&!g.mdSkipped&&<div style={{fontFamily:MONO,fontSize:11,color:C.spo2,marginTop:6}}>
           Diagnosis game: {mdSolvedSet.size}/{truthKeys.length} correct in {mdGuesses.length} guess{mdGuesses.length===1?"":"es"}.</div>}
         {o.arrest&&<div className="mt-4 p-4 rounded" style={{background:"#1A1013",border:`1px solid ${C.red}`}}>
@@ -8030,7 +7442,7 @@ export default function App({onHome}={}){
               Used out-of-scope, via override: {Object.keys(g.oosUsed).map(id=>(DRUGS[id]||PROCS[id])?.name||id).join(", ")}.</div>}
             <div style={{fontSize:13,color:C.text,marginTop:8,lineHeight:1.6}}>{R.line}</div>
           </div>);})()}
-        {g.gmode==="career"&&limitedItemsActive(g)&&(()=>{
+        {!g.lifeCallActive&&g.gmode==="career"&&limitedItemsActive(g)&&(()=>{
           const short=g.supplyStock?Object.entries(g.supplyStock).filter(([id,qty])=>qty<(g.loadoutSelection?.carried?.[id]||0)):[];
           return (<div className="mt-6 pt-5" style={{borderTop:`1px solid ${C.line}`}}>
             <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim,marginBottom:8}}>RIG STATUS</div>
@@ -8057,7 +7469,7 @@ export default function App({onHome}={}){
           {g.gmode==="career"&&g.career
             ?<button onClick={()=>{const pay=shiftPay(g,{correct:!!o.correct,died:!!o.died});
               const result={title:SC.title,truth:o.truth,correct:!!o.correct,died:!!o.died,
-                lucky,evidence:g.evidence.length,notes:o.notes.length,base:!!g.base,pay};
+                lucky,declared:!!g.pi,evidence:g.evidence.length,notes:o.notes.length,base:!!g.base,pay,secs:g.t};
               const idx=g.career.idx+1, results=[...g.career.results,result];
               const money=(g.money||0)+pay;
               // §1.5.2/§1.5.3: this whole branch is gmode==="career" already
@@ -8089,7 +7501,7 @@ export default function App({onHome}={}){
                 // credited here, at the one place a shift's full `results` list is
                 // complete, rather than in an effect.
                 const prevStats=g.lifetimeStats||blank().lifetimeStats;
-                const perfect=results.length>0&&results.every(r=>!r.died&&r.correct);
+                const perfect=shiftScore(results).perfect;
                 const stats=perfect?{...prevStats,perfectShifts:(prevStats.perfectShifts||0)+1}:prevStats;
                 const unlocked=perfect?newlyUnlocked(stats,g.achievements||[]):[];
                 const achievements=unlocked.length?[...(g.achievements||[]),...unlocked]:g.achievements;
@@ -8136,7 +7548,7 @@ export default function App({onHome}={}){
                 setG(()=>next);
               }}}
               className="px-5 py-3 rounded" style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13}}>
-              {g.career.idx+1>=g.career.queue.length?"Finish shift →":"Next call"}</button>
+              {g.lifeCallActive?"Done →":g.career.idx+1>=g.career.queue.length?"Finish shift →":"Next call"}</button>
             :<button onClick={()=>{const next={...blank(),...carry(g),phase:"station"};
                 writeSave(next.saveId,next,{name:next.saveName,gmode:next.gmode,level:next.level});
                 setG(()=>next);}}
@@ -8237,23 +7649,44 @@ export default function App({onHome}={}){
   // Zero-To-Hero open week. campaignArrivalPrompt is also where chapter scenes hand
   // control back between shifts; with a life clock running that means "back to the
   // week", and a shift only starts from the hub's Start button (lifeShiftReady).
-  if(g.phase==="life"||(g.phase==="campaignArrivalPrompt"&&g.life&&!g.lifeShiftReady)){
-    // A shift that runs calls: PATROL goes through Chapter 1's own arrival prompt; every other
-    // job seeds its scenario pool straight into the call loop, on the job's own unit.
-    const startCallShift=(jobId)=>setG(s=>{
-      const life={...s.life,worked:{...s.life.worked,[jobId]:s.life.day}};
-      if(LIFE_JOBS[jobId].calls==="ch1") return {...s,life,lifeJob:jobId,lifeShiftReady:1,phase:"campaignArrivalPrompt"};
-      const kind={eventMedic:"none",volunteerRescue:"volunteer",ift:"ambBLS",ems911:"ambBLS",medic911:"ambALS"}[jobId]||"ambBLS";
+  // Build the unit (department, roster, myVeh) for a life job that runs calls.
+  const buildLifeUnit=(jobId)=>({
+    kind: {eventMedic:"none",volunteerRescue:"volunteer",ift:"ambBLS",ems911:"ambBLS",medic911:"ambALS"}[jobId]||"ambBLS",
+    employer: LIFE_JOBS[jobId].employer,
+  });
+  // Only Chapter 1's PATROL shift comes through here; every other call job is a paged shift started by LifeHub
+  // (startPagedShift) and its calls are run by runLifeCall below.
+  const startCallShift=(jobId)=>setG(s=>{
+    const life={...s.life,worked:{...s.life.worked,[jobId]:s.life.day}};
+    return {...s,life,lifeJob:jobId,lifeShiftReady:1,phase:"campaignArrivalPrompt"};
+  });
+  // Run a life call (shift or bystander) from the pending call in s.life.
+  const runLifeCall=()=>setG(s=>{
+    const pending=s.life?.pendingCall;
+    if(!pending) return s;
+    const {scen, source, jobId}=pending;
+    const life=s.life;   // startPagedShift already marked the shift worked; a bystander call has no jobId
+    let unit, lifeJobVal;
+    if(source==="shift"){
+      const {kind, employer}=buildLifeUnit(jobId);
       const K=KINDS[kind];
-      const unit=kind==="none"
+      unit=kind==="none"
         ?{department:"EventMed",roster:[],myVeh:{key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"First-aid post"}}
         :(()=>{const partner=(K.crewFn({key:s.mode||"suburban",emrBias:0})||[]).find(p=>!p.pilot);
-          return {department:LIFE_JOBS[jobId].employer,roster:partner?[{...partner,id:"life_partner"}]:[],myVeh:{...K.vehicle,kind,name:K.label}};})();
-      return {...s,life,lifeJob:jobId,lifeUnitSaved:{department:s.department,roster:s.roster,myVeh:s.myVeh},...unit,
-        career:{queue:shiftQueue(jobId),idx:0,results:[]},scopeLocked:1,
-        loadoutSelection:null,supplyStock:null,truckReserve:null,callsSinceLoadoutRefresh:0,phase:"station",stationBoardOpen:false};
-    });
-    return (<Shell g={g} setG={setG} css={css}><LifeHub g={g} setG={setG} onStartCallShift={startCallShift}/></Shell>);
+          return {department:employer,roster:partner?[{...partner,id:"life_partner"}]:[],myVeh:{...K.vehicle,kind,name:K.label}};})();
+      lifeJobVal=jobId;
+    }else{
+      unit={department:"Off duty",roster:[],myVeh:{key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"On foot"}};
+      lifeJobVal="bystander";
+    }
+    return enterKit({...s,life,lifeJob:lifeJobVal,lifeCallActive:1,lifeUnitSaved:{department:s.department,roster:s.roster,myVeh:s.myVeh},...unit,
+      career:{queue:[scen],idx:0,results:[]},scopeLocked:1,
+      loadoutSelection:null,supplyStock:null,truckReserve:null,callsSinceLoadoutRefresh:0,
+      scen,phase:"kit",...SCEN[scen].seed(),
+      exposed:initialExposure(SCEN[scen].clothing),shoesOff:initialShoes(SCEN[scen].clothing)},s.level?LEVELS[s.level].n:0);
+  });
+  if(g.phase==="life"||(g.phase==="campaignArrivalPrompt"&&g.life&&!g.lifeShiftReady)){
+    return (<Shell g={g} setG={setG} css={css}><LifeHub g={g} setG={setG} onStartCallShift={startCallShift} onRunCall={runLifeCall}/></Shell>);
   }
   if(g.phase==="campaignArrivalPrompt"){
     const isDebut=!g.arrivalPromptSeen;
@@ -8278,7 +7711,7 @@ export default function App({onHome}={}){
         return {...s,...patch,career:{queue,idx:0,results:[]},ch1ShiftIdx,
           loadoutSelection:null,supplyStock:null,truckReserve:null,callsSinceLoadoutRefresh:0,
           ch1BgUnits:{},ch1BgVignetteShownThisShift:false,lastBgDispatchAt:Date.now(),ch1StationTalkedThisShift:{},
-          scopeLocked:1,phase:"station",stationBoardOpen:false};
+          scopeLocked:1,phase:"station"};
       }
       return {...s,...patch,phase:"gmodePick"};
     });
@@ -8323,7 +7756,7 @@ export default function App({onHome}={}){
         // ch1BgVignetteShownThisShift needs an explicit reset here since
         // this phase doesn't route back through blank()/carry().
         ch1BgUnits:{},ch1BgVignetteShownThisShift:false,lastBgDispatchAt:Date.now(),ch1StationTalkedThisShift:{},
-        scopeLocked:1,phase:"station",stationBoardOpen:false};
+        scopeLocked:1,phase:"station"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationGarage}>
       <VNHeader title="GEARING UP"/>
@@ -8688,7 +8121,8 @@ export default function App({onHome}={}){
         [partner.relId]:s.relationships?.[partner.relId]||createRelationship({name:partner.name,role:partner.role,gender:partner.gender,startFriendship:15})};
       return {...s,relationships,chapter3Path:"fire",phase:"campaignCh3End"};
     });
-    return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationGarage}>
+    // the volunteer station (stationExterior): a two-bay house with its rigs inside (stationGarage is the county garage)
+    return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationExterior}>
       <VNHeader title="VOLUNTEER FIRE — ENGINE 42"/>
       <VNBox wide>
         <VNDialogue key="ch3Fire" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
@@ -9668,7 +9102,7 @@ export default function App({onHome}={}){
     const R=g.career.results, n=R.length||1;
     const shiftEarned=R.reduce((a,r)=>a+(r.pay||0),0);
     const survived=R.filter(r=>!r.died).length;
-    const correctPct=Math.round(100*R.filter(r=>r.correct).length/n);
+    const {correctPct}=shiftScore(R);
     const luckyN=R.filter(r=>r.lucky).length;
     const avgEvid=(R.reduce((a,r)=>a+r.evidence,0)/n).toFixed(1);
     const baseN=R.filter(r=>r.base).length;
@@ -9679,10 +9113,10 @@ export default function App({onHome}={}){
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim}}>SHIFT COMPLETE — {LEVELS[g.level].name.toUpperCase()}</div>
       {isTutorialShift(g)&&<div className="f1" style={{fontSize:13,color:C.hr,marginTop:6}}>
         🎓 Tutorial shift complete — you're a probationary Northwood PATROL responder now.</div>}
-      <div className="f1" style={{fontSize:22,fontWeight:600,marginTop:8}}>{R.length} calls run.</div>
+      <div className="f1" style={{fontSize:22,fontWeight:600,marginTop:8}}>{R.length} call{R.length===1?"":"s"} run.</div>
       <div className="f1" style={{fontFamily:MONO,fontSize:12,color:C.amber,marginTop:4}}>Balance: ${g.money||0}</div>
       <div className="f2 grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
-        {[["Survived",`${survived}/${n}`,C.hr],["Correct impression",`${correctPct}%`,correctPct>=70?C.hr:C.amber],
+        {[["Survived",`${survived}/${n}`,C.hr],["Correct impression",correctPct==null?"n/a":`${correctPct}%`,correctPct>=70?C.hr:C.amber],
           ["Lucky (right w/o evidence)",luckyN,luckyN===0?C.hr:C.red],["Avg. findings/call",avgEvid,C.spo2],
           ["Base contact used",`${baseN}/${n}`,C.violet],["Earned this shift",`$${shiftEarned}`,C.amber]].map(([lab,val,col])=>(
           <div key={lab} className="p-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`}}>
@@ -9723,6 +9157,16 @@ export default function App({onHome}={}){
             it's what you do with your own time between shifts, not a shift setting. */}
         <button onClick={()=>setG(s=>{
           if(s.learningMode!=="zth") return {...s,phase:"offDuty"};
+          // Zero-To-Hero: life call (shift or bystander) ends and the open week resumes.
+          if(s.lifeCallActive){
+            const r=s.career.results[s.career.results.length-1];
+            const ended=finishLifeCall({...s,life:s.life},{correct:r.correct,died:r.died,callHours:(r.secs||0)/3600});
+            const unit=s.lifeUnitSaved||{};
+            const next={...blank(),...carry(ended),...unit,phase:"life",lifeJob:null,lifeUnitSaved:null,lifeCallActive:0,
+              life:{...ended.life,storyPending:ended.life.storyPending}};
+            writeSave(next.saveId,next,{name:next.saveName,gmode:null,level:next.level});
+            return next;
+          }
           // Zero-To-Hero: the shift ends and the open week resumes at 16:00. The chapter
           // scene the old linear flow would have opened next waits at the station instead.
           const storyPending=s.ch8InternshipActive?"campaignCh8InternshipReview"
@@ -9733,23 +9177,23 @@ export default function App({onHome}={}){
             life:{...ended.life,storyPending:storyPending||ended.life.storyPending}};
           writeSave(next.saveId,next,{name:next.saveName,gmode:null,level:next.level});
           return next;})} className="px-5 py-3 rounded"
-          style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13}}>{g.learningMode==="zth"?"Head out →":"Off duty →"}</button>
+          style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13}}>{g.lifeCallActive?"Back to your day →":g.learningMode==="zth"?"Head out →":"Off duty →"}</button>
         {/* Chapter 6 re-entry: a player who backed out at campaignCh6Offer's
             reputation gate or campaignCh6Enroll's money gate has ch6Done
             still 0 — this is the only durable way back in, since neither
             of those bounce-outs land anywhere else that re-offers it. */}
-        {g.learningMode==="zth"&&g.ch5Done&&!g.ch6Done&&<button onClick={()=>setG(s=>({...s,phase:"campaignCh6Offer"}))} className="px-5 py-3 rounded"
+        {g.learningMode==="zth"&&!!g.ch5Done&&!g.ch6Done&&<button onClick={()=>setG(s=>({...s,phase:"campaignCh6Offer"}))} className="px-5 py-3 rounded"
           style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>AEMT school (Chapter 6) →</button>}
         {/* Chapter 8 entry: per design doc's own "Ch6/Ch7 optional branch"
             amendment, reachable either after Ch.7 (AEMT path) or directly
             once AEMT was skipped (campaignCh6SkipConfirm's own route) — in
             both cases gated on paramedicApplicationFloor actually being met,
             same honest floor check campaignCh7End's own text already uses. */}
-        {g.learningMode==="zth"&&(g.ch7Done||g.ch6SkippedAemt)&&!g.paramedicCertified&&!g.paramedicAdmitted&&
+        {g.learningMode==="zth"&&!!(g.ch7Done||g.ch6SkippedAemt)&&!g.paramedicCertified&&!g.paramedicAdmitted&&
           paramedicApplicationFloor(g.calls911,g.aemtCalls,g.iftCalls,g.eventCalls)>=PARAMEDIC_APPLICATION_FLOOR_MIN&&
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh8Intro"}))} className="px-5 py-3 rounded"
           style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>Apply to Paramedic school (Chapter 8) →</button>}
-        {g.learningMode==="zth"&&g.paramedicAdmitted&&!g.paramedicCertified&&!g.ch8InternshipActive&&
+        {g.learningMode==="zth"&&!!g.paramedicAdmitted&&!g.paramedicCertified&&!g.ch8InternshipActive&&
           <button onClick={()=>setG(s=>({...s,phase:g.ch8InternshipDone?"campaignCh8FinalExam":"campaignCh8Rotations"}))} className="px-5 py-3 rounded"
           style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>Continue Paramedic school (Chapter 8) →</button>}
         <button onClick={()=>{const next={...blank(),...carry(g),phase:"saves"};
@@ -10241,7 +9685,7 @@ export default function App({onHome}={}){
       const pool=Object.keys(SCEN).filter(k=>k!=="baseline");
       const queue=[...pool].sort(()=>Math.random()-.5).slice(0,CH8_INTERNSHIP_CALLS_REQUIRED);
       return {...s,career:{queue,idx:0,results:[]},ch8InternshipActive:1,scopeLocked:1,
-        loadoutSelection:null,supplyStock:null,truckReserve:null,callsSinceLoadoutRefresh:0,phase:"station",stationBoardOpen:false};
+        loadoutSelection:null,supplyStock:null,truckReserve:null,callsSinceLoadoutRefresh:0,phase:"station"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationGarage}>
       <VNHeader title="FIELD INTERNSHIP"/>
@@ -10590,7 +10034,10 @@ export default function App({onHome}={}){
   // body-part-independent and belongs at the FAR LEFT under every region. Pull it
   // to the front while preserving the order of the rest. (Display order only —
   // the selected tab still defaults to g.tab, which is "assess".)
-  const tabsRaw=[...new Set(inR.map(a=>a.tab))];
+  // Bug M: a tab whose every action fails the scope/equipment gate (why()) used
+  // to show up empty (an EMT saw a blank IV/IO tab). Transient blocks (busy,
+  // already done) still keep a tab visible.
+  const tabsRaw=[...new Set(inR.filter(a=>!why(a)).map(a=>a.tab))];
   const tabs=tabsRaw.includes("general")?["general",...tabsRaw.filter(t=>t!=="general")]:tabsRaw;
   const tab=tabs.includes(g.tab)?g.tab:tabs[0];
   const rem=tp?effTransportTime(SC,g.destHospitalType,g)-g.transportT:SC.limit-(g.t-(g.onSceneAt??g.t));
@@ -10604,6 +10051,7 @@ export default function App({onHome}={}){
   // task (crowd control, traffic, keeping a hazard contained) that takes
   // them off the crew roster for orders, same spirit as a monitor task
   // that occupies a hand indefinitely.
+  // The tab count (bug L) counts providers only; the bystander is listed but is not crew.
   const crew=[...(!tp&&!g.bystanderDismissed?[bystander]:[]),
     ...g.crew.filter(c=>!c.pilot&&!(g.securedIds||[]).includes(c.id))];
   // MCI/roster support: roster() is a no-op single-entry list for every
@@ -10614,11 +10062,100 @@ export default function App({onHome}={}){
   const multiPatient=rosterList.length>1;
   const switchPatient=(id)=>setG(s=>{setActivePatient(s,id); return {...s,activePatientId:id};});
   const PANELS=[["actions","Actions"],...(multiPatient?[["triage",`Triage · ${rosterList.length}`]]:[]),
-    ["crew",`Crew · ${crew.length}`],["monitor","Monitor"],
+    ["crew",`Crew · ${crew.filter(c=>c.id!=="bys").length}`],["monitor","Monitor"],
     [tp?"report":"transport",tp?"Report":"Transport"]];
   const TN={assess:"Assess",airway:"Airway",meds:"Meds",iv:"IV/IO",procedures:"Procedures",general:"General"};
+  // Indicated actions first; the rest behind "More" (src/indications.js). The
+  // context holds only what the player can see or has measured.
+  const indCtx=buildIndicationCtx({s:g,v:V,SC,wounds:woundsFor(SC?.condition),
+    fbao:conditionHas(SC?.condition,"fbao"),ageYears:patientAge(g)});
+  const deathShown=declareDeathIndicated(indCtx);
+  const declareDeathBtn=()=>(<button key="declareDeath" disabled={!!g.busy} onClick={confirmDeclareDeath}
+        className="text-left px-3 py-2 rounded w-full mt-3"
+        style={{background:"#12100E",border:`1px solid ${C.faint}`,color:C.dim,fontSize:13}}>
+        Declare death on scene
+        <div style={{fontFamily:MONO,fontSize:10,color:C.faint,marginTop:2}}>Field pronouncement: {LNAME(4)}+ only. Ends the call.</div>
+      </button>);
+  const renderTabActions=(selectedTab)=>{
+    const inTab=inR.filter(a=>a.tab===selectedTab&&!a.hideInList);
+    const {shown,more}=splitByIndication(inTab,indCtx);
+    const grouped=selectedTab==="meds"||selectedTab==="procedures";
+    const cats=selectedTab==="meds"?DRUG_CATEGORIES:PROC_CATEGORIES;
+    const catOf=selectedTab==="meds"?(a=>drugCategoryOf(a.drug)):(a=>procCategoryOf(a.id));
+    // Same buttons and category grouping for both lists. Returns [nodes, count].
+    const build=(list)=>{
+      if(!grouped){const btns=list.map(Btn).filter(Boolean);return [btns,btns.length];}
+      const byCat=[...Object.keys(cats),"Other"].map(cat=>[cat,list.filter(a=>catOf(a)===cat).map(Btn).filter(Boolean)])
+        .filter(([,btns])=>btns.length>0);
+      return [byCat.map(([cat,btns])=><React.Fragment key={cat}>
+          <div style={{fontFamily:MONO,fontSize:9.5,letterSpacing:".12em",color:C.faint,marginTop:8,marginBottom:2}}>{cat.toUpperCase()}</div>
+          {btns}
+        </React.Fragment>),byCat.reduce((n,[,b])=>n+b.length,0)];
+    };
+    const [shownRows,shownN]=build(shown);
+    const [moreRows,moreN0]=build(more);
+    const deathInMore=selectedTab==="general"&&canDeclareDeath&&!tp&&!deathShown;
+    const moreN=moreN0+(deathInMore?1:0);
+    const moreKey=`${g.region}/${selectedTab}`, open=!!menuMoreOpen[moreKey];
+    const handsFull=grouped?!!g.busy:(!!g.busy&&selectedTab!=="assess"&&selectedTab!=="general");
+    const emptyMsg=handsFull?"Hands full: wait for the current task to finish.":g.forcedTask?"Nothing available while under order: see the task above."
+      :moreN>0?null:"Nothing available here right now.";
+    return <>
+      {shownN===0?(emptyMsg&&<div style={{fontSize:12,color:C.faint,padding:"4px 2px"}}>{emptyMsg}</div>):shownRows}
+      {moreN>0&&<button type="button" aria-expanded={open} onClick={()=>setMenuMoreOpen(m=>({...m,[moreKey]:!m[moreKey]}))}
+        className="text-left px-3 py-1 rounded w-full mt-2"
+        style={{background:"transparent",border:`1px dashed ${C.line}`,color:C.dim,fontFamily:MONO,fontSize:11,cursor:"pointer"}}>
+        {`More (${moreN})`}</button>}
+      {moreN>0&&open&&<>{moreRows}{deathInMore&&declareDeathBtn()}</>}
+    </>;
+  };
+  const renderGeneralActions=(selectedTab)=>(
+    <>
+      {selectedTab==="general"&&L>=4&&L<5&&SC.micn&&<button disabled={!!g.busy||!!g.base} onClick={()=>setG(s=>({...s,micnOpen:1}))}
+        className="text-left px-3 py-2 rounded w-full mt-3"
+        style={{background:C.panelHi,border:`1px solid ${C.spo2}`,color:g.base?C.faint:C.spo2,fontSize:13}}>
+        Contact Base: online medical direction
+        <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>{g.base?"already consulted":"the physician may be wrong"}</div>
+      </button>}
+      {selectedTab==="general"&&canDeclareDeath&&!tp&&deathShown&&declareDeathBtn()}
+    </>);
+  const woundColors=SC?Object.fromEntries(Object.entries(woundsFor(SC.condition))
+    .filter(([regionId])=>g.exposed?.[regionId])
+    .map(([regionId,wound])=>[regionId,woundColor(wound)])):{};
+  const shownDone=visibleDone(g.done,g.busy,g.cBusy);
+  const regionState={
+    tints:Object.fromEntries(Object.entries(woundColors)
+      .filter(([,color])=>color==="red"||color==="yellow")
+      .map(([regionId,color])=>[regionId,color==="red"?"severe":"injured"])),
+    treatedRegions:[...new Set([...A.filter(a=>a.region&&shownDone[a.doneKey||a.id]).map(a=>a.region),
+      ...Object.values(shownDone).map(r=>r.region).filter(Boolean)])],
+  };
+  const doneRows=doneRowsFor(shownDone,inR,g.region,RN[g.region]);
+  const selectedWound=g.exposed?.[g.region]&&SC?woundsFor(SC.condition)[g.region]:null;
+  const selectedWoundDef=selectedWound?woundDef(selectedWound):null;
+  const selectedShown=selectedWound?woundShown(g,g.region,selectedWound):null;
+  const selectedAnkle=SC&&!selectedWound?ankleFindingVisible(SC.condition,g.region,g.exposed,g.shoesOff):null;
+  const overviewRegion=[
+    ...(selectedWound&&selectedWoundDef?[{text:`${selectedShown.label} - ${selectedShown.severity}: ${selectedShown.desc}`,tone:selectedShown.color==="red"?"bad":"warn"}]
+      :selectedAnkle?[{text:selectedAnkle.text,tone:"warn"}]
+      :g.exposed?.[g.region]?[{text:"No visible injury.",tone:"ok"}]:[]),
+    ...doneRows.map(row=>({text:`${row.label}  ${clk(row.at-(g.onSceneAt??0))}`,tone:"done"})),
+    ...(doneRows.length===0&&!selectedWound?[{text:"Nothing done here yet.",tone:"ok"}]:[]),
+  ];
+  const overviewLogs=overviewEntries((g.log||[]).filter(entry=>OVERVIEW_LOG_KINDS.includes(entry.kind)),g.exposed)
+    .map(entry=>({text:entry.text,tone:entry.kind==="obs"?"info":entry.kind==="warn"?"warn":"bad"}));
+  const overviewGlobal=[...overviewLogs,{text:`IV/IO: ${g.ivSites?.length?g.ivSites.map(site=>RN[site]).join(", "):"None"}`,tone:"done"}];
+  const crewNames=(g.crew||[]).map(member=>member.name).filter(Boolean);
+  const activity=(g.log||[]).filter(entry=>["you","good","proc","splint"].includes(entry.kind)
+    ||crewNames.some(name=>{
+      const text=(entry.text||"").toLowerCase(), prefix=name.toLowerCase();
+      return text.startsWith(`${prefix} starts`)||text.startsWith(`${prefix} finished`);
+    })).slice(-30).map(entry=>({t:clk(entry.t-(g.onSceneAt??0)),text:entry.text}));
+  const quick=(g.log||[]).filter(entry=>entry.kind==="obs").slice(-30)
+    .map(entry=>({t:clk(entry.t-(g.onSceneAt??0)),text:entry.text}));
 
   return (<Shell g={g} setG={setG} css={css} lights={tp&&g.code===3} full>
+    <MeasuredContext.Provider value={{vitals:g.vitals,t:g.t}}>
     {/* Voice-command mic indicator — only shown once the player has actually
         turned it on (settings), so it never appears as a mystery badge for
         everyone else. Color/text reflect useVoiceCommands' own real status,
@@ -10679,9 +10216,9 @@ export default function App({onHome}={}){
       pat={g.patient} assist={g.procedureAssist}
       onDirectCrew={directHoldPressure} onReleaseCrew={releaseHoldPressure}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
-      onResolve={resolveAccessMinigame}/>}
+      onResolve={resolveAccessMinigame} entry={g.accessMinigame.action?.id}/>}
     {g.accessMinigame&&g.accessMinigame.kind==="bp"&&<BpMinigame open kind="bp"
-      pat={g.patient} assist={g.procedureAssist}
+      pat={bpMinigamePat(g.patient,g.accessMinigame.action?.id)} assist={g.procedureAssist}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
       onResolve={resolveAccessMinigame}/>}
     {g.accessMinigame&&g.accessMinigame.kind==="proc"&&<ProcMinigame open kind="proc"
@@ -10695,9 +10232,15 @@ export default function App({onHome}={}){
       energyJ={g.defib?.charged?g.defib.energy:null}
       pat={g.patient} assist={g.procedureAssist}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
+      padsOn={g.padsOn||g.devices?.pads}
       onClearPatient={clearPatientForShock} onResolve={resolveAccessMinigame}/>}
     {g.accessMinigame&&g.accessMinigame.kind==="gluc"&&<GlucometerMinigame open kind="gluc"
       pat={g.patient} assist={g.procedureAssist}
+      interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
+      onResolve={resolveAccessMinigame}/>}
+    {g.accessMinigame&&g.accessMinigame.kind==="palp"&&<PalpationMinigame open kind="palp"
+      assist={g.procedureAssist}
+      source={examSource(g.accessMinigame.action,(scenOf(g).probes||{})[g.accessMinigame.action.probe],g,V)}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
       onResolve={resolveAccessMinigame}/>}
     {g.accessMinigame&&g.accessMinigame.kind==="device"&&<DeviceMinigame open kind="device"
@@ -10707,7 +10250,7 @@ export default function App({onHome}={}){
       onResolve={resolveAccessMinigame}/>}
     {g.accessMinigame&&g.accessMinigame.kind==="auscultate"&&<AuscultationMinigame open kind="auscultate"
       mode={g.accessMinigame.mode} pat={g.patient} aspirated={g.aspirated}
-      sex={(scenOf(g)?.pronouns==="she"?"f":"m")}
+      sex={g.patient?.sex==="female"?"f":"m"}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
       onResolve={resolveAccessMinigame}/>}
     {g.accessMinigame&&g.accessMinigame.kind==="bvm"&&<BvmMinigame open kind="bvm" pat={g.patient}
@@ -10743,7 +10286,7 @@ export default function App({onHome}={}){
       pat={g.patient} assist={g.procedureAssist}
       interrupted={(g.eventAlertQueue||[]).length>(g.accessMinigame.alertBaseline||0)}
       onResolve={resolveAccessMinigame} onDialogue={fireMinigameDialogue}/>}
-    {L===0&&!tp&&!g.call911&&!g.call911Asked&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",zIndex:51,
+    {L===0&&!tp&&!onDuty(g)&&!g.call911&&!g.call911Asked&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,.6)",zIndex:51,
       display:"flex",alignItems:"center",justifyContent:"center"}}>
       <div className="p-5 rounded" style={{background:C.panel,border:`1px solid ${C.amber}`,maxWidth:360}}>
         <div style={{fontSize:15,fontWeight:600,color:C.amber}}>Call 911?</div>
@@ -10837,6 +10380,13 @@ export default function App({onHome}={}){
           {tp?`EN ROUTE · CODE ${g.code}`:`${SC.id} · ${LEVELS[g.level].name.toUpperCase()}`}</div>
         <div style={{fontSize:18,fontWeight:600}}>{SC.title}</div></div>
       <div style={{display:"flex",alignItems:"center",gap:12}}>
+        {alarms.length>0&&<div data-alarm-badge role="alert" style={{display:"flex",alignItems:"center",gap:6,border:`1px solid ${C.red}`,borderRadius:6,
+          padding:"3px 4px 3px 9px",fontFamily:MONO,fontSize:11,color:C.red,background:alarmLive?"#2A1418":"transparent",whiteSpace:"nowrap"}}>
+          ⚠ {alarms[0].label} {alarms[0].value}{alarms.length>1?` +${alarms.length-1}`:""}
+          {alarmLive?<button onClick={silenceNow} style={{background:"transparent",border:`1px solid ${C.red}`,borderRadius:4,color:C.red,
+            fontFamily:MONO,fontSize:10,padding:"2px 7px",cursor:"pointer"}}>Silence</button>
+            :<span style={{color:C.faint,paddingRight:5}}>silenced</span>}
+        </div>}
         <button onClick={()=>setG(s=>({...s,muted:!s.muted}))} title={g.muted?"Sound is off":"Sound is on"}
           style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:6,color:g.muted?C.faint:C.spo2,
             fontFamily:MONO,fontSize:11,padding:"5px 9px",cursor:"pointer",whiteSpace:"nowrap"}}>
@@ -10853,28 +10403,30 @@ export default function App({onHome}={}){
             {tp?`HOSPITAL IN ${clk(rem)}`:"ON SCENE"}</div></div>
       </div>
 
-           {g.phase === "transport" && (!g.transportSkipStart ? (
-               <button onClick={()=>setG(s=>({...s,transportSkipStart:s.t,transportSkipVitals:{...s.vitals}}))}
+           {g.phase === "transport" && (g.transportSkipStart==null ? (
+               <button onClick={()=>setG(s=>({...s,transportSkipStart:s.t}))}
                  className="px-4 py-2 rounded"
                  style={{background:"#0F2A1E",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}
                  >Skip Transport</button>
-           ) : null)}
+           ) : <span style={{fontFamily:MONO,fontSize:11,color:C.hr}}>Fast-forwarding to the hospital…</span>)}
     </div>
 
-    {g.busy&&(<div data-tutorial-id="busy-timer" className="mb-3 p-3 rounded" style={{background:"#1A1510",border:`1px solid ${C.amber}`}}>
+    {/* The slot keeps its height when idle so the medical menu never moves. */}
+    <div className="mb-3" style={{minHeight:92}}>
+    {g.busy&&(<div data-tutorial-id="busy-timer" className="p-3 rounded" style={{background:"#1A1510",border:`1px solid ${C.amber}`}}>
       <div className="flex justify-between"><span style={{fontSize:14,color:C.amber}}>{g.busy.label}…</span>
         <span style={{fontFamily:MONO,fontSize:16,color:C.amber}}>{Math.ceil(g.busy.left)}s</span></div>
       <div style={{height:4,background:"#2A2018",borderRadius:2,marginTop:6,overflow:"hidden"}}>
         <div style={{height:"100%",width:`${(1-g.busy.left/g.busy.dur)*100}%`,background:C.amber,transition:"width .1s linear"}}/></div>
-      <div className="flex justify-between items-center" style={{marginTop:5}}>
-        <span style={{fontSize:11,color:C.faint}}>Your hands are full — but you can still ask, listen, watch the monitor, and direct your crew.</span>
+      <div className="flex justify-end items-center" style={{marginTop:5}}>
         <button onClick={cancelAction} style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:6,
           color:C.dim,fontFamily:MONO,fontSize:10,padding:"3px 9px",cursor:"pointer"}}>cancel</button></div></div>)}
+    </div>
 
     <div className="px-stage">
       {/* ═══ LEFT — THE PATIENT AND THE WORK ═══ */}
       <div className="px-work">
-        {L===0&&!tp&&g.onSceneAt&&(()=>{
+        {L===0&&!tp&&!onDuty(g)&&g.onSceneAt&&(()=>{
           // Chapter 1 doesn't use the ordinary 5-minute Layperson hold at
           // all (tick loop's n.ch1CallEnding branch) — an arriving EMR+ unit
           // takes over and ends the call immediately, and that unit's own
@@ -10899,31 +10451,28 @@ export default function App({onHome}={}){
           <div style={{fontSize:13.5,marginTop:3}}>"{g.forcedTask.label}"</div>
           <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:3}}>Your other actions are locked until this is done.</div></div>}
         <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"flex-start"}}>
-          <div className="p-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,flex:"0 0 200px",maxWidth:220}}>
+          {(g.classicUi||g.panel!=="actions")&&<><div className="p-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,flex:"0 0 240px",maxWidth:260}}>
             <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:6}}>PATIENT</div>
-            <BodyMap active={g.region} ivSites={g.ivSites} injured={g.injuries||[]} touched={(k)=>A.some(a=>a.region===k&&g.done[a.doneKey||a.id])}
+            <BodyMap active={g.region} ivSites={g.ivSites} injured={g.injuries||[]} touched={(k)=>A.some(a=>a.region===k&&shownDone[a.doneKey||a.id])||Object.values(shownDone).some(r=>r.region===k)}
               woundColors={SC?Object.fromEntries(Object.entries(woundsFor(SC.condition)).filter(([r])=>g.exposed?.[r]).map(([r,w])=>[r,woundColor(w)])):{}}
               onPick={(k)=>setG(s=>({...s,region:k,tab:"assess",panel:"actions"}))}/>
             <div style={{fontFamily:MONO,fontSize:10,color:C.amber,textAlign:"center",marginTop:4}}>{RN[g.region].toUpperCase()}</div>
             {g.ivSites?.length>0&&<div style={{fontFamily:MONO,fontSize:9.5,color:C.hr,textAlign:"center"}}>IV/IO — {g.ivSites.map(l=>RN[l]).join(", ").toUpperCase()}</div>}
           </div>
-          {(()=>{const seen=new Set();
-            const rows=inR.map(a=>{const key=a.doneKey||a.id,rec=g.done[key];
-                if(!rec||seen.has(key)) return null; seen.add(key);
-                return {key,at:rec.at,label:key.startsWith("expose@")?`Exposed — ${RN[g.region]}`:a.label};})
-              .filter(Boolean).sort((x,y)=>x.at-y.at);
+          {(()=>{const rows=doneRowsFor(shownDone,inR,g.region,RN[g.region]);
             const wound=g.exposed?.[g.region]?woundsFor(SC.condition)[g.region]:null;
-            const wc=wound?woundColor(wound):null, wd=wound?woundDef(wound):null;
+            const ankle=wound?null:ankleFindingVisible(SC.condition,g.region,g.exposed,g.shoesOff);
+            const ws=wound?woundShown(g,g.region,wound):null;
             return (<div className="p-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,flex:"1 1 200px",maxWidth:280}}>
               <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:6}}>DONE — {RN[g.region].toUpperCase()}</div>
-              {wound&&wd&&<div className="mb-2 pb-2" style={{borderBottom:`1px solid ${C.line}`}}>
-                <div style={{fontSize:12,fontWeight:600,color:wc==="red"?C.red:C.amber}}>
-                  ● {WOUND_TYPES[wound.type].label} — {wound.severity}</div>
-                <div style={{fontSize:11.5,color:C.dim,marginTop:2}}>{wd.desc}</div></div>}
+              {ws&&<div className="mb-2 pb-2" style={{borderBottom:`1px solid ${C.line}`}}>
+                <div style={{fontSize:12,fontWeight:600,color:ws.color==="red"?C.red:C.amber}}>
+                  ● {ws.label}, {ws.severity}</div>
+                <div style={{fontSize:11.5,color:C.dim,marginTop:2}}>{ws.desc}</div></div>}
               {/* !! guards the React stray-0 render: initialExposure sets covered
                  regions to 0, and `{0 && <jsx>}` would print a literal 0 before
                  the patient is undressed. */}
-              {!!g.exposed?.[g.region]&&!wound&&<div className="mb-2 pb-2" style={{borderBottom:`1px solid ${C.line}`,fontSize:11.5,color:C.faint}}>No visible injury.</div>}
+              {!!g.exposed?.[g.region]&&!wound&&<div className="mb-2 pb-2" style={{borderBottom:`1px solid ${C.line}`,fontSize:11.5,color:ankle?C.amber:C.faint}}>{ankle?ankle.text:"No visible injury."}</div>}
               {rows.length===0?<div style={{fontSize:12,color:C.faint}}>Nothing done here yet.</div>
                 :rows.map(r=>(<div key={r.key} style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:12,marginBottom:3}}>
                     <span style={{color:C.text}}>{r.label}</span>
@@ -10938,6 +10487,7 @@ export default function App({onHome}={}){
                         Same subtraction here brings it into agreement. */}
                     <span style={{fontFamily:MONO,color:C.faint,whiteSpace:"nowrap"}}>{clk(r.at-(g.onSceneAt??0))}</span></div>))}
             </div>);})()}
+          </>}
           {Object.keys(g.cBusy).length>0&&<div className="p-3 rounded" style={{background:"#101C18",border:`1px solid ${C.hr}`,flex:"1 1 220px"}}>
             <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.hr,marginBottom:6}}>CREW WORKING</div>
             {Object.entries(g.cBusy).map(([k,b])=>(<div key={k} style={{fontSize:11.5,marginBottom:4}}>
@@ -10956,45 +10506,23 @@ export default function App({onHome}={}){
             {n.toUpperCase()}</button>))}
         </div>
 
-        {g.panel==="actions"&&(<div className="p-4 rounded" style={{background:C.panel,border:`1px solid ${C.line}`}}>
+        {g.panel==="actions"&&!g.classicUi&&<MedicalMenu tabs={tabs} tab={tab}
+          onTab={(nextTab)=>setG(s=>({...s,tab:nextTab}))}
+          renderActions={(selectedTab)=><>{renderTabActions(selectedTab)}{renderGeneralActions(selectedTab)}</>}
+          region={g.region} onPick={(regionId)=>setG(s=>({...s,region:regionId,tab:"assess",panel:"actions"}))}
+          ivSites={g.ivSites} regionState={regionState}
+          overview={{global:overviewGlobal,region:overviewRegion}} activity={activity} quick={quick}/>}
+
+        {g.panel==="actions"&&!!g.classicUi&&(<div className="p-4 rounded" style={{background:C.panel,border:`1px solid ${C.line}`}}>
           <div data-tutorial-id="tabs" className="flex gap-1 mb-3 flex-wrap">
             {tabs.map(k=>(<button key={k} onClick={()=>setG(s=>({...s,tab:k}))} className="px-3 py-1.5 rounded"
               style={{background:tab===k?"#16241C":"transparent",border:`1px solid ${tab===k?C.hr:C.line}`,
                 color:tab===k?C.hr:C.dim,fontFamily:MONO,fontSize:10}}>{(TN[k]||k).toUpperCase()}</button>))}
           </div>
           <div data-tutorial-id="actions" className="grid grid-cols-1 sm:grid-cols-2 gap-1.5" style={{maxHeight:430,overflowY:"auto"}}>
-            {(()=>{const inTab=inR.filter(a=>a.tab===tab&&!a.hideInList);
-              // F5: the medications tab groups by clinical category (cardiac,
-              // airway/RSI, analgesia, ...) instead of one flat alphabetical
-              // list — same DRUG_CATEGORIES the scope screen already uses.
-              if(tab==="meds"||tab==="procedures"){
-                const cats=tab==="meds"?DRUG_CATEGORIES:PROC_CATEGORIES;
-                const catOf=tab==="meds"?(a=>drugCategoryOf(a.drug)):(a=>procCategoryOf(a.id));
-                const byCat=[...Object.keys(cats),"Other"].map(cat=>[cat,inTab.filter(a=>catOf(a)===cat).map(Btn).filter(Boolean)])
-                  .filter(([,btns])=>btns.length>0);
-                if(byCat.length===0) return <div style={{fontSize:12,color:C.faint,padding:"4px 2px"}}>
-                  {g.busy?"Hands full — wait for the current task to finish.":g.forcedTask?"Nothing available while under order — see the task above.":"Nothing available here right now."}</div>;
-                return byCat.map(([cat,btns])=>(<React.Fragment key={cat}>
-                  <div className="col-span-1 sm:col-span-2" style={{fontFamily:MONO,fontSize:9.5,letterSpacing:".12em",color:C.faint,marginTop:8,marginBottom:2}}>{cat.toUpperCase()}</div>
-                  {btns}
-                </React.Fragment>));
-              }
-              const rendered=inTab.map(Btn).filter(Boolean);
-              if(rendered.length===0) return <div style={{fontSize:12,color:C.faint,padding:"4px 2px"}}>
-                {(!!g.busy&&tab!=="assess"&&tab!=="general")?"Hands full — wait for the current task to finish.":g.forcedTask?"Nothing available while under order — see the task above.":"Nothing available here right now."}</div>;
-              return rendered;})()}
+            {renderTabActions(tab)}
           </div>
-          {tab==="general"&&L>=4&&SC.micn&&<button disabled={!!g.busy||!!g.base} onClick={()=>setG(s=>({...s,micnOpen:1}))}
-            className="text-left px-3 py-2 rounded w-full mt-3"
-            style={{background:C.panelHi,border:`1px solid ${C.spo2}`,color:g.base?C.faint:C.spo2,fontSize:13}}>
-            Contact Base — online medical direction
-            <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>{g.base?"already consulted":"she may be wrong"}</div>
-          </button>}
-          {tab==="general"&&canDeclareDeath&&!tp&&<button disabled={!!g.busy} onClick={confirmDeclareDeath}
-            className="text-left px-3 py-2 rounded w-full mt-3"
-            style={{background:"#12100E",border:`1px solid ${C.faint}`,color:C.dim,fontSize:13}}>
-            ▲ Declare death on scene
-            <div style={{fontFamily:MONO,fontSize:10,color:C.faint,marginTop:2}}>Field pronouncement — {LNAME(4)}+ only. Ends the call.</div></button>}
+          {renderGeneralActions(tab)}
         </div>)}
 
         {g.panel==="triage"&&(<div className="p-4 rounded" style={{background:C.panel,border:`1px solid ${C.amber}`}}>
@@ -11026,14 +10554,16 @@ export default function App({onHome}={}){
             Only tasks within their licence show up — and anyone who outranks you won't take orders at all.
           </div>
           <div className="flex flex-col gap-3">
-            {crew.map(c=>{const busy=g.cBusy[c.id];
+            {crew.map(c=>{const busy=g.cBusy[c.id], open=openCrewId===c.id;
               return (<div key={c.id} data-testid="crew-order-card" className="p-3 rounded" style={{background:C.panelHi,border:`1px solid ${busy?C.hr:c.student?C.amber:C.line}`}}>
-                <div className="flex justify-between items-baseline mb-2">
+                <button data-testid="crew-toggle" aria-expanded={open} onClick={()=>setOpenCrewId(o=>toggleOpen(o,c.id))}
+                  className="flex justify-between items-baseline mb-2 w-full text-left"
+                  style={{background:"transparent",border:"none",padding:0,color:"inherit",cursor:"pointer"}}>
                   <span style={{display:"flex",alignItems:"center",gap:8}}>
-                    <img src={portraitFor(c)} onError={onImgError} alt="" width={28} height={28}
-                      style={{borderRadius:6,objectFit:"cover",border:`1px solid ${C.line}`}}/>
+                    {portraitFor(c)&&<img src={portraitFor(c)} onError={onImgError} alt="" width={28} height={28}
+                      style={{borderRadius:6,objectFit:"cover",border:`1px solid ${C.line}`}}/>}
                     <span style={{fontSize:14,fontWeight:600}}>{c.name}</span></span>
-                  <span style={{fontFamily:MONO,fontSize:10,color:c.student?C.amber:C.faint}}>{LEVELS[c.level].name.toUpperCase()}{c.student?" · STUDENT":""}</span></div>
+                  <span style={{fontFamily:MONO,fontSize:10,color:c.student?C.amber:C.faint}}>{open?"▾ ":"▸ "}{LEVELS[c.level].name.toUpperCase()}{c.student?" · STUDENT":""}</span></button>
                 {(c.vehicle||c.crewTitle)&&<div style={{fontFamily:MONO,fontSize:9.5,color:C.dim,marginTop:-6,marginBottom:6}}>
                   {c.vehicle?`${c.vehicle.type}${c.solo?" · alone":""}`:""}{c.crewTitle?` · ${c.crewTitle}`:c.vehicle?" · on scene":""}</div>}
                 {c.fatigue!=null&&<div style={{fontFamily:MONO,fontSize:9,color:C.faint,marginTop:-4,marginBottom:6}}>
@@ -11053,7 +10583,8 @@ export default function App({onHome}={}){
                     log:[...s.log,{t:s.t,kind:"obs",text:`${c.name} peels off to secure the scene.`}]}))}
                   className="text-left px-2.5 py-1.5 rounded w-full mb-2" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.faint,fontSize:11}}>
                   Assign — secure the scene<div style={{fontFamily:MONO,fontSize:9,color:C.faint}}>Off the roster for the rest of this call.</div></button>}
-                {busy&&<div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:6}}>
+                {!busy&&<div data-testid="crew-status" style={{fontSize:12,color:C.faint,marginBottom:6}}>Idle</div>}
+                {busy&&<div data-testid="crew-status" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:6}}>
                   <span style={{fontSize:12,color:C.hr}}>Working — {busy.task}{busy.taskId==="monitor"?" ● LIVE":` (${busy.left>9000?"ongoing":Math.ceil(busy.left)+"s"})`}</span>
                   {busy.taskId==="monitor"
                     ?<button onClick={()=>stopMonitor(c.id)}
@@ -11062,25 +10593,16 @@ export default function App({onHome}={}){
                       style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:6,color:C.dim,fontFamily:MONO,fontSize:10,padding:"3px 8px",cursor:"pointer"}}>cancel</button>}
                 </div>}
                 {/* Crew AI batch: a crew member is no longer locked to their
-                    current task (see order() — it now cancels-and-reassigns
-                    instead of refusing), so the task list stays visible even
-                    while busy, not just the cancel/release row above. Picking
-                    a different task here redirects them for real; picking
-                    their OWN current task just restarts it. */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
-                  {(()=>{const visible=orderableTasksFor(c);
-                    if(visible.length===0) return <div style={{fontSize:11,color:C.faint}}>Nothing to order right now.</div>;
-                    return visible.map(t=>{const fumble=failChance(effectiveCrewMorale(c,g.morale),t.lvl)*100, risky=fumble>=1;
-                      const dur=t.dur>9000?t.dur:t.dur+(c.student?5:0);
-                      const redirect=busy&&busy.taskId!==t.id;
-                      return (<button key={t.id} onClick={()=>order(c,t)} className="text-left px-2.5 py-1.5 rounded"
-                        style={{background:"transparent",border:`1px solid ${risky?C.amber:"#2E4A3A"}`,
-                          color:C.text,fontSize:11.5,cursor:"pointer"}}>
-                        <div>{redirect?"↳ ":""}{t.name}</div>
-                        <div style={{fontFamily:MONO,fontSize:9,color:risky?C.amber:C.dim}}>
-                          {t.dur>9000?"ongoing":`${dur}s`} · {fumble.toFixed(2)}% fumble</div>
-                      </button>);});})()}
-                </div>
+                    current task (see order(): it cancels-and-reassigns instead
+                    of refusing), so the drawer stays usable while busy. Picking
+                    a different task redirects them for real; picking their OWN
+                    current task just restarts it. Only the open card builds its
+                    task list; closed cards render no task buttons. */}
+                {openCrewId===c.id&&(()=>{const visible=orderableTasksFor(c);
+                  const gctx=crewGateCtx(g,V);
+                  return <CrewDrawer key={c.id} c={c} busy={busy} tasks={visible} gctx={gctx}
+                    targetState={(taskId)=>orderTargetState(g,taskId,c.id)}
+                    orderPick={orderPick} setOrderPick={setOrderPick} order={order}/>;})()}
               </div>);})}
           </div></div>)}
 
@@ -11122,7 +10644,21 @@ export default function App({onHome}={}){
             <div className="flex justify-between mb-3">
               <span style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim}}>MONITOR</span>
               <span style={{fontFamily:MONO,fontSize:10,color:attached.length?C.hr:C.faint}}>
-                {attached.length?`${attached.length} ATTACHED`:"NOTHING ATTACHED"}</span></div>
+                {monitorStatus(attached,DEVICES).header}</span></div>
+            {alarms.length>0&&<div data-monitor-alarm style={{border:`2px solid ${C.red}`,borderRadius:6,padding:"7px 10px",marginBottom:8,
+              background:alarmLive?"#2A1418":"transparent",display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+              <div style={{fontFamily:MONO,fontSize:12,color:C.red,lineHeight:1.7}}>
+                {alarms.map(a=><div key={a.type}>⚠ {a.label} {a.value}</div>)}</div>
+              {alarmLive?<button onClick={silenceNow} className="px-3 py-1.5 rounded" style={{background:"transparent",border:`1px solid ${C.red}`,color:C.red,fontSize:11.5,cursor:"pointer"}}>Silence alarm</button>
+                :<span style={{fontFamily:MONO,fontSize:10,color:C.faint}}>silenced</span>}
+            </div>}
+            {dv.bpcuff&&<div style={{display:"flex",alignItems:"center",gap:5,marginBottom:8,fontFamily:MONO,fontSize:10,color:C.dim}}>
+              <span>AUTO BP</span>
+              {[0,3,5].map(m=>{const on=(g.autoBPEvery||0)===m;
+                return <button key={m} aria-pressed={on} onClick={()=>setG(s=>({...s,autoBPEvery:m,autoBPLast:null}))}
+                  style={{background:on?C.panelHi:"transparent",border:`1px solid ${on?C.spo2:C.line}`,borderRadius:5,color:on?C.spo2:C.faint,
+                    fontFamily:MONO,fontSize:10,padding:"3px 8px",cursor:"pointer"}}>{m?`${m} min`:"Off"}</button>;})}
+            </div>}
             {leadsLive&&artifact>0.25&&
               <div style={{fontFamily:MONO,fontSize:10,color:C.amber||"#F2A33C",marginBottom:6}}>
                 ⚠ ARTIFACT — {movement>0?"patient movement is defeating the leads"
@@ -11132,11 +10668,10 @@ export default function App({onHome}={}){
             {o2Active&&
               <div style={{fontFamily:MONO,fontSize:10,color:o2Psi<=400?(C.amber||"#F2A33C"):C.dim,marginBottom:6}}>
                 O2 CYLINDER — {o2Psi} psi{o2Psi<=400?" — LOW, swap soon":""}</div>}
-            {dv.pulseox&&<PulseOxScreen spo2={V.spo2} pr={pulseRateFrom(V)} perf={perf}/>}
+            {dv.pulseox&&<PulseOxScreen spo2={DEVICES.pulseox.reads(V)?V.spo2:null} pr={DEVICES.pulseox.reads(V)?pulseRateFrom(V):null} perf={perf}/>}
             {waves.length===0&&!dv.pulseox
-              ?<div style={{fontSize:13,color:C.dim,padding:"24px 0",textAlign:"center"}}>
-                 Nothing is on the patient. Attach the pulse oximeter, capnography, monitor leads or an arterial line
-                 (from the relevant body region) and the waveforms appear here.</div>
+              ?<div data-monitor-empty style={{fontFamily:MONO,fontSize:12,color:C.faint,padding:"24px 0",textAlign:"center",background:"#05080A",borderRadius:6}}>
+                 {monitorStatus(attached,DEVICES).emptyText}</div>
               :waves.map(w=>{const m=WAVE_META[w.key],col=C[m.color]||C.hr;
                 return (<div key={w.key} style={{marginBottom:8}}>
                   <div style={{fontFamily:MONO,fontSize:9,letterSpacing:".14em",color:col,marginBottom:2}}>{m.label.toUpperCase()}</div>
@@ -11183,7 +10718,7 @@ export default function App({onHome}={}){
               <button disabled={!!g.busy} onClick={()=>setG(s=>{const pv=physio(s);const n=(s.twelveLeadCount||0)+1;
                   const snap={n,t:s.t,seed:Math.floor(s.t*10)+7*n,hr:pv.hr,ecg:pv.ecg,qrsWidth:pv.qrsWidth,k:pv.k,
                     infarctTerritory:pv.infarctTerritory,pr:pv.prInterval,
-                    info:{name:s.idKnown?s.patientName:"UNKNOWN",age:s.patient?.ageProfile?.age,bp:`${pv.sbp}/${pv.dbp}`,spo2:pv.spo2,id:scenOf(s).id}};
+                    info:{name:s.idKnown?s.patientName:"UNKNOWN",age:s.patient?.ageProfile?.age,...printoutVitals(s.vitals),id:scenOf(s).id}};
                   return {...s,twelveLeadCount:n,twelveLeadPrints:[snap,...(s.twelveLeadPrints||[])].slice(0,3),
                     log:[...s.log,{t:s.t,kind:"obs",text:"You print a 12-lead ECG."}]};})}
                 className="px-3 py-2 rounded mb-3" style={{background:C.panelHi,border:`1px solid ${C.hr}`,color:C.hr,fontSize:12.5,cursor:"pointer",display:"block"}}>
@@ -11277,42 +10812,54 @@ export default function App({onHome}={}){
                   <div style={{height:"100%",width:`${k*100}%`,background:k>=1?C.hr:C.amber,borderRadius:2}}/></div></div>);})}
           </div>}</div>)}
 
-        {g.panel==="log"&&(<div className="p-4 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,maxHeight:490,overflowY:"auto"}}>
+        {g.panel==="log"&&(<StickyLog count={g.log.length} className="p-4 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,maxHeight:490,overflowY:"auto"}}>
           {g.log.map((l,i)=>{const c=l.kind==="crit"?C.red:l.kind==="warn"?C.amber:l.kind==="good"?C.hr
             :l.kind==="disp"?C.spo2:l.kind==="you"?C.violet:l.kind==="pt"?C.text:C.dim;
             return (<div key={i} className="flex gap-2 mb-2.5" style={{fontSize:13,lineHeight:1.6}}>
               <span style={{fontFamily:MONO,fontSize:10,color:C.faint,paddingTop:2,flexShrink:0}}>{clk(l.t-(g.onSceneAt??0))}</span>
               <span style={{color:c,fontStyle:l.kind==="pt"?"italic":"normal"}}>{l.text}</span></div>);})}
-        </div>)}
+        </StickyLog>)}
 
         {g.panel==="transport"&&!tp&&(<div className="p-4 rounded" style={{background:"#1A1013",border:`1px solid ${C.red}`}}>
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.red,marginBottom:6}}>TRANSPORT</div>
-          <div style={{fontSize:11.5,color:C.dim,marginBottom:12,lineHeight:1.6}}>
-            Load and go. You will not have to declare a provider impression until you are wheels-down at the hospital —
-            so what you report there had better be backed by what you actually gathered here.</div>
-          <button disabled={!!g.busy||L===0} onClick={beginTransport} className="text-left px-3 py-2 rounded w-full"
+          <button disabled={!!isPinned(SC, g)||!!g.busy||L===0} onClick={()=>{
+              // Nothing measured or assessed on an unstable patient: ask once.
+              const needs=!g.transportConfirm&&transportNeedsConfirm({v:physio(g),sao2:g.patient?.sao2,
+                vitalsRecorded:Object.keys(g.vitals||{}).length,
+                assessmentsDone:A.filter(a=>a.tab==="assess"&&g.done[a.doneKey||a.id]).length});
+              if(needs) setG(s=>({...s,transportConfirm:1}));
+              else{setG(s=>({...s,transportConfirm:0}));beginTransport();}}} className="text-left px-3 py-2 rounded w-full"
             style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13,opacity:L===0?.4:1}}>
             ▲ Transport
             <div style={{fontSize:10,color:C.dim,marginTop:2}}>Load the truck and go.</div></button>
+          {isPinned(SC, g)&&<div style={{fontSize:11.5,color:C.amber,marginTop:8,lineHeight:1.6}}>{pinnedReason(SC, g)}</div>}
+          {!!g.transportConfirm&&<div style={{fontSize:12,color:C.amber,marginTop:10,lineHeight:1.6}}>
+            Nothing has been assessed yet.
+            <div style={{display:"flex",gap:8,marginTop:6}}>
+              <button onClick={()=>{setG(s=>({...s,transportConfirm:0}));beginTransport();}} className="px-3 py-1.5 rounded"
+                disabled={!!isPinned(SC, g)} style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:12}}>Transport anyway</button>
+              <button onClick={()=>setG(s=>({...s,transportConfirm:0}))} className="px-3 py-1.5 rounded"
+                style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:12}}>Stay and assess</button>
+            </div></div>}
           {L===0&&<div style={{fontSize:11.5,color:C.amber,marginTop:10,lineHeight:1.6}}>
             As a layperson you cannot transport. Keep them alive — care passes to EMS the moment a licensed unit arrives.</div>}
           {/* F22: patient refusal / AMA. A layperson can't process a legal
               refusal — same scope boundary as not being able to transport —
               so this only opens at EMR and above. Deliberately NOT
-              pre-blocked on the patient's actual consciousness state: the
-              whole point of the capacity-judgment step inside the flow is
-              that the PLAYER has to recognize impaired capacity themselves,
-              not have the game recognize it for them. */}
-          {L>=1&&<button disabled={!!g.busy} onClick={()=>setG(s=>({...s,amaOpen:1,amaStep:"capacity"}))}
+              pre-blocked for an awake or confused patient: the capacity step
+              is where the PLAYER has to recognize impaired capacity. A
+              drowsy or unresponsive patient cannot refuse anything, so the
+              option is not there (amaSign re-checks at signature). */}
+          {L>=1&&amaAllowed(V._cons)&&<button disabled={!!g.busy} onClick={()=>setG(s=>({...s,amaOpen:1,amaStep:"capacity"}))}
             className="text-left px-3 py-2 rounded w-full mt-3"
             style={{background:C.panelHi,border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>
             Patient refuses transport (AMA)
             <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>Assess capacity, explain risks, document the refusal.</div></button>}
-          {L>=4&&SC.micn&&<button disabled={!!g.busy||!!g.base} onClick={()=>setG(s=>({...s,micnOpen:1}))}
+          {L>=4&&L<5&&SC.micn&&<button disabled={!!g.busy||!!g.base} onClick={()=>setG(s=>({...s,micnOpen:1}))}
             className="text-left px-3 py-2 rounded w-full mt-3"
             style={{background:C.panelHi,border:`1px solid ${C.spo2}`,color:g.base?C.faint:C.spo2,fontSize:13}}>
             Contact Base — online medical direction
-            <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>{g.base?"already consulted":"she may be wrong"}</div>
+            <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>{g.base?"already consulted":"the physician may be wrong"}</div>
           </button>}
           {g.crew.some(c=>LEVELS[c.level].n>=5)&&g.commandLevel<5&&<button onClick={()=>setG(s=>{const doc=s.crew.find(c=>LEVELS[c.level].n>=5);
             return {...s,commandLevel:5,commander:{name:doc.name,level:doc.level,id:doc.id},forcedTask:null,
@@ -11341,10 +10888,6 @@ export default function App({onHome}={}){
                 {v?<><span style={{color:st?C.dim:C.text}}>{v.value}</span>
                   <span style={{color:st?C.amber:C.faint,fontSize:10}}> {st?`⚠ ${clk(g.t-v.at)} OLD`:`(${clk(v.at-(g.onSceneAt??0))})`}</span></>
                   :<span style={{color:C.red}}>NEVER OBTAINED ⚠</span>}</div>);})}
-          </div>
-          <div style={{fontSize:11.5,color:C.faint,marginTop:12,borderTop:`1px solid ${C.line}`,paddingTop:10,lineHeight:1.6}}>
-            You can only report what you measured. A stale vital read out as current is a lie you tell the receiving physician.
-            Everything in the truck is within reach now — go and fill the blanks.
           </div></div>)}
       </div>{/* end px-work */}
 
@@ -11356,15 +10899,15 @@ export default function App({onHome}={}){
             <span style={{fontFamily:MONO,fontSize:9,color:g.monitorBy?C.hr:C.faint}}>{g.monitorBy?"● LIVE MONITOR":"MEASURED ONLY"}</span></div>
           {ROWS.map(([k,c])=>{const v=g.vitals[k],age=v?g.t-v.at:0,soft=v&&age>SOFTSTALE&&age<=STALE,st=v&&age>STALE;
             return (<div key={k} style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",padding:"5px 0",borderBottom:`1px solid ${C.line}`}}>
-              <span style={{fontFamily:MONO,fontSize:11,color:C.dim}}>{k}</span>
+              <span style={{fontFamily:MONO,fontSize:11,color:C.dim}}>{vitalRowLabel(k)}</span>
               <div style={{textAlign:"right"}}>
-                <span style={{fontFamily:MONO,fontSize:18,color:!v?C.faint:staleColor(age,c)}}>{v?v.value:"– – –"}</span>
+                <span style={{fontFamily:MONO,fontSize:18,color:!v?C.faint:staleColor(age,c)}}>{v?v.value:missingVitalText(k,g.vitals,!!(g.leadsOn||g.devices?.leads))}</span>
                 {v&&<div style={{fontFamily:MONO,fontSize:9,color:st?C.amber:soft?SOFTAMBER:C.faint}}>{st?`STALE · ${clk(age)} OLD`:soft?`aging · ${clk(age)}`:`taken ${clk(v.at-(g.onSceneAt??0))}`}</div>}</div>
             </div>);})}
         </div>
         <div className="p-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,padding:12,borderRadius:8,flex:"1 1 auto",minHeight:220,maxHeight:"62vh",display:"flex",flexDirection:"column"}}>
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:8,flexShrink:0}}>NARRATIVE</div>
-          <div role="log" aria-label="Call narrative" style={{flex:"1 1 auto",minHeight:0,overflowY:"auto"}}>
+          <StickyLog count={g.log.length} role="log" aria-label="Call narrative" style={{flex:"1 1 auto",minHeight:0,overflowY:"auto"}}>
             <LiveDialogueAnnouncer log={g.log}/>
             {g.log.length===0
               ?<div style={{fontSize:12,color:C.faint,lineHeight:1.6}}>Nothing yet. What you do, and what it costs you, shows up here.</div>
@@ -11373,7 +10916,7 @@ export default function App({onHome}={}){
                 return (<div key={i} style={{display:"flex",gap:8,marginBottom:9,fontSize:12.5,lineHeight:1.55}}>
                   <span style={{fontFamily:MONO,fontSize:10,color:C.faint,paddingTop:2,flexShrink:0}}>{clk(l.t-(g.onSceneAt??0))}</span>
                   <span style={{color:c,fontStyle:l.kind==="pt"?"italic":"normal"}}>{l.text}</span></div>);})}
-          </div>
+          </StickyLog>
           {/* Talk to the patient — replaces the old fixed SAMPLE/OPQRST
               buttons (see askPatientFreeText). A real question ("when did
               this start", "are you allergic to anything") routes to the
@@ -11393,7 +10936,7 @@ export default function App({onHome}={}){
             <input type="text" value={askInput} onChange={(e)=>setAskInput(e.target.value)}
               disabled={blocked} maxLength={200}
               aria-label="Talk to the patient"
-              placeholder={g.busy?"Hands busy…":g.askPending?"Patient is composing a reply…":'Ask the patient — "When did this start?"'}
+              placeholder={g.busy?"Hands busy…":g.askPending?"Patient is composing a reply…":'Ask the patient'}
               style={{flex:1,minWidth:0,background:C.panelHi,border:`1px solid ${C.line}`,borderRadius:6,
                 color:C.text,fontSize:12.5,padding:"7px 9px"}}/>
             <button type="submit" disabled={blocked||!askInput.trim()}
@@ -11403,5 +10946,6 @@ export default function App({onHome}={}){
         </div>
       </div>
     </div>{/* end px-stage */}
-  </div></Shell>);
+  </div></MeasuredContext.Provider>
+  </Shell>);
 }

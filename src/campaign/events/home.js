@@ -1,9 +1,10 @@
 // Apartment life: the building, neighbors, chores, small domestic moments.
 import { E, broke, flush, tired, sad, met, fr, seen, hr, season, weekend, cert, lvl, anyJob, calls } from "./dsl.js";
+import { JOBS } from "../life.js";
 
 export const HOME = [
-  E({ id: "home_bea_intro", t: "Knock at the door", at: "home", w: (g) => g.life.day >= 3,
-    l: ["A woman in her sixties stands in the hall holding a plate of plantains wrapped in foil.",
+  E({ id: "home_bea_intro", t: "Knock at the door", at: "home", w: (g) => seen(g, "diner_collapse") && g.life.day - g.life.seen.diner_collapse >= 2 && g.life.hour >= 15 && g.life.hour < 20,
+    l: ["A woman in her sixties stands in the hall holding a mug of coffee.",
       "bea: Beatrice. Across the hall. I heard you moved in, and I heard you were at the diner the other night. Word travels.",
       "bea: Thirty one years in the ICU. If you ever want to talk shop, I'm across the hall and I don't sleep much."],
     ch: [{ x: "Invite her in for a minute", r: ["bea: Only a minute. My show is on at eight."], rel: { bea: 8 }, e: { mood: 5, satiety: 15 } },
@@ -11,7 +12,7 @@ export const HOME = [
   E({ id: "home_bea_bp", t: "Beatrice's blood pressure", at: "home", c: 0.25, w: (g) => met(g, "bea"),
     l: ["bea: You know how to take a manual pressure? Good. Do mine. My cuff at the pharmacy says one thing and my doctor says another."],
     ch: [{ x: "Take it carefully", r: ["You get 148 over 86 on the second try.", "bea: Ha. The pharmacy wins. Thank you, dear."], e: { knowledge: 0.4, confidence: 0.3 }, rel: { bea: 5 } },
-      { x: "Admit you're rusty", r: ["bea: Then we practice. Arm out. My arm, I mean."], e: { knowledge: 0.6 }, rel: { bea: 6 } }] }),
+      { x: "Admit you're rusty", minigame: "bp", r: ["bea: Then we practice. Arm out. My arm, I mean."], e: { knowledge: 0.6 }, rel: { bea: 6 } }] }),
   E({ id: "home_bea_story1", t: "Beatrice remembers", at: "home", c: 0.2, w: (g) => fr(g, "bea") >= 15,
     l: ["bea: My first code was 1987. A man younger than me. We worked him forty minutes and I went home and cleaned my whole kitchen at two in the morning.",
       "bea: Everybody has a kitchen. Find yours."],
@@ -34,7 +35,7 @@ export const HOME = [
     l: ["You sit at the table with your bank app open and do the math three times. It doesn't get better."],
     ch: [{ x: "Pick up extra shifts this week", e: { ambition: 0.5, burnout: 3, mood: -2 } },
       { x: "Cut groceries to rice and eggs", e: { money: 20, mood: -4, satiety: -10 } },
-      { x: "Call home and ask for help", r: ["The call is short and awkward. Forty dollars shows up the next morning."], e: { money: 40, mood: -3, confidence: -0.3 } }] }),
+      { x: "Call home and ask for help", r: ["The call is short and awkward. Forty dollars is in your account before you hang up."], e: { money: 40, mood: -3, confidence: -0.3 } }] }),
   E({ id: "home_savings", t: "A cushion, finally", at: "home", c: 0.4, w: (g) => flush(g),
     l: ["For the first time since you moved here, there's more in the account than one rent payment."],
     ch: [{ x: "Buy a good stethoscope", e: { money: -120, confidence: 1, mood: 6 }, f: { goodScope: true } },
@@ -136,9 +137,9 @@ export const HOME = [
     l: ["The dishes have been in the sink for four days. You've been stepping around your own life."],
     ch: [{ x: "Do five dishes. Just five.", r: ["You end up doing all of them."], e: { mood: 6, burnout: -2 } },
       { x: "Leave them", e: { mood: -3 } }] }),
-  E({ id: "home_first_paycheck", t: "Your first EMS paycheck", at: "home", w: (g) => anyJob(g) && Object.values(g.life.worked || {}).some((n) => n >= 2),
+  E({ id: "home_first_paycheck", t: "Your first EMS paycheck", at: "home", w: (g) => Object.keys(g.life.worked || {}).some((id) => JOBS[id] && JOBS[id].ems !== false && JOBS[id].pay > 0),
     l: ["Your first paycheck from EMS work hits the account. It isn't much. It's yours."],
-    ch: [{ x: "Frame a screenshot of it", e: { mood: 8, ambition: 0.5 } }, { x: "Straight to rent", e: { mood: 3 } }] }),
+    ch: [{ x: "Frame a screenshot of it", e: { mood: 8, ambition: 0.5 } }, { x: "Straight to rent", setAsideRent: true, e: { mood: 3 } }] }),
   E({ id: "home_year_anniv", t: "One year in Northwood", at: "home", w: (g) => g.life.day >= 113,
     l: ["One year since the boxes hit this floor. You look around. There's a plant, a calendar full of shifts, and a neighbor who'd notice if you went quiet."],
     ch: [{ x: "Make a list of what you learned", e: { mood: 10, confidence: 1, ambition: 1 } }] }),

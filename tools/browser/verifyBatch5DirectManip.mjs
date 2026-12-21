@@ -4,7 +4,7 @@
 //
 // Run: node tools/browser/verifyBatch5DirectManip.mjs   (needs `npm run dev`)
 
-import { launch, clickText, waitForPhase, setState, getState } from "./driver.mjs";
+import { launch, clickText, waitForPhase, setState, getState, toNameScreen, dragSlider } from "./driver.mjs";
 
 const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
 const findings = [];
@@ -22,10 +22,7 @@ async function freshCharacter(page) {
   await waitForPhase(page, "disclaimer", 5000);
   await clickText(page, "I understand");
   await waitForPhase(page, "saves", 5000);
-  await clickText(page, "New save");
-  await waitForPhase(page, "disclaimer", 5000);
-  await clickText(page, "I understand");
-  await waitForPhase(page, "namesave", 5000);
+  await toNameScreen(page);
   await page.fill('input[placeholder="First"]', "Batch");
   await page.fill('input[placeholder="Last"]', "Five");
   await clickText(page, "Start");
@@ -134,8 +131,7 @@ async function main() {
     if (await vialBtn.count()) {
       await vialBtn.click({ timeout: 5000 });
       await page.waitForTimeout(150);
-      const slider = page.locator('input[type="range"]').first();
-      await slider.fill("3");
+      await dragSlider(page, "Plunger", 3);
       await page.waitForTimeout(150);
       const bubbleG = page.locator("svg circle[r='10']").first();
       if (await bubbleG.count()) {

@@ -47,12 +47,16 @@ def main():
     n, cc, st, _ = cv2.connectedComponentsWithStats(hair.astype(np.uint8), 8)  # drop specks; keep real strands
     hair = np.isin(cc, [i for i in range(1, n) if st[i, 4] > 200])
     # the source's glasses frames get parsed as hair where they cross the temples: around the eyes, near-black hair
-    # pixels are frame, not hair (the base keeps its own eyes; glasses are a separate optional layer)
+    # pixels are frame, not hair (the base keeps its own eyes; glasses are a separate optional layer).
+    # A frame is dark RELATIVE TO THE HAIR: with black hair the fixed V < 70 test took the hair itself and cut a
+    # rectangular hole beside the eye (masc_afro, 2026-12-01; hair median V ~30). So the cut-off is also kept 45 below
+    # the hair's own median brightness, which switches the test off for black hair (frames cannot be told apart there).
+    hsv = cv2.cvtColor(w, cv2.COLOR_RGB2HSV); hairV = float(np.median(hsv[..., 2][hair])) if hair.any() else 255.0
     ey = np.nonzero(lay["eyes"][..., 3] > 40)
     if len(ey[0]):
         y0, y1, x0, x1 = ey[0].min() - 30, ey[0].max() + 30, ey[1].min() - 45, ey[1].max() + 45
-        hsv = cv2.cvtColor(w, cv2.COLOR_RGB2HSV); zone = np.zeros_like(hair); zone[max(0, y0):y1, max(0, x0):x1] = True
-        frame = zone & hair & (hsv[..., 2] < 70)
+        zone = np.zeros_like(hair); zone[max(0, y0):y1, max(0, x0):x1] = True
+        frame = zone & hair & (hsv[..., 2] < min(70, hairV - 45))
         hair &= ~cv2.dilate(frame.astype(np.uint8), np.ones((3, 3), np.uint8)).astype(bool)
     old = lay["hair"][..., 3] > 20
     out = {k: v.copy() for k, v in lay.items()}
@@ -70,7 +74,12 @@ def main():
     # gaps: where the old hair was and the new hair is not, the skin underneath was never drawn. Fill from the source
     # (forehead, ears, neck) inside its own figure; outside the source figure the gap is simply background.
     gap = old & ~hair
-    srcskin = np.isin(wl, [L["face"], L["armL"], L["armR"]]) & wfg
+    # never copy the source's own backdrop: the parser's face label bleeds a few pixels into it beside the ears, and
+    # those pale pixels showed as white smudges where the old (wider) hair had been (masc_wolf, masc_manbun, 2026-12-01).
+    # Backdrop = within 22 levels of the median border colour of the source (the generator draws a plain light grey).
+    bgc = np.median(np.concatenate([src[:6].reshape(-1, 3), src[-6:].reshape(-1, 3), src[:, :6].reshape(-1, 3), src[:, -6:].reshape(-1, 3)]), 0)
+    srcbg = np.abs(w.astype(np.int16) - bgc.astype(np.int16)).max(-1) < 22
+    srcskin = np.isin(wl, [L["face"], L["armL"], L["armR"]]) & wfg & ~srcbg
     skin = out[cfg["skinLayer"]]; fill = gap & srcskin & (skin[..., 3] < 200)
     skin[fill, :3] = w[fill]; skin[fill, 3] = 255
     # whatever the base drew on its old hair (bun ties, clips in the fixed layer) goes with the old hair
@@ -87,18 +96,34 @@ def main():
     allm = np.zeros_like(old)
     for k in out: allm |= out[k][..., 3] > 120
     closed = cv2.morphologyEx(allm.astype(np.uint8), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))) > 0
-    notch = binary_fill_holes(closed) & ~allm & headz & wfg
+    notch = binary_fill_holes(closed) & ~allm & headz & wfg & ~srcbg
     to_hair = notch & ~srcskin
     out["hair"][to_hair, :3] = w[to_hair]; out["hair"][to_hair, 3] = 255
     # inside the eye zone the source shows glasses frame: paint those pixels from the surrounding hair instead
     hsv2 = cv2.cvtColor(w, cv2.COLOR_RGB2HSV); eyezb = cv2.dilate((lay["eyes"][..., 3] > 20).astype(np.uint8), np.ones((61, 121), np.uint8)) > 0
-    fr = ((to_hair | hair) & eyezb & (hsv2[..., 2] < 90)); fr = cv2.dilate(fr.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+    fr = ((to_hair | hair) & eyezb & (hsv2[..., 2] < min(90, hairV - 45))); fr = cv2.dilate(fr.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
     fr &= out["hair"][..., 3] > 0
     if fr.any():
         out["hair"][..., :3] = cv2.inpaint(out["hair"][..., :3].copy(), fr.astype(np.uint8) * 255, 4, cv2.INPAINT_TELEA)
     to_skin = notch & srcskin
     out[cfg["skinLayer"]][to_skin, :3] = w[to_skin]; out[cfg["skinLayer"]][to_skin, 3] = 255
-    od = os.path.normpath(os.path.join(cfg["layersDir"], "..", a.id)); os.makedirs(od, exist_ok=True)
+    # pale rim: the hair mask's outer pixels are the source's anti-aliased edge, half backdrop, and showed as a white
+    # outline on a dark scene (masc_manbun, masc_ponytail, masc_afro, 2026-12-01). Peel hair pixels that touch the
+    # outside (no layer opaque next to them) and sit within 60 levels of the backdrop colour, up to 3 pixels deep.
+    for _ in range(3):
+        anyop = np.zeros_like(old)
+        for k in out: anyop |= out[k][..., 3] > 0
+        outside = cv2.dilate((~anyop).astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+        hv = out["hair"]; pale = np.abs(hv[..., :3].astype(np.int16) - bgc.astype(np.int16)).max(-1) < 60
+        rim = (hv[..., 3] > 0) & outside & pale
+        if not rim.any(): break
+        hv[rim, 3] = 0
+    # backdrop pockets between strands (between a bun and the crown) never touch the outside, so the peel above misses
+    # them; measured on masc_manbun: 127 pale hair pixels, median 17 levels from the backdrop. Any hair pixel within 30
+    # levels of the backdrop is backdrop (hair highlights of every hair colour sit further away) and becomes see-through.
+    pocket = (out["hair"][..., 3] > 0) & (np.abs(out["hair"][..., :3].astype(np.int16) - bgc.astype(np.int16)).max(-1) < 30)
+    out["hair"][pocket, 3] = 0
+    od =os.path.normpath(os.path.join(cfg["layersDir"], "..", a.id)); os.makedirs(od, exist_ok=True)
     layers = []
     for l in man["layers"]:
         b = out[l["name"]]

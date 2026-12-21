@@ -12,7 +12,7 @@
 //
 // Run: node tools/browser/verifyCareerCrewedVehicle.mjs   (needs `npm run dev`)
 
-import { launch, clickText, waitForPhase, getState } from "./driver.mjs";
+import { launch, clickText, waitForPhase, getState, toTitleScreen } from "./driver.mjs";
 
 const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
 
@@ -36,12 +36,13 @@ async function runChecks(page, consoleErrors) {
   await page.goto(BASE_URL);
   await page.evaluate(() => {
     try { localStorage.clear(); } catch {}
-    try { localStorage.setItem("proximate_tester_unlocked", "1"); } catch {}
   });
+  await page.reload();
+  await page.waitForTimeout(500);
 
   const findings = [];
 
-  await clickText(page, "Continue without AI");
+  await toTitleScreen(page);
   await clickText(page, "Go on shift");
   await waitForPhase(page, "disclaimer", 5000);
   await clickText(page, "I understand");
@@ -56,11 +57,14 @@ async function runChecks(page, consoleErrors) {
   await waitForPhase(page, "loading", 5000).catch(() => {});
   await waitForPhase(page, "gmodePick", 5000);
 
+  // Master of Your Scope was removed 2026-12-01; its manual setup wizard still runs for saves that picked it, so
+  // the test starts from such a save (learningMode "mos") instead of clicking the removed card.
+  await page.evaluate(() => window.__proximateTestSetState((s) => ({ ...s, learningMode: "mos" })));
   await clickText(page, "Career Mode");
-  await waitForPhase(page, "learningMode", 5000);
-  await clickText(page, "Master of Your Scope");
   await waitForPhase(page, "level", 5000);
-  await clickText(page, "Paramedic");
+  // The level pick now applies defaultManualSetup and jumps to scope, so the department/vehicle/partners/mode
+  // screens are no longer reachable by clicking; enter the department screen directly with the level set.
+  await page.evaluate(() => window.__proximateTestSetState((s) => ({ ...s, level: "paramedic", phase: "department" })));
   await waitForPhase(page, "department", 5000);
 
   // Not clickText() — see verifyCareerSetupWizard.mjs's own comment: the
@@ -108,7 +112,9 @@ async function runChecks(page, consoleErrors) {
         await waitForPhase(page, "scope", 5000);
         await checkBody(page, findings, "scope");
 
-        await page.locator("button", { hasText: "Ready" }).first().click();
+        await page.locator("button", { hasText: "Continue" }).first().click();
+        await waitForPhase(page, "protocols", 5000);
+        await page.locator("button", { hasText: "Continue" }).first().click();
         await waitForPhase(page, "ready", 5000);
         await checkBody(page, findings, "ready");
 

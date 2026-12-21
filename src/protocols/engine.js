@@ -39,6 +39,10 @@ export const lowSpo2      = (ctx)=> ctx.v.spo2>0 && ctx.v.spo2<94;
 // mental status (glucose checks to rule out hypoglycemia, stroke screens,
 // etc.) rather than every protocol file re-deriving it from _cons.
 export const altered      = (ctx)=> !!ctx.v._cons && ctx.v._cons!=="awake";
+// Hypoxic AND ventilating inadequately (not awake, or a slow rate). An awake,
+// talking hypoxic patient needs oxygen/CPAP, not a bag (bug B: the BVM rule
+// fired on any SpO2 < 90 and the partner started bagging awake patients).
+export const hypoxicHypovent = (ctx)=> hypoxic(ctx) && (altered(ctx) || (ctx.v.rr>0 && ctx.v.rr<10));
 
 // Returns the ordered list of {task, note, ruleId} that the protocol says
 // should be running right now. `running` is a Set (or array) of task ids

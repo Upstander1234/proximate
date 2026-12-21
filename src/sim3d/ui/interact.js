@@ -1,0 +1,186 @@
+// interact.js: the interaction menu, in the style of ACE's for Arma. The key is
+// HELD, not tapped: holding it opens a ring of labels around the crosshair for
+// whatever is under it, holding ctrl with it opens the self-interaction ring
+// (yourself and the seat you are sitting in), the mouse moves onto a label, and
+// LETTING GO of the key does that one thing. A label with a branch opens its
+// children as soon as the mouse reaches it, so a siren mode is one hold and one
+// slide away, not a hunt for a 5 cm button on the console.
+//
+// Nothing on the ring does a step for the player: every entry is one action the
+// player's own hands would take, and an action that cannot be done right now
+// keeps its place with its own reason instead of disappearing.
+//
+// The menu owns no game state. Providers hand it nodes:
+//   { id, label, children?, run?, disabled?, reason? }
+// label and children may be functions, so a node reads the live state when the
+// ring opens rather than when the provider was registered.
+
+const Z = 20;
+const RADIUS = 150;        // px from the crosshair to the root ring
+const CHILD_GAP = 30;      // px between stacked children
+
+const CSS = {
+  wrap: `position:fixed;inset:0;z-index:${Z};font:13px system-ui,sans-serif;color:#eaf1f4;pointer-events:none;display:none`,
+  dot: "position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#eaf1f4cc",
+  caption: "position:absolute;left:50%;top:calc(50% + 26px);transform:translate(-50%,0);max-width:40vw;text-align:center;color:#a9c3cf;text-shadow:0 1px 3px #000",
+  pill: "position:absolute;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;padding:5px 11px;border-radius:14px;background:#0f1c24e6;border:1px solid #3b5562;cursor:pointer;font:inherit;color:inherit",
+  on: "background:#1d4055f0;border-color:#7fd7ff;color:#ffffff",
+  off: "opacity:0.55;cursor:default",
+  branch: "position:absolute;height:1px;transform-origin:0 50%;background:#3b556299",
+};
+
+const val = (v, ctx) => (typeof v === "function" ? v(ctx) : v);
+
+/**
+ * host: where the overlay goes (the page body by default).
+ * signal: an AbortSignal that takes the listeners off again.
+ */
+export function createInteraction({ host = document.body, signal } = {}) {
+  const wrap = document.createElement("div");
+  wrap.style.cssText = CSS.wrap;
+  const dot = document.createElement("div");
+  dot.style.cssText = CSS.dot;
+  const caption = document.createElement("div");
+  caption.style.cssText = CSS.caption;
+  caption.dataset.interactCaption = "1";   // what the ring is on, or why an entry cannot run
+  wrap.append(dot, caption);
+  host.append(wrap);
+
+  const providers = [];
+  // open: the key is down or the ring is pinned. held: the key is still down, so
+  // letting go commits. expanded: the root node whose children are showing.
+  const state = { open: false, held: false, ctx: null, nodes: [], expanded: null, highlight: null, title: "" };
+  const pills = [];
+
+  function clear() {
+    for (const p of pills) p.remove();
+    pills.length = 0;
+  }
+
+  function pillFor(node, x, y) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.interact = node.id;
+    b.textContent = val(node.label, state.ctx);
+    const disabled = !!val(node.disabled, state.ctx);
+    b.style.cssText = CSS.pill + `;left:${x}px;top:${y}px` + (disabled ? ";" + CSS.off : "")
+      + (state.highlight === node ? ";" + CSS.on : "");
+    if (node.children) b.textContent += "  >";
+    b.addEventListener("pointerenter", () => highlight(node));
+    b.addEventListener("click", () => commit(node));
+    wrap.append(b);
+    pills.push(b);
+    return b;
+  }
+
+  function draw() {
+    clear();
+    const cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
+    const n = state.nodes.length;
+    // The ring starts at the top and goes clockwise, so the first action is where
+    // the eye already is.
+    state.nodes.forEach((node, i) => {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, n);
+      node._at = { x: cx + Math.cos(a) * RADIUS, y: cy + Math.sin(a) * RADIUS, a };
+      pillFor(node, node._at.x, node._at.y);
+    });
+    const ex = state.expanded;
+    if (ex) {
+      const kids = val(ex.children, state.ctx) ?? [];
+      // Children stack outward from the parent, away from the crosshair, so the
+      // mouse keeps moving in one direction to reach them.
+      const dir = Math.sign(Math.cos(ex._at.a)) || 1;
+      kids.forEach((k, i) => {
+        const x = ex._at.x + dir * 120;
+        const y = ex._at.y + (i - (kids.length - 1) / 2) * CHILD_GAP;
+        k._at = { x, y, a: ex._at.a };
+        pillFor(k, x, y);
+      });
+      state.kids = kids;
+    } else {
+      state.kids = [];
+    }
+    const h = state.highlight;
+    const why = h && val(h.disabled, state.ctx) ? val(h.reason, state.ctx) : null;
+    caption.textContent = why ?? state.title;
+  }
+
+  function highlight(node) {
+    state.highlight = node;
+    // Reaching a branch opens it; reaching a root leaf closes whatever was open.
+    if (node.children) state.expanded = node;
+    else if (state.nodes.includes(node)) state.expanded = null;
+    draw();
+  }
+
+  /** Do this one thing, if it can be done. A branch only opens. */
+  function commit(node) {
+    if (!node) { close(); return false; }
+    if (val(node.disabled, state.ctx)) { state.highlight = node; draw(); return false; }
+    if (node.children) { highlight(node); return false; }
+    const ctx = state.ctx;
+    close();
+    node.run?.(ctx);
+    return true;
+  }
+
+  /**
+   * The key went down. ctx reaches every provider and every label, so it carries
+   * whatever the game knows about what is under the crosshair. Returns false, and
+   * shows nothing, when there is nothing here to do.
+   */
+  function open(ctx = {}, title = "") {
+    const nodes = [];
+    for (const p of providers) {
+      try { nodes.push(...(p(ctx) ?? [])); } catch { /* a provider that throws offers nothing */ }
+    }
+    if (!nodes.length) return false;
+    state.open = true; state.held = true; state.ctx = ctx; state.nodes = nodes;
+    state.expanded = null; state.highlight = null; state.title = title;
+    wrap.style.display = "block";
+    if (document.pointerLockElement) document.exitPointerLock();
+    draw();
+    return true;
+  }
+
+  /**
+   * The key came back up: do whatever the mouse is on. Letting go over nothing,
+   * or over a branch, leaves the ring pinned so the player can still reach a
+   * child; pressing the key again or Escape closes it.
+   */
+  function release() {
+    if (!state.open) return false;
+    state.held = false;
+    const h = state.highlight;
+    if (h && !h.children) return commit(h);
+    return false;
+  }
+
+  function close() {
+    state.open = false; state.held = false; state.expanded = null; state.highlight = null;
+    clear();
+    wrap.style.display = "none";
+  }
+
+  const onKey = (e) => { if (e.key === "Escape" && state.open) { e.preventDefault(); close(); } };
+  addEventListener("keydown", onKey, signal ? { signal } : undefined);
+  addEventListener("resize", () => { if (state.open) draw(); }, signal ? { signal } : undefined);
+
+  return {
+    addProvider: (fn) => { providers.push(fn); return fn; },
+    open, release, close,
+    get isOpen() { return state.open; },
+    get isHeld() { return state.held; },
+    /** Labels now on screen, in ring order then children: for checks and the HUD. */
+    labels: () => pills.map((p) => p.textContent.replace(/ {2}>$/, "")),
+    /** Put the mouse on the entry whose label starts with `text` (checks only). */
+    hover: (text) => {
+      const all = [...state.nodes, ...(state.kids ?? [])];
+      const node = all.find((x) => String(val(x.label, state.ctx)).toLowerCase().startsWith(text.toLowerCase()));
+      if (node) highlight(node);
+      return !!node;
+    },
+    get highlighted() { const h = state.highlight; return h ? String(val(h.label, state.ctx)) : null; },
+    dispose() { close(); wrap.remove(); },
+  };
+}

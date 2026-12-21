@@ -3,16 +3,16 @@ import { C, MONO } from "../theme.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 import EquipmentCard from "./EquipmentCard.jsx";
 import HandoffRow from "./HandoffRow.jsx";
+import HintToggle from "./HintToggleMinigame.jsx";
+import { bvmQuality, VOL_LO, VOL_HI } from "../call/bvmQuality.js";
 
 // Bag-valve-mask ventilation, continuous. Get a mask seal, then squeeze once per
-// breath: how long you hold sets the volume (aim for visible chest rise, the
-// green band), and the gap between squeezes sets the rate (aim for one every 5
+// breath: how long you hold sets the volume (visible chest rise is the goal),
+// and the gap between squeezes sets the rate (the in-range window is 5
 // to 6 seconds, 10 a minute). It runs live: every second onProgress pushes the
 // current volume and rate factors into pat.bvmVolQ / bvmRateQ, which scale the
 // engine's assisted ventilation. Stop bagging whenever you choose, or hand it
 // to another provider.
-const VOL_LO = 0.4, VOL_HI = 0.7;
-const TARGET_RATE = 10;
 
 // The bag itself: mask sealed over the face, self-inflating bag that
 // compresses live with the squeeze (`vol`), and a chest that visibly rises
@@ -61,7 +61,7 @@ function BagScene({ sealed, vol, msg }) {
   );
 }
 
-export default function BvmMinigame({ open, kind, pat, crew, interrupted, onProgress, onStop, onHandoff }) {
+export default function BvmMinigame({ open, kind, crew, interrupted, onProgress, onStop, onHandoff }) {
   const [sealed, setSealed] = useState(false);
   const [vol, setVol] = useState(0);
   const [squeezing, setSqueezing] = useState(false);
@@ -90,17 +90,8 @@ export default function BvmMinigame({ open, kind, pat, crew, interrupted, onProg
       const now = performance.now();
       const b = breaths.current;
       if (!b.length) return;
-      const recent = b.slice(-4);
-      const sinceLast = (now - recent[recent.length - 1].t) / 1000;
-      let bpm = 0;
-      if (recent.length >= 2) bpm = 60 / ((recent[recent.length - 1].t - recent[0].t) / 1000 / (recent.length - 1));
-      // No squeeze for longer than two intervals: ventilation is stopping.
-      const cap = sinceLast > 0 ? 60 / sinceLast : bpm;
-      const eff = recent.length >= 2 ? Math.min(bpm, Math.max(cap, 0)) : Math.min(TARGET_RATE, cap);
-      const vols = recent.map((x) => x.v);
-      const avgV = vols.reduce((a, c) => a + c, 0) / vols.length;
-      const volQ = avgV >= VOL_LO ? 1 : Math.max(0.2, avgV / VOL_LO);
-      const rateQ = Math.max(0, Math.min(2, eff / TARGET_RATE));
+      const q = bvmQuality(b, now);
+      const { eff, volQ, rateQ } = q;
       setRateNow(Math.round(eff));
       progressRef.current(volQ, rateQ);
     }, 1000);
@@ -119,10 +110,10 @@ export default function BvmMinigame({ open, kind, pat, crew, interrupted, onProg
     setCount(breaths.current.length);
     const b = breaths.current;
     const gap = b.length >= 2 ? (now - b[b.length - 2].t) / 1000 : null;
-    if (v > VOL_HI) setMsg("Too much air. Big breaths force air into the stomach.");
-    else if (v < VOL_LO) setMsg("Too shallow. The chest didn't rise.");
-    else if (gap != null && gap < 3) setMsg("Too fast. Let them exhale between breaths.");
-    else if (gap != null && gap > 9) setMsg("Too slow. Keep a breath every 5 to 6 seconds.");
+    if (v > VOL_HI) setMsg("The chest rises high and the belly swells with it.");
+    else if (v < VOL_LO) setMsg("The chest didn't rise.");
+    else if (gap != null && gap < 3) setMsg("The next breath went in before the chest had fallen.");
+    else if (gap != null && gap > 9) setMsg("A long pause with nothing moving.");
     else setMsg("Good breath, chest rose.");
   };
 
@@ -135,7 +126,7 @@ export default function BvmMinigame({ open, kind, pat, crew, interrupted, onProg
       <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Bag-valve-mask ventilation</div>
         <EquipmentCard name={"bvm"} caption="Bag-valve-mask" />
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         <BagScene sealed={sealed} vol={squeezing ? vol : 0} msg={msg} />
         {interrupted && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
@@ -145,20 +136,21 @@ export default function BvmMinigame({ open, kind, pat, crew, interrupted, onProg
         {!sealed ? (
           <>
             <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>
-              Get a seal with the C-E grip: thumb and finger make a C over the mask, the other three fingers lift the jaw.
+              The mask is in your hand.
             </div>
             <button onClick={setSeal} style={{ width: "100%", background: "#122A18", border: `1px solid ${C.hr}`, color: C.hr, borderRadius: 6, padding: "9px 10px", fontSize: 12.5, cursor: "pointer" }}>
-              Set the C-E grip and start bagging</button>
+              Seal the mask and start bagging</button>
+            <HintToggle k="bvm" />
           </>
         ) : (
           <>
             <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>
-              Hold to squeeze and release to give a breath. Aim for visible chest rise, about one breath every 5 to 6 seconds. Stop whenever you like.
+              Hold to squeeze and release to give a breath. Stop whenever you like.
             </div>
             <div style={{ position: "relative", height: 16, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 10 }}>
-              <div style={{ position: "absolute", left: `${VOL_LO * 100}%`, width: `${(VOL_HI - VOL_LO) * 100}%`, top: 0, bottom: 0, background: "#1B3A24" }} />
-              <div style={{ width: `${vol * 100}%`, height: "100%", borderRadius: 4, background: vol >= VOL_LO && vol <= VOL_HI ? C.hr : C.amber }} />
+              <div style={{ width: `${vol * 100}%`, height: "100%", borderRadius: 4, background: C.amber }} />
             </div>
+            <HintToggle k="bvm" />
             <button onPointerDown={() => { setVol(0); setSqueezing(true); }} onPointerUp={release} onPointerLeave={release}
               style={{ width: "100%", height: 90, borderRadius: 8, cursor: "pointer", fontSize: 14, letterSpacing: ".08em",
                 background: squeezing ? "#1B3A24" : "#122A18", border: `2px solid ${C.hr}`, color: C.hr }}>

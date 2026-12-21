@@ -26,10 +26,10 @@ export const BATCH = [
     question:
       "In the SAMPLE history, the 'L' stands for last oral intake. Why is this specifically useful for a suspected cardiac patient?",
     choices: [
-      "It helps determine whether the patient is diabetic",
-      "It helps the receiving hospital plan for possible procedures that require an empty stomach",
-      "It rules out food-borne illness as the cause of chest pain",
-      "It is not useful for cardiac patients and only applies to trauma",
+      "It helps determine whether the patient has diabetes",
+      "It helps the hospital plan procedures that need an empty stomach",
+      "It rules out food-borne illness as the cause of the chest pain",
+      "It is not useful for cardiac patients and applies only to trauma"
     ],
     answerIndex: 1,
     explanation:
@@ -52,12 +52,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Which description of chest pain quality is most classically associated with cardiac ischemia?",
-    choices: [
-      "Sharp and stabbing, worse with deep breaths",
-      "Pressure or squeezing, like a weight on the chest",
-      "Burning, worse after eating spicy food",
-      "Tender to the touch over one specific rib",
-    ],
+    choices: ["Sharp and stabbing, and worse with each deep breath", "Pressure or squeezing, like a weight on the chest", "Burning, worse after eating spicy food", "Tender to the touch over one specific rib"],
     answerIndex: 1,
     explanation:
       "Cardiac chest pain is classically described as pressure, squeezing, or tightness rather than sharp, pleuritic, positional, or point-tender pain, which suggest other causes.",
@@ -84,12 +79,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "Which of the following is an example of an 'associated symptom' that should be asked about alongside OPQRST for a chest pain patient?",
-    choices: [
-      "The patient's blood type",
-      "Nausea, sweating, or shortness of breath occurring with the pain",
-      "Whether the patient has insurance",
-      "The exact make and model of the patient's car",
-    ],
+    choices: ["The patient's blood type and Rh factor", "Nausea, sweating, or shortness of breath with the pain", "Whether the patient has current health insurance coverage", "The exact make and model of the patient's car"],
     answerIndex: 1,
     explanation:
       "Associated symptoms such as nausea, diaphoresis, and dyspnea often accompany cardiac chest pain and support the suspicion of acute coronary syndrome, even in the absence of classic radiating pain.",
@@ -101,10 +91,10 @@ export const BATCH = [
     question:
       "A 70-year-old woman with diabetes calls EMS for weakness and nausea but denies chest pain. What should the EMT keep in mind?",
     choices: [
-      "Diabetic patients cannot have heart attacks",
-      "Women and diabetic patients may present with atypical symptoms of cardiac ischemia",
+      "Patients with diabetes cannot have heart attacks",
+      "Women and diabetics may have atypical signs of ischemia",
       "Nausea without chest pain rules out a cardiac cause",
-      "This presentation is always due to low blood sugar",
+      "This presentation is always due to low blood sugar"
     ],
     answerIndex: 1,
     explanation:
@@ -117,10 +107,10 @@ export const BATCH = [
     question:
       "During a SAMPLE history, a patient reports taking a medication for high blood pressure and one for high cholesterol. What does this history primarily help the EMT do?",
     choices: [
-      "Diagnose the exact cause of the current chest pain",
-      "Increase the EMT's index of suspicion for underlying cardiovascular disease",
-      "Determine the patient's exact weight for medication dosing",
-      "Replace the need for a physical exam",
+      "It diagnoses the exact cause of the patient's current chest pain",
+      "It raises the EMT's suspicion for underlying cardiovascular disease",
+      "It determines the patient's exact weight for medication dosing",
+      "It replaces the need for a physical exam of the cardiovascular system"
     ],
     answerIndex: 1,
     explanation:
@@ -133,10 +123,10 @@ export const BATCH = [
     question:
       "What is the best next action after completing OPQRST and SAMPLE on a patient with suspected cardiac chest pain?",
     choices: [
-      "Immediately transport without further assessment",
-      "Obtain baseline vital signs and continue focused assessment as allowed by scope",
-      "Wait for ALS before doing anything else",
-      "Have the patient walk to the ambulance to save time",
+      "Transport immediately without any further assessment of the patient",
+      "Get baseline vital signs and continue a focused assessment in scope",
+      "Wait for ALS to arrive before doing anything else for the patient",
+      "Have the patient walk to the ambulance to save some time"
     ],
     answerIndex: 1,
     explanation:
@@ -237,8 +227,8 @@ export const BATCH = [
     choices: [
       "Heart rate and respiratory rate",
       "Cardiac output and peripheral vascular resistance",
-      "Stroke volume and body temperature",
-      "Oxygen saturation and hemoglobin level",
+      "Stroke volume and core body temperature",
+      "Oxygen saturation and hemoglobin level in the blood"
     ],
     answerIndex: 1,
     explanation:
@@ -251,10 +241,10 @@ export const BATCH = [
     question:
       "A patient's pulse feels weak and difficult to locate compared to earlier in the call. This most likely reflects a change in:",
     choices: [
-      "Body temperature only",
+      "Body temperature, and nothing else",
       "Stroke volume or blood pressure",
-      "Skin color only",
-      "Pupil size",
+      "Skin color at the pulse site only",
+      "The size of the patient's pupils"
     ],
     answerIndex: 1,
     explanation:
@@ -267,9 +257,9 @@ export const BATCH = [
     question: "What is the primary function of the pulmonary circulation?",
     choices: [
       "To deliver oxygenated blood to the body's tissues",
-      "To carry deoxygenated blood to the lungs for gas exchange and return oxygenated blood to the heart",
-      "To supply the heart muscle with nutrients",
-      "To regulate body temperature",
+      "To carry blood through the lungs for gas exchange",
+      "To supply the heart muscle with oxygen and nutrients",
+      "To regulate body temperature through the skin"
     ],
     answerIndex: 1,
     explanation:
@@ -282,10 +272,10 @@ export const BATCH = [
     question:
       "Why is it clinically important for an EMT to understand that the heart is an electrically driven muscular pump?",
     choices: [
-      "Because electrical problems can occur without immediately stopping mechanical pumping, and vice versa",
-      "Because the heart cannot beat without a defibrillator",
-      "Because electrical activity always matches mechanical activity exactly",
-      "Because this knowledge is only relevant to paramedics",
+      "Electrical problems can occur without stopping pumping right away, and vice versa",
+      "The heart cannot beat at all unless a defibrillator starts each contraction",
+      "Electrical activity always matches the mechanical pumping activity exactly",
+      "This knowledge is relevant only to paramedics and never to EMTs"
     ],
     answerIndex: 0,
     explanation:
@@ -298,9 +288,9 @@ export const BATCH = [
     question: "An AED should be applied to which type of patient?",
     choices: [
       "Any patient who is unresponsive, not breathing normally, and has no pulse",
-      "Any patient who is conscious and complaining of chest pain",
-      "Only patients under the age of 18",
-      "Only patients known to have a prior heart attack",
+      "Any patient who is conscious and complaining of chest pain or pressure",
+      "Only patients who are under 18 years of age and in cardiac arrest",
+      "Only patients who are known to have had a prior heart attack"
     ],
     answerIndex: 0,
     explanation:
@@ -312,10 +302,10 @@ export const BATCH = [
     level: "EMT",
     question: "Before delivering a shock with an AED, the EMT must first:",
     choices: [
-      "Start an IV line",
-      "Ensure no one, including the EMT, is touching the patient",
-      "Check the patient's blood glucose",
-      "Remove the patient's shoes",
+      "Start an IV line in case medications are needed",
+      "Make sure no one, including you, is touching the patient",
+      "Check the patient's blood glucose with a glucometer",
+      "Remove the patient's shoes and any metal jewelry"
     ],
     answerIndex: 1,
     explanation:
@@ -356,12 +346,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "An AED analyzes the patient's rhythm and states 'no shock advised.' What should the EMT do next?",
-    choices: [
-      "Shock the patient anyway to be safe",
-      "Immediately resume high-quality CPR starting with chest compressions",
-      "Stop all resuscitation efforts",
-      "Wait five minutes before doing anything",
-    ],
+    choices: ["Shock the patient anyway, just to be safe", "Resume high-quality CPR, starting with compressions", "Stop all resuscitation efforts on the patient at once", "Wait five minutes before doing anything else"],
     answerIndex: 1,
     explanation:
       "When no shock is advised, the rhythm is not one the AED can treat with defibrillation (such as asystole or PEA). CPR should resume immediately, starting with chest compressions, per current guidelines.",
@@ -372,10 +357,10 @@ export const BATCH = [
     level: "EMT",
     question: "For an adult patient with a very hairy chest, the AED pads will not stick well. What should the EMT do?",
     choices: [
-      "Skip pad placement and continue CPR only",
-      "Quickly shave the area where the pads will be placed, then apply new pads",
+      "Skip pad placement and continue doing CPR only",
+      "Quickly shave the pad sites, then apply new pads",
       "Apply the pads directly over the hair no matter what",
-      "Use water to try to make the pads stick",
+      "Wet the chest with water to try to make pads stick"
     ],
     answerIndex: 1,
     explanation:
@@ -387,10 +372,10 @@ export const BATCH = [
     level: "EMT",
     question: "For a child between 1 and 8 years old in cardiac arrest, which AED setup is preferred if available?",
     choices: [
-      "Adult AED pads and adult energy settings only",
+      "Adult AED pads and adult energy settings only, regardless of size",
       "Pediatric pads or a pediatric dose-attenuating system, if available",
-      "No AED should ever be used on a child",
-      "Two sets of adult pads stacked on top of each other",
+      "No AED at all, since an AED should never be used on a child",
+      "Two sets of adult pads stacked on top of each other on the chest"
     ],
     answerIndex: 1,
     explanation:
@@ -402,10 +387,10 @@ export const BATCH = [
     level: "EMT",
     question: "An AED delivers a shock to a cardiac arrest patient. What should the EMT do immediately afterward?",
     choices: [
-      "Check for a pulse for a full 60 seconds",
+      "Check for a carotid pulse for a full 60 seconds before doing anything else",
       "Immediately resume chest compressions without checking a pulse first",
-      "Wait for the patient to wake up before continuing",
-      "Remove the AED pads",
+      "Wait for the patient to wake up and begin breathing before continuing care",
+      "Remove the AED pads and switch the device off to prevent a further shock"
     ],
     answerIndex: 1,
     explanation:
@@ -432,10 +417,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why does an AED analyze the rhythm before advising a shock rather than simply shocking on command?",
     choices: [
-      "To save battery power",
-      "To determine whether the rhythm present is one that a shock can effectively terminate",
-      "Because the device is required to play a delay tone",
-      "Because analysis has no real clinical purpose",
+      "To save battery power for later shocks during the arrest",
+      "To decide whether the rhythm is one a shock can terminate",
+      "Because the device is required to play a warning delay tone",
+      "Because the analysis step has no real clinical purpose at all"
     ],
     answerIndex: 1,
     explanation:
@@ -446,12 +431,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "During AED rhythm analysis, what should the EMT and bystanders do?",
-    choices: [
-      "Continue chest compressions during analysis",
-      "Stop all movement and avoid touching the patient",
-      "Move the patient to a different location",
-      "Begin rescue breathing",
-    ],
+    choices: ["Continue chest compressions throughout the analysis", "Stop all movement and avoid touching the patient", "Move the patient to a different location", "Begin rescue breathing"],
     answerIndex: 1,
     explanation:
       "Motion artifact during rhythm analysis can interfere with the AED's ability to correctly interpret the rhythm, so everyone should stop touching or moving the patient while the device analyzes.",
@@ -463,9 +443,9 @@ export const BATCH = [
     question: "An implanted pacemaker is visible as a hard lump under the skin on a cardiac arrest patient's upper chest. What should the EMT do?",
     choices: [
       "Avoid using the AED entirely because of the pacemaker",
-      "Place the AED pad at least one inch away from the device rather than directly on top of it",
-      "Place the pad directly over the pacemaker for best contact",
-      "Remove the pacemaker before applying pads",
+      "Place the pad at least one inch away from the device",
+      "Place the pad directly over the pacemaker for contact",
+      "Remove the pacemaker before applying the AED pads"
     ],
     answerIndex: 1,
     explanation:
@@ -476,12 +456,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "What is the correct standard pad placement for adult AED use?",
-    choices: [
-      "Both pads on the left side of the chest only",
-      "One pad on the upper right chest below the collarbone, one pad on the lower left side of the chest",
-      "Both pads on the patient's back",
-      "One pad on the forehead, one pad on the abdomen",
-    ],
+    choices: ["Both pads on the left side of the chest, one above the other", "Upper right chest below the collarbone, and lower left side", "Both pads on the back, one on either side of the spine", "One pad on the left shoulder and one on the right hip"],
     answerIndex: 1,
     explanation:
       "Standard anterior placement is one pad on the upper right chest just below the clavicle and the other pad on the lower left side of the chest, below and to the left of the nipple, in the mid-axillary line.",
@@ -492,10 +467,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient in cardiac arrest is found in a moving vehicle during transport. What is the recommended approach regarding AED use?",
     choices: [
-      "Continue analyzing and shocking while the vehicle is in motion",
-      "Stop the vehicle, if safely possible, before AED analysis and shock delivery",
-      "Never use an AED in an ambulance under any circumstance",
-      "Skip CPR entirely and drive faster to the hospital",
+      "Continue analyzing and shocking while the vehicle stays in motion",
+      "Stop the vehicle, if safely possible, before analysis and shock",
+      "Never use an AED inside an ambulance under any circumstances",
+      "Skip CPR entirely and drive faster to reach the hospital sooner"
     ],
     answerIndex: 1,
     explanation:
@@ -506,12 +481,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "An AED for an infant (under 1 year) is preferably used with:",
-    choices: [
-      "Adult pads and adult energy levels only, since infant pads do not exist",
-      "Infant/pediatric pads with a dose attenuator, or a manual defibrillator if available",
-      "No defibrillation of any kind, ever",
-      "Only chest compressions and never any electrical therapy",
-    ],
+    choices: ["Adult pads and adult energy levels only, since infant pads are not made for AEDs", "Infant/pediatric pads with a dose attenuator, or a manual defibrillator if available", "No defibrillation of any kind, since infants never have shockable rhythms", "Only chest compressions and ventilations, and never any electrical therapy at all"],
     answerIndex: 1,
     explanation:
       "For infants, a manual defibrillator is preferred if available; if not, an AED with a pediatric dose-attenuating system should be used. If neither is available, a standard AED with adult pads should still be used rather than withholding defibrillation.",
@@ -522,10 +492,10 @@ export const BATCH = [
     level: "EMT",
     question: "What is the correct adult chest compression depth during CPR?",
     choices: [
-      "At least 1 inch",
+      "At least 1 inch, and no more than 1.5 inches",
       "At least 2 inches, not exceeding 2.4 inches",
-      "About half an inch",
-      "As deep as possible with no limit",
+      "About half an inch, to avoid rib fractures",
+      "As deep as possible, with no upper limit"
     ],
     answerIndex: 1,
     explanation:
@@ -582,10 +552,10 @@ export const BATCH = [
     level: "EMT",
     question: "What is the primary reason full chest recoil between compressions is emphasized during CPR?",
     choices: [
-      "It looks more professional to bystanders",
-      "It allows the heart to refill with blood between compressions, improving perfusion",
-      "It reduces the rescuer's fatigue only",
-      "It is not actually important as long as compressions are fast",
+      "It looks more professional and controlled to any bystanders watching",
+      "It allows the heart to refill with blood between compressions",
+      "It reduces the rescuer's fatigue and has no effect on the patient",
+      "It matters little as long as the compressions are fast enough"
     ],
     answerIndex: 1,
     explanation:
@@ -626,12 +596,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "For a witnessed adult cardiac arrest where an AED is immediately available, what is the correct FIRST action?",
-    choices: [
-      "Begin CPR for 2 minutes before attaching the AED",
-      "Apply the AED as soon as possible and follow its prompts",
-      "Call medical control before doing anything",
-      "Check the patient's blood glucose first",
-    ],
+    choices: ["Begin CPR for 2 minutes before attaching the AED", "Apply the AED as soon as possible and follow its prompts", "Call medical control for orders before doing anything", "Check the patient's blood glucose level first"],
     answerIndex: 1,
     explanation:
       "When an AED is immediately available for a witnessed arrest, it should be applied and used as soon as possible, since early defibrillation significantly improves survival in shockable rhythms.",
@@ -641,12 +606,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "Which finding indicates that CPR should be started rather than a pulse assumed present?",
-    choices: [
-      "The patient is unresponsive with agonal gasping and no definite pulse felt within 10 seconds",
-      "The patient is talking normally",
-      "The patient has a strong, regular radial pulse",
-      "The patient opens eyes to voice",
-    ],
+    choices: ["Unresponsive, agonal gasps, no sure pulse in 10 seconds", "The patient is talking normally but feels faint", "A strong, regular radial pulse at a normal rate", "The patient opens their eyes when spoken to in a loud voice"],
     answerIndex: 0,
     explanation:
       "Agonal gasping is not effective breathing and should be treated as absent breathing. If a definite pulse cannot be felt within about 10 seconds, CPR should begin immediately.",
@@ -657,10 +617,10 @@ export const BATCH = [
     level: "EMT",
     question: "For adult CPR, where should hand placement be on the chest?",
     choices: [
-      "Upper third of the sternum",
+      "Upper third of the sternum, just below the notch",
       "Lower half of the sternum, center of the chest",
-      "Directly over the xiphoid process",
-      "Over the left nipple only",
+      "Directly over the xiphoid process at the bottom",
+      "Over the left nipple only, to the left of center"
     ],
     answerIndex: 1,
     explanation:
@@ -672,10 +632,10 @@ export const BATCH = [
     level: "EMT",
     question: "A 6-year-old child is found unresponsive, not breathing, with no pulse. Which compression technique is appropriate?",
     choices: [
-      "Two-finger technique only, as used for infants",
-      "One or two hands, depending on the size of the child and the rescuer, compressing the lower half of the sternum",
-      "No compressions should be performed on a child this age",
-      "Abdominal thrusts only",
+      "Two fingers only, the same as for an infant",
+      "One or two hands on the lower sternum, by size",
+      "No compressions should be done at this age",
+      "Abdominal thrusts only, then reassess"
     ],
     answerIndex: 1,
     explanation:
@@ -687,10 +647,10 @@ export const BATCH = [
     level: "EMT",
     question: "What compression depth is recommended for a child during CPR?",
     choices: [
-      "At least 2.4 inches, same as an adult",
-      "About one-third the depth of the chest, roughly 2 inches",
-      "Only 1/4 inch",
-      "As shallow as possible to avoid injury",
+      "At least 2.4 inches, the same as an adult",
+      "About one-third chest depth, roughly 2 inches",
+      "Only about one-quarter of an inch deep",
+      "As shallow as possible to avoid any injury"
     ],
     answerIndex: 1,
     explanation:
@@ -702,10 +662,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why is high-quality, minimally interrupted CPR considered more important than early advanced airway placement during an EMT-level cardiac arrest response?",
     choices: [
-      "Advanced airways are never useful in cardiac arrest",
-      "Uninterrupted compressions maintain critical blood flow to the brain and heart, which is the priority in the first minutes of arrest",
-      "Airway management is outside EMT scope entirely",
-      "Ventilation is more important than circulation at all times",
+      "Advanced airways are never useful at any point in cardiac arrest",
+      "Continuous compressions keep blood flowing to the heart and brain",
+      "Airway management is entirely outside the EMT's scope of practice",
+      "Ventilation matters less than circulation only in children"
     ],
     answerIndex: 1,
     explanation:
@@ -717,10 +677,10 @@ export const BATCH = [
     level: "EMT",
     question: "Two EMTs are performing CPR on an adult with a bag-valve mask and no advanced airway in place. How should ventilations be timed?",
     choices: [
-      "Continuously, regardless of compressions",
-      "Paused briefly during the compression cycle to deliver 2 breaths after every 30 compressions",
-      "Only once every 5 minutes",
-      "Ventilations should not be given at all if compressions are ongoing",
+      "Continuously at a steady rate, regardless of where the compression cycle is",
+      "Delivered as 2 breaths during a brief pause after every 30 compressions",
+      "Delivered only once every 5 minutes, so compressions are rarely interrupted",
+      "Not given at all while compressions are ongoing, until an advanced airway is placed"
     ],
     answerIndex: 1,
     explanation:
@@ -732,10 +692,10 @@ export const BATCH = [
     level: "EMT",
     question: "When should an EMT stop CPR and reassess before continuing?",
     choices: [
-      "Never, once CPR is started it must continue nonstop until the hospital regardless of anything",
-      "When the AED prompts a rhythm check, when the patient shows obvious signs of life, or when directed by medical control/protocol",
-      "Whenever the rescuer feels like taking a break",
-      "As soon as 30 seconds have passed",
+      "Never, since once CPR starts it must continue nonstop until hospital arrival",
+      "When the AED prompts a rhythm check, signs of life appear, or protocol directs",
+      "Whenever the rescuer feels tired and would like to take a short break",
+      "As soon as 30 seconds have passed since compressions were first started"
     ],
     answerIndex: 1,
     explanation:
@@ -748,9 +708,9 @@ export const BATCH = [
     question: "A newborn infant is not breathing and has a heart rate below 60 beats per minute despite adequate ventilation. What should be started?",
     choices: [
       "Chest compressions in addition to ventilations",
-      "Only more aggressive suctioning",
-      "Stimulation only, no compressions",
-      "Nothing further is needed",
+      "Only more aggressive suctioning of the airway",
+      "Stimulation only by drying, with no compressions",
+      "Nothing further, since ventilations are enough"
     ],
     answerIndex: 0,
     explanation:
@@ -773,9 +733,9 @@ export const BATCH = [
     question: "What is the two-thumb encircling hands technique used for?",
     choices: [
       "Adult one-rescuer CPR",
-      "Infant chest compressions when two rescuers are present",
+      "Two-rescuer infant CPR",
       "Checking a carotid pulse",
-      "Applying AED pads",
+      "Placing pediatric AED pads"
     ],
     answerIndex: 1,
     explanation:
@@ -786,12 +746,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "An EMT is alone with an unresponsive adult found not breathing with no pulse, and has immediate access to a phone and an AED. What is the correct sequence?",
-    choices: [
-      "Perform CPR for 2 minutes, then call for help",
-      "Call for help/activate EMS response, get the AED if readily available, then start CPR and use the AED as soon as possible",
-      "Only call for help, do not touch the patient",
-      "Leave the patient to find family members first",
-    ],
+    choices: ["Perform 2 minutes of CPR first, then call for help and get the AED", "Activate EMS, get the AED if close, then start CPR and use the AED", "Call for help and wait for the crew, without touching the patient", "Leave the patient to find family members who may know the history"],
     answerIndex: 1,
     explanation:
       "For adult sudden collapse, the recommended sequence is to activate the emergency response system (or ensure it is activated), retrieve an AED if immediately available, and begin CPR, using the AED as soon as possible.",
@@ -817,10 +772,10 @@ export const BATCH = [
     level: "EMT",
     question: "Which of the following is a common associated sign of acute coronary syndrome?",
     choices: [
-      "Diaphoresis (sweating) with pale, cool skin",
-      "A high fever with chills",
-      "Itching all over the body",
-      "Blurred vision only",
+      "Sweating with pale, cool skin",
+      "A high fever with shaking chills",
+      "Itching all over the body and face",
+      "Blurred vision without any other sign"
     ],
     answerIndex: 0,
     explanation:
@@ -832,10 +787,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with suspected ACS suddenly becomes short of breath and anxious in addition to chest pain. This combination is concerning for:",
     choices: [
-      "A simple case of anxiety unrelated to the heart",
-      "Possible cardiac compromise progressing toward heart failure or worsening ischemia",
-      "A guaranteed diagnosis of pneumonia",
-      "Nothing significant; it can be ignored",
+      "Simple anxiety that is unrelated to the patient's heart",
+      "Cardiac compromise moving toward heart failure or worse ischemia",
+      "A guaranteed diagnosis of pneumonia as the underlying cause",
+      "Nothing significant; it can be safely ignored during transport"
     ],
     answerIndex: 1,
     explanation:
@@ -846,12 +801,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "Jugular vein distension (JVD) observed in a patient with chest pain and difficulty breathing while sitting upright may suggest:",
-    choices: [
-      "Dehydration",
-      "Right-sided heart strain or failure, or another cause of elevated central venous pressure",
-      "A normal, expected finding in all patients",
-      "Low blood pressure with no cardiac significance",
-    ],
+    choices: ["Dehydration from poor fluid intake over several days", "Right heart strain or failure, or high venous pressure", "A normal, expected finding in all upright patients", "Low blood pressure with no cardiac significance at all"],
     answerIndex: 1,
     explanation:
       "JVD, especially when the patient is sitting upright (normally veins should be flat when upright), can indicate elevated central venous pressure from right-sided heart failure, cardiac tamponade, or tension pneumothorax.",
@@ -862,10 +812,10 @@ export const BATCH = [
     level: "EMT",
     question: "Which of the following patients has the highest index of suspicion for ACS?",
     choices: [
-      "A 19-year-old with sharp chest pain after a fall, reproducible with palpation",
-      "A 64-year-old with a history of diabetes and hypertension reporting sudden chest pressure and nausea",
-      "A 25-year-old with chest pain only when taking a deep breath after a cold",
-      "A 30-year-old with chest wall tenderness after weightlifting",
+      "A 19-year-old with sharp chest pain after a fall that is reproducible with palpation",
+      "A 64-year-old with diabetes and hypertension reporting sudden chest pressure and nausea",
+      "A 25-year-old with chest pain only on deep breaths after a cold last week",
+      "A 30-year-old with chest wall tenderness after a heavy weightlifting session"
     ],
     answerIndex: 1,
     explanation:
@@ -877,10 +827,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with chest pain says the discomfort is unchanged whether sitting, lying down, or breathing deeply. What does this suggest?",
     choices: [
-      "The pain is definitely musculoskeletal",
-      "The pain is less likely to be positional or pleuritic, which is more consistent with a possible cardiac cause",
-      "The pain cannot be cardiac because it isn't sharp",
-      "This detail is irrelevant to assessment",
+      "The pain is definitely musculoskeletal in origin",
+      "Less likely pleuritic or positional; more like cardiac",
+      "It cannot be cardiac, since the pain is not sharp",
+      "This detail is irrelevant to the cardiac assessment"
     ],
     answerIndex: 1,
     explanation:
@@ -892,10 +842,10 @@ export const BATCH = [
     level: "EMT",
     question: "What does the term 'silent' myocardial infarction refer to?",
     choices: [
-      "A heart attack that occurs without any chest pain or with minimal, atypical symptoms",
-      "A heart attack that only happens while a patient is sleeping",
-      "A minor heart attack that never causes damage",
-      "A heart attack diagnosed only after death",
+      "A heart attack with no chest pain or only mild, atypical symptoms",
+      "A heart attack that happens only while the patient is asleep",
+      "A minor heart attack that never causes any lasting damage",
+      "A heart attack that is diagnosed only after the patient's death"
     ],
     answerIndex: 0,
     explanation:
@@ -907,10 +857,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient reports chest discomfort that began 20 minutes ago and has been constant. Why is the duration important?",
     choices: [
-      "It has no bearing on management",
-      "Prolonged, unrelieved chest discomfort increases concern for an evolving heart attack rather than simple angina",
-      "It only matters for trauma patients",
-      "Only pain lasting more than 24 hours is significant",
+      "It has no bearing on the management of the patient",
+      "Prolonged, unrelieved pain raises concern for an evolving MI",
+      "It matters only for trauma patients with chest wall injury",
+      "Only pain lasting more than 24 hours is clinically significant"
     ],
     answerIndex: 1,
     explanation:
@@ -923,9 +873,9 @@ export const BATCH = [
     question: "Which vital sign abnormality would be MOST concerning in a patient with suspected ACS?",
     choices: [
       "Blood pressure of 118/76",
-      "Heart rate of 78, regular",
-      "New hypotension with a systolic blood pressure of 82",
-      "Respiratory rate of 16",
+      "Heart rate of 78 and regular",
+      "New hypotension, SBP of 82",
+      "Respiratory rate of 16"
     ],
     answerIndex: 2,
     explanation:
@@ -937,10 +887,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with ongoing chest pain suddenly loses consciousness and has no pulse. What is the MOST likely underlying cause?",
     choices: [
-      "A simple vasovagal reaction with no cardiac relevance",
-      "A lethal cardiac dysrhythmia triggered by the underlying cardiac event",
-      "Dehydration",
-      "An unrelated seizure disorder",
+      "A simple vasovagal faint that has no cardiac relevance at all",
+      "A lethal dysrhythmia triggered by the underlying cardiac event",
+      "Severe dehydration causing a sudden drop in blood pressure",
+      "An unrelated seizure disorder that happened to begin at that moment"
     ],
     answerIndex: 1,
     explanation:
@@ -953,9 +903,9 @@ export const BATCH = [
     question: "Why should an EMT avoid unnecessary physical exertion in a patient with suspected ACS, such as having them walk to the stretcher?",
     choices: [
       "Exertion has no effect on a heart that is already ischemic",
-      "Increased myocardial oxygen demand from exertion can worsen ischemia in a compromised heart",
-      "It saves time and should always be encouraged",
-      "It is only a concern for patients over age 80",
+      "Exertion raises heart oxygen demand and can worsen ischemia",
+      "Walking saves time and should always be encouraged",
+      "It is a concern only for patients who are over age 80"
     ],
     answerIndex: 1,
     explanation:
@@ -967,10 +917,10 @@ export const BATCH = [
     level: "EMT",
     question: "A 45-year-old male reports epigastric burning and belching that he assumes is indigestion, but he also has diaphoresis and left arm heaviness. What should the EMT do?",
     choices: [
-      "Dismiss it as indigestion since the patient believes that is the cause",
-      "Treat this presentation with a high index of suspicion for ACS given the associated symptoms",
-      "Only consider ACS if the patient specifically uses the word 'chest pain'",
-      "Refuse transport since the patient thinks it's minor",
+      "Dismiss it as indigestion, since the patient believes that is the cause",
+      "Keep a high index of suspicion for ACS given the associated symptoms",
+      "Consider ACS only if the patient specifically uses the words 'chest pain'",
+      "Refuse transport, since the patient himself thinks the problem is minor"
     ],
     answerIndex: 1,
     explanation:
@@ -981,12 +931,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "Which combination of signs and symptoms would give an EMT the LOWEST suspicion for ACS?",
-    choices: [
-      "Crushing chest pressure, diaphoresis, and nausea in a 60-year-old smoker",
-      "Sharp, stabbing pain that worsens with movement of the arm and is reproducible by pressing on the chest wall in a healthy 22-year-old",
-      "Substernal pain radiating to the jaw with shortness of breath in a 55-year-old diabetic",
-      "Chest pressure with diaphoresis at rest in a patient with a prior heart attack",
-    ],
+    choices: ["Crushing chest pressure, sweating, and nausea in a 60-year-old who has smoked for decades", "Sharp pain that worsens with arm movement and chest-wall pressure in a healthy 22-year-old", "Substernal pain spreading to the jaw with shortness of breath in a 55-year-old diabetic", "Chest pressure and sweating while at rest in a patient who had a prior heart attack"],
     answerIndex: 1,
     explanation:
       "Sharp, reproducible pain that changes with movement or palpation in a young, otherwise healthy patient is far more consistent with a musculoskeletal cause than ACS, which is typically described as pressure/tightness unaffected by movement or palpation.",
@@ -997,10 +942,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient states their chest pain is 'a 4 out of 10' but they appear pale, diaphoretic, and anxious. What should the EMT do?",
     choices: [
-      "Downgrade the priority since the pain score is low",
-      "Recognize that the physical presentation may be more concerning than the reported pain score alone and treat accordingly",
-      "Ignore the physical findings entirely and rely only on the number given",
-      "Assume the patient is exaggerating symptoms",
+      "Downgrade the call's priority, since the reported pain score is low",
+      "Recognize the physical signs may be more worrying than the score",
+      "Ignore the physical findings and rely only on the number given",
+      "Assume the patient is exaggerating the symptoms for attention"
     ],
     answerIndex: 1,
     explanation:
@@ -1011,12 +956,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "Which finding would be considered an 'anginal equivalent' in an elderly patient rather than classic chest pain?",
-    choices: [
-      "New unexplained fatigue and shortness of breath with exertion",
-      "A twisted ankle",
-      "A sore throat",
-      "Mild seasonal allergies",
-    ],
+    choices: ["New unexplained fatigue and shortness of breath with exertion", "A twisted ankle with swelling after a fall at home yesterday", "A sore throat and a low-grade fever for the past two days", "Mild seasonal allergies with sneezing and itchy, watery eyes"],
     answerIndex: 0,
     explanation:
       "An anginal equivalent is a symptom that represents cardiac ischemia without classic chest pain, such as unexplained dyspnea, fatigue, or weakness, especially common in older adults, women, and diabetics.",
@@ -1041,7 +981,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "Which of the following is NOT typically considered a modifiable cardiac risk factor?",
-    choices: ["Smoking", "Sedentary lifestyle", "Family history of early heart disease", "High blood pressure"],
+    choices: ["Smoking cigarettes or vaping", "A sedentary, inactive lifestyle", "Family history of heart disease", "High blood pressure untreated"],
     answerIndex: 2,
     explanation:
       "Family history is a non-modifiable risk factor. Smoking, sedentary lifestyle, and hypertension are modifiable risk factors that can potentially be changed through behavior or treatment.",
@@ -1052,10 +992,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient in cardiac distress states he feels 'a sense of impending doom.' How should the EMT interpret this statement?",
     choices: [
-      "As an unreliable and meaningless symptom to be dismissed",
-      "As a potentially significant symptom sometimes associated with serious cardiac events",
-      "As proof the patient is having a panic attack and nothing else",
-      "As a sign the patient wants attention",
+      "As an unreliable and meaningless complaint that can safely be dismissed",
+      "As a potentially significant symptom sometimes linked to serious cardiac events",
+      "As proof that the patient is having a panic attack and nothing more serious",
+      "As a sign that the patient mainly wants attention from the crew and family"
     ],
     answerIndex: 1,
     explanation:
@@ -1066,12 +1006,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "Why are women sometimes underdiagnosed with ACS in the prehospital setting?",
-    choices: [
-      "Women cannot have heart attacks",
-      "Women more often present with atypical symptoms such as fatigue, nausea, or back pain rather than classic chest pressure",
-      "Women's hearts are structurally different in a way that prevents heart attacks",
-      "There is no difference in presentation between men and women",
-    ],
+    choices: ["Women cannot have heart attacks in the same way that men can", "Women more often have atypical signs like fatigue, nausea, or back pain", "Women's hearts are built in a way that largely prevents heart attacks", "There is no difference at all in presentation between men and women"],
     answerIndex: 1,
     explanation:
       "Women often present with atypical symptoms of ACS, including fatigue, nausea, back or jaw pain, or shortness of breath, without the classic crushing chest pain more commonly reported by men, which can lead to underrecognition.",
@@ -1082,10 +1017,10 @@ export const BATCH = [
     level: "EMT",
     question: "A 50-year-old male reports chest pain and states he 'just doesn't feel right.' Vital signs are stable. What is the most appropriate EMT action?",
     choices: [
-      "Reassure the patient it is nothing since vitals are normal and no transport is needed",
-      "Continue a full assessment, obtain history, and transport with ongoing monitoring, since normal vitals do not rule out ACS",
-      "Only transport if the patient specifically requests it",
-      "Delay assessment until the patient develops abnormal vital signs",
+      "Reassure him it is nothing, since vitals are normal, and skip transport",
+      "Keep assessing and transport with monitoring; normal vitals don't rule out ACS",
+      "Transport only if the patient specifically asks to be taken to the hospital",
+      "Delay further assessment until the patient develops abnormal vital signs"
     ],
     answerIndex: 1,
     explanation:
@@ -1097,10 +1032,10 @@ export const BATCH = [
     level: "EMT",
     question: "What is the primary mechanism of action of aspirin in suspected ACS?",
     choices: [
-      "It dissolves existing blood clots",
-      "It inhibits platelet aggregation, helping prevent clot growth",
-      "It directly widens the coronary arteries",
-      "It lowers blood pressure",
+      "It dissolves blood clots that have already formed",
+      "It blocks platelet clumping, helping stop clot growth",
+      "It directly widens the narrowed coronary arteries",
+      "It lowers the patient's blood pressure quickly"
     ],
     answerIndex: 1,
     explanation:
@@ -1111,7 +1046,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "What is the typical adult dose of aspirin given for suspected ACS in the prehospital setting?",
-    choices: ["81 mg", "162-324 mg (commonly four 81 mg chewable tablets)", "1000 mg", "25 mg"],
+    choices: ["81 mg (a single chewable tablet)", "162-324 mg (commonly four 81 mg tablets)", "1000 mg (two adult 500 mg tablets)", "25 mg (a quarter of a low-dose tablet)"],
     answerIndex: 1,
     explanation:
       "The typical prehospital aspirin dose for suspected ACS is 162-324 mg, often given as four 81 mg chewable baby aspirin tablets, per local protocol.",
@@ -1122,10 +1057,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why is chewable (rather than swallowed whole) aspirin preferred for suspected ACS?",
     choices: [
-      "Chewing has no effect on absorption",
-      "Chewing increases the surface area, leading to faster absorption",
-      "Chewable aspirin is a different drug entirely",
-      "It tastes better and improves patient compliance only",
+      "Chewing has no effect on how quickly it is absorbed",
+      "Chewing increases surface area, so it is absorbed faster",
+      "Chewable aspirin is a different drug from regular aspirin",
+      "It mainly tastes better and improves patient compliance"
     ],
     answerIndex: 1,
     explanation:
@@ -1152,10 +1087,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with chest pain reports he already took a baby aspirin at home 10 minutes ago before EMS arrived. What should the EMT do?",
     choices: [
-      "Automatically give a full additional dose regardless of what was taken",
-      "Confirm the dose and time taken, and follow local protocol/medical control guidance about whether additional aspirin is needed",
-      "Refuse to give any further aspirin under any circumstance",
-      "Ignore this history entirely",
+      "Give a full additional dose automatically, whatever was already taken at home",
+      "Confirm the dose and time, then follow protocol or medical control on more",
+      "Refuse to give any further aspirin under any circumstances once some was taken",
+      "Ignore this history entirely and give the standard dose as if none was taken"
     ],
     answerIndex: 1,
     explanation:
@@ -1167,10 +1102,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with suspected ACS reports active peptic ulcer disease with recent bloody stools. What is the appropriate action regarding aspirin?",
     choices: [
-      "Give aspirin immediately regardless of this history",
-      "Withhold aspirin and consult medical control/follow protocol, since active GI bleeding is a relative contraindication",
-      "Double the aspirin dose to compensate",
-      "This history is irrelevant to aspirin administration",
+      "Give aspirin immediately, whatever the patient's history",
+      "Withhold aspirin and follow protocol or call medical control",
+      "Double the aspirin dose to make up for the bleeding risk",
+      "Ignore it, since this history is irrelevant to aspirin"
     ],
     answerIndex: 1,
     explanation:
@@ -1182,10 +1117,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why is aspirin given even before it is confirmed whether a patient is having a heart attack versus unstable angina?",
     choices: [
-      "Aspirin is only helpful once an MI is confirmed by a 12-lead ECG",
-      "Aspirin's antiplatelet effect is beneficial across the spectrum of acute coronary syndromes, and early administration improves outcomes",
-      "It doesn't matter when aspirin is given as long as it's within 24 hours",
-      "Aspirin should never be given until arrival at the hospital",
+      "Aspirin only helps once an MI is confirmed on a 12-lead ECG reading",
+      "Its antiplatelet effect helps across all ACS; early use improves outcomes",
+      "Timing does not matter, as long as it is given within the first 24 hours",
+      "Aspirin should never be given before the patient reaches the hospital"
     ],
     answerIndex: 1,
     explanation:
@@ -1197,10 +1132,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with suspected ACS is unable to chew or swallow safely due to a decreased level of consciousness. What should the EMT do regarding aspirin?",
     choices: [
-      "Force the aspirin into the patient's mouth anyway",
-      "Withhold aspirin due to aspiration risk and focus on airway management and rapid transport",
-      "Crush the aspirin and inject it intravenously",
-      "Place the aspirin under the tongue regardless of consciousness level",
+      "Force the aspirin into the patient's mouth anyway so the dose is not missed",
+      "Withhold aspirin due to aspiration risk and focus on airway and rapid transport",
+      "Crush the aspirin, dissolve it, and inject it intravenously instead",
+      "Place the aspirin under the tongue regardless of the level of consciousness"
     ],
     answerIndex: 1,
     explanation:
@@ -1243,9 +1178,9 @@ export const BATCH = [
     question: "Under EMT scope of practice, when can an EMT assist a patient with their own prescribed nitroglycerin?",
     choices: [
       "Any time chest pain is present, using the EMT's own supply",
-      "Only when the patient has the medication prescribed to them, the EMT has authorization (protocol or medical control), and no contraindications exist",
-      "EMTs can never assist with nitroglycerin under any circumstances",
-      "Only if the patient is unconscious",
+      "Only if it is prescribed to them, authorized, and not contraindicated",
+      "Never, since EMTs cannot assist with nitroglycerin in any setting",
+      "Only if the patient is unconscious and cannot take it themselves"
     ],
     answerIndex: 1,
     explanation:
@@ -1256,12 +1191,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "What is the primary hemodynamic effect of nitroglycerin?",
-    choices: [
-      "It increases heart rate significantly",
-      "It causes vasodilation, reducing preload and, at higher doses, afterload",
-      "It directly increases blood pressure",
-      "It has no effect on the cardiovascular system",
-    ],
+    choices: ["It raises the heart rate significantly and directly", "Vasodilation lowering preload, and afterload at high doses", "It directly increases the patient's blood pressure and heart rate", "It has no effect on the cardiovascular system at all"],
     answerIndex: 1,
     explanation:
       "Nitroglycerin is a vasodilator that primarily reduces venous return (preload) to the heart and, at higher doses, can also reduce arterial resistance (afterload), which decreases myocardial oxygen demand.",
@@ -1272,10 +1202,10 @@ export const BATCH = [
     level: "EMT",
     question: "Before assisting with nitroglycerin, which vital sign MUST the EMT check?",
     choices: [
-      "Blood glucose",
-      "Blood pressure, to ensure systolic pressure meets the minimum threshold set by protocol",
-      "Pupil size only",
-      "Skin temperature only",
+      "Blood glucose, to rule out hypoglycemia as the cause of the pain",
+      "Blood pressure, to confirm the systolic minimum per protocol",
+      "Pupil size, to detect a headache from the patient's earlier doses",
+      "Skin temperature, to judge whether peripheral perfusion is adequate"
     ],
     answerIndex: 1,
     explanation:
@@ -1286,12 +1216,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "A chest pain patient tells the EMT he took sildenafil (a medication for erectile dysfunction) earlier that day. What is the significance of this?",
-    choices: [
-      "No significance; nitroglycerin can be given regardless",
-      "Nitroglycerin is contraindicated because combining it with sildenafil (or similar drugs) can cause severe, life-threatening hypotension",
-      "It means the patient cannot have chest pain",
-      "It only matters if the patient took it more than a week ago",
-    ],
+    choices: ["No significance; nitroglycerin can be given as usual", "Nitro is contraindicated; together they can drop BP severely", "It means the patient cannot be having true cardiac chest pain", "It matters only if he took it more than a week ago, not today"],
     answerIndex: 1,
     explanation:
       "Phosphodiesterase inhibitors like sildenafil, tadalafil, and vardenafil potentiate the vasodilatory effect of nitrates, and combining them with nitroglycerin can cause profound, dangerous hypotension. This is an important contraindication to screen for.",
@@ -1301,7 +1226,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "What is the correct route of administration for prehospital nitroglycerin tablets or spray?",
-    choices: ["Oral, swallowed whole", "Sublingual (under the tongue)", "Intramuscular injection", "Rectal"],
+    choices: ["Oral, swallowed whole with water", "Sublingual (under the tongue)", "Intramuscular injection in the arm", "Rectal suppository or ointment"],
     answerIndex: 1,
     explanation:
       "Nitroglycerin tablets and spray are administered sublingually, allowing rapid absorption through the oral mucosa directly into the bloodstream, bypassing first-pass liver metabolism.",
@@ -1312,10 +1237,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with chest pain has a blood pressure of 92/58. Should the EMT assist with the patient's nitroglycerin?",
     choices: [
-      "Yes, nitroglycerin should always be given for chest pain regardless of blood pressure",
-      "No, this blood pressure is generally below the threshold, and giving nitroglycerin risks dangerous hypotension",
-      "Yes, but only if the patient insists",
-      "It does not matter because nitroglycerin has no effect on blood pressure",
+      "Yes, nitroglycerin should always be given for chest pain regardless of pressure",
+      "No, this pressure is generally below the threshold and risks severe hypotension",
+      "Yes, but only if the patient insists on taking it after hearing the risks",
+      "It does not matter, since nitroglycerin has no effect on blood pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -1327,10 +1252,10 @@ export const BATCH = [
     level: "EMT",
     question: "After assisting a patient with a nitroglycerin dose, what should the EMT do before considering a repeat dose?",
     choices: [
-      "Immediately give another dose without reassessment",
-      "Reassess blood pressure and pain level, following protocol for repeat dosing intervals and maximum doses",
-      "Wait exactly 24 hours before another dose",
-      "Give the entire remaining bottle at once",
+      "Give another dose right away without reassessment",
+      "Recheck BP and pain, and follow repeat-dose limits",
+      "Wait exactly 24 hours before giving another dose",
+      "Give the entire remaining bottle at once"
     ],
     answerIndex: 1,
     explanation:
@@ -1341,12 +1266,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "Which finding after nitroglycerin administration should prompt the EMT to withhold further doses and reassess?",
-    choices: [
-      "The patient reports pain has decreased slightly",
-      "The patient's blood pressure has dropped significantly since the last dose",
-      "The patient is sitting comfortably",
-      "The patient's heart rate is unchanged",
-    ],
+    choices: ["The patient reports that the pain has decreased slightly", "The blood pressure has dropped significantly since the last dose", "The patient is sitting comfortably and talking normally", "The patient's heart rate is unchanged from the prior set of vitals"],
     answerIndex: 1,
     explanation:
       "A significant drop in blood pressure after a dose is a signal to withhold further nitroglycerin and reassess the patient, since additional doses could worsen hypotension.",
@@ -1357,10 +1277,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with suspected right ventricular (inferior wall) myocardial infarction is at increased risk for which complication with nitroglycerin?",
     choices: [
-      "Hypertension",
-      "Profound hypotension, because right ventricular infarcts are preload-dependent",
-      "No increased risk compared to other patients",
-      "Increased heart rate only",
+      "Rebound hypertension once the nitroglycerin wears off",
+      "Profound hypotension, since right-sided infarcts need preload",
+      "No more risk than any other chest pain patient receiving it",
+      "An increased heart rate only, with no change in blood pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -1372,10 +1292,10 @@ export const BATCH = [
     level: "EMT",
     question: "An EMT gives a patient's prescribed nitroglycerin, but chest pain is unchanged and blood pressure remains adequate. What is the appropriate next step per typical protocol?",
     choices: [
-      "Give five more doses immediately back to back",
-      "Reassess and consider a repeat dose per protocol timing and maximum limits, while continuing to monitor and prepare for transport",
-      "Stop all further treatment and wait",
-      "Assume the chest pain is not cardiac since one dose did not fully relieve it",
+      "Give five more doses immediately, one right after another, back to back",
+      "Reassess and consider a repeat dose per protocol limits while preparing to move",
+      "Stop all further treatment and simply wait to see whether the pain improves",
+      "Assume the pain is not cardiac, since one dose did not fully relieve it"
     ],
     answerIndex: 1,
     explanation:
@@ -1387,10 +1307,10 @@ export const BATCH = [
     level: "EMT",
     question: "Cardiogenic shock occurs when:",
     choices: [
-      "The heart's pumping ability is so impaired that it cannot meet the body's circulatory demands",
+      "The heart pumps so poorly it cannot meet the body's needs",
       "The patient loses a large volume of blood from trauma",
       "An allergic reaction causes widespread vasodilation",
-      "An infection causes systemic vasodilation",
+      "A severe infection causes systemic vasodilation"
     ],
     answerIndex: 0,
     explanation:
@@ -1402,10 +1322,10 @@ export const BATCH = [
     level: "EMT",
     question: "Which combination of findings is most consistent with cardiogenic shock?",
     choices: [
-      "Warm, flushed skin with bounding pulses and hypotension",
-      "Cool, pale, diaphoretic skin with hypotension, tachycardia, and possible pulmonary edema",
-      "Hot, dry skin with a slow heart rate",
-      "Normal skin color and vital signs with mild fatigue",
+      "Warm, flushed skin with bounding pulses and low blood pressure",
+      "Cool, pale, sweaty skin, hypotension, tachycardia, and lung fluid",
+      "Hot, dry skin with a slow heart rate and normal blood pressure",
+      "Normal skin color and normal vital signs with mild fatigue only"
     ],
     answerIndex: 1,
     explanation:
@@ -1417,10 +1337,10 @@ export const BATCH = [
     level: "EMT",
     question: "What is the most common underlying cause of cardiogenic shock?",
     choices: [
-      "A large myocardial infarction damaging a significant portion of the heart muscle",
-      "Severe dehydration",
-      "A severe allergic reaction",
-      "A broken bone",
+      "A large MI damaging much of the heart muscle",
+      "Severe dehydration lowering the volume in the heart",
+      "A severe allergic reaction weakening the heart",
+      "A long-bone fracture causing heavy blood loss"
     ],
     answerIndex: 0,
     explanation:
@@ -1432,10 +1352,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why might a patient in cardiogenic shock also present with crackles heard in the lungs or visible respiratory distress?",
     choices: [
-      "This is unrelated to cardiogenic shock and suggests a separate lung infection",
-      "Backward failure of the left ventricle can cause fluid to back up into the lungs (pulmonary edema)",
-      "Crackles are never associated with cardiac conditions",
-      "This only occurs with right-sided heart failure, never left-sided",
+      "It is unrelated to cardiogenic shock and points to a separate lung infection",
+      "Left ventricular failure can back fluid up into the lungs (pulmonary edema)",
+      "Crackles are never associated with any cardiac condition in adult patients",
+      "It occurs only with right-sided heart failure and never with left-sided failure"
     ],
     answerIndex: 1,
     explanation:
@@ -1447,10 +1367,10 @@ export const BATCH = [
     level: "EMT",
     question: "Which EMT-level intervention is generally appropriate for a patient in suspected cardiogenic shock?",
     choices: [
-      "Withhold oxygen even if hypoxic, to avoid overloading the heart",
-      "Provide supplemental oxygen as needed, position appropriately, keep the patient calm, and transport promptly while monitoring closely",
-      "Give the patient's nitroglycerin regardless of blood pressure",
-      "Encourage the patient to walk around to improve circulation",
+      "Withhold oxygen even if hypoxic, so the heart is not overloaded",
+      "Oxygen as needed, position, keep calm, and transport promptly",
+      "Give the patient's nitroglycerin, regardless of blood pressure",
+      "Have the patient walk around to improve circulation"
     ],
     answerIndex: 1,
     explanation:
@@ -1462,10 +1382,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient in cardiogenic shock has a blood pressure of 78/50. Why would nitroglycerin be inappropriate in this scenario?",
     choices: [
-      "Nitroglycerin would further lower blood pressure, worsening an already critically hypotensive patient",
-      "Nitroglycerin only works when blood pressure is high",
-      "There is no reason to avoid nitroglycerin in this case",
-      "Nitroglycerin would raise the heart rate too much",
+      "It would lower BP further in an already critically hypotensive patient",
+      "Nitroglycerin works only when the blood pressure is already high",
+      "There is no reason to avoid nitroglycerin in this case at all",
+      "Nitroglycerin would slow the heart rate too much in shock"
     ],
     answerIndex: 0,
     explanation:
@@ -1478,9 +1398,9 @@ export const BATCH = [
     question: "A cardiogenic shock patient is severely short of breath and cannot tolerate lying flat. What is the most appropriate positioning?",
     choices: [
       "Supine, flat on the back",
-      "Sitting upright (high Fowler's) if tolerated, to ease work of breathing",
-      "Trendelenburg with the head down",
-      "Prone position",
+      "Upright (high Fowler's) if tolerated",
+      "Trendelenburg, with the head down",
+      "Prone, face down on the stretcher"
     ],
     answerIndex: 1,
     explanation:
@@ -1507,10 +1427,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why is cardiogenic shock generally considered to have a poor prognosis compared to some other types of shock?",
     choices: [
-      "Because it is easily treated with basic fluid administration alone",
-      "Because it reflects a fundamental failure of the heart's pumping ability, which is difficult to reverse in the field and often requires advanced hospital-level interventions",
-      "Because it only affects young, otherwise healthy patients",
-      "Because it never requires transport to a hospital",
+      "It is usually a side effect of fluids, so it resolves once fluids are stopped",
+      "The heart's pumping failure is hard to reverse and needs hospital-level care",
+      "It affects mainly young, healthy patients, who tolerate low pressure poorly",
+      "Its blood loss is hidden inside the chest, so it is often missed until late"
     ],
     answerIndex: 1,
     explanation:
@@ -1522,10 +1442,10 @@ export const BATCH = [
     level: "EMT",
     question: "An EMT identifies a patient in probable cardiogenic shock. What is the MOST appropriate transport decision?",
     choices: [
-      "Delay transport until symptoms fully resolve on scene",
-      "Provide supportive care and transport promptly to an appropriate facility per protocol, notifying the receiving hospital",
-      "Transport with lights and sirens off regardless of severity",
-      "Allow the patient to refuse transport since they are conscious and talking",
+      "Delay transport until the symptoms resolve completely on scene",
+      "Give supportive care and transport promptly, notifying the hospital",
+      "Transport without lights and sirens, whatever the severity",
+      "Let the patient refuse transport, since they are awake and talking"
     ],
     answerIndex: 1,
     explanation:
@@ -1537,10 +1457,10 @@ export const BATCH = [
     level: "EMT",
     question: "A hypertensive emergency is best described as:",
     choices: [
-      "Any blood pressure reading above 120/80",
-      "Severely elevated blood pressure associated with evidence of acute end-organ damage",
-      "A blood pressure reading taken incorrectly",
-      "Mild hypertension with no symptoms",
+      "Any blood pressure reading above 120/80 mmHg",
+      "Severely high BP with evidence of acute organ damage",
+      "A blood pressure reading that was taken incorrectly",
+      "Mildly elevated pressure without any symptoms"
     ],
     answerIndex: 1,
     explanation:
@@ -1552,10 +1472,10 @@ export const BATCH = [
     level: "EMT",
     question: "Which of the following would distinguish a hypertensive emergency from hypertensive urgency?",
     choices: [
-      "The exact systolic number alone, regardless of symptoms",
-      "The presence of signs and symptoms of end-organ damage, such as altered mental status or chest pain",
-      "The patient's age",
-      "Whether the patient is male or female",
+      "The exact systolic number alone, whatever the symptoms",
+      "Signs of end-organ damage, such as confusion or chest pain",
+      "The patient's age at the time the high reading is taken",
+      "Whether the patient is male or female, plus their weight"
     ],
     answerIndex: 1,
     explanation:
@@ -1567,10 +1487,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with a blood pressure of 220/130 reports a severe headache and blurred vision. What should the EMT recognize?",
     choices: [
-      "This is a minor finding that requires no special urgency",
-      "This presentation is concerning for a hypertensive emergency with possible end-organ involvement",
-      "This is always a panic attack",
-      "The blood pressure reading should be ignored since it is likely inaccurate",
+      "A minor finding that requires no special urgency or change in care",
+      "A presentation concerning for hypertensive emergency with organ involvement",
+      "Always a panic attack, since stress raises the blood pressure this high",
+      "A reading that should be ignored, since it is most likely inaccurate"
     ],
     answerIndex: 1,
     explanation:
@@ -1582,10 +1502,10 @@ export const BATCH = [
     level: "EMT",
     question: "What is the primary EMT-level management goal for a patient with a suspected hypertensive emergency?",
     choices: [
-      "Aggressively lower the blood pressure to normal immediately using EMT-administered medications",
-      "Recognize the condition, provide supportive care within scope, and transport promptly, since EMTs generally do not carry medications to directly lower blood pressure",
-      "Ignore the elevated blood pressure entirely",
-      "Encourage the patient to exercise to lower their pressure",
+      "Lower the pressure to normal right away with EMT-administered medications",
+      "Recognize it, give supportive care, and transport promptly",
+      "Ignore the elevated blood pressure, since it is not an EMT concern",
+      "Encourage the patient to exercise to bring the pressure down"
     ],
     answerIndex: 1,
     explanation:
@@ -1597,10 +1517,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why is it dangerous to attempt to rapidly lower blood pressure to 'normal' in an uncontrolled prehospital setting?",
     choices: [
-      "It is never dangerous and should always be attempted",
-      "Rapid, excessive drops in blood pressure can reduce perfusion to organs that have adapted to chronically high pressures, worsening ischemia",
-      "Normal blood pressure is always harmful to any patient",
-      "There is no physiological reason for caution",
+      "It is never dangerous and should be attempted for every hypertensive patient",
+      "A rapid drop can underperfuse organs adapted to high pressure, causing ischemia",
+      "Normal blood pressure is harmful to every patient, regardless of their history",
+      "It is dangerous only because the medications used are expensive and scarce"
     ],
     answerIndex: 1,
     explanation:
@@ -1611,12 +1531,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "A patient with a hypertensive emergency also has slurred speech and facial droop. What should the EMT suspect and prioritize?",
-    choices: [
-      "This is unrelated and should be ignored",
-      "A possible concurrent stroke, and should follow stroke assessment and rapid transport protocols",
-      "This confirms the patient is only anxious",
-      "This means the blood pressure reading is inaccurate",
-    ],
+    choices: ["This is unrelated to the BP and can be safely ignored", "A possible stroke; use stroke assessment and rapid transport", "This confirms the patient is only anxious about the high BP", "This means the blood pressure reading must be wrong"],
     answerIndex: 1,
     explanation:
       "Severe hypertension can be associated with hemorrhagic stroke. Slurred speech and facial droop are classic stroke signs and should prompt a stroke assessment and time-critical transport to an appropriate stroke-capable facility.",
@@ -1626,12 +1541,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "Which patient position is generally appropriate for a conscious, hemodynamically stable patient with a hypertensive emergency and no trauma?",
-    choices: [
-      "Trendelenburg (head down)",
-      "Semi-Fowler's or a position of comfort, often with the head elevated",
-      "Prone",
-      "Left lateral recumbent at all times regardless of complaint",
-    ],
+    choices: ["Trendelenburg, with the head lower than the feet", "Semi-Fowler's or a position of comfort with the head raised", "Prone, with the head turned to one side", "Left lateral recumbent at all times regardless of complaint"],
     answerIndex: 1,
     explanation:
       "A semi-Fowler's position or position of comfort, often with the head slightly elevated, is generally appropriate and can aid comfort and breathing, particularly if there is a neurological or cardiac component.",
@@ -1642,10 +1552,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient with severely elevated blood pressure denies any symptoms and has a normal neurological exam, normal breathing, and no chest pain. This is most consistent with:",
     choices: [
-      "Hypertensive emergency",
-      "Hypertensive urgency (elevated blood pressure without signs of acute end-organ damage)",
-      "Cardiogenic shock",
-      "Anaphylaxis",
+      "Hypertensive emergency (high BP with acute organ damage)",
+      "Hypertensive urgency (high BP without acute organ damage)",
+      "Cardiogenic shock (pump failure with poor perfusion)",
+      "Anaphylaxis (allergic reaction with vascular collapse)"
     ],
     answerIndex: 1,
     explanation:
@@ -1656,12 +1566,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "Why should an EMT still obtain a full set of vital signs and history even for a patient who appears to have asymptomatic hypertension?",
-    choices: [
-      "Because symptoms may be subtle or the patient may not recognize them, and trends over time matter",
-      "It is unnecessary since the blood pressure cuff already gives all needed information",
-      "Only the systolic number needs to be recorded",
-      "History-taking is never useful in hypertensive patients",
-    ],
+    choices: ["Symptoms may be subtle or unrecognized by the patient, and trends over time matter", "It is unnecessary since the blood pressure cuff already gives all needed information", "Only the systolic number needs to be recorded", "History-taking is never useful in hypertensive patients"],
     answerIndex: 0,
     explanation:
       "Patients may not recognize or report subtle symptoms of end-organ involvement, and trending vital signs over time can reveal a developing emergency. A full assessment remains important even when the patient initially seems asymptomatic.",
@@ -1672,10 +1577,10 @@ export const BATCH = [
     level: "EMT",
     question: "A pregnant patient in her third trimester presents with a blood pressure of 168/112, headache, and visual disturbances. What should the EMT suspect?",
     choices: [
-      "A normal finding of pregnancy requiring no further action",
-      "Possible preeclampsia, a hypertensive emergency of pregnancy requiring prompt transport",
-      "Simple dehydration",
-      "A migraine unrelated to blood pressure",
+      "A normal finding in pregnancy that needs no further action",
+      "Possible preeclampsia, a hypertensive emergency; transport",
+      "Simple dehydration from vomiting earlier in the day",
+      "A migraine headache that is unrelated to blood pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -1687,10 +1592,10 @@ export const BATCH = [
     level: "EMT",
     question: "Syncope is best defined as:",
     choices: [
-      "A prolonged seizure",
-      "A brief, temporary loss of consciousness with spontaneous full recovery, usually due to transient inadequate cerebral blood flow",
-      "A permanent loss of consciousness",
-      "A stroke that resolves on its own",
+      "A prolonged seizure with confusion lasting hours afterward",
+      "Brief loss of consciousness with full spontaneous recovery",
+      "A permanent loss of consciousness from brain injury",
+      "A stroke whose symptoms resolve on their own within a day"
     ],
     answerIndex: 1,
     explanation:
@@ -1702,10 +1607,10 @@ export const BATCH = [
     level: "EMT",
     question: "Which type of syncope is generally considered lower risk?",
     choices: [
-      "Cardiac syncope occurring during exertion",
-      "Vasovagal syncope preceded by a clear trigger such as pain, fear, or prolonged standing, with warning symptoms beforehand",
+      "Cardiac syncope that occurs during exertion",
+      "Vasovagal syncope with a clear trigger and warning",
       "Sudden syncope with no warning while sitting calmly",
-      "Syncope associated with palpitations immediately before the event",
+      "Syncope with palpitations just before the event"
     ],
     answerIndex: 1,
     explanation:
@@ -1717,10 +1622,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why is syncope that occurs during physical exertion considered a red flag?",
     choices: [
-      "It is never significant and always benign",
-      "Exertional syncope can indicate a serious underlying cardiac cause, such as an obstructive or arrhythmic condition",
-      "It only matters in patients over 90 years old",
-      "It always indicates dehydration and nothing else",
+      "It is never significant and is almost always benign",
+      "It can signal a serious cardiac cause, such as an arrhythmia",
+      "It matters only in patients older than 90 years of age",
+      "It always means simple dehydration, never anything worse"
     ],
     answerIndex: 1,
     explanation:
@@ -1732,10 +1637,10 @@ export const BATCH = [
     level: "EMT",
     question: "An elderly patient reports fainting while sitting on the toilet, with no warning symptoms beforehand and full recovery within a minute. What historical detail is important to gather?",
     choices: [
-      "Only the patient's favorite type of food",
-      "Cardiac history, medications, associated palpitations, and whether there was any injury from the fall",
-      "The patient's shoe size",
-      "The color of the patient's clothing",
+      "Recent meals and whether they ate before the episode",
+      "Cardiac history, medications, palpitations, any injury",
+      "Whether they strained hard and how often they go",
+      "How warm the bathroom was and how long they sat there"
     ],
     answerIndex: 1,
     explanation:
@@ -1762,10 +1667,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why is orthostatic (postural) syncope important to differentiate from other causes?",
     choices: [
-      "It has no clinical relevance",
-      "It is often related to volume depletion, medication effects, or autonomic dysfunction and has a different management focus than cardiac syncope",
-      "It is always fatal",
-      "It only occurs in children",
+      "It is a benign finding that never needs further evaluation",
+      "It often reflects volume loss, medications or autonomic failure",
+      "It reliably signals a lethal arrhythmia that needs pacing",
+      "It occurs mainly in children and rarely in older adults"
     ],
     answerIndex: 1,
     explanation:
@@ -1776,12 +1681,7 @@ export const BATCH = [
     domain: "Cardiology",
     level: "EMT",
     question: "A 72-year-old man with a history of heart disease had an episode of syncope with no clear trigger. He is now alert but reports mild chest discomfort. What should the EMT prioritize?",
-    choices: [
-      "Discharge the patient on scene since he is now alert",
-      "Treat this as a potentially high-risk cardiac event: obtain vitals, monitor, and transport promptly",
-      "Assume it was simple dehydration and do nothing further",
-      "Wait several hours to reassess before deciding on transport",
-    ],
+    choices: ["Release the patient on scene, since he is now alert and talking", "Treat as possibly high-risk cardiac: vitals, monitor, and transport", "Assume it was simple dehydration and do nothing further for him", "Wait several hours to reassess him before deciding on transport"],
     answerIndex: 1,
     explanation:
       "Syncope in an older patient with cardiac history and associated chest discomfort is high risk for a serious cardiac cause and should be treated urgently with full assessment, monitoring, and prompt transport.",
@@ -1793,9 +1693,9 @@ export const BATCH = [
     question: "Which assessment finding after a syncopal episode would be reassuring rather than concerning?",
     choices: [
       "Persistent altered mental status after the event",
-      "A clear vasovagal trigger, brief prodrome, and rapid full return to baseline mental status",
-      "Ongoing chest pain",
-      "A new focal neurological deficit",
+      "A clear trigger, warning signs, and quick full recovery",
+      "Ongoing chest pain that began just before the faint",
+      "A new focal neurologic deficit on one side of the body"
     ],
     answerIndex: 1,
     explanation:
@@ -1807,10 +1707,10 @@ export const BATCH = [
     level: "EMT",
     question: "A patient who fainted while standing in a hot, crowded room recovers fully within a minute. Should this patient still be assessed and offered transport?",
     choices: [
-      "No, since the cause seems obviously benign, no further assessment is needed",
-      "Yes, a full assessment should still be performed, and transport should be offered, since underlying causes cannot be fully ruled out in the field",
-      "No, EMS should leave immediately without assessment",
-      "Only if the patient is under 18",
+      "No, the cause seems clearly benign, so no further assessment is needed",
+      "Yes, assess fully and offer transport, since causes cannot be ruled out",
+      "No, EMS should leave right away, since the patient has recovered",
+      "Only if the patient is under 18 or has a known heart condition"
     ],
     answerIndex: 1,
     explanation:
@@ -1822,10 +1722,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why should an EMT specifically ask about injuries sustained during a syncopal fall?",
     choices: [
-      "Injuries from a fall are irrelevant to the syncope assessment",
-      "The fall itself can cause significant trauma (such as head injury) that needs separate assessment and treatment",
-      "Only broken bones matter, nothing else",
-      "This question is never appropriate to ask",
+      "Injuries from the fall are irrelevant to the syncope assessment",
+      "The fall itself can cause serious trauma, such as a head injury",
+      "Only broken bones from the fall matter, and nothing else does",
+      "This question is never appropriate to ask a syncope patient"
     ],
     answerIndex: 1,
     explanation:
@@ -1837,10 +1737,10 @@ export const BATCH = [
     level: "EMT",
     question: "At the EMT level, an AED classifies a cardiac rhythm primarily as:",
     choices: [
-      "A specific named dysrhythmia diagnosis for the paramedic to treat",
-      "Either 'shockable' or 'not shockable,' without requiring EMT interpretation of the specific rhythm",
-      "Normal or abnormal blood pressure",
-      "High or low oxygen saturation",
+      "A specific named dysrhythmia for the paramedic to treat later",
+      "Shockable or not shockable, with no rhythm reading by the EMT",
+      "Normal or abnormal blood pressure based on the pads",
+      "High or low oxygen saturation based on skin color"
     ],
     answerIndex: 1,
     explanation:
@@ -1852,10 +1752,10 @@ export const BATCH = [
     level: "EMT",
     question: "Ventricular fibrillation is considered a shockable rhythm because:",
     choices: [
-      "It represents organized, coordinated electrical activity that simply needs to be sped up",
-      "It is a chaotic, disorganized electrical rhythm that a shock may be able to terminate, allowing the heart's normal pacemaker to resume",
-      "It always indicates the patient has a normal pulse",
-      "It only occurs in healthy hearts",
+      "It is organized, coordinated electrical activity that only needs speeding up",
+      "Its chaotic activity may stop with a shock, letting a normal rhythm return",
+      "It always means that the patient still has a normal, palpable pulse",
+      "It occurs only in otherwise healthy, structurally normal hearts"
     ],
     answerIndex: 1,
     explanation:
@@ -1877,10 +1777,10 @@ export const BATCH = [
     level: "EMT",
     question: "Why is early defibrillation for a shockable rhythm considered so time-critical?",
     choices: [
-      "Because the chance of successful defibrillation decreases with each passing minute in cardiac arrest",
-      "Because delaying defibrillation has no effect on outcomes",
-      "Because the AED battery only lasts a few minutes",
-      "Because it is only effective after 30 minutes of CPR",
+      "The chance of successful defibrillation falls with every minute of arrest",
+      "Delaying defibrillation has no effect on the patient's outcome at all",
+      "The AED's battery lasts only a few minutes once the device is turned on",
+      "Defibrillation is effective only after 30 minutes of high-quality CPR"
     ],
     answerIndex: 0,
     explanation:
@@ -1892,10 +1792,10 @@ export const BATCH = [
     level: "EMT",
     question: "What is the basic EMT-level understanding of why pulseless electrical activity (PEA) is NOT shocked by an AED?",
     choices: [
-      "PEA shows organized electrical activity on the monitor, but the heart is not producing an effective pulse; a shock does not address the underlying cause",
-      "PEA is the same thing as ventricular fibrillation",
-      "PEA always resolves spontaneously without any treatment",
-      "AEDs are incapable of detecting PEA at all",
+      "Organized activity without a pulse; a shock does not fix the cause",
+      "PEA is a form of ventricular fibrillation that AEDs cannot sense",
+      "PEA resolves on its own within minutes, so shocks are unnecessary",
+      "AEDs cannot detect any electrical activity when no pulse is present"
     ],
     answerIndex: 0,
     explanation:
@@ -1908,9 +1808,9 @@ export const BATCH = [
     question: "An AED states 'no shock advised' after analyzing a pulseless patient's rhythm. What does this most likely mean?",
     choices: [
       "The patient definitely has a pulse and does not need CPR",
-      "The rhythm present is non-shockable (such as asystole or PEA), and CPR should be resumed",
-      "The AED is broken and should be discarded",
-      "The patient is not really in cardiac arrest",
+      "A non-shockable rhythm (such as asystole or PEA); resume CPR",
+      "The AED is broken and should be taken out of service",
+      "The patient is not truly in cardiac arrest after all"
     ],
     answerIndex: 1,
     explanation:
@@ -1923,9 +1823,9 @@ export const BATCH = [
     question: "For the purposes of EMT-level care, what is the practical significance of understanding 'shockable versus non-shockable' rather than memorizing detailed ECG rhythm strips?",
     choices: [
       "There is no practical value; EMTs should ignore rhythm analysis entirely",
-      "It allows EMTs to appropriately use the AED and understand why CPR, not shock delivery, is the priority for many arrest rhythms",
-      "It replaces the need for chest compressions",
-      "It is only relevant for hospital staff, never for EMS",
+      "It explains AED use and why CPR, not a shock, is the priority for many rhythms",
+      "It replaces the need for chest compressions once the rhythm is known",
+      "It is relevant only for hospital staff and never for EMS providers"
     ],
     answerIndex: 1,
     explanation:
@@ -1937,10 +1837,10 @@ export const BATCH = [
     level: "EMT",
     question: "Which statement about pulseless ventricular tachycardia is correct at the EMT level?",
     choices: [
-      "It always produces a strong, palpable pulse",
-      "It is generally treated as a shockable rhythm by the AED, similar to ventricular fibrillation",
-      "It is the same as normal sinus rhythm",
-      "CPR should never be performed if this rhythm is present",
+      "It always produces a strong, easily palpable pulse",
+      "The AED generally treats it as shockable, like VF",
+      "It is the same rhythm as normal sinus rhythm",
+      "CPR should never be performed with this rhythm"
     ],
     answerIndex: 1,
     explanation:
@@ -1952,10 +1852,10 @@ export const BATCH = [
     level: "EMT",
     question: "After a shock is delivered for a shockable rhythm, why does the AED analyze the rhythm again after a period of CPR rather than continuously?",
     choices: [
-      "To give the heart and rescuers a set interval, typically about 2 minutes, of continued CPR before reassessing the rhythm and pulse",
-      "Because AEDs can only analyze rhythms once total",
+      "To allow a set interval, usually about 2 minutes, of CPR before reassessing",
+      "Because an AED can analyze the patient's rhythm only once in total",
       "Because continuous analysis would be more accurate but is technically impossible",
-      "There is no reason for this; it is arbitrary",
+      "There is no reason for this; the timing is arbitrary and could be changed"
     ],
     answerIndex: 0,
     explanation:
@@ -1982,12 +1882,7 @@ export const BATCH = [
     level: "EMT",
     question:
       "You arrive to find a 60-year-old man with crushing chest pain, diaphoresis, and a blood pressure of 88/60. Which action should be the HIGHEST priority?",
-    choices: [
-      "Administer nitroglycerin immediately regardless of blood pressure",
-      "Recognize the low blood pressure as a red flag, avoid nitroglycerin, and prepare for possible rapid deterioration while arranging prompt transport",
-      "Have the patient walk to the stretcher to save time",
-      "Delay all treatment until a 12-lead ECG can be obtained",
-    ],
+    choices: ["Give nitroglycerin right away, whatever the blood pressure reads", "Treat the low BP as a red flag, skip nitro, and transport promptly", "Have the patient walk to the stretcher to save time", "Delay all treatment until a 12-lead ECG can be obtained on scene"],
     answerIndex: 1,
     explanation:
       "This patient's hypotension is concerning for cardiogenic shock or a large infarction. Nitroglycerin would be contraindicated due to low blood pressure, and prompt, careful transport with close monitoring is the priority over unnecessary exertion or treatment delays.",
@@ -2015,10 +1910,10 @@ export const BATCH = [
     question:
       "A 55-year-old woman went into cardiac arrest. Bystander CPR was started immediately, and an AED is now attached. It analyzes and advises a shock. What is the correct next step?",
     choices: [
-      "Perform a pulse check before shocking",
-      "Ensure everyone is clear of the patient and deliver the shock as prompted",
+      "Perform a 10-second pulse check before delivering the shock",
+      "Ensure everyone is clear of the patient and deliver the shock",
       "Remove the AED pads and switch to manual compressions only",
-      "Wait 5 minutes before delivering the shock",
+      "Wait 5 minutes for the AED to reanalyze before shocking"
     ],
     answerIndex: 1,
     explanation:
@@ -2031,10 +1926,10 @@ export const BATCH = [
     question:
       "A patient with chest pain and a blood pressure of 130/84 has already taken his own nitroglycerin twice at home without relief, 5 minutes apart. Medical control authorizes one more dose. Before giving it, what must the EMT do?",
     choices: [
-      "Skip reassessment and give the dose immediately",
-      "Reassess blood pressure to confirm it remains above the protocol threshold before giving the additional dose",
+      "Skip reassessment and give the dose right away",
+      "Recheck BP to confirm it is still above the threshold",
       "Give the patient's whole remaining supply at once",
-      "Refuse the order from medical control",
+      "Decline the order from medical control"
     ],
     answerIndex: 1,
     explanation:
@@ -2047,10 +1942,10 @@ export const BATCH = [
     question:
       "A 40-year-old male is found unresponsive, not breathing, with no pulse. Bystanders report he collapsed suddenly while playing basketball 2 minutes ago. What is the correct priority sequence of actions?",
     choices: [
-      "Wait for ALS to arrive before starting anything",
-      "Begin high-quality CPR and apply the AED as soon as possible, given the likely cardiac cause and short downtime",
-      "Only perform rescue breathing, skip compressions",
-      "Transport immediately without any on-scene intervention",
+      "Wait for ALS to arrive before starting any care",
+      "Begin high-quality CPR and apply the AED quickly",
+      "Give rescue breaths only and skip compressions",
+      "Transport now and start CPR once in the ambulance"
     ],
     answerIndex: 1,
     explanation:
@@ -2063,10 +1958,10 @@ export const BATCH = [
     question:
       "A 68-year-old woman with a history of diabetes reports only fatigue and mild nausea for the past hour, with normal vital signs. Which action reflects best practice?",
     choices: [
-      "Dismiss the complaint since there is no chest pain and vitals are normal",
-      "Recognize this as a possible atypical presentation of ACS given her age and diabetes, and perform a full assessment with monitoring and transport",
-      "Tell the patient to call her doctor in the morning instead of going to the hospital",
-      "Only assess for a gastrointestinal cause",
+      "Dismiss the complaint, since she has no chest pain and normal vital signs",
+      "Consider atypical ACS given her age and diabetes; assess, monitor, and transport",
+      "Tell her to call her doctor in the morning instead of going to the hospital",
+      "Assess only for a gastrointestinal cause, since nausea is her main symptom"
     ],
     answerIndex: 1,
     explanation:
@@ -2079,10 +1974,10 @@ export const BATCH = [
     question:
       "You are treating a patient with chest pain when he suddenly becomes unresponsive and pulseless. The cardiac monitor/AED shows a shockable rhythm. What is the correct immediate action?",
     choices: [
-      "Continue talking to the patient and wait for a response",
+      "Continue talking to the patient and wait for him to respond",
       "Begin CPR immediately and prepare to defibrillate as soon as possible",
-      "Check blood glucose before doing anything else",
-      "Administer oral medication to the unresponsive patient",
+      "Check the patient's blood glucose level before doing anything else",
+      "Give the patient an oral medication for the chest pain he described"
     ],
     answerIndex: 1,
     explanation:
@@ -2095,10 +1990,10 @@ export const BATCH = [
     question:
       "A cardiac arrest patient regains a pulse and starts breathing spontaneously after defibrillation and CPR. What should the EMT do next?",
     choices: [
-      "Stop all monitoring and transport casually since the emergency is over",
-      "Continue close monitoring of airway, breathing, and circulation, support as needed, and transport promptly, since re-arrest can occur",
-      "Discontinue oxygen immediately",
-      "Leave the patient alone to rest without observation",
+      "Stop monitoring and transport routinely, since the emergency is over",
+      "Keep monitoring ABCs, support as needed, and transport promptly",
+      "Discontinue oxygen right away to avoid oxygen toxicity",
+      "Let the patient rest quietly without close observation"
     ],
     answerIndex: 1,
     explanation:
@@ -2111,10 +2006,10 @@ export const BATCH = [
     question:
       "A patient with syncope has a heart rate of 38 beats per minute, feels weak, and is pale and diaphoretic. What is the priority concern?",
     choices: [
-      "This is a normal finding requiring no action",
-      "Symptomatic bradycardia, which can compromise perfusion and requires prompt assessment, monitoring, and transport",
-      "This confirms the patient is an athlete with no underlying issue",
-      "This is unrelated to the syncope",
+      "A normal finding in this setting that requires no further action",
+      "Symptomatic bradycardia that can impair perfusion; monitor and transport",
+      "Proof that the patient is a trained athlete with no underlying problem",
+      "A finding that is unrelated to the syncope and can be addressed later"
     ],
     answerIndex: 1,
     explanation:
@@ -2127,10 +2022,10 @@ export const BATCH = [
     question:
       "A 50-year-old male with chest pain has taken his own nitroglycerin and is now reporting improved pain but has a blood pressure of 96/60, down from 128/82 before the dose. What should the EMT do?",
     choices: [
-      "Immediately give another dose since the pain improved",
-      "Withhold further nitroglycerin due to the significant drop in blood pressure, and monitor closely, treating for possible hypotension as needed",
-      "Ignore the blood pressure change entirely",
-      "Have the patient stand up to check for improvement",
+      "Give another dose, since the pain is improving with each dose",
+      "Withhold more nitro because of the pressure drop, and monitor closely",
+      "Disregard the drop, since 96 systolic is still in the normal range",
+      "Have him stand briefly to see whether the dizziness has improved"
     ],
     answerIndex: 1,
     explanation:
@@ -2143,10 +2038,10 @@ export const BATCH = [
     question:
       "A 75-year-old woman with cardiogenic shock is being transported. En route, her breathing becomes increasingly labored with audible crackles. What does this suggest, and what should the EMT prioritize?",
     choices: [
-      "This is expected and requires no change in care",
-      "Worsening pulmonary edema from ongoing pump failure; prioritize airway/oxygenation support and prompt notification to the receiving facility",
-      "This confirms the patient has pneumonia and needs antibiotics",
-      "This means the patient's condition has resolved",
+      "An expected finding that requires no change in care",
+      "Worsening pulmonary edema; support oxygenation, notify",
+      "Confirmed pneumonia that needs antibiotics started now",
+      "A sign that her cardiogenic shock has now resolved"
     ],
     answerIndex: 1,
     explanation:
@@ -2159,10 +2054,10 @@ export const BATCH = [
     question:
       "A patient in cardiac arrest has an AED applied. During CPR, family members are gathered around, touching and shaking the patient. What must the EMT do before the AED can safely analyze the rhythm?",
     choices: [
-      "Allow the family to continue since it does not matter",
-      "Direct everyone to stop touching the patient so the AED can accurately analyze the rhythm without motion artifact",
-      "Cancel the AED analysis permanently",
-      "Ask the family to perform the analysis themselves",
+      "Allow the family to continue, since touching does not affect analysis",
+      "Have everyone stop touching the patient so the AED can analyze",
+      "Cancel the AED analysis and continue CPR only",
+      "Ask a family member to press the analyze button instead"
     ],
     answerIndex: 1,
     explanation:
@@ -2175,10 +2070,10 @@ export const BATCH = [
     question:
       "You are assessing a 62-year-old man with chest pain. He denies aspirin allergy but mentions he takes warfarin for atrial fibrillation and had a nosebleed yesterday that took a long time to stop. How should this affect your plan for aspirin?",
     choices: [
-      "This history is irrelevant to aspirin administration",
-      "This history should be relayed to medical control/considered per protocol, since combined antiplatelet and anticoagulant use with a recent bleeding episode increases bleeding risk",
-      "Automatically double the aspirin dose",
-      "Refuse to assess the patient further",
+      "It is irrelevant; give aspirin exactly as usual and continue the assessment",
+      "Relay it to medical control or follow protocol, since bleeding risk is higher",
+      "Double the aspirin dose to overcome the anticoagulant effect of the warfarin",
+      "Hold all further assessment until his own physician can be contacted by phone"
     ],
     answerIndex: 1,
     explanation:
@@ -2191,10 +2086,10 @@ export const BATCH = [
     question:
       "A patient in the back of the ambulance goes into cardiac arrest while the vehicle is moving. What is the recommended EMT action regarding AED use?",
     choices: [
-      "Continue driving and shock the patient while in motion",
-      "If safely possible, have the vehicle stopped before analyzing the rhythm and delivering a shock",
-      "Skip the AED entirely and only use IV medications",
-      "Wait until arrival at the hospital to do anything",
+      "Keep driving and analyze and shock the patient while the vehicle moves",
+      "If it is safe, stop the vehicle before analyzing and delivering a shock",
+      "Skip the AED entirely and rely only on IV medications during transport",
+      "Wait until arrival at the hospital before doing anything for the patient"
     ],
     answerIndex: 1,
     explanation:
@@ -2207,10 +2102,10 @@ export const BATCH = [
     question:
       "A patient reports chest pressure that began while shoveling snow, radiating to the left shoulder, with associated shortness of breath. He denies any known cardiac history. What should the EMT's approach be?",
     choices: [
-      "Assume this is only muscle strain since he has no known cardiac history",
-      "Treat this presentation with high suspicion for ACS given the exertional onset, classic radiation, and associated dyspnea, regardless of prior cardiac history",
-      "Refuse to treat until a cardiac history is confirmed",
-      "Only address the shortness of breath and ignore the chest pain",
+      "Assume a muscle strain, since he has no known cardiac history",
+      "Treat as likely ACS, given exertional onset, radiation, and dyspnea",
+      "Withhold treatment until a cardiac history can be confirmed",
+      "Treat the shortness of breath only and set aside the chest pain"
     ],
     answerIndex: 1,
     explanation:
@@ -2223,10 +2118,10 @@ export const BATCH = [
     question:
       "During transport of a chest pain patient, he suddenly says he feels like he is going to pass out, and his radial pulse becomes weak and irregular. What should the EMT do?",
     choices: [
-      "Ignore this and continue driving without change",
-      "Immediately reassess the patient, prepare for possible deterioration including cardiac arrest, and notify the receiving facility",
-      "Ask the patient to stand up and walk it off",
-      "Wait until arrival at the hospital to reassess",
+      "Continue the transport without change, since symptoms often come and go",
+      "Reassess immediately, prepare for possible arrest, and notify the hospital",
+      "Have him sit up and take slow breaths until the feeling passes",
+      "Wait until arrival at the hospital to reassess, to avoid delaying transport"
     ],
     answerIndex: 1,
     explanation:
@@ -2239,10 +2134,10 @@ export const BATCH = [
     question:
       "A patient with suspected ACS asks why the EMT is giving him aspirin if his pain hasn't been officially diagnosed as a heart attack yet. What is the best explanation?",
     choices: [
-      "Aspirin is given routinely to all patients regardless of complaint",
-      "Aspirin can help limit clot formation across the range of possible acute coronary syndromes, and early administration based on clinical suspicion improves outcomes",
-      "Aspirin will cure the underlying problem completely",
-      "There is no real reason; it is just protocol",
+      "It is given routinely to every patient with any complaint, as a precaution",
+      "It limits clot formation across possible ACS, and early use improves outcomes",
+      "It dissolves the clot completely, curing the underlying heart problem",
+      "It relieves chest pain faster than nitroglycerin in most patients"
     ],
     answerIndex: 1,
     explanation:
@@ -2255,10 +2150,10 @@ export const BATCH = [
     question:
       "A 58-year-old man in cardiac arrest is defibrillated successfully and regains a pulse, but remains unresponsive and is breathing inadequately. What is the priority action?",
     choices: [
-      "Assume the patient is fully recovered and stop all care",
-      "Support ventilation and airway as needed, continue monitoring, and transport promptly",
-      "Remove the AED pads immediately since he has a pulse now",
-      "Leave the patient unattended to complete paperwork",
+      "Assume he has fully recovered and stop all care",
+      "Support airway and breathing, keep monitoring, and transport",
+      "Remove the AED pads right away, since he has a pulse now",
+      "Leave the patient unattended to complete the paperwork"
     ],
     answerIndex: 1,
     explanation:
@@ -2271,10 +2166,10 @@ export const BATCH = [
     question:
       "A 30-year-old healthy male fainted briefly after standing up quickly from a hot bath, with a clear prodrome of lightheadedness beforehand, and now feels completely normal. What is the most appropriate overall approach?",
     choices: [
-      "Refuse to assess him since the story sounds benign",
-      "Perform a full assessment, obtain vital signs including orthostatic changes if protocol allows, and offer transport for further evaluation despite the likely benign cause",
-      "Tell him it's nothing and leave without any documentation",
-      "Automatically assume this is a cardiac emergency requiring lights and sirens transport",
+      "Skip the assessment, since the story sounds benign",
+      "Assess fully, check orthostatics if allowed, offer transport",
+      "Tell him it is nothing and leave without documenting it",
+      "Treat as a cardiac emergency with lights and sirens"
     ],
     answerIndex: 1,
     explanation:
@@ -2287,10 +2182,10 @@ export const BATCH = [
     question:
       "A hypertensive patient with a blood pressure of 210/128 has no symptoms and a normal neurological exam. What should the EMT prioritize?",
     choices: [
-      "Aggressively administer medications to rapidly lower the blood pressure to normal in the field",
-      "Continue full assessment, monitor for any developing symptoms, and transport for evaluation, since EMTs generally do not carry blood-pressure-lowering medications",
-      "Ignore the finding entirely since he has no symptoms",
-      "Refuse transport since there are no symptoms present",
+      "Give medications in the field to lower the pressure to normal quickly",
+      "Keep assessing, watch for new symptoms, and transport for evaluation",
+      "Ignore the finding entirely, since the patient has no symptoms at all",
+      "Refuse transport, since no symptoms are present at this time"
     ],
     answerIndex: 1,
     explanation:
@@ -2304,9 +2199,9 @@ export const BATCH = [
       "An unconscious cardiac arrest patient has a transdermal nitroglycerin patch on his chest exactly where an AED pad needs to be placed. What is the correct action?",
     choices: [
       "Place the AED pad directly on top of the patch",
-      "Remove the patch with a gloved hand, wipe the area if needed, and then apply the AED pad",
-      "Cancel AED use because of the patch",
-      "Move the AED pad to the patient's thigh instead",
+      "Remove the patch with gloves, wipe the skin, then apply",
+      "Cancel AED use altogether because of the patch",
+      "Move the AED pad to the patient's upper thigh instead"
     ],
     answerIndex: 1,
     explanation:
@@ -2319,10 +2214,10 @@ export const BATCH = [
     question:
       "A 3-year-old child is found unresponsive, apneic, and pulseless. A pediatric AED system is not available, only a standard adult AED. What should the EMT do?",
     choices: [
-      "Withhold defibrillation entirely since only adult equipment is available",
-      "Use the standard adult AED with adult pads and settings rather than withholding defibrillation",
-      "Wait for a pediatric unit to arrive before doing anything",
-      "Only perform rescue breathing with no compressions or defibrillation",
+      "Withhold defibrillation entirely, since only adult equipment is on hand",
+      "Use the adult AED with adult pads rather than withholding defibrillation",
+      "Wait for a unit with a pediatric system to arrive before doing anything",
+      "Give rescue breaths only, with no compressions or defibrillation at all"
     ],
     answerIndex: 1,
     explanation:
@@ -2335,10 +2230,10 @@ export const BATCH = [
     question:
       "A patient with chest pain and a blood pressure of 150/92 asks to take an extra dose of his prescribed nitroglycerin beyond what protocol allows, since 'it always helps.' What should the EMT do?",
     choices: [
-      "Allow it since the patient wants it and knows his own body",
-      "Follow protocol limits, explain the reasoning to the patient, and contact medical control if additional guidance is needed",
-      "Give him a double dose to save time",
-      "Refuse to give any nitroglycerin at all out of caution",
+      "Allow it, since the patient knows his own body and his symptoms best",
+      "Follow protocol limits, explain why, and call medical control if needed",
+      "Give a double dose now to save time and avoid repeat reassessments",
+      "Refuse to give any nitroglycerin at all, since he has already had some"
     ],
     answerIndex: 1,
     explanation:
@@ -2351,10 +2246,10 @@ export const BATCH = [
     question:
       "A patient in suspected cardiogenic shock also reports he took sildenafil the night before for an unrelated reason. His prescribed nitroglycerin is available. What should the EMT do?",
     choices: [
-      "Give nitroglycerin anyway since the patient is in distress",
-      "Withhold nitroglycerin due to the interaction risk with sildenafil, and focus on other supportive care and transport",
-      "Give a smaller dose of nitroglycerin than usual",
-      "This history has no bearing on the decision",
+      "Give nitroglycerin anyway, since the patient is in significant distress",
+      "Withhold nitro because of the sildenafil interaction; give supportive care",
+      "Give a smaller dose of nitroglycerin than usual and recheck the BP",
+      "The sildenafil has no bearing, since it was taken the night before"
     ],
     answerIndex: 1,
     explanation:
@@ -2367,10 +2262,10 @@ export const BATCH = [
     question:
       "A 68-year-old female is found to have collapsed suddenly with no pulse. Bystander CPR quality has been poor, with shallow, infrequent compressions. What is the MOST important correction for the EMT to make upon taking over?",
     choices: [
-      "Continue the same technique to avoid confusing anyone",
-      "Immediately correct compression depth and rate to meet current guidelines (at least 2 inches deep, 100-120 per minute) with full recoil and minimal interruptions",
-      "Skip compressions and only ventilate",
-      "Wait for ALS before correcting technique",
+      "Continue the same technique to avoid confusing the bystanders",
+      "Correct to at least 2 inches deep at 100-120/min with full recoil",
+      "Stop compressions and give only ventilations until ALS arrives",
+      "Wait for ALS to arrive before changing the compression technique"
     ],
     answerIndex: 1,
     explanation:

@@ -20,10 +20,29 @@ import { updateSensitization } from "./pain.js";
 import { updateOrganInjury, updateCerebral } from "./neuro.js";
 import { updateMortality } from "./mortality.js";
 
+// "female"/"F"/"f"/"woman" -> "female"; anything else -> "male" (the engine's
+// historical default for an unspecified patient).
+export function normalizeSex(v) {
+  const t = String(v ?? "").trim().toLowerCase();
+  return (t === "female" || t === "f" || t === "woman") ? "female" : "male";
+}
+// A scenario's patient sex: its explicit `patient.sex`/`patient.gender`, else
+// its narrative `pronouns` (8 scenarios, e.g. CHEST-002, declare a woman only
+// there), else the engine default. Used by the engine AND the name draw so
+// physiology, name and dialogue pronouns agree.
+export function scenarioSex(scen, patientSpec) {
+  const p = patientSpec ?? scen?.patient ?? {};
+  const pr = scen?.pronouns;
+  return normalizeSex(p.sex ?? p.gender ?? (pr === "she" ? "female" : pr === "he" ? "male" : undefined));
+}
+
 export class Patient {
   constructor(base, time) {
     const b = base || {};
-    this.sex = b.sex === "female" ? "female" : (b.sex === "male" ? "male" : "male");
+    // Scenarios declare `gender: "female"` (160 of them) or `sex: "F"`; only
+    // `b.sex === "female"` used to count, so every scenario patient ran male
+    // physiology (Hb reference, organ O2 reference, torsades sex hazard).
+    this.sex = normalizeSex(b.sex ?? b.gender);
     this.ageProfile = new AgeProfile(b.age ?? 35, b.weight ?? null, this.sex, b.height ?? null);
     this.riskFactors = b.riskFactors || {};
 
@@ -408,7 +427,14 @@ export class Patient {
     this.va = Math.max(0, (resp0.vt - resp0.deadSpace) * this.rr);
     // Same for the gas-exchange outputs, written only by updateGasExchange.
     this.sao2 = b.spo2 ?? 98;
-    this.spo2 = this.sao2;
+    // No this.spo2 mirror. The pulse-oximeter READING is not a stored state:
+    // vitals() derives it from sao2 plus the dyshemoglobin offsets (cohb reads
+    // as saturated, metHb pulls the display toward 85%), so a stored copy can
+    // only ever be a stale duplicate. There used to be one assigned here and
+    // never written again, so pat.spo2 read 98 forever -- including on a
+    // patient in respiratory arrest at sao2 3%. It had zero readers (grepped:
+    // every other .spo2 in the tree is the C.spo2 color constant or the b.spo2
+    // scenario-input key above), so nothing observable changes by dropping it.
     this.sbpLeftOffset = b.sbpLeftOffset ?? 0;
 
     // Respiratory
@@ -824,6 +850,18 @@ export class Patient {
     this.esv = 50;
     this.sv = 70;
     this.ef = 0.58;
+    // A scenario can create its patient at the current scene time, making
+    // the first physio() call a zero-dt tick that does not run cardiovascular
+    // updates. Seed the RV with normal adult reference volumes (EDV ~150 mL,
+    // ESV ~75 mL, SV ~75 mL, EF ~0.5) scaled to body size, and normal PVR
+    // (~1.0 Wood units), so these measurements are real before that first
+    // update rather than undefined.
+    const rvBodyScale = Math.max(0.03, Math.min(2, this.bodyScaleBaselineL / 4.9));
+    this.rvEdv = 150 * rvBodyScale;
+    this.rvEsv = 75 * rvBodyScale;
+    this.rvSv = 75 * rvBodyScale;
+    this.rvEf = 0.5;
+    this.pvrWood = 1.0;
     this.hr = this.hrBase;
     this.co = 5.0;
     this.map = this.ageProfile.baselineMAP();
@@ -1400,7 +1438,7 @@ export class Patient {
       : baseSinusEcg;
     return {
       hr, sbp, dbp, sbpL: Math.round(sbp + (this.sbpLeftOffset || 0)),
-      spo2, rr, etco2, glu: this.glucose,
+      spo2, rr, etco2, glu: this.glucose == null ? this.glucose : Math.round(this.glucose),
       // Floored here (queue item 20), not at the accumulator: drugPain is
       // now intrinsic pain + this tick's drug fx.pain deltas, and a large
       // analgesic dose can legitimately drive the sum negative — displayed
@@ -1436,7 +1474,9 @@ export class Patient {
       _o2TestDelta: this._o2TestDelta ?? null,
       _pao2: Math.round(this.pao2 ?? 0),
       _fio2: +((this.effectiveFio2 ?? 0.21)).toFixed(2),
-      _map: this.map, _lactate: this.lactate, _ph: this.ph, _cons: this.consciousness,
+      _map: this.map == null ? this.map : Math.round(this.map),
+      _lactate: this.lactate == null ? this.lactate : Math.round(this.lactate * 10) / 10,
+      _ph: this.ph == null ? this.ph : Math.round(this.ph * 100) / 100, _cons: this.consciousness,
       _pvLoop: this.pvLoop || null,
       _cv: {
         edv: Math.round(this.edv || 0), esv: Math.round(this.esv || 0),

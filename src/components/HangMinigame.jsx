@@ -5,6 +5,8 @@ import { gaugeMaxFlowMlMin } from "../access.js";
 import { DRUG_UNITS, pumpRateLabel } from "../data/drugUnits.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import HintToggle from "./HintToggleMinigame.jsx";
+import { Dial } from "./MonitorScreenMinigame.jsx";
 
 // Hanging a bag: fluids (saline, blood, plasma, Plasma-Lyte, D10) and drip
 // pressors (norepinephrine, phenylephrine) don't go in through a syringe
@@ -19,14 +21,10 @@ const GO = btn("#122A18", C.hr, C.hr);
 const NEUTRAL = btn("#10151A", C.line, C.text);
 const Gap = () => <div style={{ height: 8 }} />;
 const Line = ({ children }) => <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>{children}</div>;
-const Bar = ({ v, lo, hi }) => (
+const Bar = ({ v }) => (
   <div style={{ position: "relative", height: 14, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 8 }}>
-    {lo != null && <div style={{ position: "absolute", left: `${lo * 100}%`, width: `${(hi - lo) * 100}%`, top: 0, bottom: 0, background: "#1B3A24" }} />}
-    <div style={{ width: `${Math.min(1, v) * 100}%`, height: "100%", background: lo != null && v >= lo && v <= hi ? C.hr : C.amber, borderRadius: 4 }} />
+    <div style={{ width: `${Math.min(1, v) * 100}%`, height: "100%", background: C.amber, borderRadius: 4 }} />
   </div>
-);
-const Slider = ({ value, onChange, min = 0, max = 100, step = 1 }) => (
-  <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} style={{ width: "100%", marginBottom: 8 }} />
 );
 
 // The bag, drip chamber and tubing, filling in step with what's actually
@@ -40,6 +38,9 @@ function BagScene({ spiked, primed, rate, running, fluidMode, primable, onPrimeD
   const chamberFill = Math.min(1, primed) * 20;
   const bagFluid = fluidMode ? "#BFD8E0" : "#D6B95D";
   const dropColor = fluidMode ? "#7CB3D6" : "#D6B95D";
+  // A gravity drip falls at the gtt/min the roller clamp is set to, one drop
+  // every 60/rate seconds; the other modes keep the old visual pacing.
+  const dropDur = `${fluidMode ? Math.max(0.15, 60 / Math.max(1, rate)) : Math.max(0.15, 2 - rate / 60)}s`;
   return (
     <svg viewBox="0 0 160 140" style={{ width: "100%", background: "#0B0F12", borderRadius: 6, marginBottom: 10, touchAction: "none" }}
       onPointerUp={primable ? onPrimeUp : undefined} onPointerLeave={primable ? onPrimeUp : undefined}>
@@ -75,8 +76,8 @@ function BagScene({ spiked, primed, rate, running, fluidMode, primable, onPrimeD
         </>
       )}
       {running && <circle cx={80} cy={70} r={2} fill={dropColor} opacity={0.85}>
-        <animate attributeName="cy" values="66;90" dur={`${Math.max(0.15, 2 - rate / 60)}s`} repeatCount="indefinite" />
-        <animate attributeName="opacity" values="0.9;0" dur={`${Math.max(0.15, 2 - rate / 60)}s`} repeatCount="indefinite" />
+        <animate attributeName="cy" values="66;90" dur={dropDur} repeatCount="indefinite" />
+        <animate attributeName="opacity" values="0.9;0" dur={dropDur} repeatCount="indefinite" />
       </circle>}
       {/* tubing down to the hub, with a highlight down its length */}
       <line x1={80} y1={92} x2={80} y2={130} stroke={primed >= 0.6 ? "#8FA0A8" : "#3A4A54"} strokeWidth={3.5} strokeLinecap="round" />
@@ -145,29 +146,25 @@ export default function HangMinigame({ open, kind, drugName, drugId, fluidMode, 
 
   const confirmRate = () => {
     if (fluidMode) {
-      if (rate < targetGtt - gttTol) { fail(shock
-        ? `Too slow. This patient is hypotensive — run this bag wide open, not a slow drip.`
-        : `Too slow to matter at that rate — open it up a bit more.`); return; }
+      if (rate < targetGtt - gttTol) { fail(`A slow drip, ${rate} drops a minute in the chamber.`); return; }
       if (shock && targetGtt - gttTol > gaugeCeilGtt && rate >= gaugeCeilGtt - 2) {
-        fail(`Clamp's wide open, but a ${gauge}g line can't gravity-feed fast enough for a wide-open rate — this catheter is too small for how fast this patient needs fluid. A bigger-bore line is the real fix.`);
+        fail(`Clamp's wide open, and the chamber still shows only about ${gaugeCeilGtt} drops a minute through the ${gauge}g line.`);
         return;
       }
-      if (rate > targetGtt + gttTol) { fail(shock
-        ? `Faster than it needs to be, but not dangerous for a shocky patient — still, count the drops, don't just crack it wide and walk away.`
-        : `Too fast for a stable patient. Running crystalloid in that hard risks fluid overload for no reason here.`); return; }
-      win(`Roller clamp set, ${rate} gtt/min — ${shock ? "wide open for a hypotensive patient" : "a controlled rate for a stable one"}. Running.`);
+      if (rate > targetGtt + gttTol) { fail(`The drops run together, about ${rate} a minute.`); return; }
+      win(`Roller clamp set, ${rate} gtt/min. Running.`);
       return;
     }
     if (pumpBag) {
       // A real pump: the player sets mL/h. The dose actually delivered follows from the bag
       // concentration and the patient's weight, and the physiology decides whether it was right.
       if (rate <= 0) { fail("The pump is set to zero. Nothing is running."); return; }
-      win(`Pump started at ${rate} mL/h, ${rateText}. Titrate to the monitor.`, { pumpMlH: rate });
+      win(`Pump started at ${rate} mL/h, ${rateText}.`, { pumpMlH: rate });
       return;
     }
-    if (rate < pressorLo) { fail("Too low to have any measurable pressor effect. Dial it up and reassess in a couple of minutes."); return; }
-    if (rate > pressorHi) { fail("Started too aggressive right out of the gate. Start low and titrate up to the target MAP, don't jump straight there."); return; }
-    win(`Infusion started low. Titrate up from here, watching for MAP ≥ 65 mmHg.`);
+    if (rate < pressorLo) { fail(`Infusion running at ${rate}. Nothing changes on the monitor.`); return; }
+    if (rate > pressorHi) { fail(`Infusion running at ${rate}. The heart rate and pressure climb fast.`); return; }
+    win(`Infusion running at ${rate}.`);
   };
 
   const finish = () => {
@@ -177,17 +174,17 @@ export default function HangMinigame({ open, kind, drugName, drugId, fluidMode, 
 
   const body = () => {
     if (step === 0) return (<>
-      <Line>1. {fluidMode ? "Spike the bag with the drip-chamber spike, keeping the bag upright so it doesn't overflow." : "Spike the premixed infusion bag the same way."}</Line>
+      <><Line>The bag is not spiked.</Line><HintToggle k="hang" /></>
       <button style={spiked ? NEUTRAL : GO} onClick={() => setSpiked(true)}>{spiked ? "Bag spiked" : "Spike the bag"}</button><Gap />
       <button style={GO} disabled={!spiked} onClick={() => setStep(1)}>Continue</button>
     </>);
     if (step === 1) return (<>
-      <Line>2. Press and hold the drip chamber above to squeeze it about a third full, then run fluid down the tubing until every air bubble is out.</Line>
-      <Bar v={primed} lo={0.6} hi={1} />
+      <><Line>Press and hold the drip chamber above.</Line><HintToggle k="hang" /></>
+      <Bar v={primed} />
       <button style={NEUTRAL} onClick={() => (primed < 0.6 ? fail("You connected it half-primed. Air went down the line right along with the fluid.") : setStep(2))}>Continue to the hub</button>
     </>);
     if (step === 2) return (<>
-      <Line>3. Scrub the hub, then confirm the line is patent before you open the line to it.</Line>
+      <><Line>The hub is next.</Line><HintToggle k="hang" /></>
       <button style={scrubbed ? NEUTRAL : GO} onClick={() => setScrubbed(true)}>{scrubbed ? "Hub scrubbed" : "Scrub the hub"}</button><Gap />
       <button style={patent ? NEUTRAL : GO} onClick={() => setPatent(true)}>{patent ? (access === "IO" ? "Marrow aspirated, flushes easily" : "Flash of blood, flushes clean") : (access === "IO" ? "Aspirate and flush 10 mL" : "Aspirate and flush 5 mL")}</button><Gap />
       <button style={GO} onClick={() => {
@@ -197,11 +194,11 @@ export default function HangMinigame({ open, kind, drugName, drugId, fluidMode, 
       }}>Spike into the {access} hub</button>
     </>);
     return (<>
-      <Line>4. {fluidMode
-        ? `Count the drops falling in the chamber and adjust the roller clamp: ${rate} gtt/min ${shock ? "(this patient is hypotensive — run it wide open)" : "(a controlled maintenance rate is right here)"}${access === "IV" ? ` — this ${gauge}g line tops out around ${Math.round(gaugeCeilGtt)} gtt/min` : ""}.`
-        : pumpBag ? `Set the pump rate: ${rate} mL/h of a ${pumpBag.amountInBag} ${DRUG_UNITS[drugId].unit} / ${pumpBag.mlBag} mL bag is ${rateText}${unitIsU ? "" : ` for this ${Math.round(wtKg)} kg patient`}. Start low and titrate to the monitor.`
-        : `Set the starting infusion rate: ${rate}. Start low, then titrate up watching the monitor — this is not a dose you push all at once.`}</Line>
-      <Slider value={rate} onChange={setRate} max={fluidMode ? 250 : pumpBag ? 300 : 100} />
+      <HintToggle k="hang" /><Line>{fluidMode
+        ? `Roller clamp: ${rate} gtt/min.`
+        : pumpBag ? `Pump rate: ${rate} mL/h of a ${pumpBag.amountInBag} ${DRUG_UNITS[drugId].unit} / ${pumpBag.mlBag} mL bag is ${rateText}${unitIsU ? "" : ` for this ${Math.round(wtKg)} kg patient`}.`
+        : `Infusion rate: ${rate}.`}</Line>
+      <Dial id={fluidMode ? "dripFluid" : pumpBag ? "dripPump" : "dripOther"} kind={pumpBag ? "knob" : "roller"} value={rate} onChange={setRate} />
       <button style={GO} onClick={confirmRate}>{fluidMode ? "Open the roller clamp" : "Start the infusion"}</button>
     </>);
   };
@@ -210,7 +207,7 @@ export default function HangMinigame({ open, kind, drugName, drugId, fluidMode, 
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Hang {drugName}</div>
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
             The patient's condition just changed. Check the alert once you're done, or abandon now.

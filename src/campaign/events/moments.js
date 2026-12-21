@@ -33,5 +33,5 @@ export const MOMENTS = [
   m("mo_streetlight", "The flicker", "home", 0.06, (g) => hr(g, 20, 24), "The streetlight outside your window flickers in a rhythm that looks like atrial fibrillation.", "Irregularly irregular", { mood: 2 }),
   m("mo_good_mood", "Humming", "any", 0.1, happy, "You catch yourself humming on the walk. Things are, at this moment, okay.", "Keep humming", { mood: 4 }),
   m("mo_bridge_lock", "Love locks", "park", 0.06, null, "Someone has started putting padlocks on the footbridge railing. Initials and dates.", "Read a few", { mood: 3 }, { bg: "river_bridge_night" }),
-  m("mo_puddle", "Puddle", "any", 0.06, (g) => season(g) !== 3, "A bus drives through a puddle and soaks you from the knees down.", "Accept your fate", { mood: -2 }),
+  m("mo_puddle", "Puddle", "park", 0.06, (g) => season(g) !== 3, "A bus drives through a puddle and soaks you from the knees down.", "Accept your fate", { mood: -2 }),
 ];

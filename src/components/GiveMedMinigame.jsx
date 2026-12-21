@@ -1,16 +1,19 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { C } from "../theme.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
+import { pushSpeed, pushViolated } from "../syringeDragRules.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 import EquipmentCard from "./EquipmentCard.jsx";
+import HintToggle from "./HintToggleMinigame.jsx";
+import SyringeDrag from "./SyringeDrag.jsx";
 
 // Giving a medication, shaped by ROUTE. App.jsx's start() opens this for any
 // drug action and passes `mode` (from the drug's route) and `access` ("IV" or
 // "IO" for line drugs):
 //   line  IV/IO: scrub the hub, attach the syringe, confirm patency (blood
 //         flash / marrow), push at a controlled rate, then flush.
-//   im    pinch the muscle, needle at ~90 degrees, inject slowly, release.
+//   im    stretch the skin taut, needle at ~90 degrees, inject slowly, release.
 //   in    seat the atomizer snug in a nostril, push half per nostril.
 //   oral  PO/SL/ODT: check they are awake enough to take it, then place it.
 //   neb   NEB/INH: attach the mask and set the flow.
@@ -21,10 +24,10 @@ const GO = btn("#122A18", C.hr, C.hr);
 const NEUTRAL = btn("#10151A", C.line, C.text);
 
 // A drawn scene keyed to the current route, reflecting the state the player
-// is actually manipulating (scrub, patency, pinch depth, needle angle,
+// is actually manipulating (scrub, patency, skin tension, needle angle,
 // nostril side, flow rate) rather than a static diagram — so the same
 // picture that was drawn up in DrawUpMinigame reappears here going in.
-function Scene({ mode, access, scrubbed, patent, pinch, angle, nostril, flow, step }) {
+function Scene({ mode, access, scrubbed, patent, taut, angle, nostril, flow, step }) {
   if (mode === "line") {
     const armY = 60;
     return (
@@ -58,8 +61,12 @@ function Scene({ mode, access, scrubbed, patent, pinch, angle, nostril, flow, st
     const nx = 100 - Math.cos(rad) * 46, ny = 76 - Math.sin(rad) * 46;
     return (
       <svg viewBox="0 0 200 100" style={{ width: "100%", background: "#0B0F12", borderRadius: 6, marginBottom: 10 }}>
-        <ellipse cx={100} cy={84} rx={pinch ? 46 : 58} ry={pinch ? 20 : 14} fill="#D9A98A" opacity={0.85} />
-        {pinch && <ellipse cx={100} cy={84} rx={30} ry={16} fill="#C89578" opacity={0.5} />}
+        <rect x={20} y={76} width={160} height={22} rx={3} fill="#D9A98A" opacity={0.85} />
+        {taut ? (
+          <path d="M82,86 L40,86 M48,82 L40,86 L48,90 M118,86 L160,86 M152,82 L160,86 L152,90" fill="none" stroke="#8A5A44" strokeWidth={1.5} />
+        ) : (
+          <path d="M55,82 q8,4 16,0 M84,88 q8,4 16,0 M118,82 q8,4 16,0" fill="none" stroke="#A8705A" strokeWidth={1} />
+        )}
         <line x1={nx} y1={ny} x2={100} y2={76} stroke="#B9C4C9" strokeWidth={2.5} />
         <circle cx={nx} cy={ny} r={2.4} fill="#8A9AA2" />
         <text x={100} y={16} textAnchor="middle" fontSize={9} fill={Math.abs(angle - 90) <= 15 ? C.hr : C.amber}>{angle}°</text>
@@ -105,32 +112,35 @@ function Scene({ mode, access, scrubbed, patent, pinch, angle, nostril, flow, st
 // — adenosine's own real technique (GiveMedMinigame's own pushRate:"fast"
 // check below): its plasma half-life is under 10 seconds, so a slow push
 // never reaches the AV node, and the failure mode is pushing too SLOWLY.
-function PushBar({ label, speed, maxSpeed, invert, onDone }) {
-  const [p, setP] = useState(0);
-  const bad = useRef(0);
-  const timer = useRef(null);
-  const doneRef = useRef(false);
-  const violating = invert ? speed < maxSpeed : speed > maxSpeed;
-  const stop = () => { clearInterval(timer.current); timer.current = null; };
-  const start = () => {
-    if (timer.current || doneRef.current) return;
-    timer.current = setInterval(() => {
-      setP((x) => {
-        const n = Math.min(1, x + speed * 0.02);
-        if (violating) bad.current += 1;
-        if (n >= 1 && !doneRef.current) { doneRef.current = true; stop(); setTimeout(() => onDone(bad.current > 3), 0); }
-        return n;
-      });
-    }, 100);
+function PushBar({ label, maxSpeed, invert, onDone }) {
+  const [value, setValue] = useState(0);
+  const samples = useRef([]);
+  const last = useRef({ v: 0, t: null });
+  const finished = useRef(false);
+
+  // Push speed comes from how fast the plunger is actually dragged.
+  const handle = (v) => {
+    if (finished.current) return;
+    const now = performance.now();
+    const prev = last.current;
+    if (prev.t !== null && v > prev.v) {
+      const dt = Math.max(1, now - prev.t);
+      samples.current.push({ d: v - prev.v, speed: pushSpeed(v - prev.v, dt) });
+    }
+    last.current = { v, t: now };
+    setValue(v);
+    if (v >= 1) {
+      finished.current = true;
+      const speeds = samples.current.map((x) => x.speed);
+      const mean = speeds.length ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
+      onDone(pushViolated(samples.current, maxSpeed, invert), Math.round(Math.min(10, Math.max(1, mean))));
+    }
   };
-  useEffect(() => stop, []);
+
   return (
     <div style={{ marginBottom: 10 }}>
       <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>{label}</div>
-      <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, overflow: "hidden", marginBottom: 8 }}>
-        <div style={{ width: `${p * 100}%`, height: "100%", background: violating ? C.red : C.hr }} />
-      </div>
-      <button onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} style={GO}>Hold to push</button>
+      <SyringeDrag value={value} max={1} step={0.02} onChange={handle} onGrab={() => { last.current.t = performance.now(); }} label="Plunger" />
     </div>
   );
 }
@@ -139,8 +149,7 @@ export default function GiveMedMinigame({ open, kind, drugName, mode, access: ac
   const [step, setStep] = useState(0);
   const [scrubbed, setScrubbed] = useState(false);
   const [patent, setPatent] = useState(false);
-  const [speed, setSpeed] = useState(3);
-  const [pinch, setPinch] = useState(false);
+  const [taut, setTaut] = useState(false);
   const [angle, setAngle] = useState(45);
   const [nostril, setNostril] = useState(0);
   const [flow, setFlow] = useState(2);
@@ -170,76 +179,70 @@ export default function GiveMedMinigame({ open, kind, drugName, mode, access: ac
     if (mode === "line") {
       const port = access === "IO" ? "IO hub (sternal)" : "IV hub";
       if (step === 0) return (<>
-        <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>1. Scrub the {port}, then attach the syringe.</div>
+        <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>The {port} is in front of you.</div><HintToggle k="ivPort" />
         <button style={scrubbed ? NEUTRAL : GO} onClick={() => setScrubbed(true)}>{scrubbed ? "Hub scrubbed" : "Scrub the hub"}</button>
         <div style={{ height: 8 }} />
         <button style={GO} onClick={() => setStep(1)}>Attach syringe to the {access}</button></>);
       if (step === 1) return (<>
-        <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>2. Confirm the line works before anything goes in.</div>
+        <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>The line is attached.</div><HintToggle k="ivPort" />
         <button style={patent ? NEUTRAL : GO} onClick={() => setPatent(true)}>{patent ? (access === "IO" ? "Marrow aspirated, flushes easily" : "Flash of blood, flushes clean") : (access === "IO" ? "Aspirate and flush 10 mL" : "Aspirate and flush 5 mL")}</button>
         <div style={{ height: 8 }} />
         <button style={GO} onClick={() => { if (!patent) return fail(`You pushed without confirming the ${access} was patent. It could be infiltrated.`); setStep(2); }}>Continue to push</button></>);
       if (step === 2) return (<>
-        <div style={{ fontSize: 12, color: C.faint }}>
-          3. Push rate: {speed}{fastPush ? (speed < maxSpeed ? " (too slow)" : "") : (speed > maxSpeed ? " (too fast)" : "")}
-        </div>
-        {fastPush && <div style={{ fontSize: 11, color: C.amber, marginBottom: 6 }}>Rapid IV push — this drug's half-life is under 10 seconds. A slow push never reaches the AV node.</div>}
-        <input type="range" min={1} max={10} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} style={{ width: "100%", marginBottom: 8 }} />
-        <PushBar label={fastPush ? "Push it in fast, in 1 to 3 seconds." : "Steady pressure on the plunger."} speed={speed} maxSpeed={maxSpeed} invert={fastPush}
+        <HintToggle k="ivPush" />
+        <PushBar label={fastPush ? "Hold to push." : "Hold to push the plunger."} maxSpeed={maxSpeed} invert={fastPush}
           onDone={(f) => { setFast(f); setStep(3); }} /></>);
       if (fastPush && step === 3) return (<>
         <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>
-          4. Flush 20 mL of saline hard and fast right behind it, before it is metabolized in the vein.
+          A saline flush is attached.
         </div>
-        <PushBar label="Rapid saline flush." speed={speed} maxSpeed={maxSpeed} invert
-          onDone={(slow) => (!scrubbed ? fail("The hub was never scrubbed. Contaminated line, redo it clean.")
-            : fast ? fail("You pushed too slowly. Adenosine's half-life is under 10 seconds, a slow push never reaches the AV node before it's metabolized. It won't work.")
-            : slow ? win("The flush was slow. The bolus took longer to reach the heart and more of it was metabolized on the way.", { flushMlPerSec: speed })
-            : win("Pushed fast and flushed hard right behind it. That's the only way this drug reaches the AV node intact.", { flushMlPerSec: speed }))} /></>);
+        <PushBar label="Saline flush." maxSpeed={maxSpeed} invert
+          onDone={(slow, mean) => (!scrubbed ? fail("The hub was never scrubbed. The drug went in through a contaminated port.")
+            : fast ? fail("The push was slow. The rhythm on the monitor runs on without a pause.")
+            : slow ? win("The flush went in slowly behind the drug.", { flushMlPerSec: mean })
+            : win("Pushed, and the flush went in hard right behind it.", { flushMlPerSec: mean }))} /></>);
       return (<>
         <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>
-          4. Flush the line so the drug reaches the patient.
+          The drug is in the line.
         </div>
-        <button style={GO} onClick={() => (!scrubbed ? fail("The hub was never scrubbed. Contaminated line, redo it clean.")
-          : fast ? fail("You pushed too fast. Rapid push risks a reaction, slow it down.")
+        <button style={GO} onClick={() => (!scrubbed ? fail("The hub was never scrubbed. The drug went in through a contaminated port.")
+          : fast ? fail("The plunger went down in a second. The patient flushes and grimaces.")
           : win("Pushed, flushed, and the line is still good."))}>Flush and finish</button></>);
     }
     if (mode === "im") {
       if (step === 0) return (<>
-        <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>1. Pinch a bunch of muscle at the site to give the needle something to enter.</div>
-        <button style={pinch ? NEUTRAL : GO} onClick={() => setPinch(!pinch)}>{pinch ? "Muscle pinched (tap to release)" : "Pinch the muscle"}</button>
+        <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>The site is exposed.</div><HintToggle k="imShot" />
+        <button style={taut ? NEUTRAL : GO} onClick={() => setTaut(!taut)}>{taut ? "Skin held taut (tap to release)" : "Stretch the skin taut"}</button>
         <div style={{ height: 8 }} />
-        <div style={{ fontSize: 12, color: C.faint }}>2. Needle angle: {angle} degrees (aim for 90)</div>
-        <input type="range" min={20} max={110} value={angle} onChange={(e) => setAngle(Number(e.target.value))} style={{ width: "100%", marginBottom: 8 }} />
-        <button style={GO} onClick={() => (!pinch ? fail("You didn't pinch first. Poor grip on the muscle, redo it.")
-          : Math.abs(angle - 90) > 15 * tol ? fail("The needle went in at the wrong angle. Aim square to the skin.") : setStep(1))}>Insert the needle</button></>);
+        <SyringeDrag value={angle} max={180} step={5} onChange={(v) => setAngle(Math.round(v))} label="Needle angle" /><HintToggle k="imShot" />
+        <button style={GO} onClick={() => (!taut ? fail("Nothing held the site. The skin slid and the needle went in shallow.")
+          : Math.abs(angle - 90) > 15 * tol ? fail("The needle went in at a slant and tracked under the skin.") : setStep(1))}>Insert the needle</button></>);
       if (step === 1) return (<>
-        <div style={{ fontSize: 12, color: C.faint }}>3. Inject rate: {speed}{speed > maxSpeed ? " (too fast)" : ""}</div>
-        <input type="range" min={1} max={10} value={speed} onChange={(e) => setSpeed(Number(e.target.value))} style={{ width: "100%", marginBottom: 8 }} />
-        <PushBar label="Inject steadily, no jerking." speed={speed} maxSpeed={maxSpeed} onDone={(f) => { setFast(f); setStep(2); }} /></>);
+        <HintToggle k="imShot" />
+        <PushBar label="Inject steadily, no jerking." maxSpeed={maxSpeed} onDone={(f) => { setFast(f); setStep(2); }} /></>);
       return (<>
-        <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>4. Withdraw the needle, release the pinch and press the site.</div>
-        <button style={GO} onClick={() => (fast ? fail("Injected too fast. It hurt and the site will bruise. Slower next time.") : win("Injected, needle out, site pressed."))}>Withdraw and release</button></>);
+        <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>The dose is in.</div>
+        <button style={GO} onClick={() => (fast ? fail("Injected too fast. It hurt and the site will bruise.") : win("Injected, needle out, site pressed."))}>Withdraw and release</button></>);
     }
     if (mode === "in") return (<>
       <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>Seat the atomizer snug in the {nostril === 0 ? "first" : "second"} nostril. Half the dose goes in each side.</div>
-      <PushBar key={nostril} label={`Push half the dose (${nostril + 1} of 2)`} speed={3} maxSpeed={9}
+      <PushBar key={nostril} label={`Push half the dose (${nostril + 1} of 2)`} maxSpeed={9}
         onDone={() => (nostril === 0 ? setNostril(1) : win("Both nostrils done, it's absorbing."))} /></>);
     if (mode === "oral") return (<>
       <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>They need to be awake enough to swallow it safely.</div>
       <button style={GO} onClick={() => (!awake ? fail("They can't protect their airway. Nothing by mouth for a patient who isn't awake.") : win("Placed and taken."))}>Give it by mouth or under the tongue</button></>);
     return (<>
-      <div style={{ fontSize: 12, color: C.faint }}>Attach the mask, then set the oxygen flow: {flow} L/min (aim for 6 to 10)</div>
-      <input type="range" min={0} max={15} value={flow} onChange={(e) => setFlow(Number(e.target.value))} style={{ width: "100%", marginBottom: 8 }} />
-      <button style={GO} onClick={() => (flow < 6 - 2 * tol || flow > 10 + 2 * tol ? fail("The flow was wrong, the mist wasn't aerosolizing properly. Reset it.") : win("Mist is flowing, patient is breathing it in."))}>Start the treatment</button></>);
+      <div style={{ fontSize: 12, color: C.faint }}>Oxygen flow: {flow} L/min</div><HintToggle k="neb" />
+      <SyringeDrag value={flow} max={15} step={1} onChange={(v) => setFlow(v)} label="Oxygen flow" />
+      <button style={GO} onClick={() => (flow < 6 - 2 * tol || flow > 10 + 2 * tol ? fail(flow < 6 - 2 * tol ? "Barely any mist comes out of the mouthpiece." : "The mist blows out of the mouthpiece in a stream and the cup is running dry.") : win("Mist is flowing, patient is breathing it in."))}>Start the treatment</button></>);
   };
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)", maxHeight: "92vh", overflowY: "auto" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>{title}</div>
         <EquipmentCard name={"syringe"} caption="Syringe" />
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
             The patient's condition just changed. Check the alert once you're done, or abandon now.
@@ -268,7 +271,7 @@ export default function GiveMedMinigame({ open, kind, drugName, mode, access: ac
         )}
         {(ack || !warnings || warnings.length === 0) && (!both || picked) && !flash && (
           <>
-            <Scene mode={mode} access={access} scrubbed={scrubbed} patent={patent} pinch={pinch} angle={angle} nostril={nostril} flow={flow} step={step} />
+            <Scene mode={mode} access={access} scrubbed={scrubbed} patent={patent} taut={taut} angle={angle} nostril={nostril} flow={flow} step={step} />
             {stepView()}
           </>
         )}

@@ -21,9 +21,13 @@ if (present) {
   await clickText(page, "Continue to the hub");
   await page.getByRole("button", { name: "Scrub the hub" }).click(); await page.getByRole("button", { name: /Aspirate and flush/ }).click();
   await page.getByText(/Spike into the/).first().click();
-  const range = page.locator('input[type="range"]').first();
-  await range.waitFor({ timeout: 3000 }).catch(() => {});
-  await range.evaluate((el) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "60"); el.dispatchEvent(new Event("input", { bubbles: true })); });
+  // The pump rate is a knob (role="slider"): focus it and turn it with the
+  // keyboard, 10 mL/h per PageUp, to 60 mL/h.
+  const knob = page.getByRole("slider", { name: "Pump rate knob" }).first();
+  await knob.waitFor({ timeout: 3000 }).catch(() => {});
+  await knob.focus();
+  for (let i = 0; i < 6; i++) await knob.press("PageUp");
+  check("pump knob turned to 60 by keyboard", (await knob.getAttribute("aria-valuenow")) === "60");
   const txt = await page.locator("body").innerText();
   check("pump line shows mcg/kg/min from the bag", /mcg\/kg\/min/.test(txt));
   await clickText(page, "Start the infusion"); await clickText(page, "Continue");

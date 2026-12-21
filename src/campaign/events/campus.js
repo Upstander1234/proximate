@@ -99,6 +99,6 @@ export const CAMPUS = [
     l: ["Your study group has reached the stage where someone brought a crockpot."], ch: [{ x: "Bring something next week", e: { mood: 5, satiety: 30 }, rel: { harper: 2 } }] }),
   E({ id: "lib_tired", t: "Reading the same page", at: "library", c: 0.25, once: false, cd: 6, w: tired,
     l: ["You read the same paragraph about the oxyhemoglobin curve six times."], ch: [{ x: "Go home", e: { mood: 1 } }, { x: "Coffee and push", e: { knowledge: 0.3, fatigue: 5, money: -4 } }] }),
-  E({ id: "lib_weekend_crowd", t: "Finals week", at: "library", c: 0.2, w: (g) => weekend(g) && (g.life.day % 28) > 22,
+  E({ id: "lib_weekend_crowd", t: "Finals week", at: "library", c: 0.2, w: (g) => weekend(g) && ((g.life.day % 28) > 22 || (g.life.day % 28) === 0),
     l: ["Finals week. Every table is full. Someone is crying quietly in the corner and someone else is eating cereal out of a mug."], ch: [{ x: "Find a corner on the floor", e: { knowledge: 0.5, mood: -1 } }] }),
 ];

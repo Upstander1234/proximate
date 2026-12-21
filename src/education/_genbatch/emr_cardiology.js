@@ -32,12 +32,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the recommended chest compression depth for an average adult?",
-    choices: [
-      "At least 1 inch (2.5 cm)",
-      "At least 2 inches (5 cm), not exceeding 2.4 inches (6 cm)",
-      "At least 3 inches (7.5 cm)",
-      "Only as deep as feels comfortable for the rescuer",
-    ],
+    choices: ["At least 1 inch (2.5 cm), about a third of the chest", "At least 2 inches (5 cm), not exceeding 2.4 inches (6 cm)", "At least 3 inches (7.5 cm), or half the chest depth", "Only as deep as feels comfortable for the rescuer"],
     answerIndex: 1,
     explanation:
       "Adult compressions should be at least 2 inches deep but not more than 2.4 inches, to generate adequate blood flow without causing excessive injury. Shallower compressions (choice A) under-perfuse vital organs, and depths beyond 2.4 inches increase injury risk without added benefit.",
@@ -49,12 +44,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why is allowing full chest recoil between compressions important during CPR?",
-    choices: [
-      "It lets the rescuer rest between compressions",
-      "It allows the heart to refill with blood before the next compression",
-      "It reduces the chance the AED will need to be used",
-      "It is not important as long as the rate is correct",
-    ],
+    choices: ["It lets the rescuer rest briefly between each compression", "It lets the heart refill with blood before the next compression", "It reduces the chance that the AED will need to be used", "It matters little as long as the compression rate is correct"],
     answerIndex: 1,
     explanation:
       "Full recoil allows venous blood to return to the heart between compressions, which is necessary for the next compression to generate forward blood flow. Leaning on the chest between compressions reduces cardiac filling and lowers perfusion, regardless of rate.",
@@ -67,10 +57,10 @@ export const BATCH = [
     question:
       "You are performing chest compressions alone and begin to feel fatigued, causing your compression depth to become shallow. What should you do?",
     choices: [
-      "Continue at the same depth since switching would interrupt compressions",
-      "Stop CPR entirely until you feel rested",
-      "Switch with another rescuer, or briefly rotate compressors, to maintain compression quality",
-      "Decrease the compression rate to conserve energy",
+      "Continue at the shallow depth, since switching would interrupt compressions",
+      "Stop CPR entirely until you feel rested enough to resume good compressions",
+      "Switch with another rescuer, or rotate compressors, to maintain quality",
+      "Slow the compression rate to about 60 per minute to conserve your energy"
     ],
     answerIndex: 2,
     explanation:
@@ -112,12 +102,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "How should minimizing interruptions in chest compressions be prioritized during adult CPR?",
-    choices: [
-      "Interruptions should be kept as short as possible and limited to under 10 seconds when feasible",
-      "Interruptions of up to 2 minutes are acceptable at any time",
-      "Compressions should be paused for a full patient reassessment every 30 seconds",
-      "It does not matter how long compressions are paused as long as an AED is being used",
-    ],
+    choices: ["Keep interruptions as short as possible, under 10 seconds when feasible", "Interruptions of up to 2 minutes are acceptable at any time", "Compressions should be paused for a full patient reassessment every 30 seconds", "It does not matter how long compressions are paused as long as an AED is being used"],
     answerIndex: 0,
     explanation:
       "Pauses in compressions (for rhythm checks, ventilations, or other tasks) should be minimized and kept under 10 seconds whenever possible, because coronary and cerebral perfusion pressure drop quickly once compressions stop and take time to rebuild.",
@@ -130,10 +115,10 @@ export const BATCH = [
     question:
       "A bystander untrained in rescue breathing witnesses an adult suddenly collapse and become unresponsive with no normal breathing. What should the EMR advise this bystander to do while waiting for EMS?",
     choices: [
-      "Do nothing until trained help arrives",
-      "Perform continuous chest compressions without pauses for breaths (compression-only CPR)",
-      "Only check the pulse every few minutes",
-      "Attempt rescue breaths only, without compressions",
+      "Do nothing at all until trained responders arrive and take over the care",
+      "Continuous chest compressions with no pauses for breaths (hands-only CPR)",
+      "Only check the pulse every few minutes and wait for it to come back",
+      "Attempt rescue breaths only, without any chest compressions at all"
     ],
     answerIndex: 1,
     explanation:
@@ -164,10 +149,10 @@ export const BATCH = [
     question:
       "You are alone with an unresponsive adult who is not breathing normally. You have already called for help and retrieved an AED. What should you do first upon returning to the patient?",
     choices: [
-      "Begin chest compressions immediately while the AED is being turned on and attached",
-      "Wait to start compressions until the AED pads are fully attached",
-      "Check the patient's blood pressure before doing anything else",
-      "Perform a full head-to-toe physical exam",
+      "Begin chest compressions immediately while the AED is turned on and attached",
+      "Wait to start compressions until the AED pads are fully attached and analyzing",
+      "Check the patient's blood pressure before doing anything else for the patient",
+      "Perform a full head-to-toe physical exam to look for a cause of the collapse"
     ],
     answerIndex: 0,
     explanation:
@@ -242,10 +227,10 @@ export const BATCH = [
     question:
       "How many hands should be used to perform chest compressions on a child, depending on the child's size?",
     choices: [
-      "Always two hands, regardless of size",
-      "Always one hand, regardless of size",
-      "One or two hands, whichever allows achieving adequate depth for that child's size",
-      "Two fingers only, as with an infant",
+      "Always two hands, whatever the child's size",
+      "Always one hand, whatever the child's size",
+      "One or two hands, whichever gives proper depth",
+      "Two fingers only, the same as for an infant"
     ],
     answerIndex: 2,
     explanation:
@@ -257,12 +242,12 @@ export const BATCH = [
     level: "EMR",
     clinicalJudgment: true,
     question:
-      "A 6-year-old child suddenly collapses in front of you and is unresponsive with no normal breathing. No AED is immediately available. What is the correct sequence of your first actions?",
+      "You are alone and find a 6-year-old child unresponsive with no normal breathing. You did not see the collapse, no phone is at hand, and no AED is immediately available. What is the correct sequence of your first actions?",
     choices: [
-      "Call for help and an AED, then begin CPR while waiting",
+      "Call for help and an AED, then begin CPR while waiting for it to arrive",
       "Begin CPR for 2 minutes first, then activate emergency response if you are alone",
-      "Wait for the child to start breathing on their own",
-      "Immediately begin rescue breaths only, without compressions",
+      "Wait and watch for the child to start breathing again on their own first",
+      "Immediately begin rescue breaths only, without any chest compressions at all"
     ],
     answerIndex: 1,
     explanation:
@@ -276,10 +261,10 @@ export const BATCH = [
     question:
       "Why is respiratory failure a more common cause of cardiac arrest in children than in adults?",
     choices: [
-      "Children's hearts are structurally identical to adult hearts and this is not true",
-      "Pediatric cardiac arrest is more often caused by a primary respiratory problem leading to hypoxia, rather than a primary cardiac event",
-      "Children never experience cardiac arrest",
-      "Children's arrests are always caused by congenital heart defects",
+      "It is not true, since children's hearts are structurally identical to adult hearts",
+      "Pediatric arrest more often starts with a breathing problem and hypoxia, not the heart",
+      "Children never experience cardiac arrest, so the question does not apply",
+      "Children's cardiac arrests are always caused by congenital heart defects"
     ],
     answerIndex: 1,
     explanation:
@@ -296,10 +281,10 @@ export const BATCH = [
     question:
       "What technique should a single rescuer use to perform chest compressions on an infant (under 1 year)?",
     choices: [
-      "Two hands, as with an adult",
-      "Two fingers placed just below the nipple line on the sternum",
-      "The heel of one hand over the xiphoid process",
-      "A closed fist over the center of the chest",
+      "Two hands stacked on the sternum, the same as for an adult",
+      "Two fingers just below the nipple line on the sternum",
+      "The heel of one hand placed directly over the xiphoid process",
+      "A closed fist pressed firmly over the center of the chest"
     ],
     answerIndex: 1,
     explanation:
@@ -330,10 +315,10 @@ export const BATCH = [
     question:
       "What is the recommended compression depth for infant CPR?",
     choices: [
-      "About 1/3 the depth of the infant's chest, roughly 1.5 inches (4 cm)",
-      "At least 2 inches, the same as an adult",
-      "Just enough to feel a pulse return",
-      "As shallow as possible to avoid injury",
+      "About one-third of chest depth, roughly 1.5 inches (4 cm)",
+      "At least 2 inches (5 cm), the same depth used for an adult",
+      "Just deep enough to feel a pulse return with each compression",
+      "As shallow as possible to avoid injuring the infant's ribs"
     ],
     answerIndex: 0,
     explanation:
@@ -346,12 +331,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Where should you check for a pulse in an unresponsive infant before beginning CPR?",
-    choices: [
-      "The radial artery at the wrist",
-      "The brachial artery on the inside of the upper arm",
-      "The carotid artery in the neck",
-      "The femoral artery in the groin, exclusively",
-    ],
+    choices: ["The radial artery on the thumb side of the wrist", "The brachial artery, inside the upper arm", "The carotid artery on either side of the neck", "The femoral artery in the groin, exclusively"],
     answerIndex: 1,
     explanation:
       "In an infant, the brachial artery (on the inside of the upper arm) is the preferred site for a pulse check, since the infant's short, chubby neck makes carotid palpation unreliable.",
@@ -376,10 +356,10 @@ export const BATCH = [
     question:
       "You find an unresponsive infant with no normal breathing and no pulse after 10 seconds of checking. Two rescuers are present. What compression technique and ratio should be used?",
     choices: [
-      "Two-finger technique with a 30:2 ratio",
+      "Two-finger technique with a 30:2 compression ratio",
       "Two thumb-encircling hands technique with a 15:2 ratio",
-      "One-handed compressions with a 30:2 ratio",
-      "Abdominal thrusts with rescue breaths only",
+      "One-handed compressions with a 30:2 compression ratio",
+      "Abdominal thrusts alternating with rescue breaths only"
     ],
     answerIndex: 1,
     explanation:
@@ -396,10 +376,10 @@ export const BATCH = [
     question:
       "What is the correct standard placement for AED pads on an adult?",
     choices: [
-      "Both pads on the left side of the chest",
-      "One pad on the upper right chest below the collarbone, and one pad on the lower left side of the chest",
-      "Both pads directly over the sternum",
-      "One pad on the forehead and one pad on the chest",
+      "Both pads side by side on the left side of the chest",
+      "Upper right chest below the collarbone, and lower left side",
+      "Both pads directly over the sternum, one above the other",
+      "One pad on the left shoulder and one on the right hip"
     ],
     answerIndex: 1,
     explanation:
@@ -413,10 +393,10 @@ export const BATCH = [
     question:
       "Why must all rescuers avoid touching the patient while an AED is analyzing the heart rhythm?",
     choices: [
-      "Touching the patient could shock the rescuer",
-      "Motion or muscle artifact can interfere with the AED's ability to accurately interpret the rhythm",
-      "It is not actually necessary, but is a traditional precaution",
-      "The AED will not turn on if someone is touching the patient",
+      "Touching the patient during analysis could shock the rescuer",
+      "Movement or muscle activity can disrupt accurate rhythm analysis",
+      "It is not truly necessary; it is only a traditional precaution",
+      "The AED will not power on while anyone is touching the patient"
     ],
     answerIndex: 1,
     explanation:
@@ -464,10 +444,10 @@ export const BATCH = [
     question:
       "You notice a patient in cardiac arrest has an implanted pacemaker with a visible bulge under the skin near the typical AED pad placement site. What should you do?",
     choices: [
-      "Avoid using an AED entirely because a pacemaker is present",
-      "Place the pad directly over the implanted device",
-      "Place the pad at least 1 inch away from the implanted device if possible, and proceed with the AED",
-      "Remove the implanted device before applying the pad",
+      "Avoid using the AED entirely, since a pacemaker is present",
+      "Place the pad directly over the implanted device for contact",
+      "Place the pad about 1 inch away from the device and proceed",
+      "Remove the implanted device before the pad is applied"
     ],
     answerIndex: 2,
     explanation:
@@ -481,10 +461,10 @@ export const BATCH = [
     question:
       "A patient in cardiac arrest has a very hairy chest that is preventing the AED pads from adhering well. What is the correct action?",
     choices: [
-      "Apply the pads over the hair regardless of poor adhesion",
+      "Apply the pads over the hair anyway and accept the poor adhesion to the chest",
       "Quickly shave the area or use a second set of pads to remove hair, then reapply",
-      "Skip AED use entirely and continue CPR only",
-      "Wet the chest hair down with water to improve pad contact",
+      "Skip using the AED entirely and continue high-quality CPR only until arrival",
+      "Wet the chest hair down with water to improve the contact between pads and skin"
     ],
     answerIndex: 1,
     explanation:
@@ -497,12 +477,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What should be done for a pediatric patient (under 8 years or under about 55 lbs) when only adult AED pads are available?",
-    choices: [
-      "Do not use the AED at all",
-      "Use the adult pads, ensuring they do not touch each other, using an anterior-posterior placement if needed",
-      "Cut the adult pads in half to make them smaller",
-      "Wait for pediatric pads to arrive before doing anything",
-    ],
+    choices: ["Do not use the AED at all on a child who is that small", "Use adult pads, not touching, front-and-back if needed", "Cut the adult pads in half so that they fit the child", "Wait for pediatric pads before doing anything"],
     answerIndex: 1,
     explanation:
       "If pediatric (child) AED pads or a pediatric attenuator system are not available, adult pads should be used rather than withholding defibrillation. Anterior-posterior placement (one pad on the chest, one on the back) can help ensure the pads do not touch each other on a small child.",
@@ -515,10 +490,10 @@ export const BATCH = [
     question:
       "For an infant in cardiac arrest, what is the preferred order of AED options if available?",
     choices: [
-      "Adult pads only, never pediatric equipment",
-      "A manual defibrillator with pediatric settings first, then an AED with a pediatric dose attenuator, then an AED with adult pads as a last resort",
-      "Always withhold defibrillation on infants regardless of equipment",
-      "Pediatric pads placed only on the abdomen",
+      "Adult pads only, never any pediatric equipment",
+      "Manual pediatric dose first, then attenuated AED, then adult pads",
+      "Always withhold defibrillation in infants, whatever the equipment",
+      "Pediatric pads placed only on the abdomen of the infant"
     ],
     answerIndex: 1,
     explanation:
@@ -531,12 +506,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "After an AED delivers a shock, what should the rescuer do immediately?",
-    choices: [
-      "Check for a pulse for a full 2 minutes before resuming any action",
-      "Immediately resume chest compressions, starting with compressions rather than checking for a pulse first",
-      "Wait for the patient to wake up before doing anything further",
-      "Turn off the AED and remove the pads",
-    ],
+    choices: ["Check for a pulse for a full 2 minutes before doing anything else", "Resume chest compressions right away, without a pulse check first", "Wait for the patient to wake up before doing anything further", "Turn off the AED and remove the pads from the patient's chest"],
     answerIndex: 1,
     explanation:
       "After a shock is delivered, CPR should resume immediately, beginning with chest compressions, rather than pausing to check for a pulse or rhythm change. The AED will prompt another analysis after about 2 minutes of CPR.",
@@ -549,10 +519,10 @@ export const BATCH = [
     question:
       "The AED analyzes the rhythm and states 'no shock advised.' What should the rescuer do next?",
     choices: [
-      "Stop all resuscitation efforts immediately",
+      "Stop all resuscitation efforts, since no shock means the heart has recovered",
       "Immediately resume high-quality CPR, starting with chest compressions",
-      "Manually deliver a shock anyway",
-      "Wait several minutes before doing anything further",
+      "Manually override the device and deliver a shock to the patient anyway",
+      "Wait several minutes for the AED to reanalyze before doing anything else"
     ],
     answerIndex: 1,
     explanation:
@@ -566,10 +536,10 @@ export const BATCH = [
     question:
       "Why should AED pads not be placed on a patient who is actively seizing?",
     choices: [
-      "An AED should never be applied during any patient movement, so wait until the seizure stops before assessing or applying the AED",
-      "Seizures make an AED unsafe to use under any circumstance permanently",
-      "AED pads cannot physically stick to a moving patient",
-      "Seizure activity always indicates the patient has a pulse, so an AED is never needed",
+      "Movement disrupts analysis, and a seizing patient isn't in arrest",
+      "Seizures make an AED permanently unsafe to use on that patient",
+      "AED pads cannot physically stick to the chest of a moving patient",
+      "Seizure activity always proves a pulse, so no AED is ever needed"
     ],
     answerIndex: 0,
     explanation:
@@ -583,10 +553,10 @@ export const BATCH = [
     question:
       "Which of the following is a required safety step before an AED delivers a shock?",
     choices: [
-      "Ensuring the patient is on a metal surface",
-      "Ensuring no one, including the rescuer, is touching the patient and stating 'clear' loudly",
+      "Ensuring the patient is lying on a metal surface for good grounding",
+      "Ensuring no one, including you, is touching the patient and stating 'clear'",
       "Removing all of the patient's clothing above the waist only if a woman",
-      "Placing a wet towel under the patient",
+      "Placing a wet towel under the patient to improve current conduction"
     ],
     answerIndex: 1,
     explanation:
@@ -600,10 +570,10 @@ export const BATCH = [
     question:
       "A patient in cardiac arrest is lying on a metal surface, such as a metal deck or bleacher. Is it safe to use an AED?",
     choices: [
-      "No, the AED can never be used if the patient is on any metal surface",
-      "Yes, it is safe to use the AED as long as the patient is not touching another person or puddled water, and rescuers are not touching the patient during the shock",
-      "Only if the metal surface is first covered completely in a rubber mat",
-      "Only if the patient is moved to a wooden surface first, delaying the shock",
+      "No, an AED can never be used on a patient lying on any metal surface",
+      "Yes, as long as no one is touching the patient during the shock",
+      "Only after the metal surface is covered completely with a rubber mat",
+      "Only after the patient is moved onto a wooden surface, delaying the shock"
     ],
     answerIndex: 1,
     explanation:
@@ -617,10 +587,10 @@ export const BATCH = [
     question:
       "An AED is defined as which type of device?",
     choices: [
-      "A device that only measures heart rate without treatment capability",
-      "A device that analyzes cardiac rhythm and delivers an electrical shock to certain lethal rhythms if indicated",
-      "A device used only to measure blood pressure",
-      "A device that manually paces the heart continuously",
+      "A device that only measures heart rate and cannot give any treatment",
+      "A device that analyzes the rhythm and shocks certain lethal rhythms",
+      "A device used only to measure the patient's blood pressure",
+      "A device that manually paces the heart continuously at a set rate"
     ],
     answerIndex: 1,
     explanation:
@@ -654,10 +624,10 @@ export const BATCH = [
     question:
       "What is the first link in the adult out-of-hospital chain of survival?",
     choices: [
-      "Early defibrillation",
-      "Early recognition of cardiac arrest and activation of the emergency response system",
-      "Advanced life support care",
-      "Post-cardiac-arrest care in the hospital",
+      "Early defibrillation with an AED",
+      "Early recognition and calling 911",
+      "Advanced life support by paramedics",
+      "Post-arrest care in the hospital"
     ],
     answerIndex: 1,
     explanation:
@@ -688,10 +658,10 @@ export const BATCH = [
     question:
       "For every minute that passes without CPR or defibrillation after a witnessed cardiac arrest caused by ventricular fibrillation, what generally happens to the chance of survival?",
     choices: [
-      "It stays the same regardless of time",
-      "It decreases significantly, often cited as roughly 7 to 10 percent per minute without intervention",
-      "It increases as the body compensates",
-      "It only decreases after 30 minutes have passed",
+      "It stays the same, regardless of how much time passes",
+      "It drops sharply, often cited as about 7-10% per minute",
+      "It increases for a few minutes as the body compensates",
+      "It begins to decrease only after 30 minutes have passed"
     ],
     answerIndex: 1,
     explanation:
@@ -717,10 +687,10 @@ export const BATCH = [
     question:
       "You find an unresponsive adult who is making occasional, irregular gasping sounds roughly every 20 seconds. There is no other movement. What should you do?",
     choices: [
-      "Assume the patient is breathing adequately and monitor only",
-      "Recognize this as agonal breathing, check for a pulse, and begin CPR if no pulse is present",
-      "Place the patient in the recovery position and wait",
-      "Give the patient water to help them recover",
+      "Assume the patient is breathing adequately and simply keep monitoring",
+      "Recognize agonal breathing, check for a pulse, and start CPR if absent",
+      "Place the patient in the recovery position and wait for EMS to arrive",
+      "Give the patient some water to help them recover and wake up"
     ],
     answerIndex: 1,
     explanation:
@@ -753,12 +723,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A 55-year-old man reports crushing chest pressure that radiates to his left arm, along with sweating and nausea. What is the EMR's highest priority action?",
-    choices: [
-      "Have the patient walk to a more comfortable location before doing anything else",
-      "Have the patient rest, activate the EMS system, and monitor for any change in condition",
-      "Give the patient a large glass of water and reassess in 30 minutes",
-      "Assume this is indigestion and no further action is needed",
-    ],
+    choices: ["Have the patient walk to a more comfortable location before doing anything else", "Have the patient rest, activate EMS, and monitor for any change", "Give the patient a large glass of water and reassess in 30 minutes", "Assume this is indigestion and no further action is needed"],
     answerIndex: 1,
     explanation:
       "Chest pressure radiating to the arm with associated sweating and nausea is a classic presentation of a possible heart attack. The EMR should keep the patient at rest, ensure EMS has been activated, and closely monitor for signs of deterioration such as loss of responsiveness.",
@@ -787,12 +752,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "An elderly diabetic woman calls for help because she 'just doesn't feel right,' reporting only fatigue and mild nausea, with no chest pain. What should the EMR keep in mind?",
-    choices: [
-      "Cardiac problems are unlikely since there is no chest pain",
-      "Older adults, women, and people with diabetes often present with atypical symptoms of a cardiac event, so this complaint should still be taken seriously",
-      "This presentation can only be caused by a stomach virus",
-      "No assessment is necessary since she is able to speak in full sentences",
-    ],
+    choices: ["A cardiac problem is unlikely, since there is no chest pain at all", "Older adults, women, and diabetics often have atypical heart symptoms", "This presentation can only be caused by a stomach virus or food", "No assessment is needed, since she can speak in full sentences"],
     answerIndex: 1,
     explanation:
       "Cardiac emergencies, including heart attacks, can present atypically in women, older adults, and people with diabetes, sometimes with only fatigue, weakness, or nausea and no chest pain at all. These vague complaints should still prompt a full assessment and consideration of a cardiac cause.",
@@ -804,12 +764,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with known cardiac history suddenly becomes unresponsive, stops breathing normally, and you cannot find a pulse. What is your immediate priority?",
-    choices: [
-      "Obtain a detailed medical history from family before acting",
-      "Begin CPR immediately and ensure the AED is retrieved as soon as possible",
-      "Wait to see if the patient regains consciousness on their own",
-      "Only monitor breathing without starting compressions",
-    ],
+    choices: ["Obtain a detailed medical history from the family before taking any action", "Begin CPR immediately and ensure the AED is retrieved as soon as possible", "Wait a minute to see if the patient regains consciousness on their own first", "Monitor breathing closely and give rescue breaths only, without compressions"],
     answerIndex: 1,
     explanation:
       "Once a patient is unresponsive, not breathing normally, and pulseless, the priority is immediate initiation of high-quality CPR and rapid application of an AED. History-taking can happen from bystanders while another rescuer manages the arrest, but must never delay starting CPR.",
@@ -822,10 +777,10 @@ export const BATCH = [
     question:
       "A patient describes chest discomfort that started 20 minutes ago while at rest and has not gone away. The patient has a history of a prior heart attack and takes nitroglycerin as prescribed. According to many EMS protocols, what may an EMR be able to assist with regarding this patient's own prescribed nitroglycerin?",
     choices: [
-      "The EMR should never assist with any prescribed medication under any circumstance",
-      "Depending on local protocol and medical direction, the EMR may assist the patient in taking their own prescribed nitroglycerin if criteria such as adequate blood pressure are met",
-      "The EMR should take the nitroglycerin from the patient and administer it to themselves as a demonstration",
-      "The EMR must administer a full bottle of nitroglycerin regardless of the patient's blood pressure",
+      "The EMR should never assist with any prescribed medication under any circumstances",
+      "Per protocol, the EMR may help with the patient's own nitroglycerin if BP is adequate",
+      "The EMR should take the nitroglycerin themselves to show the patient how it works",
+      "The EMR must give the full bottle of nitroglycerin, whatever the blood pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -839,10 +794,10 @@ export const BATCH = [
     question:
       "A patient with chest pain has a systolic blood pressure of 88 mmHg. He has his own prescribed nitroglycerin and asks for help taking it. What should the EMR do?",
     choices: [
-      "Assist him with the nitroglycerin as requested regardless of blood pressure",
-      "Withhold nitroglycerin due to the low blood pressure and continue to monitor and support the patient while arranging transport",
-      "Give him twice the prescribed dose to raise his blood pressure",
-      "Ignore the blood pressure reading since he is asking for the medication",
+      "Help him take the nitroglycerin as requested, whatever the blood pressure",
+      "Withhold it because of the low pressure; monitor, support, and transport",
+      "Give him twice the prescribed dose to help raise his blood pressure",
+      "Ignore the blood pressure reading, since he is the one asking for it"
     ],
     answerIndex: 1,
     explanation:
@@ -857,9 +812,9 @@ export const BATCH = [
       "Why might an EMR assist a patient with chest pain in taking their own prescribed aspirin, according to many local protocols?",
     choices: [
       "Aspirin cures the underlying cause of a heart attack",
-      "Aspirin has antiplatelet properties that may help reduce clot formation during a suspected heart attack",
-      "Aspirin is given to raise the patient's blood pressure",
-      "Aspirin eliminates the need for further hospital care",
+      "Its antiplatelet effect may limit clot formation",
+      "Aspirin raises the patient's blood pressure",
+      "Aspirin removes the need for hospital care"
     ],
     answerIndex: 1,
     explanation:
@@ -873,10 +828,10 @@ export const BATCH = [
     question:
       "A patient reports chest pain and states they are allergic to aspirin. What should the EMR do regarding assisting with aspirin?",
     choices: [
-      "Give the aspirin anyway since it is beneficial for the heart",
-      "Withhold aspirin due to the reported allergy and continue other appropriate care",
-      "Give a double dose of a different medication instead",
-      "Ignore the allergy statement since it may not be accurate",
+      "Give the aspirin anyway, since its heart benefits outweigh the allergy risk",
+      "Withhold aspirin due to the reported allergy and continue other care",
+      "Give a double dose of a different pain medication instead of aspirin",
+      "Disregard the allergy statement, since patients often report it inaccurately"
     ],
     answerIndex: 1,
     explanation:
@@ -926,12 +881,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why does a patient in shock often become anxious or restless before other, more obvious signs appear?",
-    choices: [
-      "Anxiety causes shock, rather than the other way around",
-      "Reduced blood flow to the brain can produce early changes in mental status such as anxiety or restlessness",
-      "Restlessness is unrelated to perfusion status",
-      "This only happens in pediatric patients, never adults",
-    ],
+    choices: ["Anxiety is what causes shock, rather than the other way around", "Reduced blood flow to the brain causes early anxiety or restlessness", "Restlessness is unrelated to the patient's perfusion status at all", "This happens only in pediatric patients, never in adults"],
     answerIndex: 1,
     explanation:
       "As perfusion to the brain decreases, altered mental status can develop, often first appearing as anxiety, restlessness, or irritability before progressing to confusion or unresponsiveness as shock worsens. This makes changes in mental status an important early clue to shock.",
@@ -944,10 +894,10 @@ export const BATCH = [
     question:
       "What is the general positioning recommendation for a patient in shock without suspected spinal injury?",
     choices: [
-      "Sitting fully upright at all times",
-      "Lying flat, with legs elevated per local protocol if there are no contraindications such as suspected leg fractures or severe respiratory distress",
-      "Standing to promote circulation",
-      "Lying on the stomach (prone position)",
+      "Sitting fully upright at all times to make breathing easier",
+      "Lying flat, legs elevated per protocol if not contraindicated",
+      "Standing with assistance, which promotes venous return to the heart",
+      "Lying prone so the abdomen is not compressed by the stretcher"
     ],
     answerIndex: 1,
     explanation:
@@ -995,10 +945,10 @@ export const BATCH = [
     question:
       "You are assessing a patient after a motor vehicle collision. Their radial pulse is no longer palpable, but a carotid pulse is present and rapid. What does the absence of a radial pulse generally suggest about the patient's blood pressure?",
     choices: [
-      "The patient's blood pressure is likely dangerously low, since the radial pulse tends to become impalpable at a lower systolic blood pressure than the carotid pulse",
-      "The patient's blood pressure must be completely normal",
-      "This finding has no clinical significance",
-      "The radial pulse is simply harder to feel and this indicates nothing about perfusion",
+      "Blood pressure is likely low, since radial pulses are lost first as pressure falls",
+      "The patient's blood pressure must be completely normal for a carotid pulse",
+      "This finding has no clinical significance in a trauma patient",
+      "The radial pulse is just harder to feel, so it says nothing about perfusion"
     ],
     answerIndex: 0,
     explanation:
@@ -1066,10 +1016,10 @@ export const BATCH = [
     question:
       "How should a systolic blood pressure be estimated using only palpation, without a stethoscope?",
     choices: [
-      "Inflate the cuff, then slowly deflate while palpating a distal pulse; the pressure at which the pulse first returns is recorded as the palpated systolic pressure",
+      "Inflate, then deflate slowly while feeling a distal pulse; its return is systolic",
       "Listen with a stethoscope over the brachial artery while inflating the cuff",
-      "Measure the diastolic pressure and add 40",
-      "Estimate blood pressure based only on skin color",
+      "Measure the diastolic pressure by feel, then add 40 to estimate systolic",
+      "Estimate the pressure from skin color, temperature, and capillary refill"
     ],
     answerIndex: 0,
     explanation:
@@ -1141,10 +1091,10 @@ export const BATCH = [
     question:
       "An EMR is unable to auscultate a blood pressure in a very noisy environment, such as a busy roadway during a motor vehicle collision response. What alternative can be used to estimate blood pressure?",
     choices: [
-      "Skip the blood pressure entirely with no alternative attempted",
-      "Palpate a systolic blood pressure instead, since it does not require hearing sounds",
-      "Guess a value based on the patient's appearance alone",
-      "Use the pulse rate as a direct substitute for blood pressure",
+      "Skip the blood pressure entirely and do not attempt any alternative method",
+      "Palpate a systolic blood pressure, since it does not require hearing sounds",
+      "Estimate a value based on the patient's general appearance and skin color",
+      "Use the pulse rate as a direct substitute for the patient's blood pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -1178,10 +1128,10 @@ export const BATCH = [
     question:
       "You find an unresponsive patient pulled from icy water with a very low body temperature. You cannot definitively feel a pulse after checking carefully. What should guide your decision to begin CPR?",
     choices: [
-      "Assume the patient cannot be resuscitated and do not attempt CPR",
-      "Begin CPR, since hypothermic patients may have very slow, hard-to-detect pulses and can sometimes be successfully resuscitated even after prolonged submersion in cold water",
-      "Wait exactly 5 minutes before checking again, then leave the scene",
-      "Only perform rescue breathing, never chest compressions, in hypothermic patients",
+      "Assume the patient cannot be revived and do not attempt CPR",
+      "Begin CPR; cold patients may have faint pulses and can still be revived",
+      "Wait 5 minutes, check once more, then leave the scene if no pulse",
+      "Give rescue breaths only, never compressions, in hypothermic patients"
     ],
     answerIndex: 1,
     explanation:
@@ -1195,10 +1145,10 @@ export const BATCH = [
     question:
       "A pregnant patient in the third trimester goes into cardiac arrest. What positioning modification should be considered during resuscitation, if feasible?",
     choices: [
-      "No modification is ever needed for a pregnant patient",
-      "Manually displacing the uterus to the left, or slightly tilting the patient, to relieve pressure on the major blood vessels while continuing high-quality compressions",
-      "Placing the patient face down for all compressions",
-      "Performing compressions only on the lower abdomen instead of the chest",
+      "No modification is needed for a pregnant patient in arrest",
+      "Displace the uterus to the left while compressing well",
+      "Place the patient face down for all compressions",
+      "Compress the lower abdomen instead of the chest"
     ],
     answerIndex: 1,
     explanation:
@@ -1211,12 +1161,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient in cardiac arrest following blunt trauma from a fall is found with severe, obvious external bleeding. What should the EMR prioritize alongside standard CPR, if trained and equipped to do so?",
-    choices: [
-      "Bleeding control has no role in traumatic cardiac arrest",
-      "Controlling severe external hemorrhage, since uncorrected massive blood loss can be a reversible cause of traumatic cardiac arrest",
-      "Ignoring the bleeding entirely until compressions are complete",
-      "Applying a tourniquet only after transport has already begun",
-    ],
+    choices: ["Nothing extra, since bleeding control has no role in traumatic cardiac arrest", "Controlling severe bleeding, a reversible cause of traumatic arrest", "Ignoring the bleeding until several full cycles of compressions are complete", "Applying a tourniquet only after the patient is loaded and transport has begun"],
     answerIndex: 1,
     explanation:
       "In traumatic cardiac arrest, severe uncontrolled hemorrhage can be a primary, reversible cause of the arrest. Controlling life-threatening external bleeding (such as with direct pressure or a tourniquet, per training and protocol) is an important priority alongside chest compressions and ventilation.",
@@ -1228,12 +1173,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A submersion (drowning) patient is pulled from the water, unresponsive and not breathing normally, but has a palpable pulse. What is the EMR's priority action?",
-    choices: [
-      "Begin chest compressions immediately even though a pulse is present",
-      "Provide rescue breaths/ventilations, since the arrest in drowning is typically due to a respiratory cause and a pulse is present",
-      "Wait for the patient to spontaneously resume breathing without intervention",
-      "Perform abdominal thrusts to remove water from the lungs before any ventilation",
-    ],
+    choices: ["Begin chest compressions right away, even though a pulse is present", "Give rescue breaths; drowning arrest is respiratory and a pulse is present", "Wait for the patient to start breathing again without any intervention", "Do abdominal thrusts to remove water from the lungs before ventilating"],
     answerIndex: 1,
     explanation:
       "Drowning generally causes cardiac arrest through a primary respiratory problem (hypoxia). If a pulse is present but breathing is absent or inadequate, the priority is providing rescue breaths/ventilations rather than chest compressions. Attempting to expel water from the lungs with abdominal thrusts is not recommended and can delay ventilation.",
@@ -1245,12 +1185,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why might CPR be modified to begin with a short period of rescue breaths before compressions in a drowning-associated cardiac arrest, according to many guidelines?",
-    choices: [
-      "Because drowning arrests are typically caused by hypoxia from a respiratory problem, so restoring oxygenation early is especially important",
-      "Because compressions are never needed in a drowning victim",
-      "Because water in the lungs makes compressions impossible",
-      "Because drowning patients cannot develop cardiac arrest",
-    ],
+    choices: ["Drowning arrests usually stem from hypoxia, so early oxygenation matters", "Compressions are never needed in a drowning victim with a pulse check", "Water in the lungs makes chest compressions impossible to perform well", "Drowning patients cannot develop a true cardiac arrest from the water"],
     answerIndex: 0,
     explanation:
       "Because drowning-related cardiac arrest is usually caused by hypoxia (a respiratory problem) rather than a primary cardiac event, some guidelines recommend an initial period of rescue breaths before beginning the standard compression cycle, to help correct the underlying oxygen deficit.",
@@ -1266,10 +1201,10 @@ export const BATCH = [
     question:
       "What is the correct compression-to-ventilation ratio when an advanced airway (such as an endotracheal tube or supraglottic airway) is in place during two-rescuer CPR?",
     choices: [
-      "Compressions and ventilations continue in a 30:2 cycle with pauses for breaths",
-      "Compressions are delivered continuously at 100 to 120 per minute while ventilations are given asynchronously, roughly one breath every 6 seconds, without pausing compressions",
-      "Compressions stop completely once an advanced airway is placed",
-      "The ratio becomes 15:2 regardless of rescuer number",
+      "Compressions and breaths continue at 30:2, pausing for each set of breaths",
+      "Continuous compressions at 100-120/min with a breath every 6 seconds, no pauses",
+      "Compressions stop completely once an advanced airway is in place",
+      "The ratio becomes 15:2, whatever the number of rescuers present"
     ],
     answerIndex: 1,
     explanation:
@@ -1283,10 +1218,10 @@ export const BATCH = [
     question:
       "Once return of spontaneous circulation (ROSC) occurs and the patient has adequate breathing, what position should generally be used if no spinal injury is suspected?",
     choices: [
-      "Supine with legs elevated at all times",
-      "The recovery position (lateral recumbent), to help protect the airway",
-      "Sitting fully upright with no support",
-      "Prone (face down) on a firm surface",
+      "Supine with the legs elevated at all times",
+      "The recovery position, to help protect the airway",
+      "Sitting fully upright with no support behind them",
+      "Prone (face down) on a firm, flat surface"
     ],
     answerIndex: 1,
     explanation:
@@ -1317,10 +1252,10 @@ export const BATCH = [
     question:
       "You are performing CPR on a patient found in bed on a soft mattress. What should you do to improve compression effectiveness, if feasible without significant delay?",
     choices: [
-      "Continue exactly as is, since mattress firmness does not matter",
-      "Move the patient to the floor or place a rigid board under the torso before continuing compressions",
-      "Stop CPR entirely until a hospital bed is available",
-      "Perform compressions more slowly to compensate for the soft surface",
+      "Continue exactly as is, since the firmness of the mattress does not matter",
+      "Move the patient to the floor or slide a rigid board under the torso",
+      "Stop CPR entirely until a firm hospital bed can be brought to the scene",
+      "Perform compressions more slowly to compensate for the soft surface"
     ],
     answerIndex: 1,
     explanation:
@@ -1334,10 +1269,10 @@ export const BATCH = [
     question:
       "What does 'return of spontaneous circulation' (ROSC) mean?",
     choices: [
-      "The patient has fully recovered neurologically",
-      "A pulse and effective heartbeat have returned, restoring circulation, even if the patient is not yet fully conscious",
-      "The AED has finished analyzing the rhythm",
-      "CPR should be stopped forever once this occurs",
+      "The patient has fully recovered, including neurologically",
+      "A pulse has returned, even if the patient is not conscious",
+      "The AED has finished analyzing the patient's rhythm",
+      "CPR should stop for good and not be restarted again"
     ],
     answerIndex: 1,
     explanation:
@@ -1352,9 +1287,9 @@ export const BATCH = [
       "During ongoing CPR, the patient begins to move, open their eyes, and resist care. What should the rescuer do?",
     choices: [
       "Continue chest compressions regardless of these signs",
-      "Stop compressions, reassess breathing and pulse, and provide care based on the patient's current condition",
-      "Immediately leave the patient unattended",
-      "Shock the patient again with the AED without reassessment",
+      "Stop compressions, recheck breathing and pulse, then decide",
+      "Leave the patient for a moment to get more equipment",
+      "Deliver another AED shock right away without reassessing"
     ],
     answerIndex: 1,
     explanation:
@@ -1371,10 +1306,10 @@ export const BATCH = [
     question:
       "What routine check helps ensure an AED is ready for use in an emergency?",
     choices: [
-      "Checking the battery status and expiration dates of the pads on a regular schedule",
-      "Only checking the AED the moment it is needed",
-      "AEDs never require any maintenance",
-      "Replacing the entire AED unit every week regardless of condition",
+      "Checking the battery status and pad expiration dates on a regular schedule",
+      "Checking the AED only at the moment it is actually needed for a patient",
+      "No routine check at all, since AEDs never require any maintenance",
+      "Replacing the entire AED unit every week regardless of its condition"
     ],
     answerIndex: 0,
     explanation:
@@ -1388,10 +1323,10 @@ export const BATCH = [
     question:
       "You retrieve an AED and its indicator light shows a fault or low-battery warning. What should you do?",
     choices: [
-      "Use the AED anyway without checking further, since something is always better than nothing",
-      "Quickly check for a backup AED if immediately available, while continuing high-quality CPR without significant interruption",
-      "Stop all resuscitation efforts because the AED is not working",
-      "Ignore the warning light completely and proceed as normal",
+      "Get a backup AED if one is immediately available, while continuing high-quality CPR",
+      "Use the faulty AED anyway without checking further, since anything is better than nothing",
+      "Stop all resuscitation efforts, because CPR is useless without a working AED",
+      "Ignore the warning light completely and proceed with the device as normal"
     ],
     answerIndex: 1,
     explanation:
@@ -1405,10 +1340,10 @@ export const BATCH = [
     question:
       "What action should be taken with AED pads that are visibly expired?",
     choices: [
-      "Use them anyway since expiration does not matter",
-      "Replace them with pads that are within their expiration date as part of routine AED maintenance",
-      "Cut them in half to extend their usable life",
-      "Store them separately but never replace them",
+      "Use them anyway, since expiration dates do not matter",
+      "Replace them with in-date pads during routine AED checks",
+      "Cut them in half to extend how long they can be used",
+      "Store them separately but keep them in service"
     ],
     answerIndex: 1,
     explanation:
@@ -1663,12 +1598,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which statement about compression-only (hands-only) CPR is correct?",
-    choices: [
-      "It is only appropriate for infants",
-      "It is a reasonable alternative for an untrained bystander performing CPR on an adult with a sudden witnessed collapse",
-      "It should always replace CPR with rescue breaths, even for trained rescuers and pediatric patients",
-      "It requires the use of a bag-valve mask",
-    ],
+    choices: ["It is appropriate only for infants and small children, never for adults in cardiac arrest", "It is a reasonable option for an untrained bystander helping an adult who suddenly collapsed", "It should always replace CPR with rescue breaths, even for trained rescuers and pediatric patients", "It requires the use of a bag-valve mask to supply oxygen while compressions are given"],
     answerIndex: 1,
     explanation:
       "Compression-only CPR is recommended as a reasonable option for untrained bystanders responding to a sudden witnessed adult collapse. Trained rescuers, especially for pediatric patients where a respiratory cause is more likely, should still provide ventilations along with compressions when able.",
@@ -1681,10 +1611,10 @@ export const BATCH = [
     question:
       "What does the term 'defibrillation' refer to?",
     choices: [
-      "Manually compressing the chest to circulate blood",
-      "Delivering an electrical shock through the heart to try to stop a lethal chaotic rhythm and allow an organized rhythm to resume",
-      "Administering medication to slow the heart rate",
-      "Listening to heart sounds with a stethoscope",
+      "Compressing the chest to keep blood flowing to the brain",
+      "A shock to stop a chaotic rhythm so a normal one can resume",
+      "Giving medication to slow a heart rate that is too fast",
+      "Listening to heart sounds to identify an abnormal rhythm"
     ],
     answerIndex: 1,
     explanation:
@@ -1698,10 +1628,10 @@ export const BATCH = [
     question:
       "You are treating a patient in cardiac arrest in a moving ambulance. Should compressions be paused while the vehicle is in motion?",
     choices: [
-      "Compressions should continue during transport per local protocol and safety practices, since stopping compressions reduces perfusion",
-      "Compressions must always stop completely during any vehicle movement",
-      "The AED should be used continuously while the vehicle is moving without pausing",
-      "CPR is never performed during transport",
+      "Continue compressions in transport per protocol and safety practice",
+      "Compressions must always stop completely whenever the vehicle moves",
+      "Keep the AED analyzing continuously while the vehicle is moving",
+      "CPR is never performed at all while the patient is being transported"
     ],
     answerIndex: 0,
     explanation:
@@ -1715,10 +1645,10 @@ export const BATCH = [
     question:
       "A responsive patient reports chest pain and appears very anxious. Which basic, non-pharmacological action can the EMR take to help while awaiting further care?",
     choices: [
-      "Encourage the patient to walk around to distract from the pain",
-      "Help the patient rest in a position of comfort and provide calm reassurance while continuing to monitor",
-      "Leave the patient alone to reduce their anxiety",
-      "Tell the patient there is nothing seriously wrong",
+      "Encourage the patient to walk around to take their mind off the pain",
+      "Help the patient rest in a comfortable position and calmly reassure",
+      "Leave the patient alone for a while so their anxiety can settle",
+      "Tell the patient that there is nothing seriously wrong with them"
     ],
     answerIndex: 1,
     explanation:
@@ -1733,9 +1663,9 @@ export const BATCH = [
       "Why is it important for the EMR to minimize the time between stopping compressions and delivering a shock with the AED?",
     choices: [
       "It is not actually important and has no effect on outcomes",
-      "Coronary perfusion pressure built up during compressions drops quickly once they stop, reducing the shock's effectiveness the longer the delay",
-      "The AED battery drains faster if compressions continue",
-      "It only matters for pediatric patients",
+      "Perfusion pressure from compressions falls fast once they stop",
+      "The AED battery drains faster if compressions keep going",
+      "It matters only for pediatric patients, not for adults"
     ],
     answerIndex: 1,
     explanation:
@@ -1749,10 +1679,10 @@ export const BATCH = [
     question:
       "A family member insists on continuing to perform CPR on their loved one even though the family member appears completely exhausted and is barely compressing the chest. What is the most appropriate EMR action?",
     choices: [
-      "Allow the exhausted family member to continue without interruption",
-      "Gently take over compressions or arrange to rotate with another rescuer to maintain compression quality",
-      "Tell the family member to stop and do nothing further",
-      "Ignore the quality of compressions since any compressions are equally effective",
+      "Allow the exhausted family member to continue without any interruption",
+      "Gently take over compressions or rotate rescuers to maintain quality",
+      "Tell the family member to stop, and then provide no further CPR",
+      "Disregard compression quality, since any compressions work equally well"
     ],
     answerIndex: 1,
     explanation:
@@ -1765,12 +1695,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What should the EMR do immediately before using an AED on a patient who is lying in a small puddle of water on the ground?",
-    choices: [
-      "Move the patient to a dry area if it can be done quickly and safely, or otherwise ensure the patient is not in standing water before shocking",
-      "Add more water to help conduct the shock",
-      "Use the AED directly in the puddle without any modification",
-      "Cancel the response and leave the scene",
-    ],
+    choices: ["If quick and safe, move the patient out of the water to a dry area", "Add more water around the pads to help the shock conduct better", "Use the AED in the puddle without any change, since it is safe", "Delay the AED until the fire department arrives to dry the area"],
     answerIndex: 0,
     explanation:
       "Standing water can conduct electrical current away from the intended pathway and pose a safety hazard to rescuers. The patient should be moved to a dry area if this can be done quickly, or otherwise positioned so they are not lying directly in the water, before AED use.",
@@ -1783,10 +1708,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the purpose of high-quality bystander CPR before an AED or advanced care arrives?",
     choices: [
-      "To cure the underlying heart problem",
-      "To maintain some blood flow to the brain and heart until defibrillation or advanced care can be provided",
-      "To wake the patient up immediately",
-      "To replace the need for any further medical care",
+      "To fix the underlying heart problem directly",
+      "To keep some blood flowing to the brain and heart",
+      "To wake the patient up within a few minutes",
+      "To replace the need for any further medical care"
     ],
     answerIndex: 1,
     explanation:
@@ -1799,12 +1724,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "An unresponsive 4-year-old child is found not breathing normally with no pulse, and you are alone with a cell phone available. What is the recommended sequence of actions?",
-    choices: [
-      "Call 911 first before starting any care, exactly as with an adult",
-      "If alone with a phone, you may activate EMS (for example, using speakerphone) while beginning CPR, or perform about 2 minutes of CPR first if unable to call while providing care",
-      "Leave the child to find a landline before starting any care",
-      "Skip calling entirely and only perform compressions",
-    ],
+    choices: ["Call 911 first before giving any care, exactly as you would for an adult", "Call EMS on speakerphone while starting CPR, or do 2 minutes of CPR first", "Leave the child briefly to find a landline phone before starting any care", "Skip calling and perform compressions only, until another person arrives to help"],
     answerIndex: 1,
     explanation:
       "For a child (in contrast to a witnessed sudden adult collapse), a lone rescuer with a mobile phone can activate EMS via speakerphone while beginning CPR immediately, or if unable to do both simultaneously, should generally provide about 2 minutes of CPR before leaving to call for help, since the arrest is more likely due to a respiratory cause.",
@@ -1816,12 +1736,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which finding on initial assessment would most strongly suggest a patient is NOT in cardiac arrest and does NOT need CPR?",
-    choices: [
-      "No response to voice or painful stimuli",
-      "Normal, regular breathing with a clearly palpable pulse",
-      "Occasional gasping breaths with no other movement",
-      "No pulse palpable after a careful 10-second check",
-    ],
+    choices: ["No response to voice or painful stimuli", "Normal, regular breathing with a clearly palpable pulse", "Occasional gasping breaths with no other movement at all", "No pulse palpable after a careful 10-second check"],
     answerIndex: 1,
     explanation:
       "Normal, regular breathing along with a clearly palpable pulse indicates the patient is not in cardiac arrest, and CPR is not indicated. Unresponsiveness, agonal gasping, or an absent pulse are all findings consistent with cardiac arrest requiring CPR.",
@@ -1834,10 +1749,10 @@ export const BATCH = [
     question:
       "What is the primary reason compressions should not be delayed while waiting for an AED to arrive?",
     choices: [
-      "AEDs are rarely effective and compressions are the only useful intervention",
-      "Continuous, high-quality compressions help maintain circulation and improve the chance defibrillation will be successful once the AED is available",
-      "Compressions must always be performed for exactly 2 minutes before any AED use is allowed",
-      "There is no reason; waiting for the AED before starting compressions is preferred",
+      "AEDs are rarely effective, so compressions are the only useful intervention",
+      "Compressions maintain circulation and make a later shock more likely to work",
+      "Compressions must always run exactly 2 minutes before any AED use is allowed",
+      "There is no reason; waiting for the AED before compressions is preferred"
     ],
     answerIndex: 1,
     explanation:
@@ -1851,10 +1766,10 @@ export const BATCH = [
     question:
       "During a cardiac arrest resuscitation, you notice the patient's chest is not visibly rising during ventilations, though compressions are being delivered correctly. What should you check first?",
     choices: [
-      "Assume the ventilations are adequate and continue without change",
-      "Reassess the airway for obstruction and ensure a proper mask seal, adjusting technique as needed",
+      "Assume the breaths are adequate and continue without any change",
+      "Check the airway for obstruction and the mask seal, and adjust",
       "Stop all compressions and ventilations permanently",
-      "Increase compression rate to compensate for poor ventilation",
+      "Increase the compression rate to make up for poor ventilation"
     ],
     answerIndex: 1,
     explanation:
@@ -1885,10 +1800,10 @@ export const BATCH = [
     question:
       "A bystander begins CPR before you arrive and tells you they have been compressing for about 8 minutes without stopping. What should you do?",
     choices: [
-      "Assume their technique has been perfect this whole time and make no changes",
-      "Take over compressions (or arrange a smooth rotation) to ensure continued high-quality CPR, since prolonged compressions by one rescuer often become fatigued and less effective",
-      "Tell them to stop entirely and do nothing until the AED analyzes",
-      "Wait several more minutes before doing anything",
+      "Assume their technique has been perfect and make no changes",
+      "Take over or rotate compressions, since one rescuer tires fast",
+      "Tell them to stop and do nothing until the AED analyzes",
+      "Wait several more minutes before stepping in to help"
     ],
     answerIndex: 1,
     explanation:
@@ -1902,10 +1817,10 @@ export const BATCH = [
     question:
       "What is the general recommendation regarding oxygen administration for a responsive patient with chest pain and a normal oxygen saturation?",
     choices: [
-      "High-flow oxygen should always be given to every chest pain patient regardless of saturation",
-      "Oxygen should be given based on clinical need (such as evidence of hypoxemia or respiratory distress), rather than routinely to every patient with a normal saturation",
-      "Oxygen should never be given to any cardiac patient",
-      "Oxygen administration is unrelated to the patient's oxygen saturation",
+      "Always give high-flow oxygen to every chest pain patient, whatever the saturation",
+      "Give oxygen for clinical need, such as hypoxemia or distress, not routinely",
+      "Never give oxygen to any cardiac patient, since it can make the heart worse",
+      "Oxygen administration has no relationship to the patient's oxygen saturation"
     ],
     answerIndex: 1,
     explanation:
@@ -1943,10 +1858,10 @@ export const BATCH = [
     question:
       "What does 'asystole' mean?",
     choices: [
-      "A very fast, regular heart rhythm",
+      "A very fast, regular heart rhythm arising from the ventricles",
       "The complete absence of detectable cardiac electrical activity",
-      "A normal healthy heart rhythm",
-      "A slightly irregular but otherwise normal rhythm",
+      "A normal, healthy heart rhythm at a slow resting heart rate",
+      "A slightly irregular but otherwise normal sinus heart rhythm"
     ],
     answerIndex: 1,
     explanation:
@@ -1960,10 +1875,10 @@ export const BATCH = [
     question:
       "The AED analyzes an unresponsive, pulseless patient and states 'no shock advised.' What should the EMR understand about this result?",
     choices: [
-      "The patient's heart is definitely beating normally and needs no further care",
-      "The rhythm detected (such as asystole or a non-shockable organized rhythm without a pulse) does not require a shock, but the patient still needs continued CPR",
-      "The AED has malfunctioned and should be discarded",
-      "The patient is dead and further resuscitation efforts should stop immediately",
+      "The heart is definitely beating normally and needs no more care",
+      "The rhythm is not shockable, but the patient still needs CPR",
+      "The AED has malfunctioned and should be replaced right away",
+      "The patient has died, so resuscitation should stop immediately"
     ],
     answerIndex: 1,
     explanation:
@@ -1977,10 +1892,10 @@ export const BATCH = [
     question:
       "Which of the following is the correct general order of assessment priority when approaching an unresponsive patient found down?",
     choices: [
-      "Obtain a blood pressure, then check responsiveness",
-      "Check responsiveness, then assess breathing and circulation (pulse)",
-      "Apply the AED before checking responsiveness",
-      "Begin CPR before confirming the patient is unresponsive",
+      "Obtain a blood pressure first, then check responsiveness",
+      "Check responsiveness, then assess breathing and a pulse",
+      "Apply the AED pads before checking responsiveness",
+      "Begin CPR before confirming that the patient is unresponsive"
     ],
     answerIndex: 1,
     explanation:
@@ -1994,10 +1909,10 @@ export const BATCH = [
     question:
       "You are the first EMR on scene at a suspected cardiac arrest in a public building with a nearby public-access AED. What should be one of your earliest actions after confirming the patient is unresponsive with abnormal or absent breathing?",
     choices: [
-      "Immediately begin a detailed physical exam before doing anything else",
-      "Direct a bystander to retrieve the nearby AED while you check for a pulse and prepare to begin CPR",
+      "Begin a detailed head-to-toe physical exam before doing anything else",
+      "Send a bystander for the nearby AED while you check for a pulse and start CPR",
       "Wait for advanced EMS providers to arrive before taking any action",
-      "Leave the patient to search for the AED yourself, no matter how far away it is",
+      "Leave the patient to search for the AED yourself, however far away it is"
     ],
     answerIndex: 1,
     explanation:
@@ -2010,12 +1925,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the main goal of chest compressions during CPR?",
-    choices: [
-      "To wake the patient up through physical stimulation",
-      "To create artificial circulation, delivering oxygenated blood to the brain and other vital organs",
-      "To restart the heart's electrical activity directly",
-      "To clear an airway obstruction",
-    ],
+    choices: ["To wake the patient up through firm physical stimulation", "To circulate oxygenated blood to the brain and vital organs", "To restart the heart's electrical activity directly", "To clear an airway obstruction with each compression given"],
     answerIndex: 1,
     explanation:
       "Chest compressions create artificial circulation by mechanically pumping blood, helping deliver oxygen to the brain and other vital organs during cardiac arrest. Compressions alone do not restart the heart's electrical activity; that is the role of defibrillation for shockable rhythms.",
@@ -2028,10 +1938,10 @@ export const BATCH = [
     question:
       "Ventilations (rescue breaths) during CPR are primarily intended to accomplish what?",
     choices: [
-      "Provide oxygen and help remove carbon dioxide, supporting gas exchange in the lungs",
-      "Physically restart the heartbeat",
+      "Provide oxygen and remove CO2 through gas exchange",
+      "Physically restart the heartbeat with each breath",
       "Replace the need for chest compressions",
-      "Warm the patient's body temperature",
+      "Warm the patient's core body temperature"
     ],
     answerIndex: 0,
     explanation:
@@ -2044,12 +1954,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A 30-year-old patient collapses suddenly while playing basketball, witnessed by teammates. He is unresponsive, not breathing normally, and pulseless. What is the most likely underlying cause, and what is the priority action?",
-    choices: [
-      "Likely a sudden cardiac arrhythmia (such as ventricular fibrillation); the priority is immediate CPR and rapid defibrillation",
-      "Likely simple exhaustion; the priority is to let him rest",
-      "Likely a stomach issue; the priority is to give him water",
-      "Likely a broken bone; the priority is to splint the leg first",
-    ],
+    choices: ["A sudden arrhythmia like VF; immediate CPR and rapid defibrillation", "Simple exhaustion; let him rest and recover on the bench for now", "Dehydration from exercise; give him water and cool him down first", "A heat-related collapse; cool him first before any CPR"],
     answerIndex: 0,
     explanation:
       "A sudden witnessed collapse during exertion in an otherwise young, active person is classically associated with a sudden cardiac arrhythmia such as ventricular fibrillation. This scenario calls for immediate high-quality CPR and rapid AED use, which offers the best chance of survival.",
@@ -2061,12 +1966,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with a documented 'Do Not Resuscitate' (DNR) order is found in cardiac arrest, and a valid order is immediately available and verified per local protocol. What should the EMR generally do?",
-    choices: [
-      "Begin full CPR and AED use regardless of the DNR order",
-      "Follow local protocol regarding the valid DNR order, which may mean withholding resuscitative efforts while still providing comfort measures",
-      "Ignore the DNR order because EMRs are never permitted to honor them",
-      "Perform CPR only if family members are present and disagree with the order",
-    ],
+    choices: ["Begin full CPR and AED use, regardless of the DNR order", "Follow local protocol on the valid DNR and provide comfort care", "Ignore the DNR order, since EMRs are never allowed to honor them", "Perform CPR only if family members are present and disagree with the order"],
     answerIndex: 1,
     explanation:
       "When a valid DNR order is immediately available and verified according to local protocol, the EMR generally follows that protocol, which may mean withholding resuscitative efforts such as CPR and defibrillation while still providing comfort and support to the patient and family. Specific requirements for verifying validity vary by jurisdiction and must be followed carefully.",
@@ -2079,10 +1979,10 @@ export const BATCH = [
     question:
       "You are unsure whether a DNR order presented to you at the scene is valid or meets local requirements. What is the safest general approach?",
     choices: [
-      "Assume it is valid and withhold all care",
-      "When in doubt about the validity of a DNR order, begin resuscitation and continue while seeking clarification per local protocol and medical direction",
-      "Flip a coin to decide",
-      "Ask the family to make the final decision instead of following protocol",
+      "Assume it is valid and withhold all resuscitation",
+      "When in doubt, resuscitate while seeking clarification",
+      "Let the most senior bystander decide what to do",
+      "Let the family decide instead of following protocol"
     ],
     answerIndex: 1,
     explanation:
@@ -2096,10 +1996,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the general concept of 'perfusion'?",
     choices: [
-      "The rate at which the heart beats",
-      "The circulation of blood delivering oxygen and nutrients to, and removing waste from, the body's cells and tissues",
-      "The process of clot formation",
-      "The measurement of blood pressure only",
+      "The rate at which the heart beats per minute while at rest",
+      "Blood circulation delivering oxygen and nutrients and removing waste",
+      "The process by which clots form to stop bleeding from vessels",
+      "The measurement of pressure in the arteries during each heartbeat"
     ],
     answerIndex: 1,
     explanation:
@@ -2130,10 +2030,10 @@ export const BATCH = [
     question:
       "A toddler has a capillary refill time of about 4 seconds, along with a rapid pulse and pale skin. What should the EMR suspect?",
     choices: [
-      "This is entirely normal for a toddler and requires no further concern",
-      "These findings together suggest possible shock, and the child should be closely monitored and promptly transported",
-      "The child definitely has a broken bone",
-      "The findings indicate the child is overheated only",
+      "This is entirely normal for a toddler and needs no further concern",
+      "Together they suggest possible shock; monitor closely and transport",
+      "The child definitely has a broken bone that has not yet been found",
+      "The findings mean the child is only overheated from playing outside"
     ],
     answerIndex: 1,
     explanation:
@@ -2146,12 +2046,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why can children often maintain a relatively normal blood pressure for longer than adults despite significant blood loss or shock?",
-    choices: [
-      "Children have larger blood volumes than adults",
-      "Children have a strong ability to compensate through increased heart rate and vasoconstriction before blood pressure drops",
-      "Children's hearts pump less forcefully than adults, masking shock",
-      "Blood pressure is not a useful measurement in children",
-    ],
+    choices: ["Children have larger total blood volumes than adults do", "They compensate with heart rate and vasoconstriction before BP falls", "Children's hearts pump less forcefully, which hides the signs of shock", "Blood pressure is not a useful measurement in children at all"],
     answerIndex: 1,
     explanation:
       "Children have strong compensatory mechanisms, particularly the ability to significantly increase heart rate and constrict peripheral blood vessels, which can maintain blood pressure within a normal range even with significant blood loss, until they suddenly and rapidly decompensate. This makes early signs like tachycardia and pale skin especially important to recognize in pediatric shock.",
@@ -2165,9 +2060,9 @@ export const BATCH = [
       "A pediatric trauma patient has a normal blood pressure but a persistently elevated heart rate and pale, cool skin. What should the EMR conclude?",
     choices: [
       "The normal blood pressure means the child is not in shock",
-      "The child may be in compensated shock despite the normal blood pressure, and should be closely monitored for signs of decompensation",
-      "Heart rate and skin findings are irrelevant if blood pressure is normal",
-      "No further action or monitoring is needed",
+      "Possible compensated shock despite normal BP; watch closely",
+      "Heart rate and skin findings do not matter if BP is normal",
+      "No further action or monitoring is needed for this child"
     ],
     answerIndex: 1,
     explanation:
@@ -2181,10 +2076,10 @@ export const BATCH = [
     question:
       "What is meant by 'compensated shock'?",
     choices: [
-      "A state where the body's compensatory mechanisms are maintaining a relatively normal blood pressure despite ongoing hypoperfusion",
+      "Compensation keeps blood pressure fairly normal despite hypoperfusion",
       "A state where the patient has already fully recovered from shock",
-      "A stage of shock only seen in elderly patients",
-      "A condition unrelated to perfusion",
+      "A stage of shock that is seen only in elderly patients",
+      "A condition unrelated to perfusion or circulation"
     ],
     answerIndex: 0,
     explanation:
@@ -2198,10 +2093,10 @@ export const BATCH = [
     question:
       "What is meant by 'decompensated shock'?",
     choices: [
-      "A late stage of shock in which the body's compensatory mechanisms have failed, and blood pressure begins to drop",
+      "A late stage where compensation fails and blood pressure falls",
       "The very first stage of shock, before any symptoms appear",
-      "A stage of shock that only occurs in cardiac arrest",
-      "A condition with no relationship to blood pressure",
+      "A stage of shock that occurs only during cardiac arrest",
+      "A condition that has no relationship to blood pressure"
     ],
     answerIndex: 0,
     explanation:
@@ -2215,10 +2110,10 @@ export const BATCH = [
     question:
       "A patient in shock suddenly develops a drop in blood pressure after previously having a normal reading. What does this change most likely indicate?",
     choices: [
-      "The patient is now fully recovered",
-      "The patient may be progressing from compensated to decompensated shock, a serious deterioration",
-      "This finding is unrelated to the patient's condition",
-      "The patient's condition has definitely stabilized",
+      "The patient has now fully recovered from shock",
+      "Progression from compensated to decompensated shock",
+      "A change unrelated to the patient's condition",
+      "The patient's condition has definitely stabilized"
     ],
     answerIndex: 1,
     explanation:
@@ -2249,10 +2144,10 @@ export const BATCH = [
     question:
       "During ongoing patient care, how often should vital signs generally be reassessed in an unstable patient, such as one showing signs of shock?",
     choices: [
-      "Only once, at the very beginning of care",
-      "Frequently, such as approximately every 5 minutes or sooner if the condition changes",
-      "Only after the patient arrives at the hospital",
-      "Vital signs do not need to be reassessed once initially obtained",
+      "Only once, at the very beginning of care, and then not again",
+      "Frequently, about every 5 minutes or sooner if the condition changes",
+      "Only after the patient arrives at the hospital emergency department",
+      "Never again, since vital signs need no reassessment once obtained"
     ],
     answerIndex: 1,
     explanation:
@@ -2282,12 +2177,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "You obtain an initial set of vital signs on a trauma patient: pulse 110, respirations 22, blood pressure 108/70, skin pale and slightly cool. Five minutes later, the pulse is 128 and blood pressure is 92/60. What does this trend suggest?",
-    choices: [
-      "The patient's condition is improving and no further concern is needed",
-      "The patient's condition is likely worsening, possibly progressing toward decompensated shock, and requires prompt reassessment and action",
-      "The change is simply due to normal measurement variation and can be ignored",
-      "The trend has no clinical significance",
-    ],
+    choices: ["The condition is improving, so no further concern is needed at all", "Likely worsening toward decompensated shock; reassess and act promptly", "The change is normal measurement variation and can safely be ignored", "The trend has no clinical significance in a trauma patient"],
     answerIndex: 1,
     explanation:
       "A rising pulse rate combined with a falling blood pressure over a short period suggests worsening perfusion, indicating the patient may be progressing toward decompensated shock. Trends in vital signs over time are often more clinically meaningful than a single isolated reading.",
@@ -2299,12 +2189,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why is it important to document and communicate trends in vital signs, rather than only a single reading, when handing off a patient?",
-    choices: [
-      "Trends are not actually useful information",
-      "Trends over time can reveal whether a patient is improving, stable, or deteriorating, which a single isolated reading cannot show",
-      "Only the very first vital sign reading ever matters",
-      "Trends should never be shared with receiving providers",
-    ],
+    choices: ["Trends are rarely useful, since each reading stands alone", "Trends show whether a patient is improving, stable, or worsening", "Only the very first set of vital signs matters at handoff", "Trends should be kept for the written report, not shared verbally"],
     answerIndex: 1,
     explanation:
       "Serial vital signs, tracked over time, allow rescuers and receiving providers to identify whether a patient's condition is trending toward improvement or deterioration, which a single isolated measurement cannot reveal on its own. This information should be clearly communicated during handoff.",
@@ -2358,10 +2243,10 @@ export const BATCH = [
     question:
       "What does 'cyanosis' refer to?",
     choices: [
-      "A bluish discoloration of the skin or mucous membranes, often associated with inadequate oxygenation",
-      "A reddish flushing of the skin from fever",
-      "Excessive sweating",
-      "A yellowish discoloration of the skin from liver disease",
+      "A bluish skin or mucous membrane color, often from poor oxygenation",
+      "A reddish flushing of the skin and face caused by a high fever",
+      "Excessive sweating that soaks the skin and clothing of the patient",
+      "A yellowish skin color caused by liver disease or bile backup"
     ],
     answerIndex: 0,
     explanation:
@@ -2374,12 +2259,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "You notice a patient's lips and fingertips appear slightly blue while they are also breathing rapidly and appear anxious. What should this combination of findings prompt you to consider?",
-    choices: [
-      "This is a completely normal finding that requires no action",
-      "Possible inadequate oxygenation, warranting further assessment and appropriate supportive care",
-      "The patient is simply cold and no other action is needed",
-      "The patient's condition is unrelated to their breathing",
-    ],
+    choices: ["A completely normal finding that requires no action of any kind", "Possible poor oxygenation; assess further and give supportive care", "The patient is simply cold, and no other action at all is needed", "A condition that is unrelated to the patient's breathing"],
     answerIndex: 1,
     explanation:
       "Cyanosis (bluish discoloration) around the lips and fingertips, combined with rapid breathing and anxiety, suggests possible inadequate oxygenation and should prompt further assessment for the underlying cause and appropriate supportive care, such as airway management and oxygen if indicated.",
@@ -2393,9 +2273,9 @@ export const BATCH = [
       "Which of the following best describes 'diaphoresis'?",
     choices: [
       "Excessive or abnormal sweating",
-      "A slow heart rate",
-      "Difficulty breathing",
-      "A rash on the skin",
+      "A slow heart rate at rest",
+      "Difficulty breathing on exertion",
+      "A red, raised rash on the skin"
     ],
     answerIndex: 0,
     explanation:
@@ -2409,10 +2289,10 @@ export const BATCH = [
     question:
       "A middle-aged patient reports sudden chest tightness with profuse diaphoresis, even though the room is cool. What should the EMR consider about this combination of findings?",
     choices: [
-      "Diaphoresis in a cool room is not clinically significant",
-      "Unexplained diaphoresis, especially paired with chest discomfort, raises concern for a cardiac cause such as a heart attack",
-      "This combination only occurs with anxiety and never a cardiac cause",
-      "This is a normal response to a stressful call and no action is needed",
+      "Sweating in a cool room is not clinically significant and can be ignored",
+      "Unexplained sweating with chest discomfort raises concern for a heart attack",
+      "This combination occurs only with anxiety and never has a cardiac cause",
+      "This is a normal response to a stressful call, and no action is needed"
     ],
     answerIndex: 1,
     explanation:
@@ -2427,9 +2307,9 @@ export const BATCH = [
       "Why should an EMR avoid giving a patient with suspected cardiac chest pain anything to eat or drink?",
     choices: [
       "Food and drink have no relevance to cardiac patients",
-      "The patient may need an urgent procedure that requires an empty stomach, and there is also a risk of vomiting and aspiration",
-      "Eating always cures chest pain",
-      "It is only a concern for pediatric patients",
+      "They may need an urgent procedure, and may vomit and aspirate",
+      "Eating usually relieves cardiac chest pain within minutes",
+      "It is a concern only for pediatric patients with chest pain"
     ],
     answerIndex: 1,
     explanation:
@@ -2443,10 +2323,10 @@ export const BATCH = [
     question:
       "You are caring for a conscious patient with chest pain who begins to feel like they might vomit. What is an appropriate EMR action, assuming no spinal injury is suspected?",
     choices: [
-      "Have the patient lie flat on their back regardless of the risk",
-      "Be prepared to reposition the patient (such as turning to the side) and have suction ready if vomiting occurs, to protect the airway",
-      "Give the patient food to settle their stomach",
-      "Ignore the complaint since it is unrelated to cardiac care",
+      "Have them lie flat on their back, whatever the risk",
+      "Be ready to turn them on their side and have suction ready",
+      "Give them some food to help settle their stomach",
+      "Ignore the complaint, since nausea is unrelated to the heart"
     ],
     answerIndex: 1,
     explanation:
@@ -2460,10 +2340,10 @@ export const BATCH = [
     question:
       "What is a general benefit of keeping a patient with suspected cardiac chest pain as calm and at rest as possible?",
     choices: [
-      "It has no physiologic benefit at all",
-      "Reducing physical exertion and anxiety can help lower the heart's oxygen demand during a time when oxygen supply may already be compromised",
-      "It guarantees the chest pain will resolve completely",
-      "It eliminates the need for any further assessment",
+      "It has no physiologic benefit, though it makes care easier",
+      "Less exertion and anxiety lower the heart's oxygen demand",
+      "It ensures the chest pain will resolve without medication",
+      "It removes the need for further assessment during transport"
     ],
     answerIndex: 1,
     explanation:
@@ -2477,10 +2357,10 @@ export const BATCH = [
     question:
       "A 62-year-old man reports his chest pain has completely resolved after several minutes of rest, and he now feels fine and wants to refuse further care. What should the EMR keep in mind?",
     choices: [
-      "Resolution of pain definitively rules out a serious cardiac event, and no further concern is warranted",
-      "Resolution of pain does not rule out a serious underlying cardiac problem, and the patient should still be strongly encouraged to be further evaluated",
-      "The patient should be left alone with no further discussion",
-      "Chest pain that resolves on its own is never significant",
+      "Pain resolving rules out a serious cardiac event, so no more concern is needed",
+      "Relief doesn't rule out a serious cardiac problem; strongly urge evaluation",
+      "Leave the patient alone with no further discussion of the risks",
+      "Chest pain that goes away on its own is never significant"
     ],
     answerIndex: 1,
     explanation:
@@ -2511,10 +2391,10 @@ export const BATCH = [
     question:
       "Which of the following is generally considered a non-modifiable risk factor for coronary artery disease (one the patient cannot change)?",
     choices: [
-      "Smoking status",
+      "Current smoking status and history",
       "Family history of early heart disease",
-      "Physical activity level",
-      "Diet",
+      "Level of regular physical activity",
+      "Diet high in saturated fat and salt"
     ],
     answerIndex: 1,
     explanation:
@@ -2546,12 +2426,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with a history of heart failure reports increasing shortness of breath, swelling in the legs, and difficulty breathing while lying flat. What should the EMR recognize about this presentation?",
-    choices: [
-      "These findings are unrelated to the patient's heart failure",
-      "These are common signs and symptoms of worsening heart failure, and the patient should be positioned upright if it improves breathing, with prompt transport arranged",
-      "The patient should be forced to lie completely flat regardless of symptoms",
-      "No further action is needed since the patient is still conscious",
-    ],
+    choices: ["These findings are unrelated to the patient's heart failure history", "Signs of worsening heart failure; sit upright if it helps, transport", "Have the patient lie completely flat, whatever the symptoms are", "No further action is needed, since the patient is still conscious"],
     answerIndex: 1,
     explanation:
       "Worsening shortness of breath, leg swelling, and difficulty breathing while lying flat (orthopnea) are classic signs of worsening heart failure due to fluid buildup. The EMR should generally allow the patient to sit upright if that improves breathing, and arrange for prompt transport and further evaluation.",
@@ -2563,12 +2438,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why might a patient with heart failure and fluid buildup in the lungs benefit from sitting upright rather than lying flat?",
-    choices: [
-      "Sitting upright has no physiologic benefit in this situation",
-      "Sitting upright can help reduce the work of breathing and improve comfort by using gravity to reduce fluid pressure on the lungs",
-      "Sitting upright always cures heart failure",
-      "It only matters for pediatric patients",
-    ],
+    choices: ["Sitting upright has no real physiologic benefit for this kind of patient", "Upright positioning eases breathing as gravity shifts fluid in the lungs", "Sitting upright can cure heart failure if the patient stays that way long enough", "It matters only for pediatric patients with heart failure, not for adults"],
     answerIndex: 1,
     explanation:
       "For a patient with fluid buildup in the lungs from heart failure, sitting upright can help reduce the work of breathing and improve comfort, since gravity helps redistribute some of the fluid and reduces pressure on the lungs compared to lying flat.",
@@ -2581,10 +2451,10 @@ export const BATCH = [
     question:
       "An elderly patient with a history of heart disease reports feeling lightheaded and states their pulse feels 'fluttery and irregular.' Vital signs show a pulse that is difficult to count accurately due to irregularity. What should the EMR do?",
     choices: [
-      "Ignore the irregularity since the patient is still conscious",
-      "Recognize this may indicate a cardiac arrhythmia, continue monitoring closely, and arrange prompt transport for further evaluation",
+      "Ignore the irregularity, since the patient is still conscious",
+      "It may be an arrhythmia; monitor closely and arrange prompt transport",
       "Assume the patient is simply anxious and needs no further care",
-      "Tell the patient irregular pulses are always normal",
+      "Tell the patient that irregular pulses are always normal at their age"
     ],
     answerIndex: 1,
     explanation:
@@ -2598,10 +2468,10 @@ export const BATCH = [
     question:
       "Which best describes the general EMR-level priority when caring for any patient with a suspected cardiac emergency?",
     choices: [
-      "Diagnose the specific underlying cardiac condition before providing any care",
-      "Recognize the emergency, provide supportive basic care within scope (such as positioning, reassurance, oxygen if indicated, and assisting with the patient's own prescribed medications per protocol), and ensure prompt activation of EMS and transport",
-      "Administer advanced cardiac medications the EMR does not carry",
-      "Wait for family members to make all care decisions",
+      "Determine the specific cardiac diagnosis first, then decide on care and transport",
+      "Recognize it, give basic supportive care within scope, and ensure prompt EMS transport",
+      "Give the advanced cardiac medications needed, since time to treatment matters most",
+      "Wait for family members to decide on care, since the EMR cannot act without consent"
     ],
     answerIndex: 1,
     explanation:
@@ -2634,10 +2504,10 @@ export const BATCH = [
     question:
       "In two-rescuer adult CPR, what should the rescuer providing ventilations do while the other rescuer performs compressions?",
     choices: [
-      "Deliver each ventilation over about 1 second, watching for visible chest rise, timed appropriately with the compression cycle",
-      "Deliver ventilations continuously without regard to the compression cycle or chest rise",
-      "Only ventilate once every 5 minutes",
-      "Deliver ventilations as forcefully and quickly as possible regardless of chest rise",
+      "Give each breath over about 1 second with visible chest rise, timed to the cycle",
+      "Ventilate continuously without any regard for the compression cycle or chest rise",
+      "Ventilate only once every 5 minutes so compressions are not interrupted",
+      "Give breaths as forcefully and quickly as possible, whatever the chest rise"
     ],
     answerIndex: 0,
     explanation:
@@ -2651,10 +2521,10 @@ export const BATCH = [
     question:
       "What complication can result from ventilating a patient too forcefully or too quickly during CPR?",
     choices: [
-      "Improved oxygenation with no downside",
-      "Gastric distention, which can increase the risk of vomiting and aspiration, and can also impede lung expansion",
-      "A guaranteed improvement in chest compression quality",
-      "No complications are possible from ventilation technique",
+      "Improved oxygenation with no downside for the patient",
+      "Gastric distention, raising vomiting and aspiration risk",
+      "A reliable improvement in chest compression quality",
+      "No complications are possible from ventilation technique"
     ],
     answerIndex: 1,
     explanation:
@@ -2669,9 +2539,9 @@ export const BATCH = [
       "While performing rescue breaths during CPR, you notice the patient's stomach appears to be distending rather than the chest rising. What should you do?",
     choices: [
       "Continue exactly as before, since this is not a concern",
-      "Reassess head positioning and airway patency, and adjust ventilation technique (such as reducing the volume or rate of each breath) to achieve visible chest rise instead",
-      "Immediately push down forcefully on the stomach to relieve distention",
-      "Stop all further ventilations permanently",
+      "Reposition the head and airway, and give smaller, slower breaths",
+      "Push down forcefully on the stomach to relieve the distention",
+      "Stop all further ventilations and do compressions only"
     ],
     answerIndex: 1,
     explanation:
@@ -2685,10 +2555,10 @@ export const BATCH = [
     question:
       "Which of the following best distinguishes a heart attack from cardiac arrest in general terms an EMR should understand?",
     choices: [
-      "They are exactly the same condition and the terms can be used interchangeably in every case",
-      "A heart attack involves reduced or blocked blood flow to part of the heart muscle, while cardiac arrest is the sudden cessation of effective heart function and circulation; a heart attack can lead to cardiac arrest but does not always do so",
-      "A heart attack only occurs in older adults, while cardiac arrest only occurs in younger adults",
-      "Cardiac arrest always resolves on its own without any intervention",
+      "They are the same condition, and the terms can be used interchangeably",
+      "A heart attack is blocked blood flow to muscle; arrest is loss of circulation",
+      "A heart attack occurs only in older adults; arrest only in younger adults",
+      "Cardiac arrest usually resolves on its own, while a heart attack does not"
     ],
     answerIndex: 1,
     explanation:
@@ -2701,12 +2571,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient having a heart attack remains conscious with a strong pulse and normal breathing. Does this patient need chest compressions?",
-    choices: [
-      "Yes, chest compressions should be started immediately regardless of the patient's pulse status",
-      "No, chest compressions are only indicated for a patient who is unresponsive, not breathing normally, and pulseless; this conscious patient with a pulse needs supportive care and prompt transport instead",
-      "Yes, but only compressions without any other care",
-      "It depends solely on the patient's age",
-    ],
+    choices: ["Yes, start compressions right away, regardless of the pulse status", "No; compressions are for pulseless patients. Support and transport", "Yes, but give compressions only, with no other care alongside them", "It depends only on the patient's age and weight"],
     answerIndex: 1,
     explanation:
       "Chest compressions are indicated only for a patient in cardiac arrest (unresponsive, not breathing normally, and pulseless). A conscious patient having a heart attack who still has a pulse and normal breathing needs supportive care, monitoring, and prompt transport, not chest compressions, though the EMR should be prepared to begin CPR immediately if the patient's condition changes.",
@@ -2718,12 +2583,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which statement best reflects appropriate EMR scope of practice regarding cardiac emergencies?",
-    choices: [
-      "EMRs should perform advanced cardiac procedures such as starting intravenous medications whenever a cardiac emergency is suspected",
-      "EMRs focus on recognition, basic supportive care, high-quality CPR, AED use, and ensuring prompt activation and handoff to more advanced EMS resources",
-      "EMRs should never activate the emergency response system for a suspected cardiac emergency",
-      "EMRs are trained to interpret detailed 12-lead ECG waveforms as their primary role",
-    ],
+    choices: ["EMRs should perform advanced cardiac procedures such as starting intravenous medications whenever a cardiac emergency is suspected", "EMRs focus on recognition, basic support, high-quality CPR, AED use, and prompt activation and handoff to advanced EMS", "EMRs should never activate the emergency response system for a suspected cardiac emergency", "EMRs are trained to interpret detailed 12-lead ECG waveforms as their primary role"],
     answerIndex: 1,
     explanation:
       "EMR scope of practice for cardiac emergencies centers on recognition, basic supportive care, high-quality CPR, AED use, and ensuring prompt activation of the emergency response system with a smooth handoff to more advanced providers, rather than advanced procedures such as IV medication administration or 12-lead ECG interpretation, which are outside EMR scope.",
@@ -2736,10 +2596,10 @@ export const BATCH = [
     question:
       "You have just completed a 2-minute cycle of CPR on an adult patient and the AED prompts another rhythm analysis. What should you do?",
     choices: [
-      "Continue compressions without pause during the analysis",
-      "Stop compressions, ensure no one is touching the patient, and allow the AED to analyze the rhythm",
-      "Turn off the AED since analysis is not needed again",
-      "Immediately begin ventilations only during the analysis period",
+      "Keep doing compressions without any pause during the analysis",
+      "Stop compressions, clear the patient, and let the AED analyze",
+      "Turn off the AED, since another analysis is not needed again",
+      "Give ventilations only during the rhythm analysis period"
     ],
     answerIndex: 1,
     explanation:

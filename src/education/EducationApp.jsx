@@ -1,65 +1,40 @@
 import { useEffect, useState } from "react";
 import { subscribeAuth, signOutUser } from "./auth.js";
-import { loadProgress, saveProgress } from "./store.js";
 import { firebaseConfigured } from "./firebase.js";
 import { isAdminUser } from "./adminConfig.js";
 import { loadProfile } from "./profile.js";
 import AuthScreen from "./AuthScreen.jsx";
-import MCQPracticeTab from "./MCQPracticeTab.jsx";
-import StudyTab from "./StudyTab.jsx";
+import SpacedLabTab from "./SpacedLabTab.jsx";
 import AdaptiveTestTab from "./AdaptiveTestTab.jsx";
-import LecturesTab from "./LecturesTab.jsx";
 import MethodsPage from "./MethodsPage.jsx";
+import { loadProgress, saveProgress } from "./store.js";
 import SubmitQuestionForm from "./SubmitQuestionForm.jsx";
 import SubmitMedicdleForm from "./SubmitMedicdleForm.jsx";
 import AdminReviewTab from "./AdminReviewTab.jsx";
 import ProfileSettings from "./ProfileSettings.jsx";
-import EducationDashboard from "./EducationDashboard.jsx";
-import ProviderAssessmentTab from "./ProviderAssessmentTab.jsx";
 import DailyChallengeTab from "./DailyChallengeTab.jsx";
-import StatsTab from "./StatsTab.jsx";
-import GlobalStatsTab from "./GlobalStatsTab.jsx";
 import AuscultationPracticeTab from "./AuscultationPracticeTab.jsx";
 
+// Flashcards (Spaced Lab) replaced the older MCQ, study, assessment,
+// progress and lecture tabs. Their component files are kept.
 const TABS = [
-  { key: "dashboard", label: "Dashboard" },
-  { key: "mcq", label: "MCQ Practice" },
-  { key: "study", label: "Study" },
+  { key: "flashcards", label: "Flashcards" },
   { key: "adaptive", label: "Adaptive Exam" },
-  { key: "assessment", label: "Assessment" },
   { key: "daily", label: "Daily Challenge" },
   { key: "auscultation", label: "Auscultation Practice" },
-  { key: "stats", label: "Progress" },
-  { key: "lectures", label: "Lectures" },
   { key: "submit", label: "Submit a Question" },
   { key: "submitMedicdle", label: "Submit a Medicdle" },
-  { key: "methods", label: "Methods" },
 ];
 
 export default function EducationApp({ onExit }) {
   const [user, setUser] = useState(null);
-  const [progress, setProgress] = useState(null); // null = loading
-  const [tab, setTab] = useState("dashboard");
+  const [tab, setTab] = useState("flashcards");
   const [showAuth, setShowAuth] = useState(false);
-  const [showMethods, setShowMethods] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [profileVersion, setProfileVersion] = useState(0);
-const [submitPrefillLevel, setSubmitPrefillLevel] = useState(null);
-  const [studyLaunch, setStudyLaunch] = useState(null);
-  const [dailyLaunch, setDailyLaunch] = useState(null);
-
-  const requestSubmit = (level) => {
-    setSubmitPrefillLevel(level);
-    setTab("submit");
-  };
-  const requestStudy = (mode, level, opts) => {
-    setStudyLaunch({ mode, level, domain: opts?.domain, id: Date.now() });
-    setTab("study");
-  };
-  const requestDaily = (challenge) => {
-    setDailyLaunch({ challenge, id: Date.now() });
-    setTab("daily");
-  };
+  const [showMethods, setShowMethods] = useState(false);
+  // Adaptive Exam progress (per-question exposure), separate from flashcards.
+  const [progress, setProgress] = useState(null);
 
   useEffect(() => {
     let unsub = () => {};
@@ -86,7 +61,7 @@ const [submitPrefillLevel, setSubmitPrefillLevel] = useState(null);
     });
   };
 
-  if (!user || progress === null) {
+  if (!user) {
     return (
       <ScreenShell onExit={onExit}>
         <div className="text-slate-400 text-center py-20">Loading…</div>
@@ -154,40 +129,17 @@ const [submitPrefillLevel, setSubmitPrefillLevel] = useState(null);
         ))}
       </nav>
 
-      {tab === "dashboard" && <EducationDashboard user={user} onNavigate={setTab} onStartStudy={requestStudy} />}
-      {tab === "mcq" && (
-        <MCQPracticeTab progress={progress} onUpdateCard={updateCard} user={user} onRequestSubmit={requestSubmit} />
-      )}
-      {tab === "study" && (
-        <StudyTab
-          key={studyLaunch?.id || "browse"}
-          progress={progress}
-          onUpdateCard={updateCard}
-          user={user}
-          initialMode={studyLaunch?.mode}
-          initialLevel={studyLaunch?.level}
-          initialDomain={studyLaunch?.domain}
-        />
-      )}
-      {tab === "adaptive" && (
-        <AdaptiveTestTab progress={progress} onUpdateCard={updateCard} onOpenMethods={() => setShowMethods(true)} user={user} />
-      )}
-      {tab === "assessment" && <ProviderAssessmentTab user={user} onStartStudy={requestStudy} />}
-      {tab === "stats" && <StatsTab user={user} onStartStudy={requestStudy} onNavigate={setTab} onStartDaily={requestDaily} onOpenSubmit={requestSubmit} />}
-      {tab === "daily" && (
-        <DailyChallengeTab
-          user={user}
-          initialChallenge={dailyLaunch?.challenge}
-          launchId={dailyLaunch?.id}
-          onOpenMedicdleSubmit={() => setTab("submitMedicdle")}
-        />
-      )}
-      {tab === "global" && <GlobalStatsTab />}
+      {tab === "flashcards" && <SpacedLabTab user={user} onAuth={firebaseConfigured ? () => setShowAuth(true) : null} />}
+      {tab === "adaptive" &&
+        (progress === null ? (
+          <div className="text-slate-400 text-center py-20">Loading…</div>
+        ) : (
+          <AdaptiveTestTab progress={progress} onUpdateCard={updateCard} onOpenMethods={() => setShowMethods(true)} user={user} />
+        ))}
+      {tab === "daily" && <DailyChallengeTab user={user} onOpenMedicdleSubmit={() => setTab("submitMedicdle")} />}
       {tab === "auscultation" && <AuscultationPracticeTab user={user} />}
-      {tab === "lectures" && <LecturesTab onOpenPractice={() => setTab("mcq")} />}
-      {tab === "submit" && <SubmitQuestionForm user={user} initialLevel={submitPrefillLevel} />}
+      {tab === "submit" && <SubmitQuestionForm user={user} />}
       {tab === "submitMedicdle" && <SubmitMedicdleForm user={user} />}
-      {tab === "methods" && <MethodsPage onBack={() => setTab("dashboard")} />}
       {tab === "admin" && admin && <AdminReviewTab user={user} />}
     </ScreenShell>
   );

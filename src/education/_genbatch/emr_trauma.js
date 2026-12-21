@@ -20,9 +20,9 @@ export const BATCH = [
       "Upon arrival at a motor vehicle crash, you see broken glass, a deployed airbag, and fluid leaking from the vehicle onto the roadway. Before approaching the patient, what should the EMR do first?",
     choices: [
       "Size up the scene for hazards and ensure it is safe to approach",
-      "Immediately begin cutting the patient's seatbelt",
-      "Ask the patient to exit the vehicle unassisted",
-      "Start chest compressions through the window",
+      "Immediately begin cutting the patient's seatbelt to free them",
+      "Ask the patient to climb out of the vehicle without any help",
+      "Start chest compressions through the open driver's window"
     ],
     answerIndex: 0,
     explanation:
@@ -90,12 +90,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "You arrive at a residential fire where smoke is visible from the front door. Bystanders say a person is still inside. What should the EMR do?",
-    choices: [
-      "Stage outside and wait for fire personnel to remove the patient before providing care",
-      "Enter the structure immediately to attempt a rescue",
-      "Direct bystanders to enter and bring the patient out",
-      "Break a window to search for the patient",
-    ],
+    choices: ["Stage outside and wait for firefighters to bring the patient out", "Enter the burning structure right away to attempt a rescue yourself", "Direct the bystanders to go in and bring the patient out", "Break a window to search for the patient from the outside"],
     answerIndex: 0,
     explanation:
       "EMRs are not equipped or trained for structure fire entry. The scene must be staged until trained fire personnel remove the patient. Entering, directing bystanders to enter, or breaking windows all needlessly endanger untrained rescuers.",
@@ -109,10 +104,10 @@ export const BATCH = [
     question:
       "At a highway crash scene, which action best protects EMR personnel working near moving traffic?",
     choices: [
-      "Positioning the response vehicle to block traffic and wearing high-visibility clothing",
-      "Parking as close to the patient as possible regardless of traffic flow",
-      "Working quickly so traffic control is unnecessary",
-      "Relying on bystanders to direct traffic",
+      "Positioning the vehicle to block traffic and wearing high-visibility clothing",
+      "Parking as close to the patient as possible regardless of the traffic flow",
+      "Working quickly enough that traffic control measures become unnecessary",
+      "Relying on helpful bystanders to step into the road and direct traffic"
     ],
     answerIndex: 0,
     explanation:
@@ -127,10 +122,10 @@ export const BATCH = [
     question:
       "An EMR notices a strong chemical odor and a placard on a overturned tanker truck at a crash scene. What should the EMR do?",
     choices: [
-      "Stay upwind and uphill, stage at a safe distance, and call for hazardous materials resources",
-      "Approach cautiously while holding their breath",
-      "Use a bandana as a filter and approach",
-      "Move the patient away from the truck personally before help arrives",
+      "Stay upwind and uphill, stage at a safe distance, and call for hazmat resources",
+      "Approach cautiously while holding your breath to check on the patient quickly",
+      "Tie a bandana over your nose and mouth as a filter and then approach the truck",
+      "Personally drag the patient away from the truck before any other help arrives"
     ],
     answerIndex: 0,
     explanation:
@@ -145,10 +140,10 @@ export const BATCH = [
     question:
       "Which of the following best describes an appropriate use of gloves during patient care?",
     choices: [
-      "A single pair of gloves is worn for the entire call and never changed",
-      "Gloves are removed and replaced if torn, grossly contaminated, or before moving between patients",
-      "Gloves are only needed if the patient is bleeding heavily",
-      "Gloves may be reused after being rinsed with water",
+      "A single pair of gloves is worn for the entire call and never changed, even if torn",
+      "Gloves are replaced if torn, grossly contaminated, or before moving between patients",
+      "Gloves are only needed when the patient is bleeding heavily from a visible wound",
+      "Gloves may be reused on the next patient after being rinsed thoroughly with water"
     ],
     answerIndex: 1,
     explanation:
@@ -163,10 +158,10 @@ export const BATCH = [
     question:
       "While assessing a patient after a fall, you notice the patient's dog is agitated and growling nearby. What is the most appropriate action?",
     choices: [
-      "Ask a bystander or family member to secure the animal in another room before continuing care",
-      "Ignore the dog and continue the assessment as planned",
-      "Attempt to calm the dog yourself by approaching it",
-      "Leave the scene entirely without providing any care",
+      "Ask a bystander or family member to secure the dog in another room",
+      "Ignore the dog and continue the assessment exactly as planned",
+      "Approach the dog yourself and try to calm it down before going on",
+      "Leave the scene entirely without giving the patient any care"
     ],
     answerIndex: 0,
     explanation:
@@ -181,10 +176,10 @@ export const BATCH = [
     question:
       "Why should an EMR perform a scene size-up before every patient contact, even on calls that sound routine?",
     choices: [
-      "Dispatch information can be incomplete or change, and hazards may not be apparent until arrival",
-      "Scene size-up is only required for multi-casualty incidents",
-      "It is a formality with no real safety benefit",
-      "It is only necessary at night",
+      "Dispatch information may be incomplete, and hazards may appear only on arrival",
+      "A scene size-up is required only for multi-casualty incidents, not routine calls",
+      "It is a formality with no real safety benefit for the responders on scene",
+      "It is necessary only at night, when hazards are harder to see on approach"
     ],
     answerIndex: 0,
     explanation:
@@ -220,9 +215,9 @@ export const BATCH = [
       "What is the primary purpose of wearing a properly fitted helmet, gloves, and eye protection when there is a risk of falling debris at a scene?",
     choices: [
       "To protect the responder from physical injury while providing care",
-      "To comply with dress code requirements only",
-      "To make the responder easier to identify",
-      "To prevent the patient from touching the responder",
+      "To comply with the agency's dress code requirements and nothing more",
+      "To make the responder easier to identify from a distance on scene",
+      "To prevent the patient from reaching out and touching the responder"
     ],
     answerIndex: 0,
     explanation:
@@ -237,10 +232,10 @@ export const BATCH = [
     question:
       "You arrive first at a two-vehicle collision. One driver is trapped, and there is no visible fire or leaking fluid. What is an appropriate initial action?",
     choices: [
-      "Establish scene safety, request additional resources for extrication, and begin assessment as safely possible",
-      "Attempt to force the doors open immediately using tools not designed for extrication",
-      "Wait inside your vehicle until fire department arrives before doing anything",
-      "Move the trapped patient out through the window regardless of injuries",
+      "Establish scene safety, request extrication resources, and begin assessment safely",
+      "Force the doors open immediately using tools not designed for extrication",
+      "Wait inside your vehicle until the fire department arrives before doing anything",
+      "Pull the trapped patient out through the window regardless of any injuries"
     ],
     answerIndex: 0,
     explanation:
@@ -255,10 +250,10 @@ export const BATCH = [
     question:
       "Which statement about scene safety is TRUE?",
     choices: [
-      "Scene safety is assessed once at arrival and does not need to be reconsidered",
-      "Scene safety should be continuously reassessed throughout the call, since conditions can change",
-      "Scene safety only applies to law enforcement, not EMS",
-      "A scene is always safe once the patient has been reached",
+      "Scene safety is assessed once on arrival and does not need to be reconsidered",
+      "Scene safety should be reassessed throughout the call, since conditions change",
+      "Scene safety applies only to law enforcement officers and not to EMS crews",
+      "A scene is always safe once the responder has reached the patient's side"
     ],
     answerIndex: 1,
     explanation:
@@ -273,10 +268,10 @@ export const BATCH = [
     question:
       "An EMR arrives to find a patient down near an industrial machine that appears to still be running. What should the EMR do before approaching?",
     choices: [
-      "Ensure the machine has been shut down and the area is safe before making patient contact",
-      "Reach in around the machine quickly to pull the patient free",
-      "Ask the patient to shut the machine off themselves",
-      "Ignore the machine since the patient appears to need help urgently",
+      "Ensure the machine is shut down and the area is safe before patient contact",
+      "Reach in around the running machine quickly to pull the patient free",
+      "Ask the injured patient to reach over and shut the machine off themselves",
+      "Ignore the machine, since the patient appears to need help so urgently"
     ],
     answerIndex: 0,
     explanation:
@@ -290,12 +285,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following best describes the concept of \"scene size-up\" in the context of an EMR's initial approach to a trauma call?",
-    choices: [
-      "A rapid evaluation of scene safety, number of patients, mechanism of injury, and need for additional resources",
-      "A detailed head-to-toe physical exam performed before leaving the vehicle",
-      "A form filled out only after the call is complete",
-      "A step that is skipped when only one patient is involved",
-    ],
+    choices: ["A quick check of scene safety, patient count, mechanism, and resources", "A detailed head-to-toe exam performed before leaving the ambulance", "A form that is filled out only after the call is complete", "A step that can be skipped whenever only one patient is involved"],
     answerIndex: 0,
     explanation:
       "Scene size-up is a rapid evaluation covering safety, patient count, mechanism of injury, and resource needs, performed before patient contact. It is not a physical exam, a post-call form, or something skipped for single-patient calls.",
@@ -331,10 +321,10 @@ export const BATCH = [
     question:
       "An EMR applies firm, continuous direct pressure to a bleeding forearm wound, but blood continues to soak through the dressing after about a minute. What should the EMR do?",
     choices: [
-      "Add another dressing on top and continue firm direct pressure, escalating to a tourniquet if bleeding is severe and uncontrolled",
-      "Remove the soaked dressing entirely to check the wound",
-      "Stop pressure and wait to see if bleeding slows on its own",
-      "Apply pressure only intermittently to avoid discomfort",
+      "Add a dressing on top, keep pressing, and use a tourniquet if severe",
+      "Remove the soaked dressing entirely to look at the wound again",
+      "Stop pressure and wait to see if the bleeding slows on its own",
+      "Apply pressure on and off to avoid causing too much discomfort"
     ],
     answerIndex: 0,
     explanation:
@@ -349,10 +339,10 @@ export const BATCH = [
     question:
       "Where should a tourniquet be placed on an injured extremity?",
     choices: [
-      "Directly over the wound",
+      "Directly over the wound so it presses on the bleeding vessel",
       "Several inches proximal to the wound, over a single bone if possible",
       "At the very tip of the extremity, distal to the wound",
-      "Loosely wrapped so it does not cause discomfort",
+      "Loosely wrapped so that it does not cause the patient discomfort"
     ],
     answerIndex: 1,
     explanation:
@@ -366,12 +356,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "After applying a tourniquet, what critical piece of information must be documented and communicated at handoff?",
-    choices: [
-      "The exact time the tourniquet was applied",
-      "The patient's favorite color",
-      "The tourniquet's manufacturer only",
-      "Nothing further needs to be recorded",
-    ],
+    choices: ["The exact time the tourniquet was applied", "The patient's favorite color", "The tourniquet's manufacturer and model only", "Nothing further needs to be recorded"],
     answerIndex: 0,
     explanation:
       "The time of tourniquet application must be recorded and clearly communicated, since prolonged tourniquet time affects downstream medical decisions about the limb. Other details listed are not relevant to patient care.",
@@ -386,9 +371,9 @@ export const BATCH = [
       "A tourniquet has been fully tightened on a patient's leg, but bright red bleeding continues from the wound. What should the EMR do?",
     choices: [
       "Apply a second tourniquet just proximal to the first and tighten it",
-      "Loosen the first tourniquet to see if that helps",
-      "Remove the tourniquet and switch to elevation alone",
-      "Wait several minutes before taking any further action",
+      "Loosen the first tourniquet slightly to see whether that helps",
+      "Remove the tourniquet and switch to elevation of the leg alone",
+      "Wait several minutes before taking any further action at all"
     ],
     answerIndex: 0,
     explanation:
@@ -402,12 +387,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient has severe, life-threatening bleeding from a wound in the groin area (a junctional area) where a tourniquet cannot be effectively applied. What is the most appropriate intervention within EMR scope?",
-    choices: [
-      "Apply firm direct pressure with a hemostatic dressing if available, packing the wound as trained",
-      "Apply a standard limb tourniquet as high as possible near the hip",
-      "Apply only a light adhesive bandage",
-      "Withhold any bleeding control until advanced providers arrive",
-    ],
+    choices: ["Firm direct pressure with a hemostatic dressing, packing as trained", "Apply a standard limb tourniquet as high as possible up near the hip", "Apply only a light adhesive bandage over the wound and monitor it", "Withhold any bleeding control until advanced providers arrive on scene"],
     answerIndex: 0,
     explanation:
       "Junctional wounds where a tourniquet cannot be applied are appropriately managed with direct pressure and, if available and trained for, a hemostatic dressing with wound packing. A limb tourniquet cannot effectively compress a junctional wound, a light bandage will not control severe bleeding, and withholding care is inappropriate when life-threatening hemorrhage is present.",
@@ -420,12 +400,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the purpose of a hemostatic dressing?",
-    choices: [
-      "It contains an agent that promotes rapid clot formation to help control severe bleeding",
-      "It numbs the wound to reduce pain only",
-      "It prevents any need for direct pressure",
-      "It is used only for superficial abrasions",
-    ],
+    choices: ["It contains an agent that speeds clotting to control severe bleeding", "It numbs the wound to reduce pain, with no effect on the bleeding", "It removes any need for direct pressure once it is applied", "It is used only for superficial abrasions and scrapes"],
     answerIndex: 0,
     explanation:
       "Hemostatic dressings contain agents that promote rapid clotting and are used alongside direct pressure for severe bleeding, particularly in areas where a tourniquet cannot be applied. They do not replace the need for pressure, are not primarily for pain, and are not intended for minor superficial wounds.",
@@ -494,10 +469,10 @@ export const BATCH = [
     question:
       "Why should an EMR avoid removing a dressing that has already soaked through with blood?",
     choices: [
-      "Removing it can disrupt early clot formation and restart or worsen bleeding",
-      "It is against policy to ever change a dressing",
-      "Soaked dressings are always sterile and should not be touched",
-      "It has no effect either way",
+      "Removing it can disrupt early clot formation and restart the bleeding",
+      "It is against agency policy to ever change a dressing in the field",
+      "Soaked dressings are always sterile and should never be touched",
+      "Removing it has no effect either way on the bleeding from the wound"
     ],
     answerIndex: 0,
     explanation:
@@ -511,12 +486,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "An EMR is treating a patient with a deep laceration to the thigh with brisk bleeding. Bystanders offer a makeshift belt as a possible tourniquet since a commercial device is not yet available. What is the most appropriate action?",
-    choices: [
-      "Use the improvised device only if a proper commercial tourniquet is unavailable and bleeding is truly life-threatening, applying it as correctly as possible",
-      "Refuse any improvised device under any circumstances, even with severe bleeding",
-      "Use the belt loosely wrapped around the wound itself",
-      "Wait for a commercial tourniquet no matter how long it takes",
-    ],
+    choices: ["Use it only if no commercial tourniquet is available and bleeding is life-threatening", "Refuse any improvised device, even with severe bleeding that direct pressure cannot control", "Wrap the belt loosely around the wound itself so it acts as a simple pressure dressing", "Wait for a commercial tourniquet to arrive, no matter how long it takes to get to you"],
     answerIndex: 0,
     explanation:
       "When life-threatening bleeding cannot be controlled and a commercial tourniquet is not immediately available, an improvised tourniquet applied as correctly as possible is preferable to allowing continued severe hemorrhage. It should still be placed proximal to the wound, not wrapped over it, and refusing any intervention or delaying indefinitely risks the patient's life.",
@@ -530,10 +500,10 @@ export const BATCH = [
     question:
       "Which of the following is an appropriate width consideration for a tourniquet?",
     choices: [
-      "A wider tourniquet generally compresses vessels more effectively with less pressure needed than a narrow one",
-      "Width does not matter as long as some material is used",
-      "A very thin cord is preferred because it applies more focused pressure",
-      "Tourniquets should never be more than one inch wide",
+      "Wider tourniquets compress vessels well with less pressure than narrow ones",
+      "Width does not matter as long as some kind of material is used",
+      "A very thin cord is preferred, since it applies more focused pressure",
+      "Tourniquets should never be more than one inch wide for any limb"
     ],
     answerIndex: 0,
     explanation:
@@ -547,12 +517,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A patient has a nosebleed (epistaxis) with no history of facial trauma. What is an appropriate basic measure for the EMR to take?",
-    choices: [
-      "Have the patient lean slightly forward and pinch the soft part of the nose",
-      "Have the patient lie flat on their back and tilt the head back",
-      "Pack the nostrils tightly with gauze immediately",
-      "Apply a tourniquet above the nose",
-    ],
+    choices: ["Have the patient lean slightly forward and pinch the soft part of the nose", "Have the patient lie flat on their back and tilt the head back to stop the flow", "Pack both nostrils tightly with gauze immediately and leave the packing in place", "Have the patient tilt the head back and pinch the hard bony bridge of the nose"],
     answerIndex: 0,
     explanation:
       "For a nosebleed without suspected facial trauma, leaning slightly forward and pinching the soft part of the nose helps control bleeding and reduces the risk of blood draining into the airway. Tilting the head back can cause blood to be swallowed or aspirated, and packing or a tourniquet are not appropriate basic measures for simple epistaxis.",
@@ -565,12 +530,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the main goal of applying direct pressure to a bleeding wound?",
-    choices: [
-      "To compress the blood vessels and allow a clot to form, stopping blood loss",
-      "To clean the wound of debris",
-      "To numb the area and reduce pain",
-      "To prevent any scarring",
-    ],
+    choices: ["To compress vessels so a clot can form", "To push debris and dirt out of the wound", "To numb the area and reduce the pain", "To keep the wound edges from scarring"],
     answerIndex: 0,
     explanation:
       "Direct pressure compresses the injured vessels, slowing blood flow and allowing a clot to form, which is the primary way most external bleeding is controlled. It is not intended to clean the wound, relieve pain, or affect scarring.",
@@ -583,12 +543,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient has an amputated fingertip from a table saw injury. The finger is actively bleeding. What is the appropriate EMR action regarding both the wound and the amputated part?",
-    choices: [
-      "Control bleeding at the stump with direct pressure and dressing, and wrap the amputated part in dry gauze, place it in a bag, and keep it cool but not directly on ice",
-      "Discard the amputated part since it cannot be reattached",
-      "Place the amputated part directly on ice with no wrapping",
-      "Delay bleeding control until the amputated part is located",
-    ],
+    choices: ["Pressure on the stump; wrap the part in gauze, bag it, keep it cool, not on ice", "Control the bleeding and discard the fingertip, since it cannot be reattached", "Control the bleeding and place the fingertip directly on ice without wrapping", "Find the amputated part first, then control the bleeding at the stump"],
     answerIndex: 0,
     explanation:
       "Bleeding control at the stump takes priority and should not be delayed. The amputated part should be wrapped in dry sterile gauze, placed in a plastic bag, and kept cool (such as on a bag of ice) but not in direct contact with ice, to preserve tissue for possible reattachment.",
@@ -603,9 +558,9 @@ export const BATCH = [
       "Once bleeding from a wound has been controlled with a dressing and bandage, what should the EMR continue to monitor?",
     choices: [
       "Whether the dressing becomes soaked through, indicating ongoing bleeding",
-      "Nothing further is needed once a dressing is applied",
-      "Only the patient's mood",
-      "The color of the bandage material",
+      "Nothing further, since bleeding cannot restart once a dressing is applied",
+      "Only the patient's mood and general level of anxiety during the wait",
+      "Whether the bandage material changes color as it dries out over time"
     ],
     answerIndex: 0,
     explanation:
@@ -621,9 +576,9 @@ export const BATCH = [
       "Why is early tourniquet use for severe extremity hemorrhage now favored in current guidelines rather than prolonged attempts at pressure alone?",
     choices: [
       "Delayed control of severe bleeding increases blood loss and the risk of shock",
-      "Tourniquets are more comfortable for the patient than a dressing",
-      "Tourniquets eliminate the need for any further assessment",
-      "Pressure dressings are no longer taught at all",
+      "Tourniquets are more comfortable for the patient than any pressure dressing",
+      "Tourniquets eliminate the need for any further assessment of the patient",
+      "Pressure dressings are no longer taught in any EMS training program"
     ],
     answerIndex: 0,
     explanation:
@@ -657,12 +612,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "An EMR is applying a pressure dressing to a wound. Which technique is correct?",
-    choices: [
-      "Wrap the bandage snugly enough to maintain pressure while still checking for a distal pulse",
-      "Wrap the bandage as tightly as possible without any further checks",
-      "Leave the bandage loose so the patient feels no pressure at all",
-      "Wrap the bandage only around the very edge of the wound, avoiding the center",
-    ],
+    choices: ["Wrap the bandage snugly enough to maintain pressure while still checking for a distal pulse", "Wrap the bandage as tightly as possible, then avoid rechecking it so the clot is not disturbed", "Leave the bandage loose so the patient feels no pressure at all over the injured area", "Wrap the bandage only around the very edge of the wound, avoiding the center of the injury"],
     answerIndex: 0,
     explanation:
       "A pressure dressing should be snug enough to maintain effective pressure on the wound while the EMR still checks that distal circulation (such as a pulse) is not completely cut off. Excessive tightness without checking pulses, or a dressing too loose to maintain pressure, are both inappropriate.",
@@ -677,9 +627,9 @@ export const BATCH = [
       "A patient has a penetrating injury to the abdomen with a knife still embedded in the wound. What should the EMR do?",
     choices: [
       "Stabilize the object in place with bulky dressings and avoid removing it",
-      "Remove the knife immediately to assess the wound underneath",
-      "Push the knife further in to reduce movement",
-      "Apply a tourniquet around the abdomen",
+      "Remove the knife immediately so the wound underneath can be assessed",
+      "Push the knife further in so that it cannot move around during transport",
+      "Apply a tourniquet around the abdomen above the wound to stop bleeding"
     ],
     answerIndex: 0,
     explanation:
@@ -694,10 +644,10 @@ export const BATCH = [
     question:
       "What is the correct EMR action if an impaled object in an extremity is preventing effective direct pressure around it?",
     choices: [
-      "Stabilize the object and apply pressure and dressings around it as needed, without removing the object",
-      "Remove the object so pressure can be applied more easily",
-      "Ignore bleeding around the object entirely",
-      "Cut the object down to a smaller size using improvised tools",
+      "Stabilize it and apply pressure and dressings around it, without removing it",
+      "Remove the object so that direct pressure can be applied to the wound more easily",
+      "Ignore the bleeding around the object entirely, since the object plugs the wound",
+      "Cut the object down to a smaller size with improvised tools before dressing it"
     ],
     answerIndex: 0,
     explanation:
@@ -712,10 +662,10 @@ export const BATCH = [
     question:
       "Which statement about hemostatic dressings and their use by an EMR is most accurate?",
     choices: [
-      "They should be applied according to training and local protocol, with continued direct pressure after placement",
-      "Once applied, no further pressure or monitoring is needed",
-      "They are appropriate for every type of wound including minor cuts",
-      "They replace the need for a tourniquet in every case of severe bleeding",
+      "Apply per training and protocol, then keep direct pressure on the wound",
+      "Once applied, no further pressure or monitoring of the wound is needed",
+      "They are appropriate for every type of wound, including minor cuts",
+      "They replace the need for a tourniquet in every case of severe bleeding"
     ],
     answerIndex: 0,
     explanation:
@@ -730,10 +680,10 @@ export const BATCH = [
     question:
       "A patient with severe extremity bleeding has a tourniquet applied and bleeding is now controlled. The patient begins to complain of significant pain at the tourniquet site. What is the most appropriate EMR response?",
     choices: [
-      "Explain that pain is expected with an effective tourniquet and continue monitoring, without loosening it",
-      "Loosen the tourniquet immediately because of the pain",
-      "Remove the tourniquet since bleeding has stopped",
-      "Apply a second tourniquet directly next to the first for comfort",
+      "Explain that pain is expected with an effective tourniquet; keep it on",
+      "Loosen the tourniquet right away because of the patient's pain",
+      "Remove the tourniquet completely, since the bleeding has stopped",
+      "Apply a second tourniquet right next to the first one for comfort"
     ],
     answerIndex: 0,
     explanation:
@@ -770,10 +720,10 @@ export const BATCH = [
     question:
       "Why can blood pressure remain normal even in early stages of shock?",
     choices: [
-      "The body compensates through mechanisms like increased heart rate and vasoconstriction before blood pressure drops",
-      "Shock never affects blood pressure at any stage",
+      "Faster heart rate and vasoconstriction keep it up until later",
+      "Shock does not affect blood pressure at any stage",
       "Blood pressure always drops first, before any other sign",
-      "Compensation mechanisms make shock impossible to detect",
+      "Compensation makes shock impossible to detect early"
     ],
     answerIndex: 0,
     explanation:
@@ -788,10 +738,10 @@ export const BATCH = [
     question:
       "What basic EMR intervention is appropriate for a trauma patient showing signs of shock?",
     choices: [
-      "Control any external bleeding, keep the patient warm, and position appropriately while arranging prompt transport",
-      "Give the patient food and water to restore energy",
-      "Have the patient walk around to improve circulation",
-      "Apply ice packs directly to the skin to cool the body",
+      "Control bleeding, keep warm, position, and arrange prompt transport",
+      "Give food and water to restore the patient's energy and volume",
+      "Have the patient walk around to help improve circulation",
+      "Apply ice packs directly to the skin to slow the bleeding"
     ],
     answerIndex: 0,
     explanation:
@@ -805,12 +755,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A trauma patient's level of responsiveness changes from alert to confused over several minutes. What does this change most likely suggest in the context of possible ongoing blood loss?",
-    choices: [
-      "Worsening perfusion to the brain, consistent with progressing shock",
-      "The patient is simply becoming tired",
-      "This is an unrelated and insignificant finding",
-      "The patient's condition is improving",
-    ],
+    choices: ["Worsening brain perfusion, consistent with progressing shock", "The patient is simply becoming tired after the injury occurred", "This is an unrelated and insignificant finding", "The patient's overall condition is improving"],
     answerIndex: 0,
     explanation:
       "A decline in mental status in a trauma patient with possible blood loss suggests worsening cerebral perfusion and progressing shock, which is a significant deterioration requiring urgent action. It is not simply fatigue, an insignificant change, or a sign of improvement.",
@@ -841,12 +786,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why should an EMR keep a trauma patient in shock warm, such as with a blanket?",
-    choices: [
-      "Hypothermia can worsen bleeding and clotting problems, compounding shock",
-      "Warmth cures the underlying cause of the bleeding",
-      "It is only for the patient's comfort and has no medical benefit",
-      "Warming has no relationship to shock management",
-    ],
+    choices: ["Hypothermia worsens bleeding and clotting problems, compounding shock", "Warmth cures the underlying cause of the bleeding", "It is only for the patient's comfort and has no real medical benefit", "Warming has no relationship to shock management"],
     answerIndex: 0,
     explanation:
       "Hypothermia can impair the body's ability to clot blood and worsens the physiologic effects of shock, so keeping the patient warm is an important basic intervention. Warming does not cure the underlying cause of bleeding, but it is a real, medically meaningful part of shock care, not just a comfort measure.",
@@ -860,10 +800,10 @@ export const BATCH = [
     question:
       "A patient involved in a fall has an obvious deformed lower leg but no visible external bleeding. The EMR notes the patient is pale, anxious, and has a rapid pulse. What should the EMR suspect?",
     choices: [
-      "Possible internal bleeding causing shock, despite the absence of visible external blood",
-      "The patient cannot be in shock since there is no visible bleeding",
-      "This is simply anxiety about the injury with no medical significance",
-      "The deformed leg is unrelated to the patient's overall condition",
+      "Possible internal bleeding causing shock, even without visible external blood",
+      "The patient cannot be in shock, since there is no visible bleeding anywhere",
+      "Simple anxiety about the injury, which has no medical significance",
+      "A deformed leg that is unrelated to the patient's overall condition"
     ],
     answerIndex: 0,
     explanation:
@@ -877,12 +817,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What positioning is generally appropriate for a trauma patient in shock, if spinal injury has been ruled out or is being managed appropriately and the patient can tolerate it?",
-    choices: [
-      "Supine positioning, with legs elevated slightly if local protocol and patient condition allow",
-      "Sitting fully upright with legs hanging down",
-      "Prone (face down) positioning",
-      "Standing to help the patient stay alert",
-    ],
+    choices: ["Supine, legs raised slightly if protocol allows", "Sitting upright with the legs hanging down over the edge", "Prone (face down) on the stretcher", "Standing, to help the patient stay alert"],
     answerIndex: 0,
     explanation:
       "A supine position, with slight leg elevation where appropriate per protocol and tolerated by the patient, is generally used in shock management. Sitting upright with legs down, prone positioning, or standing are not appropriate for a patient in shock.",
@@ -895,12 +830,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following is considered a LATE sign of shock rather than an early one?",
-    choices: [
-      "A significant drop in blood pressure",
-      "Mild anxiety",
-      "Slightly increased heart rate",
-      "Pale skin noted on the hands",
-    ],
+    choices: ["A significant drop in blood pressure", "Mild anxiety and restlessness at rest", "A slightly increased resting heart rate", "Pale, cool skin noted on the hands"],
     answerIndex: 0,
     explanation:
       "A significant drop in blood pressure typically occurs later, after compensatory mechanisms fail, making it a late sign of shock. Mild anxiety, slightly increased heart rate, and pale skin can appear earlier as the body begins to compensate.",
@@ -953,9 +883,9 @@ export const BATCH = [
       "Which mechanism of injury should raise the EMR's suspicion for possible internal bleeding and shock even without obvious external wounds?",
     choices: [
       "A significant fall from height or a high-speed motor vehicle collision",
-      "A minor bump against a table at normal walking speed",
-      "Stubbing a toe while walking",
-      "A very light touch to the arm",
+      "A minor bump against a table while walking at a normal pace indoors",
+      "Stubbing a toe on a piece of furniture while walking across a room",
+      "A very light touch to the arm from another person in a crowd"
     ],
     answerIndex: 0,
     explanation:
@@ -970,10 +900,10 @@ export const BATCH = [
     question:
       "A trauma patient in shock is also found to have rapid, shallow breathing. What does this most likely represent?",
     choices: [
-      "A compensatory response related to inadequate perfusion and oxygen delivery",
-      "A completely unrelated finding to the patient's shock state",
-      "Evidence that the patient is not actually in shock",
-      "A sign that no treatment is currently needed",
+      "A compensatory response to inadequate perfusion and oxygen delivery",
+      "A finding that is completely unrelated to the patient's shock state",
+      "Evidence that the patient is not actually in shock after all",
+      "A sign that no treatment is needed for the patient at this time"
     ],
     answerIndex: 0,
     explanation:
@@ -988,10 +918,10 @@ export const BATCH = [
     question:
       "What does the term \"compensated shock\" describe?",
     choices: [
-      "A stage of shock where the body's mechanisms are still maintaining an adequate blood pressure despite ongoing blood loss",
-      "A stage where the patient has fully recovered and needs no further care",
-      "A stage where blood pressure has already dropped significantly",
-      "A condition unrelated to blood loss or perfusion",
+      "Body mechanisms still keep blood pressure normal despite ongoing loss",
+      "A stage where the patient has fully recovered and needs no more care",
+      "A stage where the blood pressure has already dropped significantly",
+      "A condition unrelated to blood loss or to the body's perfusion at all"
     ],
     answerIndex: 0,
     explanation:
@@ -1006,10 +936,10 @@ export const BATCH = [
     question:
       "An EMR is reassessing a trauma patient every few minutes. The patient's pulse rate is increasing over time while blood pressure remains unchanged so far. What should the EMR conclude?",
     choices: [
-      "This trend may indicate the patient is compensating for ongoing blood loss and should be treated as worsening, even though blood pressure has not yet dropped",
-      "The patient is definitely stable since blood pressure has not changed",
-      "Pulse rate trends are not useful information",
-      "No further reassessment is needed since one set of vitals was already obtained",
+      "It may mean compensation for ongoing blood loss; treat as worsening",
+      "The patient is definitely stable, since blood pressure has not changed",
+      "Pulse rate trends are not useful, since pain also raises the pulse",
+      "No more reassessment is needed, since one full set was obtained"
     ],
     answerIndex: 0,
     explanation:
@@ -1042,10 +972,10 @@ export const BATCH = [
     question:
       "For a trauma patient with signs of shock, why is prompt transport to definitive care emphasized rather than prolonged on-scene treatment?",
     choices: [
-      "Definitive treatment of the underlying cause of shock, such as surgical bleeding control, is beyond EMR scope and requires a hospital",
-      "On-scene treatment is always more effective than hospital care",
-      "Transport time has no effect on outcomes",
-      "EMRs should attempt to fully treat internal bleeding on scene before transporting",
+      "Definitive treatment, such as surgical bleeding control, needs a hospital",
+      "On-scene treatment is always more effective than care at the hospital",
+      "Transport time has no meaningful effect on the outcome of shock",
+      "EMRs should fully treat internal bleeding on scene before transporting"
     ],
     answerIndex: 0,
     explanation:
@@ -1060,10 +990,10 @@ export const BATCH = [
     question:
       "A patient in shock has cool extremities but a warm trunk. What does this finding generally indicate?",
     choices: [
-      "The body is shunting blood away from the extremities toward vital organs (a normal shock response)",
-      "The patient has a fever",
-      "The patient's shock is fully resolved",
-      "This finding has no medical significance",
+      "The body is shunting blood from the limbs to vital organs",
+      "The patient has a fever from an underlying infection",
+      "The patient's shock has fully resolved on its own",
+      "The patient has early frostbite in all four limbs"
     ],
     answerIndex: 0,
     explanation:
@@ -1082,10 +1012,10 @@ export const BATCH = [
     question:
       "What is the primary purpose of manual spinal motion restriction after a trauma with suspected spinal injury?",
     choices: [
-      "To limit movement of the head, neck, and spine to reduce the risk of further injury",
-      "To completely immobilize the entire body permanently",
-      "To improve the patient's breathing rate",
-      "To help control external bleeding",
+      "To limit head, neck, and spine movement and lower the risk of more injury",
+      "To completely immobilize the patient's entire body on a permanent basis",
+      "To improve the patient's breathing rate and depth after the injury",
+      "To help control any external bleeding from wounds to the head or neck"
     ],
     answerIndex: 0,
     explanation:
@@ -1101,9 +1031,9 @@ export const BATCH = [
       "How should an EMR initially stabilize a conscious trauma patient's head and neck when spinal injury is suspected?",
     choices: [
       "Manually hold the head in a neutral, in-line position without excessive force",
-      "Forcefully turn the head to check range of motion",
-      "Allow the patient to move their head freely to test for pain",
-      "Apply pressure only to the chin",
+      "Forcefully turn the head side to side to check the patient's range of motion",
+      "Allow the patient to move their head freely to see whether it causes pain",
+      "Apply firm pressure only to the chin to keep the jaw from moving"
     ],
     answerIndex: 0,
     explanation:
@@ -1118,10 +1048,10 @@ export const BATCH = [
     question:
       "While manually stabilizing a patient's head after a fall, the patient attempts to move their head to look around. What should the EMR do?",
     choices: [
-      "Gently but firmly maintain manual stabilization and explain to the patient why they need to stay still",
-      "Let go so the patient can look around comfortably",
-      "Immediately release stabilization and reassess later",
-      "Forcefully restrain the patient's entire body",
+      "Keep holding gently but firmly, and explain why they must stay still",
+      "Let go for a moment so the patient can look around comfortably",
+      "Release stabilization now and reassess the neck again later on",
+      "Hold the patient's whole body down forcefully so they cannot move"
     ],
     answerIndex: 0,
     explanation:
@@ -1154,10 +1084,10 @@ export const BATCH = [
     question:
       "A patient struck by a low-speed vehicle while walking reports no neck or back pain, is fully alert, has no distracting injury, and has a normal neurologic exam. According to current selective spinal motion restriction concepts, what does this suggest?",
     choices: [
-      "The patient may not require full spinal motion restriction, based on the absence of concerning findings",
-      "The patient absolutely must be restricted regardless of findings",
-      "Mechanism of injury is the only factor that matters, findings are irrelevant",
-      "No further assessment is needed at all",
+      "The patient may not need full spinal motion restriction, given no concerning findings",
+      "The patient must be fully restricted on a board regardless of any assessment findings",
+      "Mechanism of injury is the only factor that matters, so the findings are irrelevant",
+      "No further assessment or reassessment is needed for this patient at any point"
     ],
     answerIndex: 0,
     explanation:
@@ -1172,10 +1102,10 @@ export const BATCH = [
     question:
       "What does the term \"in-line stabilization\" mean when applied to a patient's head and neck?",
     choices: [
-      "Aligning and holding the head in a neutral position consistent with the normal anatomical alignment of the spine",
+      "Holding the head in a neutral position in line with the spine",
       "Rotating the head to a comfortable angle chosen by the patient",
-      "Pulling the head firmly away from the body",
-      "Only stabilizing the shoulders, not the head",
+      "Pulling the head firmly away from the body to stretch the neck",
+      "Stabilizing only the shoulders and chest, while leaving the head free"
     ],
     answerIndex: 0,
     explanation:
@@ -1190,10 +1120,10 @@ export const BATCH = [
     question:
       "While attempting to bring an injured patient's head into a neutral in-line position, the patient reports a significant increase in pain and resistance to movement. What should the EMR do?",
     choices: [
-      "Stop movement and stabilize the head in the position found rather than forcing it further",
-      "Continue moving the head into alignment despite the pain",
-      "Release the head entirely and stop all stabilization efforts",
-      "Ask the patient to move their own head into position",
+      "Stop moving it and stabilize the head in the position found",
+      "Keep moving the head into alignment despite the increased pain",
+      "Let go of the head entirely and stop all efforts to stabilize it",
+      "Ask the patient to move their own head into the right position"
     ],
     answerIndex: 0,
     explanation:
@@ -1250,9 +1180,9 @@ export const BATCH = [
       "Which of the following is considered a \"distracting injury\" that could interfere with a patient's ability to reliably report neck or back pain?",
     choices: [
       "A severely painful, obviously deformed fracture of the femur",
-      "A patient reporting they feel generally tired",
-      "A patient who is calm and cooperative",
-      "A patient with completely normal vital signs",
+      "A patient who reports feeling generally tired and run down",
+      "A patient who is calm, cooperative, and answering questions",
+      "A patient whose vital signs are all completely normal"
     ],
     answerIndex: 0,
     explanation:
@@ -1267,10 +1197,10 @@ export const BATCH = [
     question:
       "An unconscious trauma patient cannot report pain. What does this mean for the EMR's decision about spinal motion restriction?",
     choices: [
-      "Inability to reliably report symptoms is itself a reason to proceed with spinal motion restriction if trauma is suspected",
-      "Unconsciousness means spinal injury can be ruled out",
-      "No assessment is needed since the patient cannot respond",
-      "Spinal motion restriction is never appropriate for unconscious patients",
+      "Being unable to report symptoms is itself a reason for spinal motion restriction",
+      "Unconsciousness means that a spinal injury can be ruled out for this patient",
+      "No spinal assessment is needed, since the patient cannot respond to questions",
+      "Spinal motion restriction is never appropriate for an unconscious trauma patient"
     ],
     answerIndex: 0,
     explanation:
@@ -1305,10 +1235,10 @@ export const BATCH = [
     question:
       "Why is it important to check for sensation and movement in all four extremities in a patient with suspected spinal injury?",
     choices: [
-      "Changes in sensation or movement can indicate spinal cord involvement",
-      "This check has no relationship to spinal injury",
-      "It is done only to check for frostbite",
-      "This is done purely to pass time before transport",
+      "Changes in sensation or movement can signal spinal cord injury",
+      "This check has no relationship at all to a spinal injury",
+      "It is done only to check the hands and feet for frostbite",
+      "It is done purely to pass the time before transport begins"
     ],
     answerIndex: 0,
     explanation:
@@ -1323,10 +1253,10 @@ export const BATCH = [
     question:
       "A helmeted motorcyclist is involved in a crash and requires spinal motion restriction. The helmet is intact and fits snugly. What is generally the appropriate approach regarding the helmet?",
     choices: [
-      "The helmet may be left in place if the airway can be managed and it does not interfere with assessment, following training and local protocol",
-      "The helmet must always be forcefully ripped off immediately regardless of fit or airway concerns",
-      "The helmet should never be removed under any circumstances even if it is interfering with the airway",
-      "Helmet management has no bearing on spinal motion restriction",
+      "It may stay on if the airway can be managed and it doesn't block assessment, per protocol",
+      "The helmet must always be ripped off right away, whatever the fit or airway concerns",
+      "The helmet must never be removed, even if it is interfering with the airway",
+      "Helmet management has no bearing at all on spinal motion restriction"
     ],
     answerIndex: 0,
     explanation:
@@ -1359,10 +1289,10 @@ export const BATCH = [
     question:
       "What is the appropriate action if a patient requiring spinal motion restriction is found lying prone (face down) and is not breathing adequately?",
     choices: [
-      "Carefully log-roll the patient to a supine position while maintaining spinal alignment as best as possible, prioritizing airway and breathing",
-      "Leave the patient prone since spinal precautions take priority over breathing",
-      "Immediately stand the patient upright to check breathing",
-      "Wait for the patient to reposition themselves",
+      "Log-roll them supine carefully, keeping alignment, and manage the airway",
+      "Leave the patient prone, since spinal precautions outweigh breathing",
+      "Stand the patient upright right away to check their breathing",
+      "Wait for the patient to reposition themselves before acting"
     ],
     answerIndex: 0,
     explanation:
@@ -1377,10 +1307,10 @@ export const BATCH = [
     question:
       "What is the purpose of a properly sized rigid cervical collar in spinal motion restriction?",
     choices: [
-      "It helps limit flexion, extension, and some rotation of the neck, working alongside manual stabilization and proper securing",
-      "It completely eliminates all need for manual stabilization once applied",
-      "It is used only for comfort and has no protective function",
-      "It should always be applied as loosely as possible",
+      "It helps limit neck flexion, extension, and some rotation, with manual support",
+      "It completely eliminates any need for manual stabilization once it is applied",
+      "It is used only for patient comfort and has no protective function at all",
+      "It should always be applied as loosely as possible so the patient can move"
     ],
     answerIndex: 0,
     explanation:
@@ -1395,10 +1325,10 @@ export const BATCH = [
     question:
       "An EMR applies a cervical collar to a patient but continues to hold manual stabilization of the head afterward. Why is this appropriate?",
     choices: [
-      "A cervical collar alone does not fully prevent all head movement, so manual stabilization should continue until the patient is fully secured",
-      "This is unnecessary since the collar alone provides complete protection",
-      "Manual stabilization should be stopped the instant the collar is applied",
-      "The collar should be removed once manual stabilization begins",
+      "A collar alone does not stop all movement, so hold until fully secured",
+      "It is unnecessary, since the collar alone gives complete protection",
+      "Manual stabilization should stop the instant the collar is applied",
+      "The collar should be removed once manual stabilization has begun"
     ],
     answerIndex: 0,
     explanation:
@@ -1436,9 +1366,9 @@ export const BATCH = [
       "Before applying a splint to an extremity, what should the EMR check and document?",
     choices: [
       "Distal pulse, movement, and sensation (PMS)",
-      "The patient's blood type",
-      "The patient's insurance information",
-      "The color of the patient's clothing",
+      "The patient's blood type and Rh factor",
+      "The patient's health insurance information",
+      "The color of the patient's clothing and shoes"
     ],
     answerIndex: 0,
     explanation:
@@ -1471,10 +1401,10 @@ export const BATCH = [
     question:
       "A patient has an obviously angulated forearm deformity with an absent distal pulse. Local protocol allows the EMR to attempt gentle realignment. What is the purpose of this action?",
     choices: [
-      "To attempt to restore distal circulation by relieving pressure on blood vessels caused by severe angulation",
-      "To make the limb look normal for cosmetic reasons only",
-      "To completely correct the fracture as a definitive treatment",
-      "To avoid the need for any splinting afterward",
+      "To restore distal circulation by relieving pressure on the vessels",
+      "To make the limb look normal again, purely for cosmetic reasons",
+      "To fully correct the fracture as the definitive treatment in the field",
+      "To avoid any need for splinting the forearm after realignment"
     ],
     answerIndex: 0,
     explanation:
@@ -1489,10 +1419,10 @@ export const BATCH = [
     question:
       "What should an EMR do with jewelry (such as rings) on an injured extremity before it becomes significantly swollen?",
     choices: [
-      "Remove jewelry if possible before swelling worsens and makes removal difficult or unsafe",
-      "Never remove jewelry under any circumstances",
-      "Leave jewelry in place regardless of swelling risk",
-      "Cut off the entire finger to preserve the ring",
+      "Remove it if possible before swelling makes removal hard or unsafe",
+      "Never remove jewelry from a patient under any circumstances at all",
+      "Leave the jewelry in place, whatever the risk of later swelling",
+      "Leave it on so the hospital can document it as personal property"
     ],
     answerIndex: 0,
     explanation:
@@ -1507,10 +1437,10 @@ export const BATCH = [
     question:
       "A rigid splint is being applied to a suspected forearm fracture. What padding consideration is important?",
     choices: [
-      "Adequate padding should be used to fill voids and prevent pressure points, especially near bony areas",
-      "Padding is unnecessary since rigid splints are already comfortable",
-      "Only the palm should be padded, nothing else",
-      "Excess padding should always be avoided completely",
+      "Pad enough to fill gaps and prevent pressure points near bony areas",
+      "Padding is unnecessary, since rigid splints are already comfortable",
+      "Only the palm should be padded, and nothing else on the arm",
+      "Any extra padding should always be avoided completely"
     ],
     answerIndex: 0,
     explanation:
@@ -1525,10 +1455,10 @@ export const BATCH = [
     question:
       "Which of the following best describes a sling and swathe technique commonly used by an EMR?",
     choices: [
-      "Supporting an injured upper extremity against the torso using a triangular bandage sling and a swathe to secure the arm to the body",
-      "Wrapping only the wrist tightly with no support to the rest of the arm",
-      "Suspending the arm above the patient's head",
-      "Tying the arm to a rigid board with no cloth support at all",
+      "A triangular sling with a swathe securing the injured arm to the chest",
+      "Wrapping only the wrist tightly with no support for the rest of the arm",
+      "Suspending the injured arm above the patient's head to reduce swelling",
+      "Tying the arm to a rigid board with no cloth support around it"
     ],
     answerIndex: 0,
     explanation:
@@ -1543,10 +1473,10 @@ export const BATCH = [
     question:
       "A patient has an obviously deformed ankle with intact distal pulse, movement, and sensation. The foot is in an awkward position. What is an appropriate approach to splinting?",
     choices: [
-      "Splint the ankle and foot in the position found, supporting the joint above and below, as long as circulation and sensation remain intact",
-      "Force the foot into an anatomically neutral position before splinting no matter what",
-      "Do not splint at all since distal pulse, movement, and sensation are intact",
-      "Splint only the toes and ignore the rest of the foot",
+      "Splint it as found, including the joints above and below, while CMS stays intact",
+      "Force the foot into a neutral anatomical position before splinting, no matter what",
+      "Do not splint at all, since pulse, movement, and sensation below it are all intact",
+      "Splint only the toes, leaving the rest of the ankle and foot without support"
     ],
     answerIndex: 0,
     explanation:
@@ -1561,10 +1491,10 @@ export const BATCH = [
     question:
       "Why should a splint be checked periodically after application, especially if the patient will be transported for some time?",
     choices: [
-      "Swelling can increase after splinting, potentially compromising circulation that was initially adequate",
-      "Splints never need to be rechecked once applied",
-      "Rechecking is done only to test the patient's patience",
-      "Swelling always improves immediately after splinting",
+      "Swelling can increase after splinting and cut off circulation",
+      "Splints never need to be rechecked once they are applied",
+      "Rechecking is done mainly to keep the patient reassured",
+      "Swelling always improves right away once a splint is on"
     ],
     answerIndex: 0,
     explanation:
@@ -1579,10 +1509,10 @@ export const BATCH = [
     question:
       "What is a traction splint primarily designed to manage?",
     choices: [
-      "A suspected mid-shaft femur fracture with appropriate indications and no contraindications",
-      "A simple wrist sprain",
-      "A minor ankle sprain",
-      "A shoulder dislocation",
+      "A suspected mid-shaft femur fracture without contraindications",
+      "A simple wrist sprain with swelling but no deformity",
+      "A minor ankle sprain that hurts with weight-bearing",
+      "A shoulder dislocation with the arm held away from the body"
     ],
     answerIndex: 0,
     explanation:
@@ -1597,10 +1527,10 @@ export const BATCH = [
     question:
       "Which of the following would generally be a CONTRAINDICATION to applying a traction splint to a suspected femur fracture?",
     choices: [
-      "An associated injury to the knee or lower leg on the same limb, or a fracture very close to the joint",
-      "The presence of pain in the thigh",
-      "A deformed appearance of the thigh",
-      "The patient being an adult rather than a child",
+      "An injury to the knee or lower leg on the same limb, or a fracture near a joint",
+      "Pain in the thigh that gets worse whenever the leg is moved or touched",
+      "A deformed, shortened appearance of the thigh compared with the other side",
+      "The patient being an adult rather than a child, since adults have larger bones"
     ],
     answerIndex: 0,
     explanation:
@@ -1615,10 +1545,10 @@ export const BATCH = [
     question:
       "What should an EMR do first when preparing to splint a suspected fracture in a conscious patient?",
     choices: [
-      "Explain the procedure to the patient and gently expose the injured area for assessment",
-      "Immediately apply the splint without any explanation or exposure",
+      "Explain the procedure to the patient and gently expose the injured area",
+      "Apply the splint immediately without any explanation or exposure",
       "Ask the patient to move the limb through its full range of motion first",
-      "Apply firm traction before assessing PMS",
+      "Apply firm traction to the limb before assessing pulse, motor, and sensation"
     ],
     answerIndex: 0,
     explanation:
@@ -1634,9 +1564,9 @@ export const BATCH = [
       "A patient has a suspected closed fracture of the lower leg with intact PMS. What splint type would be an appropriate basic choice?",
     choices: [
       "A rigid or moldable splint that immobilizes the ankle and knee joints",
-      "A single narrow strip of tape around the ankle only",
-      "No splinting device, only verbal instructions not to move",
-      "A tourniquet applied above the knee",
+      "A single narrow strip of tape wrapped around the ankle only",
+      "No splinting device, only verbal instructions not to move the leg",
+      "A tourniquet applied snugly above the knee to limit swelling"
     ],
     answerIndex: 0,
     explanation:
@@ -1650,12 +1580,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why is gentle handling important when assessing and splinting a suspected fracture?",
-    choices: [
-      "Rough handling can increase pain, worsen tissue damage, and increase bleeding at the fracture site",
-      "Gentle handling has no effect on patient outcomes",
-      "Rough handling speeds up healing",
-      "Gentle handling is only a courtesy with no clinical importance",
-    ],
+    choices: ["Rough handling can raise pain, worsen tissue damage, and add bleeding", "Gentle handling has no effect at all on the patient's final outcome", "Rough handling actually speeds up healing of the broken bone ends", "Gentle handling is only a courtesy and has no clinical importance"],
     answerIndex: 0,
     explanation:
       "Rough handling of a fracture can increase pain, cause further tissue damage, and worsen bleeding at the fracture site, so gentle technique is clinically important, not just a courtesy. It does not speed healing, and it does have a real effect on outcomes.",
@@ -1706,10 +1631,10 @@ export const BATCH = [
     question:
       "What is an appropriate basic method for immobilizing a suspected fractured finger?",
     choices: [
-      "Buddy-taping the injured finger to an adjacent uninjured finger, or using a small splint, with padding as appropriate",
-      "Immobilizing the entire arm from shoulder to wrist regardless of injury location",
-      "Applying a tourniquet at the base of the finger",
-      "Leaving the finger completely unsupported",
+      "Buddy-tape it to the next finger or use a small padded splint",
+      "Immobilize the whole arm from shoulder to wrist, whatever the injury site",
+      "Apply a tourniquet at the base of the injured finger",
+      "Leave the finger completely unsupported until the hospital"
     ],
     answerIndex: 0,
     explanation:
@@ -1724,10 +1649,10 @@ export const BATCH = [
     question:
       "A pelvic fracture is suspected after a significant fall. What basic EMR intervention may help reduce internal bleeding and stabilize the pelvis?",
     choices: [
-      "Application of a commercial pelvic binder or wrap per training and protocol, minimizing movement of the pelvis",
-      "Repeatedly compressing the pelvis to test for instability",
-      "Encouraging the patient to stand and walk to assess pain",
-      "Applying a single tourniquet around both legs above the knees",
+      "A pelvic binder or wrap applied per protocol, with minimal pelvic movement",
+      "Repeatedly compressing the pelvis to test it for instability and crepitus",
+      "Having the patient stand and walk a few steps to see how bad the pain is",
+      "A single tourniquet applied around both legs together above the knees"
     ],
     answerIndex: 0,
     explanation:
@@ -1741,12 +1666,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why should an EMR avoid repeatedly manipulating a suspected pelvic fracture to \"test\" for stability?",
-    choices: [
-      "Repeated manipulation can dislodge clots and worsen internal bleeding",
-      "It has no effect on the patient either way",
-      "It is required by protocol to test the pelvis multiple times",
-      "It always improves patient comfort",
-    ],
+    choices: ["Repeated manipulation can dislodge clots and worsen internal bleeding", "It has no real effect on the patient's condition in either direction", "It is required by protocol to test the pelvis several times over", "It always improves patient comfort and reduces their pain"],
     answerIndex: 0,
     explanation:
       "Repeated manipulation of a suspected pelvic fracture can dislodge early clot formation and worsen internal bleeding, so this should be avoided, generally limiting assessment to one gentle check if performed at all, per local protocol. It is not required to repeatedly test the pelvis, and it does not improve comfort or have no effect.",
@@ -1760,10 +1680,10 @@ export const BATCH = [
     question:
       "A patient has a suspected fracture with an open wound and visible bone fragment. What should the EMR do regarding the wound before splinting?",
     choices: [
-      "Control any bleeding and cover the wound with a sterile dressing without pushing the bone back in, then splint",
-      "Push the bone fragment back into the wound before covering it",
-      "Ignore the open wound and splint directly over it without a dressing",
-      "Scrub the wound vigorously to clean it before splinting",
+      "Control bleeding and cover with a sterile dressing, bone left in place, then splint",
+      "Push the bone fragment back into the wound before covering it with a dressing",
+      "Ignore the open wound and splint directly over it without any dressing",
+      "Scrub the wound vigorously with soap and water to clean it before splinting"
     ],
     answerIndex: 0,
     explanation:
@@ -1796,10 +1716,10 @@ export const BATCH = [
     question:
       "What is a soft or flexible splint (such as a pillow splint) commonly used for?",
     choices: [
-      "Injuries around irregularly shaped joints, such as the ankle or knee, where a rigid splint may not conform well",
-      "Only for fractures of the femur",
-      "Only for suspected pelvic fractures",
-      "It is never appropriate for any extremity injury",
+      "Irregular joints like the ankle or knee, where rigid splints fit poorly",
+      "Fractures of the femur only, since they need padding along the thigh",
+      "Suspected pelvic fractures only, wrapped around the hips",
+      "Nothing; pillows are never appropriate for any limb injury"
     ],
     answerIndex: 0,
     explanation:
@@ -1813,12 +1733,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient has an isolated, non-life-threatening extremity injury with intact circulation and sensation, but the EMR is also managing another trauma patient with severe bleeding at a multi-patient scene. What is an appropriate prioritization?",
-    choices: [
-      "Address the severe, life-threatening bleeding first, then return to splint the isolated extremity injury once the higher-priority patient is stabilized or handed off",
-      "Splint the isolated extremity injury first because it was noticed first",
-      "Ignore both patients until additional help arrives",
-      "Attempt to treat both patients' injuries at the exact same time by dividing attention equally",
-    ],
+    choices: ["Control the life-threatening bleeding first, then splint the limb afterward", "Splint the isolated extremity injury first, simply because it was noticed first", "Ignore both patients entirely until additional help arrives on the scene", "Treat both patients' injuries at the same time by dividing attention equally"],
     answerIndex: 0,
     explanation:
       "Life-threatening bleeding takes priority over a non-life-threatening isolated extremity injury; the EMR should address the more severe patient first and return to splinting once that patient is stabilized or care is transferred. Splinting the minor injury first, ignoring both patients, or attempting to divide attention equally between a life threat and a minor injury are all inappropriate prioritizations.",
@@ -1832,10 +1747,10 @@ export const BATCH = [
     question:
       "What is the main reason for splinting a suspected fracture before moving a patient, when time and the patient's condition allow?",
     choices: [
-      "To reduce pain and prevent further tissue, nerve, or vascular injury during movement",
-      "To make the patient look more presentable",
-      "Splinting before movement has no real benefit",
-      "To delay transport as long as possible",
+      "To reduce pain and prevent more tissue, nerve, or vessel injury",
+      "To make the patient look more presentable at the hospital",
+      "Splinting before moving has no real benefit for the patient",
+      "To delay transport until the patient feels ready to move"
     ],
     answerIndex: 0,
     explanation:
@@ -1872,10 +1787,10 @@ export const BATCH = [
     question:
       "What is the difference between a \"dressing\" and a \"bandage\" in basic wound care?",
     choices: [
-      "A dressing is placed directly on the wound to control bleeding and protect it, while a bandage secures the dressing in place",
-      "A dressing and a bandage are the exact same thing with no distinction",
-      "A bandage is placed directly on the wound and a dressing secures it",
-      "Neither term has any meaningful clinical definition",
+      "A dressing goes directly on the wound; a bandage holds the dressing in place",
+      "A dressing and a bandage are exactly the same thing, with no distinction at all",
+      "A bandage goes directly on the wound; a dressing holds the bandage in place",
+      "Neither term has any meaningful clinical definition in basic wound care"
     ],
     answerIndex: 0,
     explanation:
@@ -1889,12 +1804,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient has an open chest wound after a stabbing, with air bubbling from the wound during breathing. What basic intervention is appropriate?",
-    choices: [
-      "Cover the wound with an appropriate occlusive or vented dressing per training and protocol, and monitor breathing closely",
-      "Leave the wound completely open to air with no dressing",
-      "Pack the wound tightly with gauze to seal it",
-      "Apply a standard tourniquet directly over the chest wound",
-    ],
+    choices: ["Cover it with an occlusive or vented dressing per protocol, and watch breathing", "Leave the wound open to the air with no dressing at all so trapped air can escape", "Pack the wound tightly with gauze to seal it from the inside, then apply a wrap", "Apply a standard limb tourniquet directly over the chest wound to stop the air leak"],
     answerIndex: 0,
     explanation:
       "An open chest wound with air movement should be managed with an appropriate dressing (occlusive or vented, per training and local protocol) to help manage the injury, along with close monitoring of breathing for signs of worsening respiratory distress. Leaving it fully open, packing it tightly with gauze, or applying a tourniquet (not appropriate for the chest) are incorrect approaches.",
@@ -1907,12 +1817,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why should an EMR avoid removing debris that is embedded deep within a wound?",
-    choices: [
-      "Removing embedded debris may worsen bleeding or cause further tissue damage",
-      "Debris removal is always required before any dressing is applied",
-      "Embedded debris has no effect on wound management",
-      "It is fine to remove any debris regardless of depth",
-    ],
+    choices: ["Removing embedded debris may worsen bleeding or cause further tissue damage", "Debris removal is always required before any dressing can be applied to a wound", "Embedded debris has no effect on how the wound is managed in the field", "It is fine to remove any debris regardless of how deep it is in the wound"],
     answerIndex: 0,
     explanation:
       "Removing debris embedded deep within a wound can worsen bleeding or cause further tissue injury, so it should generally be left in place and stabilized (similar to an impaled object) rather than removed in the field. It is not required before dressing, and it does have a real effect on how the wound should be managed.",
@@ -1926,10 +1831,10 @@ export const BATCH = [
     question:
       "A patient has an abdominal wound with a portion of intestine protruding (an evisceration). What is the appropriate basic wound care approach?",
     choices: [
-      "Do not push the protruding organs back in; cover with a moist, sterile dressing per training and protocol",
+      "Don't push the organs back; cover with a moist sterile dressing per protocol",
       "Push the protruding organs back into the abdomen before covering the wound",
-      "Apply a dry adherent dressing directly on the exposed organs",
-      "Leave the area completely uncovered",
+      "Apply a dry, adherent dressing directly onto the exposed organs",
+      "Leave the area completely uncovered and exposed to the open air"
     ],
     answerIndex: 0,
     explanation:
@@ -1944,10 +1849,10 @@ export const BATCH = [
     question:
       "What is an appropriate reason to use a bulky dressing rather than a small adhesive bandage?",
     choices: [
-      "The wound is large, actively bleeding, or otherwise requires more substantial coverage and pressure",
-      "Bulky dressings should be used for every minor scrape",
-      "Small adhesive bandages are always preferred regardless of wound size",
-      "Dressing size has no relationship to wound size or bleeding",
+      "The wound is large or bleeding and needs more coverage and pressure",
+      "Bulky dressings should be used for every minor scrape or scratch",
+      "Small adhesive bandages are always preferred, whatever the wound size",
+      "Dressing size has no relationship to wound size or bleeding"
     ],
     answerIndex: 0,
     explanation:
@@ -1962,10 +1867,10 @@ export const BATCH = [
     question:
       "Which basic action helps reduce the risk of infection when caring for an open wound in the field?",
     choices: [
-      "Using sterile dressings and gloves, and avoiding unnecessary contact with the wound",
+      "Sterile dressings and gloves, with no needless wound contact",
       "Touching the wound repeatedly with bare hands to check it",
-      "Using dressings that have fallen on the ground",
-      "Blowing on the wound to cool it",
+      "Using dressings that have fallen on the ground at the scene",
+      "Blowing on the wound to cool it and keep it dry"
     ],
     answerIndex: 0,
     explanation:
@@ -1980,10 +1885,10 @@ export const BATCH = [
     question:
       "A patient has multiple small lacerations from broken glass after a fall, all with minor, controlled bleeding, alongside a larger laceration with brisk bleeding. In what order should the EMR generally address these wounds?",
     choices: [
-      "Address the larger, actively and more significantly bleeding laceration first, then the minor wounds",
-      "Address the smallest wounds first since they are quicker to treat",
-      "Address wounds in the order the patient points them out, regardless of severity",
-      "Wait until all wounds have stopped bleeding on their own before treating any",
+      "Treat the larger, more significantly bleeding laceration first, then the minor ones",
+      "Treat the smallest wounds first, since they are quicker and easier to dress",
+      "Treat the wounds in the order the patient points them out, regardless of severity",
+      "Wait until all of the wounds stop bleeding on their own before treating any"
     ],
     answerIndex: 0,
     explanation:
@@ -1998,10 +1903,10 @@ export const BATCH = [
     question:
       "What should an EMR do if a wound is contaminated with visible loose dirt or debris on the surface, but there is no significant embedded object?",
     choices: [
-      "Gently remove loose surface debris if it can be done easily without causing further injury or increased bleeding, then dress the wound",
+      "Gently remove loose surface debris if easy and safe, then dress it",
       "Never remove any surface debris under any circumstances",
-      "Vigorously scrub the wound with a rough cloth to remove all debris",
-      "Ignore the debris entirely and apply a dressing over it",
+      "Scrub the wound hard with a rough cloth to clear all debris",
+      "Ignore the debris entirely and apply a dressing right over it"
     ],
     answerIndex: 0,
     explanation:
@@ -2016,10 +1921,10 @@ export const BATCH = [
     question:
       "Why is it important to expose a wound area (such as by cutting away clothing) before applying a dressing?",
     choices: [
-      "Proper exposure allows accurate assessment of the wound's size, depth, and severity",
-      "Exposure is only done to make photographs for documentation",
-      "It has no effect on the quality of the dressing applied",
-      "Exposure should be avoided to preserve the patient's clothing",
+      "Exposure allows accurate assessment of the wound's size, depth, and severity",
+      "Exposure is done only so photographs can be taken for the documentation",
+      "Exposure has no effect on the quality of the dressing that is applied",
+      "Exposure should be avoided whenever possible to preserve the patient's clothing"
     ],
     answerIndex: 0,
     explanation:
@@ -2034,10 +1939,10 @@ export const BATCH = [
     question:
       "A patient has a laceration to the scalp with brisk bleeding. Which basic technique is appropriate?",
     choices: [
-      "Apply direct pressure with a dressing, being mindful of possible underlying skull injury",
-      "Apply a tourniquet around the head",
-      "Ignore scalp wounds since they never bleed significantly",
-      "Push firmly on the wound without any dressing material",
+      "Direct pressure with a dressing, minding a possible skull injury",
+      "Apply a tourniquet around the head just above the eyebrows",
+      "Ignore it, since scalp wounds never bleed significantly at all",
+      "Push firmly into the wound with bare hands and no dressing"
     ],
     answerIndex: 0,
     explanation:
@@ -2052,10 +1957,10 @@ export const BATCH = [
     question:
       "An EMR suspects a skull fracture in a patient with a scalp laceration and bruising behind the ear. What modification to standard direct pressure technique should be considered?",
     choices: [
-      "Use gentler, more careful pressure and avoid firm direct pressure directly over a suspected fracture site",
+      "Use gentler pressure and avoid firm pressure directly over the suspected fracture",
       "Apply maximal firm pressure directly over the suspected fracture regardless of findings",
-      "Withhold all bleeding control because of the suspected fracture",
-      "Apply a tight circumferential head wrap to control bleeding",
+      "Withhold all bleeding control because a skull fracture is suspected",
+      "Apply a tight circumferential head wrap to control the bleeding from the scalp"
     ],
     answerIndex: 0,
     explanation:
@@ -2070,10 +1975,10 @@ export const BATCH = [
     question:
       "What basic sign, noted behind the ears (Battle's sign) or around the eyes (raccoon eyes), should raise suspicion for a skull fracture?",
     choices: [
-      "Bruising in these characteristic locations following head trauma",
-      "Normal skin color with no bruising at all",
-      "A sunburn pattern on the face",
-      "A rash unrelated to trauma",
+      "Bruising in these typical spots after head trauma",
+      "Normal skin color with no bruising visible at all",
+      "A sunburn pattern across the face and the nose",
+      "A rash that is unrelated to the head trauma"
     ],
     answerIndex: 0,
     explanation:
@@ -2088,10 +1993,10 @@ export const BATCH = [
     question:
       "A patient has clear fluid draining from the nose or ear after head trauma. What should the EMR do regarding this fluid?",
     choices: [
-      "Do not attempt to stop the flow; loosely cover the area and monitor, since this may represent cerebrospinal fluid leakage",
+      "Do not stop the flow; cover loosely and monitor, as it may be CSF",
       "Pack the ear or nose tightly to stop the drainage completely",
-      "Ignore the finding since it is not clinically significant",
-      "Apply firm, sustained pressure to fully seal the opening",
+      "Ignore the finding, since clear fluid is not clinically significant",
+      "Apply firm, sustained pressure to seal the opening completely"
     ],
     answerIndex: 0,
     explanation:
@@ -2124,10 +2029,10 @@ export const BATCH = [
     question:
       "What is an appropriate action for an EMR managing an avulsion injury (where skin and tissue are partially torn away but still attached by a flap)?",
     choices: [
-      "Gently fold the flap back into its normal anatomical position if possible, then control bleeding and dress the wound",
-      "Completely remove the flap of tissue before treating the wound",
-      "Leave the flap pulled away from the body without repositioning it",
-      "Apply a tourniquet directly over the avulsed flap",
+      "Fold the flap back into place if possible, then control bleeding and dress it",
+      "Completely cut away and remove the flap of tissue before treating the wound",
+      "Leave the flap pulled away from the body without repositioning it at all",
+      "Apply a tourniquet directly over the avulsed flap to keep it from bleeding"
     ],
     answerIndex: 0,
     explanation:
@@ -2141,12 +2046,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why should an EMR document the approximate time a wound occurred, when known?",
-    choices: [
-      "It provides useful information for receiving providers about the wound's age and potential for contamination or complications",
-      "It has no bearing on patient care decisions",
-      "It is only used for billing purposes",
-      "It replaces the need to describe the wound itself",
-    ],
+    choices: ["It tells receiving providers the wound's age and infection risk", "It has no bearing on patient care decisions at the hospital", "It is used mainly for billing and insurance claim purposes", "It replaces the need to describe the wound itself in detail"],
     answerIndex: 0,
     explanation:
       "Documenting the approximate time a wound occurred provides useful information to receiving providers about the wound's age, which can affect decisions about infection risk and treatment. It is not used only for billing, it does have bearing on care, and it does not replace the need for an actual description of the wound.",
@@ -2160,10 +2060,10 @@ export const BATCH = [
     question:
       "A patient has a small puncture wound to the hand from a rusty nail with minimal bleeding. The patient asks if this is serious. What is the most appropriate EMR response?",
     choices: [
-      "Explain that puncture wounds can carry infection risk despite appearing minor, and recommend the wound be properly evaluated",
+      "Explain punctures can carry infection risk even if minor, and advise evaluation",
       "Tell the patient it is nothing to worry about and no further care is needed",
-      "Dismiss the concern since there is minimal bleeding",
-      "Tell the patient puncture wounds are never a concern regardless of the object involved",
+      "Dismiss the concern, since there is only minimal bleeding from the wound",
+      "Say puncture wounds are never a concern, whatever object caused them"
     ],
     answerIndex: 0,
     explanation:
@@ -2199,12 +2099,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following best describes a partial-thickness (second-degree) burn?",
-    choices: [
-      "Blistering, significant pain, and redness, extending into the deeper layer of skin",
-      "Only mild redness with no pain",
-      "Skin that is charred black with no sensation at all",
-      "No visible skin changes of any kind",
-    ],
+    choices: ["Blisters, marked pain, and redness, reaching into deeper skin", "Only mild redness of the skin, like a sunburn, with little pain", "Skin that is charred black or leathery, with no sensation at all", "No visible changes to the skin, only a tingling sensation"],
     answerIndex: 0,
     explanation:
       "A partial-thickness (second-degree) burn involves blistering, significant pain, and redness, extending into the deeper (dermal) layer of skin. Only mild redness with no pain describes a superficial burn, and charred, insensate skin describes a full-thickness burn.",
@@ -2218,10 +2113,10 @@ export const BATCH = [
     question:
       "A patient has a burn area that appears charred, dry, and leathery, and the patient reports little to no pain in that specific area. What does this suggest about burn depth?",
     choices: [
-      "A full-thickness (third-degree) burn, where nerve endings may be destroyed, reducing pain in that area",
-      "A superficial burn, since less pain always means a milder injury",
-      "This finding is not clinically significant",
-      "The burn is definitely healing well",
+      "A full-thickness (third-degree) burn, where nerve endings may be destroyed",
+      "A superficial burn, since less pain always means a milder injury overall",
+      "A finding that is not clinically significant in any burn patient",
+      "A sign that the burn is definitely already healing well"
     ],
     answerIndex: 0,
     explanation:
@@ -2236,10 +2131,10 @@ export const BATCH = [
     question:
       "What is an appropriate initial basic step for a small, recent thermal burn?",
     choices: [
-      "Cool the burn with clean, cool (not ice-cold) water or saline as appropriate",
-      "Apply ice directly to the burn for an extended period",
-      "Apply butter or oil to the burned area",
-      "Pop any blisters that have formed",
+      "Cool it with clean, cool (not icy) water or saline",
+      "Apply ice directly to the burn for a long time",
+      "Apply butter or cooking oil to the burned area",
+      "Pop any blisters that have formed on the burn"
     ],
     answerIndex: 0,
     explanation:
@@ -2254,10 +2149,10 @@ export const BATCH = [
     question:
       "Why should ice not be applied directly to a burn?",
     choices: [
-      "Ice can cause further tissue damage and worsen the injury through excessive cooling",
-      "Ice always improves burn healing with no downside",
-      "Ice has no effect on burned tissue",
-      "Ice is required by all burn protocols",
+      "Ice can damage tissue further and worsen the injury by overcooling",
+      "Ice always improves burn healing and has no downside at all",
+      "Ice has no effect on burned tissue, so it simply wastes time",
+      "Ice is required by all burn protocols, but only after transport"
     ],
     answerIndex: 0,
     explanation:
@@ -2273,9 +2168,9 @@ export const BATCH = [
       "A patient was burned in an enclosed space with visible soot around the mouth and nose, and a hoarse voice. What additional concern should the EMR have beyond the visible skin burns?",
     choices: [
       "Possible airway or inhalation injury from the enclosed-space fire",
-      "No additional concern beyond the skin injury itself",
-      "This only affects the patient's sense of smell",
-      "These findings are unrelated to the burn incident",
+      "No additional concern beyond the burns to the skin themselves",
+      "An injury that affects only the patient's sense of smell",
+      "Findings that are unrelated to the fire and the burn injury"
     ],
     answerIndex: 0,
     explanation:
@@ -2308,10 +2203,10 @@ export const BATCH = [
     question:
       "For a liquid chemical burn to the skin (not a dry powder), what is generally the appropriate basic action?",
     choices: [
-      "Flush the area with large amounts of clean water for an extended period, per protocol and safety data",
-      "Apply a bandage directly without flushing at all",
-      "Rub the area vigorously with a dry cloth",
-      "Apply a neutralizing agent instead of water",
+      "Flush with large amounts of clean water for a long time",
+      "Apply a dry bandage directly without flushing at all",
+      "Rub the area vigorously with a dry cloth to remove it",
+      "Apply a neutralizing agent to the skin instead of water"
     ],
     answerIndex: 0,
     explanation:
@@ -2325,12 +2220,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "An EMR responds to a patient who was burned by contact with an energized electrical wire that is still in contact with the patient. What must occur BEFORE approaching the patient?",
-    choices: [
-      "The power source must be confirmed off or the patient separated from the source by trained personnel using appropriate equipment",
-      "The EMR should immediately pull the patient away with bare hands",
-      "The EMR should touch the wire first to test if it is still energized",
-      "No special precaution is needed if the burn looks minor",
-    ],
+    choices: ["Power must be confirmed off, or trained crews must separate the patient", "The EMR should pull the patient away right away with bare hands", "The EMR should tap the wire first to test whether it is still energized", "No special precaution is needed if the burn looks minor"],
     answerIndex: 0,
     explanation:
       "Before approaching a patient still in contact with an energized source, the power must be confirmed off or the patient safely separated from the source by trained personnel using appropriate equipment, to avoid the EMR becoming a second casualty. Pulling the patient away with bare hands or testing the wire directly are extremely dangerous, and this precaution is needed regardless of how the burn appears.",
@@ -2344,10 +2234,10 @@ export const BATCH = [
     question:
       "Why is an electrical burn potentially more serious than its visible skin injury suggests?",
     choices: [
-      "Electrical current can cause significant internal injury, including to the heart, along its path through the body",
-      "Electrical burns never cause any internal injury",
-      "The visible skin injury always fully represents the extent of harm",
-      "Electrical burns are always less severe than thermal burns",
+      "Current can cause serious internal injury, including to the heart",
+      "Electrical burns never cause any internal injury beyond the skin",
+      "The visible skin injury always fully shows the extent of the harm",
+      "Electrical burns are always less severe than ordinary thermal burns"
     ],
     answerIndex: 0,
     explanation:
@@ -2363,9 +2253,9 @@ export const BATCH = [
       "What basic monitoring is important for a patient who has sustained a significant electrical injury?",
     choices: [
       "Cardiac status and pulse, since electrical current can affect heart rhythm",
-      "Only the skin burn site, with no other monitoring needed",
-      "Blood glucose only",
-      "No monitoring is needed if the patient appears alert",
+      "Only the skin burn site, since no other monitoring is ever needed afterward",
+      "Blood glucose level only, since electrical injuries mainly affect glucose",
+      "No monitoring at all, as long as the patient appears alert and talking"
     ],
     answerIndex: 0,
     explanation:
@@ -2380,10 +2270,10 @@ export const BATCH = [
     question:
       "After cooling and covering a burn, why should an EMR avoid applying tight, constrictive dressings over a circumferential burn (one that goes all the way around a limb)?",
     choices: [
-      "Swelling from the burn plus a tight dressing could further compromise circulation to the limb",
-      "Tight dressings always improve circulation to a burned limb",
-      "Circumferential burns are not associated with any circulation concerns",
-      "It has no relationship to circulation whatsoever",
+      "Burn swelling plus a tight dressing could further compromise circulation to the limb",
+      "Tight dressings always improve the circulation to a limb that has been burned",
+      "Circumferential burns are not associated with any circulation concerns at all",
+      "The tightness of the dressing has no relationship to circulation in the limb"
     ],
     answerIndex: 0,
     explanation:
@@ -2418,10 +2308,10 @@ export const BATCH = [
     question:
       "Which factor, beyond burn depth, is important when estimating the overall severity of a burn injury?",
     choices: [
-      "The approximate percentage of body surface area affected",
-      "The patient's favorite type of clothing",
-      "Only the color of the burned skin",
-      "The time of day the injury occurred",
+      "The approximate percentage of body surface area burned",
+      "The patient's favorite type of clothing to wear",
+      "Only the color of the burned skin, and nothing else",
+      "The time of day that the burn injury occurred"
     ],
     answerIndex: 0,
     explanation:
@@ -2436,10 +2326,10 @@ export const BATCH = [
     question:
       "A burn involves the patient's face, hands, and genital area. Why are burns in these locations generally considered more serious regardless of size?",
     choices: [
-      "These areas carry higher risk of airway compromise, functional impairment, or other significant complications",
+      "These areas carry higher risks of airway, function, or other complications",
       "These locations are never actually more serious than other body areas",
-      "Only the total burn size matters, not location",
-      "These areas heal faster than any other body region",
+      "Only the total burn size matters for severity, never the location",
+      "These areas heal faster than any other region of the body"
     ],
     answerIndex: 0,
     explanation:
@@ -2454,10 +2344,10 @@ export const BATCH = [
     question:
       "A patient has sustained a large burn and is showing early signs of shock. What basic management priority applies, similar to other trauma patients in shock?",
     choices: [
-      "Keep the patient warm (since large burns impair temperature regulation), monitor closely, and arrange prompt transport",
-      "Keep the patient uncovered at all times to help the burn heal",
-      "Withhold all further care until the burn is fully assessed",
-      "Encourage the patient to drink large amounts of water immediately",
+      "Keep the patient warm, monitor closely, and arrange prompt transport",
+      "Keep the patient uncovered at all times to help the burn heal faster",
+      "Withhold all further care until the burn has been fully assessed",
+      "Have the patient drink large amounts of water immediately"
     ],
     answerIndex: 0,
     explanation:
@@ -2472,10 +2362,10 @@ export const BATCH = [
     question:
       "Why should jewelry and tight clothing be removed from a burned area early, similar to a swelling extremity injury?",
     choices: [
-      "Swelling from the burn can make jewelry or tight clothing constrictive and difficult to remove later",
-      "Jewelry has no relationship to burn swelling",
-      "Removing jewelry has no clinical benefit",
-      "Tight clothing helps protect a burn and should always remain in place",
+      "Burn swelling can make them constrictive and hard to remove later",
+      "Jewelry has no relationship to swelling after a burn injury",
+      "Removing jewelry from a burned area has no clinical benefit",
+      "Tight clothing protects a burn and should always stay in place"
     ],
     answerIndex: 0,
     explanation:
@@ -2490,10 +2380,10 @@ export const BATCH = [
     question:
       "Clothing is found to be stuck (adhered) to a burned area. What is the appropriate EMR action?",
     choices: [
-      "Cut away and remove clothing that is not adhered, but leave clothing that is stuck to the wound in place rather than forcibly pulling it off",
-      "Forcibly pull all clothing off the burn regardless of adherence",
+      "Cut away loose clothing, but leave clothing stuck to the burn in place",
+      "Forcibly pull all clothing off the burn, whether or not it is stuck",
       "Leave all clothing in place, even clothing that is not stuck to the burn",
-      "Cut away only clothing far from the burn and leave everything near it untouched",
+      "Cut away only clothing far from the burn and leave all near it untouched"
     ],
     answerIndex: 0,
     explanation:
@@ -2512,10 +2402,10 @@ export const BATCH = [
     question:
       "What is the general purpose of a basic mass casualty triage system, such as the START concept?",
     choices: [
-      "To quickly categorize patients by treatment priority so limited resources can be directed to those most in need first",
-      "To provide detailed medical treatment to every patient equally regardless of severity",
-      "To determine which patients should be transported last regardless of condition",
-      "To assign patients randomly to available units",
+      "To quickly sort patients by priority so limited resources reach those most in need",
+      "To provide the same detailed treatment to every patient regardless of severity",
+      "To decide which patients will be transported last, regardless of their condition",
+      "To assign patients randomly to whichever transport units happen to be available"
     ],
     answerIndex: 0,
     explanation:
@@ -2547,12 +2437,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "In basic triage awareness, what does the color GREEN typically represent?",
-    choices: [
-      "Minor injuries; often referred to as \"walking wounded\"",
-      "Patients requiring immediate life-saving care",
-      "Patients who are deceased",
-      "Patients requiring urgent but not immediate care",
-    ],
+    choices: ["Minor injuries; often called \"walking wounded\"", "Patients requiring immediate life-saving care", "Patients who are deceased", "Patients requiring urgent but not immediate care"],
     answerIndex: 0,
     explanation:
       "Green typically represents patients with minor injuries who are able to walk and do not require immediate intervention, often called the \"walking wounded.\" Immediate care needs are represented by red, deceased patients by black, and urgent-but-not-immediate needs by yellow.",
@@ -2566,10 +2451,10 @@ export const BATCH = [
     question:
       "At a scene with multiple patients, bystanders begin calling out to several injured people to see who can walk toward the EMR. Why is this an appropriate initial triage step?",
     choices: [
-      "Patients able to walk on their own can generally be categorized as lower priority (minor), allowing attention to focus on those who cannot move",
-      "Patients who can walk are always the most critically injured",
-      "This step has no value in the triage process",
-      "Only patients who walk should ever receive care",
+      "Those who can walk are usually lower priority, so focus shifts to others",
+      "Patients who can walk are always the most critically injured ones",
+      "It identifies which patients have insurance coverage for transport",
+      "Only patients who walk to the EMR should receive any care at all"
     ],
     answerIndex: 0,
     explanation:
@@ -2608,10 +2493,10 @@ export const BATCH = [
     question:
       "In basic triage concepts, why is respiratory status often one of the first things assessed for each patient?",
     choices: [
-      "Breathing status is a rapid, critical indicator of a patient's immediate life threat",
-      "Respiratory status has no bearing on triage priority",
-      "It is only checked after all other assessments are complete",
-      "It is the least important vital sign in a mass casualty situation",
+      "Breathing status is a rapid, critical indicator of an immediate life threat",
+      "Respiratory status has no real bearing on a patient's triage priority",
+      "It is checked only after all of the other assessments are complete",
+      "It is the least important vital sign in a mass casualty situation"
     ],
     answerIndex: 0,
     explanation:
@@ -2626,10 +2511,10 @@ export const BATCH = [
     question:
       "In a mass casualty incident, why does basic triage generally avoid providing detailed, time-consuming treatment to any single patient during the initial sorting process?",
     choices: [
-      "Spending too much time on one patient during initial triage could delay identifying other patients who also need urgent care",
-      "Detailed treatment is always preferred during initial triage regardless of scene size",
-      "Triage has no time-related considerations",
-      "Only one patient should ever be assessed at a mass casualty incident",
+      "Time spent on one patient can delay finding others who need urgent care",
+      "Detailed treatment is always preferred during initial triage, whatever the size",
+      "Triage has no time-related considerations at a mass casualty incident",
+      "Only one patient should ever be assessed at a mass casualty incident"
     ],
     answerIndex: 0,
     explanation:
@@ -2644,10 +2529,10 @@ export const BATCH = [
     question:
       "During basic triage, an EMR finds a non-breathing patient. After repositioning the airway, the patient still does not breathe. According to basic START-style triage concepts, and assuming resources are limited at this stage, how should this patient generally be categorized?",
     choices: [
-      "Black (deceased/expectant), given no other immediate life-saving intervention is available during rapid initial triage",
-      "Red, and CPR should be started immediately regardless of other patients waiting",
-      "Green, since they can be reassessed later",
-      "Yellow, since breathing problems are not a high priority",
+      "Black (deceased/expectant), since no other quick lifesaving step is available",
+      "Red, and start CPR right away, regardless of the other patients waiting",
+      "Green, since the patient can simply be reassessed later on",
+      "Yellow, since breathing problems are not considered a high priority"
     ],
     answerIndex: 0,
     explanation:
@@ -2662,10 +2547,10 @@ export const BATCH = [
     question:
       "What basic level of intervention is generally acceptable during rapid initial triage, before more detailed care begins?",
     choices: [
-      "Simple, rapid life-saving measures, such as repositioning an airway or briefly controlling severe bleeding",
-      "Full, detailed medical assessment of every body system",
-      "Extended procedures requiring significant time per patient",
-      "No intervention of any kind, only labeling",
+      "Quick life-saving steps like opening an airway or stopping severe bleeding",
+      "A full, detailed medical assessment of every body system for each patient",
+      "Extended procedures that take significant time for each patient",
+      "No intervention of any kind, only applying a triage label"
     ],
     answerIndex: 0,
     explanation:
@@ -2680,10 +2565,10 @@ export const BATCH = [
     question:
       "Why might a patient's triage category change over the course of a mass casualty incident?",
     choices: [
-      "A patient's condition can improve or worsen over time, requiring reassessment and possible retagging",
-      "Triage categories are permanent and never change once assigned",
-      "Retagging a patient is against protocol under any circumstance",
-      "Only the first assessment ever matters",
+      "Conditions improve or worsen over time, so reassess and retag as needed",
+      "Triage categories are permanent and never change once they are assigned",
+      "Retagging a patient is against protocol under any circumstance at all",
+      "Only the very first triage assessment ever matters for the patient"
     ],
     answerIndex: 0,
     explanation:
@@ -2716,10 +2601,10 @@ export const BATCH = [
     question:
       "In basic triage awareness, why is it important for an EMR to understand the general triage concept even if they are not the one making all final triage decisions?",
     choices: [
-      "Understanding triage priorities helps the EMR contribute appropriately, recognize urgent patients, and communicate effectively during a multi-casualty incident",
-      "EMRs never participate in any part of the triage process",
-      "Triage knowledge is irrelevant to the EMR level of care",
-      "Only incident commanders need to understand any triage concepts",
+      "It helps the EMR contribute, spot urgent patients, and communicate well",
+      "EMRs never take part in any part of triage, so it is only background",
+      "Triage knowledge is not relevant at the EMR level of care at all",
+      "Only the incident commander needs to understand any triage concepts"
     ],
     answerIndex: 0,
     explanation:
@@ -2738,10 +2623,10 @@ export const BATCH = [
     question:
       "What is an \"emergency move\" in patient handling generally reserved for?",
     choices: [
-      "Situations where an immediate danger to the patient or rescuer requires rapid movement, even at some risk of worsening injury",
-      "Every single patient contact regardless of danger",
-      "Only patients who request to be moved quickly",
-      "Situations with no time pressure at all",
+      "Immediate danger that requires rapid movement despite some risk",
+      "Every patient contact, whether or not there is any danger",
+      "Patients who request to be moved quickly to the ambulance",
+      "Situations with no time pressure, when moves can be planned"
     ],
     answerIndex: 0,
     explanation:
@@ -2773,12 +2658,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "When performing a non-emergency move of a patient, what is generally prioritized compared to an emergency move?",
-    choices: [
-      "Taking more time to move the patient in a controlled manner that limits further injury, including spinal precautions when indicated",
-      "Moving the patient as fast as possible regardless of technique",
-      "Ignoring body mechanics entirely",
-      "Skipping any assessment before moving the patient",
-    ],
+    choices: ["A slower, controlled move that limits injury, with spinal care as needed", "Moving the patient as fast as possible, regardless of the technique used", "Setting body mechanics aside, since the move is not urgent", "Skipping any assessment before the patient is moved anywhere"],
     answerIndex: 0,
     explanation:
       "A non-emergency move prioritizes taking the necessary time to move a patient in a controlled manner that limits further injury, including spinal precautions when indicated, since there is no immediate life-threatening danger requiring rapid movement. Moving as fast as possible regardless of technique, ignoring body mechanics, or skipping assessment are all more consistent with poor practice than an appropriate non-emergency move.",
@@ -2791,12 +2671,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why is proper body mechanics (such as bending at the knees, not the back) important when lifting or moving a patient?",
-    choices: [
-      "It reduces the risk of injury to the rescuer while moving the patient",
-      "It has no effect on rescuer safety",
-      "It is only relevant for very heavy patients",
-      "It slows down patient care unnecessarily and should be avoided",
-    ],
+    choices: ["It reduces the risk of injury to the rescuer while moving the patient", "It has no effect on rescuer safety", "It is only relevant for very heavy patients", "It slows down patient care unnecessarily and should generally be avoided"],
     answerIndex: 0,
     explanation:
       "Proper body mechanics, such as bending at the knees rather than the back, reduces the risk of injury to the rescuer during patient lifting and moving. This applies to patients of varying sizes, not only very heavy ones, and using proper technique is a safety measure, not an unnecessary delay to be avoided.",
@@ -2828,12 +2703,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why is it generally preferred to have multiple rescuers involved when moving a patient, rather than one person alone, whenever additional help is available?",
-    choices: [
-      "Multiple rescuers can distribute the patient's weight and better maintain control and spinal alignment during the move",
-      "Additional rescuers have no effect on the safety of a move",
-      "A single rescuer is always just as safe as a coordinated team",
-      "Extra rescuers only slow down the process with no benefit",
-    ],
+    choices: ["More rescuers share the weight and keep better control and alignment", "Additional rescuers have no effect on how safe the move is", "A single rescuer is always as safe as a coordinated team", "Extra rescuers only slow the move down, without adding any real benefit"],
     answerIndex: 0,
     explanation:
       "Multiple rescuers can distribute the patient's weight, reducing strain on any one person, and can better maintain control and spinal alignment during a move, whenever additional help is available. A single rescuer moving a patient alone is not generally as safe as a coordinated team effort for anything beyond the smallest, simplest moves, and additional help typically improves rather than only slows the process.",
@@ -2847,10 +2717,10 @@ export const BATCH = [
     question:
       "An EMR needs to move an injured patient a short distance across a level floor and determines an emergency move is not needed. Which technique would generally be an appropriate example of a basic, controlled non-emergency move for a conscious, cooperative patient with a minor injury?",
     choices: [
-      "A supported walking assist with the patient bearing weight as tolerated, with the rescuer providing support",
-      "Dragging the patient rapidly by the ankles across the floor",
-      "Pulling the patient by one arm as quickly as possible",
-      "Rolling the patient rapidly end over end",
+      "A supported walking assist, with the patient bearing weight as tolerated",
+      "Dragging the patient quickly by the ankles across the floor to the exit",
+      "Pulling the patient by one arm as quickly as possible to the stretcher",
+      "Rolling the patient end over end along the floor to reach the doorway"
     ],
     answerIndex: 0,
     explanation:
@@ -2865,10 +2735,10 @@ export const BATCH = [
     question:
       "What is a basic \"drag\" technique (such as a clothing drag) generally used for?",
     choices: [
-      "An emergency move to quickly remove a patient from immediate danger when other equipment is not available or there is no time to use it",
-      "The preferred technique for every non-emergency patient move",
-      "Only for patients who are fully ambulatory",
-      "It should never be used under any circumstance",
+      "A fast emergency move from immediate danger when there is no time for equipment",
+      "The preferred technique for every routine, non-emergency patient move",
+      "Moving patients who are fully able to walk on their own to the stretcher",
+      "Nothing; it should never be used under any circumstance in the field"
     ],
     answerIndex: 0,
     explanation:
@@ -2882,12 +2752,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "When extricating a patient from a vehicle using a non-emergency approach, why is maintaining spinal alignment as much as possible important, when spinal injury is suspected?",
-    choices: [
-      "It helps reduce the risk of worsening a possible spinal cord injury during the extrication process",
-      "Spinal alignment has no bearing on extrication safety",
-      "It is only a formality with no real protective effect",
-      "It should be disregarded to speed up the extrication regardless of suspected injury",
-    ],
+    choices: ["It helps reduce the risk of worsening a possible spinal cord injury during the extrication", "Spinal alignment has no bearing on extrication safety, so it can be ignored when moving patients", "It is only a formality for documentation and has no real protective effect on the patient", "It should be disregarded to speed up the extrication regardless of any suspected injury"],
     answerIndex: 0,
     explanation:
       "Maintaining spinal alignment as much as possible during a non-emergency extrication helps reduce the risk of worsening a possible spinal cord injury. This is not a formality without real effect, and it should not be disregarded to save time when spinal injury is suspected and there is no immediate danger requiring an emergency move.",
@@ -2901,10 +2766,10 @@ export const BATCH = [
     question:
       "A patient must be moved down a narrow stairway on a stretcher device. What is an important safety consideration for the rescuers?",
     choices: [
-      "Using proper body mechanics, adequate personnel, and clear communication to safely control the device on the stairs",
-      "Moving as quickly as possible without any communication between rescuers",
-      "Having only one rescuer manage the entire stairway descent alone",
-      "Ignoring the device's weight limits and manufacturer guidance",
+      "Good body mechanics, enough people, and clear communication on the stairs",
+      "Moving as quickly as possible, without any communication between rescuers",
+      "Having a single rescuer manage the entire stairway descent alone",
+      "Ignoring the device's weight limits and the manufacturer's guidance"
     ],
     answerIndex: 0,
     explanation:
@@ -2919,10 +2784,10 @@ export const BATCH = [
     question:
       "Why should an EMR communicate clearly with other rescuers (such as counting \"one, two, three, lift\") before moving a patient as a team?",
     choices: [
-      "Coordinated timing helps prevent uneven lifting, dropped patients, or injury to rescuers",
-      "Communication during a lift has no practical benefit",
-      "It is only done for tradition and has no safety purpose",
-      "It should be skipped to save time regardless of team size",
+      "Coordinated timing helps prevent uneven lifts, drops, or rescuer injury",
+      "Communicating during a lift has no practical benefit for the team",
+      "It is done only out of tradition and serves no safety purpose",
+      "It should be skipped to save time, whatever the size of the team"
     ],
     answerIndex: 0,
     explanation:
@@ -2937,10 +2802,10 @@ export const BATCH = [
     question:
       "A patient is found on the floor between a bed and a wall in a narrow space, with no immediate danger present. Which factor should most influence the EMR's choice of moving technique?",
     choices: [
-      "The confined space and the patient's condition, balancing the need for a controlled move against the physical constraints of the environment",
-      "Only the EMR's personal preference for a specific technique",
-      "The color of the patient's clothing",
-      "Whichever technique takes the least physical effort regardless of the patient's condition",
+      "The tight space and the patient's condition, balanced for a controlled move",
+      "Only the EMR's personal preference for one particular moving technique",
+      "The color and type of clothing the patient happens to be wearing",
+      "Whichever technique takes the least effort, whatever the patient's condition"
     ],
     answerIndex: 0,
     explanation:

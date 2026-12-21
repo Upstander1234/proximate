@@ -3,7 +3,8 @@
 # Skips entries already made; picks the best of 3 tries for hair by keeping all and reporting.
 cd "$(dirname "$0")"; export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONUNBUFFERED=1; PY=.venv/bin/python; O=../../src/assets/avatar-src/outfits
 grep -v "^#" ${QUEUE:-queue.txt} | grep . | while IFS='|' read kind ref pr k lab; do
-  R=(); if [[ $ref != - && $kind != variant ]]; then [ -e "$ref" ] && R=(--ref "$ref") || R=(--ref "$O/$ref"); fi
+  while [ -f lora/state/pause ]; do sleep 60; done   # another GPU job (e.g. qwen/test.sh) asked the queue to wait
+  R=(); if [[ $ref != - && $kind != variant ]]; then [ -e "$ref" ] && R=(--ref "$ref") || R=(--ref "$([ -e "$O/$ref" ] && echo "$O/$ref" || echo "$O/_other_pose/$ref")"); fi
   if [[ $kind == variant ]]; then   # ref field holds the outfit key to vary
     [ -d derived/medic_bun_x_$k ] && { echo "skip $k"; continue; }
     [ -d derived/medic_bun_x_$ref ] || { echo "no source $ref"; continue; }

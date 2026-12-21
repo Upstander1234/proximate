@@ -3,6 +3,8 @@ import { C } from "../theme.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
+import HintToggle from "./HintToggleMinigame.jsx";
+import { bleedingStartState, canPlaceDressing, hasWound } from "../minigameRules.js";
 
 // Bleeding control, as one real sequence instead of three separate flat
 // actions: direct pressure ALWAYS comes first (it's the immediate,
@@ -26,12 +28,12 @@ import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 const btn = (bg, bd, col) => ({ background: bg, border: `1px solid ${bd}`, color: col, borderRadius: 6, padding: "8px 10px", fontSize: 12, cursor: "pointer", width: "100%" });
 const GO = btn("#122A18", C.hr, C.hr);
 const NEUTRAL = btn("#10151A", C.line, C.text);
+const off = (style, disabled) => (disabled ? { ...style, opacity: 0.45, cursor: "not-allowed" } : style);
 const Gap = () => <div style={{ height: 8 }} />;
 const Line = ({ children }) => <div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>{children}</div>;
-const Bar = ({ v, lo, hi }) => (
+const Bar = ({ v }) => (
   <div style={{ position: "relative", height: 14, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 8 }}>
-    {lo != null && <div style={{ position: "absolute", left: `${lo * 100}%`, width: `${(hi - lo) * 100}%`, top: 0, bottom: 0, background: "#1B3A24" }} />}
-    <div style={{ width: `${Math.min(1, v) * 100}%`, height: "100%", background: lo != null && v >= lo && v <= hi ? C.hr : C.amber, borderRadius: 4 }} />
+    <div style={{ width: `${Math.min(1, v) * 100}%`, height: "100%", background: C.amber, borderRadius: 4 }} />
   </div>
 );
 const Choice = ({ value, onChange, placeholder, options }) => (
@@ -70,15 +72,19 @@ function PlayerHand({ x, y, active }) {
   );
 }
 
-export default function BleedingControlMinigame({ open, kind, site, isLimb, pat, assist, availableCrew, onDirectCrew, onReleaseCrew, interrupted, onResolve }) {
-  const [step, setStep] = useState(0); // 0 dressing, 1 hold, 2 reassess, 3 hands choice, 4 escalate detail
+export default function BleedingControlMinigame({ open, kind, site, isLimb, pat, assist, availableCrew, onDirectCrew, onReleaseCrew, interrupted, onResolve, entry }) {
+  // Decided once at open, so controlling the bleed cannot blank the scene.
+  const [wounded] = useState(() => hasWound(pat, site));
+  const [start] = useState(() => bleedingStartState(entry, isLimb));
+  const straightToTq = start === "tourniquet";
+  const [step, setStep] = useState(straightToTq ? 4 : 0); // 0 dressing, 1 hold, 2 reassess, 3 hands choice, 4 escalate detail
   const [flash, setFlash] = useState(null);
   const [dressing, setDressing] = useState("");
   const [pressing, setPressing] = useState(false);
   const [dpHeld, setDpHeld] = useState(0);
-  const [hands, setHands] = useState(""); // "one" | "two"
+  const [hands, setHands] = useState(straightToTq ? "one" : ""); // "one" | "two"
   const [crewId, setCrewId] = useState("");
-  const [escalate, setEscalate] = useState(""); // "pack" | "tq"
+  const [escalate, setEscalate] = useState(straightToTq ? "tq" : ""); // "pack" | "tq"
   // pack sub-state
   const [opened, setOpened] = useState(false);
   const [packingIn, setPackingIn] = useState(false); // actively pushing gauze into the wound
@@ -123,6 +129,17 @@ export default function BleedingControlMinigame({ open, kind, site, isLimb, pat,
   }, [packPressing]);
 
   if (!open || kind !== "bleedingControl") return null;
+  if (!wounded) return (
+    <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
+        <svg viewBox="0 0 200 100" style={{ width: "100%", background: "#0B0F12", borderRadius: 6, marginBottom: 10 }}>
+          <ellipse cx={100} cy={55} rx={78} ry={40} fill="#CD9068" />
+        </svg>
+        <Line>You expose the area. The skin is intact.</Line>
+        <button style={NEUTRAL} onClick={() => onResolve(PROCEDURE_OUTCOME.CANCELLED)}>Close</button>
+      </div>
+    </div>
+  );
   const fail = (why) => setFlash({ ok: false, why });
   const win = (why, finalProc) => { setFlash({ ok: true, why, finalProc }); };
 
@@ -176,38 +193,38 @@ export default function BleedingControlMinigame({ open, kind, site, isLimb, pat,
 
   const body = () => {
     if (step === 0) return (<>
-      <Line>1. Bleeding control starts with direct pressure. Get a barrier between you and the {label} wound before you touch it.</Line>
+      <><Line>Bleeding from the {label}. Choose what goes on it.</Line><HintToggle k="bleedDressing" /></>
       <Choice value={dressing} onChange={setDressing} placeholder="Choose what you press with..." options={[["gauze", "A gauze pad or trauma dressing"], ["bareHand", "Your bare gloved hand, no dressing"], ["occlusive", "An occlusive (vented) seal"]]} /><Gap />
-      <button style={GO} disabled={!dressing} onClick={() => (dressing === "gauze" ? setStep(1)
-        : fail(dressing === "bareHand" ? "You can press without a dressing, but a bare glove gives you nothing to bulk the pressure with. Grab a dressing."
-          : "An occlusive seal is for a sucking chest wound, not a bleeding one. It won't tamponade anything here."))}>Place the dressing</button>
+      <button style={off(GO, !canPlaceDressing(dressing))} disabled={!canPlaceDressing(dressing)} onClick={() => canPlaceDressing(dressing) && (dressing === "gauze" ? setStep(1)
+        : fail(dressing === "bareHand" ? "You can press without a dressing, but a bare glove gives you nothing to bulk the pressure with."
+          : "The occlusive seal slides around on the blood. Nothing bulks the pressure into the wound."))}>Place the dressing</button>
     </>);
     if (step === 1) return (<>
-      <Line>2. Don't peek, don't let up — lifting the dressing breaks the seal and the bleeding restarts.</Line>
-      <Bar v={Math.min(1, dpHeld / 8)} lo={0.75} hi={1} />
-      <button style={NEUTRAL} onClick={() => (dpHeld < 6 ? fail("You let up too soon. Direct, firm, continuous pressure needs real time to work — keep holding.") : setStep(2))}>Check the wound</button>
+      <><Line>Holding pressure.</Line><HintToggle k="bleedHold" /></>
+      <Bar v={Math.min(1, dpHeld / 8)} />
+      <button style={NEUTRAL} onClick={() => (dpHeld < 6 ? fail("You let up too soon. Blood wells up from under the dressing as you lift it.") : setStep(2))}>Check the wound</button>
     </>);
     if (step === 2) return (<>
-      <Line>3. Lift the edge just enough to look, without breaking the seal completely.</Line>
+      <><Line>You lift the edge to look.</Line><HintToggle k="bleedHold" /></>
       {SEVERE ? (
-        <Line>Blood is still coming through steadily. Direct pressure alone isn't enough here — this needs more.</Line>
+        <Line>Blood is still coming through steadily. Direct pressure alone isn't enough here, this needs more.</Line>
       ) : (
         <Line>It's slowed to an ooze. Pressure is working.</Line>
       )}
-      {!SEVERE && <><button style={GO} onClick={() => win(`Bleeding controlled with sustained direct pressure alone. Keep the dressing in place and secure it with a wrap.`, "directPressure")}>Keep holding — that's enough</button><Gap /></>}
+      {!SEVERE && <><button style={GO} onClick={() => win(`Bleeding controlled with sustained direct pressure alone.`, "directPressure")}>Keep holding, that's enough</button><Gap /></>}
       <button style={SEVERE ? GO : NEUTRAL} onClick={() => setStep(3)}>{SEVERE ? "Escalate" : "Escalate anyway"}</button>
     </>);
     if (step === 3 && !escalate) return (<>
-      <Line>4. What are you escalating to?</Line>
+      <><Line>Escalate with:</Line><HintToggle k="bleedPack" /></>
       <button style={GO} onClick={() => setEscalate("pack")}>Pack the wound</button><Gap />
       {isLimb && <button style={GO} onClick={() => setEscalate("tq")}>Apply a tourniquet</button>}
     </>);
     if (step === 3) return (<>
-      <Line>5. You need a free hand to {escalate === "tq" ? "apply a tourniquet" : "pack the wound"} — pick how.</Line>
-      <button style={GO} onClick={() => chooseHands("one")}>One-handed — keep pressure on yourself while you work (harder)</button><Gap />
+      <><Line>You need a free hand to {escalate === "tq" ? "apply a tourniquet" : "pack the wound"}.</Line><HintToggle k="bleedHold" /></>
+      <button style={GO} onClick={() => chooseHands("one")}>One-handed, keeping pressure yourself</button><Gap />
       {(availableCrew || []).length > 0 ? (<>
         <Choice value={crewId} onChange={setCrewId} placeholder="Which crew member..." options={(availableCrew || []).map((c) => [c.id, c.name])} /><Gap />
-        <button style={crewId ? GO : NEUTRAL} disabled={!crewId} onClick={() => chooseHands("two")}>Two-handed — direct them to hold pressure, free your hands</button>
+        <button style={off(GO, !crewId)} disabled={!crewId} onClick={() => chooseHands("two")}>Two-handed, a crew member holds pressure</button>
       </>) : (
         <Line>No idle crew member to direct right now.</Line>
       )}
@@ -215,48 +232,48 @@ export default function BleedingControlMinigame({ open, kind, site, isLimb, pat,
     // step 4: perform the chosen escalation
     if (escalate === "pack") {
       if (!opened) return (<>
-        <Line>5. Open the gauze and get the packing ready. Pack the wound itself, not just the entrance.</Line>
+        <><Line>The gauze is still wrapped.</Line><HintToggle k="bleedPack" /></>
         <button style={GO} onClick={() => setOpened(true)}>Open the gauze</button>
       </>);
       if (packHeld === 0) {
         const packTarget = hands === "one" ? 80 : 65;
         return (<>
-          <Line>6. Pack it in, layer by layer, all the way to the base: {Math.round(packDepth)}% (aim for at least {packTarget}{hands === "one" ? " — one-handed, harder to feel the base" : ""}).</Line>
-          <Bar v={packDepth / 100} lo={packTarget / 100} hi={1} />
-          <button style={GO} disabled={packDepth < packTarget}
+          <><Line>Gauze packed: {Math.round(packDepth)}%.</Line><HintToggle k="bleedPack" /></>
+          <Bar v={packDepth / 100} />
+          <button style={off(GO, packDepth < packTarget)} disabled={packDepth < packTarget}
             onClick={() => (packDepth < packTarget ? fail("Only the surface is packed. There's dead space below and the bleeding continues from down there.") : setPackHeld(0.01))}>
             {packDepth < packTarget ? "Keep pressing it in above" : "Packed to the base"}
           </button>
         </>);
       }
       return (<>
-        <Line>7. Hold firm pressure directly on top of the packed gauze so it tamponades against the bleeding vessel.</Line>
-        <Bar v={Math.min(1, packHeld / 5)} lo={hands === "one" ? 0.75 : 0.55} hi={1} />
-        <button style={NEUTRAL} onClick={() => (packHeld < (hands === "one" ? 4 : 3) ? fail("The gauze is packed but nothing held it in place under pressure. Hold firmly on top before you let go.")
+        <><Line>Holding on top of the packing.</Line><HintToggle k="bleedPack" /></>
+        <Bar v={Math.min(1, packHeld / 5)} />
+        <button style={NEUTRAL} onClick={() => (packHeld < (hands === "one" ? 4 : 3) ? fail("The gauze is packed but nothing held it in place under pressure. Blood seeps up through it.")
           : win(`Packed to the base and held firm${hands === "two" ? ", with a crew member holding pressure while you worked" : ", one-handed"}. Bleeding controlled.`, "pack"))}>Check the pack</button>
       </>);
     }
     // escalate === "tq"
     if (!tqPos) return (<>
-      <Line>6. Place the tourniquet 2 to 3 inches above the wound, on bare limb and never over a joint.</Line>
-      <Choice value={tqPos} onChange={setTqPos} placeholder="Choose a position..." options={[["high", "2 to 3 inches above the wound, on the limb"], ["wound", "Directly on the wound"], ["joint", "Over the elbow or knee"], ["below", "Below the wound"]]} /><Gap />
-      <button style={GO} disabled={!tqPos} onClick={() => (tqPos !== "high" ? fail({ wound: "Placing it on the wound crushes the injury and doesn't compress the artery.", joint: "A tourniquet over a joint can't occlude the artery against the bone.", below: "Below the wound it does nothing for the bleeding." }[tqPos]) : null)}>Slide it into place</button>
+      <><Line>Place the tourniquet.</Line><HintToggle k="tqPlace" /></>
+      <Choice value={tqPos} onChange={setTqPos} placeholder="Choose a position..." options={[["joint", "At the elbow or knee"], ["high", "On the limb, on the body side of the wound"], ["wound", "Across the wound"], ["below", "On the limb, on the far side of the wound"]]} /><Gap />
+      <button style={off(GO, !tqPos)} disabled={!tqPos} onClick={() => (tqPos !== "high" ? fail({ wound: "Placing it on the wound crushes the injury and doesn't compress the artery.", joint: "A tourniquet over a joint can't occlude the artery against the bone.", below: "Below the wound it does nothing for the bleeding." }[tqPos]) : null)}>Slide it into place</button>
     </>);
     if (!tqLocked) return (<>
-      <Line>7. Grab the windlass knob and drag in a circle to twist it until the bleeding just stops. {hands === "one" ? "One-handed and awkward — go slow." : "A crew member has your pressure covered, both hands free."}</Line>
-      <Bar v={tight} lo={0.55 - 0.1 * (tol * handsMult - 1)} hi={0.85 + 0.1 * (tol * handsMult - 1)} />
+      <><Line>Drag around the knob to twist the windlass.{hands === "one" ? " You are working one-handed." : " A crew member has your pressure covered."}</Line><HintToggle k="tqTwist" /></>
+      <Bar v={tight} />
       <button style={NEUTRAL} onClick={() => {
         const lo = 0.55 - 0.1 * (tol * handsMult - 1), hi = 0.9 + 0.1 * (tol * handsMult - 1);
-        if (tight < lo) fail("Not tight enough. It's venous only and the limb bleeds more. Tighten until the bleeding stops.");
-        else if (tight > hi) fail("Far tighter than needed. Loosen and reset it, since over-tightening injures the limb.");
+        if (tight < lo) fail("Not tight enough. The limb below swells and darkens, and it bleeds more.");
+        else if (tight > hi) fail("The windlass is cranked far past the point the bleeding stopped. The patient screams.");
         else setTqLocked(true);
       }}>Lock the windlass</button>
     </>);
     return (<>
-      <Line>8. Note the time it went on, since the clock matters at the hospital.</Line>
+      <><Line>The windlass is locked.</Line><HintToggle k="tqTwist" /></>
       <button style={timed ? NEUTRAL : GO} onClick={() => setTimed(true)}>{timed ? "Time written on it" : "Write the time on the tourniquet"}</button><Gap />
       <button style={GO} onClick={() => (timed ? win(`Bleeding controlled with a tourniquet${hands === "two" ? ", crew held pressure while you applied it" : ", one-handed"}, and the time is marked.`, "tq")
-        : win(`Bleeding controlled with a tourniquet${hands === "two" ? ", crew-assisted" : ", one-handed"}, but you never marked the time. Say it aloud at handoff.`, "tq"))}>Done</button>
+        : win(`Bleeding controlled with a tourniquet${hands === "two" ? ", crew-assisted" : ", one-handed"}, but you never marked the time.`, "tq"))}>Done</button>
     </>);
   };
 
@@ -347,8 +364,8 @@ export default function BleedingControlMinigame({ open, kind, site, isLimb, pat,
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
-        <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Bleeding control — {label}</div>
-        <MinigameVitalsStrip pat={pat} />
+        <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Bleeding control: {label}</div>
+        <MinigameVitalsStrip />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
             The patient's condition just changed. Check the alert once you're done, or abandon now.

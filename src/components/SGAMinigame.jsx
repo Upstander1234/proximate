@@ -120,7 +120,7 @@ export default function SGAMinigame({ open, kind, pat, assist, interrupted, onRe
         <div style={{ fontSize: 11, color: C.faint, marginBottom: 12 }}>
           Difficulty: {diff.band}{diff.band !== "routine" ? ": distorted airway anatomy" : ""}
         </div>
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         <div style={{ fontSize: 12, color: C.faint, marginBottom: 10, fontStyle: "italic" }}>
           No view here; this is a blind technique. Go by feel and the midline curve of the palate.
         </div>

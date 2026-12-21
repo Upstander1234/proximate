@@ -7,6 +7,7 @@ import { SCEN } from "../data/scenarios.js";
 import { MAPS } from "../data/maps.js";
 import { BAGS } from "../gear.js";
 import { aiStatusLine, continueHint } from "./bootScreenText.js";
+import { createAiConfig, BROWSER_MODELS } from "../dialogue/conversation/aiConfig.js";
 
 // F0 item 4 — the boot/initialization screen. Two genuinely different
 // things live on this screen, and they are kept visually and behaviorally
@@ -54,6 +55,8 @@ const CORE_ITEMS = [
 
 export default function BootScreen({ g, setG }) {
   const [ai, setAi] = useState(getLocalAiState());
+  const [config] = useState(() => createAiConfig());
+  const [model, setModel] = useState(() => config.get().browserModel);
 
   useEffect(() => {
     // Real, one-shot kickoff — never re-triggered by re-renders (empty dep
@@ -69,6 +72,10 @@ export default function BootScreen({ g, setG }) {
 
   const enter = (useAi) => {
     saveLocalAiPref(useAi);
+    if (useAi) {
+      config.set("browserModel", model);
+      if (config.get().provider === "off") config.set("provider", "browser");
+    }
     if (useAi) preloadLocalAi({ localAiEnabled: true });
     setG((s) => ({ ...s, localAiEnabled: useAi, phase: "title" }));
   };
@@ -118,7 +125,14 @@ export default function BootScreen({ g, setG }) {
             ? `Runs entirely on this device${ai.backend === "wasm" ? " via WebAssembly (broad-compatibility mode)" : ""}. No account, no API key, nothing about this call is ever sent anywhere.`
             : "This browser or device can't run local AI dialogue. Proximate uses contextual template dialogue instead — nothing about the simulation depends on this."}
         </div>
-        <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+        {ai.supported&&<label style={{display:"block",margin:"10px 0",fontFamily:MONO,fontSize:11,color:C.faint}}>
+            MODEL TO DOWNLOAD
+            <select value={model} onChange={(e)=>setModel(e.target.value)}
+              style={{display:"block",width:"100%",marginTop:4,padding:8,fontFamily:MONO,fontSize:11,background:"#0d161b",color:"#e8eef0",border:"1px solid #3b5562",borderRadius:4}}>
+              {BROWSER_MODELS.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+            </select>
+          </label>}
+          <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
           <button onClick={() => enter(true)} className="px-5 py-2.5 rounded" style={{
             flex: "1 1 190px", background: useAi ? "#122A20" : C.panelHi,
             border: `1px solid ${useAi ? C.hr : C.line}`, color: useAi ? C.hr : C.text,

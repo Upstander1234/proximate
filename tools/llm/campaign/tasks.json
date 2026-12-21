@@ -1,5 +1,387 @@
 [
  {
+  "out": "sim/needs.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/needs.js following SPEC.md's \"Engine conventions for sim modules\". Hygiene and social needs. g.life.needs = {hygiene, social} each 0..100 (100 = fine). Hygiene falls 2/awake hour (x3 during a workout or a shift), social falls 1.2/awake hour and rises when an activity has social:true. Export tickNeeds(g, hours, {working, workout}), shower(g) (costs 0.5 h via life.js advance, sets hygiene 100), and needEffects(g) returning {moodPerHour, repMult} (hygiene under 30 costs mood and multiplies reputation gains by 0.5; social under 25 costs mood). Default needs to full when missing. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/needs.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/needs.js"
+  ],
+  "prompt": "Write out/sim/needs.test.mjs: node:assert tests for ./needs.js that run with plain node (import from \"./needs.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/weather.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/weather.js following SPEC.md's \"Engine conventions for sim modules\". Seeded daily weather. Export weatherFor(day, seed) returning {kind: 'clear'|'cloudy'|'rain'|'storm'|'snow'|'heat', tempF, label} where odds depend on seasonOf(day) (no snow in Summer, no heat in Winter), deterministic for the same day and seed (write a tiny integer hash; no Math.random). Export forecast(day, seed, n=3), warmthShift(weather) (extra warmth needed: snow +1.5, rain +0.5, heat -1), and travelHours(baseHours, weather) (storm/snow +50%, rain +20%). Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows. Also export hourlyTempF(day, hour, seed) interpolating between today's and tomorrow's base temperature (cold before dawn, warmest mid afternoon) and indoorTempF(outdoorF) pulled toward 72 F (logarithmic, stronger at extremes), as SPEC.md's reference notes describe."
+ },
+ {
+  "out": "sim/weather.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/weather.js"
+  ],
+  "prompt": "Write out/sim/weather.test.mjs: node:assert tests for ./weather.js that run with plain node (import from \"./weather.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/wetness.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/clothing.js",
+   "out:sim/weather.js"
+  ],
+  "prompt": "Write out/sim/wetness.js following SPEC.md's \"Engine conventions for sim modules\". Clothes getting wet outdoors. Export soakFromWeather(g, weather, outdoorHours): rain adds 30/h and storm 60/h to g.life.wet (0..100, the outfit as a whole), an item in the worn wardrobe with slot 'outer' halves it. Export dryOff(g, hours) (indoors loses 25/h), wetEffects(wet) returning {warmthPenalty: wet/25, moodPerHour: wet > 50 ? -1 : 0}. Default wet 0. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/wetness.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/wetness.js"
+  ],
+  "prompt": "Write out/sim/wetness.test.mjs: node:assert tests for ./wetness.js that run with plain node (import from \"./wetness.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/integrity.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/clothing.js"
+  ],
+  "prompt": "Write out/sim/integrity.js following SPEC.md's \"Engine conventions for sim modules\". Clothing wear and tear (integrity 0..100 per owned piece, stored next to dirt in g.life.closet[id].integrity, default 100). Export wearDown(g, {hours, workout, shiftKind}) lowering worn pieces (0.1/h, workout 3, rescue or 911 shifts 4); tornLevel(integrity) -> 'fine'|'frayed'|'torn'|'tattered' (integrity fraction over 0.9 / 0.5 / 0.2); statPenalty(integrity) (tattered: pro -3 style -3 warmth halved, torn: -2/-2, frayed: -1/-1); also export TRAITS for clothing traits ('heavy' fatigue x1.3, 'waterproof' halves soaking, 'breathable' halves heat discomfort) keyed by outfit set id prefix with a small table of plausible sets; repairAtTailor(g, id) costing ceil((100-integrity)*0.3) dollars and 1 game day turnaround (put it in g.life.tailor queue, returned by collectTailor(g)); mendAtHome(g, id, rng) needing flag sewingKit, costs 1.5 h, restores 35 with a 25% chance of a sloppy repair that caps style at 0 for that piece (store mended:true). Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/integrity.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/integrity.js"
+  ],
+  "prompt": "Write out/sim/integrity.test.mjs: node:assert tests for ./integrity.js that run with plain node (import from \"./integrity.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/schedules.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js",
+   "src/campaign/events/cast.js"
+  ],
+  "prompt": "Write out/sim/schedules.js following SPEC.md's \"Engine conventions for sim modules\". NPC routines. Export SCHEDULES: for each cast id in cast.js, a list of {days:[0..6], from, to, loc} entries using LOCATIONS keys from life.js, sensible for their role (crew at the station on their shift days, students at campus, etc.); export whereIs(id, day, hour) -> location key or 'away', whoIsAt(loc, day, hour) -> [ids], and nextSeen(id, day, hour) -> {day, hour, loc} of their next appearance within 7 days. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/schedules.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/schedules.js"
+  ],
+  "prompt": "Write out/sim/schedules.test.mjs: node:assert tests for ./schedules.js that run with plain node (import from \"./schedules.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/bills.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/bills.js following SPEC.md's \"Engine conventions for sim modules\". Bills and consequences beyond rent. g.life.bills = {phone:{due, amount:35}, utilities:{due, amount:40}, overdue:{}}. Export tickBills(g) called at day rollover: a bill due today is auto-paid if money allows, else becomes overdue; overdue phone for 3+ days sets flag phoneOff (no texts), overdue utilities 5+ days sets flag noHotWater (shower gives hygiene 60 not 100). Export payBill(g, id), billsDueSoon(g, days=3), and a late fee of 10% per week overdue. Rent stays in life.js; do not duplicate it. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows. Add a rent ledger helper: rentLedger(g) lists unpaid weeks as debt; every 12 weeks rent rises 4% (export RENT_RAISE), stored in g.life.rentRate."
+ },
+ {
+  "out": "sim/bills.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/bills.js"
+  ],
+  "prompt": "Write out/sim/bills.test.mjs: node:assert tests for ./bills.js that run with plain node (import from \"./bills.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/food.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/food.js following SPEC.md's \"Engine conventions for sim modules\". Groceries and cooking. g.life.pantry = {meals: n}. Export buyGroceries(g, packs) (a pack = 5 meals for $22, takes 1 h at the grocery), cookMeal(g, rng) (needs pantry > 0, 0.75 h, satiety +45, mood +1, cooking skill g.life.skills.cooking rises 1 per meal to 50, at skill >= 25 mood +2), eatOut(g, place) for 'cafe' $9 satiety +35 and 'diner' $14 satiety +55 mood +2, and snack(g) $3 satiety +15. Satiety lives where life.js keeps it; read life.js to find it. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/food.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/food.js"
+  ],
+  "prompt": "Write out/sim/food.test.mjs: node:assert tests for ./food.js that run with plain node (import from \"./food.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/sleep.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/sleep.js following SPEC.md's \"Engine conventions for sim modules\". Sleep quality and waking. Export sleepQuality(g, {hours, bedtimeHour, caffeineHours, hungry, noisy}) 0..1 (under 6 h or bedtime after 01:00 or caffeine within 6 h or hungry each cut it), recoveryFrom(quality, hours) (fatigue recovered), and wakeUp(g, alarmHour, quality, rng) returning {hour, overslept} where low quality gives up to a 40% chance of oversleeping 1 to 2.5 h. Export setAlarm(g, hour) storing g.life.alarm. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows. Going to bed fed (satiety over 50) and in good spirits (mood over 60) raises quality and cuts the hours needed for full recovery by up to 2."
+ },
+ {
+  "out": "sim/sleep.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/sleep.js"
+  ],
+  "prompt": "Write out/sim/sleep.test.mjs: node:assert tests for ./sleep.js that run with plain node (import from \"./sleep.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/caffeine.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/caffeine.js following SPEC.md's \"Engine conventions for sim modules\". Coffee and energy drinks. Export drink(g, kind) for 'coffee' ($3, fatigue -12 now) and 'energy' ($4, fatigue -20 now, burnout +1). Each logs a dose in g.life.caffeine = [{day, hour, mg}]. Export caffeineLevel(g) (half life 5 h), crash(g) to call every hour: when level drops past 40% of its 3-hour peak, fatigue +6 once per dose. Tolerance: more than 3 doses in a day halves the next dose's effect (export tolerance(g)). Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/caffeine.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/caffeine.js"
+  ],
+  "prompt": "Write out/sim/caffeine.test.mjs: node:assert tests for ./caffeine.js that run with plain node (import from \"./caffeine.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/inventory.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/inventory.js following SPEC.md's \"Engine conventions for sim modules\". Carried and stored items. g.life.items = {[id]: count}. Export ITEMS (id -> {label, price, where: shop location key, use}) for: textbook (knowledge study +25% for that course), sewing kit (flag sewingKit), umbrella (halves rain soak), alarm clock (alarm never fails under quality 0.3), gift chocolates, gift flowers, gift book, first aid kit, running shoes (fitness +10% from runs). Export buyItem(g, id), hasItem(g, id), useItem(g, id) for consumables, and itemsAt(loc). Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/inventory.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/inventory.js"
+  ],
+  "prompt": "Write out/sim/inventory.test.mjs: node:assert tests for ./inventory.js that run with plain node (import from \"./inventory.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/gifts.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/events/cast.js",
+   "out:sim/inventory.js"
+  ],
+  "prompt": "Write out/sim/gifts.js following SPEC.md's \"Engine conventions for sim modules\". Gifts to characters. Export TASTES: for every cast id, liked and disliked gift item ids from inventory.js plus a one-line reason, original and fitting each person. Export giveGift(g, castId, itemId) (consumes the item; liked +6 friendship, neutral +2, disliked -3; same character only once per 3 days, store g.life.giftLog) returning {g, reaction:'loved'|'fine'|'disliked', line} with a short original reaction line, and giftHint(castId) for the phone. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/gifts.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/gifts.js"
+  ],
+  "prompt": "Write out/sim/gifts.test.mjs: node:assert tests for ./gifts.js that run with plain node (import from \"./gifts.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/performance.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/performance.js following SPEC.md's \"Engine conventions for sim modules\". Job performance. g.life.perf = {[jobId]: {score 0..100 default 50, shifts, warnings}}. Export gradeShift(g, jobId, {lateHours, fatigue, hygiene, pro, callScore}) moving score toward a shift grade (late -15/h, fatigue over 70 -10, hygiene under 30 -8, pro below 0 -5, callScore 0..100 weighted most), reviewDue(g, jobId) every 8 shifts, review(g, jobId) giving a raise (pay x1.1 stored in perf) at score >= 75, a warning at <= 35, and firing (removes the job via life.js quitJob, flag firedFrom_<id>) at the third warning. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/performance.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/performance.js"
+  ],
+  "prompt": "Write out/sim/performance.test.mjs: node:assert tests for ./performance.js that run with plain node (import from \"./performance.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/fitness.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/fitness.js following SPEC.md's \"Engine conventions for sim modules\". Training with fatigue and soreness. g.life.body = {soreness 0..100, streak, lastTrain}. Export train(g, kind) for 'run' and 'lift': gains fitness via life.js statGain scaled by (1 - soreness/150), adds soreness 20/25, uses running shoes from inventory if present. Export tickBody(g, hours) (soreness -2/h, -4/h asleep), restDayBonus (a day off after 3+ training days gives +1 fitness once), and a detraining rule: 5 days without training loses 1 fitness per extra day. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/fitness.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/fitness.js"
+  ],
+  "prompt": "Write out/sim/fitness.test.mjs: node:assert tests for ./fitness.js that run with plain node (import from \"./fitness.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/phone.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js",
+   "out:sim/schedules.js",
+   "out:sim/bills.js"
+  ],
+  "prompt": "Write out/sim/phone.js following SPEC.md's \"Engine conventions for sim modules\". Phone messages as data, no UI. g.life.phone = {inbox: [{id, from, day, hour, text, invite?:{loc, day, from, to, castId}, read}], muted}. Export dailyTexts(g, rng) generating 0 to 3 original messages per day from characters with friendship >= 10 (read g.relationships or the field life.js/cast.js uses), invitations matching that person's schedule from schedules.js, bill reminders from bills.js, nothing at all when flag phoneOff. Export acceptInvite(g, msgId) (adds g.life.plans), expirePlans(g), markRead(g, id), unreadCount(g). Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/phone.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/phone.js"
+  ],
+  "prompt": "Write out/sim/phone.test.mjs: node:assert tests for ./phone.js that run with plain node (import from \"./phone.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/encounters.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/encounters.js following SPEC.md's \"Engine conventions for sim modules\". Random town encounters (non-sexual, slice of life, EMS-flavored). Export ENCOUNTERS: 30 entries {id, locs:[location keys], hours:[from,to], chance, once?, cond?(g), text, choices:[{label, effects}]} with original short scenes (a dropped wallet, a tourist asking directions, a minor fall needing first aid that a First Aid card lets you handle, a street musician, a lost dog, a fender bender, a heat-exhausted runner in Summer). effects use the same keys as life.js applyEffects. Export rollEncounter(g, rng) after travel (honors once via g.life.seen) and resolveEncounter(g, id, choiceIndex). Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/encounters.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/encounters.js"
+  ],
+  "prompt": "Write out/sim/encounters.test.mjs: node:assert tests for ./encounters.js that run with plain node (import from \"./encounters.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/perks.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/perks.js following SPEC.md's \"Engine conventions for sim modules\". Generic timed conditions (The Fixer-style perk records, see SPEC.md reference notes). Export PERKS: id -> {label, desc, stats:{[stat]:{min,max,addPerHour,gainMult,lossMult}}, hours?} with original entries: wellRested, sore, hungover, caffeinated, burntOut, sick, sunburned, homesick, inLove (mood only), freshUniform. Stats may be fatigue, mood, satiety, fitness, knowledge, confidence, reputation. Export addPerk(g, id, hours?), removePerk(g, id), hasPerk(g, id), tickPerks(g, hours) (applies addPerHour, expires timed perks with a log line), and modify(g, stat, delta) returning delta after gain/loss multipliers of all active perks, and clampFor(g, stat, value) applying min/max. Stored in g.life.perks = [{id, until?}]. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/perks.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/perks.js"
+  ],
+  "prompt": "Write out/sim/perks.test.mjs: node:assert tests for ./perks.js that run with plain node (import from \"./perks.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/decay.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/decay.js following SPEC.md's \"Engine conventions for sim modules\". Daily stat decay (The Fixer-style, see SPEC.md). Export dailyDecay(g, rng): for fitness, knowledge and confidence, two rolls each where a roll under the stat's value (as a percent of STAT_HARD_CAP from life.js) loses 1 point, only above a floor (FLOORS: fitness 8, knowledge 10, confidence 12); a training or study session that day (g.life.trainedDay / studiedDay === day) skips that stat. Confidence under 5 regains 1. Logs one summary line when anything dropped. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/decay.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/decay.js"
+  ],
+  "prompt": "Write out/sim/decay.test.mjs: node:assert tests for ./decay.js that run with plain node (import from \"./decay.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/calendar.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/calendar.js following SPEC.md's \"Engine conventions for sim modules\". Appointments and agenda (LoSeSB-style, see SPEC.md). g.life.calendar = [{id, day, hour, kind:'date'|'shift'|'class'|'reminder'|'delivery'|'plan', label, castId?, loc?}]. Export addAppointment(g, a), removeAppointment(g, id, {cancelled}) (a cancelled date with a castId costs 4 friendship and logs it), find(g, filter), agendaDay(g, day), nextAppointment(g, fromDay, fromHour), missed(g) returning past-due appointments not done, and cleanUp(g) dropping entries older than 7 days. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/calendar.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/calendar.js"
+  ],
+  "prompt": "Write out/sim/calendar.test.mjs: node:assert tests for ./calendar.js that run with plain node (import from \"./calendar.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/topics.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/events/cast.js",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/topics.js following SPEC.md's \"Engine conventions for sim modules\". Conversation topics (LoSeSB/The Fixer-style, see SPEC.md). Export TOPICS: 40 original entries {id, castIds:'*'|[ids], cond?(g), once?:'hour'|'day'|'ever', line:{you, them}, effects:{friendship?, mood?, knowledge?}} about EMS life, school, the town, hobbies, the weather. Export availableTopics(g, castId), talk(g, castId, topicId) applying effects and limits (g.life.talked[castId][topicId] = {day, hour}), and unlockDailyTopics(g, rng) that unlocks 0 to 2 locked topics per day into g.life.topicsKnown. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/topics.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/topics.js"
+  ],
+  "prompt": "Write out/sim/topics.test.mjs: node:assert tests for ./topics.js that run with plain node (import from \"./topics.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/districts.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/districts.js following SPEC.md's \"Engine conventions for sim modules\". Town structure (The Fixer-style, see SPEC.md). Export DISTRICTS grouping every LOCATIONS key from life.js into 3 or 4 districts (campus, downtown, residential, station row) with a hub; travelHours(from, to, weather?) = 0.25 inside a district, 0.6 between districts by bus ($2); population(loc, day, hour) 0..2 lower at night and when closed (use isOpen); DRESS_CODE (station and hospital want the job uniform, gym wants workout clothes) with dressCheck(g, loc) -> {ok, reason}; and arrivalHooks(g, loc) returning ids of on-arrival checks a caller can run. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/districts.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/districts.js"
+  ],
+  "prompt": "Write out/sim/districts.test.mjs: node:assert tests for ./districts.js that run with plain node (import from \"./districts.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/activityMeta.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js"
+  ],
+  "prompt": "Write out/sim/activityMeta.js following SPEC.md's \"Engine conventions for sim modules\". Tooltips and looping for activities (LoSeSB-style, see SPEC.md). Export describe(act, g) returning {duration, money, needs:[{key, delta}], stats:[{key, delta}], blocked: reason or null} built from an ACTIVITIES entry's fields (read life.js for its shape and for blockedReason), tooltipText(act, g) as one short line, and loop(g, actId, times, doActivityFn) that repeats an activity hour by hour until times runs out or it becomes blocked, returning {g, done, stoppedBecause}. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/activityMeta.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/activityMeta.js"
+  ],
+  "prompt": "Write out/sim/activityMeta.test.mjs: node:assert tests for ./activityMeta.js that run with plain node (import from \"./activityMeta.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/planner.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "src/campaign/life.js",
+   "out:sim/bills.js",
+   "out:sim/weather.js",
+   "out:sim/calendar.js"
+  ],
+  "prompt": "Write out/sim/planner.js following SPEC.md's \"Engine conventions for sim modules\". Today's planner as data for the UI. Read appointments from calendar.js (agendaDay). Export today(g, seed) returning {date, weather (from weather.js), items:[{hour, label, kind:'shift'|'class'|'course'|'bill'|'plan'|'delivery', urgent}]} built from life.js nextShift/classNow/nextClass, billsDueSoon, g.life.plans, g.life.deliveries; sorted by hour; urgent if within 2 hours or overdue. Export goalsHint(g) returning up to 3 short suggestions (rent due and money short, a certificate course open, burnout high). Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/planner.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/planner.js"
+  ],
+  "prompt": "Write out/sim/planner.test.mjs: node:assert tests for ./planner.js that run with plain node (import from \"./planner.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
+  "out": "sim/dayRollover.js",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/perks.js",
+   "out:sim/decay.js",
+   "out:sim/bills.js",
+   "out:sim/calendar.js",
+   "out:sim/topics.js"
+  ],
+  "prompt": "Write out/sim/dayRollover.js following SPEC.md's \"Engine conventions for sim modules\". The single day-rollover pipeline (The Fixer-style, see SPEC.md). Export newDay(g, {rng, seed}) that runs, in this order and each guarded so a missing module state is fine: dailyDecay, calendar cleanUp and missed-appointment logging, tickBills, unlockDailyTopics, shop restock flags (g.life.restockedDay for the mall on Wednesday and Saturday), and resetting per-day counters (g.life.trainedDay etc. are left alone, g.life.daily = {}). Import from the sibling modules. Keep it under 250 lines with a top comment explaining the system and which genre mechanic it borrows."
+ },
+ {
+  "out": "sim/dayRollover.test.mjs",
+  "ctx": [
+   "tools/llm/campaign/SPEC.md",
+   "out:sim/dayRollover.js"
+  ],
+  "prompt": "Write out/sim/dayRollover.test.mjs: node:assert tests for ./dayRollover.js that run with plain node (import from \"./dayRollover.js\"). Build a minimal g by hand ({money, fatigue, reputation, stats, life:{day:1, hour:9, location:'home', closet:{}, log:[], flags:{}}}) plus whatever the module needs. Test every exported function, defaults for missing state (old saves), purity (input not mutated, check with structuredClone and deepStrictEqual), and seeded rng where used. Print \"PASS <name>\" per test and exit 1 on failure."
+ },
+ {
   "out": "rpy/parse.js",
   "prompt": "Write an ES module exporting parseScript(text) that parses the Ren'Py-style format in SPEC.md into {labels:{name:[stmts]}} where each stmt is a plain object ({op:'say',who,text}, {op:'menu',items:[{text,cond,body}]}, {op:'if',branches:[{cond,body}],else}, {op:'scene',bg}, {op:'show',who,expr,at}, {op:'hide',who}, {op:'jump',to}, {op:'call',to}, {op:'return'}, {op:'set',target,opr,value}). Nested labels inside a label body become top-level labels and also fall through. Throw an Error with the line number on bad syntax. Conditions stay as strings. No dependencies.",
   "ctx": [

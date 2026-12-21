@@ -39,8 +39,6 @@ async function main() {
     await page.waitForTimeout(1700);
     await clickText(page, "Career Mode");
     await clickText(page, "Zero-To-Hero", { exact: true });
-    await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "campaignRenderPref", null, { timeout: 5000 });
-    await clickText(page, "2D", { exact: true });
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "campaignDisclaimer", null, { timeout: 5000 });
     console.log("1. Reached campaignDisclaimer via real clicks. OK");
 

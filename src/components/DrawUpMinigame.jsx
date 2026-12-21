@@ -7,6 +7,9 @@ import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 import EquipmentCard from "./EquipmentCard.jsx";
+import HintToggle from "./HintToggleMinigame.jsx";
+import SyringeDrag from "./SyringeDrag.jsx";
+import { useSyringeDrag } from "./useSyringeDrag.js";
 
 // Drawing up a medication: read the order, pick the matching vial out of a
 // small tray (the "right drug" check), pull the plunger to the ordered volume
@@ -81,8 +84,10 @@ function Vial({ name, cap, conc, selected, active, onClick }) {
 // The syringe itself: barrel graduated to 6 mL, plunger position driven live
 // by `vol`, and an air bubble at the tip that only clears once flicked. A
 // tinted fill (the vial's own cap color) shows what's actually in it.
-function Syringe({ vol, max, cap, bubble, hasVial, onFlick, flicks, minFlick = 0.15 }) {
+function Syringe({ vol, max, cap, bubble, hasVial, onFlick, flicks, onDraw, minFlick = 0.15 }) {
   const bx = 20, bw = 220, by = 40, bh = 26;
+  const drag = useSyringeDrag({ value: vol, max, step: max / 200, onChange: onDraw, span: bw - 6, viewWidth: 280 });
+  const px = bx + 3 + Math.max(0, Math.min(1, vol / max)) * (bw - 6);
   const fillW = Math.max(0, Math.min(bw - 6, (vol / max) * (bw - 6)));
   const canFlick = hasVial && bubble && vol > minFlick;
   return (
@@ -97,9 +102,13 @@ function Syringe({ vol, max, cap, bubble, hasVial, onFlick, flicks, minFlick = 0
       {Array.from({ length: Math.min(max, 12) + 1 }, (_, k) => { const i = max <= 12 ? k : (k * max) / 12; return (
         <line key={k} x1={bx + 3 + (i / max) * (bw - 6)} y1={by} x2={bx + 3 + (i / max) * (bw - 6)} y2={by + bh}
           stroke="#3A4A54" strokeWidth={k % 2 === 0 ? 1 : 0.6} />); })}
-      {/* plunger */}
-      <rect x={bx + fillW - 2} y={by - 4} width={6} height={bh + 8} rx={1.5} fill="#C8D3D9" />
-      <rect x={bx + fillW + 4} y={by + bh / 2 - 3} width={30} height={6} fill="#C8D3D9" />
+      {/* plunger: seal, rod and thumb rest, pulled back to draw */}
+      <g {...drag} aria-label="Plunger">
+        <rect x={0} y={0} width={280} height={90} fill="transparent" />
+        <line x1={px} y1={by + bh / 2} x2={px + 26} y2={by + bh / 2} stroke="#8FA1AB" strokeWidth={5} />
+        <rect x={px - 2} y={by + 2} width={5} height={bh - 4} rx={1.5} fill="#C8D3D9" />
+        <rect x={px + 26} y={by - 4} width={6} height={bh + 8} rx={2} fill="#C8D3D9" />
+      </g>
       {/* bubble, trapped near the needle end — click/tap directly on it to
           flick it up the barrel, a real repeated tap gesture rather than a
           "mark as done" checkbox */}
@@ -210,13 +219,13 @@ function OrderedDraw({ open, kind, pat, assist, interrupted, onResolve, forceOrd
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
+      <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)", maxHeight: "92vh", overflowY: "auto" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 4 }}>Draw up medication</div>
         <div style={{ fontSize: 12, color: C.text, marginBottom: 12 }}>
           Order: <b>{setup.order.name}</b>, {fmt(setup.amount)} {setup.order.unit}
         </div>
         <EquipmentCard name={"syringe"} caption="Syringe" />
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
             The patient's condition just changed. Check the alert once you're done, or abandon now.
@@ -224,23 +233,22 @@ function OrderedDraw({ open, kind, pat, assist, interrupted, onResolve, forceOrd
         )}
         {!flash && (
           <>
-            <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>1. Pick the vial. Read the label.</div>
+            <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>Pick a vial.</div><HintToggle k="drawUp" />
             <div style={{ display: "flex", justifyContent: "space-around", gap: 4, marginBottom: 12 }}>
               {setup.vials.map((v) => (
                 <Vial key={v.id} name={v.name} conc={`${v.conc} ${v.unit}/mL`} cap={capColorFor(v.id)} selected={vial === v.id} active={vial === v.id} onClick={() => setVial(v.id)} />
               ))}
             </div>
-            <Syringe vol={vol} max={setup.syringe} cap={vial ? capColorFor(vial) : "#5C6E78"} bubble={bubble} hasVial={!!vial} onFlick={onFlick} flicks={flicks} />
-            <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>2. Pull the plunger: {vol.toFixed(setup.syringe <= 3 ? 2 : 1)} mL{vial ? ` (${fmt(vol * vc(vial))} ${DRUG_UNITS[vial].unit})` : ""}</div>
-            <input type="range" min={0} max={setup.syringe} step={setup.syringe / 200} value={vol} onChange={(e) => setVol(Number(e.target.value))} style={{ width: "100%", marginBottom: 10 }} />
+            <Syringe onDraw={setVol} vol={vol} max={setup.syringe} cap={vial ? capColorFor(vial) : "#5C6E78"} bubble={bubble} hasVial={!!vial} onFlick={onFlick} flicks={flicks} />
+            <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>Plunger: {vol.toFixed(setup.syringe <= 3 ? 2 : 1)} mL{vial ? ` (${fmt(vol * vc(vial))} ${DRUG_UNITS[vial].unit})` : ""}</div>
             {mixing && (<>
               <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>2b. Add saline to a total of {mixTotal.toFixed(1)} mL{vial ? ` (${fmt(mixConc * 1000)} mcg/mL)` : ""}</div>
-              <input type="range" min={0} max={10} step={0.1} value={mixTotal} onChange={(e) => setMixTotal(Number(e.target.value))} style={{ width: "100%", marginBottom: 10 }} />
+              <SyringeDrag value={mixTotal} max={10} step={0.1} onChange={(v) => setMixTotal(v)} label="Total volume after dilution" />
               <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>2c. One dose: push {pushVol.toFixed(1)} mL of the mix{vial ? ` (${fmt(drawnAmount * 1000)} mcg)` : ""}</div>
-              <input type="range" min={0} max={5} step={0.1} value={pushVol} onChange={(e) => setPushVol(Number(e.target.value))} style={{ width: "100%", marginBottom: 10 }} />
+              <SyringeDrag value={pushVol} max={5} step={0.1} onChange={(v) => setPushVol(v)} label="Volume to push" />
             </>)}
             <div style={{ fontSize: 12, color: bubble ? C.faint : C.hr, marginBottom: 12 }}>
-              3. {bubble ? "Tap the bubble in the barrel above to flick it out." : "Air expelled."}
+              {bubble ? "There is a bubble in the barrel." : "Air expelled."}
             </div>
             <button onClick={draw} className="px-3 py-2 rounded w-full" style={{ background: "#122A18", border: `1px solid ${C.hr}`, color: C.hr }}>Confirm and cap</button>
           </>
@@ -301,7 +309,7 @@ const inMcg = id => DRUG_UNITS[id]?.labelUnit === "mcg";
 const concText = v => inMcg(v.id) ? `${fmt(v.conc * 1000)} mcg/mL` : `${v.conc} ${v.unit}/mL`;
 const amtText = (id, a, unit) => inMcg(id) ? `${fmt(a * 1000)} mcg (${fmt(a)} ${unit})` : `${fmt(a)} ${unit}`;
 
-function FreeDraw({ pat, interrupted, onResolve }) {
+function FreeDraw({ interrupted, onResolve }) {
   const [tray] = useState(FREE_TRAY);
   const [filter, setFilter] = useState("");
   const [vialKey, setVialKey] = useState(null);
@@ -336,13 +344,13 @@ function FreeDraw({ pat, interrupted, onResolve }) {
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
       <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 10, padding: 20, width: "min(520px,94vw)", maxHeight: "92vh", overflowY: "auto" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 8 }}>Draw up medication</div>
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         {interrupted && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
             The patient's condition just changed. Check the alert once you're done, or abandon now.
           </div>
         )}
-        <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>1. Pick a vial. Read the label and the strength.</div>
+        <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>Pick a vial.</div><HintToggle k="drawUp" />
         <input placeholder="Search vials" value={filter} onChange={e => setFilter(e.target.value)} aria-label="Search vials"
           style={{ width: "100%", marginBottom: 8, background: "#0B0F12", border: `1px solid ${C.line}`, color: C.text, borderRadius: 4, padding: "4px 8px", fontSize: 12 }} />
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6, maxHeight: 200, overflowY: "auto", marginBottom: 12, justifyContent: "center" }}>
@@ -351,26 +359,25 @@ function FreeDraw({ pat, interrupted, onResolve }) {
               onClick={() => { setVialKey(v.key); setVol(0); setBubble(true); setFlash(null); }} />
           ))}
         </div>
-        <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>2. Syringe</div>
+        <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>Syringe</div>
         <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
           {SYRINGES.map(sz => (
             <button key={sz} onClick={() => { setSyringe(sz); setVol(v => Math.min(v, sz)); }} aria-label={`${sz} mL syringe`}
               style={{ flex: 1, fontSize: 12, padding: "4px 0", borderRadius: 4, cursor: "pointer", background: syringe === sz ? "#122A18" : "#0B0F12", border: `1px solid ${syringe === sz ? C.hr : C.line}`, color: syringe === sz ? C.hr : C.text }}>{sz} mL</button>
           ))}
         </div>
-        <Syringe vol={vol} max={syringe} cap={vial ? capColorFor(vial.id) : "#5C6E78"} bubble={bubble} hasVial={!!vial} onFlick={onFlick} flicks={flicks} minFlick={0} />
-        <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>3. Pull the plunger: {vol.toFixed(syringe <= 3 ? 2 : 1)} mL{vial ? ` = ${amtText(vial.id, inSyringe, unit)}` : ""}</div>
-        <input type="range" aria-label="Plunger" min={0} max={syringe} step={syringe / 400} value={vol} onChange={e => setVol(Number(e.target.value))} style={{ width: "100%", marginBottom: 10 }} />
+        <Syringe onDraw={setVol} vol={vol} max={syringe} cap={vial ? capColorFor(vial.id) : "#5C6E78"} bubble={bubble} hasVial={!!vial} onFlick={onFlick} flicks={flicks} minFlick={0} />
+        <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>Plunger: {vol.toFixed(syringe <= 3 ? 2 : 1)} mL{vial ? ` = ${amtText(vial.id, inSyringe, unit)}` : ""}</div>
         <label style={{ fontSize: 12, color: C.faint, display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
           <input type="checkbox" checked={dilute} onChange={e => setDilute(e.target.checked)} /> Dilute with saline and push only part of it
         </label>
         {dilute && (<>
           <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>Total after saline: {total.toFixed(1)} mL{vial ? ` (${inMcg(vial.id) ? `${fmt(mixConc * 1000)} mcg` : `${fmt(mixConc)} ${unit}`}/mL)` : ""}</div>
-          <input type="range" aria-label="Total volume after dilution" min={0} max={syringe} step={syringe / 200} value={mixTotal} onChange={e => setMixTotal(Number(e.target.value))} style={{ width: "100%", marginBottom: 10 }} />
+          <SyringeDrag value={mixTotal} max={syringe} step={syringe / 200} onChange={(v) => setMixTotal(v)} label="Total volume after dilution" />
           <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>Push: {pushed.toFixed(2)} mL of the mix</div>
-          <input type="range" aria-label="Volume to push" min={0} max={total || syringe} step={(total || syringe) / 200} value={Math.min(pushVol, total || syringe)} onChange={e => setPushVol(Number(e.target.value))} style={{ width: "100%", marginBottom: 10 }} />
+          <SyringeDrag value={Math.min(pushVol, total || syringe)} max={total || syringe} step={(total || syringe) / 200} onChange={(v) => setPushVol(v)} label="Volume to push" />
         </>)}
-        <div style={{ fontSize: 12, color: bubble ? C.faint : C.hr, marginBottom: 8 }}>4. {bubble ? "Tap the bubble in the barrel to flick it out." : "Air expelled."}</div>
+        <div style={{ fontSize: 12, color: bubble ? C.faint : C.hr, marginBottom: 8 }}>{bubble ? "There is a bubble in the barrel." : "Air expelled."}</div>
         <div style={{ fontSize: 13, color: C.text, marginBottom: 10 }}>
           Dose in hand: <b>{vial ? `${amtText(vial.id, amount, unit)} of ${vial.name}` : "nothing"}</b>
         </div>

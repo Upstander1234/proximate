@@ -1,0 +1,138 @@
+// toon.js: the cel-shaded material for the 3D world, matched to the 2D avatar's
+// look (proposal 8.1). Constants come from the avatar renderer's style sheet
+// (the deleted src/avatar/engine/style.ts, ENGINE_STYLE): a crisp core-shadow
+// edge at N.L = 0.2 with a 0.03 soft band, the far side dropping toward a
+// deeper tone by 0.5. Outlines are Babylon's inverted-hull outline renderer.
+import { ShaderMaterial, Effect, Color3, Vector3 } from "@babylonjs/core";
+
+export const TOON_STYLE = {
+  celEdge: 0.2,
+  celSoft: 0.03,
+  occlusion: 0.5,
+  // Shadow tone: base color times this tint (slightly cool, as in the avatar's
+  // shade ramp). The tint values are no anchor; set by eye against the sprites.
+  shadeTint: [0.68, 0.70, 0.82],
+  ambient: 0.18,
+  outlineColor: new Color3(0.1, 0.11, 0.13),
+  // Inverted-hull width in meters. It must stay below how far lamps and glass
+  // stand proud of the body (1.5-2 cm in the Blender models), or the body hull
+  // buries them. A screen-space edge pass can replace this later.
+  outlineWidth: 0.008,
+  // Outlines cost a second draw of the mesh, and a fixed 8 mm hull is under a
+  // pixel wide past about 40 m anyway, so they are switched off beyond this.
+  // Measured on the slice map with 12 cars: 218 of 358 drawn meshes were
+  // outlined, which was 38% of all draw calls.
+  outlineMaxDist: 40,
+};
+
+/**
+ * Switch outlines off for meshes far from the camera. One scene-level hook, not
+ * a per-mesh one: a mesh with its own render observer cannot have its draw
+ * recorded and replayed (Mesh._runsCodeOnDraw), which costs more than it saves.
+ * Runs after the active meshes are chosen and before they are drawn.
+ */
+export function installOutlineCulling(scene, maxDist = TOON_STYLE.outlineMaxDist) {
+  if (scene._toonOutlineCulling) return scene._toonOutlineCulling;
+  const d2 = maxDist * maxDist;
+  const obs = scene.onBeforeDrawPhaseObservable.add(() => {
+    const cam = scene.activeCamera;
+    if (!cam) return;
+    const eye = cam.globalPosition;
+    const act = scene.getActiveMeshes();
+    for (let i = 0; i < act.length; i++) {
+      const m = act.data[i];
+      if (!m.metadata?.toonOutline) continue;
+      const p = m.getAbsolutePosition();
+      const dx = p.x - eye.x, dy = p.y - eye.y, dz = p.z - eye.z;
+      m.renderOutline = dx * dx + dy * dy + dz * dz < d2;
+    }
+  });
+  scene._toonOutlineCulling = obs;
+  return obs;
+}
+
+Effect.ShadersStore.toonVertexShader = `
+precision highp float;
+attribute vec3 position; attribute vec3 normal;
+uniform mat4 world; uniform mat4 worldViewProjection;
+varying vec3 vN;
+void main() { vN = normalize((world * vec4(normal, 0.0)).xyz); gl_Position = worldViewProjection * vec4(position, 1.0); }`;
+
+Effect.ShadersStore.toonFragmentShader = `
+precision highp float;
+varying vec3 vN;
+uniform vec3 base; uniform vec3 shadeTint; uniform vec3 lightDir;
+uniform float celEdge; uniform float celSoft; uniform float occlusion; uniform float ambient; uniform float emissive; uniform float alpha;
+void main() {
+  vec3 n = normalize(vN);
+  float d = dot(n, -lightDir);
+  float lit = smoothstep(celEdge - celSoft, celEdge + celSoft, d);
+  vec3 shade = base * shadeTint;
+  vec3 deep = shade * (1.0 - occlusion * smoothstep(0.0, -0.6, d));
+  vec3 c = mix(deep, base, lit) + base * ambient * (1.0 - lit);
+  c = mix(c, base, emissive);
+  gl_FragColor = vec4(pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2)), alpha);
+}`;
+
+// The same cel ramp with the base color read per vertex, for meshes baked from several materials into
+// one draw (far pedestrians, person.js).
+Effect.ShadersStore.toonVcVertexShader = Effect.ShadersStore.toonVertexShader
+  .replace("attribute vec3 normal;", "attribute vec3 normal; attribute vec4 color; varying vec3 vC;")
+  .replace("void main() {", "void main() { vC = color.rgb;");
+Effect.ShadersStore.toonVcFragmentShader = Effect.ShadersStore.toonFragmentShader
+  .replace("uniform vec3 base;", "varying vec3 vC;")
+  .replace("void main() {", "void main() { vec3 base = vC;");
+
+/** One toon material. color is linear RGB (Color3); vertexColors reads it from the mesh instead. */
+export function toonMaterial(scene, name, color, { lightDir = new Vector3(-0.4, -1, 0.3), emissive = 0, alpha = 1, vertexColors = false } = {}) {
+  const m = new ShaderMaterial(name, scene, vertexColors ? "toonVc" : "toon", {
+    attributes: vertexColors ? ["position", "normal", "color"] : ["position", "normal"],
+    uniforms: ["world", "worldViewProjection", "base", "shadeTint", "lightDir", "celEdge", "celSoft", "occlusion", "ambient", "emissive", "alpha"],
+    needAlphaBlending: alpha < 1,
+  });
+  const s = TOON_STYLE;
+  if (!vertexColors) { m.setColor3("base", color); m.metadata = { base: color }; }
+  m.setVector3("shadeTint", new Vector3(...s.shadeTint));
+  m.setVector3("lightDir", lightDir.normalizeToNew());
+  m.setFloat("celEdge", s.celEdge);
+  m.setFloat("celSoft", s.celSoft);
+  m.setFloat("occlusion", s.occlusion);
+  m.setFloat("ambient", s.ambient);
+  m.setFloat("emissive", emissive);
+  m.setFloat("alpha", alpha);
+  if (alpha < 1) { m.backFaceCulling = false; m.disableDepthWrite = true; }
+  return m;
+}
+
+/**
+ * Replace every imported (PBR) material under root with a toon material of the
+ * same base color, and turn on outlines. Lamp_* materials are drawn unlit so
+ * the game can drive them; glass gets no outline.
+ */
+export function applyToon(root, scene, opts = {}) {
+  const cache = new Map();
+  for (const mesh of root.getChildMeshes(false)) {
+    const src = mesh.material;
+    if (!src) continue;
+    let m = cache.get(src.name);
+    if (!m) {
+      const col = src.albedoColor ?? src.diffuseColor ?? new Color3(1, 1, 1);
+      const lamp = /^Lamp_/.test(src.name);
+      m = toonMaterial(scene, `toon_${src.name}`, col.clone(), { ...opts, emissive: lamp ? 0.85 : 0, alpha: /Glass/i.test(src.name) ? 0.22 : 1 });
+      // Double-sided: from the driver's seat the cab shell is seen from inside.
+      m.backFaceCulling = false;
+      cache.set(src.name, m);
+    }
+    mesh.material = m;
+    // Glass must not block picking the controls from inside the cab.
+    if (/Glass/i.test(src.name)) mesh.isPickable = false;
+    if (!/Glass/i.test(src.name)) {
+      mesh.renderOutline = true;
+      mesh.outlineColor = TOON_STYLE.outlineColor;
+      mesh.outlineWidth = TOON_STYLE.outlineWidth;
+      mesh.metadata = { ...(mesh.metadata ?? {}), toonOutline: true };
+    }
+  }
+  installOutlineCulling(scene);
+  return cache;
+}

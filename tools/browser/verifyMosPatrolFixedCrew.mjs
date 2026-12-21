@@ -10,7 +10,7 @@
 // id, and that the "partners" recruit screen renders it correctly with the
 // now-generalized fixed-crew note text (previously hardcoded to "flies the
 // aircraft," which only fit flight's pilot).
-import { launch, clickText, getState } from "./driver.mjs";
+import { launch, clickText, getState, toTitleScreen } from "./driver.mjs";
 
 const URL = process.env.PROXIMATE_URL || "http://localhost:5173";
 
@@ -18,18 +18,25 @@ async function main() {
   const { browser, page, consoleErrors } = await launch({ headless: true });
   try {
     await page.goto(URL, { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => { try { localStorage.clear(); } catch {} });
+    await page.reload();
+    await page.waitForTimeout(500);
+    await toTitleScreen(page);
     await clickText(page, "Go on shift");
     await clickText(page, "I understand");
     await clickText(page, "New save");
     await clickText(page, "I understand");
     await clickText(page, "Start");
     await page.waitForTimeout(1700);
+    // Master of Your Scope was removed 2026-12-01; this covers saves that already picked it (learningMode "mos")
+    await page.evaluate(() => window.__proximateTestSetState((s) => ({ ...s, learningMode: "mos" })));
     await clickText(page, "Career Mode");
-    await clickText(page, "Master of Your Scope", { exact: true });
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "level", null, { timeout: 5000 });
-    console.log("1. Real clicks: Career Mode -> Master of Your Scope -> level. OK");
+    console.log("1. Older Master of Your Scope save: Career Mode -> level. OK");
 
-    await clickText(page, "Layperson", { exact: true });
+    // The level pick now applies defaultManualSetup and jumps to scope, so the department/vehicle/partners
+    // screens are no longer reachable by clicking; enter the department screen directly with the level set.
+    await page.evaluate(() => window.__proximateTestSetState((s) => ({ ...s, level: "layperson", phase: "department" })));
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "department", null, { timeout: 5000 });
     await clickText(page, "Campus PD", { exact: true });
     await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "vehicle", null, { timeout: 5000 });

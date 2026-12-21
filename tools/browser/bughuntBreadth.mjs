@@ -159,6 +159,22 @@ async function main() {
       // The panel label is "Crew · N" (with a count) — non-exact match.
       await clickText(page, "Crew");
       await page.waitForTimeout(200);
+      // Task buttons exist only in an open drawer: open the first card's
+      // drawer (the Bystander) before reading the task list.
+      const firstToggle = page.getByTestId("crew-toggle").first();
+      if ((await firstToggle.count()) && (await firstToggle.getAttribute("aria-expanded")) !== "true") {
+        await firstToggle.click({ force: true });
+        await page.waitForTimeout(200);
+      }
+      if ((await firstToggle.count()) && !(await page.getByTestId("crew-drawer").count()))
+        throw new Error("Crew tab: the first card's drawer did not open");
+      // Blocked-by-indication tasks sit behind More; open it so the list read
+      // below is the same full list the old always-open card showed.
+      const more = page.getByTestId("crew-more").first();
+      if ((await more.count()) && (await more.getAttribute("aria-expanded")) !== "true") {
+        await more.click({ force: true });
+        await page.waitForTimeout(150);
+      }
       const crewText = await page.locator("body").innerText();
       const hasCrew = crewText.includes("Compressions") || crewText.includes("Ventilate");
       console.log(`  Crew tab: task buttons visible=${hasCrew}`);

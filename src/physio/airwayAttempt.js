@@ -70,7 +70,8 @@ export function bladeStimulus(pat) {
   pat.laryngoStimulus = Math.max(pat.laryngoStimulus || 0, (1 - blunt) * (1 - sedBlunt));
 }
 
-// reason: "success" | "noview" | "esophageal" | "shallow" | "mainstem" | "miss"
+// reason: "success" | "noview" | "shallow" | "esophagealRecognized" | "esophagealUnrecognized"
+// | "mainstemRecognized" | "mainstemUnrecognized" | "pulledGood" | "miss" (any non-success is a missed attempt)
 // detail: { viewGrade } optional. Returns a short list of events for the log.
 export function applyAirwayAttempt(pat, reason, detail = {}) {
   const events = [];

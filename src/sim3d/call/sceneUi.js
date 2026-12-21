@@ -1,0 +1,238 @@
+// sceneUi.js: the on-scene overlay for the 3D slice. The patient's own actions
+// (listed by the held interaction ring, ../ui/interact.js, when the player is
+// looking at him within reach), an observation feed of what the player saw or did
+// (timestamped, the debrief's source), and the readout of a finger pulse
+// oximeter once one is on.
+// No live vitals appear anywhere unless a device measured them.
+
+import { bvmQuality, VOL_LO, VOL_HI } from "../../call/bvmQuality.js";
+import { oximeterOffset, oximeterReading, CUFFS } from "../../call/measurement/biases.js";
+import { createManualBp } from "../../call/manualBp.js";
+import { airwayBlockReason } from "../../orderGates.js";
+import { interview } from "./interview.js";
+
+const REACH_M = 1.8;
+// The bag fills 0.05 every 80 ms while squeezed, the same as the 2D minigame (0.625 per second).
+const SQUEEZE_PER_S = 0.625;
+// Finger oximeters need several pulses to lock; about 5-8 s to a stable first
+// reading on a perfused finger. [A]
+const OXIMETER_ACQUIRE_S = 6;
+
+export function createSceneUi({ runtime, log, now, events = [], signal }) {
+  const { pr } = runtime.scenario;
+  const poss = pr.poss;
+  const css = "position:fixed;font:14px system-ui,sans-serif;color:#e8eef0;z-index:10;";
+  const feed = document.createElement("div");
+  feed.style.cssText = css + "left:12px;bottom:56px;max-width:46vw;background:#0d161bb0;border-radius:6px;padding:6px 10px;line-height:1.45";
+  const ox = document.createElement("div");
+  ox.style.cssText = css + "right:14px;bottom:56px;background:#05090b;border:2px solid #2d3a40;border-radius:10px;padding:8px 14px;font:600 22px ui-monospace,monospace;color:#7CFFB2;display:none";
+  // The aneroid gauge in your hand: graduations and a needle, nothing else.
+  const dial = document.createElement("div");
+  dial.dataset.bpGauge = "1";
+  dial.style.cssText = css + "right:14px;bottom:130px;width:170px;display:none";
+  dial.innerHTML = gaugeSvg();
+  document.body.append(feed, ox, dial);
+  const needle = dial.querySelector("[data-needle]");
+
+  const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+  function note(text) {
+    log.push({ t: now(), text });
+    const lines = log.slice(-6).map((e) => `<div><span style="color:#8fb3c0">${fmt(e.t)}</span> ${e.text}</div>`);
+    feed.innerHTML = lines.join("");
+  }
+  // The same moments, kept as records rather than prose: this is what the handoff
+  // and the debrief are allowed to draw on, so what the player never saw, never
+  // measured and never gave cannot appear in either.
+  const record = (kind, extra) => { events.push({ t: now(), kind, ...extra }); };
+  const measured = {};   // vital -> { value, at }, written only by a device
+
+  const oxState = { on: false, at: 0, last: 0, offset: 0 };
+  // Bagging: the mask is held on his face and the bag is squeezed with the B key. How long a squeeze
+  // is held is the volume; the gap between squeezes is the rate (both in the call's own clock, so a
+  // sped-up or paused call bags at the same pace as the patient breathes). Nothing tells the player the target:
+  // the chest, the oximeter and the capnograph are the feedback.
+  const bag = { on: false, down: null, breaths: [], lastPush: 0 };
+  const bagBreath = () => {
+    if (bag.down == null) return;
+    const v = Math.min(1, (now() - bag.down) * SQUEEZE_PER_S);
+    bag.down = null;
+    bag.breaths.push({ t: now() * 1000, v });
+    record("bvm", { volume: Math.round(v * 100) / 100 });
+    note(v > VOL_HI ? `The chest rises high and ${poss} belly swells.` : v < VOL_LO ? "The chest barely moves." : "The chest rises.");
+  };
+  if (typeof addEventListener === "function") {
+    addEventListener("keydown", (e) => { if (e.code === "KeyB" && bag.on && bag.down == null && !e.repeat) bag.down = now(); }, { signal });
+    addEventListener("keyup", (e) => { if (e.code === "KeyB") bagBreath(); }, { signal });
+  }
+  // Manual blood pressure: a cuff of the size you picked, a bulb (hold H), a valve (hold V, with Shift
+  // wide open), a stethoscope you listen through, and M to note the number under the needle.
+  const cuffState = { bp: null, steth: false, last: 0, beat: 0, beats: 0 };
+  const held = new Set();
+  let audio = null;
+  const tap = () => {
+    cuffState.beats++;
+    const Ctx = typeof window !== "undefined" && (window.AudioContext || window.webkitAudioContext);
+    if (!Ctx) return;
+    audio ??= new Ctx();
+    const osc = audio.createOscillator(), gain = audio.createGain(), t = audio.currentTime;
+    osc.frequency.setValueAtTime(85, t); osc.frequency.exponentialRampToValueAtTime(60, t + 0.08);
+    gain.gain.setValueAtTime(0.5, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    osc.connect(gain).connect(audio.destination); osc.start(t); osc.stop(t + 0.11);
+  };
+  const BP_KEYS = new Set(["KeyH", "KeyV", "ShiftLeft", "ShiftRight"]);
+  const markBp = () => {
+    if (!cuffState.bp) return;
+    const before = cuffState.bp.reading();
+    cuffState.bp.mark();
+    const r = cuffState.bp.reading();
+    if (r && !before) {
+      measured.bp = { value: r, at: now() };
+      note(`Blood pressure ${r} by cuff and stethoscope.`);
+    }
+  };
+  if (typeof addEventListener === "function") {
+    addEventListener("keydown", (e) => {
+      if (BP_KEYS.has(e.code)) held.add(e.code);
+      if (e.code === "KeyM" && !e.repeat) markBp();
+    }, { signal });
+    addEventListener("keyup", (e) => held.delete(e.code), { signal });
+    addEventListener("blur", () => held.clear(), { signal });
+  }
+  const removeCuff = () => {
+    cuffState.bp = null; dial.style.display = "none";
+    note("Cuff off."); record("detach", { id: "bpcuff" });
+  };
+  const putCuff = (size) => {
+    cuffState.bp = createManualBp(size); cuffState.last = now(); dial.style.display = "block";
+    note(`${size[0].toUpperCase()}${size.slice(1)} cuff (${CUFFS[size].w} x ${CUFFS[size].l} cm) on ${poss} left upper arm.`);
+    record("attach", { id: "bpcuff", size });
+  };
+  function updateBp() {
+    const bp = cuffState.bp;
+    if (!bp) return;
+    const t = now(), dt = Math.max(0, Math.min(1, t - cuffState.last));
+    cuffState.last = t;
+    if (held.has("KeyH")) bp.pump(dt);
+    else if (held.has("KeyV")) bp.release(dt, held.has("ShiftLeft") || held.has("ShiftRight"));
+    needle.setAttribute("transform", `rotate(${-150 + bp.pressure} 85 85)`);
+    const v = runtime.vitals;
+    if (cuffState.steth && v.hr > 0 && t - cuffState.beat >= 60 / v.hr) {
+      cuffState.beat = t;
+      if (bp.audible(v)) tap();
+    }
+  }
+
+  let naloxoneGiven = 0;
+  const ACTIONS = [
+    { id: "rouse", label: "Tap shoulders and shout", run: () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", text: s }); } },
+    { id: "pupils", label: "Penlight: pupils", run: () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); } },
+    { id: "ox", label: () => (oxState.on ? "Remove finger pulse oximeter" : "Finger pulse oximeter on"), run: () => {
+      oxState.on = !oxState.on; oxState.at = now();
+      if (oxState.on) oxState.offset = oximeterOffset(Math.random);   // the sensor's own error, drawn once per attachment
+      ox.style.display = oxState.on ? "block" : "none";
+      note(oxState.on ? `Pulse oximeter on ${poss} right index finger.` : "Pulse oximeter off.");
+      record(oxState.on ? "attach" : "detach", { id: "pulseox" });
+    } },
+    { id: "cuff", label: () => (cuffState.bp ? "Take the cuff off" : `Blood pressure cuff on ${poss} arm`),
+      // Which size is the player's call, from the arm in front of them.
+      children: () => (cuffState.bp ? [{ id: "cuff_off", label: "Take it off", run: removeCuff }]
+        : Object.keys(CUFFS).map((k) => ({ id: `cuff_${k}`, label: `${k === "small" ? "Small adult" : k === "large" ? "Large adult" : "Adult"} cuff`, run: () => putCuff(k) }))) },
+    { id: "steth", label: () => (cuffState.steth ? `Stethoscope off ${poss} arm` : `Stethoscope to the crook of ${poss} elbow`), run: () => {
+      cuffState.steth = !cuffState.steth;
+      note(cuffState.steth ? `Stethoscope bell in the crook of ${poss} left elbow.` : "Stethoscope away.");
+    } },
+    { id: "bvm", label: () => (bag.on ? "Take the mask off" : `Bag-valve-mask on ${poss} face`), run: () => {
+      // Somebody awake and breathing well enough will not take a mask: the 2D game's own gate.
+      const why = bag.on ? null : airwayBlockReason("bvm", { v: runtime.vitals, measuredSpo2: measured.spo2?.value });
+      if (why) { note(why); return; }
+      bag.on = !bag.on; bag.down = null;
+      if (bag.on) { bag.breaths = []; note(`You hold the mask on ${poss} face with the bag in your other hand.`); record("attach", { id: "bvm" }); }
+      else { runtime.stopBvm(); note("You take the mask off."); record("detach", { id: "bvm", breaths: bag.breaths.length }); }
+    } },
+    { id: "narcan", label: "Naloxone 4 mg intranasal", run: () => {
+      // One 4 mg/0.1 mL device per nostril dose; repeat every 2-3 min as needed
+      // (Narcan nasal spray label). [A]
+      naloxoneGiven++;
+      runtime.give("naloxone_in", 4);
+      note(`Naloxone 4 mg into the ${naloxoneGiven % 2 ? "right" : "left"} nostril.`);
+      record("dose", { id: "naloxone_in", amount: 4, route: "IN" });
+    } },
+  ];
+
+  function update() {
+    updateBp();
+    // Once a second the bagging so far is judged and handed to the patient.
+    if (bag.on && bag.breaths.length && now() - bag.lastPush >= 1) {
+      bag.lastPush = now();
+      const q = bvmQuality(bag.breaths, now() * 1000);
+      if (q) runtime.bvm(q.volQ, q.rateQ);
+    }
+    if (!oxState.on) return;
+    const t = now();
+    if (t - oxState.at < OXIMETER_ACQUIRE_S) { ox.textContent = "SpO2 --  PR --"; return; }
+    if (t - oxState.last < 1) return; // the display refreshes about once a second
+    oxState.last = t;
+    const v = runtime.vitals;
+    const shown = v.spo2 == null ? null : oximeterReading(v.spo2, oxState.offset);
+    ox.textContent = `SpO2 ${shown ?? "--"}%  PR ${v.hr ?? "--"}`;
+    // The reading on the screen is the reading on the record: same number, same time.
+    if (shown != null) measured.spo2 = { value: shown, at: t };
+    if (v.hr != null) measured.pr = { value: v.hr, at: t };
+  }
+
+  /** A typed question, to the patient or to whoever is with them. */
+  function ask(text, { toBystander = false } = {}) {
+    const q = text.trim();
+    if (!q) return [];
+    const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    note(`YOU: "${esc(q)}"`);
+    const heard = interview(runtime.state, runtime.vitals, q, runtime.scenario, { toBystander });
+    const deliver = (list) => {
+      for (const h of list) {
+        if (h.say) note(esc(h.say)); // a model's words are text, never markup
+        if (h.find) record("finding", { what: `history:${h.find}`, text: h.find });
+      }
+      talk?.say(list, { toBystander });
+    };
+    const better = talk?.improve(q, heard, { toBystander });
+    if (better) heard.pending = better.then(deliver);
+    else deliver(heard);
+    return heard;
+  }
+  let talk = null;
+
+  return { ask, update, note, events, setTalk: (t) => { talk = t; }, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
+    /** The patient's own actions, for the interaction ring to list. */
+    actions: () => ACTIONS,
+    /** How close the player's hands have to be for those actions. */
+    reach: REACH_M,
+    /** What a device measured, newest value per vital, for the handoff. */
+    observed: () => measured,
+    /** A partner put a device on: it is the same device, with the same error and delay. */
+    deviceOn(id) {
+      if (id === "pulseox" && !oxState.on) ACTIONS.find((a) => a.id === "ox").run();
+      if (id === "bpcuff" && !cuffState.bp) putCuff("adult");
+    },
+    /** A reading the partner called out goes on the same record as the player's own. */
+    heard(readings) { for (const [k, value] of Object.entries(readings)) measured[k] = { value, at: now() }; },
+    squeeze: { down() { if (bag.on && bag.down == null) bag.down = now(); }, up: bagBreath },
+    get bagging() { return bag.on; },
+    /** What the hands are doing right now, for the animation. */
+    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null }; },
+    /** For checks: cuff pressure, what has been marked, and how many sounds have played. */
+    get bp() { return cuffState.bp && { pressure: cuffState.bp.pressure, ...cuffState.bp.marks, beats: cuffState.beats }; },
+    dispose() { feed.remove(); ox.remove(); dial.remove(); audio?.close(); } };
+}
+
+/** A dial from 0 to 300 mmHg over 300 degrees, ticked every 10 and numbered every 40. */
+function gaugeSvg() {
+  const at = (mmHg, r) => { const a = (mmHg - 150) * Math.PI / 180; return [85 + r * Math.sin(a), 85 - r * Math.cos(a)]; };
+  let marks = "";
+  for (let p = 0; p <= 300; p += 2) {
+    const [x1, y1] = at(p, 78), [x2, y2] = at(p, p % 20 === 0 ? 66 : p % 10 === 0 ? 70 : 74);
+    marks += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1b2226" stroke-width="${p % 20 === 0 ? 1.6 : 0.6}"/>`;
+    if (p % 40 === 0) { const [x, y] = at(p, 55); marks += `<text x="${x}" y="${y + 3}" font-size="9" text-anchor="middle" fill="#1b2226">${p}</text>`; }
+  }
+  return `<svg viewBox="0 0 170 170" width="170" height="170"><circle cx="85" cy="85" r="83" fill="#e9ecea" stroke="#2d3a40" stroke-width="3"/>${marks}
+    <line data-needle x1="85" y1="85" x2="85" y2="14" stroke="#b3261e" stroke-width="2" transform="rotate(-150 85 85)"/><circle cx="85" cy="85" r="5" fill="#2d3a40"/></svg>`;
+}

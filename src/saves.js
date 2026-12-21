@@ -84,3 +84,19 @@ export function importSaveText(text) {
   writeSave(id, parsed.state, { name: parsed.meta?.name || "Imported save" });
   return id;
 }
+
+// ---- render mode (3D transition, proposal 6.5) ---------------------------------------------------
+// Which client a save is played in. It is save METADATA, not game state: the call, the patient and
+// the career are the same either way, so an old save (no field) and a 2D save are the same thing and
+// load unchanged. A save reads as "2d" unless it says "3d".
+export const RENDER_MODES = ["2d", "3d"];
+export const renderModeOf = (meta) => (RENDER_MODES.includes(meta?.renderMode) && meta.renderMode) || "2d";
+export function setSaveRenderMode(id, mode) {
+  if (!RENDER_MODES.includes(mode)) return false;
+  const idx = readIndex();
+  const i = idx.findIndex((s) => s.id === id);
+  if (i < 0) return false;
+  idx[i] = { ...idx[i], renderMode: mode };
+  writeIndex(idx);
+  return true;
+}

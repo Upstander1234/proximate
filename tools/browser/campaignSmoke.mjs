@@ -50,8 +50,6 @@ async function establishBaseState(page) {
   await page.waitForTimeout(1700);
   await clickText(page, "Career Mode");
   await clickText(page, "Zero-To-Hero", { exact: true });
-  await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "campaignRenderPref", null, { timeout: 10000 });
-  await clickText(page, "2D", { exact: true });
   await page.waitForFunction(
     () => window.__proximateTestGetState && window.__proximateTestGetState()?.phase === "campaignDisclaimer",
     null, { timeout: 10000 }

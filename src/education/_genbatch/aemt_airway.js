@@ -66,10 +66,10 @@ export const BATCH = [
     question:
       "In infants and young children compared to adults, the airway anatomy is characterized by:",
     choices: [
-      "A larger, more rigid trachea and a lower, more posterior tongue",
-      "A proportionally larger tongue, a higher and more anterior larynx, and a floppier epiglottis",
+      "A larger, more rigid trachea with a lower and more posterior tongue",
+      "A larger tongue, a higher and more anterior larynx, and a floppier epiglottis",
       "A smaller tongue relative to the mouth and a lower larynx positioned at C6",
-      "An airway that is widest at the vocal cords, identical to adult anatomy",
+      "An airway that is widest at the vocal cords, identical to adult anatomy"
     ],
     answerIndex: 1,
     explanation:
@@ -135,12 +135,7 @@ export const BATCH = [
     level: "AEMT",
     clinicalJudgment: false,
     question: "Which sizing method is correct for a nasopharyngeal airway (NPA)?",
-    choices: [
-      "Corner of the mouth to the tragus of the ear",
-      "Tip of the nose to the earlobe (or angle of the jaw)",
-      "Xiphoid process to the umbilicus",
-      "Corner of the mouth to the sternal notch",
-    ],
+    choices: ["Corner of the mouth to the tragus of the ear on the same side", "Tip of the nose to the earlobe (or angle of the jaw)", "Corner of the mouth to the angle of the jaw", "Corner of the mouth to the sternal notch"],
     answerIndex: 1,
     explanation:
       "A nasopharyngeal airway is sized by measuring from the tip of the patient's nose to the earlobe or angle of the jaw, and its diameter is typically matched to the size of the patient's nostril or little finger. The other listed measurements are used for OPA sizing or are not airway-sizing landmarks at all.",
@@ -171,10 +166,10 @@ export const BATCH = [
     question:
       "A nasopharyngeal airway is inserted, and the patient develops significant epistaxis (nosebleed). This is a known complication most associated with which patient risk factor?",
     choices: [
-      "History of well-controlled hypertension",
+      "A history of well-controlled hypertension",
       "Suspected basilar skull fracture or coagulopathy",
-      "History of seasonal allergies",
-      "Recent dental work",
+      "A history of seasonal allergies and congestion",
+      "Recent dental work or a tooth extraction"
     ],
     answerIndex: 1,
     explanation:
@@ -220,10 +215,10 @@ export const BATCH = [
     question:
       "A rigid (Yankauer) suction catheter is preferred over a soft, flexible catheter for which clinical situation?",
     choices: [
-      "Suctioning a tracheostomy tube",
-      "Suctioning thick vomitus or large particulate matter from the oropharynx",
-      "Suctioning an endotracheal tube in an intubated patient",
-      "Suctioning the nasal passages",
+      "Suctioning secretions through a tracheostomy tube",
+      "Suctioning thick vomitus or large particles from the mouth",
+      "Suctioning an endotracheal tube in an intubated adult",
+      "Suctioning thin secretions from both nasal passages"
     ],
     answerIndex: 1,
     explanation:
@@ -239,9 +234,9 @@ export const BATCH = [
       "While suctioning a patient, the AEMT notes the cardiac monitor shows a new bradycardia developing. What is the most appropriate action?",
     choices: [
       "Continue suctioning until the airway is completely clear",
-      "Stop suctioning, reoxygenate the patient, and monitor the heart rate",
-      "Increase suction pressure to finish more quickly",
-      "Switch to a rigid catheter and continue",
+      "Stop suctioning, reoxygenate, and monitor the heart rate",
+      "Increase the suction pressure to finish more quickly",
+      "Switch to a rigid catheter and continue suctioning"
     ],
     answerIndex: 1,
     explanation:
@@ -254,12 +249,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which oxygen delivery device can provide the highest concentration of supplemental oxygen without positive pressure ventilation?",
-    choices: [
-      "Nasal cannula",
-      "Simple face mask",
-      "Non-rebreather mask",
-      "Venturi mask",
-    ],
+    choices: ["Nasal cannula", "Simple face mask", "Non-rebreather mask", "Venturi (air-entrainment) mask"],
     answerIndex: 2,
     explanation:
       "A non-rebreather mask with a properly inflated reservoir bag and a tight seal can deliver an FiO2 of approximately 80-95% at 10-15 L/min, the highest concentration achievable without positive pressure ventilation. A nasal cannula delivers roughly 24-44%, a simple face mask roughly 40-60%, and a Venturi mask provides precisely titrated lower concentrations.",
@@ -284,10 +274,10 @@ export const BATCH = [
     question:
       "A non-rebreather mask is applied to a hypoxic patient, but the reservoir bag remains flat and does not inflate. What should the AEMT do first?",
     choices: [
-      "Apply the mask anyway; the flat bag will not affect oxygen delivery",
-      "Increase the oxygen flow rate until the reservoir bag inflates before applying the mask",
-      "Switch immediately to bag-valve-mask ventilation",
-      "Remove the mask and use a nasal cannula instead",
+      "Apply the mask anyway, since a flat bag does not affect oxygen delivery",
+      "Increase the flow until the reservoir bag inflates, then apply the mask",
+      "Switch immediately to bag-valve-mask ventilation for this patient",
+      "Remove the mask and switch to a nasal cannula at 6 L/min instead"
     ],
     answerIndex: 1,
     explanation:
@@ -303,9 +293,9 @@ export const BATCH = [
       "A patient with a chronic history of severe COPD is found with an SpO2 of 88% and is mildly confused but breathing adequately. Which consideration is most important when deciding on the oxygen delivery method?",
     choices: [
       "COPD patients should never receive supplemental oxygen under any circumstances",
-      "Titrate oxygen to an appropriate target saturation rather than immediately placing a non-rebreather mask, since some COPD patients rely partially on a hypoxic drive",
-      "Always apply a non-rebreather mask at 15 L/min regardless of the patient's baseline status",
-      "Withhold oxygen until the patient becomes unresponsive",
+      "Titrate oxygen to a target saturation rather than starting with a non-rebreather",
+      "Always apply a non-rebreather at 15 L/min, whatever the patient's baseline",
+      "Withhold all oxygen until the patient becomes unresponsive, then start it"
     ],
     answerIndex: 1,
     explanation:
@@ -319,9 +309,9 @@ export const BATCH = [
     question: "Which of the following is a correct indication for bag-valve-mask (BVM) ventilation?",
     choices: [
       "A patient with a respiratory rate of 16 and adequate tidal volume",
-      "A patient in respiratory arrest or with severely inadequate respiratory effort",
+      "A patient in respiratory arrest or with severely inadequate effort",
       "A fully alert patient complaining of mild shortness of breath",
-      "A patient who requires only supplemental oxygen via nasal cannula",
+      "A patient who requires only supplemental oxygen by nasal cannula"
     ],
     answerIndex: 1,
     explanation:
@@ -348,12 +338,7 @@ export const BATCH = [
     clinicalJudgmentStep: "evaluation",
     question:
       "Which finding best indicates that bag-valve-mask ventilation is being performed effectively?",
-    choices: [
-      "The reservoir bag stays fully inflated throughout every breath",
-      "Visible, symmetric chest rise with each ventilation and improving or maintained SpO2",
-      "The patient's jaw is relaxed and the mask makes a hissing sound",
-      "Ventilations are delivered as fast as possible to maximize oxygen delivery",
-    ],
+    choices: ["The reservoir bag stays fully inflated throughout every breath", "Visible, symmetric chest rise with each breath and stable or rising SpO2", "The patient's jaw is relaxed and the mask makes a hissing sound", "Ventilations are delivered as fast as possible to maximize oxygen delivery"],
     answerIndex: 1,
     explanation:
       "Effective BVM ventilation is confirmed by visible, symmetric chest rise with each breath and maintenance or improvement of oxygen saturation. A hissing sound indicates a mask seal leak, and ventilating as fast as possible causes hyperventilation, gastric distension, and increased aspiration risk rather than better oxygenation.",
@@ -367,10 +352,10 @@ export const BATCH = [
     question:
       "During BVM ventilation, the AEMT notes increasing resistance to bagging, absent chest rise, and a rapidly distending abdomen. What is the most likely cause?",
     choices: [
-      "Correct tracheal ventilation with normal lung compliance",
-      "Gastric insufflation from air entering the esophagus rather than the trachea",
-      "A properly seated supraglottic airway",
-      "Bronchodilation from excessive ventilation rate",
+      "Correct tracheal ventilation with normal lung compliance and good seal",
+      "Gastric insufflation from air entering the esophagus instead of the trachea",
+      "A properly seated supraglottic airway that is ventilating the lungs well",
+      "Bronchodilation caused by an excessively fast ventilation rate with the BVM"
     ],
     answerIndex: 1,
     explanation:
@@ -384,10 +369,10 @@ export const BATCH = [
     question:
       "What is the primary purpose of using an appropriately sized mask during BVM ventilation?",
     choices: [
-      "To increase the tidal volume delivered",
-      "To create an adequate seal over the mouth and nose, minimizing air leak",
-      "To reduce the need for supplemental oxygen",
-      "To eliminate the need for an airway adjunct",
+      "To increase the tidal volume delivered with each squeeze",
+      "To seal well over the mouth and nose and limit air leak",
+      "To reduce the patient's need for supplemental oxygen",
+      "To eliminate the need for any oral or nasal airway adjunct"
     ],
     answerIndex: 1,
     explanation:
@@ -402,10 +387,10 @@ export const BATCH = [
     question:
       "A single AEMT is attempting BVM ventilation on an unresponsive patient and is struggling to maintain an adequate mask seal with the one-handed E-C clamp technique. What should the AEMT do?",
     choices: [
-      "Continue with the one-handed technique regardless of leak",
-      "Call for an additional provider to use a two-handed, two-person technique",
-      "Abandon ventilation attempts entirely",
-      "Switch to mouth-to-mask ventilation without any adjunct",
+      "Continue the one-handed technique regardless of the mask leak",
+      "Call for another provider to use a two-handed, two-person technique",
+      "Abandon ventilation attempts entirely until ALS providers arrive",
+      "Switch to mouth-to-mask ventilation without using any adjunct"
     ],
     answerIndex: 1,
     explanation:
@@ -441,10 +426,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Supraglottic airway devices are generally classified as which type of airway management?",
     choices: [
-      "Definitive airway management requiring direct cord visualization",
-      "Blind insertion advanced airway devices placed above the level of the vocal cords",
-      "Surgical airway management",
-      "Basic airway adjuncts equivalent to an oropharyngeal airway",
+      "Definitive airway management that requires direct visualization of the cords",
+      "Blind-insertion advanced airway devices placed above the level of the vocal cords",
+      "Surgical airway management performed through the cricothyroid membrane",
+      "Basic airway adjuncts that are equivalent to an oropharyngeal airway"
     ],
     answerIndex: 1,
     explanation:
@@ -458,12 +443,7 @@ export const BATCH = [
     clinicalJudgmentStep: "generate_solutions",
     question:
       "An AEMT is treating a patient in cardiac arrest with ongoing high-quality CPR. Bag-valve-mask ventilation is becoming difficult to maintain effectively between compressions. What is an appropriate next step within AEMT scope?",
-    choices: [
-      "Perform endotracheal intubation",
-      "Insert a supraglottic airway device such as a King LT or i-gel",
-      "Perform a surgical cricothyrotomy",
-      "Continue BVM only and never consider an advanced airway",
-    ],
+    choices: ["Perform endotracheal intubation", "Insert a supraglottic airway such as a King LT or i-gel", "Perform a needle or surgical cricothyrotomy", "Continue BVM only, and never consider any advanced airway"],
     answerIndex: 1,
     explanation:
       "When BVM ventilation is difficult to sustain effectively during CPR, inserting a supraglottic airway is an appropriate AEMT-scope intervention that can improve ventilation and free a rescuer's hands for other tasks. Endotracheal intubation and cricothyrotomy exceed AEMT scope of practice.",
@@ -475,10 +455,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Before inserting a King LT airway, the AEMT should routinely do which of the following?",
     choices: [
-      "Inflate the cuffs fully before insertion to make the device more visible",
-      "Test the cuff integrity by inflating and deflating the cuffs, then deflate completely and lubricate the distal tip",
-      "Insert the device without any preparation to save time",
-      "Attach it to a bag-valve mask before insertion",
+      "Inflate the cuffs fully before insertion so the device is easier to see",
+      "Test the cuffs by inflating them, then deflate fully and lubricate the tip",
+      "Insert the device without any preparation to save time on the airway",
+      "Attach it to the bag-valve mask before inserting it into the mouth"
     ],
     answerIndex: 1,
     explanation:
@@ -521,12 +501,7 @@ export const BATCH = [
     level: "AEMT",
     clinicalJudgment: false,
     question: "One advantage of the i-gel supraglottic airway over cuffed devices like the King LT is:",
-    choices: [
-      "It requires direct visualization of the vocal cords for placement",
-      "It has no inflatable cuffs, simplifying insertion and reducing the risk of cuff-related complications",
-      "It can only be used in pediatric patients",
-      "It provides a lower seal pressure than any other airway device",
-    ],
+    choices: ["It requires direct visualization of the vocal cords for proper placement", "No inflatable cuff, which simplifies insertion and avoids cuff problems", "It can only be used in pediatric patients and never in adults", "It provides a lower seal pressure than any other airway device"],
     answerIndex: 1,
     explanation:
       "The i-gel's lack of inflatable cuffs simplifies insertion (no need to manage inflation volumes) and eliminates cuff-related complications such as overinflation trauma or cuff leak. It does not require direct cord visualization (that is its advantage as a blind insertion device), and it is available in adult and pediatric sizes, not pediatric-only.",
@@ -538,10 +513,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "The Combitube (esophageal-tracheal Combitube) has two lumens because:",
     choices: [
-      "One lumen ventilates through the pharyngeal openings while the other can pass into either the esophagus or trachea, and either placement can be used to ventilate the patient",
-      "One lumen is used for suctioning gastric contents while the other is decorative",
-      "Both lumens must always be used simultaneously to ventilate",
-      "One lumen is for oxygen and the other is for medication administration",
+      "Whether its tip enters the esophagus or trachea, one lumen can ventilate",
+      "One lumen suctions gastric contents, and the other is only for backup",
+      "Both lumens must always be used at the same time to ventilate",
+      "One lumen carries oxygen, and the other is for giving medications"
     ],
     answerIndex: 0,
     explanation:
@@ -556,10 +531,10 @@ export const BATCH = [
     question:
       "A Combitube has been inserted and, after inflating both cuffs, the AEMT ventilates through the longer (blue, pharyngeal) lumen first. Breath sounds are absent and the abdomen distends. What should the AEMT do?",
     choices: [
-      "Immediately remove the entire device and start over from scratch",
-      "Stop ventilating that lumen, and instead ventilate through the shorter (clear, tracheal) lumen, then reassess",
-      "Continue ventilating the same lumen at a faster rate",
-      "Deflate both cuffs and leave the device in place unventilated",
+      "Remove the entire device right away and start the airway over from scratch",
+      "Stop using that lumen; ventilate through the shorter clear lumen and reassess",
+      "Keep ventilating through the same lumen, but at a faster ventilation rate",
+      "Deflate both cuffs and leave the device in place without any ventilation"
     ],
     answerIndex: 1,
     explanation:
@@ -572,10 +547,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "A relative contraindication to Combitube placement includes:",
     choices: [
-      "Cardiac arrest with no gag reflex",
-      "A patient with known esophageal disease, caustic ingestion, or who is shorter than the minimum height requirement",
-      "An unresponsive patient with an absent gag reflex requiring airway management",
-      "A patient over 16 years old",
+      "Cardiac arrest in a patient with no gag reflex",
+      "Known esophageal disease, caustic ingestion, or below the minimum height",
+      "An unresponsive patient with no gag reflex who needs airway management",
+      "A patient who is older than 16 years of age"
     ],
     answerIndex: 1,
     explanation:
@@ -623,12 +598,7 @@ export const BATCH = [
     clinicalJudgment: true,
     clinicalJudgmentStep: "evaluation",
     question: "After inserting and inflating a supraglottic airway, the FIRST step to confirm proper placement is:",
-    choices: [
-      "Obtain a chest X-ray",
-      "Ventilate and observe for bilateral chest rise, auscultate breath sounds, and attach waveform capnography",
-      "Assume placement is correct because insertion felt smooth",
-      "Wait 10 minutes before assessing placement",
-    ],
+    choices: ["Obtain a chest X-ray at the hospital before using the device", "Ventilate and check chest rise, breath sounds, and waveform capnography", "Assume placement is correct, since the insertion felt smooth and easy", "Wait 10 minutes before assessing whether the placement is correct"],
     answerIndex: 1,
     explanation:
       "Placement of any advanced airway device, including a supraglottic airway, must be confirmed immediately using multiple methods: visualizing bilateral chest rise, auscultating breath sounds bilaterally and over the epigastrium, and attaching waveform capnography, which is considered the gold standard confirmation tool available in the field. A chest X-ray is not available prehospitally, and placement should never be assumed based on insertion feel alone.",
@@ -641,12 +611,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "After insertion of a supraglottic airway, the AEMT notes gurgling sounds and a rising capnography waveform baseline with a poorly defined alveolar plateau. This most likely indicates:",
-    choices: [
-      "A well-secured airway with excellent ventilation",
-      "Secretions or airway obstruction affecting ventilation, requiring suction and reassessment",
-      "Normal expected capnography for any advanced airway",
-      "Correct tracheal placement requiring no further action",
-    ],
+    choices: ["A well-secured airway with excellent ventilation through the device", "Secretions or obstruction impairing ventilation; suction and reassess", "Normal, expected capnography for any supraglottic airway device", "Correct tracheal placement of the device that requires no further action"],
     answerIndex: 1,
     explanation:
       "Gurgling sounds suggest secretions or fluid in the airway, and a rising baseline with a poorly defined alveolar plateau on capnography suggests inadequate ventilation or partial obstruction, both of which require suctioning and reassessment of the airway rather than being accepted as normal findings.",
@@ -658,10 +623,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "What is the primary purpose of the pilot balloon on a cuffed airway device?",
     choices: [
-      "It indicates the presence and approximate pressure of air in the cuff without needing to visualize the cuff directly",
-      "It delivers supplemental oxygen to the patient",
-      "It is used to suction secretions from the airway",
-      "It measures the patient's end-tidal CO2",
+      "It shows whether the cuff is inflated, without seeing the cuff",
+      "It delivers supplemental oxygen to the patient through the tube",
+      "It is used to suction secretions from above the inflated cuff",
+      "It measures the patient's end-tidal CO2 with each breath"
     ],
     answerIndex: 0,
     explanation:
@@ -677,9 +642,9 @@ export const BATCH = [
       "A patient with a properly placed and secured King LT airway needs to be transported down several flights of stairs and then in the ambulance. What should the AEMT do regarding the airway during movement?",
     choices: [
       "Remove the device before moving the patient to prevent dislodgement",
-      "Continue to monitor placement and ventilation closely throughout movement and transport, reassessing after any repositioning",
-      "Deflate the cuffs during movement to make the device more flexible",
-      "Ignore the airway device since it is already secured and requires no further monitoring",
+      "Keep checking placement and ventilation throughout, and after any move",
+      "Deflate the cuffs during the move so the device is more flexible",
+      "Ignore the airway, since it is already secured and needs no monitoring"
     ],
     answerIndex: 1,
     explanation:
@@ -692,10 +657,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "What does waveform capnography primarily measure?",
     choices: [
-      "The percentage of oxygen saturated hemoglobin in arterial blood",
-      "The partial pressure of exhaled carbon dioxide over time, displayed as a waveform",
-      "The patient's respiratory rate only, with no other information",
-      "The concentration of oxygen being delivered to the patient",
+      "The percentage of hemoglobin saturated with oxygen in arterial blood",
+      "The partial pressure of exhaled carbon dioxide over time, as a waveform",
+      "The patient's respiratory rate only, without any other information",
+      "The concentration of oxygen being delivered to the patient by mask"
     ],
     answerIndex: 1,
     explanation:
@@ -738,12 +703,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "During CPR with continuous waveform capnography attached to an advanced airway, the EtCO2 reading abruptly drops to near zero with a flat waveform, though CPR is ongoing and unchanged. This most likely indicates:",
-    choices: [
-      "Excellent chest compressions producing normal cardiac output",
-      "Airway dislodgement, esophageal placement, or complete obstruction",
-      "Normal expected fluctuation during cardiac arrest",
-      "The patient has achieved ROSC",
-    ],
+    choices: ["Excellent chest compressions producing a normal cardiac output", "Airway dislodgement, esophageal placement, or complete obstruction", "Normal expected fluctuation during cardiac arrest", "The patient has achieved ROSC"],
     answerIndex: 1,
     explanation:
       "An abrupt drop to near-zero EtCO2 with a flat waveform during ongoing, unchanged CPR strongly suggests the advanced airway has become dislodged, was placed in the esophagus, or is completely obstructed, since CO2 would no longer be reaching the sensor from the lungs. This requires immediate airway reassessment.",
@@ -757,10 +717,10 @@ export const BATCH = [
     question:
       "A patient in septic shock has a persistently low EtCO2 (around 18 mmHg) despite an adequate respiratory rate and depth. This finding is most consistent with:",
     choices: [
-      "Excellent perfusion and cardiac output",
-      "Poor perfusion/low cardiac output limiting CO2 delivery to the lungs, or hyperventilation as a compensatory response",
-      "Airway obstruction",
-      "Normal physiology requiring no further evaluation",
+      "Excellent perfusion and high cardiac output",
+      "Low cardiac output, or compensatory hyperventilation",
+      "An airway obstruction that is trapping CO2 in the lungs",
+      "Normal physiology that needs no further evaluation"
     ],
     answerIndex: 1,
     explanation:
@@ -774,10 +734,10 @@ export const BATCH = [
     question:
       "On a capnography waveform, the flat portion at the beginning of exhalation (phase I) represents:",
     choices: [
-      "Alveolar gas exchange",
-      "Dead space air from the conducting airways, which contains no CO2",
-      "The peak of expired CO2",
-      "Inspiration",
+      "Alveolar gas exchange at its peak level",
+      "Dead space air from the airways, with no CO2",
+      "The highest point of exhaled CO2 (end-tidal)",
+      "The start of the patient's next inspiration"
     ],
     answerIndex: 1,
     explanation:
@@ -792,10 +752,10 @@ export const BATCH = [
     question:
       "A patient having an acute severe asthma exacerbation is placed on continuous waveform capnography. The waveform shows a characteristic \"shark fin\" shape with a sloped upstroke instead of a sharp rise. This waveform pattern is classically associated with:",
     choices: [
-      "Normal ventilation with no bronchospasm",
-      "Bronchospasm causing uneven emptying of alveoli during exhalation",
-      "Esophageal intubation",
-      "Hyperventilation",
+      "Normal ventilation with no bronchospasm present",
+      "Bronchospasm causing uneven alveolar emptying",
+      "Esophageal placement of an advanced airway",
+      "Hyperventilation lowering the carbon dioxide"
     ],
     answerIndex: 1,
     explanation:
@@ -824,12 +784,7 @@ export const BATCH = [
     level: "AEMT",
     clinicalJudgment: false,
     question: "What does pulse oximetry (SpO2) actually measure?",
-    choices: [
-      "The partial pressure of dissolved oxygen in arterial plasma",
-      "The percentage of hemoglobin molecules bound to oxygen (oxygen saturation)",
-      "The total oxygen content of the blood, including dissolved oxygen",
-      "The partial pressure of carbon dioxide in exhaled air",
-    ],
+    choices: ["The partial pressure of dissolved oxygen in arterial plasma", "The percentage of hemoglobin bound to oxygen (oxygen saturation)", "The total oxygen content of the blood, including dissolved oxygen", "The partial pressure of carbon dioxide in exhaled air"],
     answerIndex: 1,
     explanation:
       "Pulse oximetry measures the percentage of hemoglobin molecules that are saturated with oxygen (SpO2), using the differential absorption of light by oxygenated versus deoxygenated hemoglobin. It does not directly measure dissolved oxygen (PaO2), total oxygen content, or CO2, which is measured by capnography.",
@@ -843,10 +798,10 @@ export const BATCH = [
     question:
       "A patient rescued from a house fire has a pulse oximetry reading of 98% but appears cyanotic, confused, and has a headache with nausea. This scenario is a classic example of why pulse oximetry is unreliable in which condition?",
     choices: [
-      "Hypothermia",
-      "Carbon monoxide poisoning, because standard pulse oximetry cannot distinguish carboxyhemoglobin from oxyhemoglobin",
-      "Hyperventilation",
-      "Anemia",
+      "Hypothermia from water used to put out the fire, slowing metabolism",
+      "Carbon monoxide poisoning, which fools the pulse oximeter",
+      "Hyperventilation from panic after the rescue, causing dizziness",
+      "Anemia that limits oxygen delivery despite a normal saturation"
     ],
     answerIndex: 1,
     explanation:
@@ -860,10 +815,10 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question: "Which of the following can cause a falsely low or inaccurate pulse oximetry reading?",
     choices: [
-      "Warm, well-perfused extremities",
-      "Poor peripheral perfusion, nail polish, patient motion, or severe anemia",
+      "Warm, well-perfused extremities with good capillary refill",
+      "Poor perfusion, nail polish, patient motion, or severe anemia",
       "A patient breathing room air with normal perfusion",
-      "Correct probe placement on a clean, dry finger",
+      "Correct probe placement on a clean, dry fingertip"
     ],
     answerIndex: 1,
     explanation:
@@ -877,12 +832,7 @@ export const BATCH = [
     clinicalJudgmentStep: "take_action",
     question:
       "A pulse oximeter attached to a patient's finger displays no waveform and an error message, despite the AEMT believing the patient is adequately perfused. What is the most appropriate next step?",
-    choices: [
-      "Trust the numeric reading that was last displayed and take no further action",
-      "Reposition or relocate the probe (such as to an earlobe), check for interfering factors, and correlate with clinical assessment",
-      "Immediately assume the patient is in cardiac arrest",
-      "Disregard pulse oximetry entirely for the rest of the call",
-    ],
+    choices: ["Trust the last number displayed and take no further action on the reading", "Move the probe (such as to an earlobe), check for interference, and correlate", "Immediately assume the patient is in cardiac arrest and begin chest compressions", "Disregard pulse oximetry entirely for the rest of the call and document why"],
     answerIndex: 1,
     explanation:
       "When pulse oximetry fails to obtain a reliable signal, the appropriate response is to troubleshoot: reposition or relocate the probe, check for interfering factors like nail polish or poor perfusion, and rely on clinical assessment (skin color, respiratory effort, mental status, auscultation) rather than trusting an unreliable or absent reading, or abandoning the assessment tool entirely for the rest of the encounter.",
@@ -895,10 +845,10 @@ export const BATCH = [
     question:
       "Continuous positive airway pressure (CPAP) is primarily indicated for which type of patient?",
     choices: [
-      "A patient in complete respiratory arrest with no spontaneous breathing effort",
-      "An awake, alert patient with moderate to severe respiratory distress from conditions like CHF/pulmonary edema or COPD exacerbation who has adequate spontaneous respiratory effort",
-      "A patient with a suspected pneumothorax",
-      "A patient with isolated facial trauma and no respiratory distress",
+      "A patient in respiratory arrest with no breathing effort of their own",
+      "An awake patient in moderate to severe distress who breathes on their own",
+      "A patient with a suspected pneumothorax and falling oxygen saturation",
+      "A patient with isolated facial trauma and no respiratory distress"
     ],
     answerIndex: 1,
     explanation:
@@ -931,10 +881,10 @@ export const BATCH = [
     question:
       "A patient on CPAP for pulmonary edema suddenly becomes hypotensive shortly after the mask is applied and pressure is increased. What is the most likely explanation?",
     choices: [
-      "CPAP always causes hypertension, so this is expected",
-      "Increased intrathoracic pressure from CPAP reducing venous return and preload, thereby lowering cardiac output and blood pressure",
-      "The patient is having an allergic reaction to the mask material",
-      "CPAP has no effect on blood pressure under any circumstances",
+      "CPAP always raises blood pressure, so this reading is expected",
+      "Higher chest pressure cuts venous return and preload, lowering output",
+      "An allergic reaction to the plastic or latex in the CPAP mask",
+      "CPAP has no effect on blood pressure in any patient at any setting"
     ],
     answerIndex: 1,
     explanation:
@@ -949,10 +899,10 @@ export const BATCH = [
     question:
       "A patient using CPAP for severe respiratory distress becomes progressively less responsive and unable to maintain the mask seal or follow commands. What is the appropriate action?",
     choices: [
-      "Continue CPAP unchanged since it is already working",
-      "Remove CPAP and prepare to support ventilation with a bag-valve-mask, since the patient can no longer protect their airway or actively participate",
-      "Increase the CPAP pressure further to compensate",
-      "Switch to a nasal cannula only",
+      "Continue CPAP unchanged, since it is already treating the distress",
+      "Remove CPAP and support ventilation with a BVM",
+      "Increase the CPAP pressure to compensate for the fatigue",
+      "Switch to a nasal cannula so the patient can rest"
     ],
     answerIndex: 1,
     explanation:
@@ -965,12 +915,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the primary physiologic mechanism by which CPAP improves oxygenation in a patient with pulmonary edema?",
-    choices: [
-      "It directly reduces blood pressure to decrease cardiac workload",
-      "It provides continuous positive pressure that recruits collapsed alveoli, improves functional residual capacity, and helps push fluid out of the alveoli back into the pulmonary capillaries",
-      "It delivers a paralytic medication to relax the airway muscles",
-      "It functions identically to a simple nasal cannula but at a higher flow rate",
-    ],
+    choices: ["It mainly lowers blood pressure to reduce the heart's workload", "Positive pressure recruits alveoli, raises FRC, and pushes out fluid", "It delivers a medication that relaxes the smooth muscle in the airway", "It works the same as a nasal cannula, just with a higher flow rate"],
     answerIndex: 1,
     explanation:
       "CPAP works primarily by providing continuous positive pressure throughout the respiratory cycle, which recruits and keeps open collapsed or fluid-filled alveoli, improves functional residual capacity, and helps redistribute fluid from the alveolar spaces back into the pulmonary capillaries in cases of pulmonary edema, improving gas exchange and reducing work of breathing.",
@@ -983,12 +928,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "A conscious adult suddenly clutches their throat, cannot speak, and has a forceful but ineffective cough. What is the most appropriate immediate management?",
-    choices: [
-      "Perform a blind finger sweep of the mouth",
-      "Perform abdominal thrusts (or chest thrusts if pregnant/obese) until the object is expelled or the patient becomes unresponsive",
-      "Immediately begin CPR",
-      "Insert an oropharyngeal airway",
-    ],
+    choices: ["Perform a blind finger sweep of the mouth to find and remove the object", "Abdominal thrusts (chest thrusts if pregnant or obese) until clear or unresponsive", "Begin CPR immediately, since the patient is about to lose consciousness anyway", "Insert an oropharyngeal airway to push the object down past the vocal cords"],
     answerIndex: 1,
     explanation:
       "A conscious adult with a complete foreign body airway obstruction (unable to speak, ineffective cough, clutching the throat, the universal choking sign) should receive abdominal thrusts (or chest thrusts in pregnant or significantly obese patients) until the object is expelled or the patient becomes unresponsive. A blind finger sweep is not recommended because it can push the object further into the airway; CPR is initiated only once the patient becomes unresponsive; an OPA would not clear an obstructing foreign body.",
@@ -1002,10 +942,10 @@ export const BATCH = [
     question:
       "A choking adult with a complete airway obstruction becomes unresponsive. What is the correct next step in management?",
     choices: [
-      "Continue abdominal thrusts while the patient is on the ground",
-      "Begin CPR starting with chest compressions, and check the airway for a visible foreign body before delivering each set of ventilations",
-      "Immediately perform an emergency surgical airway",
-      "Place the patient in the recovery position and wait for the object to be coughed out",
+      "Keep giving abdominal thrusts while the patient lies on the ground",
+      "Start CPR with compressions; look for the object before each set of breaths",
+      "Perform an emergency surgical airway right away, before any CPR",
+      "Place the patient in the recovery position and wait for the object to come out"
     ],
     answerIndex: 1,
     explanation:
@@ -1032,10 +972,10 @@ export const BATCH = [
     question:
       "A 3-year-old presents with sudden-onset drooling, high fever, stridor, and a tripod (sniffing) positioning, appearing anxious and refusing to lie down. The AEMT should suspect which condition and avoid which action?",
     choices: [
-      "Suspect a simple upper respiratory infection and encourage the child to lie flat for examination",
-      "Suspect epiglottitis and avoid agitating the child, examining the oropharynx with a tongue depressor, or attempting supine positioning",
-      "Suspect croup and immediately attempt oral intubation",
-      "Suspect asthma and administer high-dose corticosteroids immediately without further assessment",
+      "Suspect a simple upper respiratory infection and lay the child flat to examine",
+      "Suspect epiglottitis; avoid agitation, tongue depressors, or lying the child down",
+      "Suspect croup and immediately attempt oral intubation on the scene",
+      "Suspect asthma and give high-dose corticosteroids without further assessment"
     ],
     answerIndex: 1,
     explanation:
@@ -1049,7 +989,7 @@ export const BATCH = [
     clinicalJudgmentStep: "define_hypothesis",
     question:
       "A 2-year-old has a barking (seal-like) cough, inspiratory stridor, and a low-grade fever that developed gradually over a day, following several days of cold-like symptoms. This presentation is most consistent with:",
-    choices: ["Epiglottitis", "Croup (laryngotracheobronchitis)", "Foreign body aspiration", "Anaphylaxis"],
+    choices: ["Epiglottitis (supraglottitis)", "Croup (laryngotracheobronchitis)", "Foreign body aspiration (trachea)", "Anaphylaxis with laryngeal edema"],
     answerIndex: 1,
     explanation:
       "A barking, seal-like cough with inspiratory stridor, low-grade fever, and a gradual onset following upper respiratory symptoms is the classic presentation of croup (viral laryngotracheobronchitis), which typically has a more gradual onset and milder toxic appearance than the abrupt, high-fever, drooling presentation of epiglottitis.",
@@ -1062,7 +1002,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "A toddler was playing with small toys and suddenly developed a coughing fit followed by unilateral wheezing on auscultation, with no fever and no preceding illness. This presentation is most suspicious for:",
-    choices: ["Croup", "Epiglottitis", "Foreign body aspiration", "Asthma exacerbation"],
+    choices: ["Viral croup with stridor", "Bacterial epiglottitis", "Foreign body aspiration", "Acute asthma exacerbation"],
     answerIndex: 2,
     explanation:
       "A sudden onset of coughing, choking, or unilateral wheezing in a young child, especially with a history of playing with small objects and no preceding illness or fever, is highly suspicious for foreign body aspiration, which classically produces asymmetric (unilateral) breath sound findings rather than the diffuse, bilateral wheezing typical of asthma.",
@@ -1074,10 +1014,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Compared to an adult BVM, ventilating a pediatric patient requires which key adjustment?",
     choices: [
-      "Using significantly higher tidal volumes than an adult",
-      "Using a pediatric-sized mask and bag, and delivering just enough volume to produce visible chest rise, avoiding excessive volume or pressure",
-      "Using the exact same adult bag and mask for all pediatric patients regardless of age",
-      "Ventilating at half the recommended rate for the patient's age",
+      "Using much higher tidal volumes than for an adult of average size",
+      "A child-sized mask and bag, giving only enough volume for chest rise",
+      "Using the same adult bag and mask for every pediatric patient, whatever the age",
+      "Ventilating at half the recommended rate for the patient's age group"
     ],
     answerIndex: 1,
     explanation:
@@ -1101,10 +1041,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "When positioning an infant's airway for BVM ventilation, the AEMT should typically:",
     choices: [
-      "Hyperextend the neck as far as possible, identical to adult positioning",
-      "Place a small towel or padding under the shoulders to compensate for the infant's proportionally large occiput and avoid neck flexion",
-      "Flex the neck sharply forward",
-      "Avoid any positioning adjustment since infant anatomy is identical to adult anatomy",
+      "Hyperextend the neck as far as possible, exactly as for an adult",
+      "Pad under the shoulders to offset the large occiput and avoid flexion",
+      "Flex the neck sharply forward so the chin touches the chest",
+      "Make no adjustment, since infant airway anatomy matches an adult's"
     ],
     answerIndex: 1,
     explanation:
@@ -1119,10 +1059,10 @@ export const BATCH = [
     question:
       "An AEMT is selecting a King LT-D (pediatric-capable) airway size for a child based on the manufacturer's sizing guide. Sizing for pediatric supraglottic airways is most commonly based on:",
     choices: [
-      "The patient's age only, with weight and height ignored",
-      "The patient's weight or height, per the manufacturer's specific sizing chart",
-      "A fixed universal size used for all pediatric patients",
-      "The size of the patient's little finger",
+      "The patient's age alone, with weight and height ignored",
+      "The patient's weight or height, per the maker's sizing chart",
+      "One fixed universal size used for every pediatric patient",
+      "The width of the patient's little finger, as with an NPA"
     ],
     answerIndex: 1,
     explanation:
@@ -1136,9 +1076,9 @@ export const BATCH = [
     question: "What is the purpose of the pop-off (pressure relief) valve found on many pediatric bag-valve-mask devices?",
     choices: [
       "To increase the delivered tidal volume automatically",
-      "To vent excess pressure and reduce the risk of barotrauma from overly forceful ventilation",
-      "To filter bacteria from exhaled air",
-      "To measure the patient's end-tidal CO2",
+      "To vent excess pressure and lower the risk of barotrauma",
+      "To filter bacteria out of the patient's exhaled air",
+      "To measure the patient's end-tidal carbon dioxide"
     ],
     answerIndex: 1,
     explanation:
@@ -1153,10 +1093,10 @@ export const BATCH = [
     question:
       "An adult patient presents with acute onset of tongue and lip swelling, difficulty swallowing, and a muffled \"hot potato\" voice after starting a new ACE inhibitor medication. The AEMT should be most concerned about:",
     choices: [
-      "A simple allergic skin reaction with no airway involvement",
-      "Angioedema causing progressive upper airway obstruction, a time-critical airway emergency",
-      "A routine dental infection",
-      "Normal medication side effects requiring no airway monitoring",
+      "A simple allergic skin reaction with no airway involvement at all",
+      "Angioedema causing worsening upper airway obstruction; time-critical",
+      "A routine dental infection that can be seen by a dentist later",
+      "Normal medication side effects that need no airway monitoring"
     ],
     answerIndex: 1,
     explanation:
@@ -1171,10 +1111,10 @@ export const BATCH = [
     question:
       "A patient with severe anaphylaxis is developing audible stridor and increasing work of breathing. In addition to epinephrine administration, which airway-related consideration is most important?",
     choices: [
-      "Delay airway management indefinitely since epinephrine alone always resolves the airway swelling immediately",
-      "Anticipate that airway swelling may progress rapidly and be prepared to manage a difficult or worsening airway, including early consideration of a supraglottic airway if the patient deteriorates and loses protective reflexes",
-      "Avoid administering epinephrine because of the airway swelling",
-      "Withhold oxygen until the epinephrine takes effect",
+      "Delay airway care, since epinephrine always reverses the swelling quickly",
+      "Expect rapid progression and be ready for a difficult airway, including an SGA",
+      "Avoid epinephrine, since it can worsen the swelling in the airway",
+      "Withhold oxygen until the epinephrine has had time to take effect"
     ],
     answerIndex: 1,
     explanation:
@@ -1187,10 +1127,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Which of the following best describes the mechanism of hypoxic drive as it relates to airway/breathing physiology?",
     choices: [
-      "The primary stimulus for breathing in all patients is a rise in arterial oxygen levels",
-      "In some patients with chronic hypercapnia (such as severe COPD), the normal CO2-driven respiratory stimulus may be blunted, and a fall in oxygen levels becomes a more significant driver of respiratory effort",
+      "The main stimulus for breathing in all patients is a rise in blood oxygen",
+      "In chronic hypercapnia, CO2 drive may blunt and low O2 drives breathing more",
       "Hypoxic drive has no clinical relevance to prehospital oxygen therapy",
-      "Hypoxic drive causes increased CO2 sensitivity in all patients",
+      "Hypoxic drive makes every patient more sensitive to rising CO2 levels"
     ],
     answerIndex: 1,
     explanation:
@@ -1205,10 +1145,10 @@ export const BATCH = [
     question:
       "An AEMT successfully inserts a King LT airway in a cardiac arrest patient. The device is inflated and secured. What is the appropriate ventilation strategy for this patient during ongoing CPR?",
     choices: [
-      "Pause compressions for every ventilation, delivering a breath every 2 compressions",
-      "Deliver asynchronous ventilations at approximately 10 breaths per minute without pausing compressions",
-      "Stop ventilating entirely once an advanced airway is placed",
-      "Ventilate at 30 breaths per minute continuously",
+      "Pause compressions for each ventilation, giving a breath every 2 compressions",
+      "Give asynchronous breaths at about 10 per minute without pausing compressions",
+      "Stop ventilating entirely once the advanced airway has been placed and secured",
+      "Ventilate continuously at about 30 breaths per minute to maximize oxygenation"
     ],
     answerIndex: 1,
     explanation:
@@ -1221,10 +1161,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "What complication can result from overinflating the cuffs of a supraglottic airway device?",
     choices: [
-      "Improved seal with no downside",
-      "Tissue ischemia, mucosal injury, or nerve injury (such as to the tongue or laryngeal structures) from excessive cuff pressure",
-      "Automatically improved oxygenation",
-      "Reduced risk of aspiration with no other effects",
+      "A better seal with no downside, so cuffs should be filled to the maximum",
+      "Tissue ischemia, mucosal injury or nerve injury from high cuff pressure",
+      "Better oxygenation, since a firmer cuff delivers more of each breath",
+      "A lower aspiration risk, with no other effects on the airway tissues"
     ],
     answerIndex: 1,
     explanation:
@@ -1272,10 +1212,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Surgical cricothyrotomy for a completely obstructed airway that cannot be managed by other means is generally:",
     choices: [
-      "Within AEMT scope of practice nationally",
-      "Outside AEMT scope of practice, reserved for paramedic or higher-level providers",
-      "A basic EMT skill",
-      "Performed routinely on every cardiac arrest patient",
+      "Within the AEMT scope of practice across the nation",
+      "Outside AEMT scope; reserved for paramedics or higher",
+      "A basic EMT skill taught in initial training",
+      "Done routinely for every cardiac arrest patient"
     ],
     answerIndex: 1,
     explanation:
@@ -1290,10 +1230,10 @@ export const BATCH = [
     question:
       "A patient with a tracheostomy tube in place develops sudden respiratory distress, and the AEMT is unable to pass a suction catheter through the tube. This finding most likely indicates:",
     choices: [
-      "Normal tracheostomy function requiring no intervention",
-      "A completely obstructed tracheostomy tube, requiring removal and replacement or alternative ventilation via the stoma or upper airway if appropriate",
-      "The tracheostomy tube is functioning perfectly",
-      "The patient needs a higher flow rate on the nasal cannula only",
+      "Normal tracheostomy function that needs no intervention at all",
+      "An obstructed trach tube; replace it or ventilate via stoma or mouth",
+      "A tube that is working well, so the distress must be from anxiety",
+      "A need for higher flow on the nasal cannula, with no other change"
     ],
     answerIndex: 1,
     explanation:
@@ -1306,10 +1246,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "When bag-valve-mask ventilating a patient with a tracheostomy stoma, the AEMT should generally:",
     choices: [
-      "Ventilate through the mouth and nose only, ignoring the stoma completely",
-      "Use a properly sized mask sealed directly over the stoma (a pediatric mask often works well for this) while occluding the mouth and nose if air escapes upward",
-      "Never attempt to ventilate a tracheostomy patient under any circumstances",
-      "Insert an oropharyngeal airway to bypass the stoma",
+      "Ventilate through the mouth and nose only, ignoring the stoma",
+      "Seal a small mask over the stoma; close mouth and nose if air leaks",
+      "Never attempt to ventilate a tracheostomy patient in any situation",
+      "Insert an oropharyngeal airway so that the stoma is bypassed"
     ],
     answerIndex: 1,
     explanation:
@@ -1324,10 +1264,10 @@ export const BATCH = [
     question:
       "A patient in respiratory distress has a respiratory rate of 6 breaths per minute with shallow, irregular breathing after taking a large dose of an opioid medication. What is the most appropriate initial airway/breathing management?",
     choices: [
-      "Administer high-flow oxygen via nasal cannula only and reassess in 10 minutes",
-      "Assist ventilations with a bag-valve mask while preparing to administer naloxone per protocol",
-      "Withhold all airway intervention until naloxone is given and takes effect",
-      "Immediately attempt a surgical airway",
+      "Give high-flow oxygen by nasal cannula only and reassess in 10 minutes",
+      "Assist ventilations with a BVM while preparing to give naloxone per protocol",
+      "Withhold all airway intervention until naloxone has been given and works",
+      "Immediately attempt a surgical airway to secure ventilation"
     ],
     answerIndex: 1,
     explanation:
@@ -1342,10 +1282,10 @@ export const BATCH = [
     question:
       "A patient's chest rises with bag-valve-mask ventilation, but auscultation reveals breath sounds are present on the right side and absent on the left, and the trachea appears deviated to the right. This presentation is most concerning for:",
     choices: [
-      "Normal bilateral ventilation",
+      "Normal bilateral ventilation with good BVM technique",
       "A left-sided tension pneumothorax or significant hemothorax",
-      "Gastric insufflation only",
-      "Correct BVM technique with no abnormal findings",
+      "Gastric insufflation alone, with no lung involvement",
+      "Correct BVM technique with no abnormal findings present"
     ],
     answerIndex: 1,
     explanation:
@@ -1358,10 +1298,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "The primary purpose of applying cricoid pressure (Sellick maneuver) during ventilation is to:",
     choices: [
-      "Improve visualization of the vocal cords during direct laryngoscopy",
-      "Occlude the esophagus against the cricoid cartilage to reduce the risk of gastric insufflation and passive regurgitation/aspiration",
-      "Increase tidal volume delivered to the lungs",
-      "Reduce the patient's heart rate",
+      "Improve the view of the vocal cords during direct laryngoscopy",
+      "Press the esophagus closed to limit gastric inflation and reflux",
+      "Increase the tidal volume delivered to the lungs with each breath",
+      "Slow the patient's heart rate during bag-valve-mask ventilation"
     ],
     answerIndex: 1,
     explanation:
@@ -1388,10 +1328,10 @@ export const BATCH = [
     question:
       "Which statement about nasopharyngeal airway (NPA) sizing and insertion is correct?",
     choices: [
-      "The NPA should be inserted with the bevel facing toward the septum, aimed straight upward toward the top of the head",
-      "The NPA should be lubricated with a water-soluble lubricant and inserted along the floor of the nasal passage, following the natural curve of the airway",
-      "The NPA never requires lubrication",
-      "The NPA should always be forced through resistance to ensure proper placement",
+      "It should be inserted bevel toward the septum, aimed straight up toward the top of the head",
+      "It should be lubricated and inserted along the floor of the nose, following its curve",
+      "It never requires lubrication, since the nasal mucosa provides enough moisture",
+      "It should always be forced through any resistance to ensure that it is fully placed"
     ],
     answerIndex: 1,
     explanation:
@@ -1405,12 +1345,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "An AEMT inserts an oropharyngeal airway in a patient believed to be deeply unresponsive. Immediately after insertion, the patient gags and begins to retch. What does this indicate, and what should the AEMT do?",
-    choices: [
-      "This is a normal expected response; leave the OPA in place",
-      "The patient has an intact gag reflex, and the OPA should be removed immediately to prevent vomiting and aspiration",
-      "The OPA is too small and should be replaced with a larger size",
-      "This indicates correct placement and no action is needed",
-    ],
+    choices: ["A normal, expected response, so leave the OPA in place and ventilate", "The gag reflex is intact, so remove the OPA right away to prevent vomiting", "The OPA is too small and should be replaced with the next larger size", "It shows correct placement, so no further action or reassessment is needed"],
     answerIndex: 1,
     explanation:
       "Gagging or retching immediately after OPA insertion indicates the patient has an intact gag reflex, meaning the OPA was contraindicated in the first place and should be removed immediately to prevent vomiting and aspiration; an NPA or other airway adjunct better tolerated by a patient with intact reflexes should be considered instead if an adjunct is still needed.",
@@ -1446,7 +1381,7 @@ export const BATCH = [
     clinicalJudgmentStep: "define_hypothesis",
     question:
       "A patient presents with a hoarse voice, inspiratory stridor, and audible \"seal bark\" cough that developed over 24 hours, with a low-grade fever. The parent reports the child seemed to improve somewhat with cool night air on the way to the ambulance. This history is most consistent with:",
-    choices: ["Bacterial tracheitis", "Croup, which classically may transiently improve with cool or humidified air", "Epiglottitis", "Foreign body aspiration"],
+    choices: ["Bacterial tracheitis, which improves quickly with cool air", "Croup, which may briefly improve with cool or humidified air", "Epiglottitis, which classically produces a barking cough", "Foreign body aspiration, which usually causes a fever"],
     answerIndex: 1,
     explanation:
       "Croup classically presents with a gradual onset over roughly a day, a barking cough, stridor, and low-grade fever, and symptoms often transiently improve with exposure to cool or humidified air, a feature not typical of epiglottitis (which is more acute, toxic-appearing, and does not improve with cool air) or foreign body aspiration (typically abrupt onset with no preceding illness).",
@@ -1459,10 +1394,10 @@ export const BATCH = [
     question:
       "What is the primary reason the AEMT should avoid using a tongue depressor or attempting to visualize the oropharynx in a child with suspected epiglottitis?",
     choices: [
-      "It is painful for the child but has no other risk",
-      "Stimulation of the airway in a child with epiglottitis can trigger laryngospasm or complete airway obstruction",
-      "It has no clinical significance either way",
-      "Tongue depressors are not available in the prehospital setting",
+      "It is painful for the child but carries no other risk to the airway",
+      "Airway stimulation can trigger laryngospasm or complete obstruction",
+      "It has no clinical significance either way in a child with epiglottitis",
+      "Tongue depressors are simply not available in the prehospital setting"
     ],
     answerIndex: 1,
     explanation:
@@ -1477,10 +1412,10 @@ export const BATCH = [
     question:
       "A patient is being ventilated with a bag-valve mask through a properly placed supraglottic airway. The AEMT notices the capnography waveform has a normal shape but the numeric EtCO2 value is trending steadily downward from 40 to 25 mmHg over several minutes with no change in ventilation rate or volume. This trend most likely suggests:",
     choices: [
-      "Airway dislodgement",
-      "A developing perfusion problem (such as worsening shock) reducing CO2 delivery to the lungs",
+      "Dislodgement of the supraglottic airway device",
+      "A perfusion problem, such as worsening shock, lowering CO2",
       "Normal expected variation with no clinical significance",
-      "The device has become completely obstructed",
+      "Complete obstruction of the device by secretions"
     ],
     answerIndex: 1,
     explanation:
@@ -1493,10 +1428,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Which of the following best describes the difference between the King LTS-D and the standard King LT airway?",
     choices: [
-      "The King LTS-D has no functional difference from the King LT",
-      "The King LTS-D includes an additional gastric access lumen allowing passage of a gastric tube to decompress the stomach",
-      "The King LTS-D can only be used in pediatric patients",
-      "The King LTS-D does not require cuff inflation",
+      "It has no functional difference from the standard King LT",
+      "It adds a gastric lumen so a tube can decompress the stomach",
+      "It can be used only in pediatric patients under 4 feet tall",
+      "It does not require any cuff inflation after insertion"
     ],
     answerIndex: 1,
     explanation:
@@ -1511,10 +1446,10 @@ export const BATCH = [
     question:
       "A patient with a King LTS-D airway in place develops significant gastric distension visible on exam. What is the appropriate action, given the device's design?",
     choices: [
-      "Remove the entire airway device immediately",
-      "Pass a gastric tube through the dedicated gastric access lumen to decompress the stomach",
-      "Increase ventilation rate to compensate",
-      "Ignore the finding since it has no clinical significance",
+      "Remove the entire airway device right away and start over",
+      "Pass a gastric tube through the gastric lumen to decompress",
+      "Increase the ventilation rate to make up for the distension",
+      "Ignore it, since gastric distension has no clinical significance"
     ],
     answerIndex: 1,
     explanation:
@@ -1529,10 +1464,10 @@ export const BATCH = [
     question:
       "An AEMT successfully places a supraglottic airway in a cardiac arrest patient. Two minutes later, the SpO2 reading remains unobtainable and there is no capnography waveform, though the AEMT believes chest rise is occurring. What is the most appropriate interpretation and action?",
     choices: [
-      "Trust that placement is correct because chest rise appears present, and continue without further checks",
-      "Recognize that absent capnography waveform is a significant red flag for misplacement or complete obstruction despite apparent chest rise, and reassess/reposition the device immediately",
-      "Assume the capnography device is broken and disregard it entirely",
-      "Assume the patient has achieved ROSC",
+      "Trust the placement because chest rise looks present, and make no further checks",
+      "Treat absent waveform as a red flag for misplacement and reassess the device now",
+      "Assume the capnography device is broken and disregard its reading entirely",
+      "Assume the patient has achieved ROSC and stop ventilating through the device"
     ],
     answerIndex: 1,
     explanation:
@@ -1565,10 +1500,10 @@ export const BATCH = [
     question:
       "A patient with severe facial trauma has significant bleeding into the oropharynx, making visualization and ventilation extremely difficult despite frequent suctioning. This scenario represents which category of airway management challenge?",
     choices: [
-      "A routine, low-difficulty airway",
-      "A difficult airway, where standard techniques may be significantly hampered and backup plans should be anticipated",
-      "A situation requiring no airway intervention",
-      "A scenario best managed by withholding all suction",
+      "A routine, low-difficulty airway with no special planning",
+      "A difficult airway; anticipate backup plans",
+      "A situation that needs no airway intervention at this point",
+      "A scenario best managed by withholding all suction"
     ],
     answerIndex: 1,
     explanation:
@@ -1594,10 +1529,10 @@ export const BATCH = [
     question:
       "An AEMT attempts to insert a King LT airway in a cardiac arrest patient but is unsuccessful after two attempts due to anatomic difficulty. What should the AEMT do next?",
     choices: [
-      "Continue attempting the same technique indefinitely until successful",
-      "Return to bag-valve-mask ventilation with an OPA/NPA while considering an alternative airway strategy or provider, and continue high-quality CPR without significant interruption",
-      "Abandon all airway management and ventilation attempts",
-      "Attempt endotracheal intubation instead",
+      "Keep trying the same device with the same technique until it is successful",
+      "Return to BVM with an OPA/NPA, consider another strategy, keep CPR going",
+      "Stop all airway management and ventilation and focus only on compressions",
+      "Pause CPR for as long as needed to attempt endotracheal intubation"
     ],
     answerIndex: 1,
     explanation:
@@ -1609,12 +1544,7 @@ export const BATCH = [
     level: "AEMT",
     clinicalJudgment: false,
     question: "Which statement about oxygen humidification is correct in the prehospital setting?",
-    choices: [
-      "Humidified oxygen is required for all patients receiving any supplemental oxygen",
-      "Humidification may be beneficial for patients requiring prolonged high-flow oxygen therapy to prevent drying of mucous membranes, but is not always available or required for short transports",
-      "Humidification eliminates the need for suctioning",
-      "Humidified oxygen delivers a higher FiO2 than non-humidified oxygen at the same flow rate",
-    ],
+    choices: ["Humidified oxygen is required for every patient who receives any amount of oxygen", "It helps prevent dryness with prolonged high flow, but is not needed for short trips", "Humidification removes the need to suction thick secretions in the airway", "Humidified oxygen gives a higher FiO2 than dry oxygen delivered at the same flow"],
     answerIndex: 1,
     explanation:
       "Humidified oxygen can help prevent drying and irritation of mucous membranes, which is particularly relevant for patients requiring prolonged high-flow oxygen therapy, but is not universally required for short prehospital transports and does not by itself change the delivered FiO2 or eliminate the need for suctioning secretions.",
@@ -1628,10 +1558,10 @@ export const BATCH = [
     question:
       "A patient with a suspected cervical spine injury requires airway management. Which technique allows for airway opening while a second provider maintains manual in-line spinal stabilization?",
     choices: [
-      "Head-tilt chin-lift performed by a single provider",
-      "Jaw-thrust maneuver performed by one provider while a second provider maintains manual in-line stabilization of the cervical spine",
-      "Full neck extension with no stabilization",
-      "Placing the patient prone",
+      "A head-tilt chin-lift by a single provider",
+      "A jaw thrust by one, manual stabilization by another",
+      "Full neck extension, with no stabilization of the spine",
+      "Rolling the patient prone to drain the airway"
     ],
     answerIndex: 1,
     explanation:
@@ -1644,10 +1574,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "What does the term \"apneic oxygenation\" refer to in airway management?",
     choices: [
-      "Providing supplemental oxygen (often via nasal cannula) to a patient during periods of apnea or paralysis, such as during airway management attempts, to extend the time before desaturation occurs",
-      "A technique that requires no oxygen delivery at all",
-      "Ventilating a patient with room air only",
-      "A method used exclusively for conscious, breathing patients",
+      "Supplemental oxygen during apnea (often by nasal cannula) to delay desaturation",
+      "Stopping all oxygen during intubation so the vocal cords are easier to see",
+      "Ventilating a paralyzed patient with room air only to avoid oxygen toxicity",
+      "High-flow oxygen used only for conscious patients who are breathing on their own"
     ],
     answerIndex: 0,
     explanation:
@@ -1661,12 +1591,7 @@ export const BATCH = [
     clinicalJudgmentStep: "take_action",
     question:
       "An AEMT is preparing to insert a supraglottic airway in a patient during cardiac arrest. What should be done regarding oxygenation immediately prior to insertion, if feasible?",
-    choices: [
-      "No pre-oxygenation is necessary or beneficial",
-      "Preoxygenate the patient with high-flow oxygen via BVM before the insertion attempt to maximize reserve oxygen stores",
-      "Withhold oxygen until after the device is confirmed in place",
-      "Hyperventilate the patient aggressively before insertion",
-    ],
+    choices: ["No preoxygenation is necessary or beneficial in cardiac arrest", "Preoxygenate with high-flow oxygen by BVM before the attempt", "Withhold oxygen until the device is confirmed in place", "Hyperventilate aggressively right before the insertion"],
     answerIndex: 1,
     explanation:
       "Preoxygenating a patient with high-flow oxygen via BVM prior to an airway insertion attempt helps maximize oxygen reserves in the lungs and bloodstream, extending the safe time available for the insertion attempt before significant desaturation occurs, rather than withholding oxygen until after placement is confirmed.",
@@ -1679,9 +1604,9 @@ export const BATCH = [
     question: "Which finding on physical exam would suggest an anticipated \"difficult airway\" before any intervention is attempted?",
     choices: [
       "A normal, unobstructed view of the oropharynx with good mouth opening",
-      "Limited mouth opening, a short/thick neck, significant facial trauma, or morbid obesity",
-      "A calm, cooperative patient with no distress",
-      "Normal dentition with no facial abnormalities",
+      "Limited mouth opening, a short thick neck, facial trauma, or morbid obesity",
+      "A calm, cooperative patient with no respiratory distress or agitation",
+      "Normal dentition with no facial abnormalities and a full range of neck motion"
     ],
     answerIndex: 1,
     explanation:
@@ -1696,10 +1621,10 @@ export const BATCH = [
     question:
       "A near-drowning patient is pulled from the water unresponsive, with pink frothy secretions in the airway and crackles heard bilaterally. What is the priority airway/breathing management concern?",
     choices: [
-      "No airway management is needed since the patient was already removed from the water",
-      "Suction the airway as needed, provide ventilatory support with high-flow oxygen and BVM as indicated, and anticipate pulmonary edema/aspiration complicating oxygenation",
-      "Withhold suctioning because it could worsen the drowning injury",
-      "Delay all airway intervention until arrival at the hospital",
+      "No airway management, since the patient is now out of the water",
+      "Suction as needed, ventilate with oxygen and BVM, and expect edema",
+      "Withhold suctioning, since it could worsen the drowning injury",
+      "Delay all airway intervention until arrival at the hospital"
     ],
     answerIndex: 1,
     explanation:
@@ -1712,10 +1637,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Which of the following is a true statement regarding the use of a bag-valve mask without supplemental oxygen attached?",
     choices: [
-      "It delivers approximately 21% FiO2, the same as room air, which may be inadequate for a critically hypoxic patient",
-      "It always delivers 100% oxygen regardless of oxygen source",
-      "It is the preferred method for all patients requiring assisted ventilation",
-      "It automatically increases FiO2 above room air without any oxygen source",
+      "It delivers about 21% oxygen, like room air, which may be too little",
+      "It always delivers 100% oxygen, whatever the oxygen source is",
+      "It is the preferred method for every patient needing assisted ventilation",
+      "It automatically raises the FiO2 above room air without an oxygen source"
     ],
     answerIndex: 0,
     explanation:
@@ -1730,10 +1655,10 @@ export const BATCH = [
     question:
       "A patient develops audible upper airway noise, drooling, and difficulty managing secretions after a large tonsillar/peritonsillar abscess has progressively worsened over several days, now with trismus (inability to open the mouth fully). This presentation should raise the AEMT's concern for:",
     choices: [
-      "A benign dental issue requiring no urgency",
-      "Impending upper airway obstruction from a deep space neck infection, warranting close airway monitoring and rapid transport",
-      "A routine sore throat requiring only oral hydration advice",
-      "Simple anxiety with no airway relevance",
+      "A benign dental problem that needs no urgency",
+      "Impending airway obstruction from a deep neck infection",
+      "A routine sore throat needing only hydration advice",
+      "Simple anxiety with no relevance to the airway"
     ],
     answerIndex: 1,
     explanation:
@@ -1745,12 +1670,7 @@ export const BATCH = [
     level: "AEMT",
     clinicalJudgment: false,
     question: "What is the general purpose of a bite block or airway securing device used with a supraglottic airway?",
-    choices: [
-      "To increase the tidal volume delivered",
-      "To prevent the patient from biting down on and occluding the device, and to help secure it in the correct position",
-      "To measure oxygen saturation",
-      "To deliver medications directly into the airway",
-    ],
+    choices: ["To increase the tidal volume delivered with each breath", "To keep the patient from biting and occluding it, and to secure it", "To measure oxygen saturation directly at the level of the airway", "To deliver medications directly into the patient's airway"],
     answerIndex: 1,
     explanation:
       "A bite block (often integrated into the device itself, as with the King LT and i-gel) prevents the patient from biting down and occluding the airway lumen if muscle tone or consciousness returns, and securing devices/tape help maintain the device at the correct insertion depth throughout transport.",
@@ -1764,10 +1684,10 @@ export const BATCH = [
     question:
       "A patient with a supraglottic airway in place during transport begins to bite down on the device and show purposeful movement. What does this most likely indicate, and what should the AEMT anticipate?",
     choices: [
-      "The device has failed completely and must be removed immediately regardless of the patient's condition",
-      "Improving level of consciousness, which may require removal of the device if the patient develops an intact gag reflex and adequate spontaneous ventilation, following appropriate protocol",
-      "This is abnormal and always indicates a life-threatening complication",
-      "No action is needed since the device cannot be affected by patient movement",
+      "The device has failed and must be removed now, whatever the patient's condition",
+      "Rising consciousness; remove per protocol if gag reflex and breathing return",
+      "This is abnormal and always indicates a life-threatening airway complication",
+      "No action is needed, since patient movement cannot affect the airway device"
     ],
     answerIndex: 1,
     explanation:
@@ -1780,10 +1700,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "The term \"desaturation\" in the context of airway management refers to:",
     choices: [
-      "A rise in the patient's SpO2 above normal levels",
-      "A drop in the patient's oxygen saturation (SpO2), often occurring during prolonged airway management attempts without adequate ventilation",
-      "An increase in end-tidal CO2 only",
-      "A normal, expected finding requiring no concern",
+      "A rise in SpO2 above normal after high-flow oxygen is applied",
+      "A drop in SpO2, often during long airway attempts without ventilation",
+      "A rise in end-tidal CO2 without any change in oxygen saturation",
+      "A normal, expected change that does not need correction"
     ],
     answerIndex: 1,
     explanation:
@@ -1798,10 +1718,10 @@ export const BATCH = [
     question:
       "During an attempted supraglottic airway insertion, the patient's SpO2 drops from 96% to 84% before the device is fully placed. What is the appropriate action?",
     choices: [
-      "Continue the insertion attempt as quickly as possible without stopping",
-      "Stop the insertion attempt, remove the device, and resume BVM ventilation with high-flow oxygen until saturation improves before attempting again",
-      "Ignore the saturation drop since it will resolve on its own",
-      "Increase suction pressure to speed up the process",
+      "Continue the insertion as quickly as possible without stopping",
+      "Stop, remove the device, and BVM with oxygen until SpO2 recovers",
+      "Ignore the drop, since saturation will recover once it is placed",
+      "Increase the suction pressure to speed up the insertion"
     ],
     answerIndex: 1,
     explanation:
@@ -1814,12 +1734,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which statement about the relationship between ventilation rate and cardiac output during CPR is correct?",
-    choices: [
-      "Faster ventilation rates always improve cardiac output during CPR",
-      "Excessive ventilation rates during CPR can increase intrathoracic pressure, decreasing venous return and reducing cardiac output",
-      "Ventilation rate has no effect on cardiac output during CPR",
-      "Ventilation should always be delivered as fast as physically possible during cardiac arrest",
-    ],
+    choices: ["Faster ventilation rates always improve the cardiac output during CPR", "Hyperventilation raises chest pressure, cutting venous return and output", "Ventilation rate has no effect on cardiac output during CPR", "Ventilate as fast as is physically possible during any cardiac arrest"],
     answerIndex: 1,
     explanation:
       "Excessive ventilation rates during CPR increase intrathoracic pressure, which decreases venous return to the heart and reduces cardiac output generated by chest compressions, which is why guideline-recommended ventilation rates (approximately 10 breaths per minute with an advanced airway) are specifically chosen to avoid hyperventilation during resuscitation.",
@@ -1833,10 +1748,10 @@ export const BATCH = [
     question:
       "A patient presents with new-onset facial droop, slurred speech, and drooling from one side of the mouth. The airway concern most relevant to this presentation is:",
     choices: [
-      "No airway concern exists in this scenario",
-      "Potential for impaired airway protective reflexes and aspiration risk due to weakness affecting the oropharyngeal muscles",
-      "The patient definitely requires immediate supraglottic airway placement regardless of mental status",
-      "This presentation has no relationship to airway management at all",
+      "No airway concern exists for this patient, since the patient is still talking",
+      "Impaired protective reflexes and aspiration risk from oropharyngeal muscle weakness",
+      "Immediate supraglottic airway placement is needed regardless of mental status",
+      "This presentation has no relationship to airway management of any kind"
     ],
     answerIndex: 1,
     explanation:
@@ -1849,10 +1764,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Positioning an unresponsive patient with intact breathing and no suspected spinal injury in the recovery (lateral recumbent) position primarily serves to:",
     choices: [
-      "Increase the risk of aspiration",
-      "Help protect the airway by allowing secretions, blood, or vomitus to drain from the mouth rather than pool in the pharynx",
-      "Replace the need for any airway assessment",
-      "Improve venous return to the heart",
+      "Increase the risk of aspiration by lowering the head",
+      "Let secretions or vomit drain from the mouth instead of pooling",
+      "Replace the need for any further airway assessment en route",
+      "Improve venous return by raising the lower body above the heart"
     ],
     answerIndex: 1,
     explanation:
@@ -1881,10 +1796,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "A properly sized oropharyngeal airway that is too large for the patient can cause which complication?",
     choices: [
-      "Improved airway patency with no risk",
-      "Laryngospasm or trauma to the epiglottis/vocal cords from the tip extending too far into the pharynx",
-      "Automatic prevention of vomiting",
-      "No possible complications",
+      "Improved airway patency with no added risk",
+      "Laryngospasm or injury to the epiglottis or cords",
+      "Automatic prevention of vomiting and aspiration",
+      "Pushing the tongue back into the pharynx"
     ],
     answerIndex: 1,
     explanation:
@@ -1897,10 +1812,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "An oropharyngeal airway that is too small for the patient can cause which complication?",
     choices: [
-      "It can push the tongue posteriorly, worsening airway obstruction rather than relieving it",
-      "It will automatically fall out and cause no harm",
-      "It always improves airway patency regardless of size",
-      "It has no effect on tongue position",
+      "It can push the tongue back and worsen the obstruction",
+      "It will simply fall out on its own and cause no harm",
+      "It always improves airway patency, whatever its size",
+      "It has no effect at all on the position of the tongue"
     ],
     answerIndex: 0,
     explanation:
@@ -1915,10 +1830,10 @@ export const BATCH = [
     question:
       "An AEMT is inserting an OPA in an adult patient using the standard technique. What is the correct initial orientation of the device during insertion into the mouth?",
     choices: [
-      "Inserted with the tip pointing toward the tongue, following the curve of the tongue from the start",
-      "Inserted upside down (tip pointing toward the roof of the mouth/palate), then rotated 180 degrees as it passes the soft palate",
-      "Inserted sideways along the cheek at all times",
-      "Inserted with excessive force regardless of resistance encountered",
+      "Tip pointing toward the tongue, following the tongue's curve from the very start",
+      "Upside down, tip toward the palate, then rotated 180 degrees past the soft palate",
+      "Sideways along the inside of the cheek, kept sideways throughout insertion",
+      "Pushed straight in with firm force regardless of any resistance encountered"
     ],
     answerIndex: 1,
     explanation:
@@ -1931,10 +1846,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "In pediatric patients, the standard technique for OPA insertion typically differs from the adult technique in which way?",
     choices: [
-      "It is identical to the adult technique in every respect",
-      "It is inserted right-side up (following the natural curve of the tongue), often using a tongue depressor to guide it, rather than being inserted upside down and rotated",
-      "It is never inserted with any adjunct assistance",
-      "It requires no sizing measurement at all",
+      "It is identical to the adult technique, inserted upside down and then rotated",
+      "It is inserted right-side up along the tongue's curve, often with a tongue depressor",
+      "It is inserted sideways and rotated 90 degrees, without any adjunct assistance",
+      "It is inserted without measuring, since a small adult OPA fits most children"
     ],
     answerIndex: 1,
     explanation:
@@ -1949,10 +1864,10 @@ export const BATCH = [
     question:
       "A patient receiving BVM ventilation has copious secretions that continue to accumulate faster than suctioning can clear them, causing repeated interruptions in effective ventilation. What should the AEMT consider next?",
     choices: [
-      "Stop all suctioning attempts permanently",
-      "Continue alternating suctioning and ventilation as needed, and consider that a definitive airway may ultimately be needed to protect against ongoing aspiration if available within scope, while maintaining oxygenation as the priority",
-      "Ignore the secretions entirely and continue ventilating without pause",
-      "Immediately cease all airway management",
+      "Stop suctioning permanently and focus only on bag-mask ventilation",
+      "Alternate suction and ventilation, and consider a definitive airway if in scope",
+      "Ignore the secretions and ventilate continuously without any pauses at all",
+      "Stop all airway management and begin transport to the hospital immediately"
     ],
     answerIndex: 1,
     explanation:
@@ -1965,10 +1880,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "What is the primary risk of prolonged, repeated suctioning attempts without interspersed ventilation/oxygenation?",
     choices: [
-      "Improved oxygenation with no downside",
-      "Hypoxia, since suctioning removes both secretions and available oxygen from the airway while interrupting ventilation",
-      "No risk exists with prolonged suctioning",
-      "Increased blood pressure with no other effects",
+      "Better oxygenation, since the airway is cleared more thoroughly",
+      "Hypoxia, since suctioning removes oxygen and interrupts ventilation",
+      "No risk, as long as each pass is kept under 30 seconds",
+      "Rising blood pressure, with no other effects on the patient"
     ],
     answerIndex: 1,
     explanation:
@@ -2001,10 +1916,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "The Sellick maneuver (cricoid pressure) should generally NOT be applied in which situation?",
     choices: [
-      "During routine BVM ventilation of any patient with no complications",
-      "If active vomiting is occurring, since applying pressure during active vomiting can increase the risk of esophageal rupture",
-      "During every single airway management scenario without exception",
-      "In a patient with a suspected cervical spine injury only",
+      "During routine BVM ventilation of a patient with no complications",
+      "During active vomiting, since pressure then can risk esophageal rupture",
+      "During every airway management scenario, without any exception",
+      "In a patient with a suspected cervical spine injury, but no other time"
     ],
     answerIndex: 1,
     explanation:
@@ -2018,12 +1933,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "A patient with a known history of severe obstructive sleep apnea and morbid obesity requires BVM ventilation. What airway management challenge is most anticipated in this patient?",
-    choices: [
-      "No additional challenges compared to an average adult patient",
-      "Difficulty achieving an adequate mask seal and maintaining airway patency due to excess soft tissue, often requiring a two-person technique and airway adjuncts",
-      "This patient will always be easier to ventilate than an average adult",
-      "This patient should never receive BVM ventilation under any circumstances",
-    ],
+    choices: ["No added challenge compared with an average adult patient", "A hard mask seal and airway patency; often needs two people and adjuncts", "Easier ventilation than average, thanks to the larger lung volumes", "BVM ventilation should never be used for this patient under any conditions"],
     answerIndex: 1,
     explanation:
       "Patients with morbid obesity and severe sleep apnea often have excess soft tissue in the airway and neck, making it more difficult to achieve an adequate mask seal and maintain airway patency during BVM ventilation, often requiring a two-person technique, airway adjuncts (OPA/NPA), and sometimes additional positioning strategies (such as elevating the head and torso, a \"ramped\" position) to improve airway alignment.",
@@ -2035,10 +1945,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Elevating the head and upper torso of a morbidly obese patient into a \"ramped\" position before airway management is intended to:",
     choices: [
-      "Worsen airway alignment and make ventilation more difficult",
-      "Align the external auditory meatus with the sternal notch, improving airway alignment and often easing ventilation and visualization compared to a flat, supine position",
-      "Have no effect on airway management",
-      "Replace the need for any airway adjunct",
+      "Flex the neck forward so the tongue falls away from the airway",
+      "Align the ear canal with the sternal notch to ease ventilation and view",
+      "Lower the head below the chest so secretions drain from the mouth",
+      "Replace the need for airway adjuncts by opening the airway fully"
     ],
     answerIndex: 1,
     explanation:
@@ -2053,10 +1963,10 @@ export const BATCH = [
     question:
       "A patient in profound respiratory distress from a severe asthma exacerbation has diminished breath sounds bilaterally with minimal air movement, a silent chest, and is becoming increasingly lethargic. What is the priority airway/breathing intervention?",
     choices: [
-      "Wait for bronchodilator medications to take full effect before any ventilatory support",
-      "Begin assisted or full ventilatory support with a bag-valve mask and high-flow oxygen while continuing to treat the underlying bronchospasm per protocol",
-      "Withhold oxygen because the patient has asthma",
-      "Perform a surgical airway immediately",
+      "Wait for the bronchodilators to take full effect before giving ventilatory support",
+      "Assist ventilation by BVM with high-flow oxygen while still treating bronchospasm",
+      "Withhold supplemental oxygen, because the patient has a history of asthma",
+      "Perform a surgical airway immediately, before trying any other ventilation"
     ],
     answerIndex: 1,
     explanation:
@@ -2069,10 +1979,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "A \"silent chest\" in a patient with severe asthma is a concerning finding because it indicates:",
     choices: [
-      "The bronchospasm has fully resolved",
-      "Airflow is so severely reduced that wheezing (which requires airflow to be generated) can no longer be heard, representing impending respiratory failure",
-      "The patient has a normal, healthy respiratory status",
-      "The patient no longer requires any monitoring",
+      "The bronchospasm has fully resolved and the small airways are open again",
+      "Airflow is so low that wheezing can no longer form; respiratory failure is imminent",
+      "The patient is breathing normally and has recovered from the asthma attack",
+      "The inhaler has worked, so continued monitoring during transport is not required"
     ],
     answerIndex: 1,
     explanation:
@@ -2085,10 +1995,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "The mnemonic \"look, listen, and feel\" for assessing breathing primarily evaluates:",
     choices: [
-      "Only the patient's pulse rate",
-      "Chest rise/fall (look), breath sounds/air movement (listen), and air movement against the rescuer's cheek or hand (feel)",
-      "Only the patient's level of consciousness",
-      "Only the patient's skin color",
+      "Pulse rate, pulse quality and skin temperature at the wrist",
+      "Chest rise (look), air sounds (listen), airflow on cheek (feel)",
+      "Level of consciousness using the AVPU scale in three steps",
+      "Skin color, capillary refill and pupil response to light"
     ],
     answerIndex: 1,
     explanation:
@@ -2102,12 +2012,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "A patient has a respiratory rate of 28 with shallow, minimal chest rise, use of accessory muscles, and nasal flaring. This clinical picture represents:",
-    choices: [
-      "Normal, adequate breathing requiring no intervention",
-      "Inadequate breathing (tachypnea with reduced tidal volume and increased work of breathing), warranting close monitoring and likely ventilatory assistance",
-      "A finding with no clinical significance",
-      "Bradypnea requiring atropine administration",
-    ],
+    choices: ["Normal, adequate breathing for an anxious patient that needs no intervention", "Inadequate breathing: fast, shallow, and labored, likely needing assisted ventilation", "A finding of little significance, since a rate under 30 is within the normal range", "Bradypnea from fatigue that is best treated with atropine to increase the rate"],
     answerIndex: 1,
     explanation:
       "A rapid respiratory rate combined with shallow tidal volume, accessory muscle use, and nasal flaring indicates significantly increased work of breathing and inadequate ventilation despite the rate itself not being slow, warranting close monitoring and likely assisted ventilation, since respiratory rate alone does not determine adequacy of breathing.",
@@ -2119,10 +2024,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Accessory muscle use during breathing (such as sternocleidomastoid or intercostal muscle use) indicates:",
     choices: [
-      "Completely normal breathing with no distress",
-      "Increased work of breathing, as the body recruits additional muscles beyond the diaphragm and intercostals to help move air",
-      "That the patient is deliberately overacting",
-      "A guaranteed sign of cardiac arrest",
+      "Normal breathing with no distress, as seen after exercise",
+      "Increased work of breathing, recruiting extra muscles",
+      "That the patient is exaggerating their symptoms",
+      "A reliable sign that cardiac arrest is imminent"
     ],
     answerIndex: 1,
     explanation:
@@ -2137,10 +2042,10 @@ export const BATCH = [
     question:
       "After administering albuterol via nebulizer for an asthma exacerbation, the AEMT reassesses the patient. Which finding would best indicate the treatment has been effective?",
     choices: [
-      "No change in breath sounds, respiratory rate, or SpO2",
-      "Improved air movement/decreased wheezing, decreased work of breathing, decreased respiratory rate toward normal, and improved SpO2",
-      "Worsening wheezing and increased respiratory distress",
-      "Development of a silent chest",
+      "No change in breath sounds, respiratory rate, or SpO2 readings",
+      "Better air movement, less wheezing and work of breathing, better SpO2",
+      "Worsening wheezing with increased respiratory distress over time",
+      "Development of a quiet chest with fewer wheezes and less movement"
     ],
     answerIndex: 1,
     explanation:
@@ -2153,10 +2058,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Nebulized albuterol works primarily through which mechanism to improve airflow in bronchospasm?",
     choices: [
-      "Beta-2 adrenergic receptor stimulation causing bronchial smooth muscle relaxation",
-      "Direct paralysis of the diaphragm",
-      "Vasoconstriction of pulmonary blood vessels",
-      "Sedation of the central nervous system",
+      "Beta-2 stimulation that relaxes bronchial smooth muscle",
+      "Direct paralysis of the diaphragm to slow breathing",
+      "Vasoconstriction of the pulmonary blood vessels",
+      "Sedation of the central nervous system to ease anxiety"
     ],
     answerIndex: 0,
     explanation:
@@ -2170,12 +2075,7 @@ export const BATCH = [
     clinicalJudgmentStep: "take_action",
     question:
       "An unresponsive patient in a supine position begins to vomit. What is the immediate priority action?",
-    choices: [
-      "Leave the patient supine and continue with the current assessment",
-      "Immediately position the patient's head to the side (or log-roll the whole patient if spinal injury is suspected) and suction the airway as needed",
-      "Wait until the vomiting has fully stopped before doing anything",
-      "Insert an OPA immediately without addressing the vomitus first",
-    ],
+    choices: ["Leave the patient supine and continue the current assessment as is", "Turn the head (or log-roll if spine injury) and suction right away", "Wait until the vomiting has stopped completely before acting", "Insert an OPA right away without clearing the vomit first"],
     answerIndex: 1,
     explanation:
       "When an unresponsive supine patient vomits, the immediate priority is to protect the airway from aspiration by positioning the patient's head to the side (or log-rolling the entire patient as a unit if spinal injury is suspected) and suctioning as needed, rather than continuing an unrelated assessment or inserting an airway adjunct into a mouth full of vomitus.",
@@ -2188,9 +2088,9 @@ export const BATCH = [
     question: "Which of the following best describes the purpose of the epiglottis?",
     choices: [
       "It separates the nasopharynx from the oropharynx",
-      "It is a leaf-shaped cartilaginous flap that covers the laryngeal inlet during swallowing to prevent aspiration into the trachea",
-      "It is the only complete cartilaginous ring in the airway",
-      "It regulates the diameter of the trachea",
+      "A flap that covers the larynx during swallowing",
+      "It is the only complete cartilage ring in the airway",
+      "It controls the diameter of the trachea when breathing"
     ],
     answerIndex: 1,
     explanation:
@@ -2205,10 +2105,10 @@ export const BATCH = [
     question:
       "A patient with a known seizure disorder has just finished an active generalized tonic-clonic seizure and is now in the postictal period, breathing shallowly with copious oral secretions. What is the priority airway management?",
     choices: [
-      "Insert an OPA immediately while the patient is still actively seizing",
-      "Once the active seizure activity has stopped, position the patient to protect the airway (such as recovery position if no spinal injury), suction secretions as needed, and support ventilation if inadequate",
-      "Restrain the patient's jaw forcefully to insert an airway adjunct during active convulsions",
-      "Withhold all airway intervention throughout the postictal period",
+      "Insert an OPA right away, while the patient is still actively seizing",
+      "After it stops, position to protect the airway, suction, and assist breathing",
+      "Force the jaw open to insert an airway adjunct during active convulsions",
+      "Withhold all airway intervention throughout the postictal period"
     ],
     answerIndex: 1,
     explanation:
@@ -2221,10 +2121,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Why should airway adjuncts generally NOT be forced into the mouth of a patient during an active generalized seizure?",
     choices: [
-      "It is always perfectly safe and effective",
-      "The clenched jaw and violent movement during a seizure make insertion difficult and risk injury to the patient's teeth, oral tissue, or the rescuer's fingers",
-      "Airway adjuncts are never needed in seizure patients",
-      "It has no bearing on patient safety",
+      "It is safe and effective, so it should be done in every seizing patient",
+      "The clenched jaw and movement risk injury to teeth, mouth or your fingers",
+      "Airway adjuncts are never useful in seizure patients, even after the seizure",
+      "It stops the seizure sooner, but it is uncomfortable for the patient"
     ],
     answerIndex: 1,
     explanation:
@@ -2239,10 +2139,10 @@ export const BATCH = [
     question:
       "A patient presents with a barrel chest, pursed-lip breathing, prolonged expiratory phase, and diminished breath sounds throughout, with a chronic smoking history. This presentation is most consistent with:",
     choices: [
-      "Acute pulmonary embolism",
+      "Acute pulmonary embolism with sudden hypoxia",
       "Chronic obstructive pulmonary disease (COPD)",
-      "Acute pneumothorax",
-      "Simple upper respiratory infection",
+      "Acute spontaneous pneumothorax on one side",
+      "Simple viral upper respiratory infection"
     ],
     answerIndex: 1,
     explanation:
@@ -2256,9 +2156,9 @@ export const BATCH = [
     question: "Pursed-lip breathing, often seen in COPD patients, primarily serves to:",
     choices: [
       "Worsen airway collapse during exhalation",
-      "Create back-pressure that helps keep small airways open longer during exhalation, reducing air trapping",
-      "Increase the respiratory rate",
-      "Have no physiologic benefit and is simply a habit",
+      "Create back-pressure that holds small airways open",
+      "Increase the respiratory rate to raise ventilation",
+      "Nothing; it is simply a habit with no benefit"
     ],
     answerIndex: 1,
     explanation:
@@ -2273,10 +2173,10 @@ export const BATCH = [
     question:
       "An AEMT is assisting ventilations on a patient with a bag-valve mask and notes the patient begins to cough and gag forcefully, suggesting return of protective reflexes. What should the AEMT do?",
     choices: [
-      "Continue forcing the mask onto the face regardless of the patient's response",
-      "Stop forcing ventilations, reassess the patient's spontaneous respiratory effort and level of consciousness, and adjust the management plan accordingly",
-      "Immediately administer a paralytic medication",
-      "Ignore the gagging and increase ventilation rate",
+      "Keep forcing the mask onto the face, whatever the patient's response",
+      "Stop forcing breaths, reassess breathing and consciousness, and adjust",
+      "Give a paralytic medication right away so ventilation can continue",
+      "Ignore the gagging and increase the rate of ventilation instead"
     ],
     answerIndex: 1,
     explanation:
@@ -2289,10 +2189,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "The term \"minute ventilation\" refers to:",
     choices: [
-      "The total volume of air moved in and out of the lungs in one minute (respiratory rate multiplied by tidal volume)",
-      "The volume of a single breath only",
-      "The time it takes to complete one full breath",
-      "The percentage of oxygen in inhaled air",
+      "Total air moved in and out of the lungs in one minute (rate x tidal volume)",
+      "The volume of air moved in a single normal breath, measured at rest",
+      "The time it takes to complete one full breath, from inhalation to exhalation",
+      "The percentage of oxygen in inhaled air delivered over one minute"
     ],
     answerIndex: 0,
     explanation:
@@ -2306,12 +2206,7 @@ export const BATCH = [
     clinicalJudgmentStep: "analyze_cues",
     question:
       "A patient has a respiratory rate of 24 breaths per minute but very shallow tidal volumes, resulting in a low overall minute ventilation despite the seemingly normal rate. What does this scenario illustrate?",
-    choices: [
-      "That respiratory rate alone is always sufficient to assess ventilatory adequacy",
-      "That tidal volume must be considered along with respiratory rate, since a normal or even elevated rate with inadequate tidal volume can still represent inadequate overall ventilation",
-      "That this patient definitely has excellent ventilation",
-      "That respiratory rate has no relationship to minute ventilation",
-    ],
+    choices: ["Respiratory rate alone is enough to judge whether ventilation is adequate", "Tidal volume matters too; fast, shallow breathing can still be inadequate", "This patient definitely has excellent ventilation, given the faster rate", "Respiratory rate has no relationship to minute ventilation in any patient"],
     answerIndex: 1,
     explanation:
       "This scenario illustrates why both respiratory rate and tidal volume must be assessed together, since a seemingly normal respiratory rate combined with shallow tidal volumes can still produce inadequate minute ventilation, potentially requiring assisted ventilation despite the rate alone appearing unremarkable.",
@@ -2341,10 +2236,10 @@ export const BATCH = [
     question:
       "A patient with a supraglottic airway in place shows a capnography waveform with a normal shape and a value of 40 mmHg, but the AEMT notices the patient's chest is not visibly rising with each ventilation. What is the most appropriate interpretation?",
     choices: [
-      "This combination is impossible and the capnography reading should be disregarded entirely without further thought",
-      "A normal capnography waveform with a normal value strongly suggests the device is correctly placed and ventilation is occurring, so the chest rise assessment should be rechecked (such as by exposing the chest fully or checking positioning) rather than assuming the capnography is wrong",
-      "The airway must be misplaced regardless of the capnography finding",
-      "Chest rise assessment is never useful and should always be ignored",
+      "The reading is impossible and should be disregarded entirely",
+      "Waveform and value suggest correct placement; recheck chest rise",
+      "The airway must be misplaced, whatever the capnography shows",
+      "Chest rise is never useful and can be ignored with an SGA"
     ],
     answerIndex: 1,
     explanation:
@@ -2357,10 +2252,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Which of the following statements about oxygen toxicity is most accurate for prehospital care?",
     choices: [
-      "Oxygen toxicity is a significant, immediate concern during any brief prehospital transport and oxygen should routinely be withheld",
-      "Oxygen toxicity from high-concentration oxygen is primarily a concern with prolonged, high-FiO2 exposure over many hours, and should not lead to withholding indicated oxygen therapy during typical short prehospital transports for a hypoxic patient",
-      "Oxygen toxicity occurs instantly with any oxygen administration at any concentration",
-      "There is no such thing as oxygen toxicity",
+      "It is a significant immediate concern, so oxygen should be withheld on short transports",
+      "It matters mainly with many hours of high FiO2, so do not withhold oxygen when needed",
+      "It occurs instantly with any oxygen given at any concentration or flow",
+      "It does not exist, so oxygen can be given at maximum flow to everyone"
     ],
     answerIndex: 1,
     explanation:
@@ -2375,10 +2270,10 @@ export const BATCH = [
     question:
       "A pregnant patient in the third trimester is in respiratory distress and requires airway positioning. What special consideration should the AEMT keep in mind?",
     choices: [
-      "No special positioning consideration is needed for pregnant patients",
-      "Positioning the patient with slight left lateral tilt (or manually displacing the uterus) can help reduce aortocaval compression from the gravid uterus, improving venous return and potentially aiding oxygenation/perfusion",
-      "Pregnant patients should always be placed flat on their back regardless of gestational age",
-      "Pregnant patients should never receive supplemental oxygen",
+      "No special positioning is needed for pregnant patients in distress",
+      "Slight left tilt or uterine displacement reduces aortocaval compression",
+      "Keep her flat on her back at all times, whatever her gestational age",
+      "Withhold supplemental oxygen, since it can harm the developing fetus"
     ],
     answerIndex: 1,
     explanation:
@@ -2392,9 +2287,9 @@ export const BATCH = [
     question: "What is the general purpose of a flowmeter used with a portable oxygen cylinder?",
     choices: [
       "To measure the patient's oxygen saturation",
-      "To regulate and display the rate of oxygen flow (in liters per minute) being delivered from the cylinder to the patient",
+      "To set and show the oxygen flow in liters per minute",
       "To humidify the oxygen automatically",
-      "To measure end-tidal CO2",
+      "To show how much pressure is left in the cylinder"
     ],
     answerIndex: 1,
     explanation:
@@ -2408,12 +2303,7 @@ export const BATCH = [
     clinicalJudgmentStep: "take_action",
     question:
       "An AEMT arrives to find an oxygen cylinder reading near-empty (below the safe residual pressure) while actively in use on a critical patient. What should the AEMT do?",
-    choices: [
-      "Continue using the same cylinder until it is completely empty before taking any action",
-      "Promptly switch to a full replacement cylinder to avoid interrupting oxygen delivery to the patient",
-      "Turn off the oxygen flow entirely and wait for hospital arrival",
-      "Disregard the pressure gauge reading entirely",
-    ],
+    choices: ["Continue using the same cylinder until it is completely empty before taking any action", "Promptly switch to a full cylinder so oxygen delivery is not interrupted", "Turn off the oxygen flow entirely and wait for hospital arrival", "Disregard the pressure gauge reading entirely"],
     answerIndex: 1,
     explanation:
       "When an oxygen cylinder in active use approaches empty (typically defined by a safe residual pressure threshold, often cited around 200-500 psi depending on cylinder size and local policy), the AEMT should promptly switch to a full replacement cylinder to avoid an interruption in oxygen delivery to a patient who needs it, rather than running the cylinder completely dry or stopping oxygen therapy altogether.",
@@ -2445,10 +2335,10 @@ export const BATCH = [
     question:
       "A patient with a chronic tracheostomy for long-term ventilator dependence is found by family in respiratory distress, with the tracheostomy tube appearing to be partially dislodged from the stoma. What should the AEMT prioritize?",
     choices: [
-      "Ignore the tracheostomy entirely and focus only on obtaining vital signs",
-      "Assess the position and patency of the tracheostomy tube, and be prepared to reposition, suction, or replace it (if trained/equipped) while supporting oxygenation and ventilation as needed",
-      "Immediately remove the tracheostomy tube permanently with no plan to replace or otherwise manage the stoma",
-      "Cover the stoma completely and rely solely on mouth-to-mouth ventilation for a patient with an intact upper airway connection",
+      "Ignore the tracheostomy entirely and focus only on obtaining the vital signs",
+      "Check trach position and patency; reposition, suction, or replace if trained",
+      "Remove the trach tube permanently, with no plan to replace or manage the stoma",
+      "Seal the stoma completely and rely only on mouth-to-mouth ventilation"
     ],
     answerIndex: 1,
     explanation:
@@ -2472,12 +2362,7 @@ export const BATCH = [
     level: "AEMT",
     clinicalJudgment: false,
     question: "Rhonchi (coarse, low-pitched, rattling lung sounds) are most commonly associated with:",
-    choices: [
-      "Upper airway obstruction from a foreign body",
-      "Secretions or mucus in the larger airways, often clearing or changing with coughing",
-      "Pneumothorax",
-      "Normal, clear lung sounds",
-    ],
+    choices: ["Upper airway obstruction from a foreign body", "Secretions in larger airways, often cleared by coughing", "A pneumothorax with a partially collapsed lung", "Fluid in the alveoli caused by congestive heart failure"],
     answerIndex: 1,
     explanation:
       "Rhonchi are coarse, low-pitched, rattling sounds most commonly caused by secretions or mucus in the larger airways (bronchi), and characteristically may change or partially clear after the patient coughs, distinguishing them from other adventitious lung sounds that persist despite coughing.",
@@ -2491,10 +2376,10 @@ export const BATCH = [
     question:
       "A patient presents with fine, crackling lung sounds heard at the lung bases bilaterally on inspiration, along with bilateral lower extremity edema and a history of congestive heart failure. These findings are most consistent with:",
     choices: [
-      "Pulmonary edema from fluid overload/heart failure",
-      "Upper airway obstruction",
-      "Foreign body aspiration",
-      "Pneumothorax",
+      "Pulmonary edema from heart failure",
+      "Upper airway obstruction from swelling",
+      "Aspiration of a foreign body",
+      "Bilateral pneumonia from infection"
     ],
     answerIndex: 0,
     explanation:
@@ -2546,9 +2431,9 @@ export const BATCH = [
       "A patient with a partial (not complete) foreign body airway obstruction is coughing forcefully, able to speak in short phrases, and moving air, though with some stridor. What is the appropriate management approach?",
     choices: [
       "Immediately perform abdominal thrusts as if this were a complete obstruction",
-      "Encourage continued coughing, closely monitor for deterioration to complete obstruction, provide supplemental oxygen, and arrange prompt transport without unnecessary intervention that could convert a partial obstruction to a complete one",
-      "Ignore the patient entirely since the obstruction is only partial",
-      "Immediately attempt to remove the object with fingers",
+      "Encourage coughing, give oxygen, watch for complete obstruction, and transport",
+      "Leave the patient alone, since a partial obstruction will always clear by itself",
+      "Do a blind finger sweep to pull out the object before it moves further down"
     ],
     answerIndex: 1,
     explanation:
@@ -2560,12 +2445,7 @@ export const BATCH = [
     level: "AEMT",
     clinicalJudgment: false,
     question: "Which statement about the differences between a \"good\" cough and a \"poor\" (ineffective) cough in an airway obstruction is correct?",
-    choices: [
-      "A good cough is forceful and can move air, indicating a partial obstruction that may resolve with continued coughing, while a poor cough is weak, high-pitched, or absent, indicating a complete or severe obstruction requiring intervention",
-      "There is no meaningful clinical difference between the two",
-      "A poor cough always indicates the airway is completely clear",
-      "A good cough indicates the airway is completely obstructed and requires immediate abdominal thrusts",
-    ],
+    choices: ["A good cough moves air (partial obstruction); a weak or absent one needs action", "There is no meaningful clinical difference between a good and a poor cough", "A poor cough means the airway is clear and the patient is no longer choking", "A good cough means the airway is completely blocked and needs abdominal thrusts"],
     answerIndex: 0,
     explanation:
       "A \"good\" (effective) cough is forceful and can still move air, generally indicating a partial obstruction that may resolve on its own with continued coughing, whereas a \"poor\" (ineffective) cough is weak, high-pitched, or the patient cannot cough at all, indicating a more severe or complete obstruction that requires active intervention such as abdominal thrusts.",
@@ -2579,10 +2459,10 @@ export const BATCH = [
     question:
       "An AEMT is treating a patient with a supraglottic airway in place who requires transport over a bumpy road. What precaution should be taken to prevent airway complications during transport?",
     choices: [
-      "No precautions are needed once the device is inserted",
-      "Continuously monitor airway placement, ensure the device remains securely fastened, and be prepared to reassess or adjust ventilation if displacement is suspected during transport",
-      "Deflate the cuffs during transport to reduce discomfort",
-      "Disconnect the ventilation source during bumpy portions of transport",
+      "None are needed once the device has been inserted and confirmed",
+      "Keep monitoring placement, keep it secured, and reassess if it may have moved",
+      "Deflate the cuffs during transport to reduce pressure and discomfort",
+      "Disconnect the bag during bumpy stretches so it does not pull on the device"
     ],
     answerIndex: 1,
     explanation:
@@ -2596,10 +2476,10 @@ export const BATCH = [
     question:
       "What is the general reason a Venturi mask is used when precise FiO2 delivery is clinically important?",
     choices: [
-      "It delivers a fixed, precise FiO2 regardless of the patient's inspiratory flow rate, using color-coded adapters or dials corresponding to specific oxygen concentrations",
-      "It always delivers 100% oxygen regardless of the setting used",
-      "It cannot deliver oxygen concentrations below 60%",
-      "It functions identically to a simple nasal cannula",
+      "It delivers a fixed, precise FiO2 set by color-coded adapters",
+      "It always delivers 100% oxygen regardless of the adapter used",
+      "It cannot deliver oxygen concentrations lower than 60 percent",
+      "It works the same way as a simple nasal cannula at low flow"
     ],
     answerIndex: 0,
     explanation:
@@ -2613,12 +2493,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "A patient status-post recent tonsillectomy presents with active bright red bleeding from the oropharynx and increasing difficulty swallowing blood. The AEMT's primary airway concern is:",
-    choices: [
-      "No airway concern exists since this is expected post-surgical bleeding",
-      "Risk of aspiration of blood and potential airway compromise from ongoing hemorrhage, requiring close airway monitoring, suctioning as needed, and prompt transport",
-      "This finding requires no monitoring or intervention",
-      "The patient should be placed supine with the head extended and left unmonitored",
-    ],
+    choices: ["No airway concern, since some bleeding is expected after surgery", "Aspiration and airway compromise; monitor, suction, and transport", "This finding needs no monitoring or intervention by EMS at all", "Lay the patient supine with the head extended and leave unmonitored"],
     answerIndex: 1,
     explanation:
       "Active post-tonsillectomy bleeding poses a real risk of aspiration and airway compromise as blood accumulates in the oropharynx, requiring close airway monitoring, suctioning of blood as needed to maintain a patent airway, positioning to help protect the airway, and prompt transport, since ongoing significant bleeding in this location can progress to a serious airway emergency.",
@@ -2630,10 +2505,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "The primary reason capnography is considered superior to pulse oximetry for confirming advanced airway placement is that:",
     choices: [
-      "Pulse oximetry directly confirms tracheal versus esophageal placement, while capnography does not",
-      "Capnography reflects real-time exhaled CO2 from the lungs breath-to-breath, providing an immediate signal if an airway is misplaced or dislodged, while pulse oximetry can lag significantly and does not distinguish airway placement location",
-      "Capnography and pulse oximetry measure exactly the same physiologic parameter",
-      "Pulse oximetry is faster to respond to a misplaced airway than capnography",
+      "Pulse oximetry confirms tracheal placement directly, while capnography does not",
+      "Capnography shows exhaled CO2 breath to breath, while SpO2 lags behind",
+      "Capnography and pulse oximetry measure exactly the same physiologic value",
+      "Pulse oximetry responds faster to a misplaced airway than capnography does"
     ],
     answerIndex: 1,
     explanation:
@@ -2668,9 +2543,9 @@ export const BATCH = [
       "The mnemonic DOPE, used to troubleshoot sudden deterioration in a ventilated patient with an advanced airway, stands for:",
     choices: [
       "Displacement, Obstruction, Pneumothorax, Equipment failure",
-      "Diagnosis, Oxygenation, Perfusion, Evaluation",
-      "Dosage, Overdose, Prescription, Emergency",
-      "Depth, Orientation, Position, Extraction",
+      "Diagnosis, Oxygenation, Perfusion, Evaluation of response",
+      "Dosage, Overdose, Prescription, Emergency medication",
+      "Depth, Orientation, Position, Extraction of the device"
     ],
     answerIndex: 0,
     explanation:
@@ -2684,12 +2559,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "Using the DOPE mnemonic, a ventilated patient with a supraglottic airway suddenly becomes very difficult to bag, with high resistance felt on the bag, though breath sounds were previously equal and capnography was normal moments earlier. What should the AEMT suspect FIRST, based on this specific change?",
-    choices: [
-      "The oxygen tank has run out entirely",
-      "Obstruction of the airway device or tubing (such as from secretions, kinking, or biting down)",
-      "The patient has achieved a completely normal respiratory status",
-      "Nothing is wrong and no evaluation is needed",
-    ],
+    choices: ["The oxygen tank has run out completely during the transport", "Obstruction of the device or tubing (secretions, kinking, biting)", "The patient's breathing has returned to completely normal again", "Nothing is wrong, and no further evaluation is needed"],
     answerIndex: 1,
     explanation:
       "A sudden increase in bagging resistance, especially when breath sounds and capnography were previously normal, most classically suggests an obstruction (secretions, kinking of the tubing, or the patient biting down on the device), which should be checked and addressed (suctioning, repositioning, inserting a bite block) as the first troubleshooting step in this specific scenario, following the DOPE approach.",
@@ -2701,10 +2571,10 @@ export const BATCH = [
     clinicalJudgment: false,
     question: "Which of the following is an appropriate general principle for oxygen administration in a critically ill or injured patient?",
     choices: [
-      "Oxygen should never be given to any patient regardless of condition",
-      "Supplemental oxygen should be provided as clinically indicated and titrated to an appropriate target saturation based on the patient's condition, rather than either withheld inappropriately or given at maximal concentration to every patient regardless of need",
-      "Every patient should always receive a non-rebreather mask at 15 L/min regardless of their oxygen saturation",
-      "Oxygen administration decisions should be made without any patient assessment",
+      "Oxygen should never be given to any patient, whatever their condition",
+      "Give oxygen as indicated, titrated to a target saturation for the condition",
+      "Every patient should get a non-rebreather at 15 L/min, whatever their SpO2",
+      "Oxygen decisions can be made without any assessment of the patient"
     ],
     answerIndex: 1,
     explanation:
@@ -2719,10 +2589,10 @@ export const BATCH = [
     question:
       "An AEMT has placed an i-gel airway in a cardiac arrest patient. Two minutes into ventilation, capnography shows a consistent, well-formed waveform at 38 mmHg, breath sounds are equal bilaterally, chest rise is visible and symmetric, and there is no gastric distension. Based on these findings, the AEMT should conclude:",
     choices: [
-      "The airway is likely misplaced and should be immediately removed",
-      "The airway placement is well-confirmed by multiple consistent objective findings, and the AEMT should continue to monitor these parameters throughout ongoing resuscitation and transport",
-      "No further monitoring of the airway is needed for the rest of the call",
-      "The patient has achieved ROSC based solely on this capnography value",
+      "The airway is likely misplaced and should be removed and replaced right away",
+      "Placement is well confirmed by consistent findings; keep monitoring them throughout",
+      "No further airway monitoring is needed for the rest of the call once confirmed",
+      "The patient has achieved ROSC, based on this capnography value alone"
     ],
     answerIndex: 1,
     explanation:

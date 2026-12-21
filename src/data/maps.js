@@ -375,7 +375,10 @@ export const SUBURBAN_MAP = {
       capabilities: ["trauma", "cardiac", "stroke"],
       designations: { traumaLevel: 3, stroke: "primary", stemi: true },
       offset: { dx: 20, dy: -14 } },
-    { id: "ridgeline-urgent-care", type: "hospital", name: "Ridgeline Urgent Care & Med Center", node: "s2-1",
+    // Bug E: this is a full ED with an Acute Stroke-Ready designation, but was
+    // named "Urgent Care", so the picker sent ED and stroke patients to an
+    // "urgent care". Renamed; id kept for save compatibility.
+    { id: "ridgeline-urgent-care", type: "hospital", name: "Ridgeline Community Hospital", node: "s2-1",
       capabilities: ["stroke"],
       designations: { stroke: "acute-ready" },
       offset: { dx: 18, dy: -12 } },

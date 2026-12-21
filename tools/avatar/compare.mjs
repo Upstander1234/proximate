@@ -11,6 +11,7 @@ import sharp from "sharp";
 import fs from "node:fs";
 import path from "node:path";
 import { metrics as shared } from "./metrics.mjs";
+import { preload } from "./preload.mjs";
 
 const outDir = path.resolve(process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : "tools/avatar/compare-out");
 const label = (process.argv.join(" ").match(/--label (\S+)/) || [])[1] || "run";
@@ -22,6 +23,7 @@ const SPRITE_LM = { crown: [250, 28], eyeL: [182, 186], eyeR: [250, 183], chin: 
 
 const server = await createServer({ server: { middlewareMode: true }, appType: "custom", logLevel: "error" });
 const idx = await server.ssrLoadModule("/src/avatar/index.js");
+await preload(idx);
 const model = await server.ssrLoadModule("/src/avatar/model.ts");
 const geomM = await server.ssrLoadModule("/src/avatar/art2/geom.ts");
 let styleM = null; try { styleM = await server.ssrLoadModule("/src/avatar/art2/style.ts"); } catch { /* optional */ }

@@ -36,7 +36,11 @@ export const DEVICES={
     lvl:1, bag:"monitor", wave:null,
     reads:(v)=> (v.temp>0) ? {"Temp":`${v.temp.toFixed(1)}°C`} : null },
   leads:{ name:"ECG leads", attach:"Apply monitor leads", region:"torso", tab:"procedures",
-    lvl:2, bag:"monitor", wave:"ecg", monitorReq:true },
+    lvl:2, bag:"monitor", wave:"ecg", monitorReq:true,
+    // Bug P: the monitor's HR tile never filled from the leads; it waited for a
+    // manual pulse check while the ECG trace was live. The monitor counts the
+    // electrical rate.
+    reads:(v)=> ({"HR":`${v.hr}`}) },
   pads:{ name:"Defib pads", attach:"Apply defib/AED pads", region:"torso", tab:"procedures",
     lvl:0, bag:"monitor", wave:null, monitorReq:true },
 };

@@ -13,12 +13,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "Your ambulance arrives first at a single-vehicle crash into a utility pole. Downed power lines are draped across the hood of the car. What is your FIRST action?",
-    choices: [
-      "Approach the car and check the driver for responsiveness",
-      "Stage at a safe distance and request the utility company and fire department",
-      "Direct bystanders to move the lines off the car with a wooden branch",
-      "Drive closer to get a better view of the wires",
-    ],
+    choices: ["Approach the car and check the driver for responsiveness", "Stage at a safe distance; request the utility company and fire department", "Direct bystanders to move the lines off the car using a dry wooden branch", "Drive closer to get a better view of the wires"],
     answerIndex: 1,
     explanation:
       "Downed power lines make the scene unsafe until the utility company de-energizes them and fire/rescue confirms it is safe. Staging at a distance and calling for the right resources is the correct first step. Approaching, having bystanders move wires, or driving closer all risk electrocution.",
@@ -32,9 +27,9 @@ export const BATCH = [
       "Which of the following is the best definition of 'scene size-up' in EMS operations?",
     choices: [
       "The physical exam performed on the first patient found",
-      "An ongoing assessment of scene safety, mechanism/nature of illness, number of patients, and need for additional resources, beginning before patient contact",
-      "A one-time check for hazards performed only at the very start of the call",
-      "The process of determining which hospital to transport to",
+      "Ongoing check of safety, mechanism, patient count, and resources",
+      "A one-time hazard check done only at the very start of the call",
+      "Deciding which hospital the patient will be transported to"
     ],
     answerIndex: 1,
     explanation:
@@ -48,10 +43,10 @@ export const BATCH = [
     question:
       "You are dispatched to a report of a person 'acting violently' at a residence. Law enforcement has not yet arrived. What should you do?",
     choices: [
-      "Enter and begin treatment since the patient may need care urgently",
-      "Stage in a safe location out of sight and sound of the scene until law enforcement confirms it is safe",
-      "Approach cautiously and introduce yourself as EMS",
-      "Send one crew member in to assess while the other waits outside",
+      "Enter and begin treatment, since the patient may need urgent care",
+      "Stage safely out of sight and sound until police confirm it is safe",
+      "Approach the house cautiously and introduce yourself as EMS",
+      "Send one crew member in to assess while the other waits outside"
     ],
     answerIndex: 1,
     explanation:
@@ -64,12 +59,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "At a working structure fire with patients being brought out by firefighters, where should EMS units typically stage?",
-    choices: [
-      "Directly in front of the building's main entrance",
-      "Upwind and uphill from the structure, at a distance designated by command",
-      "Immediately next to the fire engine's pump panel",
-      "In the street closest to the fire, regardless of wind direction",
-    ],
+    choices: ["Directly in front of the building's main entrance to meet the patients", "Upwind and uphill from the structure, at a distance designated by command", "Immediately next to the fire engine's pump panel to stay with the crew", "In the street closest to the fire, regardless of the wind direction"],
     answerIndex: 1,
     explanation:
       "Staging upwind and uphill reduces exposure to smoke, heat, and potential collapse, and staging at a location designated by incident command keeps the scene organized. Parking at the entrance or next to fire apparatus can obstruct fire operations and place the ambulance in danger.",
@@ -99,10 +89,10 @@ export const BATCH = [
     question:
       "On approach to a rural crash scene at night, you notice the only safe parking area is uphill and upwind, but it is 150 feet from the vehicle with a strong smell of gasoline near the wreck. What should you do?",
     choices: [
-      "Park closer despite the odor so you can reach the patient faster",
-      "Park in the safe uphill/upwind position and approach on foot, prepared to retreat if fire risk increases",
-      "Ignore the smell since gasoline odors are rarely dangerous",
-      "Wait for fire department before doing anything, including parking",
+      "Park closer despite the gasoline odor so the patient can be reached faster",
+      "Park uphill and upwind, walk in, and be ready to retreat if fire risk grows",
+      "Ignore the smell, since gasoline odors at crash scenes are rarely dangerous",
+      "Wait for the fire department before doing anything at all, even parking"
     ],
     answerIndex: 1,
     explanation:
@@ -116,10 +106,10 @@ export const BATCH = [
     question:
       "Why is identifying the mechanism of injury (MOI) during size-up important, even before you reach the patient?",
     choices: [
-      "It replaces the need for a physical exam",
-      "It helps predict likely injury patterns and guides the index of suspicion during assessment",
-      "It is only useful for documentation, not patient care",
-      "It determines which hospital the patient will be transported to",
+      "It replaces the need for a physical exam of the patient",
+      "It predicts likely injury patterns and guides suspicion",
+      "It is useful only for documentation, not for patient care",
+      "It decides which hospital the patient will go to"
     ],
     answerIndex: 1,
     explanation:
@@ -149,12 +139,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "During size-up of a highway crash, which action best protects EMS crews working around the vehicles?",
-    choices: [
-      "Parking the ambulance to block/shield the work area from oncoming traffic and wearing high-visibility vests",
-      "Working as quickly as possible without a traffic plan to minimize exposure time",
-      "Positioning the ambulance facing oncoming traffic with headlights on",
-      "Relying on other drivers to notice the flashing lights and slow down on their own",
-    ],
+    choices: ["Parking to shield the work area from traffic and wearing high-visibility vests", "Working as quickly as possible without any traffic plan to keep exposure time short", "Positioning the ambulance facing oncoming traffic with its headlights on high beam", "Relying on other drivers to see the flashing lights and slow down on their own"],
     answerIndex: 0,
     explanation:
       "Blocking the work area with apparatus (fend-off position) and wearing high-visibility clothing are established traffic-scene safety practices. Working fast without a traffic plan, or simply trusting drivers to slow down, does not adequately protect crews from being struck.",
@@ -168,9 +153,9 @@ export const BATCH = [
       "What best describes 'index of suspicion' as used in scene size-up?",
     choices: [
       "An official law enforcement designation for a crime scene",
-      "An EMT's awareness, based on scene clues and MOI, that a patient may have injuries not yet obviously apparent",
-      "A billing code used for trauma alerts",
-      "The order in which patients are triaged at an MCI",
+      "Awareness from scene clues and MOI that injuries may be hidden",
+      "A billing code used when a trauma alert is called",
+      "The order in which patients are triaged at an MCI"
     ],
     answerIndex: 1,
     explanation:
@@ -184,10 +169,10 @@ export const BATCH = [
     question:
       "You pull up to a scene and something feels wrong, though you cannot identify a specific hazard. What is the most appropriate action?",
     choices: [
-      "Proceed with normal patient contact since no clear hazard is visible",
-      "Trust the instinct, pause, and reassess the scene further before committing to patient contact",
-      "Radio dispatch to cancel the call",
-      "Ask the patient whether the scene is safe",
+      "Proceed with normal patient contact, since no clear hazard is actually visible",
+      "Trust the instinct, pause, and reassess the scene before committing to contact",
+      "Radio dispatch and cancel the call, since the scene cannot be entered at all",
+      "Ask the patient directly whether the scene is safe and rely on their answer"
     ],
     answerIndex: 1,
     explanation:
@@ -201,10 +186,10 @@ export const BATCH = [
     question:
       "Which statement about standard precautions during scene size-up is correct?",
     choices: [
-      "Standard precautions should be selected after determining the specific diagnosis",
-      "The type of PPE needed should be anticipated based on the nature of the call before patient contact",
-      "Gloves are optional if the patient appears clean",
-      "Standard precautions only apply to calls involving visible blood",
+      "Standard precautions are chosen only after determining the specific diagnosis",
+      "Anticipate the PPE needed based on the nature of the call before patient contact",
+      "Gloves are optional whenever the patient appears clean and has no wounds",
+      "Standard precautions apply only to calls that involve visible blood"
     ],
     answerIndex: 1,
     explanation:
@@ -218,10 +203,10 @@ export const BATCH = [
     question:
       "A patient collapsed inside a residential grain-handling area attached to a farm, and family reports a strange odor and no working ventilation. What is the safest initial action for a BLS crew?",
     choices: [
-      "Enter immediately and remove the patient to fresh air as fast as possible",
-      "Stay outside, treat this as a possible confined-space/toxic atmosphere, and request appropriately trained and equipped rescue resources",
+      "Enter right away and pull the patient out to fresh air as fast as possible",
+      "Stay outside, treat it as a toxic confined space, and request trained rescue",
       "Open a window and wait five minutes before deciding whether to enter",
-      "Send the least experienced crew member in first to check conditions",
+      "Send the least experienced crew member in first to check conditions"
     ],
     answerIndex: 1,
     explanation:
@@ -235,10 +220,10 @@ export const BATCH = [
     question:
       "Which best explains why EMS providers should identify the total number of patients as early as possible on a call?",
     choices: [
-      "It is required for insurance billing purposes",
-      "It determines whether additional resources, an MCI declaration, or triage procedures are needed",
-      "It has no effect on how the call is handled once the first patient is found",
-      "It is only relevant to law enforcement, not EMS",
+      "It is required mainly for insurance billing purposes",
+      "It determines whether more resources, an MCI, or triage are needed",
+      "It has no effect on the call once the first patient has been found",
+      "It is relevant only to law enforcement and not to EMS providers"
     ],
     answerIndex: 1,
     explanation:
@@ -251,12 +236,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "During size-up of an industrial workplace injury call, you see a placarded tanker truck near the patient with visible vapor release. What should you do?",
-    choices: [
-      "Approach and assess the patient, then check the placard afterward",
-      "Stay at a safe distance, identify the placard from afar (binoculars if available), and request hazmat resources before approaching",
-      "Move the patient away from the tanker yourself before calling for help",
-      "Assume the vapor is water and proceed as normal",
-    ],
+    choices: ["Approach and assess the patient, then check the placard afterward", "Stay back, read the placard from a distance, and request hazmat first", "Move the patient away from the tanker yourself, then call for help", "Assume the vapor is steam or water and proceed with care as normal"],
     answerIndex: 1,
     explanation:
       "Unknown vapor releases near a placarded vehicle should be treated as a potential hazmat scene: stay clear, identify the hazard from a safe distance, and call for hazmat-trained responders before any patient contact. Approaching, moving the patient yourself, or assuming it's harmless all risk provider exposure.",
@@ -269,10 +249,10 @@ export const BATCH = [
     question:
       "What is the primary purpose of establishing a safe zone (cold zone) at an emergency scene?",
     choices: [
-      "To give bystanders a place to take photographs",
-      "To create an area free of identified hazards where EMS can safely stage and treat patients",
-      "To store the ambulance's fuel supply",
-      "To mark where law enforcement will process evidence",
+      "To give bystanders a safe place to stand and take photographs",
+      "To set up a hazard-free area where EMS can stage and treat patients",
+      "To store the ambulance's spare fuel supply away from the scene",
+      "To mark the area where law enforcement will process evidence"
     ],
     answerIndex: 1,
     explanation:
@@ -286,10 +266,10 @@ export const BATCH = [
     question:
       "Which of the following is the BEST example of proactive scene size-up using dispatch information?",
     choices: [
-      "Waiting until arrival to consider what hazards might be present",
-      "Reviewing the dispatch notes for mechanism, location type, and any reported hazards, and planning PPE/resources en route",
-      "Ignoring dispatch information because it is often inaccurate",
-      "Only reading dispatch notes after patient contact is made",
+      "Waiting until arrival to consider which hazards might be present",
+      "Reading dispatch notes for mechanism and hazards, planning PPE en route",
+      "Ignoring dispatch information, since it is so often inaccurate",
+      "Reading the dispatch notes only after patient contact has been made"
     ],
     answerIndex: 1,
     explanation:
@@ -303,10 +283,10 @@ export const BATCH = [
     question:
       "A crowd has gathered and is becoming agitated at the scene of a person who collapsed at a large outdoor event. Law enforcement is present but limited in number. What is the most appropriate action for the EMS crew?",
     choices: [
-      "Treat the patient exactly as you would in any other setting, ignoring the crowd",
-      "Stay alert to the crowd's mood, work efficiently, and be ready to retreat with the patient if the situation escalates, coordinating with law enforcement",
-      "Ask bystanders to help hold the crowd back physically",
-      "Leave the patient and withdraw immediately without assessing further",
+      "Treat the patient as in any setting and ignore the crowd entirely",
+      "Watch the crowd, work quickly, and be ready to move out with police",
+      "Ask bystanders to help physically hold the crowd back for you",
+      "Leave the patient and withdraw right away without assessing further"
     ],
     answerIndex: 1,
     explanation:
@@ -340,10 +320,10 @@ export const BATCH = [
     question:
       "Why should EMS providers avoid entering a scene involving an active domestic dispute until law enforcement has secured it, even if a patient can be seen who appears injured?",
     choices: [
-      "Because domestic dispute calls are never actually medical emergencies",
-      "Because an unsecured violent scene poses a direct danger to providers, and an injured EMS crew cannot help the patient",
-      "Because EMS is legally prohibited from ever treating domestic violence patients",
-      "Because law enforcement will always refuse to let EMS in afterward",
+      "Domestic dispute calls are never actually medical emergencies at all",
+      "A violent, unsecured scene endangers the crew, and an injured crew can't help",
+      "EMS is legally prohibited from ever treating domestic violence patients",
+      "Law enforcement will always refuse to let EMS in after they arrive"
     ],
     answerIndex: 1,
     explanation:
@@ -378,10 +358,10 @@ export const BATCH = [
     question:
       "You are called to assist a patient with a productive cough, fever, and known active tuberculosis. Which additional PPE is most important beyond gloves?",
     choices: [
-      "Sunglasses",
-      "An N95 or equivalent respirator on the provider, and a surgical mask on the patient if tolerated",
-      "Extra-thick gloves only",
-      "Shoe covers",
+      "Eye protection only, since TB spreads mainly through the conjunctiva",
+      "An N95 for the provider and a surgical mask on the patient",
+      "Extra-thick double gloves and a disposable gown, without a mask",
+      "Shoe covers and a hair cover to limit environmental contamination"
     ],
     answerIndex: 1,
     explanation:
@@ -395,10 +375,10 @@ export const BATCH = [
     question:
       "Which action is the correct way to remove contaminated gloves after patient care to avoid self-contamination?",
     choices: [
-      "Pull both gloves off at once by the fingertips",
-      "Grasp the outside of one glove near the cuff, peel it off inside-out, hold it in the gloved hand, then slide fingers under the second glove's cuff and peel it off over the first, enclosing both",
-      "Wipe the gloves on your uniform before removing them",
-      "Leave the gloves on until returning to quarters",
+      "Pull both gloves off together by the fingertips, then dispose of them at once",
+      "Peel the first off inside-out, then slide under the second cuff and peel it over the first",
+      "Wipe the gloves on your uniform to remove fluids, then take them off one at a time",
+      "Rub sanitizer over the gloved hands and keep the gloves on until back at the station"
     ],
     answerIndex: 1,
     explanation:
@@ -411,12 +391,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "During an arterial bleed with active spurting blood, which PPE combination is most appropriate in addition to gloves?",
-    choices: [
-      "No additional PPE is necessary",
-      "Eye protection and, if splashing is likely, a gown or mask",
-      "A cooling vest",
-      "Hearing protection",
-    ],
+    choices: ["No additional PPE is needed beyond a pair of gloves", "Eye protection, plus a gown or mask if splashing", "A surgical cap and shoe covers, nothing more", "Hearing protection for the noisy scene"],
     answerIndex: 1,
     explanation:
       "Spurting arterial bleeding creates a real risk of blood contacting mucous membranes or clothing, so eye protection (and a gown/mask if splash risk is high) is appropriate beyond gloves alone. Cooling vests and hearing protection are unrelated to bloodborne pathogen exposure.",
@@ -429,10 +404,10 @@ export const BATCH = [
     question:
       "An EMT is stuck by a used IV needle after a call. What is the correct immediate action?",
     choices: [
-      "Ignore it if there is no visible blood on the needle",
-      "Wash the area with soap and water, then report the exposure per agency protocol and seek medical evaluation",
-      "Apply alcohol only and continue the shift without reporting it",
-      "Wait until the end of the shift to decide whether to report it",
+      "Ignore it if there is no visible blood on the needle that stuck you",
+      "Wash with soap and water, report per protocol, and get evaluated",
+      "Apply alcohol only and finish the shift without reporting the stick",
+      "Wait until the end of the shift to decide whether to report it"
     ],
     answerIndex: 1,
     explanation:
@@ -445,12 +420,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "Which statement about bloodborne pathogen exposure control best reflects OSHA requirements for EMS agencies?",
-    choices: [
-      "Agencies must provide PPE and have a written exposure control plan available to employees",
-      "Employees must purchase their own PPE",
-      "Exposure control plans are optional for agencies with fewer than five employees",
-      "Hepatitis B vaccination is prohibited for EMS workers",
-    ],
+    choices: ["Agencies must provide PPE and keep a written exposure control plan available", "Employees must purchase their own PPE", "Exposure control plans are optional for agencies with fewer than five employees", "Hepatitis B vaccination is prohibited for EMS workers"],
     answerIndex: 0,
     explanation:
       "OSHA's Bloodborne Pathogens Standard requires employers to provide appropriate PPE at no cost to employees and to maintain a written exposure control plan. It does not exempt small agencies, and it actually requires that hepatitis B vaccination be offered, not prohibited.",
@@ -463,10 +433,10 @@ export const BATCH = [
     question:
       "Why is eye protection specifically important during airway suctioning or intubation assistance?",
     choices: [
-      "Because suctioning always causes permanent eye damage without protection",
-      "Because secretions and body fluids can splash into the eyes during airway procedures, which is a mucous membrane exposure risk",
-      "Because it is required only when the patient is combative",
-      "Because it improves visualization of the airway",
+      "Suctioning always causes permanent eye damage if eyes are unprotected",
+      "Secretions can splash into the eyes, a mucous membrane exposure risk",
+      "It is required only when the patient is combative during the procedure",
+      "It improves the provider's view of the airway during the procedure"
     ],
     answerIndex: 1,
     explanation:
@@ -480,10 +450,10 @@ export const BATCH = [
     question:
       "A patient with suspected active measles infection needs transport. Which PPE consideration is most important?",
     choices: [
-      "Gloves alone are sufficient since measles is not contagious by air",
-      "Airborne precautions (N95 or higher for providers) because measles spreads via airborne transmission",
-      "No PPE is needed if the patient is asymptomatic",
-      "Only the patient needs a mask; providers do not",
+      "Gloves alone are enough, since measles does not spread through the air",
+      "Airborne precautions (N95 or better), since measles spreads through air",
+      "No PPE is needed as long as the patient has no current symptoms",
+      "Only the patient needs to wear a mask, and the providers do not"
     ],
     answerIndex: 1,
     explanation:
@@ -497,10 +467,10 @@ export const BATCH = [
     question:
       "What is the main purpose of hand hygiene (handwashing or alcohol-based hand rub) immediately after removing gloves?",
     choices: [
-      "To rehydrate the skin",
-      "To remove any pathogens that may have contacted the hands despite glove use, reducing transmission risk",
-      "It is optional if gloves were worn the entire call",
-      "To cool the hands down after a call",
+      "To rehydrate the skin after wearing gloves",
+      "To remove pathogens that reached the hands despite gloves",
+      "It is optional if gloves were worn for the whole call",
+      "To cool the hands down after a long call"
     ],
     answerIndex: 1,
     explanation:
@@ -533,10 +503,10 @@ export const BATCH = [
     question:
       "After transporting a patient with a known multidrug-resistant infection, what should be done to the ambulance patient compartment before the next call?",
     choices: [
-      "Nothing, since the patient has already been dropped off",
-      "Clean and disinfect contaminated surfaces and equipment per agency infection control protocol before returning to service",
-      "Only replace the linens; surfaces do not need cleaning",
-      "Spray air freshener and continue to the next call",
+      "Nothing, since the patient has already been dropped off at the hospital",
+      "Clean and disinfect contaminated surfaces and equipment per protocol",
+      "Replace only the linens, since surfaces do not need any cleaning",
+      "Spray air freshener in the compartment and go to the next call"
     ],
     answerIndex: 1,
     explanation:
@@ -571,10 +541,10 @@ export const BATCH = [
     question:
       "Which factor has the greatest impact on ambulance stopping distance in wet weather?",
     choices: [
-      "The color of the ambulance",
-      "Reduced tire traction requiring a longer following distance and slower speeds",
-      "The number of emergency lights activated",
-      "The type of siren tone used",
+      "The color and size of the ambulance body",
+      "Reduced traction: more distance, less speed",
+      "The number of emergency lights in use",
+      "The siren tone being used while driving"
     ],
     answerIndex: 1,
     explanation:
@@ -588,10 +558,10 @@ export const BATCH = [
     question:
       "At a red light with no other traffic visible, an ambulance is responding emergency traffic with lights and sirens. What is the correct action?",
     choices: [
-      "Proceed through at normal speed since lights and sirens grant automatic right of way",
-      "Come to a complete or near-complete stop, confirm the intersection is clear, and proceed only when safe",
-      "Speed up to clear the intersection faster",
-      "Turn off the siren while going through the intersection",
+      "Proceed at normal speed, since lights and sirens give an automatic right of way",
+      "Stop or nearly stop, confirm the intersection is clear, and proceed only when safe",
+      "Speed up to clear the intersection as quickly as possible while it is empty",
+      "Turn off the siren while passing through so other drivers are not startled"
     ],
     answerIndex: 1,
     explanation:
@@ -605,10 +575,10 @@ export const BATCH = [
     question:
       "Under what circumstance is it generally appropriate to exceed the posted speed limit while operating an ambulance under emergency response?",
     choices: [
-      "Whenever the crew feels the call is important",
-      "Only when permitted by local protocol/law and conditions allow it to be done safely, with due regard for the safety of others",
-      "At all times during any emergency call",
-      "Only when transporting a patient, never when responding to the scene",
+      "Whenever the crew feels the call is especially important",
+      "Only where law and protocol allow and it is safe, with due regard",
+      "At all times during any emergency call, whatever the conditions",
+      "Only when transporting a patient, never when responding to the scene"
     ],
     answerIndex: 1,
     explanation:
@@ -622,10 +592,10 @@ export const BATCH = [
     question:
       "What is the recommended action when approaching a multi-lane intersection against a red light with lights and sirens active?",
     choices: [
-      "Clear one lane at a time, coming to a stop or near-stop in each lane to confirm it is clear before proceeding",
-      "Cross all lanes at once at normal response speed",
-      "Rely solely on the siren to clear traffic in every lane simultaneously",
-      "Follow another emergency vehicle through without independently checking each lane",
+      "Clear one lane at a time, stopping or nearly stopping to confirm each lane is clear",
+      "Cross all lanes at once at normal response speed, since the lights give right of way",
+      "Rely on the siren alone to clear traffic in every lane of the intersection at once",
+      "Follow another emergency vehicle through without checking each lane independently"
     ],
     answerIndex: 0,
     explanation:
@@ -639,10 +609,10 @@ export const BATCH = [
     question:
       "Why should EMTs perform a documented vehicle and equipment check at the start of each shift?",
     choices: [
-      "It is only useful for tracking mileage",
-      "To identify mechanical problems, missing equipment, or supply shortages before they affect patient care on a call",
-      "It is a formality with no real safety benefit",
-      "To determine which crew member will drive that shift",
+      "It is mainly useful for tracking the vehicle's mileage",
+      "To find mechanical problems or missing equipment before a call",
+      "It is a formality with no real safety benefit for the crew",
+      "To determine which crew member will drive for that shift"
     ],
     answerIndex: 1,
     explanation:
@@ -656,10 +626,10 @@ export const BATCH = [
     question:
       "Which of the following best describes appropriate use of escort vehicles (police escort) during ambulance response?",
     choices: [
-      "Escorts are recommended for routine use on every call to save time",
-      "Escorts are generally discouraged for routine transport because following too closely at high speed increases collision risk, and are reserved for special circumstances",
-      "Escorts eliminate the need to stop at intersections",
-      "Escorts should always travel at maximum speed regardless of conditions",
+      "They are recommended on every call to save time in transport",
+      "Generally discouraged: following closely at speed raises crash risk",
+      "They eliminate the need to stop at intersections on the way",
+      "They should always travel at maximum speed, whatever the conditions"
     ],
     answerIndex: 1,
     explanation:
@@ -673,10 +643,10 @@ export const BATCH = [
     question:
       "During transport, a stable patient is secured on the stretcher. What is the correct policy regarding the patient compartment attendant's own restraint?",
     choices: [
-      "The attendant should never be restrained so they can move freely to care for the patient",
-      "The attendant should be seated and restrained (seatbelt/harness) whenever possible, moving only briefly as needed for hands-on care",
-      "Restraint is only required for the driver, not the attendant",
-      "The attendant should stand while the ambulance is moving to better observe the patient",
+      "Never restrain the attendant, so they can move freely to care for the patient",
+      "Stay seated and belted when possible, moving only briefly for hands-on care",
+      "Restraint is required only for the driver, never for the attendant in back",
+      "Stand while the ambulance is moving so you can observe the patient better"
     ],
     answerIndex: 1,
     explanation:
@@ -690,10 +660,10 @@ export const BATCH = [
     question:
       "What is the primary reason ambulances should back up using a spotter whenever possible?",
     choices: [
-      "It is required only in poor weather",
-      "Backing up creates a significant blind spot, and a spotter reduces the risk of striking people or objects",
-      "It speeds up the process of parking",
-      "It is only necessary at night",
+      "It is required only in poor weather when visibility is reduced",
+      "Backing creates a large blind spot, and a spotter prevents collisions",
+      "It speeds up parking at hospitals and stations with tight spaces",
+      "It is necessary only at night, when mirrors are harder to use"
     ],
     answerIndex: 1,
     explanation:
@@ -707,10 +677,10 @@ export const BATCH = [
     question:
       "A patient's family member insists on riding in the back of the ambulance during a critical transport with active resuscitation efforts underway. What is generally the most appropriate approach?",
     choices: [
-      "Always allow it without exception since family has a right to be present",
-      "Politely decline and offer to have the family member follow separately or ride in the front cab per agency policy, since an unrestrained/untrained person in the back during active care can be unsafe and distracting",
-      "Allow the family member to assist with compressions",
-      "Ask the family member to drive the ambulance instead",
+      "Always allow it, since family members have a legal right to be present",
+      "Politely decline; offer the front cab or separate travel per policy, for safety",
+      "Allow it and let the family member help the crew with chest compressions",
+      "Allow it if the family member signs a liability waiver on scene before leaving"
     ],
     answerIndex: 1,
     explanation:
@@ -723,12 +693,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which statement about 'due regard for the safety of others' as it applies to emergency vehicle operation is most accurate?",
-    choices: [
-      "It means the ambulance driver has no legal responsibility while running lights and sirens",
-      "It is a legal standard requiring the driver to operate reasonably and account for the safety of other road users, even during an emergency response",
-      "It applies only after the ambulance leaves the scene, not en route to it",
-      "It is a suggestion with no legal weight",
-    ],
+    choices: ["The driver has no legal responsibility while using lights and sirens", "A legal duty to drive reasonably, minding others' safety, even on emergency runs", "It applies only after the ambulance leaves the scene, not on the way to it", "It is just a suggestion for drivers and carries no legal weight at all"],
     answerIndex: 1,
     explanation:
       "Due regard is a legal standard in most jurisdictions requiring emergency drivers to operate with reasonable care for others' safety even while responding, and drivers can still be held liable for negligent operation. It applies throughout the call, not just after leaving the scene, and it is not merely a suggestion.",
@@ -741,10 +706,10 @@ export const BATCH = [
     question:
       "What is a key reason fatigue is considered a significant hazard in ambulance operations?",
     choices: [
-      "Fatigue only affects paperwork accuracy, not driving or patient care",
-      "Fatigue slows reaction time and impairs judgment, increasing crash risk and the chance of clinical errors",
-      "Fatigue has no measurable effect on EMS performance",
-      "Fatigue is only a concern for providers over age 50",
+      "Fatigue affects only paperwork accuracy, not driving or patient care",
+      "Fatigue slows reactions and impairs judgment, raising crashes and errors",
+      "Fatigue has no measurable effect on EMS performance on the job",
+      "Fatigue is a concern only for providers who are over age 50"
     ],
     answerIndex: 1,
     explanation:
@@ -762,10 +727,10 @@ export const BATCH = [
     question:
       "When lifting a patient using proper body mechanics, where should the primary lifting force come from?",
     choices: [
-      "The lower back",
-      "The legs, keeping the back straight and the load close to the body",
-      "The arms and shoulders alone",
-      "Twisting at the waist while lifting",
+      "The lower back, bending forward at the waist",
+      "The legs, with a straight back and the load close",
+      "The arms and shoulders, with the legs straight",
+      "Twisting at the waist to swing the load up"
     ],
     answerIndex: 1,
     explanation:
@@ -779,10 +744,10 @@ export const BATCH = [
     question:
       "Which situation best justifies use of an emergency (rapid) move rather than a non-urgent move for a patient in a vehicle?",
     choices: [
-      "The patient states they are uncomfortable in the seat",
-      "There is an immediate life threat to the patient, such as fire, that requires rapid extrication regardless of spinal precautions",
-      "The crew is running behind schedule",
-      "The patient requests to be moved quickly",
+      "The patient says they are uncomfortable in the seat and want out",
+      "An immediate life threat, such as fire, that requires rapid removal",
+      "The crew is running behind schedule and needs to clear the scene",
+      "The patient asks to be moved quickly so they can see their family"
     ],
     answerIndex: 1,
     explanation:
@@ -796,10 +761,10 @@ export const BATCH = [
     question:
       "A responsive patient with a suspected isolated ankle fracture and no other injuries needs to be moved a short distance to the stretcher. Which move is most appropriate?",
     choices: [
-      "Emergency drag by the collar",
-      "A non-urgent assisted or direct carry/lift appropriate to the patient's condition, avoiding weight-bearing on the injured limb",
-      "Rapid extrication technique",
-      "Have the patient walk normally on the injured ankle to save time",
+      "An emergency drag by the shirt collar",
+      "A non-urgent carry with no weight on it",
+      "The rapid extrication technique",
+      "Have them walk on it to save time"
     ],
     answerIndex: 1,
     explanation:
@@ -813,10 +778,10 @@ export const BATCH = [
     question:
       "What is the main purpose of communicating clearly and using a coordinated count ('on three') before lifting a patient with a team?",
     choices: [
-      "It is a tradition with no functional purpose",
-      "It ensures all team members lift simultaneously, preventing uneven load distribution and injury to the patient or crew",
-      "It is only needed when lifting patients over 300 pounds",
-      "It allows one team member to lift alone while others watch",
+      "It is a tradition with no real functional purpose",
+      "Everyone lifts together, avoiding uneven loads and injury",
+      "It is needed only for patients over 300 pounds",
+      "It lets one person lift while the others steady them"
     ],
     answerIndex: 1,
     explanation:
@@ -830,10 +795,10 @@ export const BATCH = [
     question:
       "Which is an example of an appropriate use of a stair chair rather than a stretcher?",
     choices: [
-      "Moving an unresponsive patient with a suspected spinal injury down a narrow stairwell",
-      "Moving a responsive, hemodynamically stable patient who cannot walk down a narrow stairwell where a stretcher will not fit",
-      "Transporting a patient who is unconscious",
-      "Replacing the need for spinal motion restriction in a trauma patient",
+      "Moving an unresponsive patient with a suspected spinal injury down narrow stairs",
+      "Moving a responsive, stable patient who can't walk down stairs too narrow for a cot",
+      "Transporting a patient who is unconscious and cannot hold themselves upright",
+      "Replacing the need for spinal motion restriction in a trauma patient"
     ],
     answerIndex: 1,
     explanation:
@@ -847,10 +812,10 @@ export const BATCH = [
     question:
       "What is the recovery position primarily used for?",
     choices: [
-      "To immobilize a patient with a suspected spinal injury",
-      "To help maintain a patent airway and allow drainage of fluids in an unresponsive patient who is breathing adequately and has no suspected spinal injury",
-      "To reduce a patient's blood pressure",
-      "To splint a fractured limb",
+      "Immobilizing a patient with a suspected spinal injury on scene",
+      "Keeping the airway open and draining fluids in a breathing patient",
+      "Lowering a patient's blood pressure during a long transport",
+      "Splinting a fractured arm against the side of the body"
     ],
     answerIndex: 1,
     explanation:
@@ -864,10 +829,10 @@ export const BATCH = [
     question:
       "A pregnant patient in her third trimester needs to be transported and is not in cardiac arrest. Which positioning consideration is important?",
     choices: [
-      "Transport flat on her back at all times",
-      "Tilt her slightly onto her left side (or manually displace the uterus) to reduce compression of the inferior vena cava",
-      "Transport prone",
-      "Position has no effect on a pregnant patient's hemodynamics",
+      "Transport flat on her back at all times for stability",
+      "Tilt her left or displace the uterus to relieve the vena cava",
+      "Transport prone to take pressure off the pregnant abdomen",
+      "Position does not affect a pregnant patient's blood pressure"
     ],
     answerIndex: 1,
     explanation:
@@ -880,12 +845,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "During basic vehicle extrication, what is the EMT's primary role while the fire/rescue team performs the extrication itself?",
-    choices: [
-      "Operating the hydraulic rescue tools",
-      "Providing patient care and monitoring, including protecting the patient from broken glass and debris, while staying clear of the extrication team's work area unless directed",
-      "Directing traffic around the scene",
-      "Cutting seatbelts with rescue tools while extrication is in progress",
-    ],
+    choices: ["Operating the hydraulic rescue tools with the rescue team", "Patient care and protection from glass, staying clear of the work", "Directing traffic around the scene until police arrive", "Cutting seatbelts with rescue tools while the extrication goes on"],
     answerIndex: 1,
     explanation:
       "EMTs generally are not trained or equipped to operate heavy extrication tools; their role is patient care, monitoring, and protecting the patient (e.g., with a blanket/board shield), coordinating closely with the extrication team rather than working inside their operating area uninvited. Traffic control and tool operation are typically handled by other trained personnel.",
@@ -897,12 +857,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following best describes why 'power grip' technique is recommended when manually lifting equipment or a patient?",
-    choices: [
-      "It looks more professional",
-      "Gripping with the palm and fingers fully wrapped around the object, with hands at least 10 inches apart, provides the strongest and safest hold",
-      "It is only relevant for lifting the stretcher, not other equipment",
-      "It allows one-handed lifting of heavy loads",
-    ],
+    choices: ["It looks more professional to patients and bystanders watching on scene", "Palm and fingers fully wrapped, hands about 10 inches apart, for a secure hold", "It is relevant only for lifting the stretcher, not for any other equipment", "It allows a single provider to lift heavy loads safely with only one hand"],
     answerIndex: 1,
     explanation:
       "The power grip (full palm/finger contact, hands a comfortable distance apart) maximizes grip strength and control, reducing the chance of dropping a load, and applies broadly to lifting equipment as well as patients. It's about safety and mechanics, not appearance, and it does not encourage one-handed lifting of heavy items.",
@@ -916,9 +871,9 @@ export const BATCH = [
       "You and your partner are preparing to lift a stretcher with a patient who weighs significantly more than either of you can safely lift alone. What is the most appropriate action?",
     choices: [
       "Attempt the lift anyway to avoid delaying the call",
-      "Call for additional lift assistance (extra personnel or a lift-assist device) before attempting the move",
-      "Have the patient attempt to walk instead, regardless of their condition",
-      "Drag the patient by the arms to the stretcher",
+      "Call for more lift help (people or a lift device) before the move",
+      "Have the patient try to walk instead, whatever their condition",
+      "Drag the patient by the arms over to the stretcher"
     ],
     answerIndex: 1,
     explanation:
@@ -932,10 +887,10 @@ export const BATCH = [
     question:
       "Which statement correctly distinguishes a 'draw-sheet' method from a 'direct ground lift' for moving a patient?",
     choices: [
-      "They are the same technique with different names",
-      "The draw-sheet method slides a patient using a sheet or friction-reducing device, typically bed-to-stretcher, while a direct ground lift physically carries a patient from the ground onto a stretcher without a sheet",
-      "The draw-sheet method is only for pediatric patients",
-      "The direct ground lift requires no suspected spinal precautions ever",
+      "They are the same technique, just named differently by different agencies",
+      "A draw sheet slides the patient bed-to-stretcher; a ground lift carries them up",
+      "The draw-sheet method is used only for pediatric patients who are lightweight",
+      "A direct ground lift is the preferred move for patients with suspected spinal injury"
     ],
     answerIndex: 1,
     explanation:
@@ -948,12 +903,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "What is the primary safety reason to avoid twisting the torso while carrying a loaded stretcher?",
-    choices: [
-      "Twisting under load increases the risk of spinal injury to the provider",
-      "Twisting makes the stretcher move faster",
-      "It has no safety implications, only aesthetic ones",
-      "It is only a concern on stairs, not flat ground",
-    ],
+    choices: ["Twisting under load raises the provider's risk of back injury", "Twisting makes the loaded stretcher move along faster", "It has no safety implications, only aesthetic ones", "It is a concern only on stairs, and never on flat or level ground"],
     answerIndex: 0,
     explanation:
       "Twisting the spine while bearing a load significantly increases the risk of back injury to the provider, which is why proper technique emphasizes moving the feet to turn rather than twisting the torso. This risk applies on flat ground as well as stairs, and it is a genuine safety issue, not a cosmetic one.",
@@ -967,9 +917,9 @@ export const BATCH = [
       "A patient is found seated and in significant respiratory distress from pulmonary edema. Which position is generally most appropriate for transport, if tolerated and no contraindication exists?",
     choices: [
       "Supine, flat on the back",
-      "Upright or semi-Fowler's position to ease work of breathing",
-      "Prone",
-      "Trendelenburg (head down)",
+      "Upright or semi-Fowler's",
+      "Prone, face down",
+      "Trendelenburg (head down)"
     ],
     answerIndex: 1,
     explanation:
@@ -986,12 +936,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "What is the primary purpose of the Incident Command System (ICS) at an emergency scene?",
-    choices: [
-      "To determine which hospital patients are transported to",
-      "To provide a standardized management structure that organizes personnel, resources, and communications across agencies",
-      "To replace the need for patient triage",
-      "To handle only fire suppression operations, not EMS",
-    ],
+    choices: ["To determine which hospital each patient is sent to", "A standard structure for people, resources, and radio", "To replace the need for triage at the scene", "To run fire suppression only, not EMS operations"],
     answerIndex: 1,
     explanation:
       "ICS provides a common, scalable management structure so multiple agencies and personnel can coordinate resources, roles, and communication effectively at any size incident. It does not determine hospital destinations, replace triage, or apply only to fire operations, it applies across EMS, fire, law enforcement, and other responding agencies.",
@@ -1021,10 +966,10 @@ export const BATCH = [
     question:
       "As the first-arriving EMT at a developing multi-vehicle crash, what should you do regarding incident command?",
     choices: [
-      "Wait for a chief officer to arrive before doing anything",
-      "Establish initial command, begin size-up and resource requests, and be prepared to transfer command to a more qualified officer when they arrive",
-      "Avoid using the word 'command' over the radio",
-      "Assume command belongs to whichever agency has the most personnel on scene",
+      "Wait for a chief officer to arrive before taking any action",
+      "Establish command, size up, request resources, and hand off later",
+      "Avoid using the word 'command' on the radio until relieved",
+      "Assume command belongs to the agency with the most people there"
     ],
     answerIndex: 1,
     explanation:
@@ -1072,10 +1017,10 @@ export const BATCH = [
     question:
       "At a growing incident, the EMS Branch under Operations needs a leader to oversee Triage, Treatment, and Transport groups. Which ICS position would typically fill this role?",
     choices: [
-      "Public Information Officer",
-      "EMS/Medical Branch Director (or Group Supervisor, depending on incident structure)",
-      "Finance Section Chief",
-      "Logistics Section Chief",
+      "Public Information Officer, who coordinates the medical groups",
+      "EMS/Medical Branch Director (or Group Supervisor)",
+      "Finance/Administration Section Chief, who tracks EMS costs",
+      "Logistics Section Chief, who oversees all medical supplies"
     ],
     answerIndex: 1,
     explanation:
@@ -1106,10 +1051,10 @@ export const BATCH = [
     question:
       "Why does ICS use plain, common terminology instead of agency-specific codes at multi-agency incidents?",
     choices: [
-      "Codes are actually preferred and ICS discourages plain language",
-      "Common terminology reduces the risk of miscommunication between different agencies that may use different radio codes",
-      "It is a legal requirement unrelated to safety",
-      "It only matters for large-scale disasters, not smaller incidents",
+      "Codes are preferred, and ICS actively discourages plain language on the radio",
+      "It reduces miscommunication between agencies that use different radio codes",
+      "It is a legal requirement for radio traffic that is unrelated to scene safety",
+      "It matters only for large-scale disasters, not for smaller multi-agency incidents"
     ],
     answerIndex: 1,
     explanation:
@@ -1141,12 +1086,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "During a transfer of command at an incident, what is essential for the process to be done correctly?",
-    choices: [
-      "The outgoing commander should simply leave without notifying anyone",
-      "The transfer should be clearly announced over the radio/in person, including a briefing on incident status, so all responders know who is in command",
-      "Only the incoming commander needs to know that command has transferred",
-      "Transfer of command is never necessary once initial command is established",
-    ],
+    choices: ["The outgoing commander can simply leave without notifying anyone", "Announce it clearly with a briefing so everyone knows who commands", "Only the incoming commander needs to know that command has changed", "Command never needs to transfer once it has first been established"],
     answerIndex: 1,
     explanation:
       "A proper transfer of command includes a clear announcement and status briefing so that all responders, not just the incoming commander, know who holds command, preventing confusion or duplicated/conflicting orders. Leaving without notice or assuming transfer is never needed undermines the coordination ICS is meant to provide.",
@@ -1159,10 +1099,10 @@ export const BATCH = [
     question:
       "What is a Unified Command structure used for in ICS?",
     choices: [
-      "Allowing multiple agencies with jurisdictional authority to jointly establish a common set of objectives and strategies for an incident",
-      "Giving one agency exclusive control while ignoring others' input",
-      "Replacing the Incident Commander position entirely",
-      "Only used for single-agency, single-jurisdiction incidents",
+      "Agencies with jurisdiction jointly set common objectives and strategy",
+      "Giving one agency exclusive control while ignoring the others' input",
+      "Replacing the Incident Commander position at large incidents",
+      "Single-agency, single-jurisdiction incidents only"
     ],
     answerIndex: 0,
     explanation:
@@ -1176,10 +1116,10 @@ export const BATCH = [
     question:
       "Which best describes the purpose of a staging area at a large-scale incident?",
     choices: [
-      "A location where arriving resources check in and wait for assignment, keeping the immediate scene from becoming overcrowded",
-      "The location where patients are pronounced deceased",
-      "A restricted area only for command staff",
-      "The site where hazardous materials are decontaminated",
+      "Where arriving units check in and wait, keeping the scene clear",
+      "The location where deceased patients are kept apart from others",
+      "A restricted area set aside for command staff and planning only",
+      "The site where hazardous materials are decontaminated from patients"
     ],
     answerIndex: 0,
     explanation:
@@ -1197,10 +1137,10 @@ export const BATCH = [
     question:
       "What defines a mass-casualty incident (MCI)?",
     choices: [
-      "Any call involving more than one patient",
-      "An incident in which the number of patients and/or severity of injuries exceeds the resources immediately available to manage them using normal operating procedures",
-      "Any incident involving a fatality",
-      "Only incidents declared by the state government",
+      "Any call that involves more than one patient at the same scene",
+      "Patients or injuries exceed the resources immediately available",
+      "Any incident involving at least one fatality on arrival",
+      "Only incidents formally declared by the state government"
     ],
     answerIndex: 1,
     explanation:
@@ -1214,10 +1154,10 @@ export const BATCH = [
     question:
       "In the START (Simple Triage and Rapid Treatment) triage system, which category is assigned to a patient who is not breathing even after the airway is repositioned?",
     choices: [
-      "Immediate (red)",
-      "Delayed (yellow)",
-      "Minor (green)",
-      "Deceased/expectant (black)",
+      "Immediate (red), needing care first",
+      "Delayed (yellow), able to wait for care",
+      "Minor (green), the walking wounded",
+      "Deceased or expectant (black)"
     ],
     answerIndex: 3,
     explanation:
@@ -1306,12 +1246,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "What is the primary purpose of triage tags/tarps in an MCI?",
-    choices: [
-      "To replace the need for a written patient care report entirely",
-      "To visually communicate a patient's triage priority to all responders quickly, so treatment and transport resources can be allocated appropriately",
-      "To identify which insurance company will be billed",
-      "To determine the cause of the incident",
-    ],
+    choices: ["To replace the written patient care report for each patient", "To show each patient's priority at a glance to all responders", "To identify which insurance company will be billed for care", "To record the cause of the incident for investigators"],
     answerIndex: 1,
     explanation:
       "Triage tags/tarps provide a fast, visual way for all responders to see a patient's priority category, guiding treatment and transport prioritization across a chaotic scene. They do not replace documentation (a PCR is still needed later), and they have nothing to do with billing or determining incident cause.",
@@ -1323,12 +1258,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "During initial START triage at an MCI, why do providers generally NOT stop to perform full treatment on any single patient (other than opening the airway or controlling severe hemorrhage)?",
-    choices: [
-      "Because treatment is never appropriate during an MCI",
-      "Because the goal of initial triage is to rapidly sort all patients by priority first, so that treatment resources are allocated based on the needs of the whole scene rather than the first patient found",
-      "Because triage personnel are not permitted to touch patients",
-      "Because full treatment must wait until every patient has been transported",
-    ],
+    choices: ["Treatment is never appropriate at any point during an MCI", "Fast initial sorting lets resources go where the whole scene needs them", "Triage personnel are not permitted to touch any patient during sorting", "Full treatment must wait until every patient has been transported"],
     answerIndex: 1,
     explanation:
       "Initial MCI triage is meant to rapidly categorize every patient so that limited treatment/transport resources are directed where they're needed most; stopping to fully treat the first patient found could leave more critical patients unassessed. Some immediate life-saving interventions (airway opening, severe bleeding control) are still done during the sweep, but comprehensive treatment is deferred to the treatment area/group.",
@@ -1341,10 +1271,10 @@ export const BATCH = [
     question:
       "At an MCI, the Transportation Group Supervisor's primary responsibility is to:",
     choices: [
-      "Determine each patient's diagnosis",
-      "Track which patients are transported, to which facility, by which unit, and coordinate with hospitals on receiving capacity",
-      "Perform triage on all patients personally",
-      "Direct fire suppression operations",
+      "Determining each patient's diagnosis before they leave the scene",
+      "Tracking who goes where by which unit, and coordinating hospital capacity",
+      "Performing triage on every patient personally as they are extricated",
+      "Directing fire suppression near the ambulance staging and loading area"
     ],
     answerIndex: 1,
     explanation:
@@ -1358,10 +1288,10 @@ export const BATCH = [
     question:
       "Why is it important for hospitals to be notified early in a developing MCI, even before an exact patient count is known?",
     choices: [
-      "So hospitals can begin preparing surge capacity, staff, and resources as more accurate numbers become available",
+      "So hospitals can start readying surge staff and resources as counts firm up",
       "Hospital notification is not necessary until patients physically arrive",
-      "It is only required for incidents involving hazardous materials",
-      "Hospitals have no role in MCI response",
+      "Early notification is required only for incidents with hazardous materials",
+      "Hospitals have no meaningful role at all in a mass casualty response"
     ],
     answerIndex: 0,
     explanation:
@@ -1375,10 +1305,10 @@ export const BATCH = [
     question:
       "During ongoing operations at an MCI, a patient initially triaged as delayed (yellow) begins to deteriorate. What should happen?",
     choices: [
-      "The patient's triage category should be reassessed and upgraded as needed; MCI triage is an ongoing, dynamic process",
-      "The patient must keep the original triage tag color for the remainder of the incident",
-      "Nothing changes until the patient reaches the hospital",
-      "The patient should be moved to the deceased/expectant area automatically",
+      "Reassess the patient and upgrade the category as needed, since triage is ongoing",
+      "Keep the original yellow tag on the patient for the remainder of the incident",
+      "Change nothing about the patient's priority until arrival at the hospital",
+      "Move the patient automatically to the expectant area once they start declining"
     ],
     answerIndex: 0,
     explanation:
@@ -1392,10 +1322,10 @@ export const BATCH = [
     question:
       "Which best describes the term 'surge capacity' in the context of MCI/disaster response?",
     choices: [
-      "The maximum speed an ambulance can legally travel during an emergency response",
-      "A healthcare system's ability to expand beyond normal operations to manage a sudden increase in patient volume",
-      "The number of triage tags carried on a single ambulance",
-      "A type of hazardous materials placard",
+      "The top speed an ambulance may legally travel on an emergency run",
+      "A health system's ability to expand to handle a sudden rise in patients",
+      "The number of triage tags that are carried on a single ambulance",
+      "A type of hazardous materials placard used on tanker trucks"
     ],
     answerIndex: 1,
     explanation:
@@ -1414,9 +1344,9 @@ export const BATCH = [
       "At the Awareness level, what is the EMT's primary responsibility when arriving at a suspected hazardous materials incident?",
     choices: [
       "Enter the scene to begin patient care immediately",
-      "Recognize that a hazmat situation may exist, isolate the area from a safe distance, deny entry, and call for appropriately trained hazmat resources",
-      "Attempt to identify the specific chemical by smell",
-      "Decontaminate patients before moving them away from the source",
+      "Recognize it, isolate from a distance, deny entry, and call hazmat",
+      "Try to identify the specific chemical by its smell",
+      "Decontaminate patients before moving them away from the source"
     ],
     answerIndex: 1,
     explanation:
@@ -1430,10 +1360,10 @@ export const BATCH = [
     question:
       "What information can a DOT placard on a transport vehicle provide to responders at a hazmat scene, viewed from a safe distance (e.g., with binoculars)?",
     choices: [
-      "The exact medical treatment protocol for any exposed patient",
-      "A hazard class number and, often, a four-digit UN identification number that can be looked up (e.g., in the Emergency Response Guidebook) for basic hazard information",
-      "The driver's personal information",
-      "The exact concentration of the substance inside the container",
+      "The exact treatment protocol for anyone exposed to the cargo",
+      "A hazard class and often a UN number you can look up in the ERG",
+      "The driver's name, company and contact information",
+      "The exact concentration of the substance in the container"
     ],
     answerIndex: 1,
     explanation:
@@ -1446,12 +1376,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "What is the purpose of the hot, warm, and cold zones established at a hazardous materials incident?",
-    choices: [
-      "They indicate the literal temperature of each area",
-      "They designate areas of decreasing contamination risk, controlling who may enter and what protective equipment/decontamination is required",
-      "They are used only for wildfire incidents",
-      "They determine which ambulance company responds",
-    ],
+    choices: ["They show the air temperature in each area of the hazmat scene", "They mark falling contamination risk to control entry, PPE, and decon", "They are used only at wildfire incidents to mark the burn intensity", "They determine which ambulance service responds to each area"],
     answerIndex: 1,
     explanation:
       "Hot (contaminated), warm (decontamination corridor), and cold (safe/support) zones organize the scene by contamination risk, controlling access and required PPE/decon procedures for each area. They are not literal temperature designations, are used at hazmat incidents broadly (not just wildfires), and have nothing to do with ambulance company assignment.",
@@ -1464,10 +1389,10 @@ export const BATCH = [
     question:
       "Where should EMS treatment of patients exposed to a hazardous material generally take place?",
     choices: [
-      "In the hot zone, immediately at the source of contamination",
-      "In the cold zone, after the patient has been appropriately decontaminated in the warm zone",
-      "Inside the ambulance before decontamination",
-      "Treatment location does not matter as long as it happens quickly",
+      "In the hot zone, right at the source of the contamination",
+      "In the cold zone, after decontamination in the warm zone",
+      "Inside the ambulance before decontamination is performed",
+      "It does not matter where, as long as it happens quickly"
     ],
     answerIndex: 1,
     explanation:
@@ -1481,10 +1406,10 @@ export const BATCH = [
     question:
       "Which resource is specifically designed to help first responders quickly identify initial isolation distances and basic response guidance for a placarded hazardous material?",
     choices: [
-      "The patient care report",
+      "The patient care report form",
       "The Emergency Response Guidebook (ERG)",
-      "The agency's billing manual",
-      "A standard road atlas",
+      "The agency's billing and coding manual",
+      "A standard state road atlas"
     ],
     answerIndex: 1,
     explanation:
@@ -1497,12 +1422,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "You arrive at an industrial facility where several employees are found down near a storage tank with no obvious trauma and a faint chemical odor is reported. What is the appropriate initial action at the Awareness level?",
-    choices: [
-      "Enter to assess for pulse and breathing since seconds matter",
-      "Recognize this as a possible hazmat/toxic exposure scene, retreat to a safe distance, and call for hazmat and additional resources before any entry",
-      "Open doors and windows to ventilate the area before entering",
-      "Have one crew member hold their breath and quickly check on the workers",
-    ],
+    choices: ["Enter to check pulse and breathing, since seconds matter", "Treat it as toxic: retreat and call hazmat before any entry", "Open doors and windows to ventilate the area, then enter", "Have one crew member hold their breath and check quickly"],
     answerIndex: 1,
     explanation:
       "Multiple people down with no trauma and a chemical odor is a classic sign of a toxic atmosphere; Awareness-level responders should retreat, isolate, and call for hazmat/technical rescue rather than attempting entry, since entering could add EMS providers to the patient count. Ventilating or briefly holding one's breath does not make entry safe.",
@@ -1515,10 +1435,10 @@ export const BATCH = [
     question:
       "Which statement about hazmat placard numbers/colors is most accurate for an Awareness-level responder?",
     choices: [
-      "Placard color and hazard class give a general category of danger (e.g., flammable, poison, corrosive) useful for initial safe-distance decisions",
-      "Placards are purely decorative and carry no operational meaning",
-      "Only law enforcement is permitted to read placards",
-      "Placards indicate the exact medical antidote required",
+      "Placard color and class show a general hazard type for setting a safe distance",
+      "Placards are mainly decorative and carry no real operational meaning",
+      "Only law enforcement officers are permitted to read and interpret placards",
+      "Placards list the exact medical antidote required for an exposed patient"
     ],
     answerIndex: 0,
     explanation:
@@ -1548,12 +1468,7 @@ export const BATCH = [
     blueprintCategory: "sceneSafety",
     question:
       "At the Awareness level, which action is explicitly OUTSIDE an EMT's scope at a hazmat incident?",
-    choices: [
-      "Recognizing hazard clues (placards, odors, multiple patients down) and reporting them",
-      "Entering the hot zone to perform aggressive decontamination and mitigation of the spilled substance",
-      "Isolating the area and denying entry to others",
-      "Requesting hazmat technician-level resources",
-    ],
+    choices: ["Recognizing hazard clues (placards, odors, multiple patients down) and reporting them", "Entering the hot zone to perform aggressive decontamination and mitigation of the spill", "Isolating the area and denying entry to others until hazmat resources arrive", "Requesting hazmat technician-level resources through dispatch and command"],
     answerIndex: 1,
     explanation:
       "Entering the hot zone to actively mitigate or decontaminate a hazardous substance requires Technician-level (or higher) hazmat training and specialized PPE, which is beyond Awareness-level scope. Recognizing hazards, isolating/denying entry, and requesting proper resources are all appropriate Awareness-level actions.",
@@ -1570,10 +1485,10 @@ export const BATCH = [
     question:
       "What is the primary legal principle behind the saying 'if it wasn't documented, it wasn't done'?",
     choices: [
-      "Documentation is optional as long as verbal report is given at the hospital",
-      "In the absence of documentation, it may be assumed in a legal or QA review that an assessment or intervention did not occur",
-      "It only applies to controlled substance administration",
-      "It means documentation can be completed weeks later with no effect on its validity",
+      "Documentation is optional as long as a verbal report is given at the hospital",
+      "Without documentation, a review may assume the assessment or care never happened",
+      "It applies only to the administration of controlled substances on a call",
+      "Documentation can be finished weeks later without any effect on its validity"
     ],
     answerIndex: 1,
     explanation:
@@ -1587,10 +1502,10 @@ export const BATCH = [
     question:
       "Which of the following should be documented objectively rather than as a subjective conclusion in the patient care report?",
     choices: [
-      "\"Patient appeared to be lying about their symptoms\"",
+      "\"Patient appeared to be lying to the crew about their symptoms\"",
       "\"Patient stated chest pain began 30 minutes ago while at rest\"",
-      "\"Patient was clearly drug-seeking\"",
-      "\"Patient's family seemed suspicious\"",
+      "\"Patient was clearly drug-seeking and exaggerating the pain\"",
+      "\"Patient's family seemed suspicious and unhelpful on scene\""
     ],
     answerIndex: 1,
     explanation:
@@ -1604,10 +1519,10 @@ export const BATCH = [
     question:
       "An EMT makes a documentation error while writing the PCR shortly after the call and needs to correct it on a paper form. What is the correct method?",
     choices: [
-      "Use correction fluid to completely cover the error",
-      "Draw a single line through the error, initial and date it, and write the correct information nearby",
-      "Tear up the form and discard it",
-      "Erase the error completely so it cannot be seen",
+      "Cover the error completely with correction fluid",
+      "Draw one line through it, initial, date, and correct it",
+      "Tear up the form and discard it, then start over",
+      "Erase the error completely so that it cannot be seen"
     ],
     answerIndex: 1,
     explanation:
@@ -1621,10 +1536,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the 'objective' section of a SOAP-formatted narrative in a PCR?",
     choices: [
-      "The patient's own description of their chief complaint in their words",
-      "Measurable, observable findings such as vital signs, physical exam findings, and diagnostic results",
-      "The EMT's personal opinion about the likely diagnosis",
-      "The treatment plan and transport decision",
+      "The patient's own description of the complaint, in their words",
+      "Measurable findings like vital signs, exam results, and test values",
+      "The EMT's personal opinion about the most likely diagnosis",
+      "The treatment plan and the transport destination decision"
     ],
     answerIndex: 1,
     explanation:
@@ -1638,10 +1553,10 @@ export const BATCH = [
     question:
       "A patient refuses transport against medical advice after a thorough assessment. Which documentation practice is most important in this situation?",
     choices: [
-      "Simply writing 'patient refused' with no further detail",
-      "Documenting that the patient had decision-making capacity, was informed of risks/benefits/alternatives, understood them, and still refused, along with instructions given",
-      "Omitting the refusal from the PCR entirely to save time",
-      "Documenting only the crew's opinion that the refusal was a bad decision",
+      "Writing only 'patient refused,' with no further detail",
+      "Documenting capacity, informed risks, understanding, refusal, and instructions",
+      "Leaving the refusal out of the PCR entirely to save time",
+      "Documenting only the crew's opinion that the refusal was a bad decision"
     ],
     answerIndex: 1,
     explanation:
@@ -1655,10 +1570,10 @@ export const BATCH = [
     question:
       "Why is it important to record vital signs with accurate timestamps throughout a call?",
     choices: [
-      "Timestamps are only useful for billing purposes",
-      "Timestamped trends allow providers and receiving facilities to see how the patient's condition changed over time",
-      "Vital signs do not need to be timed if they are all normal",
-      "Only the first set of vital signs needs a timestamp",
+      "Timestamps are useful mainly for billing purposes",
+      "Timed trends show how the patient's condition changed",
+      "Vital signs need no timing if they are all normal",
+      "Only the first set of vital signs needs a time"
     ],
     answerIndex: 1,
     explanation:
@@ -1672,10 +1587,10 @@ export const BATCH = [
     question:
       "Which statement about electronic patient care reports (ePCR) and HIPAA is accurate?",
     choices: [
-      "ePCR systems are exempt from HIPAA privacy requirements",
-      "ePCR systems must still safeguard patient information, using secure logins and limiting access to those with a legitimate need",
-      "Any EMS employee, regardless of role, may access any patient's ePCR at any time out of curiosity",
-      "ePCRs do not need to be retained once the call is complete",
+      "ePCR systems are exempt from HIPAA privacy requirements because they are electronic",
+      "ePCR systems must still protect patient information with secure logins and limited access",
+      "Any EMS employee, regardless of role, may open any patient's ePCR at any time",
+      "ePCRs do not need to be retained at all once the call has been completed"
     ],
     answerIndex: 1,
     explanation:
@@ -1688,12 +1603,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "A run report is later needed for a legal proceeding. Which practice, if followed at the time the report was written, best supports its usefulness in that setting?",
-    choices: [
-      "Writing vague, general statements without specific times or findings",
-      "Writing a clear, factual, detailed, and objective account close in time to the events",
-      "Adding personal opinions about who was at fault in the incident",
-      "Leaving out any information that could be considered negative for the patient",
-    ],
+    choices: ["Writing vague, general statements without specific times or findings", "Writing a clear, factual, detailed, objective account soon after the events", "Adding personal opinions about who was at fault in the incident", "Leaving out any information that could be considered negative for the patient"],
     answerIndex: 1,
     explanation:
       "A clear, factual, detailed, objective narrative written promptly after the call is the most useful and credible in legal proceedings, since it accurately reflects care given. Vague statements, fault-based opinions, or selectively omitting negative findings all weaken the report's reliability and can create liability.",
@@ -1745,12 +1655,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "A competent adult patient with capacity refuses transport after a thorough assessment and being informed of the risks. What must be true for this refusal to be legally valid?",
-    choices: [
-      "The patient must be a minor",
-      "The patient must have decision-making capacity, be adequately informed of risks/benefits/alternatives, and refuse voluntarily without coercion",
-      "The patient must sign nothing at all",
-      "The EMT must simply agree with the patient's reasoning",
-    ],
+    choices: ["The patient must be a minor, with a guardian who agrees to the refusal", "They must have capacity, understand risks and alternatives, and refuse freely", "The patient must sign nothing, since signatures are not legally required", "The EMT must agree with the patient's reasoning for the refusal to be valid"],
     answerIndex: 1,
     explanation:
       "A valid informed refusal requires the patient to have decision-making capacity, be adequately informed, and refuse voluntarily; the EMT does not need to agree with the reasoning, only ensure it is truly informed and voluntary. Minors generally cannot independently refuse care in most situations, and documentation (often including a signature) is standard practice, not something to avoid.",
@@ -1763,10 +1668,10 @@ export const BATCH = [
     question:
       "Which best defines negligence in the context of EMS care?",
     choices: [
-      "Any bad outcome for the patient, regardless of the care provided",
-      "A failure to act as a reasonably prudent EMT would under similar circumstances, causing harm to the patient",
-      "Only intentional harm caused by a provider",
-      "Refusing to treat a patient who has no insurance",
+      "Any bad outcome for the patient, regardless of the quality of care given",
+      "Failing to act as a reasonably prudent EMT would, causing the patient harm",
+      "Only intentional harm that a provider deliberately causes to a patient",
+      "Refusing to treat a patient who has no health insurance coverage"
     ],
     answerIndex: 1,
     explanation:
@@ -1780,10 +1685,10 @@ export const BATCH = [
     question:
       "What is 'abandonment' in an EMS legal context?",
     choices: [
-      "Terminating care of a patient without ensuring an equal or higher level of care continues, after a duty to act has been established",
-      "Declining to respond to a call before ever arriving",
-      "Transferring a patient's care to a paramedic crew with a proper handoff report",
-      "Transporting a patient to a hospital of the patient's choosing",
+      "Ending care after a duty to act begins without ensuring equal or higher care continues",
+      "Declining to respond to a call before ever arriving on the scene of the emergency",
+      "Transferring a patient's care to a paramedic crew after a proper handoff report",
+      "Transporting a patient to the hospital of the patient's own choosing on request"
     ],
     answerIndex: 0,
     explanation:
@@ -1796,12 +1701,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "What is the general purpose of Good Samaritan laws as they relate to off-duty EMTs who stop to help at a roadside emergency?",
-    choices: [
-      "They provide unlimited legal protection regardless of the care given",
-      "They generally offer some legal protection from liability for good-faith emergency care given without expectation of payment, as long as the provider acts within their training and without gross negligence",
-      "They only apply to physicians, not EMTs",
-      "They require the provider to have malpractice insurance to be protected",
-    ],
+    choices: ["They give unlimited protection, whatever the quality of the care that is given", "They cover good-faith, unpaid care within training, unless grossly negligent", "They apply only to physicians and nurses, not to EMTs who are off duty", "They protect only providers who carry their own malpractice insurance"],
     answerIndex: 1,
     explanation:
       "Good Samaritan laws (which vary by state) generally protect people, including off-duty EMTs, who provide good-faith emergency assistance within their training and without gross negligence or willful misconduct, without expecting payment. They do not grant unlimited protection regardless of conduct, they are not limited to physicians, and they don't require malpractice insurance as a condition.",
@@ -1814,10 +1714,10 @@ export const BATCH = [
     question:
       "A patient presents a valid, properly executed physician-signed DNR (Do Not Resuscitate) order at the time of cardiac arrest. What is the appropriate EMT action?",
     choices: [
-      "Ignore the DNR and begin full resuscitation regardless of the document",
-      "Honor the valid DNR by withholding resuscitative efforts (per local protocol), while still providing comfort care as appropriate",
-      "Contact online medical control to override the DNR automatically",
-      "Perform resuscitation only if family members present disagree with the DNR",
+      "Ignore the DNR and begin full resuscitation, whatever the document says",
+      "Honor it by withholding resuscitation per protocol, giving comfort care",
+      "Contact online medical control so that the DNR can be overridden",
+      "Resuscitate only if family members present disagree with the DNR"
     ],
     answerIndex: 1,
     explanation:
@@ -1830,12 +1730,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which of the following situations most clearly meets the standard for involuntary treatment/transport of a patient against their stated wishes?",
-    choices: [
-      "A competent adult who simply prefers a different hospital than the one recommended",
-      "A patient who is an imminent danger to self or others due to an altered mental status from a medical or psychiatric emergency, as determined per applicable law/protocol",
-      "A patient who is rude to the crew but otherwise competent and stable",
-      "A patient who declines a treatment the crew personally thinks is a good idea",
-    ],
+    choices: ["A competent adult who prefers a different hospital than recommended", "Imminent danger to self or others from an altered state, per local law", "A patient who is rude to the crew but otherwise competent and stable", "A patient who declines a treatment the crew personally thinks is wise"],
     answerIndex: 1,
     explanation:
       "Involuntary treatment/transport is legally justified when a patient poses an imminent danger to self or others due to an altered mental status (medical or psychiatric), following the relevant legal standard/protocol (often involving law enforcement or a mental health hold). Hospital preference, rudeness, or simple disagreement with a provider's recommendation do not meet that threshold for a competent patient.",
@@ -1847,12 +1742,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Under HIPAA, in which situation is it generally appropriate for an EMT to discuss a patient's condition with another person?",
-    choices: [
-      "Posting details on a personal social media account",
-      "Providing a handoff report to the receiving hospital staff involved in the patient's ongoing care",
-      "Discussing the case with friends outside of work out of curiosity",
-      "Telling neighbors what happened out of concern",
-    ],
+    choices: ["Posting details about the call on a personal social media account", "Giving a handoff report to hospital staff who will continue the care", "Discussing the case with friends outside of work out of curiosity", "Telling the patient's neighbors what happened out of genuine concern"],
     answerIndex: 1,
     explanation:
       "Sharing patient information with receiving facility staff involved in continuing care is a permitted treatment-related disclosure under HIPAA. Social media posts, casual conversations with friends, and telling neighbors are all improper disclosures that violate patient privacy.",
@@ -1864,12 +1754,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "A 15-year-old patient is injured at school with no parent immediately reachable and requires emergency treatment. What is the appropriate approach to consent?",
-    choices: [
-      "Treatment must be withheld entirely until a parent is reached, no matter how urgent the injury",
-      "Emergency care may generally proceed under implied consent for a minor when a true emergency exists and a parent/guardian cannot be reached in time",
-      "The school principal's consent is legally required before any care can be given",
-      "The minor's own refusal must always be honored regardless of severity",
-    ],
+    choices: ["Withhold treatment entirely until a parent is reached, however urgent the injury", "Care may proceed under implied consent in an emergency with no parent reachable", "The school principal's consent is legally required before any care is given", "The minor's own refusal must always be honored, whatever the severity"],
     answerIndex: 1,
     explanation:
       "In a genuine emergency, implied consent generally applies to minors just as it does to adults when a parent/guardian is unavailable, allowing necessary emergency treatment without delay. Withholding all care, requiring specifically the principal's consent, or always honoring a minor's refusal in a true emergency are not correct under standard EMS legal principles (though the school may still be contacted and parents notified as soon as possible).",
@@ -1882,10 +1767,10 @@ export const BATCH = [
     question:
       "What is the difference between 'expressed consent' and 'implied consent'?",
     choices: [
-      "There is no meaningful difference between the two",
-      "Expressed consent is given verbally or through clear affirmative action by a competent patient; implied consent is assumed when a patient cannot communicate but would reasonably want emergency care",
-      "Implied consent only applies to children",
-      "Expressed consent can only be given in writing",
+      "There is no meaningful legal difference between expressed and implied consent",
+      "Expressed is given by a competent patient; implied is assumed when they cannot",
+      "Implied consent applies only to minors who have no guardian present on scene",
+      "Expressed consent is legally valid only when the patient gives it in writing"
     ],
     answerIndex: 1,
     explanation:
@@ -1899,10 +1784,10 @@ export const BATCH = [
     question:
       "Which action by an EMT would most likely constitute assault and/or battery in a legal sense?",
     choices: [
-      "Placing a nonrebreather mask on a patient after they verbally agreed to it",
-      "Restraining and transporting a competent, informed adult patient against their explicit wishes with no legal justification (e.g., no danger to self/others, no incapacity)",
-      "Applying a splint after obtaining the patient's consent",
-      "Performing CPR on an unresponsive patient in cardiac arrest under implied consent",
+      "Placing an oxygen mask on a patient after they verbally agree to it",
+      "Restraining a competent adult and transporting them against their will",
+      "Applying a splint to an injured arm after the patient gives consent",
+      "Performing CPR on a patient in cardiac arrest under implied consent"
     ],
     answerIndex: 1,
     explanation:
@@ -1916,10 +1801,10 @@ export const BATCH = [
     question:
       "What best describes an EMT's 'duty to act' once on duty and dispatched to a call?",
     choices: [
-      "A legal/contractual obligation to respond and provide care within one's scope once dispatched, as defined by the agency's policies and jurisdiction",
-      "An optional courtesy that can be declined for any personal reason",
-      "It only applies after the EMT physically touches the patient",
-      "It applies equally to off-duty EMTs at all times in all situations",
+      "A legal or contractual obligation to respond and give care once dispatched",
+      "An optional courtesy that can be declined for any personal reason at all",
+      "An obligation that begins only after the EMT physically touches the patient",
+      "A duty that applies equally to off-duty EMTs at all times, in all situations"
     ],
     answerIndex: 0,
     explanation:
@@ -1949,12 +1834,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "A family member at the scene presents a document claiming to be a valid advance directive, but it is unsigned and undated. What is the most appropriate EMT approach?",
-    choices: [
-      "Automatically honor the document as written since a family member presented it",
-      "Treat the document as not clearly valid, follow local protocol (which often means proceeding with resuscitation/treatment and contacting medical control), and resolve the question later",
-      "Ignore all advance directives from that point forward for any patient",
-      "Ask the family member to sign the document on the patient's behalf immediately",
-    ],
+    choices: ["Honor it as written, since a family member has presented it in good faith", "Treat it as not clearly valid; follow protocol and contact medical control", "Disregard all advance directives from that point on for every patient", "Ask the family member to sign and date the document on the patient's behalf"],
     answerIndex: 1,
     explanation:
       "An unsigned, undated document does not meet the criteria for a clearly valid advance directive; most protocols direct providers to proceed with appropriate treatment/resuscitation when validity is in doubt and to contact medical control for guidance, rather than blindly honoring a questionable document or a family member's post-hoc signature (which the family member cannot legally provide on the patient's behalf).",
@@ -1968,9 +1848,9 @@ export const BATCH = [
       "Why is it considered good practice for an EMT to disclose an honest mistake in patient care (e.g., a missed medication allergy question) to the receiving provider, even when it feels uncomfortable?",
     choices: [
       "It has no bearing on patient safety and is purely a formality",
-      "Transparent disclosure supports patient safety by allowing the receiving team to account for the error in ongoing care, and reflects ethical professional conduct",
-      "It is only required if the mistake caused an obvious injury",
-      "It should only be disclosed if a supervisor is present",
+      "Disclosure lets the receiving team account for the error and is ethical",
+      "It is required only if the mistake caused an obvious, visible injury",
+      "It should be disclosed only when a supervisor is present to witness it"
     ],
     answerIndex: 1,
     explanation:
@@ -1983,12 +1863,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which best reflects the ethical principle of patient autonomy as applied in EMS?",
-    choices: [
-      "The EMT always overrides patient wishes to achieve the best clinical outcome",
-      "A competent, informed patient has the right to accept or refuse treatment/transport, even if the EMT disagrees with that choice",
-      "Autonomy applies only to minors, not adults",
-      "Autonomy means the patient makes all decisions about which crew treats them, down to individual assignment",
-    ],
+    choices: ["The EMT always overrides patient wishes to achieve the best clinical outcome for the patient", "A competent, informed patient has the right to accept or refuse care, even if the EMT disagrees", "Autonomy applies only to minors, whose parents may not overrule their medical choices", "Autonomy means the patient makes all decisions about which crew treats them, down to individual assignment"],
     answerIndex: 1,
     explanation:
       "Patient autonomy means a competent, adequately informed patient has the right to make their own treatment decisions, including refusal, even when the EMT disagrees with the choice, as long as capacity and informed consent standards are met. It applies chiefly to competent adults (with modified application to minors depending on jurisdiction), and it doesn't extend to controlling specific crew assignments.",
@@ -2001,10 +1876,10 @@ export const BATCH = [
     question:
       "An EMT overhears a coworker discussing a patient's HIV status by name in a public break room at a restaurant. What is the appropriate response?",
     choices: [
-      "Join the conversation since the information is already out",
-      "Privately remind the coworker this is a HIPAA violation and report it through the appropriate agency channel if it continues or per policy",
-      "Post about it online to warn others",
-      "Do nothing since it does not involve your own patient",
+      "Join in, since the information has already been shared",
+      "Privately remind them it is a HIPAA violation, and report per policy",
+      "Post about it online to warn other people about the patient",
+      "Do nothing, since it does not involve one of your own patients"
     ],
     answerIndex: 1,
     explanation:
@@ -2022,10 +1897,10 @@ export const BATCH = [
     question:
       "What is the primary purpose of giving a radio patient report to the receiving hospital before arrival?",
     choices: [
-      "To satisfy a documentation requirement with no clinical benefit",
-      "To allow the hospital staff to prepare appropriate resources and personnel before the patient physically arrives",
-      "To replace the verbal bedside report given on arrival",
-      "It is only required for patients in cardiac arrest",
+      "To satisfy a documentation requirement that has no clinical benefit",
+      "To let hospital staff prepare resources and personnel before arrival",
+      "To replace the verbal bedside report given to staff on arrival",
+      "It is only required for patients who are in cardiac arrest en route"
     ],
     answerIndex: 1,
     explanation:
@@ -2056,10 +1931,10 @@ export const BATCH = [
     question:
       "Using an appropriate radio patient report format, which order best reflects a standard structure for reporting a trauma patient to the hospital?",
     choices: [
-      "Unit ID/ETA, patient age/sex, chief complaint/MOI, pertinent history, exam findings, vital signs, treatment given, response to treatment",
-      "Treatment given, then vital signs, then unit ID, with no mention of chief complaint",
-      "Only the patient's name and insurance information",
-      "A detailed narrative of everything that happened at the scene in chronological order with no summary structure",
+      "Unit/ETA, age/sex, complaint/MOI, history, exam, vitals, treatment, response",
+      "Treatment given, vital signs, then unit ID, without mentioning the complaint",
+      "Only the patient's name, date of birth, and insurance information",
+      "A long chronological narrative of the whole scene with no summary structure"
     ],
     answerIndex: 0,
     explanation:
@@ -2074,9 +1949,9 @@ export const BATCH = [
       "Why is a standardized handoff format (such as SBAR or a similar structured report) recommended when transferring patient care to hospital staff?",
     choices: [
       "It guarantees the patient will have a good outcome",
-      "It reduces the chance that critical information is omitted during the transfer of care, improving patient safety",
-      "It is required only for pediatric patients",
-      "It replaces the need for a written PCR",
+      "It lowers the chance that critical information is left out",
+      "It is required only for pediatric patient handoffs",
+      "It replaces the need for a written patient care report"
     ],
     answerIndex: 1,
     explanation:
@@ -2090,10 +1965,10 @@ export const BATCH = [
     question:
       "During a mutual-aid response, your agency's radio uses different channel names than the assisting agency's. What is the best solution to ensure interoperable communication?",
     choices: [
-      "Use a pre-established interoperability/mutual-aid channel or have dispatch bridge the communications, as arranged in advance through regional planning",
-      "Have each agency use its own separate channel and hope messages get relayed accurately by chance",
-      "Rely entirely on cell phones with no backup plan",
-      "Avoid communicating with the other agency entirely",
+      "Use a pre-arranged mutual-aid channel, or have dispatch patch the agencies together",
+      "Have each agency stay on its own channel and hope messages get relayed accurately",
+      "Rely entirely on personal cell phones, with no backup plan if calls fail",
+      "Avoid communicating with the assisting agency entirely during the response"
     ],
     answerIndex: 0,
     explanation:
@@ -2107,10 +1982,10 @@ export const BATCH = [
     question:
       "What is the purpose of using standardized phonetic alphabet (e.g., 'Alpha, Bravo, Charlie') when spelling out information over the radio?",
     choices: [
-      "It is purely a tradition with no communication benefit",
-      "It reduces the chance of similar-sounding letters being misheard, improving accuracy of transmitted information like names or unit IDs",
-      "It is only used by military units, never EMS",
-      "It replaces the need to speak clearly",
+      "It is mainly a radio tradition with no real communication benefit",
+      "It keeps similar-sounding letters from being misheard over the radio",
+      "It is used only by military units and is not part of EMS practice",
+      "It replaces the need to speak slowly and clearly on the radio"
     ],
     answerIndex: 1,
     explanation:
@@ -2124,10 +1999,10 @@ export const BATCH = [
     question:
       "A receiving hospital's radio frequency is temporarily overloaded during a large-scale incident, delaying your ability to give a pre-arrival report. What is the most appropriate action?",
     choices: [
-      "Withhold the patient from care until radio contact is established",
-      "Continue patient care, attempt alternate communication methods (e.g., a different channel, cell phone, or relay through dispatch) as available, and give a thorough verbal report on arrival if pre-notification isn't possible",
-      "Abandon the transport and return to the scene",
-      "Falsify a report as though contact was made",
+      "Stop patient care until radio contact with the hospital is reestablished",
+      "Keep caring for the patient, try other channels or a relay, report on arrival",
+      "Return to the scene and wait there until the radio traffic finally clears",
+      "Document that contact was made and continue the transport as if it had been"
     ],
     answerIndex: 1,
     explanation:
@@ -2141,10 +2016,10 @@ export const BATCH = [
     question:
       "Which statement about patient confidentiality during radio transmissions is correct?",
     choices: [
-      "Scanner traffic can be picked up by the public, so providers should avoid transmitting unnecessary identifying patient information over the air",
-      "Radio transmissions are always encrypted and fully private, so any information may be shared freely",
-      "Confidentiality rules do not apply to radio communication, only written records",
-      "Patient names should always be broadcast to ensure accuracy",
+      "The public can hear scanners, so avoid sending needless identifying details",
+      "Radio transmissions are always encrypted and fully private, so share anything",
+      "Confidentiality rules don't apply to radio communication, only to written records",
+      "Patient names should always be broadcast to make sure they are accurate"
     ],
     answerIndex: 0,
     explanation:
@@ -2162,10 +2037,10 @@ export const BATCH = [
     question:
       "What is the core goal of Crew Resource Management (CRM) principles applied to EMS?",
     choices: [
-      "Ensuring only the senior provider ever makes decisions on scene",
-      "Improving teamwork, communication, and error prevention by encouraging all team members to speak up and share situational awareness",
+      "Ensuring that only the senior provider ever makes decisions on the scene",
+      "Better teamwork and fewer errors by having every member speak up and share",
       "Reducing the number of people involved in patient care to avoid confusion",
-      "Focusing exclusively on equipment maintenance",
+      "Focusing exclusively on equipment checks and routine vehicle maintenance"
     ],
     answerIndex: 1,
     explanation:
@@ -2179,10 +2054,10 @@ export const BATCH = [
     question:
       "During a critical resuscitation, a junior EMT notices the team is about to give a medication dose that seems incorrect. What does effective CRM encourage the EMT to do?",
     choices: [
-      "Stay silent to avoid questioning a more senior provider",
-      "Speak up assertively and respectfully to voice the concern, even though they are less senior",
-      "Wait until after the call to mention it privately",
-      "Take over the medication administration without saying anything",
+      "Stay silent to avoid questioning a more senior provider on scene",
+      "Speak up assertively and respectfully, despite being less senior",
+      "Wait until after the call to mention the concern privately",
+      "Take over giving the medication without saying anything"
     ],
     answerIndex: 1,
     explanation:
@@ -2196,10 +2071,10 @@ export const BATCH = [
     question:
       "Which of the following best describes a 'closed-loop communication' technique used in high-stress team settings?",
     choices: [
-      "The sender gives an instruction, the receiver repeats it back to confirm understanding, and the sender verifies the repeat-back is correct",
-      "Communication that occurs only through written notes",
-      "A conversation where only one person speaks and no confirmation is given",
-      "A radio channel dedicated exclusively to command staff",
+      "Sender gives an order, receiver repeats it, and sender confirms",
+      "Communication that takes place only through written notes",
+      "One person speaks to the team and no confirmation is given",
+      "A radio channel used only by the command staff"
     ],
     answerIndex: 0,
     explanation:
@@ -2213,10 +2088,10 @@ export const BATCH = [
     question:
       "What is the purpose of a debriefing after a difficult or high-stress call?",
     choices: [
-      "To assign blame for anything that went wrong",
-      "To review what happened, reinforce what went well, identify areas for improvement, and support the emotional wellbeing of the crew",
-      "It serves no real purpose and is optional busywork",
-      "To immediately notify the media of the incident details",
+      "To assign blame for anything that went wrong on the call",
+      "To review the call, find improvements, and support the crew",
+      "Little real purpose; it is optional busywork for supervisors",
+      "To notify the media of the incident details right away"
     ],
     answerIndex: 1,
     explanation:
@@ -2230,10 +2105,10 @@ export const BATCH = [
     question:
       "Which statement about cumulative occupational stress in EMS providers is accurate?",
     choices: [
-      "EMS providers are immune to stress-related conditions due to their training",
-      "Repeated exposure to traumatic and high-stress calls can contribute to burnout, PTSD, and other mental health effects over time",
-      "Stress only affects providers during their very first year on the job",
-      "Discussing stress with peers or professionals is a sign of weakness that should be avoided",
+      "EMS providers are immune to stress-related conditions because of their training",
+      "Repeated traumatic, high-stress calls can lead to burnout, PTSD, and more over time",
+      "Stress affects providers only during their very first year on the job",
+      "Discussing stress with peers or professionals is a weakness to be avoided"
     ],
     answerIndex: 1,
     explanation:
@@ -2247,10 +2122,10 @@ export const BATCH = [
     question:
       "An EMT feels overwhelmed and emotionally affected after a pediatric cardiac arrest call. What is the most appropriate response consistent with good stress management practice?",
     choices: [
-      "Suppress all feelings and avoid discussing the call with anyone",
-      "Use available support resources, such as peer support, a critical incident stress management (CISM) team, or professional counseling, and talk about the experience in an appropriate setting",
-      "Quit the profession immediately without exploring support options",
-      "Self-medicate with alcohol to cope",
+      "Suppress the feelings and avoid discussing the call, so it fades with time",
+      "Use support resources such as peer support, CISM or counseling, and talk it through",
+      "Quit the profession right away, since such reactions mean EMS is the wrong career",
+      "Use alcohol or sleep aids to cope until the feelings pass on their own"
     ],
     answerIndex: 1,
     explanation:
@@ -2264,10 +2139,10 @@ export const BATCH = [
     question:
       "Which behavior best reflects a 'just culture' approach to handling an honest, non-malicious error made during patient care?",
     choices: [
-      "Automatically terminating the employee who made the error",
-      "Reviewing the error to understand contributing systemic and individual factors, using it as a learning opportunity while still holding individuals appropriately accountable for reckless behavior",
-      "Ignoring all errors to avoid conflict",
-      "Publicly shaming the provider in front of coworkers",
+      "Terminate the employee who made the error so that it cannot happen again",
+      "Review system and personal factors, learn from it, discipline only recklessness",
+      "Ignore the error entirely so that the crew avoids conflict and stays cohesive",
+      "Discuss the error openly in front of coworkers so that everyone learns from it"
     ],
     answerIndex: 1,
     explanation:
@@ -2281,10 +2156,10 @@ export const BATCH = [
     question:
       "During a chaotic multi-patient call, effective team leadership under CRM principles includes which of the following?",
     choices: [
-      "The team leader making all decisions without any input and multitasking every task personally",
-      "The team leader assigning clear roles, maintaining situational awareness, and encouraging team members to report concerns or changes in patient status",
-      "Avoiding delegation so the leader retains full control of every task",
-      "Ignoring team members who raise new information mid-call to avoid distraction",
+      "The leader makes all decisions alone and personally does every single task",
+      "The leader assigns clear roles, stays aware, and invites the team to speak up",
+      "The leader avoids delegating so that they keep full control of every task",
+      "The leader ignores team members who bring up new information mid-call"
     ],
     answerIndex: 1,
     explanation:
@@ -2302,10 +2177,10 @@ export const BATCH = [
     question:
       "You arrive first at a two-car crash with four patients, one critically injured. Your unit alone cannot manage all patients. What is the correct sequence of priorities?",
     choices: [
-      "Begin full treatment on the most critical patient immediately, before assessing anyone else",
-      "Ensure scene safety, quickly assess overall severity/patient count, request additional resources, then triage/begin appropriate care",
-      "Transport the least injured patient first since they are easiest to move",
-      "Wait at the ambulance until backup arrives before approaching anyone",
+      "Begin full treatment on the most critical patient before assessing anyone else",
+      "Make it safe, gauge severity and count, call for help, then triage and treat",
+      "Transport the least injured patient first, since they are easiest to move",
+      "Wait at the ambulance until backup arrives before approaching any patient"
     ],
     answerIndex: 1,
     explanation:
@@ -2319,10 +2194,10 @@ export const BATCH = [
     question:
       "En route to a reported 'unknown medical' call, dispatch updates that police are also responding due to a report of a weapon on scene. What is the best action?",
     choices: [
-      "Continue responding at full speed and enter as soon as you arrive",
-      "Slow your response, stage at a safe distance, and wait for law enforcement to confirm the scene is secure before approaching",
-      "Ignore the update since it may be inaccurate",
-      "Radio the patient directly to ask if the weapon report is true",
+      "Keep responding at full speed and enter as soon as you arrive",
+      "Slow down, stage at a safe distance, and wait for police to clear it",
+      "Ignore the update, since dispatch reports are often inaccurate",
+      "Call the patient directly and ask if the weapon report is true"
     ],
     answerIndex: 1,
     explanation:
@@ -2336,10 +2211,10 @@ export const BATCH = [
     question:
       "At a two-patient motorcycle crash, one patient is unresponsive with agonal respirations and one is alert with an isolated closed forearm fracture. Which best describes correct resource prioritization by a single BLS crew?",
     choices: [
-      "Splint the forearm fracture first since it is a clear, treatable injury",
-      "Manage the unresponsive patient's airway/breathing first and request additional resources for the second patient",
-      "Transport both patients together in the same vehicle regardless of severity difference",
-      "Let the alert patient decide which of the two gets treated first",
+      "Splint the forearm fracture first, since it is a clear and quickly treatable injury",
+      "Manage the unresponsive patient's airway first and call resources for the second",
+      "Transport both patients together in the same vehicle regardless of severity",
+      "Let the alert patient decide which of the two patients should be treated first"
     ],
     answerIndex: 1,
     explanation:
@@ -2353,10 +2228,10 @@ export const BATCH = [
     question:
       "Which of the following best demonstrates appropriate delegation and teamwork when a second ambulance crew arrives to assist with a critical patient?",
     choices: [
-      "The original crew ignores the new arrivals and continues working exactly as before with no role assignment",
-      "The lead provider briefly assigns specific tasks to the arriving crew (e.g., 'take over ventilations,' 'get a second IV') based on scene needs",
-      "The new crew takes over the entire call without any handoff information",
-      "Both crews argue about who is in charge before doing anything else",
+      "The original crew ignores the new arrivals and keeps working as before with no role changes",
+      "The lead provider assigns specific tasks to the arriving crew, such as ventilations or an IV",
+      "The new crew takes over the entire call immediately without receiving any handoff report",
+      "Both crews argue about who is in charge of the patient before anything else gets done"
     ],
     answerIndex: 1,
     explanation:
@@ -2370,10 +2245,10 @@ export const BATCH = [
     question:
       "You are transporting a stable patient when dispatch reports a higher-priority call (possible cardiac arrest) nearby with no other units available. What is the appropriate action?",
     choices: [
-      "Immediately divert, leaving your current patient unattended on the roadside",
-      "Continue caring for and transporting your current patient; a provider already engaged with a patient generally should not abandon that patient to respond elsewhere, though the system should look for other coverage",
-      "Ignore the dispatch update entirely and mute the radio",
-      "Ask your current patient to wait in the ambulance alone while you respond to the other call",
+      "Divert immediately, leaving your current patient at the roadside",
+      "Keep caring for your patient; do not abandon them to respond elsewhere",
+      "Ignore the dispatch update and turn down the radio volume",
+      "Leave your patient alone in the ambulance while you respond"
     ],
     answerIndex: 1,
     explanation:
@@ -2386,12 +2261,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "A bystander who is a physician (not part of the responding EMS agency) arrives at a scene and attempts to give the EMT crew treatment orders. What is generally the most appropriate response?",
-    choices: [
-      "Follow every order the physician gives without question, since they outrank the EMT",
-      "Politely explain that the crew operates under their agency's medical director and protocols, but may accept the physician's assistance within the crew's scope if the physician chooses to accompany the patient and formally assumes responsibility per local policy",
-      "Ask the physician to leave the scene immediately regardless of the circumstances",
-      "Ignore the physician entirely without any communication",
-    ],
+    choices: ["Follow every order the physician gives, since a physician outranks the EMT crew", "Explain that you follow your medical director's protocols; accept help per policy", "Ask the physician to leave the scene immediately, whatever the circumstances may be", "Ignore the physician completely and continue care without any communication at all"],
     answerIndex: 1,
     explanation:
       "EMS providers operate under their agency's medical director and protocols; a bystander physician generally cannot simply override that unless local policy allows it (often requiring the physician to accompany the patient to the hospital and formally take responsibility). Blindly following orders, dismissing the physician rudely, or ignoring them without communication are not appropriate responses.",
@@ -2403,12 +2273,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which scenario best represents an appropriate use of online (direct) medical control during a call?",
-    choices: [
-      "Calling to ask permission for a routine BLS skill that is already covered under standing protocol",
-      "Contacting medical control to request guidance on an unusual situation not clearly covered by standing protocol",
-      "Calling medical control to settle an argument between partners about lunch plans",
-      "Avoiding medical control contact even when protocol explicitly requires it",
-    ],
+    choices: ["Calling to ask permission for a routine BLS skill that is already covered under standing protocol", "Contacting medical control for guidance on an unusual situation not covered by protocol", "Calling medical control to settle an argument between partners about lunch plans", "Avoiding medical control contact even when protocol explicitly requires it"],
     answerIndex: 1,
     explanation:
       "Online medical control is appropriately used for situations outside or ambiguous within standing protocols, where a physician's real-time direction adds value. Calling for something already covered by standing protocol, unrelated personal matters, or skipping a required call are all misuses or failures of proper medical control use.",
@@ -2420,12 +2285,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which best distinguishes 'standing orders' from 'online medical control'?",
-    choices: [
-      "Standing orders are pre-approved protocols an EMT may follow without real-time physician contact; online medical control involves real-time direction from a physician, often by radio or phone",
-      "They are identical concepts with different names",
-      "Standing orders require calling a physician every time they are used",
-      "Online medical control refers only to written documentation after the call",
-    ],
+    choices: ["Standing orders need no live contact; online control is real-time physician direction", "They are the same concept, but different regions use different names for it", "Standing orders require calling a physician every time; online control does not", "Online medical control is the written review of the report after the call ends"],
     answerIndex: 0,
     explanation:
       "Standing orders are protocols pre-authorized by a medical director that an EMT can follow without contacting a physician in the moment, while online medical control involves direct, real-time physician communication for situations needing specific direction. They are distinct concepts, standing orders by definition don't require a real-time call, and online medical control is a live communication, not after-the-fact documentation.",
@@ -2481,10 +2341,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects the purpose of a post-incident critique/after-action review following a large-scale EMS response?",
     choices: [
-      "To publicly rank individual providers by performance",
-      "To systematically evaluate what worked, what didn't, and what should change in future responses, improving the system as a whole",
-      "To finalize billing for the incident",
-      "It has no operational value and is rarely conducted",
+      "To publicly rank individual providers by their performance",
+      "To evaluate what worked and what to change in future responses",
+      "To finalize the billing and cost recovery for the incident",
+      "It has little operational value and is rarely conducted"
     ],
     answerIndex: 1,
     explanation:
@@ -2498,10 +2358,10 @@ export const BATCH = [
     question:
       "A crew is dispatched to a rural address with poor cell/radio signal. What is the best practice regarding communication in this environment?",
     choices: [
-      "Assume communication will not matter and proceed without any plan",
-      "Identify signal-strong locations en route/on arrival, and have a backup communication plan (e.g., relay through another unit) in case primary contact fails",
-      "Refuse the call because signal is poor",
-      "Rely solely on the patient's personal cell phone for all communication needs",
+      "Assume communication will not matter and go without any plan",
+      "Know where the signal is strong and have a backup, such as a relay unit",
+      "Decline the call, since the poor signal makes it unsafe to respond",
+      "Rely only on the patient's own cell phone for all communication"
     ],
     answerIndex: 1,
     explanation:
@@ -2514,12 +2374,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which best describes the appropriate initial action when an EMT crew discovers, mid-transport, that a piece of monitoring equipment has malfunctioned?",
-    choices: [
-      "Continue relying on the malfunctioning equipment without telling anyone",
-      "Switch to manual/backup assessment methods as needed, note the equipment issue, and report it appropriately (including to the receiving facility if relevant to patient care and for maintenance follow-up afterward)",
-      "Stop the ambulance and refuse to continue transport until the equipment is fixed",
-      "Discard the equipment without reporting it",
-    ],
+    choices: ["Keep relying on the faulty equipment and tell no one until after the call", "Switch to manual assessment, note the failure, and report it as appropriate", "Stop the ambulance and refuse to continue until the equipment has been repaired", "Discard the faulty equipment at the hospital without making any report"],
     answerIndex: 1,
     explanation:
       "When equipment fails, providers should fall back on manual assessment skills, note the malfunction, inform the receiving facility if it's relevant to interpreting the data provided, and report the equipment issue afterward for repair/replacement. Continuing to trust faulty equipment, halting transport unnecessarily, or discarding the item without reporting are all inappropriate responses.",
@@ -2532,10 +2387,10 @@ export const BATCH = [
     question:
       "Which best explains why EMS agencies commonly use both a written PCR and a recorded/documented radio report for the same call?",
     choices: [
-      "They serve overlapping but distinct purposes: the radio report gives the hospital real-time preparation information, while the PCR serves as the complete, permanent legal medical record",
-      "They are legally required to be identical word-for-word",
-      "Only one of the two is ever actually necessary and the other is redundant",
-      "The radio report replaces the need to complete a PCR later",
+      "The radio report helps the hospital prepare; the PCR is the permanent legal record",
+      "They are legally required to be identical, word for word, for every call",
+      "Only one is necessary, so agencies keep both mainly for redundancy and habit",
+      "The radio report replaces the PCR whenever it is recorded by the dispatch center"
     ],
     answerIndex: 0,
     explanation:
@@ -2549,10 +2404,10 @@ export const BATCH = [
     question:
       "You are the second-arriving unit at a small MCI where the first crew has already established command and begun triage. What is your most appropriate initial action?",
     choices: [
-      "Establish a separate, competing command post",
-      "Report to the established Incident Commander (or staging area, if directed) and await assignment within the existing command structure",
+      "Establish a separate command post of your own for the units arriving after you",
+      "Report to the Incident Commander (or staging, if directed) and await assignment",
       "Begin your own independent triage system without coordinating with the first crew",
-      "Bypass the incident commander and go straight to treating whichever patient looks most severe to you",
+      "Bypass command and go straight to whichever patient looks most severe to you"
     ],
     answerIndex: 1,
     explanation:
@@ -2566,10 +2421,10 @@ export const BATCH = [
     question:
       "Which of the following is the best example of proactive stress inoculation/preparation before a high-acuity call type an EMT rarely encounters (e.g., pediatric arrest)?",
     choices: [
-      "Avoiding any thought or discussion of the topic until it happens",
-      "Periodic training, simulation practice, and reviewing protocols/equipment for rare high-stress calls before they occur",
-      "Hoping the call never happens and making no preparation",
-      "Relying solely on ALS providers to handle every aspect if the call occurs",
+      "Avoid any thought or discussion of the topic until the call actually happens",
+      "Regular training, simulation, and reviewing protocols and gear for rare calls",
+      "Hope the call never happens and make no preparation for it in advance",
+      "Rely entirely on ALS providers to handle every aspect if the call occurs"
     ],
     answerIndex: 1,
     explanation:
@@ -2587,10 +2442,10 @@ export const BATCH = [
     question:
       "A single EMT crew responds to a possible overdose in a location known for prior violence toward first responders. What is the safest approach if law enforcement is delayed?",
     choices: [
-      "Enter alone quickly since opioid overdoses require rapid treatment",
-      "Stage at a safe distance, request law enforcement, and wait for scene security confirmation before entering, even though this may delay treatment",
-      "Send only the EMT-Basic partner in first while the senior medic waits outside",
-      "Call the patient's family to ask them to make the scene safe",
+      "Enter alone quickly, since overdoses need rapid treatment",
+      "Stage at a distance, request police, and wait for scene security",
+      "Send the less experienced partner in first while you wait outside",
+      "Call the patient's family and ask them to make the scene safe"
     ],
     answerIndex: 1,
     explanation:
@@ -2604,10 +2459,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects proper technique to minimize back injury risk when using a stretcher with a hydraulic/powered lift mechanism?",
     choices: [
-      "Manually lifting the stretcher fully by hand even when the powered mechanism is available and functional",
-      "Using the powered lift mechanism as intended, maintaining proper body positioning, and still following team lift communication",
-      "Disabling the powered mechanism to save battery life",
-      "Rushing the lift process to save time regardless of mechanism use",
+      "Lifting the stretcher fully by hand even when the powered lift is available and working",
+      "Using the powered lift as intended, with good body position and team lift communication",
+      "Disabling the powered lift mechanism in order to save battery life for later calls",
+      "Rushing through the lift process to save time, regardless of the mechanism used"
     ],
     answerIndex: 1,
     explanation:
@@ -2638,10 +2493,10 @@ export const BATCH = [
     question:
       "Which best explains why EMS providers should avoid using their own personal vehicle lights/sirens (if equipped) to respond to calls outside of an approved, agency-sanctioned volunteer response program?",
     choices: [
-      "It creates significant legal liability and safety risk, since untrained/unauthorized emergency response driving is not covered the same way as an agency-dispatched, insured emergency vehicle",
-      "It is always perfectly safe and legal everywhere",
-      "It has no bearing on liability since intent to help is what matters",
-      "Personal vehicles are specifically designed for emergency response driving",
+      "It brings legal liability and safety risk outside agency-covered response",
+      "It is safe and legal everywhere, as long as the driver is trained in EMS",
+      "Liability does not apply, since the intent to help is what the law considers",
+      "Personal vehicles are built for emergency driving and need no special rules"
     ],
     answerIndex: 0,
     explanation:
@@ -2655,10 +2510,10 @@ export const BATCH = [
     question:
       "A patient with full decision-making capacity states they understand the risks of refusing transport after a syncope episode but still wants to stay home. What should the EMT do regarding documentation and next steps?",
     choices: [
-      "Refuse to leave the residence until the patient agrees to go to the hospital",
-      "Thoroughly document the informed refusal, provide clear instructions (including when to call back or seek care), and have the patient sign the refusal per protocol",
-      "Simply leave without any further discussion or documentation",
-      "Call law enforcement to force transport since any refusal after syncope is automatically invalid",
+      "Refuse to leave the residence until the patient finally agrees to go to the hospital",
+      "Document the informed refusal, give clear return instructions, and get a signature",
+      "Simply leave without any further discussion or any documentation of the refusal",
+      "Call law enforcement to force transport, since refusal after syncope is never valid"
     ],
     answerIndex: 1,
     explanation:
@@ -2672,10 +2527,10 @@ export const BATCH = [
     question:
       "Which is the best rationale for EMS agencies conducting regular multi-agency MCI drills?",
     choices: [
-      "Drills are a regulatory formality with no real benefit",
-      "Drills build familiarity with ICS roles, triage procedures, and interagency communication, improving actual performance during a real incident",
-      "Drills replace the need for an Incident Command System during a real event",
-      "Drills are only useful for law enforcement, not EMS",
+      "Drills are a regulatory formality with no real benefit to crews",
+      "They build familiarity with ICS, triage, and interagency radio",
+      "Drills replace the need for ICS during an actual real event",
+      "Drills are useful only for law enforcement, not for EMS crews"
     ],
     answerIndex: 1,
     explanation:
@@ -2689,10 +2544,10 @@ export const BATCH = [
     question:
       "Which best describes appropriate handling of patient belongings and valuables during transport?",
     choices: [
-      "Leave all belongings behind regardless of circumstances",
-      "Document and secure valuables per agency policy (e.g., inventory, secure storage, or transport with the patient) to protect both the patient and the crew from loss or allegations of theft",
-      "Keep any valuables found for personal use",
-      "Give belongings to a bystander to hold without any documentation",
+      "Leave all belongings at the scene, since they are not the crew's responsibility",
+      "Document and secure valuables per policy to protect the patient and the crew",
+      "Keep valuables in the crew's own pockets until the hospital asks for them",
+      "Hand belongings to any bystander to hold, without making a written record"
     ],
     answerIndex: 1,
     explanation:
@@ -2706,10 +2561,10 @@ export const BATCH = [
     question:
       "Why should an EMT avoid making a specific diagnosis statement (e.g., 'you're having a heart attack') to a patient in the field?",
     choices: [
-      "Diagnosis is outside EMT scope of practice, and a premature or incorrect statement can cause unnecessary distress or mislead the patient's understanding of their condition",
-      "It is fine as long as the EMT feels confident",
-      "Diagnosing patients is a required part of EMT duties",
-      "It has no real consequence either way",
+      "Diagnosis is outside EMT scope, and a wrong statement can mislead or frighten",
+      "It is acceptable as long as the EMT is confident in the field impression",
+      "Stating a diagnosis is required so the patient can give informed consent",
+      "It has no real consequence, since the hospital will correct any mistakes"
     ],
     answerIndex: 0,
     explanation:
@@ -2723,10 +2578,10 @@ export const BATCH = [
     question:
       "A crew is dispatched to a residence for 'possible overdose' and finds drug paraphernalia in plain view along with the patient. What documentation practice is most appropriate regarding the paraphernalia?",
     choices: [
-      "Omit any mention of scene findings related to substances to protect the patient",
-      "Objectively document relevant scene findings (as observed, without judgmental language) since they are clinically relevant to the call",
-      "Confiscate the paraphernalia and keep it",
-      "Photograph the scene and post it publicly to raise awareness",
+      "Leave out any scene findings related to substances to protect the patient",
+      "Objectively document relevant scene findings without judgmental language",
+      "Confiscate the drug paraphernalia and keep it in the ambulance for later",
+      "Photograph the scene and post it publicly to raise awareness of overdoses"
     ],
     answerIndex: 1,
     explanation:
@@ -2740,10 +2595,10 @@ export const BATCH = [
     question:
       "During transport of a patient with a suspected spinal injury on a backboard, which positioning/movement practice is correct if the patient begins vomiting?",
     choices: [
-      "Leave the patient supine and do nothing, since movement could worsen a spinal injury",
-      "Log-roll or tilt the entire spinal-precaution unit (patient and board together) to the side to protect the airway while suctioning as needed",
-      "Immediately remove all spinal precautions entirely",
-      "Sit the patient fully upright without support",
+      "Leave the patient supine and do nothing, since any movement could worsen a spinal injury",
+      "Tilt the whole unit, patient and board together, to the side, and suction as needed",
+      "Remove all spinal precautions entirely right away so the patient can sit up and vomit",
+      "Sit the patient fully upright without support until the vomiting finally stops"
     ],
     answerIndex: 1,
     explanation:
@@ -2756,12 +2611,7 @@ export const BATCH = [
     blueprintCategory: "operations",
     question:
       "Which is the most appropriate way for an EMT to handle a request from law enforcement to delay patient care in order to preserve a crime scene, when the patient has a genuine emergent medical need?",
-    choices: [
-      "Always comply with law enforcement's request over patient care needs without question",
-      "Patient care and safety take priority; the EMT should proceed with necessary emergency care while working cooperatively with law enforcement as much as possible without compromising the patient",
-      "Refuse to enter the scene under any circumstances if police are also present",
-      "Ask the patient to wait outside the scene until police are finished",
-    ],
+    choices: ["Always comply with police over patient care, without question or delay", "Patient care comes first; give needed care while cooperating with police", "Refuse to enter the scene at all whenever police are also present there", "Ask the patient to wait outside until police have finished their work"],
     answerIndex: 1,
     explanation:
       "Patient care needs generally take priority over evidence preservation; EMS should proceed with necessary emergency treatment while cooperating with law enforcement where possible (e.g., minimizing disturbance to the scene when not clinically necessary). Blanket compliance that delays emergency care, refusing to enter when needed, or asking an emergent patient to simply wait are not appropriate.",
@@ -2774,10 +2624,10 @@ export const BATCH = [
     question:
       "Which best describes the appropriate way an EMT should handle disagreement with a partner's treatment approach during an active call?",
     choices: [
-      "Argue loudly in front of the patient to resolve it immediately",
-      "Address urgent safety concerns calmly and directly in the moment if patient safety is at risk, and discuss non-urgent disagreements privately after the call",
-      "Say nothing during the call and complain to coworkers afterward instead of addressing it with the partner",
-      "Take over all tasks from the partner without any communication",
+      "Argue loudly in front of the patient to settle it right away",
+      "Raise urgent safety issues calmly at once; discuss the rest privately later",
+      "Say nothing during the call and complain to coworkers about it afterward",
+      "Take over all of the partner's tasks without any communication"
     ],
     answerIndex: 1,
     explanation:
@@ -2791,10 +2641,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects appropriate use of a Basic Life Support (BLS) versus Advanced Life Support (ALS) resource decision on a call?",
     choices: [
-      "Always request ALS for every call regardless of patient condition",
-      "Request ALS intercept/transport when the patient's condition is likely to benefit from interventions beyond the BLS scope of practice",
+      "Always request ALS for every call, whatever the patient's condition",
+      "Request ALS when the patient will likely benefit from care beyond BLS scope",
       "Never request ALS, since BLS providers should handle everything themselves",
-      "Base the ALS request only on how far the hospital is, ignoring patient condition",
+      "Base the ALS request only on hospital distance, ignoring the patient's condition"
     ],
     answerIndex: 1,
     explanation:
@@ -2808,10 +2658,10 @@ export const BATCH = [
     question:
       "A witness offers to give a brief statement about how a crash occurred while the EMT is assessing the patient. What is the most appropriate action?",
     choices: [
-      "Refuse to listen to any bystander information since it is not part of EMT duties",
-      "Briefly note relevant safety/mechanism information if offered without delaying necessary patient care, and direct detailed witness statements to law enforcement",
-      "Stop patient assessment entirely to conduct a full witness interview",
-      "Instruct the witness to leave the scene immediately",
+      "Refuse to listen, since bystander information is not part of EMT duties",
+      "Note any useful mechanism details without delaying care; refer them to police",
+      "Stop the patient assessment to conduct a full interview with the witness",
+      "Tell the witness to leave the scene right away so care is not disturbed"
     ],
     answerIndex: 1,
     explanation:

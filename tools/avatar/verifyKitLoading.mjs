@@ -6,7 +6,7 @@ const { page, errors, close } = await openHarness();
 await page.addScriptTag({ type: "module", content: `import * as I from '/src/avatar/index.js'; window.I = I; window.Iready = true;` });
 await page.waitForFunction(() => window.Iready);
 const r = await page.evaluate(async () => {
-  const I = window.I; const a = { ...I.newAvatar(3), sprite: "medic", spriteHair: "twintails", spriteOutfit: "dress", face: { ...I.newAvatar(3).face, glasses: "none" } };
+  const I = window.I; await I.preloadSprites(); const a = { ...I.newAvatar(3), sprite: "medic", spriteHair: "twintails", spriteOutfit: "dress", face: { ...I.newAvatar(3).face, glasses: "none" } };
   const first = I.resolveSprite(a)?.id;
   for (let i = 0; i < 100; i++) { const id = I.resolveSprite(a)?.id; if (id && id.startsWith("kit_")) break; await new Promise((res) => setTimeout(res, 50)); }
   const second = I.resolveSprite(a)?.id; const src = I.avatarSrc(a);

@@ -15,12 +15,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "As the AEMT crew leader arriving first at a multi-vehicle crash on a highway, what is your priority before any patient contact?",
-    choices: [
-      "Begin triage on the most critically injured patient",
-      "Establish scene safety, including traffic control and hazard identification",
-      "Contact medical control for treatment orders",
-      "Assign a triage tag to every visible patient",
-    ],
+    choices: ["Begin triage on the most critically injured patient", "Establish scene safety, including traffic control and hazards", "Contact medical control right away for patient treatment orders", "Assign a triage tag to every patient who is visible"],
     answerIndex: 1,
     explanation:
       "Scene safety, including protecting the scene from oncoming traffic and identifying hazards, must be established before any patient care begins. Triage, medical control contact, and tagging all come after the scene is confirmed safe for responders.",
@@ -34,12 +29,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "You are dispatched to an unresponsive patient at a residence. On approach, you notice the front door ajar and no lights on despite it being evening, with no response to your knock. What should you do?",
-    choices: [
-      "Enter immediately since the patient may be dying",
-      "Stage at a safe distance and request law enforcement before entry",
-      "Force entry through a window to reach the patient faster",
-      "Call out loudly and enter if there is still no answer",
-    ],
+    choices: ["Enter immediately, since the patient may be dying inside", "Stage at a safe distance and request law enforcement before entry", "Force entry through a window to reach the patient faster", "Call out loudly, and enter if there is still no answer after that"],
     answerIndex: 1,
     explanation:
       "Unusual scene indicators (an open door, no lights, no response) are cues of a potentially unsafe scene, warranting staging and law enforcement response before entry. Forcing entry or entering blind risks provider safety without confirming the scene is secure.",
@@ -52,12 +42,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following best describes the purpose of the 'index of suspicion' developed during scene size-up?",
-    choices: [
-      "A formal legal document filed after every call",
-      "A mental framework anticipating likely injuries or illness based on scene and patient clues",
-      "A checklist used only for hazmat incidents",
-      "A score used exclusively for pediatric patients",
-    ],
+    choices: ["A formal legal document filed by the crew after every call", "Anticipating likely injuries from scene and patient clues", "A checklist that is used only at hazardous materials incidents", "A severity score that is used only for pediatric patients"],
     answerIndex: 1,
     explanation:
       "Index of suspicion is a clinical mental framework built from scene clues, mechanism, and patient presentation that helps anticipate injuries or conditions that may not yet be obvious. It is not a legal document, a hazmat-only tool, or age-restricted.",
@@ -71,12 +56,7 @@ export const BATCH = [
     clinicalJudgmentStep: "analyze_cues",
     question:
       "At a residential call for 'chest pain,' you notice drug paraphernalia and an agitated bystander pacing near the door as you approach. What is the most appropriate action?",
-    choices: [
-      "Continue toward the patient since chest pain is time-critical",
-      "Retreat to a safe position and reassess scene safety before proceeding",
-      "Confront the bystander directly about the paraphernalia",
-      "Radio dispatch only after patient contact is made",
-    ],
+    choices: ["Continue toward the patient since chest pain is time-critical", "Retreat to a safe spot and reassess scene safety before going on", "Confront the bystander directly about the paraphernalia", "Radio dispatch only after patient contact has been made"],
     answerIndex: 1,
     explanation:
       "Signs of potential danger (agitated bystander, drug paraphernalia) warrant retreating and reassessing before further approach, even for a time-critical complaint, since provider safety takes priority over immediate patient contact. Confronting the bystander or proceeding without reassessment increases risk.",
@@ -90,10 +70,10 @@ export const BATCH = [
     question:
       "During size-up of a structure fire scene, what does 'accountability' refer to in an incident command context?",
     choices: [
-      "Tracking financial costs of the incident",
-      "A system for tracking the location and status of every responder on scene",
-      "Assigning blame for the cause of the fire",
-      "Recording patient billing information",
+      "Tracking the financial costs of the incident for later billing",
+      "Tracking the location and status of every responder on scene",
+      "Assigning blame for the cause of the fire after it is put out",
+      "Recording patient billing information for each transported patient"
     ],
     answerIndex: 1,
     explanation:
@@ -109,10 +89,10 @@ export const BATCH = [
     question:
       "You arrive at an overturned tanker truck leaking an unknown liquid. Placards are visible but obscured by damage. What is the AEMT's correct scope of action?",
     choices: [
-      "Approach and read the placard directly to identify the substance",
-      "Stage uphill and upwind, and use binoculars or request hazmat resources to identify placards from a distance",
-      "Don standard PPE and begin patient extrication",
-      "Wait exactly 10 minutes before making any decision",
+      "Approach the truck and read the placard directly to identify the substance",
+      "Stage uphill and upwind; use binoculars or hazmat to identify the placards",
+      "Put on standard PPE and begin extricating the driver from the cab right away",
+      "Wait exactly 10 minutes on scene before making any decision about the hazard"
     ],
     answerIndex: 1,
     explanation:
@@ -154,10 +134,10 @@ export const BATCH = [
     question:
       "You and your partner arrive at a domestic violence call where law enforcement has secured the scene, but the aggressor's family member is still visibly upset in the driveway. What is the best approach?",
     choices: [
-      "Ignore the family member and proceed directly to the patient",
-      "Ask law enforcement to manage the upset individual while you maintain situational awareness and proceed to the patient with an escape route in mind",
-      "Refuse to treat the patient until the family member leaves entirely",
-      "Engage the family member in conversation to calm them yourself",
+      "Ignore the family member and go straight to the patient",
+      "Have police manage the person; proceed with an exit route in mind",
+      "Refuse to treat until the family member leaves entirely",
+      "Talk with the family member yourself to calm them down first"
     ],
     answerIndex: 1,
     explanation:
@@ -172,10 +152,10 @@ export const BATCH = [
     question:
       "Why should an AEMT approach a vehicle involved in a crash from a position slightly behind the driver's door rather than directly in front of the door?",
     choices: [
-      "It is faster to reach the patient this way",
-      "It reduces the provider's exposure if the vehicle is thrown into gear or the door is suddenly opened outward",
-      "It is required by law in every jurisdiction",
-      "It allows better radio reception",
+      "It is faster, since the driver's side gives the shortest path to the patient",
+      "It limits exposure if the vehicle lurches into gear or the door swings open",
+      "It is required by law in every state for all emergency responders",
+      "It gives better radio reception, since the vehicle body blocks the signal"
     ],
     answerIndex: 1,
     explanation:
@@ -193,7 +173,7 @@ export const BATCH = [
     clinicalJudgmentStep: "analyze_cues",
     question:
       "Using START triage, a patient is not breathing after you reposition the airway. What triage category is assigned?",
-    choices: ["Immediate (Red)", "Delayed (Yellow)", "Minor (Green)", "Deceased/Expectant (Black)"],
+    choices: ["Immediate (Red), needing care first", "Delayed (Yellow), able to wait for care", "Minor (Green), the walking wounded", "Deceased or Expectant (Black)"],
     answerIndex: 3,
     explanation:
       "In START triage, if repositioning the airway does not restore spontaneous respirations, the patient is tagged deceased/expectant, since resources are not available for resuscitation in a mass casualty setting. This differs from single-patient care, where resuscitation would be attempted.",
@@ -235,10 +215,10 @@ export const BATCH = [
     question:
       "In START triage, what is the first step performed for every patient encountered?",
     choices: [
-      "Check radial pulse",
-      "Direct all patients who can walk to a designated area",
-      "Assess mental status",
-      "Assess respiratory rate",
+      "Check each patient's radial pulse",
+      "Direct everyone who can walk to one area",
+      "Assess mental status with simple commands",
+      "Assess each patient's respiratory rate"
     ],
     answerIndex: 1,
     explanation:
@@ -254,14 +234,14 @@ export const BATCH = [
     question:
       "Using JumpSTART pediatric triage, an infant is not breathing despite airway repositioning, and no palpable pulse is present. What is the correct action?",
     choices: [
-      "Tag the infant deceased/expectant immediately, as with adult START",
-      "Give 5 rescue breaths before reassessing; if breathing returns, tag immediate; if not, tag deceased",
-      "Tag the infant delayed and reassess in 15 minutes",
-      "Begin full CPR and transport regardless of other patients",
+      "Give 5 rescue breaths first, as JumpSTART requires for every apneic child",
+      "Tag deceased/expectant; JumpSTART gives rescue breaths only with a pulse",
+      "Tag the infant delayed (yellow) and come back to reassess in 15 minutes",
+      "Begin full CPR and transport right away, whatever the other patients need"
     ],
     answerIndex: 1,
     explanation:
-      "JumpSTART differs from adult START specifically because children more often suffer respiratory arrest with a reversible cause; 5 rescue breaths are given before determining deceased/expectant status, unlike the adult protocol. Immediately tagging deceased or beginning full resuscitation regardless of the MCI context are both incorrect under JumpSTART.",
+      "In JumpSTART, an apneic child whose airway has been repositioned is checked for a peripheral pulse. If no pulse is present, the child is tagged deceased/expectant. If a pulse is present, 5 rescue breaths are given: the child is tagged immediate if breathing resumes and deceased/expectant if it does not. Starting full CPR during an MCI diverts limited resources from patients more likely to survive.",
   },
   {
     id: "aemt-ops-5015",
@@ -336,12 +316,7 @@ export const BATCH = [
     clinicalJudgmentStep: "define_hypothesis",
     question:
       "During a mass casualty incident, why might a patient with a severe but survivable single injury be tagged 'immediate' while another patient with catastrophic, likely non-survivable injuries is tagged 'expectant'?",
-    choices: [
-      "Expectant patients are always older than immediate patients",
-      "MCI triage allocates limited resources to patients most likely to benefit from immediate intervention, given the resources available",
-      "Expectant tagging is based solely on the patient's insurance status",
-      "The order of arrival on scene determines the tag",
-    ],
+    choices: ["Expectant patients are always older than immediate patients", "MCI triage directs limited resources to those most likely to benefit", "Expectant tagging is based mainly on the patient's insurance status", "The order in which patients were found decides their tag"],
     answerIndex: 1,
     explanation:
       "MCI triage philosophy is 'the greatest good for the greatest number' — resources are allocated to patients most likely to survive with intervention, meaning some critically injured patients unlikely to survive even with maximal resources may be tagged expectant so resources go to salvageable patients. Age, insurance, and arrival order are not triage criteria.",
@@ -441,10 +416,10 @@ export const BATCH = [
     question:
       "An AEMT arrives second at a growing multi-agency incident and observes that command has not yet been formally established. What should they do?",
     choices: [
-      "Wait for a chief officer to arrive before establishing any command structure",
-      "Establish command themselves if no one else has, and be prepared to transfer it to a more qualified/senior officer upon arrival",
-      "Refuse to operate until command is established by someone else",
-      "Establish a parallel command structure separate from other agencies",
+      "Wait for a chief officer to arrive before setting up any command structure",
+      "Establish command if no one has, ready to transfer it to a senior officer",
+      "Refuse to operate on scene until someone else establishes command",
+      "Set up a separate parallel command structure apart from the other agencies"
     ],
     answerIndex: 1,
     explanation:
@@ -458,7 +433,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "In ICS, what is the recommended optimal span of control for one supervisor?",
-    choices: ["1-2 subordinates", "3-7 subordinates, with 5 as optimal", "10-15 subordinates", "Unlimited, based on need"],
+    choices: ["1 to 2 subordinates at most", "3 to 7, with 5 being optimal", "10 to 15 subordinates each", "Unlimited, based on the need"],
     answerIndex: 1,
     explanation:
       "ICS recommends an optimal span of control of 3 to 7 subordinates per supervisor, with 5 considered ideal, to maintain effective management and communication. Exceeding this range degrades a supervisor's ability to manage personnel effectively.",
@@ -472,10 +447,10 @@ export const BATCH = [
     question:
       "What is the purpose of a 'unified command' structure?",
     choices: [
-      "To allow multiple agencies with jurisdiction to jointly establish incident objectives and strategies without giving up individual agency authority",
-      "To eliminate the need for an Incident Commander entirely",
-      "To place a single federal agency in charge of all incidents",
-      "To combine all responding units into one radio channel only",
+      "Agencies with jurisdiction set joint objectives while keeping their own authority",
+      "It eliminates the need for an Incident Commander at multi-agency incidents",
+      "It places a single federal agency in charge of all incidents in the region",
+      "It combines all responding units onto a single radio channel for the incident"
     ],
     answerIndex: 0,
     explanation:
@@ -504,9 +479,9 @@ export const BATCH = [
       "What is a 'staging area' in ICS terminology?",
     choices: [
       "The location where the Incident Commander sets up the command post",
-      "A temporary location where resources are held available for assignment, awaiting deployment",
-      "The area where deceased patients are placed",
-      "The morgue location established by the medical examiner",
+      "A temporary location where resources wait until they are given an assignment",
+      "The area where deceased patients are placed until they can be removed",
+      "The morgue location established by the medical examiner after the incident"
     ],
     answerIndex: 1,
     explanation:
@@ -522,10 +497,10 @@ export const BATCH = [
     question:
       "As an AEMT arriving to stage for a large incident, you are directed to a staging area but see a critically injured patient nearby who was not yet triaged. What is the most appropriate action?",
     choices: [
-      "Ignore the patient and proceed directly to staging as instructed",
-      "Notify the Staging Manager or Triage Group of the untriaged patient while proceeding to your assigned location, or briefly assess if directed to do so by command",
-      "Abandon your assignment and begin treating the patient independently",
-      "Transport the patient immediately without notifying command",
+      "Ignore the patient and go straight to staging, as instructed",
+      "Notify staging or triage of the patient while heading to your post",
+      "Abandon your assignment and begin treating the patient yourself",
+      "Transport the patient immediately without notifying command"
     ],
     answerIndex: 1,
     explanation:
@@ -543,10 +518,10 @@ export const BATCH = [
     question:
       "What is the primary benefit of using standardized 'clear text' radio communication instead of 10-codes across multi-agency incidents?",
     choices: [
-      "It sounds more professional on recordings",
-      "It reduces confusion since 10-codes vary between agencies and jurisdictions",
+      "It sounds more professional on the radio recordings",
+      "It reduces confusion, since 10-codes vary between agencies",
       "It is required by federal law for every radio transmission",
-      "It uses less radio bandwidth",
+      "It uses less radio bandwidth on crowded incident channels"
     ],
     answerIndex: 1,
     explanation:
@@ -560,12 +535,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "When giving a radio report to the receiving hospital, which format best ensures a concise, organized handoff?",
-    choices: [
-      "A verbatim reading of the entire patient care report",
-      "A structured format including unit ID, patient age/sex, chief complaint, pertinent history, vital signs, treatment given, and ETA",
-      "Only the patient's name and room number request",
-      "A lengthy narrative of the entire call from dispatch to current time",
-    ],
+    choices: ["A word-for-word reading of the entire patient care report form", "Unit ID, age/sex, complaint, history, vitals, treatment, and ETA", "Only the patient's name and a request for a room number", "A long narrative of the whole call from dispatch to now"],
     answerIndex: 1,
     explanation:
       "A structured radio report (unit ID, age/sex, chief complaint, pertinent history, vitals, treatment, ETA) ensures the receiving facility gets essential information efficiently. Reading the entire PCR verbatim or giving an unstructured narrative wastes radio time and buries key information; naming and room requests alone omit clinical content.",
@@ -579,10 +549,10 @@ export const BATCH = [
     question:
       "What does the term 'interoperability' refer to in EMS communications?",
     choices: [
-      "The ability of different agencies and systems to communicate and work together effectively",
-      "The requirement that all agencies use identical vehicles",
-      "A specific brand of radio equipment",
-      "The process of billing multiple insurance companies",
+      "Different agencies and systems being able to communicate and work together",
+      "The requirement that all responding agencies use identical vehicles",
+      "A specific brand of radio equipment used by most EMS agencies",
+      "The process of billing several insurance companies for one transport"
     ],
     answerIndex: 0,
     explanation:
@@ -597,10 +567,10 @@ export const BATCH = [
     question:
       "Which practice best reduces the risk of miscommunication when receiving an order from online medical control?",
     choices: [
-      "Assume the order was heard correctly and proceed",
-      "Repeat the order back to the physician verbatim before administering it",
-      "Only write the order down after the call ends",
-      "Administer half the ordered dose to be safe",
+      "Assume the order was heard correctly and proceed with it",
+      "Repeat the order back to the physician word for word first",
+      "Write the order down only after the call has ended",
+      "Give half of the ordered dose to be on the safe side"
     ],
     answerIndex: 1,
     explanation:
@@ -636,10 +606,10 @@ export const BATCH = [
     question:
       "What is the primary legal principle behind the saying 'if it wasn't documented, it wasn't done'?",
     choices: [
-      "Documentation is only needed for billing purposes",
-      "In a legal or quality review context, care that is not documented may be presumed not to have been performed",
-      "Only physician orders need to be documented",
-      "Verbal reports to the hospital replace the need for written documentation",
+      "Documentation is needed only for billing purposes",
+      "In a legal or quality review, undocumented care may be presumed not done",
+      "Only physician orders need to be documented in the report",
+      "Verbal reports to the hospital replace the need for written documentation"
     ],
     answerIndex: 1,
     explanation:
@@ -653,12 +623,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "When correcting an error on a written patient care report, what is the correct procedure?",
-    choices: [
-      "Use correction fluid to completely obscure the error",
-      "Draw a single line through the error, initial it, and write the correction nearby",
-      "Discard the report and start over on a new form without noting the change",
-      "Erase the error completely and rewrite it",
-    ],
+    choices: ["Use correction fluid to completely obscure the error", "Draw one line through the error, initial it, and write the correction", "Discard the report and start over on a new form without noting the change", "Erase the error completely and rewrite it"],
     answerIndex: 1,
     explanation:
       "Proper correction technique involves a single line through the error (so it remains legible), initialing it, and writing the correction, preserving the integrity and legal defensibility of the record. Obscuring, erasing, or discarding a record without explanation can appear as an attempt to alter or hide information.",
@@ -673,9 +638,9 @@ export const BATCH = [
       "Which of the following is considered subjective information in a patient care report?",
     choices: [
       "A blood pressure reading of 128/82 mmHg",
-      "The patient's statement, 'The pain feels like an elephant sitting on my chest'",
-      "A 12-lead ECG showing ST elevation",
-      "A pulse oximetry reading of 96%",
+      "The patient saying 'it feels like an elephant on my chest'",
+      "A 12-lead ECG showing ST elevation in the inferior leads",
+      "A pulse oximetry reading of 96% on room air at rest"
     ],
     answerIndex: 1,
     explanation:
@@ -689,12 +654,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A competent adult patient refuses transport after a thorough assessment reveals no immediate life threats. What must the AEMT document to reduce liability?",
-    choices: [
-      "Only the patient's name and the fact that they refused",
-      "That the patient was informed of risks of refusal, was assessed as having decision-making capacity, and understood the information, including any signature obtained",
-      "Nothing further is required once a refusal form is signed",
-      "The AEMT's personal opinion about why the patient is making a poor decision",
-    ],
+    choices: ["Only the patient's name and the fact that they refused care", "Capacity, risks explained, understanding, and a signature if possible", "Nothing more is required once the refusal form has been signed by them", "The AEMT's personal opinion of why the decision is a poor one"],
     answerIndex: 1,
     explanation:
       "Thorough refusal documentation should include the assessment findings, evidence of decision-making capacity, that risks/benefits were explained and understood, and any signatures obtained, since refusals carry significant liability if the patient later deteriorates. A signature alone or minimal documentation is insufficient, and personal opinions are not appropriate documentation content.",
@@ -707,7 +667,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What does the 'A' in the SOAP documentation format stand for?",
-    choices: ["Airway", "Assessment", "Allergies", "Ambulance"],
+    choices: ["Airway", "Assessment", "Auscultation", "Ambulance"],
     answerIndex: 1,
     explanation:
       "SOAP stands for Subjective, Objective, Assessment, Plan. The 'Assessment' section contains the provider's clinical impression based on the subjective and objective findings.",
@@ -721,10 +681,10 @@ export const BATCH = [
     question:
       "Why should a patient care report avoid using unapproved or non-standard abbreviations?",
     choices: [
-      "It saves the AEMT time when writing the report",
-      "Unapproved abbreviations can be misinterpreted, creating patient safety and legal risks",
+      "It saves the AEMT time when writing the report after a busy call",
+      "Unapproved abbreviations can be misread, creating safety and legal risks",
       "Non-standard abbreviations are prohibited only in pediatric reports",
-      "Only physicians are permitted to use abbreviations",
+      "Only physicians are legally permitted to use abbreviations in records"
     ],
     answerIndex: 1,
     explanation:
@@ -743,10 +703,10 @@ export const BATCH = [
     question:
       "A patient with a valid, properly executed DNR (Do Not Resuscitate) order goes into cardiac arrest in front of the AEMT. What is the correct action?",
     choices: [
-      "Begin full resuscitation regardless of the DNR order",
-      "Withhold resuscitative efforts consistent with the valid DNR order, while still providing comfort measures as appropriate",
-      "Contact family to get verbal permission before deciding",
-      "Perform resuscitation only if bystanders insist",
+      "Begin full resuscitation, regardless of the DNR order",
+      "Withhold resuscitation per the DNR, and give comfort care",
+      "Call the family for verbal permission before deciding",
+      "Resuscitate only if bystanders on scene insist on it"
     ],
     answerIndex: 1,
     explanation:
@@ -761,10 +721,10 @@ export const BATCH = [
     question:
       "What is the legal concept of 'duty to act' as it applies to an on-duty AEMT?",
     choices: [
-      "The obligation to respond to and treat patients within their scope once a call is accepted or a patient contact is initiated",
-      "The requirement to volunteer at every off-duty emergency encountered",
-      "A rule that only applies to physicians",
-      "The obligation to always transport every patient regardless of refusal",
+      "The obligation to treat within scope once a call is accepted or contact begins",
+      "The requirement to volunteer at every off-duty emergency the AEMT encounters",
+      "A legal rule that applies only to physicians and not to EMS providers",
+      "The obligation to transport every patient, whatever their refusal of care"
     ],
     answerIndex: 0,
     explanation:
@@ -779,10 +739,10 @@ export const BATCH = [
     question:
       "Which of the following best defines 'negligence' in an EMS legal context?",
     choices: [
-      "Any adverse patient outcome regardless of the care provided",
-      "A failure to act as a reasonably prudent AEMT would under similar circumstances, resulting in harm",
-      "Refusing to transport a patient who wants to go to the hospital",
-      "Documenting a call incorrectly",
+      "Any adverse patient outcome, regardless of the quality of care given",
+      "Failing to act as a reasonably prudent AEMT would, resulting in harm",
+      "Refusing to transport a patient who asks to go to the hospital",
+      "Documenting part of a call incorrectly in the patient care report"
     ],
     answerIndex: 1,
     explanation:
@@ -815,12 +775,7 @@ export const BATCH = [
     clinicalJudgmentStep: "define_hypothesis",
     question:
       "An intoxicated but otherwise alert and oriented adult patient refuses treatment after a minor fall with no apparent injury. Does this patient have the legal capacity to refuse care?",
-    choices: [
-      "Yes, alertness alone is always sufficient for capacity",
-      "It depends; significant intoxication can impair the ability to understand risks/benefits and may negate decision-making capacity, requiring careful assessment",
-      "No patient who has consumed any alcohol can ever refuse care",
-      "Capacity is irrelevant as long as the patient signs a form",
-    ],
+    choices: ["Yes, being alert and oriented is always enough to establish capacity", "It depends: significant intoxication can impair capacity; assess carefully", "No, any patient who has had any alcohol can never refuse care at all", "Yes, capacity does not matter as long as the patient signs the form"],
     answerIndex: 1,
     explanation:
       "Decision-making capacity requires the patient to understand the situation, risks, and consequences of their decision; significant intoxication can impair this even if the patient appears alert, requiring the AEMT to carefully assess capacity rather than assuming it based on alertness alone or a signature.",
@@ -835,9 +790,9 @@ export const BATCH = [
       "What is 'implied consent' as applied to an unresponsive trauma patient found alone?",
     choices: [
       "Consent given verbally by a bystander on the patient's behalf",
-      "The legal assumption that a reasonable person would consent to emergency treatment if able to communicate",
-      "Consent that must be obtained from next of kin before any treatment",
-      "A form the patient must sign upon regaining consciousness",
+      "The legal assumption a reasonable person would agree to emergency care",
+      "Consent that must be obtained from the next of kin before any care",
+      "A form that the patient must sign once they regain consciousness"
     ],
     answerIndex: 1,
     explanation:
@@ -852,10 +807,10 @@ export const BATCH = [
     question:
       "Which of the following best describes 'abandonment' in an EMS legal context?",
     choices: [
-      "Terminating care of a patient without ensuring an equal or higher level of care continues, without the patient's consent",
-      "Transferring a patient to a physician at the emergency department",
-      "Refusing to transport a patient who has decision-making capacity and refuses care",
-      "Calling for a higher level of ALS backup",
+      "Ending care without consent and without ensuring equal or higher care continues",
+      "Transferring a patient's care to a physician in the emergency department",
+      "Not transporting a patient with decision-making capacity who refuses care",
+      "Calling for a higher level of ALS backup to come to the scene"
     ],
     answerIndex: 0,
     explanation:
@@ -870,10 +825,10 @@ export const BATCH = [
     question:
       "An AEMT suspects child abuse during a call but the injuries are not immediately life-threatening. What is the correct action regarding mandatory reporting?",
     choices: [
-      "Ignore the suspicion since the child is not in immediate danger",
-      "Report the suspicion to the appropriate child protective services or law enforcement agency as required by mandatory reporter laws",
+      "Ignore the suspicion, since the child is not in immediate danger",
+      "Report it to child protective services or police, as the law requires",
       "Confront the caregiver directly about the suspected abuse",
-      "Only report if the child explicitly states they were abused",
+      "Report only if the child explicitly says they were abused"
     ],
     answerIndex: 1,
     explanation:
@@ -888,10 +843,10 @@ export const BATCH = [
     question:
       "What does HIPAA primarily regulate in the context of EMS operations?",
     choices: [
-      "Vehicle maintenance schedules",
+      "Vehicle maintenance schedules and ambulance safety inspection records",
       "The privacy and security of patients' protected health information",
-      "The number of personnel required on an ambulance",
-      "Controlled substance storage requirements only",
+      "The minimum number of certified personnel required on each ambulance",
+      "Controlled substance storage, logging, and wastage requirements only"
     ],
     answerIndex: 1,
     explanation:
@@ -907,10 +862,10 @@ export const BATCH = [
     question:
       "A patient with a documented history of psychiatric illness is refusing transport after a suicide attempt, and is currently making statements about wanting to die. What is the most appropriate AEMT action?",
     choices: [
-      "Honor the refusal since the patient is verbal and ambulatory",
-      "Treat the patient under the principle that an immediate danger to self overrides the ability to refuse care, and involve law enforcement/appropriate holds as needed per local protocol",
-      "Leave the scene and let family decide what to do",
-      "Physically restrain the patient without any additional resources or authority",
+      "Honor the refusal, since the patient is verbal and able to walk",
+      "Danger to self overrides refusal; involve police and holds per protocol",
+      "Leave the scene and let the family decide what to do next",
+      "Restrain the patient physically without any other resources or authority"
     ],
     answerIndex: 1,
     explanation:
@@ -928,10 +883,10 @@ export const BATCH = [
     question:
       "According to research on ambulance crash statistics, when do the majority of ambulance collisions with other vehicles occur?",
     choices: [
-      "While the ambulance is stationary at a hospital",
-      "While responding with lights and sirens, particularly at intersections",
-      "During routine, non-emergency transport",
-      "While the ambulance is being refueled",
+      "While the ambulance is parked at the hospital",
+      "During lights-and-siren responses, especially at intersections",
+      "During routine, non-emergency transports between facilities",
+      "While the ambulance is being refueled at the station"
     ],
     answerIndex: 1,
     explanation:
@@ -964,10 +919,10 @@ export const BATCH = [
     question:
       "What is 'due regard' as it relates to emergency vehicle operations?",
     choices: [
-      "The legal standard requiring emergency vehicle operators to drive with reasonable caution and consideration for the safety of others, even when exempt from certain traffic laws",
-      "A requirement to always use lights and sirens",
-      "The maximum speed limit exemption granted during any emergency response",
-      "A rule that only applies to ambulances, not fire or police vehicles",
+      "Driving with reasonable care for others, even when exempt from traffic laws",
+      "A requirement to use lights and sirens on every emergency response",
+      "The speed limit exemption granted to all vehicles during an emergency",
+      "A rule that applies only to ambulances, not to fire or police vehicles"
     ],
     answerIndex: 0,
     explanation:
@@ -983,10 +938,10 @@ export const BATCH = [
     question:
       "While driving code 3 (lights and sirens) to a call, your partner in the passenger seat notices a vehicle ahead is not yielding despite the siren. What is the most appropriate action for the driver?",
     choices: [
-      "Continue at the same speed, assuming the vehicle will eventually move",
-      "Slow down, be prepared to stop, and proceed with caution around the non-yielding vehicle only when it is safe to do so",
-      "Use the horn continuously and accelerate to pass quickly",
-      "Turn off the siren so the vehicle is not startled",
+      "Keep the same speed, assuming the vehicle will eventually move over",
+      "Slow down, be ready to stop, and pass with caution only when safe",
+      "Lay on the horn continuously and speed up to pass the vehicle quickly",
+      "Turn off the siren so the driver ahead is not startled by the noise"
     ],
     answerIndex: 1,
     explanation:
@@ -1000,12 +955,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which factor is most associated with reduced ambulance crash risk during emergency response?",
-    choices: [
-      "Increasing speed to reduce total response time",
-      "Complete stops at all negative right-of-way intersections and controlled, defensive driving",
-      "Using only visual warning devices without audible sirens",
-      "Following other emergency vehicles as closely as possible to reduce convoy length",
-    ],
+    choices: ["Increasing speed to reduce total response time", "Full stops at negative right-of-way intersections and defensive driving", "Using only visual warning devices without audible sirens", "Following other emergency vehicles as closely as possible to reduce convoy length"],
     answerIndex: 1,
     explanation:
       "Coming to controlled/complete stops at intersections where the ambulance does not have the right of way, combined with defensive driving practices, is strongly associated with reduced crash risk. Increased speed, relying on only one type of warning device, and close following distance in a convoy all increase risk.",
@@ -1019,10 +969,10 @@ export const BATCH = [
     question:
       "Why should ambulance personnel remain seated and belted in the patient compartment whenever possible during transport?",
     choices: [
-      "It is only a suggestion with no real safety benefit",
-      "Unrestrained providers are at significantly higher risk of severe injury or death in a crash, and this also improves the ability to safely deliver care",
-      "It is required only for pediatric transports",
-      "It has no bearing on patient care quality",
+      "It is only a suggestion and has no proven safety benefit for crews",
+      "Unrestrained providers face far higher risk of injury or death in a crash",
+      "It is required only when transporting pediatric or neonatal patients",
+      "It mainly protects the ambulance equipment from damage during transport"
     ],
     answerIndex: 1,
     explanation:
@@ -1037,10 +987,10 @@ export const BATCH = [
     question:
       "What is the primary purpose of a pre-shift vehicle and equipment check?",
     choices: [
-      "To satisfy a purely administrative requirement with no operational value",
-      "To identify equipment failures or missing supplies before they affect patient care during an emergency",
-      "To reduce the ambulance's resale value assessment",
-      "To determine crew assignments for the shift",
+      "To satisfy an administrative requirement that has no operational value",
+      "To find failed equipment or missing supplies before they affect care",
+      "To lower the ambulance's resale value assessment for the agency",
+      "To determine which crew members are assigned to which unit"
     ],
     answerIndex: 1,
     explanation:
@@ -1056,10 +1006,10 @@ export const BATCH = [
     question:
       "During transport, a stable patient's condition suddenly deteriorates and requires an intervention beyond what can be safely performed while the vehicle is moving. What should the AEMT do?",
     choices: [
-      "Continue at current speed and attempt the intervention while moving regardless of difficulty",
-      "Request the driver safely pull over to a secure location to perform the intervention, if patient condition and time allow",
-      "Ignore the deterioration until arrival at the hospital",
-      "Instruct the driver to increase speed significantly instead of stopping",
+      "Keep going at the same speed and attempt the intervention while moving, however difficult",
+      "Have the driver pull over safely to perform the intervention, if condition and time allow",
+      "Ignore the change in the patient's condition until the ambulance reaches the hospital",
+      "Tell the driver to increase speed significantly so the hospital can do it instead"
     ],
     answerIndex: 1,
     explanation:
@@ -1074,10 +1024,10 @@ export const BATCH = [
     question:
       "What is the recommended action when an ambulance approaches a school bus with flashing red lights and an extended stop arm?",
     choices: [
-      "Pass immediately since the ambulance has lights and sirens active",
-      "Stop as required by law in most jurisdictions, since children may be crossing unpredictably, unless specific state law provides an emergency vehicle exception that still requires extreme caution",
-      "Sound the air horn to make the bus driver retract the stop arm",
-      "Drive around using the opposite lane at normal speed",
+      "Pass immediately, since the ambulance has lights and siren active",
+      "Stop as most state laws require, since children may cross unpredictably",
+      "Sound the air horn so the bus driver retracts the stop arm",
+      "Drive around in the opposite lane at normal speed"
     ],
     answerIndex: 1,
     explanation:
@@ -1092,10 +1042,10 @@ export const BATCH = [
     question:
       "Which statement about backing an ambulance is correct?",
     choices: [
-      "Backing should always be done without a spotter to save time",
-      "A spotter should be used whenever possible, and mirrors alone should not be relied upon due to blind spots",
-      "Backing cameras eliminate the need for any additional precautions",
-      "Backing is only risky in commercial parking lots",
+      "Always back up without a spotter to save time on calls",
+      "Use a spotter whenever possible; mirrors alone miss blind spots",
+      "Backup cameras remove the need for any additional precautions",
+      "Backing up is risky only in busy commercial parking lots"
     ],
     answerIndex: 1,
     explanation:
@@ -1112,12 +1062,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "At the awareness level of hazmat training, what is the primary role of an AEMT arriving at a suspected hazmat incident?",
-    choices: [
-      "Enter the hot zone to begin patient extrication",
-      "Recognize the presence of hazardous materials, isolate the area, deny entry, and notify appropriate specialized resources",
-      "Attempt to neutralize the hazardous substance",
-      "Perform decontamination on all exposed patients personally",
-    ],
+    choices: ["Enter the hot zone to begin extricating the patients", "Recognize it, isolate the area, deny entry, notify specialists", "Attempt to neutralize the hazardous substance on your own", "Personally decontaminate every exposed patient on scene"],
     answerIndex: 1,
     explanation:
       "At the awareness level, the AEMT's role is to recognize a potential hazmat situation, isolate the area, deny entry to unprotected personnel, and notify specialized hazmat resources, not to enter the hot zone, neutralize substances, or perform decontamination without proper training and PPE.",
@@ -1131,10 +1076,10 @@ export const BATCH = [
     question:
       "What information does the Emergency Response Guidebook (ERG) primarily provide to responders?",
     choices: [
-      "Detailed patient treatment protocols for every toxic exposure",
-      "Initial guidance on identifying hazardous materials by placard/ID number and recommended initial isolation and protective action distances",
-      "State-by-state EMS licensure requirements",
-      "Billing codes for hazmat-related transports",
+      "Detailed patient treatment protocols for each toxic exposure",
+      "Hazmat ID by placard or number, with isolation distances",
+      "State-by-state EMS licensure and certification requirements",
+      "Billing codes and reimbursement rates for hazmat transports"
     ],
     answerIndex: 1,
     explanation:
@@ -1150,10 +1095,10 @@ export const BATCH = [
     question:
       "You respond to an industrial facility for 'multiple patients with respiratory distress' and notice a strong chemical odor as you exit the ambulance, along with a visible vapor cloud near the building. What is the correct initial action?",
     choices: [
-      "Enter the building immediately to begin triage",
-      "Retreat upwind and uphill to a safe distance, establish a perimeter, and request hazmat resources before any patient contact",
-      "Put on standard N95 masks and proceed inside",
-      "Open all ambulance windows and proceed cautiously",
+      "Enter the building right away to begin triage of patients",
+      "Retreat upwind and uphill, set a perimeter, call hazmat",
+      "Put on standard N95 masks and proceed inside carefully",
+      "Open all ambulance windows to air out and proceed slowly"
     ],
     answerIndex: 1,
     explanation:
@@ -1168,10 +1113,10 @@ export const BATCH = [
     question:
       "What is the significance of a diamond-shaped NFPA 704 placard on a fixed facility?",
     choices: [
-      "It indicates the facility's fire insurance rating",
-      "It provides a quick visual indication of health, flammability, and reactivity hazards, along with special hazard notations, using a numeric scale",
-      "It indicates the number of employees at the facility",
-      "It is used exclusively for radioactive material storage",
+      "It shows the facility's fire insurance rating and inspection status",
+      "It shows health, flammability and reactivity hazards on a numeric scale",
+      "It shows the number of employees usually present in the building",
+      "It is used only on buildings that store radioactive materials"
     ],
     answerIndex: 1,
     explanation:
@@ -1186,10 +1131,10 @@ export const BATCH = [
     question:
       "Why is it important to approach a suspected hazmat scene from an uphill, upwind direction whenever possible?",
     choices: [
-      "It provides better radio reception",
-      "Many hazardous vapors and gases are heavier than air and travel downhill, and wind can carry airborne contaminants toward responders positioned downwind",
-      "It is required only for daytime incidents",
-      "It has no real safety benefit, only tactical convenience",
+      "It gives better radio reception from the higher ground",
+      "Many vapors are heavier than air, and wind carries contaminants downwind",
+      "It is required for daytime incidents but not for nighttime ones",
+      "It offers tactical convenience for staging but no real safety benefit"
     ],
     answerIndex: 1,
     explanation:
@@ -1224,10 +1169,10 @@ export const BATCH = [
     question:
       "In hazmat terminology, what does 'decontamination' refer to?",
     choices: [
-      "Cleaning the ambulance after every call",
-      "The process of removing or neutralizing hazardous substances from a person, equipment, or environment to prevent further exposure or spread",
-      "Sterilizing medical equipment between patients",
-      "Disposing of expired medications",
+      "Cleaning the inside of the ambulance after every call with an approved disinfectant",
+      "Removing or neutralizing hazardous substances from people, equipment or the environment",
+      "Sterilizing reusable medical equipment between patients back at the station",
+      "Disposing of expired or contaminated medications in an approved sharps container"
     ],
     answerIndex: 1,
     explanation:
@@ -1242,10 +1187,10 @@ export const BATCH = [
     question:
       "Why should AEMTs generally avoid transporting a contaminated patient to the hospital before decontamination is performed?",
     choices: [
-      "It slows down response times for other calls",
-      "It risks contaminating the ambulance, crew, and receiving hospital, potentially spreading the hazard and taking the ED out of service",
-      "It is a billing issue only",
-      "There is no real concern; decontamination can always happen at the hospital instead",
+      "It slows down response times for other calls in the service area",
+      "It can contaminate the ambulance, crew, and hospital, and close the ED",
+      "It is purely a billing issue for the agency and the receiving hospital",
+      "There is no real concern, since decontamination can always happen at the hospital"
     ],
     answerIndex: 1,
     explanation:
@@ -1273,10 +1218,10 @@ export const BATCH = [
     question:
       "What is a Safety Data Sheet (SDS) used for in a hazmat incident?",
     choices: [
-      "It documents crew payroll information",
-      "It provides detailed information about a specific chemical's hazards, handling, first aid measures, and protective equipment requirements",
-      "It is a form used only for OSHA workplace inspections unrelated to emergencies",
-      "It replaces the need for the ERG entirely",
+      "It documents crew payroll and overtime information for the incident",
+      "It details a chemical's hazards, handling, first aid, and required PPE",
+      "It is a form used only for OSHA workplace inspections, not emergencies",
+      "It replaces the need for the Emergency Response Guidebook entirely"
     ],
     answerIndex: 1,
     explanation:
@@ -1293,12 +1238,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What officially defines an incident as a 'mass casualty incident' (MCI) for a given EMS system?",
-    choices: [
-      "Any incident involving more than 5 patients regardless of local resources",
-      "An incident in which the number of patients exceeds the resources readily available to that system, requiring a shift from individual to resource-based patient care",
-      "Any incident involving a natural disaster",
-      "Any incident lasting longer than one hour",
-    ],
+    choices: ["Any incident with more than 5 patients, whatever the local resources", "Patients outnumber the resources readily available, so care becomes resource-based", "Any incident involving a natural disaster, regardless of the number of patients", "Any incident lasting longer than one hour from the time of dispatch to clearing"],
     answerIndex: 1,
     explanation:
       "An MCI is defined relative to available resources — it is any incident where patient needs exceed immediately available resources, requiring the system to shift from individualized care to a resource-allocation, greatest-good approach. A fixed patient count, natural disaster classification, or duration alone does not define an MCI, since a small system may be overwhelmed by relatively few patients.",
@@ -1311,12 +1251,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "In an MCI, what is the primary function of the Treatment Group during patient management?",
-    choices: [
-      "To perform initial triage tagging of every patient",
-      "To provide definitive stabilizing care to patients after triage, organized by triage category, before transport",
-      "To transport patients directly from the point of injury",
-      "To manage scene safety and traffic control",
-    ],
+    choices: ["Perform initial triage tagging of every patient on the scene", "Give stabilizing care after triage, by category, before transport", "Transport patients directly from the point of injury to hospitals", "Manage scene safety, traffic control, and the outer perimeter"],
     answerIndex: 1,
     explanation:
       "The Treatment Group provides stabilizing care to patients who have already been triaged, typically organized into red/yellow/green treatment areas, before patients are moved to transportation. Initial triage tagging is done by the Triage Group, direct transport is coordinated by the Transportation Group, and scene safety/traffic is typically a separate function.",
@@ -1330,10 +1265,10 @@ export const BATCH = [
     question:
       "During an MCI, the Transportation Group Supervisor's primary responsibility includes:",
     choices: [
-      "Performing patient triage",
-      "Tracking which patients are sent to which receiving facilities and coordinating with hospitals to avoid overwhelming any single facility",
-      "Administering medications to critical patients",
-      "Establishing the incident command post location",
+      "Performing triage and assigning patient priority categories",
+      "Tracking destinations and coordinating so no hospital is overwhelmed",
+      "Giving medications to the critical patients waiting for transport",
+      "Choosing and setting up the location of the incident command post"
     ],
     answerIndex: 1,
     explanation:
@@ -1348,12 +1283,7 @@ export const BATCH = [
     clinicalJudgmentStep: "generate_solutions",
     question:
       "During a large-scale MCI, local hospital capacity is limited. What is the most appropriate strategy for distributing patients among receiving facilities?",
-    choices: [
-      "Send all critical patients to the single closest hospital regardless of its capacity",
-      "Distribute patients across multiple appropriate facilities based on patient acuity, facility capability, and current capacity, coordinated through the Transportation Group",
-      "Allow each individual ambulance crew to independently choose a hospital with no coordination",
-      "Transport all patients to the regional trauma center only, regardless of injury severity",
-    ],
+    choices: ["Send all critical patients to the closest hospital, whatever its capacity", "Coordinate distribution across facilities by acuity, capability, and capacity", "Let each ambulance crew pick a hospital on its own, with no coordination", "Take all patients to the regional trauma center, regardless of severity"],
     answerIndex: 1,
     explanation:
       "Effective MCI transportation strategy distributes patients across multiple appropriate facilities based on acuity, capability, and real-time capacity, coordinated centrally through the Transportation Group to prevent any one facility from being overwhelmed. Sending everyone to one hospital, uncoordinated independent choices, or overloading only the trauma center all risk facility overload and delayed care.",
@@ -1367,10 +1297,10 @@ export const BATCH = [
     question:
       "What is the purpose of a 'morgue' or deceased holding area at an MCI?",
     choices: [
-      "To provide additional treatment space for delayed patients",
-      "To provide a designated, respectful location for deceased patients, separate from active treatment and triage areas, and to preserve evidence when applicable",
-      "To serve as the incident command post",
-      "To house extra medical supplies",
+      "Extra treatment space for delayed (yellow) patients",
+      "A respectful place for the dead, apart from treatment",
+      "The location of the incident command post and its staff",
+      "Storage for extra medical supplies and spare equipment"
     ],
     answerIndex: 1,
     explanation:
@@ -1385,10 +1315,10 @@ export const BATCH = [
     question:
       "Why is periodic retriage important during a prolonged mass casualty incident?",
     choices: [
-      "It is not necessary once initial triage is complete",
-      "Patient conditions can change over time; a patient initially tagged delayed may deteriorate and require reclassification as immediate",
-      "It is only done to satisfy documentation requirements",
-      "Retriage is performed only on patients tagged minor",
+      "It is not needed once initial triage is complete for every patient",
+      "Conditions change; a delayed patient may deteriorate and become immediate",
+      "It is done mainly to satisfy documentation requirements after the MCI",
+      "Retriage is done only on minor (green) patients, who may be overlooked"
     ],
     answerIndex: 1,
     explanation:
@@ -1403,10 +1333,10 @@ export const BATCH = [
     question:
       "What does 'surge capacity' refer to in the context of an MCI response?",
     choices: [
-      "The maximum speed an ambulance can safely travel",
-      "The ability of a healthcare system to rapidly expand beyond normal operations to manage a significant increase in patient volume",
+      "The maximum speed an ambulance can safely travel in traffic",
+      "Rapidly expanding beyond normal operations for more patients",
       "The electrical power capacity of an ambulance's onboard systems",
-      "The number of radios available on scene",
+      "The number of radios available to crews working on the scene"
     ],
     answerIndex: 1,
     explanation:
@@ -1423,9 +1353,9 @@ export const BATCH = [
       "Following the conclusion of a major MCI, the department holds a formal review meeting to discuss what worked well and what could be improved. What is this process called?",
     choices: [
       "Critical incident stress debriefing",
-      "After-action review (or post-incident critique/debrief)",
-      "Morbidity and mortality conference",
-      "Peer review board",
+      "After-action review (post-incident critique)",
+      "Morbidity and mortality conference review",
+      "Formal peer review board hearing for crews"
     ],
     answerIndex: 1,
     explanation:
@@ -1444,10 +1374,10 @@ export const BATCH = [
     question:
       "According to the National EMS Scope of Practice Model, which of the following skills is within the AEMT scope of practice but generally NOT within the EMT scope?",
     choices: [
-      "Oxygen administration",
-      "Peripheral IV and IO access with administration of a limited set of medications and fluids",
-      "Spinal motion restriction",
-      "Automated external defibrillation",
+      "Oxygen administration by nasal cannula or mask",
+      "Peripheral IV and IO access with limited medications",
+      "Spinal motion restriction with a cervical collar",
+      "Automated external defibrillation during arrest"
     ],
     answerIndex: 1,
     explanation:
@@ -1463,10 +1393,10 @@ export const BATCH = [
     question:
       "Which of the following is generally OUTSIDE the AEMT scope of practice, requiring paramedic-level training?",
     choices: [
-      "Endotracheal intubation using paralytic medications (rapid sequence induction)",
-      "Peripheral IV access",
-      "Administration of albuterol via nebulizer",
-      "Supraglottic airway insertion",
+      "Endotracheal intubation using paralytic medications",
+      "Peripheral IV access with isotonic crystalloid",
+      "Nebulized albuterol for an asthma exacerbation",
+      "Supraglottic airway insertion in cardiac arrest"
     ],
     answerIndex: 0,
     explanation:
@@ -1481,12 +1411,7 @@ export const BATCH = [
     clinicalJudgmentStep: "define_hypothesis",
     question:
       "An AEMT is asked by a family member to interpret a 12-lead ECG and make a definitive diagnosis of the patient's cardiac condition. What is the most appropriate response?",
-    choices: [
-      "Provide a definitive diagnosis since the AEMT can read the ECG waveform",
-      "Explain that while certain patterns are being monitored and communicated to receiving facility/medical control, a definitive diagnosis is outside the AEMT's scope and role",
-      "Refuse to discuss the ECG at all",
-      "Tell the family the patient is fine to avoid alarming them",
-    ],
+    choices: ["Give a definitive diagnosis, since the AEMT can see the waveform", "Explain that the ECG is being shared, but diagnosis is not your role", "Refuse to discuss the ECG or anything about the patient's heart", "Tell the family the patient is fine so as not to alarm them"],
     answerIndex: 1,
     explanation:
       "While AEMTs can recognize certain ECG patterns and communicate findings appropriately to medical control or the receiving facility, providing a definitive diagnosis is outside their scope and role. Refusing all communication or providing false reassurance are also inappropriate.",
@@ -1500,10 +1425,10 @@ export const BATCH = [
     question:
       "What is the relationship between an AEMT's scope of practice and their state's EMS regulations/local medical director protocols?",
     choices: [
-      "The National EMS Scope of Practice Model is legally binding in every state with no variation permitted",
-      "State regulations and local medical director protocols define the actual legal scope of practice, which may be narrower or, in some cases, expanded relative to the national model",
-      "AEMTs may perform any skill they feel competent to perform regardless of state law",
-      "Scope of practice is determined solely by the individual AEMT's personal experience level",
+      "The national model is legally binding in every state, with no variation allowed",
+      "State law and medical director protocols set actual scope, narrower or broader",
+      "AEMTs may perform any skill they feel competent to do, regardless of state law",
+      "Scope of practice is set solely by the individual AEMT's personal experience"
     ],
     answerIndex: 1,
     explanation:
@@ -1519,10 +1444,10 @@ export const BATCH = [
     question:
       "An AEMT is directed by online medical control to perform a skill that the AEMT believes exceeds their local scope of practice. What is the most appropriate response?",
     choices: [
-      "Perform the skill immediately since a physician gave the order",
-      "Respectfully inform medical control of the scope concern and decline to perform the skill if it is indeed outside legal scope, while offering to perform any appropriate alternative",
-      "Perform the skill but do not document it",
-      "Ignore the order entirely without any communication",
+      "Perform the skill immediately, since a physician order overrides the AEMT's scope",
+      "Explain the scope concern, decline if it is outside legal scope, and offer alternatives",
+      "Perform the skill as ordered, but leave it out of the patient care report",
+      "Ignore the order without responding, and continue with the current treatment plan"
     ],
     answerIndex: 1,
     explanation:
@@ -1536,12 +1461,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Standing orders (protocols) differ from online medical control orders in that standing orders:",
-    choices: [
-      "Require real-time physician communication before every action",
-      "Are pre-approved treatment guidelines that allow the AEMT to act without contacting a physician in real time, within defined parameters",
-      "Only apply to BLS-level interventions",
-      "Cannot be used under any circumstances by AEMTs",
-    ],
+    choices: ["Require real-time physician contact before every single action", "Let the AEMT act without calling a physician, within set limits", "Apply only to BLS-level interventions such as oxygen", "Cannot be used under any circumstances by an AEMT"],
     answerIndex: 1,
     explanation:
       "Standing orders are pre-established protocols approved by the medical director that allow the AEMT to perform certain assessments and interventions without needing real-time physician contact, within specified parameters. They can apply to ALS-level interventions within AEMT scope, not just BLS, and are commonly used by AEMTs.",
@@ -1556,10 +1476,10 @@ export const BATCH = [
     question:
       "A local protocol allows AEMTs to administer a certain medication under standing order, but the AEMT is unsure whether the specific patient's presentation meets the protocol's criteria. What is the best course of action?",
     choices: [
-      "Administer the medication anyway since it is generally within scope",
-      "Contact online medical control for guidance before proceeding if there is genuine uncertainty about whether protocol criteria are met",
-      "Withhold all treatment and wait for a paramedic unit regardless of patient need",
-      "Ask a bystander for their opinion on whether to proceed",
+      "Give the medication anyway, since it is generally within the AEMT's scope",
+      "Contact online medical control first if there is real doubt about criteria",
+      "Withhold all treatment and wait for a paramedic unit, whatever the need",
+      "Ask a bystander on scene for their opinion on whether to go ahead"
     ],
     answerIndex: 1,
     explanation:
@@ -1685,10 +1605,10 @@ export const BATCH = [
     question:
       "What is the primary purpose of a Critical Incident Stress Management (CISM) program in EMS?",
     choices: [
-      "To evaluate clinical performance for disciplinary purposes",
-      "To provide peer support and structured interventions to help responders process the psychological impact of critical incidents",
-      "To determine eligibility for workers' compensation claims",
-      "To replace the need for professional mental health treatment entirely",
+      "To evaluate clinical performance after an incident for disciplinary purposes",
+      "To give peer support and structured help processing a critical incident's impact",
+      "To determine each responder's eligibility for workers' compensation claims",
+      "To replace the need for professional mental health treatment entirely"
     ],
     answerIndex: 1,
     explanation:
@@ -1704,10 +1624,10 @@ export const BATCH = [
     question:
       "An AEMT who responded to a particularly traumatic pediatric cardiac arrest call is having trouble sleeping and experiencing intrusive thoughts about the call days later. What is the most appropriate action?",
     choices: [
-      "Ignore the symptoms since they are a normal part of the job",
-      "Recognize this as a potential sign of critical incident stress and seek support through CISM resources, a supervisor, or a mental health professional",
-      "Avoid discussing it with anyone to appear resilient",
-      "Request an immediate transfer to a non-EMS position",
+      "Ignore the symptoms, since they are a normal part of the job",
+      "Recognize possible critical incident stress and seek CISM or other help",
+      "Avoid discussing it with anyone, to show that you are resilient",
+      "Request an immediate transfer out of EMS into a non-clinical role"
     ],
     answerIndex: 1,
     explanation:
@@ -1722,10 +1642,10 @@ export const BATCH = [
     question:
       "Which body substance isolation (BSI) precaution should be used for a routine patient contact with no known specific infection risk beyond standard exposure potential?",
     choices: [
-      "No precautions are needed for any patient contact",
-      "Standard precautions, including gloves and, as indicated, eye/face protection",
-      "Full hazmat-level PPE for every patient",
-      "Precautions are only needed if the patient is bleeding visibly",
+      "No precautions are needed for any routine patient contact",
+      "Standard precautions: gloves, plus eye and face protection as indicated",
+      "Full hazmat-level PPE for every patient contact, regardless of risk",
+      "Precautions are needed only when the patient is visibly bleeding"
     ],
     answerIndex: 1,
     explanation:
@@ -1740,10 +1660,10 @@ export const BATCH = [
     question:
       "What is the correct sequence for donning personal protective equipment when airborne precautions are indicated in addition to standard precautions?",
     choices: [
-      "Gloves first, then everything else in any order",
-      "Hand hygiene, gown, mask/respirator, eye protection, gloves (general recommended CDC sequence)",
-      "Gloves, then hand hygiene, then all other equipment",
-      "Order does not matter as long as all equipment is eventually worn",
+      "Gloves go on first, then everything else in any order you like",
+      "Hand hygiene, gown, respirator, eye protection, then gloves (CDC order)",
+      "Gloves first, then hand hygiene, then all of the other equipment",
+      "Order does not matter as long as all equipment is eventually worn"
     ],
     answerIndex: 1,
     explanation:
@@ -1759,10 +1679,10 @@ export const BATCH = [
     question:
       "An AEMT sustains a needlestick injury while starting an IV on a patient with unknown infectious disease status. What is the correct immediate action?",
     choices: [
-      "Ignore it since most needlesticks are not serious",
-      "Wash the area with soap and water, report the exposure per agency protocol, and seek medical evaluation/follow-up as indicated",
-      "Wait until the end of shift to report it",
-      "Only report it if symptoms develop later",
+      "Ignore it, since most needlesticks do not transmit any disease",
+      "Wash with soap and water, report per protocol, get evaluated",
+      "Wait until the end of the shift to report it to a supervisor",
+      "Report it only if symptoms of infection develop later on"
     ],
     answerIndex: 1,
     explanation:
@@ -1777,10 +1697,10 @@ export const BATCH = [
     question:
       "What is the purpose of an exposure control plan required under OSHA bloodborne pathogens standards?",
     choices: [
-      "To outline procedures for minimizing occupational exposure to bloodborne pathogens and the response process if exposure occurs",
-      "To determine which employees receive raises",
-      "To schedule vehicle maintenance",
-      "To track patient billing disputes",
+      "To outline how exposure is minimized and what to do if it happens",
+      "To determine which employees qualify for raises and promotions",
+      "To schedule vehicle maintenance and equipment inspections",
+      "To track patient billing disputes and insurance claims"
     ],
     answerIndex: 0,
     explanation:
@@ -1795,10 +1715,10 @@ export const BATCH = [
     question:
       "Which of the following best describes 'triage' as a general EMS concept?",
     choices: [
-      "The process of sorting patients based on the severity of their condition to determine priority of care and transport",
-      "The process of billing patients for services rendered",
-      "A form filled out only during hospital admission",
-      "The process of cleaning equipment after a call",
+      "Sorting patients by severity to set care and transport priority",
+      "The process of billing patients for the services they received",
+      "A form that is filled out only during hospital admission",
+      "The process of cleaning equipment after each patient call"
     ],
     answerIndex: 0,
     explanation:
@@ -1814,10 +1734,10 @@ export const BATCH = [
     question:
       "During quality improvement review, a pattern is identified where AEMTs frequently fail to document pain reassessment after analgesic administration. What is the most appropriate systemic response?",
     choices: [
-      "Discipline every individual AEMT involved without further investigation",
-      "Investigate the root cause (such as unclear protocol, form design, or training gaps) and implement a systemic improvement, such as revised documentation prompts or targeted training",
-      "Ignore the pattern since it is a minor documentation issue",
-      "Eliminate the reassessment requirement entirely to reduce documentation burden",
+      "Discipline every AEMT involved without any further investigation",
+      "Find the root cause and fix the system, such as prompts or training",
+      "Ignore the pattern, since it is only a minor documentation issue",
+      "Drop the reassessment requirement to reduce documentation burden"
     ],
     answerIndex: 1,
     explanation:
@@ -1831,12 +1751,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the primary purpose of continuous quality improvement (CQI) programs in EMS systems?",
-    choices: [
-      "To identify individual providers for termination",
-      "To systematically review patient care and operational data to identify opportunities to improve system performance and patient outcomes",
-      "To increase call volume",
-      "To reduce the number of AEMTs employed by an agency",
-    ],
+    choices: ["To identify individual providers for discipline or for termination", "To review care and operations data to improve performance and outcomes", "To increase call volume and revenue for the EMS agency", "To reduce the number of AEMTs an agency needs to employ"],
     answerIndex: 1,
     explanation:
       "CQI programs systematically review patient care and operational data to identify trends, gaps, and opportunities for improving system performance and patient outcomes, using a constructive, systems-based approach rather than a punitive one. It is not designed as a termination mechanism, a call-volume tool, or a staffing reduction tool.",
@@ -1850,10 +1765,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the concept of 'evidence-based practice' in EMS protocol development?",
     choices: [
-      "Protocols developed solely based on tradition and personal preference of the medical director",
-      "Clinical protocols and practices developed and updated based on the best available scientific research and outcome data",
-      "A practice that never changes once established",
-      "A practice used only in hospital settings, not prehospital care",
+      "Protocols based solely on tradition and the medical director's personal preference",
+      "Protocols developed and updated from the best available research and outcome data",
+      "A practice that is fixed once established and never revised as evidence changes",
+      "A practice used only in hospital settings and never in prehospital care"
     ],
     answerIndex: 1,
     explanation:
@@ -1874,10 +1789,10 @@ export const BATCH = [
     question:
       "Dispatch advises you are responding to a two-vehicle crash on the interstate with reports of a person trapped. As you head en route, what should you begin doing to prepare for scene arrival?",
     choices: [
-      "Wait until arrival to think about scene safety at all",
-      "Mentally rehearse scene size-up priorities, including traffic control needs, hazard potential, and required additional resources (fire/rescue, law enforcement) based on dispatch information",
-      "Assume the scene will already be fully secured by the time you arrive",
-      "Focus solely on planning your medication doses for the entrapped patient before arrival",
+      "Wait until arrival before thinking about scene safety at all",
+      "Rehearse size-up: traffic, hazards, and resources like fire and police",
+      "Assume police and fire will have fully secured the scene by then",
+      "Plan medication doses for the trapped patient before arrival"
     ],
     answerIndex: 1,
     explanation:
@@ -1895,10 +1810,10 @@ export const BATCH = [
     question:
       "On arrival, you find a vehicle on its side partially blocking a traffic lane, with fire department already establishing traffic control and beginning extrication. What is the AEMT's correct action?",
     choices: [
-      "Immediately enter the vehicle to begin patient care before extrication is complete, disregarding fire department direction",
-      "Coordinate with the fire department/incident command, position the ambulance appropriately, and prepare to provide care once extrication personnel indicate it is safe to do so",
-      "Leave the scene since fire department is already present",
-      "Begin directing traffic yourself instead of patient care preparation",
+      "Enter the vehicle right away to start care before extrication ends, ignoring fire",
+      "Coordinate with fire/command, position well, and treat once it is safe to do so",
+      "Leave the scene, since the fire department is already present and working",
+      "Start directing traffic yourself instead of preparing to care for the patient"
     ],
     answerIndex: 1,
     explanation:
@@ -1915,12 +1830,7 @@ export const BATCH = [
     scenarioStage: "post_scene",
     question:
       "After the patient is extricated, treated, and transported, what documentation elements should the AEMT ensure are included in the patient care report regarding the extrication process?",
-    choices: [
-      "No documentation of extrication details is necessary",
-      "Mechanism of injury, extrication time/method, and any relevant scene findings that inform the patient's clinical picture",
-      "Only the patient's final vital signs at the hospital",
-      "The names of every bystander present at the scene",
-    ],
+    choices: ["No extrication details are needed in the report", "Mechanism, extrication time and method, and scene findings", "Only the patient's final vital signs on arrival at the hospital", "The names of every bystander present at the scene"],
     answerIndex: 1,
     explanation:
       "Documentation should include mechanism of injury, extrication details (method and approximate time), and relevant scene findings, since these inform the receiving facility's understanding of injury patterns and potential complications (such as prolonged extrication and crush injury risk). Bystander names are not typically required documentation elements, and omitting extrication details would leave out clinically relevant information.",
@@ -1937,10 +1847,10 @@ export const BATCH = [
     question:
       "Dispatch reports an explosion at an industrial facility with 'multiple patients, unknown number.' As the first arriving AEMT unit, what should you plan to establish immediately upon arrival, before patient contact?",
     choices: [
-      "Immediately begin treating the first patient encountered",
-      "A brief scene size-up including hazard assessment, an initial patient count estimate, and early establishment of incident command",
-      "Wait in the ambulance until a supervisor arrives",
-      "Call for additional units only after fully assessing every patient individually",
+      "Immediately begin treating the first patient you happen to encounter",
+      "A brief size-up: hazards, a rough patient count, and early command",
+      "Wait inside the ambulance until a supervisor arrives on the scene",
+      "Call for more units only after fully assessing every single patient"
     ],
     answerIndex: 1,
     explanation:
@@ -1980,10 +1890,10 @@ export const BATCH = [
     question:
       "Following this MCI, command debriefs the crews and notes that transportation destinations were poorly coordinated, resulting in one hospital receiving far more patients than others. What improvement should be prioritized going forward?",
     choices: [
-      "Assign no formal Transportation Group role in future incidents",
-      "Strengthen the Transportation Group function, including real-time hospital capacity communication and centralized tracking of patient destinations",
-      "Always transport every patient to the same single hospital regardless of capacity",
-      "Eliminate the Treatment Group role instead",
+      "Assign no formal Transportation Group role at all in future incidents",
+      "Strengthen the Transportation Group with live bed-capacity and destination tracking",
+      "Always transport every patient to the same single hospital, whatever its capacity",
+      "Eliminate the Treatment Group role and let transport crews handle treatment too"
     ],
     answerIndex: 1,
     explanation:
@@ -2001,10 +1911,10 @@ export const BATCH = [
     question:
       "What is the correct action if an AEMT arrives on scene and observes downed electrical wires across the roadway near the patient's vehicle?",
     choices: [
-      "Drive over the wires carefully to reach the patient faster",
-      "Treat all downed wires as energized until the utility company confirms otherwise, and maintain a safe distance",
+      "Drive carefully over the wires to reach the patient faster",
+      "Treat all downed wires as live until the utility confirms otherwise",
       "Have a bystander move the wires with a dry wooden stick",
-      "Touch the wires briefly to check if they are live",
+      "Touch the wires briefly with a gloved hand to check if they are live"
     ],
     answerIndex: 1,
     explanation:
@@ -2019,10 +1929,10 @@ export const BATCH = [
     question:
       "During size-up of a structure fire scene, why should AEMTs generally avoid parking the ambulance directly in front of the involved structure?",
     choices: [
-      "It blocks the view for photographs",
-      "It may obstruct fire apparatus access and places the ambulance at risk from structural collapse, falling debris, or explosion",
-      "It uses more fuel to park close",
-      "There is no operational reason for this practice",
+      "It blocks the scene for investigators and the fire marshal's photographs",
+      "It can block fire apparatus and expose it to collapse, debris or explosion",
+      "Parking that close uses more fuel and exposes the engine to heat damage",
+      "There is no operational reason, only a tradition carried over from the fire service"
     ],
     answerIndex: 1,
     explanation:
@@ -2038,10 +1948,10 @@ export const BATCH = [
     question:
       "While assessing a patient in their home, the AEMT notices an aggressive dog approaching from another room. What is the most appropriate action?",
     choices: [
-      "Continue the assessment and hope the dog stays away",
-      "Request the family secure the animal in a separate room before continuing, retreating to a safe position if needed until this is done",
-      "Attempt to physically restrain the dog",
-      "Use a chemical spray on the dog to keep it away",
+      "Continue the assessment and hope the dog stays in the other room",
+      "Ask the family to secure the dog in another room, retreating if needed",
+      "Try to physically restrain the dog yourself so care can continue",
+      "Use a chemical spray on the dog to keep it away from the crew"
     ],
     answerIndex: 1,
     explanation:
@@ -2056,10 +1966,10 @@ export const BATCH = [
     question:
       "Which of the following best describes 'situational awareness' as it applies to EMS operations?",
     choices: [
-      "Focusing exclusively on the patient's condition and nothing else",
-      "Continuously perceiving and understanding the surrounding environment, hazards, and changes throughout a call to maintain personal and patient safety",
-      "A skill only needed by law enforcement, not EMS",
-      "A one-time assessment performed only at dispatch",
+      "Focusing on the patient's condition and nothing else around you",
+      "Continuously noticing hazards and changes around you through the call",
+      "A skill needed mainly by law enforcement, not by EMS crews",
+      "A single assessment made once at the time of dispatch"
     ],
     answerIndex: 1,
     explanation:
@@ -2075,10 +1985,10 @@ export const BATCH = [
     question:
       "An AEMT crew is assessing a patient inside a residence when a verbal argument breaks out between family members nearby, escalating in intensity. What should the crew do?",
     choices: [
-      "Continue the assessment and ignore the escalating argument",
-      "Reassess scene safety, consider moving the patient to a safer location if feasible, and request law enforcement if the situation continues to escalate",
-      "Join the argument to try to mediate it themselves",
-      "Immediately abandon the patient without any communication",
+      "Continue the assessment and ignore the argument, since it does not involve you",
+      "Reassess safety, move the patient if feasible, and call police if it escalates",
+      "Step into the argument to mediate it yourself before it can escalate further",
+      "Leave the patient immediately without telling anyone why you are leaving"
     ],
     answerIndex: 1,
     explanation:
@@ -2093,10 +2003,10 @@ export const BATCH = [
     question:
       "What is the purpose of designating a rehabilitation ('rehab') area at a prolonged incident such as a large structure fire?",
     choices: [
-      "To provide a location for media interviews",
-      "To provide responders a place for rest, rehydration, and medical monitoring to prevent exhaustion, dehydration, or heat/cold injury",
-      "To store extra apparatus equipment only",
-      "To house the incident command post",
+      "To give the media a controlled place to interview responders",
+      "To let responders rest, rehydrate and be medically monitored",
+      "To store extra apparatus and equipment away from the scene",
+      "To house the incident command post and planning staff"
     ],
     answerIndex: 1,
     explanation:
@@ -2111,10 +2021,10 @@ export const BATCH = [
     question:
       "Why is it important for AEMTs to maintain a clear route of egress when entering any scene, particularly one with uncertain safety?",
     choices: [
-      "To make it easier to find parking",
-      "To ensure a rapid, unobstructed retreat is possible if the scene suddenly becomes unsafe",
-      "It is only relevant for structure fires",
-      "It has no real safety purpose",
+      "To make parking and loading the ambulance easier",
+      "So a fast, clear retreat is possible if things turn unsafe",
+      "It is relevant only at structure fires, not other scenes",
+      "It has no real safety purpose beyond saving time"
     ],
     answerIndex: 1,
     explanation:
@@ -2129,10 +2039,10 @@ export const BATCH = [
     question:
       "What is the significance of the 'Golden Hour' concept in trauma care, and how does it relate to EMS operational decision-making?",
     choices: [
-      "It refers to the hour immediately following hospital discharge",
-      "It refers to the concept that definitive trauma care within approximately one hour of injury improves outcomes, influencing decisions like scene time minimization and transport destination",
-      "It refers to the first hour of an AEMT's shift",
-      "It is a billing term with no clinical significance",
+      "The hour after hospital discharge, when post-trauma complications are most common",
+      "Definitive trauma care within about an hour improves outcomes, shaping scene time and destination",
+      "The first hour of a crew's shift, when all equipment and vehicle checks must be completed",
+      "A billing period for trauma transports that has no real clinical significance for patients"
     ],
     answerIndex: 1,
     explanation:
@@ -2148,10 +2058,10 @@ export const BATCH = [
     question:
       "A critically injured trauma patient is 10 minutes from a Level I trauma center by ground but 35 minutes to a local community hospital with no trauma designation, and no air medical resource is available. What is generally the most appropriate transport decision?",
     choices: [
-      "Transport to the closer community hospital because it is faster to reach any facility",
-      "Transport to the appropriate trauma center, even with a longer transport time, since definitive trauma capability outweighs facility proximity when the patient can tolerate the transport",
-      "Wait on scene indefinitely for an available air medical unit",
-      "Transport to whichever hospital family requests",
+      "The closer community hospital, since any facility reached fastest is best",
+      "The trauma center, since definitive trauma care outweighs proximity here",
+      "Wait on scene for as long as needed for an air medical unit",
+      "Whichever hospital the family requests, regardless of capability"
     ],
     answerIndex: 1,
     explanation:
@@ -2184,10 +2094,10 @@ export const BATCH = [
     question:
       "What is a 'stroke center' or 'STEMI receiving center' designation intended to indicate to EMS providers?",
     choices: [
-      "A facility with no special capability, marketing only",
-      "A facility that has met specific criteria and resources for rapid, specialized treatment of stroke or heart attack patients, influencing destination decisions",
-      "A facility exclusively for pediatric patients",
-      "A facility that does not accept ambulance transports",
+      "A marketing label that does not reflect any special capability",
+      "The facility meets criteria for rapid specialized stroke or STEMI care",
+      "A facility that accepts only pediatric stroke and cardiac patients",
+      "A facility that accepts these patients only by interfacility transfer"
     ],
     answerIndex: 1,
     explanation:
@@ -2203,10 +2113,10 @@ export const BATCH = [
     question:
       "A patient meets criteria for transport to a designated stroke center, but the nearest hospital (not a stroke center) is significantly closer. Per most regional stroke destination protocols, what should generally guide the AEMT's decision?",
     choices: [
-      "Always transport to the closest hospital regardless of designation",
-      "Follow the regional stroke destination protocol, which often directs transport to the nearest appropriate stroke center within a defined additional transport time, given the time-sensitive nature of stroke treatment",
-      "Let the patient decide with no clinical input",
-      "Transport to the farthest hospital regardless of stroke designation",
+      "Always transport to the closest hospital, since stroke treatment begins in any ED",
+      "Follow the regional stroke destination protocol, which often bypasses to a stroke center",
+      "Let the patient choose freely, without offering any clinical input about destinations",
+      "Transport to the largest hospital in the region, whatever its stroke designation"
     ],
     answerIndex: 1,
     explanation:
@@ -2221,10 +2131,10 @@ export const BATCH = [
     question:
       "What does 'medical direction' refer to in EMS systems?",
     choices: [
-      "GPS navigation guidance provided to ambulance crews",
-      "Physician oversight and guidance of an EMS system's clinical practices, protocols, and quality assurance",
-      "The physical direction an ambulance travels to a call",
-      "A billing category for insurance claims",
+      "GPS navigation guidance given to ambulance crews en route",
+      "Physician oversight of clinical practice, protocols, and QA",
+      "The direction an ambulance travels when responding to a call",
+      "A billing category used for insurance claims"
     ],
     answerIndex: 1,
     explanation:
@@ -2238,12 +2148,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the difference between 'online' (direct) and 'offline' (indirect) medical direction?",
-    choices: [
-      "Online medical direction involves real-time communication with a physician during a call, while offline medical direction includes pre-established protocols, training, and quality review",
-      "There is no meaningful difference between the two terms",
-      "Online medical direction only applies to internet-based communication systems",
-      "Offline medical direction means no physician oversight exists",
-    ],
+    choices: ["Online is real-time physician contact; offline is protocols, training, review", "There is no meaningful difference, since both mean physician oversight of care", "Online direction applies only to internet-based communication systems", "Offline direction means there is no physician oversight of the agency"],
     answerIndex: 0,
     explanation:
       "Online (direct) medical direction involves real-time communication with a physician (typically by radio or phone) during a call, while offline (indirect) medical direction encompasses pre-established protocols, standing orders, training, and quality assurance activities that occur outside of real-time patient contact.",
@@ -2256,12 +2161,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the role of the EMS Medical Director in relation to an AEMT's scope of practice at the local level?",
-    choices: [
-      "The Medical Director has no authority over protocols",
-      "The Medical Director establishes and approves local protocols, standing orders, and may authorize or restrict specific skills within the bounds of state regulation",
-      "The Medical Director only handles billing disputes",
-      "The Medical Director's role ends once protocols are written and never changes",
-    ],
+    choices: ["The Medical Director has no authority over local protocols of any kind", "Approves protocols and may authorize or limit skills within state law", "The Medical Director only handles billing disputes for the agency", "The Medical Director's role ends once the protocols are written"],
     answerIndex: 1,
     explanation:
       "The EMS Medical Director establishes and approves local protocols and standing orders, and can authorize or restrict specific skills or medications within the bounds of state regulation and the AEMT's certification level, playing an ongoing role in clinical oversight, not a one-time task. Billing disputes are not the Medical Director's primary function.",
@@ -2313,10 +2213,10 @@ export const BATCH = [
     question:
       "Why might a single EMS system use a different triage system (such as SALT) instead of START in an MCI?",
     choices: [
-      "SALT and similar systems are identical to START in every respect",
-      "Different triage systems (such as SALT) may incorporate additional steps like global sorting and individual assessment refinements, and system choice depends on local protocol and training",
-      "There is a federal mandate requiring every system to use SALT exclusively",
-      "Triage system choice has no operational significance",
+      "SALT and START are identical in every step and differ only in name",
+      "SALT adds steps like global sorting; the choice follows local protocol",
+      "A federal mandate requires every EMS system to use SALT exclusively",
+      "The choice of triage system has no operational significance at all"
     ],
     answerIndex: 1,
     explanation:
@@ -2332,10 +2232,10 @@ export const BATCH = [
     question:
       "During MCI triage, an AEMT encounters a patient who is ambulatory but reports severe chest pain and appears pale and diaphoretic. How should this patient be categorized?",
     choices: [
-      "Automatically minor (green) because they are ambulatory",
-      "The AEMT should further assess this patient rather than automatically tagging minor, since severe symptoms despite ambulation may warrant reclassification per local triage protocol",
-      "Automatically deceased/expectant",
-      "Ignore the patient since ambulatory patients are always lowest priority",
+      "Tag them minor (green), since all ambulatory patients are minor",
+      "Assess further rather than tagging minor, and reclassify per protocol",
+      "Tag them expectant, since severe chest pain cannot be treated in an MCI",
+      "Ignore them, since ambulatory patients are always the lowest priority"
     ],
     answerIndex: 1,
     explanation:
@@ -2350,10 +2250,10 @@ export const BATCH = [
     question:
       "What is the purpose of a unified triage tag numbering system used across a multi-agency MCI response?",
     choices: [
-      "To assign billing account numbers",
-      "To allow tracking of individual patients across triage, treatment, transport, and hospital arrival, maintaining accountability throughout the incident",
-      "To determine crew pay differentials",
-      "To rank responders by seniority",
+      "To assign billing account numbers to each patient transported",
+      "To track each patient from triage through hospital arrival",
+      "To determine crew pay differentials for incident overtime",
+      "To rank responders by seniority for command assignments"
     ],
     answerIndex: 1,
     explanation:
@@ -2369,10 +2269,10 @@ export const BATCH = [
     question:
       "An AEMT assigned to the Triage Group in an MCI encounters a deceased patient with obvious mortal injuries. What is the correct action?",
     choices: [
-      "Attempt full resuscitation regardless of the MCI context",
-      "Tag the patient deceased/expectant per triage protocol and move to the next patient without delay, continuing rapid triage",
-      "Stop all triage activities to notify the family immediately",
-      "Transport the deceased patient before any other patients",
+      "Attempt full resuscitation, whatever the MCI situation",
+      "Tag deceased per protocol and move on to the next patient",
+      "Stop triage to notify the patient's family right away",
+      "Transport the deceased patient before any of the others"
     ],
     answerIndex: 1,
     explanation:
@@ -2390,10 +2290,10 @@ export const BATCH = [
     question:
       "What is the purpose of a 'CAD' (Computer-Aided Dispatch) system in modern EMS operations?",
     choices: [
-      "It provides patient clinical decision support only",
-      "It assists dispatchers in receiving, prioritizing, and tracking calls, as well as recommending and tracking unit assignments and response times",
-      "It is used solely for billing purposes",
-      "It replaces the need for radio communication entirely",
+      "It gives clinical decision support to crews treating patients",
+      "It helps dispatchers take, prioritize and track calls and units",
+      "It is used only for billing and for generating patient invoices",
+      "It replaces all radio communication between units and dispatch"
     ],
     answerIndex: 1,
     explanation:
@@ -2407,12 +2307,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why is it important to document the exact time of key clinical events (such as medication administration or a change in patient condition) on the patient care report?",
-    choices: [
-      "It is only necessary for cardiac arrest calls",
-      "Accurate timestamps support continuity of care, allow evaluation of treatment timing, and are important for legal and quality review purposes",
-      "It has no bearing on patient care quality",
-      "Timestamps are only relevant to dispatch, not patient care documentation",
-    ],
+    choices: ["It is needed only for cardiac arrest calls, not for others", "Timestamps support continuity, treatment review, and legal and QA review", "It has no bearing on the quality of patient care", "Timestamps matter only to dispatch centers, not to patient care records"],
     answerIndex: 1,
     explanation:
       "Accurate timestamps for key clinical events support continuity of care as the patient moves through the system, allow evaluation of the timing and appropriateness of interventions, and hold significant legal and quality review value, applicable to all call types, not just cardiac arrests.",
@@ -2425,7 +2320,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What does the 'O' represent in the CHART documentation method sometimes used in EMS?",
-    choices: ["Onset", "Objective (physical exam findings)", "Outcome", "Ongoing complaints"],
+    choices: ["Onset of the complaint", "Objective exam findings", "Outcome of the transport", "Ongoing complaints en route"],
     answerIndex: 1,
     explanation:
       "CHART stands for Chief complaint, History, Assessment, Rx (treatment), and Transport, with the Assessment component including objective physical exam findings; more specifically, some CHART variants explicitly separate 'Objective' findings. The Objective/exam findings section documents measurable physical exam data, not onset, outcome, or ongoing complaints as separate CHART components.",
@@ -2440,10 +2335,10 @@ export const BATCH = [
     question:
       "An AEMT gives a verbal patient handoff report to hospital staff but later realizes they forgot to mention a key medication administered en route. What should the AEMT do?",
     choices: [
-      "Do nothing since the written report will eventually be reviewed",
-      "Immediately return to inform the receiving staff of the omitted information and ensure it is also clearly documented in the written report",
-      "Only mention it if directly asked by hospital staff later",
-      "Wait until the next shift to mention it",
+      "Do nothing, since the written report will be reviewed eventually",
+      "Tell the receiving staff right away and document it in the report",
+      "Mention it only if hospital staff ask about medications later",
+      "Wait until your next shift to mention it to the charge nurse"
     ],
     answerIndex: 1,
     explanation:
@@ -2458,10 +2353,10 @@ export const BATCH = [
     question:
       "Which of the following statements about electronic patient care reporting (ePCR) systems is accurate?",
     choices: [
-      "ePCR systems eliminate all need for narrative documentation",
-      "ePCR systems facilitate structured data collection, can improve legibility, and often support quality improvement and research efforts, but still require thorough, accurate entry by the provider",
-      "ePCR data is never reviewed by anyone after submission",
-      "ePCR systems are optional and rarely used in modern EMS",
+      "They eliminate the need for any narrative, since all data is entered in fields",
+      "They structure data and support QI and research, but still need careful entry",
+      "Their data is not reviewed by anyone once the report has been submitted",
+      "They are optional and rarely used, since most agencies still require paper"
     ],
     answerIndex: 1,
     explanation:
@@ -2480,10 +2375,10 @@ export const BATCH = [
     question:
       "An AEMT is considering initiating IV access on a stable pediatric patient with a minor complaint per general protocol allowance. What should guide this decision?",
     choices: [
-      "IV access should be attempted on every patient regardless of clinical need",
-      "The decision should be guided by clinical necessity, weighing the benefit of vascular access against the risk and discomfort of an invasive procedure for a stable, minor complaint",
-      "IV access is never appropriate for pediatric patients under any circumstances",
-      "The AEMT should always defer entirely to parental preference with no clinical assessment",
+      "Attempt IV access on every patient, whatever the clinical need",
+      "Clinical need: weigh benefit against the risk and pain for a stable child",
+      "Never start an IV on any pediatric patient, under any circumstance",
+      "Defer entirely to the parents' wishes, without a clinical assessment"
     ],
     answerIndex: 1,
     explanation:
@@ -2498,10 +2393,10 @@ export const BATCH = [
     question:
       "What is the purpose of a 'fall-back' or 'downgrade' protocol allowing an AEMT to cancel a responding ALS unit after further assessment?",
     choices: [
-      "To reduce system resource utilization when further assessment confirms the patient does not require ALS-level intervention beyond AEMT scope",
-      "To avoid paying for additional resources",
-      "It is never appropriate to cancel a responding unit under any circumstances",
-      "To punish paramedics for slow response times",
+      "To conserve system resources when assessment shows ALS care is not needed",
+      "To avoid paying for additional resources the agency does not want",
+      "Never; a responding unit can never be canceled under any circumstances",
+      "To penalize paramedic units for slow response times in the system"
     ],
     answerIndex: 0,
     explanation:
@@ -2517,10 +2412,10 @@ export const BATCH = [
     question:
       "An AEMT crew requests ALS intercept for a deteriorating patient, but the paramedic unit is delayed by 15 minutes and the hospital is only 8 minutes away. What is generally the most appropriate decision?",
     choices: [
-      "Wait on scene for the delayed ALS unit regardless of transport time to the hospital",
-      "Begin transport toward the appropriate facility while continuing to coordinate intercept options en route, since a shorter transport time to definitive care may outweigh waiting for a delayed resource",
-      "Cancel all care and wait passively with no further action",
-      "Refuse to transport until ALS arrives under any circumstances",
+      "Wait on scene for the delayed ALS unit, regardless of transport time",
+      "Begin transport and keep coordinating an intercept on the way",
+      "Stop care and wait for the ALS unit without any further action",
+      "Refuse to transport until ALS arrives, under any circumstances"
     ],
     answerIndex: 1,
     explanation:
@@ -2535,10 +2430,10 @@ export const BATCH = [
     question:
       "What does 'system status management' (SSM) refer to in EMS operations?",
     choices: [
-      "A method of dynamically positioning ambulances throughout a coverage area based on predicted call volume and location to optimize response times",
-      "A patient monitoring system used in the back of the ambulance",
-      "A billing software platform",
-      "A system exclusively for tracking controlled substance inventory",
+      "Positioning ambulances dynamically by predicted call volume to cut response times",
+      "A patient monitoring system used in the back of the ambulance during transport",
+      "A billing software platform that tracks claims for the agency",
+      "A system used only to track the agency's controlled substance inventory"
     ],
     answerIndex: 0,
     explanation:
@@ -2553,10 +2448,10 @@ export const BATCH = [
     question:
       "Why might an EMS agency use 'posting' (positioning units at strategic locations rather than at a fixed station) as part of its operational strategy?",
     choices: [
-      "To reduce crew comfort intentionally",
-      "To reduce response times to anticipated call locations based on historical demand patterns",
+      "To deliberately reduce crew comfort and keep them alert",
+      "To cut response times to likely call areas based on past demand",
       "It has no operational rationale and is purely arbitrary",
-      "To avoid vehicle maintenance requirements",
+      "To avoid the vehicle maintenance requirements at the station"
     ],
     answerIndex: 1,
     explanation:
@@ -2571,10 +2466,10 @@ export const BATCH = [
     question:
       "What is the primary concern with prolonged, unmitigated shift fatigue among EMS providers?",
     choices: [
-      "There is no significant concern; fatigue does not affect performance",
-      "Fatigue impairs clinical judgment, reaction time, and increases the risk of errors and accidents, including vehicle collisions",
-      "Fatigue only affects administrative tasks, not clinical care",
-      "Fatigue is a normal expectation with no mitigation possible",
+      "No real concern; fatigue does not affect performance on the job",
+      "It impairs judgment and reaction time, raising errors and crashes",
+      "It affects only administrative tasks, not clinical care",
+      "It is a normal expectation of the job with no possible mitigation"
     ],
     answerIndex: 1,
     explanation:
@@ -2590,10 +2485,10 @@ export const BATCH = [
     question:
       "An AEMT nearing the end of a 24-hour shift feels significantly fatigued and recognizes their reaction time and concentration are impaired. What is the most appropriate action?",
     choices: [
-      "Push through and continue working at full operational tempo without disclosure",
-      "Communicate the fatigue to a supervisor per agency policy and take appropriate action (such as a rest break or being relieved) to ensure safe patient care and vehicle operation",
-      "Consume large amounts of caffeine and continue as normal with no other action",
-      "Quit the job immediately without any communication",
+      "Push through and keep working at full pace without telling anyone",
+      "Tell a supervisor per policy, and rest or be relieved for safety",
+      "Drink extra caffeine and continue as normal with no other action",
+      "Leave the station immediately without telling anyone at all"
     ],
     answerIndex: 1,
     explanation:
@@ -2608,10 +2503,10 @@ export const BATCH = [
     question:
       "What is the purpose of controlled substance security and documentation protocols (such as narcotic counts at shift change) in EMS agencies?",
     choices: [
-      "To satisfy purely bureaucratic requirements with no real purpose",
-      "To prevent diversion, ensure accountability, and comply with legal/regulatory requirements for controlled substances",
-      "To track vehicle mileage",
-      "To determine crew scheduling",
+      "To satisfy purely bureaucratic requirements that serve no real purpose",
+      "To prevent diversion, ensure accountability, and meet legal requirements",
+      "To track vehicle mileage and fuel use for each ambulance across the shift",
+      "To determine crew scheduling and assign staff to units for the next shift"
     ],
     answerIndex: 1,
     explanation:
@@ -2628,9 +2523,9 @@ export const BATCH = [
       "An AEMT discovers a discrepancy during a controlled substance count at the start of shift, with one fewer dose of a scheduled medication than documented. What is the correct action?",
     choices: [
       "Ignore the discrepancy and proceed with the shift as normal",
-      "Immediately report the discrepancy to a supervisor per agency policy and complete required documentation, without assuming or accusing a specific cause",
-      "Quietly adjust the documentation to match the count without reporting it",
-      "Confront the previous shift's crew directly and accuse them of theft",
+      "Report it to a supervisor per policy and document, accusing no one",
+      "Quietly adjust the documentation so that it matches the count",
+      "Confront the previous crew directly and accuse them of theft"
     ],
     answerIndex: 1,
     explanation:
@@ -2645,10 +2540,10 @@ export const BATCH = [
     question:
       "What is the significance of maintaining medication expiration date checks as part of routine EMS operations?",
     choices: [
-      "Expired medications may have reduced or unpredictable efficacy and could pose safety risks; regular checks ensure medications administered are effective and safe",
-      "Expiration dates on EMS medications are purely a manufacturer formality with no real significance",
-      "Only controlled substances require expiration monitoring",
-      "Expired medications are always safe to use as long as they look normal",
+      "Expired drugs may work poorly or unpredictably; checks keep care safe and effective",
+      "Expiration dates on EMS medications are a manufacturer formality with no meaning",
+      "Only controlled substances require any monitoring of their expiration dates",
+      "Expired medications are always safe to use as long as they look normal"
     ],
     answerIndex: 0,
     explanation:
@@ -2663,10 +2558,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the purpose of a mutual aid agreement between neighboring EMS agencies?",
     choices: [
-      "A pre-arranged agreement allowing agencies to request and provide assistance to one another during incidents that exceed local resource capacity",
-      "A requirement that agencies merge into a single organization",
-      "An agreement solely concerning employee salary negotiations",
-      "A rule preventing any inter-agency cooperation",
+      "A standing agreement to request and give help when local resources are exceeded",
+      "A requirement that neighboring agencies merge into a single organization",
+      "An agreement covering employee salary negotiations between the agencies",
+      "A rule that bars agencies from crossing into each other's response areas"
     ],
     answerIndex: 0,
     explanation:
@@ -2681,10 +2576,10 @@ export const BATCH = [
     question:
       "What is an Emergency Operations Plan (EOP) at the community/regional level intended to accomplish?",
     choices: [
-      "It outlines the coordinated response strategy, roles, and resources for managing large-scale emergencies and disasters within a jurisdiction",
-      "It is solely a financial budget document",
-      "It applies only to law enforcement agencies",
-      "It replaces the need for any agency-specific protocols",
+      "It sets the coordinated strategy, roles and resources for large disasters",
+      "It is mainly a financial budget document for emergency spending each year",
+      "It applies only to law enforcement agencies, not to EMS or fire services",
+      "It replaces all agency-specific protocols during any large-scale incident"
     ],
     answerIndex: 0,
     explanation:
@@ -2699,12 +2594,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "While responding to a routine call, an AEMT notices smoke and flames visible from a nearby residential structure unrelated to the assigned call. What is the most appropriate action?",
-    choices: [
-      "Ignore it since it is not the assigned call",
-      "Notify dispatch of the observed fire so appropriate resources can be sent, while continuing to the assigned call unless directed otherwise",
-      "Stop and attempt to fight the fire personally",
-      "Abandon the assigned call without any notification to investigate the fire",
-    ],
+    choices: ["Ignore it, since it is not part of the assigned call", "Notify dispatch of the fire and continue to your call unless redirected", "Stop and try to put out the fire with the unit's extinguisher", "Abandon the assigned call without notice so you can check on the fire"],
     answerIndex: 1,
     explanation:
       "Observing an unrelated emergency such as a structure fire should be reported to dispatch so appropriate resources can be sent, while the AEMT generally continues to their assigned call unless directed otherwise by dispatch or supervisors. Ignoring the hazard, personally attempting to fight a structure fire without proper training/equipment, or abandoning the assigned call without notification are all inappropriate.",
@@ -2718,10 +2608,10 @@ export const BATCH = [
     question:
       "Under most EMS regulatory frameworks, what is required for an AEMT to maintain active certification/licensure?",
     choices: [
-      "No ongoing requirements exist once initial certification is achieved",
-      "Completion of continuing education requirements and periodic recertification/renewal per state and national standards",
-      "Certification never expires under any system",
-      "Only physicians are required to maintain ongoing certification",
+      "No ongoing requirements exist once initial certification has been achieved",
+      "Continuing education and periodic renewal per state and national standards",
+      "AEMT certification never expires under any state or national system",
+      "Only physicians, not AEMTs, are required to maintain ongoing certification"
     ],
     answerIndex: 1,
     explanation:
@@ -2735,12 +2625,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the purpose of skills competency verification/proficiency checks for AEMTs on procedures like IV/IO access?",
-    choices: [
-      "To satisfy an arbitrary bureaucratic requirement with no clinical purpose",
-      "To ensure ongoing proficiency in infrequently performed but critical skills, maintaining patient safety",
-      "To determine promotion eligibility only",
-      "To reduce the number of certified AEMTs in a system",
-    ],
+    choices: ["To satisfy an arbitrary requirement with no clinical purpose at all", "To keep proficiency in rarely used but critical skills for safety", "To determine each AEMT's eligibility for promotion and nothing else", "To reduce the total number of certified AEMTs within a system"],
     answerIndex: 1,
     explanation:
       "Skills competency verification ensures AEMTs maintain proficiency in critical but sometimes infrequently performed procedures, which is essential for patient safety, since skill decay can occur without regular practice or verification. It is not primarily a promotion tool or a mechanism to reduce certified personnel.",
@@ -2754,12 +2639,7 @@ export const BATCH = [
     clinicalJudgmentStep: "recognize_cues",
     question:
       "An AEMT realizes mid-call that they are unfamiliar with a specific piece of new equipment issued to their unit. What is the most appropriate action in that moment, if the equipment is not immediately essential to the current patient's care?",
-    choices: [
-      "Attempt to use the unfamiliar equipment anyway without any review",
-      "Use familiar, proven equipment/techniques for the current patient, and seek proper training on the new equipment before its next use",
-      "Refuse to treat the patient at all",
-      "Ignore the equipment permanently and never learn to use it",
-    ],
+    choices: ["Use the new equipment anyway, without any review beforehand", "Use familiar equipment for now, and get trained on the new item before using it", "Refuse to treat the patient until a supervisor arrives with training on the item", "Ignore the new equipment permanently and never learn how to use it"],
     answerIndex: 1,
     explanation:
       "If unfamiliar equipment is not immediately essential, using familiar and proven equipment/techniques for the current patient is safer, and the AEMT should seek proper training on the new equipment afterward before it is needed. Attempting unfamiliar equipment without training risks patient harm, while refusing to treat the patient at all or permanently avoiding necessary training are inappropriate responses.",
@@ -2773,10 +2653,10 @@ export const BATCH = [
     question:
       "Why is equipment and supply restocking after every call an important operational practice?",
     choices: [
-      "It has no real impact on patient care",
-      "It ensures the unit is fully prepared with necessary supplies and functioning equipment for the next call, which may be time-critical",
-      "It is only necessary once per week",
-      "It is solely an inventory control exercise unrelated to patient care",
+      "It has no real impact on patient care during the next call",
+      "The unit is ready with supplies and working gear for the next call",
+      "It is needed only once per week, during the scheduled truck check",
+      "It is an inventory exercise that is unrelated to patient care"
     ],
     answerIndex: 1,
     explanation:
@@ -2791,10 +2671,10 @@ export const BATCH = [
     question:
       "What is the primary reason AEMTs should be familiar with their region's specific resource capabilities (such as burn centers, pediatric specialty centers, and poison control)?",
     choices: [
-      "It has no bearing on patient outcomes",
-      "Knowing regional specialty resource capabilities allows for appropriate destination decisions and resource requests that can significantly affect patient outcomes",
-      "It is only relevant for administrative staff, not field providers",
-      "Regional resources never vary and are identical everywhere",
+      "It has little bearing on outcomes, since all hospitals offer the same care",
+      "It guides destination choices and resource requests that affect outcomes",
+      "It is relevant only for administrative staff, not for field providers",
+      "Regional resources never vary and are identical in every part of the state"
     ],
     answerIndex: 1,
     explanation:
@@ -2809,12 +2689,7 @@ export const BATCH = [
     clinicalJudgmentStep: "generate_solutions",
     question:
       "An AEMT is treating a pediatric patient with an unusual toxic ingestion and is uncertain about the appropriate management approach. What resource should be contacted for guidance?",
-    choices: [
-      "A family member with no medical training",
-      "Poison control, in addition to or per direction from online medical control per local protocol",
-      "A random internet search performed on scene",
-      "No resource is needed; proceed based on best guess",
-    ],
+    choices: ["A family member with no medical training at all", "Poison control, with or as directed by medical control", "A quick internet search performed on the scene", "No resource; just proceed on your best clinical guess"],
     answerIndex: 1,
     explanation:
       "Poison control centers provide specialized, evidence-based guidance for toxic ingestions and exposures, and contacting them (often in coordination with online medical control per local protocol) is the appropriate resource for uncertain toxicological management. Relying on untrained family members, unverified internet searches, or proceeding on a guess all risk inappropriate or unsafe management.",
@@ -2827,12 +2702,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the general purpose of interfacility transport (IFT) protocols in EMS operations?",
-    choices: [
-      "They apply only to 911 emergency responses",
-      "They establish guidelines for the safe and appropriate transfer of patients between healthcare facilities, including required equipment, monitoring, and provider level",
-      "They are identical in every respect to 911 response protocols with no distinct considerations",
-      "They apply only to patients being discharged home",
-    ],
+    choices: ["They apply only to 911 emergency responses and not to scheduled transfers", "They set safe-transfer rules for equipment, monitoring, and staffing", "They are identical to 911 response protocols, with no distinct considerations", "They apply only to patients being discharged from the hospital to go home"],
     answerIndex: 1,
     explanation:
       "Interfacility transport protocols establish guidelines specific to transferring patients between healthcare facilities, including appropriate required equipment, ongoing monitoring, and the necessary provider level for the patient's acuity, which can differ meaningfully from 911 emergency response protocols. They do not apply to 911 responses exclusively, nor to home discharge transport specifically.",
@@ -2847,10 +2717,10 @@ export const BATCH = [
     question:
       "An AEMT is asked to perform an interfacility transport of a patient with an infusion pump delivering a medication outside the AEMT's scope to manage or troubleshoot independently. What must be arranged for this transport to proceed safely?",
     choices: [
-      "The AEMT should proceed alone and figure out the infusion if problems arise",
-      "Appropriate accompanying personnel (such as a nurse or paramedic) qualified to manage the infusion, or confirmation the infusion falls within a scope the transporting crew can safely manage, per protocol",
-      "The infusion pump should simply be turned off for the duration of transport",
-      "No special arrangement is needed since the pump manages itself automatically",
+      "Proceed alone and work out how to manage the infusion if any problems arise",
+      "A nurse or paramedic must accompany, or the drug must be within crew scope",
+      "Turn the infusion pump off for the length of the transport to stay in scope",
+      "No special arrangement is needed, since the pump runs the infusion by itself"
     ],
     answerIndex: 1,
     explanation:
@@ -2865,10 +2735,10 @@ export const BATCH = [
     question:
       "Which of the following best represents an appropriate use of an AEMT's professional judgment within their defined scope of practice?",
     choices: [
-      "Deciding to perform a paramedic-only skill because the AEMT feels confident in their ability",
-      "Selecting an appropriate treatment pathway among several protocol-authorized options based on the specific patient's presentation",
+      "Doing a paramedic-only skill because the AEMT feels confident in it",
+      "Choosing among protocol-authorized options based on this patient's presentation",
       "Ignoring a written protocol whenever the AEMT personally disagrees with it",
-      "Performing any assessment or intervention regardless of training as long as it seems helpful",
+      "Doing any intervention, regardless of training, as long as it seems helpful"
     ],
     answerIndex: 1,
     explanation:
@@ -2883,10 +2753,10 @@ export const BATCH = [
     question:
       "What is the purpose of a formal incident action plan (IAP) at a complex, extended-duration incident?",
     choices: [
-      "It documents objectives, strategies, tactics, and resource assignments for a defined operational period, ensuring coordinated action",
-      "It is a form used only after the incident concludes",
-      "It replaces the need for an Incident Commander",
-      "It applies only to wildland fire incidents",
+      "It sets objectives, tactics and assignments for each operational period",
+      "It is a summary report completed only after the incident has concluded",
+      "It replaces the need for an Incident Commander at extended incidents",
+      "It is used only at wildland fire incidents, not other complex incidents"
     ],
     answerIndex: 0,
     explanation:
@@ -2902,10 +2772,10 @@ export const BATCH = [
     question:
       "During a lengthy MCI, command periodically calls for an 'operational period briefing' to update all responders. What is the primary purpose of this briefing?",
     choices: [
-      "To assign new radio call signs to every unit",
-      "To communicate updated objectives, safety concerns, and resource status as the incident evolves, keeping all responders coordinated",
+      "To assign new radio call signs to every unit working at the incident",
+      "To share updated objectives, safety concerns, and resource status with all",
       "To conduct performance evaluations of individual responders in real time",
-      "To formally end the incident response",
+      "To formally end the incident response and release all of the resources"
     ],
     answerIndex: 1,
     explanation:
@@ -2920,10 +2790,10 @@ export const BATCH = [
     question:
       "What is the purpose of demobilization planning at the conclusion of a large-scale incident?",
     choices: [
-      "To ensure resources are released, tracked, and returned to service in an organized and accountable manner",
-      "It has no operational purpose and is skipped in most incidents",
-      "To immediately release all responders with no accountability process",
-      "It applies only to law enforcement resources",
+      "To release, track, and return resources to service in an orderly way",
+      "It serves no operational purpose and is skipped at most incidents",
+      "To release all responders at once, without any accountability process",
+      "It applies only to law enforcement resources and not to EMS units"
     ],
     answerIndex: 0,
     explanation:
@@ -2939,10 +2809,10 @@ export const BATCH = [
     question:
       "An AEMT unit is released from a large-scale incident and instructed to return to service. What should the crew do before considering themselves fully back in service?",
     choices: [
-      "Immediately respond to the next dispatched call with no further action",
-      "Restock and check all used supplies/equipment, complete required incident documentation, and ensure the unit and crew are ready for normal operations",
+      "Respond to the next dispatched call right away, with no other action",
+      "Restock and check equipment, finish documentation, and confirm readiness",
       "Take the rest of the shift off without notifying dispatch",
-      "Discard any used supplies without restocking",
+      "Discard any used supplies and leave restocking for the next crew"
     ],
     answerIndex: 1,
     explanation:
@@ -2957,10 +2827,10 @@ export const BATCH = [
     question:
       "Why is community paramedicine/mobile integrated healthcare increasingly relevant to modern EMS operations?",
     choices: [
-      "It has no relevance to traditional EMS operations",
-      "It represents an expanded EMS role focused on preventive care, chronic disease management support, and reducing unnecessary emergency department utilization, often within an expanded scope",
-      "It exclusively replaces 911 emergency response",
-      "It is limited strictly to billing administration",
+      "It is a separate field with little relevance to 911 operations",
+      "It expands EMS into preventive and chronic care, reducing avoidable ED visits",
+      "It is intended to replace 911 emergency response in most communities",
+      "It is mainly a billing model that lets agencies charge for standby time"
     ],
     answerIndex: 1,
     explanation:
@@ -2974,12 +2844,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "What is the general concept behind 'treat and release' or 'treat, no transport' protocols in some EMS systems?",
-    choices: [
-      "Allowing appropriately trained providers to treat certain low-acuity conditions on scene without transport, under defined protocol criteria",
-      "A rule requiring every patient to be transported regardless of condition",
-      "A billing avoidance strategy with no clinical basis",
-      "A practice used only for deceased patients",
-    ],
+    choices: ["Treating some low-acuity patients on scene without transport, under set criteria", "A rule requiring every patient to be transported, whatever their condition is", "A billing avoidance strategy that has no clinical basis behind it", "A practice used only for patients who are found deceased on scene"],
     answerIndex: 0,
     explanation:
       "Treat-and-release or treat-no-transport protocols allow appropriately trained providers to manage certain defined low-acuity conditions (such as hypoglycemia resolved after treatment, in some systems) on scene without transport, under specific protocol criteria and often requiring careful documentation and patient agreement, rather than mandating transport for every patient. It is a clinically grounded, protocol-driven practice, not a billing avoidance tactic or something applied to deceased patients.",
@@ -2994,10 +2859,10 @@ export const BATCH = [
     question:
       "A diabetic patient's blood glucose is corrected in the field per protocol, and the patient now appears fully alert, oriented, and wishes to refuse transport. Per most 'treat, no transport' protocols, what additional considerations must the AEMT address before honoring this refusal?",
     choices: [
-      "None; the patient can simply be left with no further discussion once glucose is corrected",
-      "Confirming ongoing decision-making capacity, ensuring a support person or food source is available, providing clear instructions and risk explanation, and thorough documentation per protocol criteria",
-      "The AEMT should transport regardless of the specific protocol criteria",
-      "Only a verbal refusal is needed with no other steps",
+      "None; once glucose is corrected the patient can simply be left without discussion",
+      "Confirm capacity, ensure food and a support person, explain risks, and document fully",
+      "Transport the patient anyway, whatever the specific protocol criteria say",
+      "A verbal refusal alone is enough, with no further steps or documentation"
     ],
     answerIndex: 1,
     explanation:
@@ -3012,10 +2877,10 @@ export const BATCH = [
     question:
       "What is the purpose of a jurisdictional 'protocol deviation' or 'variance' reporting process?",
     choices: [
-      "To document and review instances where care deviated from established protocol, supporting quality improvement and provider accountability",
-      "To punish AEMTs automatically for any deviation regardless of clinical justification",
-      "It has no real operational purpose",
-      "It applies only to dispatch errors, not clinical care",
+      "To document and review departures from protocol for QI and accountability",
+      "To automatically punish AEMTs for any deviation, whatever the justification",
+      "It has no real operational purpose beyond creating extra paperwork",
+      "It applies only to dispatch errors and never to clinical patient care"
     ],
     answerIndex: 0,
     explanation:
@@ -3031,10 +2896,10 @@ export const BATCH = [
     question:
       "An AEMT deviates from standard protocol during a call because the specific patient presentation did not fit any listed protocol criteria, and the AEMT used sound clinical reasoning to act in the patient's best interest after consulting online medical control. What should follow this call?",
     choices: [
-      "No further action is needed since the deviation was justified",
-      "Thorough documentation of the rationale, the medical control consultation, and completion of any required protocol deviation report per agency policy",
-      "The AEMT should avoid mentioning the deviation in documentation to prevent scrutiny",
-      "The call should be reported to law enforcement instead of quality assurance",
+      "No further action is needed, since the deviation was medically justified",
+      "Document the rationale and the medical control call, and file any deviation report",
+      "Leave the deviation out of the documentation to avoid any scrutiny of the call",
+      "Report the call to law enforcement instead of to the quality assurance team"
     ],
     answerIndex: 1,
     explanation:
@@ -3049,10 +2914,10 @@ export const BATCH = [
     question:
       "Which of the following best describes the concept of 'scope creep' as a risk management concern in EMS?",
     choices: [
-      "The gradual, informal expansion of practice beyond an individual's or agency's authorized scope without formal training, protocol authorization, or oversight",
-      "A term describing normal, approved expansion of EMS scope through legitimate protocol updates",
-      "A billing term unrelated to clinical practice",
-      "A term describing appropriate delegation of tasks to a higher-level provider",
+      "Gradual, informal practice beyond authorized scope without training or oversight",
+      "Normal, approved expansion of EMS scope through legitimate protocol updates",
+      "A billing term for added charges that has no relation to clinical practice",
+      "Appropriate delegation of tasks from a lower-level to a higher-level provider"
     ],
     answerIndex: 0,
     explanation:
@@ -3068,10 +2933,10 @@ export const BATCH = [
     question:
       "An AEMT notices a colleague routinely performing a skill that is outside both their individual certification level and the agency's approved protocols, seemingly without consequence so far. What is the most appropriate action?",
     choices: [
-      "Ignore it since it has not caused a problem yet",
-      "Report the concern through appropriate agency channels (such as a supervisor or quality assurance process), since this represents a genuine patient safety and liability risk",
-      "Confront the colleague publicly in front of patients",
-      "Begin performing the same out-of-scope skill personally since it seems accepted",
+      "Ignore it, since it has not caused a problem for a patient yet",
+      "Report it through a supervisor or QA, since it is a real safety risk",
+      "Confront the colleague publicly in front of the patient and crew",
+      "Start performing the same skill yourself, since it seems accepted"
     ],
     answerIndex: 1,
     explanation:
@@ -3086,10 +2951,10 @@ export const BATCH = [
     question:
       "What is the general purpose of a formal 'time out' or safety checklist prior to certain high-risk EMS procedures (such as IO insertion in a critical patient)?",
     choices: [
-      "It has no real safety benefit and only slows down care",
-      "It provides a brief, structured pause to confirm correct patient, procedure, site, and readiness, reducing the risk of error before a high-risk intervention",
-      "It is required only in hospital settings, never prehospital",
-      "It replaces the need for proper training",
+      "It has no real safety benefit and only slows down urgent care",
+      "A brief pause to confirm patient, procedure, site and readiness",
+      "It is required only in hospitals, never in the prehospital setting",
+      "It replaces the need for formal training on the procedure"
     ],
     answerIndex: 1,
     explanation:
@@ -3105,9 +2970,9 @@ export const BATCH = [
       "Why do many EMS agencies implement a formal 'near miss' reporting system, encouraging providers to report close calls that did not result in actual harm?",
     choices: [
       "Near misses are not useful information and should not be tracked",
-      "Analyzing near misses helps identify systemic vulnerabilities before they result in actual patient or provider harm, supporting proactive safety improvement",
-      "Near miss reports are used exclusively for individual employee discipline",
-      "Near miss reporting is required only after a lawsuit has been filed",
+      "Studying near misses finds system weak points before anyone is hurt",
+      "Near miss reports are used only for individual employee discipline",
+      "Near miss reporting is required only after a lawsuit has been filed"
     ],
     answerIndex: 1,
     explanation:
@@ -3123,10 +2988,10 @@ export const BATCH = [
     question:
       "During a debrief following a challenging call, the AEMT crew identifies that a delay in requesting ALS backup may have affected patient outcome, though no formal rule was violated. What is the most constructive response?",
     choices: [
-      "Dismiss the discussion since no rule was technically violated",
-      "Openly discuss the decision-making process, identify what led to the delay, and consider what could improve recognition and response time in similar future situations",
-      "Assign blame to a single crew member without further analysis",
-      "Avoid ever discussing the call again to prevent discomfort",
+      "Dismiss it, since no protocol or rule was technically violated on the call",
+      "Discuss the decision openly, find what caused the delay, and plan improvements",
+      "Identify the crew member responsible for the delay and report them for discipline",
+      "Avoid discussing the call further, since revisiting it only adds stress for the crew"
     ],
     answerIndex: 1,
     explanation:
@@ -3141,10 +3006,10 @@ export const BATCH = [
     question:
       "What is the overarching goal of integrating operational safety practices (scene safety, vehicle operations, PPE, documentation, and legal compliance) into everyday AEMT practice?",
     choices: [
-      "To create unnecessary administrative burden",
-      "To protect the safety of providers and patients while ensuring effective, legally sound, and high-quality emergency medical care",
-      "To satisfy insurance company requirements exclusively",
-      "To reduce the number of calls an AEMT can respond to",
+      "To add administrative work that documents every step of the call",
+      "To protect providers and patients while giving sound, quality care",
+      "To meet insurance company requirements, with no clinical purpose",
+      "To limit the number of calls an AEMT can respond to each shift"
     ],
     answerIndex: 1,
     explanation:

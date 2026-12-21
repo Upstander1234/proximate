@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { C, MONO } from "../theme.js";
 import { twelveLead, LEAD_NAMES } from "../twelveLead.js";
 import { ecgReadout, ECG_READ } from "../ecg.js";
+import { printoutSpo2Text } from "../displayRules.js";
 
 // A printed 12-lead on standard ECG paper (25 mm/s, 10 mm/mV) for interpretation
 // practice. The tracing is synthesized from the physiology snapshot taken at the
@@ -71,7 +72,7 @@ export default function TwelveLeadPrint({ snap, onClose }) {
               {`Vent rate ${tr.meta.rate} bpm   PR ${tr.meta.pr} ms   QRS ${tr.meta.qrs} ms   QT/QTc ${tr.meta.qt}/${tr.meta.qtc} ms   P-QRS-T axes ${tr.meta.axes}`}
             </text>
             <text x="8" y="39" fontSize="10" fontFamily="monospace" fill="#442">
-              {`BP ${info.bp || "-"}   SpO2 ${info.spo2 ?? "-"}%   25 mm/s   10 mm/mV   0.05-150 Hz   UNCONFIRMED, NOT A DIAGNOSIS`}
+              {`BP ${info.bp || "-"}   SpO2 ${printoutSpo2Text(info.spo2)}   25 mm/s   10 mm/mV   0.05-150 Hz   UNCONFIRMED, NOT A DIAGNOSIS`}
             </text>
             {LEAD_NAMES.map((name, i) => {
               const row = Math.floor(i / 4), col = i % 4;

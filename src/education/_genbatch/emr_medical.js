@@ -38,12 +38,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A family member tells you their diabetic relative 'suddenly became sweaty, shaky, and confused.' The patient is conscious and able to swallow. What is the most appropriate EMR action, if within your local protocols?",
-    choices: [
-      "Withhold any sugar and wait for ALS",
-      "Assist the patient in taking oral glucose or a sugary substance if they can safely swallow",
-      "Give the patient's own insulin",
-      "Have the patient perform vigorous exercise to raise blood sugar",
-    ],
+    choices: ["Withhold any sugar and wait for ALS to arrive on scene", "Help them take oral glucose or a sugary drink if able to swallow", "Give the patient a dose of their own prescribed insulin", "Have the patient exercise hard to raise their blood sugar level"],
     answerIndex: 1,
     explanation:
       "Sweaty, shaky, and confused in a known diabetic is a classic presentation of hypoglycemia. A conscious patient who can protect their airway and swallow may be given oral glucose or sugar per local protocol. Insulin would lower blood sugar further and is dangerous here; withholding treatment or having the patient exercise does not address the emergency.",
@@ -57,9 +52,9 @@ export const BATCH = [
       "You are assessing a known diabetic patient who is unconscious and unresponsive to voice. Which action is appropriate for an EMR?",
     choices: [
       "Place oral glucose gel directly onto the tongue of the unconscious patient",
-      "Ensure an open airway, provide supportive care and oxygen as needed, and request ALS transport",
-      "Pour sugar water into the patient's mouth",
-      "Wait outside until the patient wakes up on their own",
+      "Keep the airway open, give supportive care and oxygen as needed, and request ALS",
+      "Pour sugar water slowly into the patient's mouth to raise the glucose level",
+      "Wait outside the residence until the patient wakes up on their own"
     ],
     answerIndex: 1,
     explanation:
@@ -74,9 +69,9 @@ export const BATCH = [
       "Which of the following is a common cause of altered mental status that an EMR should always consider?",
     choices: [
       "Low blood sugar (hypoglycemia)",
-      "A recent haircut",
-      "Wearing new shoes",
-      "Mild sunburn",
+      "A recent haircut or new hair dye",
+      "Wearing new, tight-fitting shoes",
+      "A mild sunburn on the shoulders"
     ],
     answerIndex: 0,
     explanation:
@@ -141,10 +136,10 @@ export const BATCH = [
     question:
       "An EMR is assessing an elderly patient found confused at home. The family states this confusion is new since this morning. What is the most appropriate action?",
     choices: [
-      "Assume it is normal aging and take no further action",
-      "Treat this as a potentially serious new problem requiring further assessment and transport",
-      "Tell the family to monitor the patient overnight without EMS involvement",
-      "Give the patient food only, without further assessment",
+      "Assume it is normal aging and take no further action at this time",
+      "Treat it as a potentially serious new problem needing assessment and transport",
+      "Tell the family to watch the patient overnight without any EMS involvement",
+      "Give the patient something to eat, without any further assessment"
     ],
     answerIndex: 1,
     explanation:
@@ -161,10 +156,10 @@ export const BATCH = [
     question:
       "Which basic assessment can an EMR use to quickly screen for a possible stroke?",
     choices: [
-      "Checking blood pressure only",
-      "A facial droop, arm weakness, and speech difficulty check (a FAST-style exam)",
-      "Asking the patient to touch their toes",
-      "Measuring the patient's temperature",
+      "Blood pressure measurement on both arms",
+      "A FAST-style check: face, arm, and speech",
+      "Having the patient touch their toes",
+      "Measuring the patient's temperature"
     ],
     answerIndex: 1,
     explanation:
@@ -177,12 +172,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "During your basic stroke screen, you ask the patient to smile. One side of the face does not move as much as the other. What does this finding suggest?",
-    choices: [
-      "A normal variation with no significance",
-      "Possible facial droop consistent with stroke",
-      "A dental problem only",
-      "The patient is being uncooperative",
-    ],
+    choices: ["A normal variation with no clinical significance", "Possible facial droop consistent with stroke", "A dental problem only", "The patient is being uncooperative"],
     answerIndex: 1,
     explanation:
       "Asymmetric facial movement on a smile check is a classic sign of possible facial droop associated with stroke. It should not be dismissed as normal variation, a dental issue, or a behavior problem.",
@@ -196,9 +186,9 @@ export const BATCH = [
       "You ask a patient to raise both arms and hold them up. One arm drifts downward while the other stays raised. What does this finding suggest?",
     choices: [
       "Possible arm weakness or drift consistent with stroke",
-      "The patient is simply tired",
-      "A normal finding requiring no further action",
-      "The patient has a broken arm",
+      "The patient is simply tired from holding the arms up",
+      "A normal finding that requires no further action",
+      "The patient most likely has a broken arm on that side"
     ],
     answerIndex: 0,
     explanation:
@@ -212,10 +202,10 @@ export const BATCH = [
     question:
       "A patient's speech is suddenly slurred and difficult to understand, though they were speaking normally 20 minutes ago. What is the most appropriate EMR interpretation?",
     choices: [
-      "This is a normal finding and requires no action",
-      "This is a possible sign of stroke and should prompt urgent assessment and transport",
-      "The patient is likely just tired from the day",
-      "This only matters if the patient also has a headache",
+      "A normal finding that requires no action from the EMR",
+      "A possible sign of stroke; assess urgently and transport",
+      "A sign that the patient is just tired from a long day",
+      "Important only if the patient also has a bad headache"
     ],
     answerIndex: 1,
     explanation:
@@ -229,10 +219,10 @@ export const BATCH = [
     question:
       "Why is it especially important for an EMR to note the exact time a patient was last seen acting normally when a stroke is suspected?",
     choices: [
-      "It has no real importance and is just paperwork",
-      "Hospital treatment decisions for stroke are often time-dependent, so this information can affect the patient's care options",
-      "It is only needed for insurance purposes",
-      "It determines which family member should ride in the ambulance",
+      "It has no real importance and is just part of the paperwork",
+      "Stroke treatment is time-dependent, so it affects care options",
+      "It is needed only for insurance and billing purposes",
+      "It decides which family member rides in the ambulance"
     ],
     answerIndex: 1,
     explanation:
@@ -245,12 +235,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A patient with sudden facial droop, arm weakness, and slurred speech also has a patent airway and adequate breathing. What is the most appropriate EMR priority?",
-    choices: [
-      "Delay transport until all symptoms fully resolve",
-      "Provide supportive care, keep the patient calm, and arrange prompt transport while noting time of onset",
-      "Encourage the patient to walk to prove the symptoms are not serious",
-      "Give the patient something to eat before transport",
-    ],
+    choices: ["Delay transport until every one of the symptoms has fully resolved", "Give supportive care, keep calm, transport promptly, note onset time", "Have the patient walk to prove the symptoms are not serious", "Give the patient something to eat before transport begins"],
     answerIndex: 1,
     explanation:
       "With a patent airway and adequate breathing, the priority for a suspected stroke patient is supportive care, keeping the patient calm and still, and prompt transport with accurate onset-time documentation. Delaying transport, testing ambulation, or giving food could worsen outcomes or create aspiration risk.",
@@ -263,10 +248,10 @@ export const BATCH = [
     question:
       "Which of the following patients has signs MOST consistent with a possible stroke?",
     choices: [
-      "A patient with a stubbed toe and normal speech",
-      "A patient with sudden onset of facial droop, one-sided weakness, and difficulty speaking",
-      "A patient with a mild headache after reading for two hours",
-      "A patient who is tired after a long work shift",
+      "A patient with a stubbed toe and completely normal speech",
+      "Sudden facial droop, one-sided weakness, and trouble speaking",
+      "A mild headache after reading a book for about two hours",
+      "A patient who feels tired after a long, busy work shift"
     ],
     answerIndex: 1,
     explanation:
@@ -283,10 +268,10 @@ export const BATCH = [
     question:
       "You arrive to find a patient actively having a generalized seizure with jerking movements of all extremities. What is the MOST appropriate initial EMR action?",
     choices: [
-      "Restrain the patient's arms and legs firmly to stop the movements",
-      "Protect the patient from injury by moving nearby objects away and cushioning the head",
-      "Place a bite block or other object firmly in the patient's mouth",
-      "Give the patient water to drink",
+      "Restrain the patient's arms and legs firmly to stop the jerking movements",
+      "Protect the patient from injury by moving objects away and cushioning the head",
+      "Place a bite block or another object firmly in the patient's mouth",
+      "Give the patient small sips of water to drink during the seizure"
     ],
     answerIndex: 1,
     explanation:
@@ -300,10 +285,10 @@ export const BATCH = [
     question:
       "Why should an EMR never attempt to place an object between a seizing patient's teeth?",
     choices: [
-      "It is unnecessary and can cause airway obstruction or injury to the teeth and mouth",
-      "It is required by all EMS protocols",
-      "It helps the seizure end faster",
-      "Patients cannot bite their tongue during a seizure",
+      "It is unnecessary and can obstruct the airway or injure the mouth",
+      "It is required by all EMS protocols for actively seizing patients",
+      "It helps the seizure end faster by relaxing the jaw muscles",
+      "Patients cannot bite their tongue during a seizure anyway"
     ],
     answerIndex: 0,
     explanation:
@@ -317,10 +302,10 @@ export const BATCH = [
     question:
       "The seizure activity has stopped and the patient is now unresponsive with noisy, snoring respirations (the postictal period). What should the EMR do?",
     choices: [
-      "Leave the patient exactly as found without repositioning",
-      "Position the patient to help maintain an open airway and monitor breathing closely",
-      "Immediately give oral glucose regardless of consciousness",
-      "Perform chest compressions since the patient is unresponsive",
+      "Leave the patient exactly as found, without any repositioning at all",
+      "Position the patient to keep the airway open and monitor breathing closely",
+      "Immediately give oral glucose by mouth regardless of the level of consciousness",
+      "Begin chest compressions, since the patient is unresponsive after the seizure"
     ],
     answerIndex: 1,
     explanation:
@@ -334,10 +319,10 @@ export const BATCH = [
     question:
       "A patient has one seizure that stops after about a minute, then begins seizing again a few minutes later without regaining full consciousness in between. Why is this presentation especially concerning?",
     choices: [
-      "It is not concerning; repeated seizures are always benign",
-      "This pattern may represent status epilepticus, a life-threatening condition requiring urgent transport",
-      "It means the patient is faking the seizures",
-      "It only matters if the patient is a child",
+      "It is not concerning, since repeated seizures are always harmless",
+      "It may be status epilepticus, a life threat needing urgent transport",
+      "It means the patient is faking the seizures to get some attention",
+      "It matters only if the patient is a child under the age of five"
     ],
     answerIndex: 1,
     explanation:
@@ -351,10 +336,10 @@ export const BATCH = [
     question:
       "Which of the following is an appropriate EMR action for a patient found seizing on the ground near hard furniture?",
     choices: [
-      "Try to hold the patient completely still against the ground",
-      "Move nearby objects away from the patient and, if possible, place something soft under the head",
-      "Pick the patient up and carry them to a different room",
-      "Pour water on the patient's face to stop the seizure",
+      "Hold the patient completely still against the ground until it ends",
+      "Move nearby objects away and put something soft under the head",
+      "Pick the patient up and carry them to a different, safer room",
+      "Pour water on the patient's face to stop the seizure faster"
     ],
     answerIndex: 1,
     explanation:
@@ -385,10 +370,10 @@ export const BATCH = [
     question:
       "You are caring for a postictal patient (confused after a seizure has ended). Which of the following is an appropriate step?",
     choices: [
-      "Ask detailed rapid-fire questions to test orientation immediately",
-      "Speak calmly, reassure the patient, and continue to monitor airway and breathing",
-      "Leave the patient alone to rest without observation",
-      "Encourage the patient to get up and walk immediately",
+      "Ask rapid-fire detailed questions to test orientation immediately",
+      "Speak calmly, reassure the patient, and keep monitoring the airway",
+      "Leave the patient alone to rest without any further observation",
+      "Encourage the patient to stand up and walk around right away"
     ],
     answerIndex: 1,
     explanation:
@@ -405,10 +390,10 @@ export const BATCH = [
     question:
       "Which combination of findings is MOST concerning for anaphylaxis rather than a mild, localized allergic reaction?",
     choices: [
-      "Slight redness only at a bee sting site",
-      "Widespread hives, swelling of the lips and tongue, and difficulty breathing",
-      "A mild itch on one arm with no other symptoms",
-      "A patient who says they feel 'a little warm'",
+      "Slight redness and swelling only at the bee sting site",
+      "Widespread hives, lip and tongue swelling, and trouble breathing",
+      "A mild itch on one arm with no other symptoms of any kind",
+      "A patient who says they feel a little warm and slightly flushed"
     ],
     answerIndex: 1,
     explanation:
@@ -456,10 +441,10 @@ export const BATCH = [
     question:
       "After assisting a patient with their epinephrine auto-injector for anaphylaxis, the patient's breathing does not improve and their condition appears to be worsening. What should the EMR do?",
     choices: [
-      "Assume nothing more can be done and simply wait",
-      "Reassess frequently, continue supportive care and oxygen as needed, and urgently request or continue ALS transport",
-      "Tell the patient they are fine since medication was already given",
-      "Remove the patient's airway adjuncts since they already received treatment",
+      "Assume nothing more can be done and simply wait for ALS to arrive",
+      "Reassess often, give supportive care and oxygen, and get ALS urgently",
+      "Tell the patient they are fine, since medication was already given",
+      "Remove any airway adjuncts, since the patient already got treatment"
     ],
     answerIndex: 1,
     explanation:
@@ -492,10 +477,10 @@ export const BATCH = [
     question:
       "A patient with a known peanut allergy has hives on their arms after eating a snack, but they are speaking normally, breathing without difficulty, and have stable vital signs. What is the most appropriate EMR approach?",
     choices: [
-      "Immediately assist with an epinephrine auto-injector regardless of symptoms",
-      "Monitor the patient closely for any signs of progression while providing reassurance and preparing to act if the reaction worsens",
-      "Tell the patient the reaction is not real",
-      "Discharge the patient from EMS care without any assessment",
+      "Assist with an epinephrine auto-injector right away, whatever the symptoms",
+      "Monitor closely for progression, reassure, and be ready to act if it worsens",
+      "Tell the patient that the reaction is not real and they need not worry",
+      "Release the patient from EMS care without performing any assessment"
     ],
     answerIndex: 1,
     explanation:
@@ -509,10 +494,10 @@ export const BATCH = [
     question:
       "Which of the following is a common trigger for anaphylaxis that an EMR should ask about during history-taking?",
     choices: [
-      "Recent exposure to a known food, medication, or insect sting allergen",
-      "Watching television",
-      "Drinking plain water",
-      "Sitting in a quiet room",
+      "Recent exposure to a known food, medication or sting allergen",
+      "Recent exercise without any known allergen exposure",
+      "Drinking a large amount of plain water before symptoms began",
+      "Sitting in a cold room before the symptoms began"
     ],
     answerIndex: 0,
     explanation:
@@ -528,12 +513,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "You arrive at a scene for a suspected overdose. What is the FIRST priority before approaching the patient?",
-    choices: [
-      "Scene safety, since drug paraphernalia or hazards may be present",
-      "Immediately giving the patient any medication found nearby",
-      "Asking bystanders to leave before assessing anything",
-      "Searching the patient's belongings before assessment",
-    ],
+    choices: ["Scene safety, since drug paraphernalia or hazards may be present", "Immediately giving the patient any medication that is found nearby", "Asking bystanders to leave before assessing anything", "Searching the patient's belongings before assessment"],
     answerIndex: 0,
     explanation:
       "Scene safety is always the first priority in EMS response, and suspected overdose scenes can involve hazards such as needles, unknown substances, or unpredictable patient behavior. Giving unknown medications, dismissing bystanders before assessment, or searching belongings before ensuring safety are all inappropriate first steps.",
@@ -562,12 +542,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "For a suspected opioid overdose patient who is breathing inadequately, what is the EMR's most important immediate action?",
-    choices: [
-      "Support the airway and assist ventilations as needed",
-      "Wait for the patient to wake up on their own",
-      "Give the patient food to help them recover",
-      "Ask the patient to walk around to stay awake",
-    ],
+    choices: ["Support the airway and assist ventilations as needed", "Wait for the patient to wake up on their own first", "Give the patient sugar by mouth to help them recover", "Ask the patient to walk around so they stay awake"],
     answerIndex: 0,
     explanation:
       "Inadequate breathing is an immediate life threat regardless of the cause, so airway support and assisted ventilation take priority. Waiting, giving food, or having a poorly responsive patient walk are all inappropriate and can worsen the outcome.",
@@ -597,10 +572,10 @@ export const BATCH = [
     question:
       "After naloxone is given to a suspected opioid overdose patient per protocol, the patient becomes more alert but is agitated and tries to leave. What is an important safety consideration?",
     choices: [
-      "The effects of naloxone can wear off before the opioid does, so the patient may become sedated again and needs continued monitoring and transport",
-      "Once naloxone is given, the patient no longer needs any further monitoring",
-      "The patient should be allowed to leave immediately since they woke up",
-      "Naloxone permanently cures opioid overdose with no risk of relapse",
+      "Naloxone can wear off before the opioid, so sedation may return; keep monitoring",
+      "Once naloxone is given, the patient needs no further monitoring at all",
+      "The patient should be allowed to leave right away, since they woke up",
+      "Naloxone permanently reverses the overdose, so there is no risk of relapse"
     ],
     answerIndex: 0,
     explanation:
@@ -630,12 +605,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A conscious patient reports swallowing an unknown quantity of pills in a suicide attempt and is now alert and talking. What is the most appropriate EMR action?",
-    choices: [
-      "Induce vomiting immediately regardless of the substance",
-      "Provide supportive care, monitor closely, and arrange prompt transport while gathering history if safely possible",
-      "Leave the patient alone since they are currently talking normally",
-      "Give the patient large amounts of water to dilute the pills",
-    ],
+    choices: ["Induce vomiting right away, whatever the substance that was taken", "Give supportive care, monitor closely, transport, get history if safe", "Leave the patient alone, since they are currently talking normally", "Give the patient large amounts of water to dilute the pills taken"],
     answerIndex: 1,
     explanation:
       "Supportive care, close monitoring, and prompt transport are appropriate for a poisoning patient, with continued reassessment since deterioration can occur even after an initially stable presentation. Inducing vomiting or giving fluids without medical direction can be harmful depending on the substance, and leaving the patient unmonitored is unsafe.",
@@ -669,9 +639,9 @@ export const BATCH = [
       "A pregnant patient reports contractions that are close together and states she feels the urge to push. What finding would MOST strongly suggest delivery is imminent?",
     choices: [
       "Crowning, where the baby's head is visible at the vaginal opening",
-      "The patient reports mild nausea",
-      "The patient is thirsty",
-      "The patient's contractions are 20 minutes apart",
+      "The patient reports mild nausea that began along with the contractions",
+      "The patient says she is very thirsty and asks for a glass of water",
+      "Contractions that are spaced about 20 minutes apart and are irregular"
     ],
     answerIndex: 0,
     explanation:
@@ -703,9 +673,9 @@ export const BATCH = [
       "When preparing to assist with an imminent field delivery, which of the following is an appropriate basic supportive action?",
     choices: [
       "Support the baby's head as it delivers and avoid pulling on the baby",
-      "Pull firmly on the baby as soon as any part is visible",
-      "Insert fingers into the birth canal to speed delivery",
-      "Have the mother stand and walk during active pushing",
+      "Pull firmly on the baby as soon as any part of it becomes visible",
+      "Insert your fingers into the birth canal to help speed the delivery",
+      "Have the mother stand up and walk around during active pushing"
     ],
     answerIndex: 0,
     explanation:
@@ -720,9 +690,9 @@ export const BATCH = [
       "Immediately after a newborn delivers, which action is a basic EMR priority?",
     choices: [
       "Dry, warm, and stimulate the newborn while assessing breathing and color",
-      "Submerge the newborn in cold water",
-      "Immediately separate the newborn from any warming source",
-      "Delay any assessment of the newborn for several minutes",
+      "Submerge the newborn briefly in cold water to stimulate the first breath",
+      "Separate the newborn right away from any warming source or skin contact",
+      "Delay any assessment of the newborn for several minutes after delivery"
     ],
     answerIndex: 0,
     explanation:
@@ -736,10 +706,10 @@ export const BATCH = [
     question:
       "A newborn is delivered and is not breathing after initial drying and stimulation. What is the appropriate EMR action?",
     choices: [
-      "Begin positive-pressure ventilation for the newborn per basic newborn resuscitation guidance",
-      "Wait several minutes before taking any action",
-      "Assume the newborn will start breathing on its own with no intervention",
-      "Focus only on the mother and ignore the newborn's breathing status",
+      "Begin positive-pressure ventilation per basic newborn resuscitation guidance",
+      "Wait several minutes before taking any action to see if breathing begins",
+      "Assume the newborn will start breathing on its own without intervention",
+      "Focus only on the mother and ignore the newborn's breathing status for now"
     ],
     answerIndex: 0,
     explanation:
@@ -752,12 +722,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "After a normal, uncomplicated delivery, what should the EMR do with the placenta if it has not yet delivered by the time of transport?",
-    choices: [
-      "Forcefully pull on the umbilical cord to remove the placenta before transport",
-      "Do not pull on the cord; transport the mother and newborn and allow the placenta to deliver on its own or at the hospital",
-      "Leave the placenta and mother behind and transport only the newborn",
-      "Cut the umbilical cord as close to the newborn as possible before any other care",
-    ],
+    choices: ["Pull firmly on the cord to remove the placenta before transport", "Don't pull the cord; transport and let the placenta deliver on its own", "Leave the mother and placenta behind and transport only the newborn", "Cut the cord as close to the newborn as possible before any other care"],
     answerIndex: 1,
     explanation:
       "The placenta should never be forcibly pulled out; it is generally allowed to deliver spontaneously, and if it has not delivered, the mother and newborn are transported together. Separating the mother from the newborn, or forceful cord traction, are inappropriate and can cause harm.",
@@ -769,12 +734,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A woman in labor tells you this is her fourth pregnancy and her labors have historically progressed very quickly. How should this history affect your planning?",
-    choices: [
-      "It should not affect planning at all",
-      "It should increase your suspicion that delivery may occur rapidly and prompt earlier preparation for field delivery",
-      "It means delivery will definitely take several hours",
-      "It means transport should always be delayed regardless of her symptoms",
-    ],
+    choices: ["It should not affect your planning for the delivery at all", "It raises suspicion of a fast delivery; prepare earlier for a field birth", "It means the delivery will definitely take several more hours this time", "It means transport should be delayed, whatever her current symptoms are"],
     answerIndex: 1,
     explanation:
       "A history of rapid prior labors is relevant information that should increase suspicion for a fast-progressing labor and prompt earlier preparation for a possible field delivery. It does not guarantee a specific timeline in either direction, and should not automatically delay transport if delivery is not otherwise imminent.",
@@ -787,10 +747,10 @@ export const BATCH = [
     question:
       "Which basic supportive care measure is appropriate for a woman in active labor who is being transported before delivery is imminent?",
     choices: [
-      "Position her comfortably, often left side or with knees bent, and offer reassurance while monitoring closely",
-      "Have her lie flat on her back with legs straight for the entire transport",
-      "Encourage her to hold her breath continuously",
-      "Discourage any communication during transport",
+      "Position comfortably, often on the left side or knees bent, reassure, and monitor",
+      "Have her lie flat on her back with her legs straight for the whole transport",
+      "Encourage her to hold her breath continuously during each contraction",
+      "Discourage any conversation with her during the transport to the hospital"
     ],
     answerIndex: 0,
     explanation:
@@ -804,10 +764,10 @@ export const BATCH = [
     question:
       "During delivery, the umbilical cord is visible in the birth canal before the baby (a prolapsed cord) is suspected based on what the patient describes. What is the most appropriate EMR response?",
     choices: [
-      "This is a low-priority finding requiring no urgency",
-      "This is a potential emergency requiring immediate positioning changes and urgent transport with ALS notification",
-      "Pull on the cord to reposition it",
-      "Delay any action since it will likely resolve on its own",
+      "A low-priority finding that requires no special urgency",
+      "An emergency: reposition right away and transport with ALS",
+      "Pull gently on the cord to move it out of the baby's way",
+      "Wait and watch, since it will likely resolve on its own"
     ],
     answerIndex: 1,
     explanation:
@@ -842,10 +802,10 @@ export const BATCH = [
     question:
       "Before approaching a patient experiencing a behavioral emergency, what should the EMR prioritize?",
     choices: [
-      "Personal and scene safety, including identifying possible exit routes and any weapons",
-      "Immediately physically restraining the patient",
-      "Arguing with the patient to prove a point",
-      "Ignoring any signs of agitation",
+      "Personal and scene safety, including exits and any weapons",
+      "Physically restraining the patient right away for safety",
+      "Arguing with the patient to correct their beliefs",
+      "Ignoring any signs of agitation so as not to provoke them"
     ],
     answerIndex: 0,
     explanation:
@@ -860,9 +820,9 @@ export const BATCH = [
       "Which communication approach is generally most effective when trying to de-escalate an agitated patient?",
     choices: [
       "Speaking in a calm, non-threatening tone and using simple, clear language",
-      "Yelling louder than the patient",
-      "Standing very close and blocking the patient's exit",
-      "Arguing about whether the patient's concerns are valid",
+      "Yelling louder than the patient so that your instructions are clearly heard",
+      "Standing very close to the patient and blocking the exit from the room",
+      "Arguing with the patient about whether their concerns are actually valid"
     ],
     answerIndex: 0,
     explanation:
@@ -893,10 +853,10 @@ export const BATCH = [
     question:
       "A patient having a behavioral emergency suddenly picks up an object that could be used as a weapon. What should the EMR do?",
     choices: [
-      "Continue standing close and attempt to grab the object",
-      "Retreat to a safe distance and request law enforcement assistance before any further patient contact",
-      "Ignore the object and continue the assessment as planned",
-      "Try to physically overpower the patient alone",
+      "Keep standing close and try to grab the object away from the patient",
+      "Retreat to a safe distance and request law enforcement before more contact",
+      "Ignore the object and continue the assessment exactly as it was planned",
+      "Try to physically overpower the patient alone before the object is used"
     ],
     answerIndex: 1,
     explanation:
@@ -910,10 +870,10 @@ export const BATCH = [
     question:
       "A patient expresses thoughts of wanting to harm themselves. How should the EMR respond?",
     choices: [
-      "Dismiss the statement as an exaggeration",
-      "Take the statement seriously, remain calm and supportive, and ensure appropriate resources and transport are arranged",
-      "Leave the patient alone immediately to give them space",
-      "Argue with the patient about why they should not feel that way",
+      "Dismiss the statement as an exaggeration made for attention",
+      "Take it seriously, stay calm and supportive, and arrange help",
+      "Leave the patient alone right away to give them some space",
+      "Argue with the patient about why they should not feel that way"
     ],
     answerIndex: 1,
     explanation:
@@ -926,12 +886,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following is an appropriate general principle when caring for a patient experiencing a behavioral or psychiatric emergency?",
-    choices: [
-      "Treat the patient with the same dignity, respect, and thorough assessment given to any other medical patient",
-      "Assume the underlying cause is never medical",
-      "Automatically restrain every behavioral emergency patient before assessment",
-      "Avoid speaking directly to the patient at all",
-    ],
+    choices: ["Give the same dignity, respect, and full assessment as any other patient", "Assume that the underlying cause of the behavior is never medical", "Automatically restrain every behavioral patient before any assessment", "Avoid speaking directly to the patient at any point during the call"],
     answerIndex: 0,
     explanation:
       "Patients with behavioral or psychiatric emergencies deserve the same dignity, respect, and careful assessment as any other patient, and underlying medical causes (such as hypoglycemia or hypoxia) should always be considered. Automatic restraint or refusing to speak with the patient are not appropriate general principles.",
@@ -1003,10 +958,10 @@ export const BATCH = [
     question:
       "What is the most appropriate basic EMR care for a conscious patient with suspected heat exhaustion?",
     choices: [
-      "Move the patient to a cooler environment, remove excess clothing, and provide fluids if they are alert and able to swallow",
-      "Have the patient continue physical activity to sweat out the heat",
-      "Wrap the patient in extra blankets",
-      "Give the patient ice water to drink as fast as possible in large amounts",
+      "Move to a cooler place, remove extra clothing, and give fluids if able to swallow",
+      "Have the patient continue physical activity to sweat out the excess heat",
+      "Wrap the patient in extra blankets to prevent shivering and further heat loss",
+      "Have the patient drink large amounts of ice water as fast as possible"
     ],
     answerIndex: 0,
     explanation:
@@ -1054,10 +1009,10 @@ export const BATCH = [
     question:
       "A conscious patient with heat exhaustion is unable to keep down oral fluids and is vomiting. What should the EMR do?",
     choices: [
-      "Continue forcing oral fluids regardless of vomiting",
-      "Stop oral fluids, position to protect the airway, cool the patient, and arrange transport",
-      "Assume the patient is fine and end the assessment",
-      "Ignore the vomiting and focus only on temperature",
+      "Keep giving oral fluids anyway, whether or not the patient vomits",
+      "Stop oral fluids, protect the airway, cool the patient, and transport",
+      "Assume the patient is fine and end the assessment at that point",
+      "Ignore the vomiting and focus only on lowering the body temperature"
     ],
     answerIndex: 1,
     explanation:
@@ -1070,12 +1025,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which population is generally at higher risk for heat-related illness?",
-    choices: [
-      "Young, healthy athletes exercising in the shade with adequate hydration",
-      "Elderly patients, young children, and those with chronic illness in hot environments",
-      "Patients who remain indoors in air conditioning all day",
-      "No group has a higher risk than any other",
-    ],
+    choices: ["Young, healthy athletes exercising in the shade with plenty of water and regular breaks", "Elderly patients, young children, and those with chronic illness in hot environments", "Patients who remain indoors in air conditioning for most of the day", "Every group has the same risk, so no group needs special attention in heat"],
     answerIndex: 1,
     explanation:
       "Elderly patients, young children, and those with chronic illness have reduced ability to regulate body temperature and are at higher risk for heat-related illness, especially in hot environments. Well-hydrated, healthy individuals exercising in shade, or people who remain in air conditioning, are at comparatively lower risk.",
@@ -1108,10 +1058,10 @@ export const BATCH = [
     question:
       "What is an appropriate basic EMR action for a conscious patient with mild hypothermia?",
     choices: [
-      "Move the patient to a warm environment, remove wet clothing, and cover with dry blankets",
-      "Vigorously rub the patient's arms and legs to warm them quickly",
-      "Give the patient alcohol to drink to warm them up",
-      "Leave wet clothing in place to conserve time",
+      "Move to warmth, remove wet clothing, and cover with dry blankets",
+      "Rub the patient's arms and legs vigorously to warm them quickly",
+      "Give the patient some alcohol to drink to help warm them up",
+      "Leave the wet clothing in place to save time on the scene"
     ],
     answerIndex: 0,
     explanation:
@@ -1124,12 +1074,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A patient with suspected moderate to severe hypothermia is found unresponsive with very slow, weak breathing. What is an important principle of care?",
-    choices: [
-      "Handle the patient gently, since rough movement can trigger dangerous heart rhythms in significant hypothermia",
-      "It is safe to move and handle the patient roughly since they are unresponsive",
-      "Warming is not necessary if the patient is unresponsive",
-      "Vigorous exercise should be encouraged once the patient wakes up",
-    ],
+    choices: ["Handle gently, since rough movement can trigger dangerous rhythms", "Rough handling is safe, since the patient is already unresponsive", "Warming is not necessary if the patient is unresponsive", "Encourage vigorous exercise once the patient wakes up"],
     answerIndex: 0,
     explanation:
       "In moderate to severe hypothermia, the heart can be very sensitive to rough handling, which may trigger dangerous arrhythmias, so patients should be moved and handled gently. Warming is still important, and rough handling or vigorous exercise are both inappropriate and potentially dangerous in this condition.",
@@ -1141,12 +1086,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A patient with frostbite has a pale, hard, numb area on their fingers. What is an appropriate basic EMR action?",
-    choices: [
-      "Protect the area from further injury and cold exposure, and avoid rubbing or massaging the affected tissue",
-      "Vigorously rub the fingers to restore circulation",
-      "Break any blisters that are present",
-      "Apply direct high heat, such as a heating pad set on high",
-    ],
+    choices: ["Protect it from injury and cold, and avoid rubbing or massaging it", "Rub the fingers vigorously to restore circulation to the tissue", "Break any blisters that are present to relieve the pressure", "Apply strong direct heat, such as a heating pad set on high"],
     answerIndex: 0,
     explanation:
       "Frostbitten tissue should be protected from further cold exposure and physical trauma; rubbing, massaging, breaking blisters, or applying direct high heat can all cause additional tissue damage. Gentle protection and prompt transport for further care are the appropriate basic measures.",
@@ -1160,9 +1100,9 @@ export const BATCH = [
       "Why should wet clothing be removed and replaced with dry coverings as soon as reasonably possible in a cold-exposed patient?",
     choices: [
       "Wet clothing significantly increases the rate of heat loss from the body",
-      "Wet clothing has no effect on body temperature",
-      "It is only a comfort issue, not a medical concern",
-      "Dry clothing is never necessary in cold environments",
+      "Wet clothing has no real effect on body temperature once the patient is inside",
+      "Removing it is purely a comfort measure and not a true medical concern",
+      "Dry clothing is never necessary once the patient is out of the cold wind"
     ],
     answerIndex: 0,
     explanation:
@@ -1177,9 +1117,9 @@ export const BATCH = [
       "Which of the following is a recognized risk factor for hypothermia that an EMR should consider?",
     choices: [
       "Prolonged outdoor exposure, wet clothing, and extremes of age",
-      "Being indoors in a heated home",
-      "Recent moderate exercise in a warm gym",
-      "Wearing dry, weather-appropriate winter clothing",
+      "Spending the day indoors in a well-heated home with family",
+      "Recent moderate exercise in a warm, well-ventilated gym",
+      "Wearing dry, layered, weather-appropriate winter clothing"
     ],
     answerIndex: 0,
     explanation:
@@ -1195,12 +1135,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following is part of a basic EMR primary assessment for any medical patient?",
-    choices: [
-      "Checking for a life-threatening problem with airway, breathing, and circulation",
-      "Asking only about the patient's insurance information",
-      "Only assessing the patient's clothing",
-      "Skipping assessment if the patient appears calm",
-    ],
+    choices: ["Checking for life threats in airway, breathing, and circulation", "Asking first about the patient's insurance and billing information", "Assessing the patient's clothing and belongings for medical clues", "Skipping the assessment entirely if the patient appears to be calm"],
     answerIndex: 0,
     explanation:
       "A basic primary assessment always includes checking for immediate life threats involving the airway, breathing, and circulation, regardless of how calm the patient may appear. Insurance information and clothing are not part of a primary assessment.",
@@ -1213,10 +1148,10 @@ export const BATCH = [
     question:
       "A patient complains of chest pain. Which basic EMR action is appropriate while awaiting further care?",
     choices: [
-      "Keep the patient calm, position for comfort, monitor closely, and provide supportive care within EMR scope",
-      "Have the patient perform strenuous exercise to see if the pain worsens",
+      "Keep the patient calm and comfortable, monitor, and give supportive care",
+      "Have the patient do strenuous exercise to see whether the pain gets worse",
       "Ignore the complaint if the patient looks otherwise well",
-      "Tell the patient it is probably nothing serious",
+      "Tell the patient that it is probably nothing serious"
     ],
     answerIndex: 0,
     explanation:
@@ -1230,10 +1165,10 @@ export const BATCH = [
     question:
       "A patient reports sudden, severe abdominal pain and appears pale and sweaty. What is the most appropriate EMR approach?",
     choices: [
-      "Treat this as a potentially serious condition, monitor for signs of shock, and arrange prompt transport",
-      "Assume it is simple indigestion and take no further action",
-      "Have the patient eat something to see if the pain improves",
-      "Discharge the patient from EMS care since abdominal pain is rarely serious",
+      "Treat it as potentially serious, monitor for shock, and arrange prompt transport",
+      "Assume it is simple indigestion and take no further action beyond reassurance",
+      "Have the patient eat something light to see whether the pain begins to improve",
+      "Release the patient from EMS care, since sudden abdominal pain is rarely serious"
     ],
     answerIndex: 0,
     explanation:
@@ -1247,10 +1182,10 @@ export const BATCH = [
     question:
       "A patient suddenly faints (syncope) but quickly regains consciousness and appears alert. What is an appropriate EMR action?",
     choices: [
-      "Assume nothing further needs to be done since the patient woke up quickly",
-      "Assess for injury from the fall, evaluate for a possible underlying cause, and monitor closely",
-      "Immediately have the patient stand up and walk to prove they are fine",
-      "Skip vital signs since the patient regained consciousness",
+      "Assume nothing further is needed, since the patient woke up so quickly",
+      "Assess for injury from the fall, look for an underlying cause, and monitor",
+      "Have the patient stand up and walk right away to prove they are fine",
+      "Skip vital signs, since the patient has already regained consciousness"
     ],
     answerIndex: 1,
     explanation:
@@ -1281,10 +1216,10 @@ export const BATCH = [
     question:
       "An EMR is caring for a patient with nausea and vomiting who is otherwise alert with stable vital signs. What is an appropriate action?",
     choices: [
-      "Position the patient to protect the airway if vomiting occurs, monitor closely, and provide reassurance",
-      "Force the patient to eat solid food immediately",
-      "Give the patient any available medication to stop vomiting",
-      "Ignore the complaint since it seems minor",
+      "Position to protect the airway if vomiting occurs, monitor, and reassure",
+      "Have the patient eat solid food right away to settle the stomach",
+      "Give the patient any available medication to make the vomiting stop",
+      "Ignore the complaint, since nausea and vomiting seem fairly minor"
     ],
     answerIndex: 0,
     explanation:
@@ -1297,12 +1232,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following best describes the appropriate EMR role when a patient's condition is beyond EMR scope of practice?",
-    choices: [
-      "Attempt any intervention regardless of training level",
-      "Provide basic supportive care within scope and request a higher level of care as soon as possible",
-      "Do nothing and wait silently for help to arrive",
-      "Tell the patient there is nothing that can be done",
-    ],
+    choices: ["Attempt any intervention, regardless of training level", "Give basic supportive care in scope and request higher care quickly", "Do nothing and wait quietly for help to arrive", "Tell the patient that nothing can be done until the hospital visit"],
     answerIndex: 1,
     explanation:
       "When a patient's needs exceed EMR scope of practice, the correct action is to provide basic supportive care within scope and request a higher level of care promptly. Attempting interventions outside of training, doing nothing, or telling the patient nothing can be done are all inappropriate.",
@@ -1315,10 +1245,10 @@ export const BATCH = [
     question:
       "A patient reports a sudden, severe headache described as 'the worst headache of my life.' What should the EMR do?",
     choices: [
-      "Dismiss it as a routine headache and take no action",
-      "Treat this as a potentially serious condition, monitor closely, and arrange prompt transport",
-      "Give the patient any available pain medication",
-      "Tell the patient to lie down alone in a dark room without further assessment",
+      "Dismiss it as a routine headache and take no further action",
+      "Treat it as potentially serious, monitor closely, and arrange prompt transport",
+      "Give the patient whatever pain medication happens to be available",
+      "Tell the patient to lie down alone in a dark room without further assessment"
     ],
     answerIndex: 1,
     explanation:
@@ -1332,10 +1262,10 @@ export const BATCH = [
     question:
       "Why is ongoing reassessment important for any medical patient in EMR care?",
     choices: [
-      "A patient's condition can change over time, and reassessment helps detect improvement or deterioration",
-      "Reassessment is not necessary once initial vital signs are obtained",
-      "Reassessment only matters for trauma patients",
-      "Reassessment is only needed if the patient requests it",
+      "Conditions change over time, and reassessment catches improvement or decline",
+      "Reassessment is not necessary once the initial vital signs are obtained",
+      "Reassessment matters only for trauma patients, not medical patients",
+      "Reassessment is needed only if the patient specifically asks for it"
     ],
     answerIndex: 0,
     explanation:
@@ -1349,10 +1279,10 @@ export const BATCH = [
     question:
       "Which of the following is an appropriate general principle for EMR history-taking (SAMPLE-style history)?",
     choices: [
-      "Ask about signs/symptoms, allergies, medications, pertinent history, last oral intake, and events leading up to the emergency",
-      "Only ask about the patient's name",
-      "Avoid asking about medications since it is not relevant",
-      "Skip history-taking entirely if the patient looks stable",
+      "Ask about symptoms, allergies, medications, history, last intake, and events",
+      "Ask only for the patient's name and date of birth, then begin transport",
+      "Avoid asking about medications, since they are not relevant to an EMR",
+      "Skip history-taking entirely if the patient looks stable on arrival"
     ],
     answerIndex: 0,
     explanation:
@@ -1366,10 +1296,10 @@ export const BATCH = [
     question:
       "A patient tells you they have a known seizure disorder and take medication for it daily but missed their last dose. How is this history relevant?",
     choices: [
-      "It has no relevance to the current presentation",
-      "Missed anti-seizure medication can increase the risk of a breakthrough seizure and is important information to relay to further care providers",
-      "It means the patient is lying about having a seizure disorder",
-      "It only matters if the patient is a child",
+      "It has no relevance to the current presentation or care",
+      "A missed dose raises seizure risk and should be passed on",
+      "It suggests the patient is lying about the seizure disorder",
+      "It matters only if the patient is a child or adolescent"
     ],
     answerIndex: 1,
     explanation:
@@ -1383,10 +1313,10 @@ export const BATCH = [
     question:
       "An unresponsive patient has no medical alert jewelry or identification. Why should the EMR still ask bystanders about medical history?",
     choices: [
-      "Bystanders never have useful information",
-      "Bystanders may provide important information about the patient's medical history, medications, or events leading up to the emergency",
-      "It is only useful for legal documentation, not patient care",
-      "This step should be skipped to save time",
+      "Bystanders rarely have useful information about a stranger",
+      "They may know the history, medications, or what happened",
+      "It is useful only for legal documentation, not for care",
+      "This step should be skipped to save time on scene"
     ],
     answerIndex: 1,
     explanation:
@@ -1400,10 +1330,10 @@ export const BATCH = [
     question:
       "Which is the most appropriate basic action for an EMR encountering a conscious patient complaining of general weakness and no other specific complaint?",
     choices: [
-      "Perform a thorough assessment including vital signs and history, since general weakness can have many possible causes",
-      "Assume it is not a real complaint and move on",
-      "Only ask about the weather",
-      "Refuse to assess the patient without a more specific complaint",
+      "Assess thoroughly with vitals and history, since weakness has many causes",
+      "Assume it is not a real complaint and move on to other tasks",
+      "Ask only about recent activity and skip the vital signs",
+      "Decline to assess until the patient gives a more specific complaint"
     ],
     answerIndex: 0,
     explanation:
@@ -1417,10 +1347,10 @@ export const BATCH = [
     question:
       "A patient with a known seizure disorder has a single brief seizure that stops on its own, and the patient is now returning to their normal baseline. What is an appropriate EMR consideration?",
     choices: [
-      "This always requires no further evaluation or transport",
-      "Continue to monitor the patient, gather history, and follow local protocol regarding transport, since patients with known seizure disorders can still have complications",
-      "Assume the patient is fully recovered and leave immediately",
-      "Restrain the patient during the postictal period",
+      "Nothing further is needed for a known seizure disorder",
+      "Keep monitoring, gather history, and follow transport protocol",
+      "Leave once the patient says they are feeling normal again",
+      "Restrain the patient during the postictal period for safety"
     ],
     answerIndex: 1,
     explanation:
@@ -1475,10 +1405,10 @@ export const BATCH = [
     question:
       "A patient outside on a very hot day begins seizing. Bystanders say the patient has no known seizure history and has been complaining of a headache and not sweating despite the heat. What should the EMR consider?",
     choices: [
-      "This is unrelated to the heat and should be treated as a routine seizure with no other concerns",
-      "The seizure could be related to severe heat stroke, and cooling along with seizure precautions and urgent transport should both be prioritized",
-      "The patient must be faking the seizure",
-      "No treatment is needed since the seizure will resolve on its own with no consequences",
+      "Unrelated to the heat; treat it as a routine seizure with no other concerns",
+      "Possibly from heat stroke; cool the patient, take seizure precautions, transport",
+      "A sign that the patient must be faking the seizure for some reason",
+      "Nothing; no treatment is needed, since it will resolve on its own"
     ],
     answerIndex: 1,
     explanation:
@@ -1491,12 +1421,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A pregnant patient in active labor reports feeling dizzy and short of breath while lying flat on her back in the ambulance. What is a likely explanation and appropriate action?",
-    choices: [
-      "This is unrelated to her position and no change is needed",
-      "Lying flat may cause the uterus to compress major blood vessels; repositioning her onto her side may help improve her symptoms",
-      "She should be encouraged to sit up and walk immediately",
-      "This means delivery is imminent regardless of other findings",
-    ],
+    choices: ["It is unrelated to her position, so no change in care is needed", "Lying flat lets the uterus compress major vessels; turn her onto her side", "She should be helped to sit up and walk around the ambulance right away", "It means delivery is imminent, regardless of any other findings"],
     answerIndex: 1,
     explanation:
       "In later pregnancy, lying flat on the back can allow the uterus to compress major blood vessels, reducing blood return to the heart and causing dizziness and shortness of breath; repositioning onto the side (commonly the left side) is a basic, well-recognized measure that can relieve these symptoms. This is unrelated to whether delivery is imminent, and having her walk during active labor with these symptoms would not be appropriate.",
@@ -1509,10 +1434,10 @@ export const BATCH = [
     question:
       "An EMR is caring for a patient with a suspected overdose who becomes combative and confused after initially being calm. What should the EMR prioritize?",
     choices: [
-      "Personal safety while continuing to monitor the patient's airway and breathing as closely as safely possible",
-      "Physically restraining the patient alone regardless of safety",
-      "Leaving the scene entirely without notifying anyone",
-      "Ignoring the behavior change since it is expected in overdose patients",
+      "Personal safety, while watching the airway and breathing as closely as is safe",
+      "Physically restraining the patient alone, regardless of your own safety",
+      "Leaving the scene entirely without notifying anyone about the situation",
+      "Ignoring the behavior change, since it is expected in overdose patients"
     ],
     answerIndex: 0,
     explanation:
@@ -1546,10 +1471,10 @@ export const BATCH = [
     question:
       "A patient with altered mental status has a medical bracelet indicating diabetes but cannot reliably swallow safely. What is the appropriate EMR action regarding oral glucose?",
     choices: [
-      "Give oral glucose anyway since the bracelet confirms diabetes",
-      "Do not give anything by mouth; focus on airway management, supportive care, and requesting a higher level of care",
-      "Force the patient to swallow water first to test their ability",
-      "Give the oral glucose but only a very small amount",
+      "Give oral glucose anyway, since the bracelet confirms the patient has diabetes",
+      "Give nothing by mouth; manage the airway, support, and request higher care",
+      "Have the patient swallow some water first to test whether they can swallow",
+      "Give oral glucose, but only a very small amount placed between cheek and gum"
     ],
     answerIndex: 1,
     explanation:
@@ -1583,10 +1508,10 @@ export const BATCH = [
     question:
       "A stroke screen finding resolves completely within a few minutes, and the patient returns to baseline before you finish your assessment. What should the EMR do?",
     choices: [
-      "Assume nothing further is needed since symptoms resolved",
-      "Still treat this seriously, document the timeline, and arrange transport, since resolved symptoms can represent a transient event that may recur or indicate ongoing risk",
-      "Refuse transport since the patient looks normal now",
-      "Tell the patient it was definitely not a medical event",
+      "Nothing further is needed, since the symptoms have fully resolved",
+      "Treat it seriously, document the timeline, and arrange transport",
+      "Recommend no transport, since the patient now looks normal",
+      "Tell the patient it was definitely not a medical event"
     ],
     answerIndex: 1,
     explanation:
@@ -1600,10 +1525,10 @@ export const BATCH = [
     question:
       "Which of the following is an appropriate basic supportive measure for a patient with suspected stroke who has an intact gag reflex and is not in immediate distress?",
     choices: [
-      "Keep the patient positioned comfortably, monitor the airway, and avoid giving anything by mouth if swallowing is impaired",
-      "Immediately give the patient food to keep their strength up",
-      "Have the patient try to walk to prove their strength is normal",
-      "Ignore airway monitoring since the patient is currently breathing",
+      "Position comfortably, watch the airway, nothing by mouth if swallowing is impaired",
+      "Give the patient food right away to keep their strength up during transport",
+      "Have the patient try to walk to show that their strength is still normal",
+      "Stop monitoring the airway, since the patient is currently breathing well"
     ],
     answerIndex: 0,
     explanation:
@@ -1620,10 +1545,10 @@ export const BATCH = [
     question:
       "A child has a seizure during a high fever (a febrile seizure). What is an appropriate basic EMR action?",
     choices: [
-      "Protect the child from injury during the seizure and support the airway afterward, then arrange evaluation",
-      "Immerse the child in an ice bath immediately during the seizure",
-      "Restrain the child's movements firmly",
-      "Give the child oral medication during the active seizure",
+      "Protect from injury, support the airway afterward, and arrange evaluation",
+      "Immerse the child in an ice bath right away while the seizure continues",
+      "Restrain the child's arms and legs firmly until the movements stop",
+      "Give the child an oral fever medication during the active seizure"
     ],
     answerIndex: 0,
     explanation:
@@ -1636,12 +1561,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Bystanders describe a patient's seizure as lasting 'several minutes and still going' when EMS arrives. Why is this duration significant?",
-    choices: [
-      "It is not significant and requires no change in urgency",
-      "A prolonged, ongoing seizure is more likely to represent status epilepticus, a true emergency requiring urgent transport",
-      "It means the patient is definitely faking",
-      "It only matters if the seizure involves just one limb",
-    ],
+    choices: ["It is not significant and does not call for any change in urgency", "It may be status epilepticus, an emergency needing rapid transport", "It suggests the patient may be faking the seizure activity for attention", "It matters only if the seizure activity involves a single limb or one side"],
     answerIndex: 1,
     explanation:
       "A seizure that continues for several minutes without stopping raises concern for status epilepticus, a life-threatening condition that requires urgent transport and escalation of care. This duration is clinically significant, not something to be dismissed, and the concern applies regardless of which limbs are involved.",
@@ -1675,9 +1595,9 @@ export const BATCH = [
       "Which route of exposure is a recognized cause of anaphylaxis that an EMR should ask about during history-taking?",
     choices: [
       "Insect stings, foods, and medications",
-      "Reading a book",
-      "Listening to loud music",
-      "Wearing sunglasses",
+      "Reading a book under bright light",
+      "Listening to loud music on headphones",
+      "Wearing tinted sunglasses outdoors"
     ],
     answerIndex: 0,
     explanation:
@@ -1694,10 +1614,10 @@ export const BATCH = [
     question:
       "You arrive at a scene where a patient is found down near an open container of household chemicals with a strong odor in the air. What should the EMR do BEFORE entering the immediate area?",
     choices: [
-      "Assess the scene for hazards and consider whether specialized hazardous materials resources are needed before approaching",
-      "Rush in immediately without any assessment of the fumes",
-      "Open all windows and doors before assessing anything else",
-      "Remove the chemical container yourself before assessing the patient",
+      "Check for hazards and consider whether hazmat resources are needed first",
+      "Rush in immediately to the patient without any assessment of the fumes",
+      "Open all the windows and doors before assessing anything else on scene",
+      "Remove the chemical container yourself before assessing the patient"
     ],
     answerIndex: 0,
     explanation:
@@ -1711,10 +1631,10 @@ export const BATCH = [
     question:
       "A patient who took an unknown substance is now awake, alert, and denies any symptoms, but bystanders are worried. What is the most appropriate EMR action?",
     choices: [
-      "Take the bystander concerns seriously, perform a thorough assessment, and encourage transport for evaluation even if the patient currently feels well",
-      "Dismiss bystander concerns entirely since the patient denies symptoms",
-      "Leave without any assessment since the patient looks fine",
-      "Assume bystanders are always wrong",
+      "Take the concerns seriously, assess fully, and encourage evaluation",
+      "Dismiss the bystanders' concerns, since the patient denies symptoms",
+      "Leave without any assessment, since the patient looks fine",
+      "Assume the bystanders are overreacting and reassure them"
     ],
     answerIndex: 0,
     explanation:
@@ -1728,10 +1648,10 @@ export const BATCH = [
     question:
       "Which finding in a suspected overdose patient would most strongly indicate the need for immediate airway intervention?",
     choices: [
-      "The patient is snoring loudly and has minimal chest rise with each breath",
+      "Loud snoring with very little chest rise on each breath",
       "The patient is speaking clearly in full sentences",
-      "The patient's pupils are of normal size",
-      "The patient's skin is warm and dry",
+      "The patient's pupils are of normal size and reactive",
+      "The patient's skin is warm, dry, and of normal color"
     ],
     answerIndex: 0,
     explanation:
@@ -1748,10 +1668,10 @@ export const BATCH = [
     question:
       "Which of the following is an appropriate basic EMR action once a newborn has delivered and is breathing well, pink, and active?",
     choices: [
-      "Dry and keep the newborn warm, and place skin-to-skin with the mother if possible while continuing to monitor both",
-      "Immediately separate the newborn from the mother for an extended period",
-      "Submerge the newborn briefly in cool water to stimulate breathing further",
-      "Withhold warming since the newborn already appears well",
+      "Dry and warm the newborn, skin-to-skin with mother if possible, and monitor both",
+      "Separate the newborn from the mother right away for an extended period",
+      "Briefly submerge the newborn in cool water to stimulate breathing further",
+      "Withhold warming measures, since the newborn already appears to be well"
     ],
     answerIndex: 0,
     explanation:
@@ -1765,10 +1685,10 @@ export const BATCH = [
     question:
       "After delivery, the mother has heavy, ongoing vaginal bleeding. What is an appropriate basic EMR action?",
     choices: [
-      "Monitor for shock, provide supportive care within scope, and arrange urgent transport",
-      "Assume postpartum bleeding is never a concern",
-      "Delay any transport since bleeding after delivery is always minor",
-      "Focus only on the newborn and ignore the mother's bleeding",
+      "Monitor for shock, give supportive care within scope, and arrange urgent transport",
+      "Assume that bleeding after delivery is never a concern and simply observe",
+      "Delay transport, since bleeding after delivery is always minor and self-limited",
+      "Focus only on caring for the newborn and leave the mother's bleeding for later"
     ],
     answerIndex: 0,
     explanation:
@@ -1782,10 +1702,10 @@ export const BATCH = [
     question:
       "A pregnant patient in her third trimester is involved in a minor fall and reports no pain but is worried about the baby. What is an appropriate EMR action?",
     choices: [
-      "Perform a thorough assessment of the mother, monitor for any signs of complication, and arrange transport for further evaluation",
-      "Tell her not to worry and leave without any assessment",
-      "Only assess for injuries to her extremities and nothing else",
-      "Assume the baby cannot be affected by any fall",
+      "Assess her thoroughly, watch for complications, and arrange evaluation",
+      "Tell her not to worry and leave without performing an assessment",
+      "Assess only her extremities for injury and check nothing else",
+      "Assume the baby cannot be affected by a fall this minor"
     ],
     answerIndex: 0,
     explanation:
@@ -1798,12 +1718,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A patient states she is 'about 7 months pregnant' and is having occasional, mild, irregular contractions but no other symptoms. What is the most appropriate EMR interpretation?",
-    choices: [
-      "This clearly means delivery is imminent and field delivery should be prepared for immediately",
-      "This may represent normal Braxton-Hicks-type contractions or early labor; continued assessment and transport for evaluation is appropriate",
-      "This requires no assessment at all since it is 'probably nothing'",
-      "This means the pregnancy is not real",
-    ],
+    choices: ["Delivery is clearly imminent, so prepare right away for a field delivery", "Possibly Braxton-Hicks or early labor; keep assessing and transport", "No assessment is needed at all, since it is probably nothing serious", "This means that the patient is not really pregnant at all"],
     answerIndex: 1,
     explanation:
       "Occasional, mild, irregular contractions without other concerning findings may represent normal Braxton-Hicks contractions or early labor rather than imminent delivery, but continued assessment and transport for proper evaluation is still appropriate, since only a thorough exam (typically not performed by EMR) can fully clarify the stage of labor. Assuming imminent delivery or skipping assessment are both inappropriate extremes.",
@@ -1817,9 +1732,9 @@ export const BATCH = [
       "Which basic supplies would an EMR typically want readily available when preparing for an imminent field delivery?",
     choices: [
       "Clean towels or sheets, gloves, and supplies to keep the newborn warm",
-      "A stethoscope only",
-      "A blood pressure cuff and nothing else",
-      "No supplies are needed for a field delivery",
+      "A stethoscope only, to listen for the baby's heartbeat before birth",
+      "A blood pressure cuff for the mother and nothing else at all",
+      "No supplies, since none are really needed for a field delivery"
     ],
     answerIndex: 0,
     explanation:
@@ -1836,10 +1751,10 @@ export const BATCH = [
     question:
       "Which is an appropriate general strategy when a patient with a behavioral emergency refuses to answer questions but is not posing an immediate danger?",
     choices: [
-      "Remain patient, continue to build rapport calmly, and avoid rushing or pressuring the patient",
-      "Immediately restrain the patient for refusing to talk",
-      "Leave the scene entirely without further attempts",
-      "Raise your voice to demand answers",
+      "Stay patient, keep building rapport calmly, and avoid pressuring them",
+      "Restrain the patient immediately for refusing to answer the questions",
+      "Leave the scene entirely without making any further attempts at contact",
+      "Raise your voice and firmly demand that the patient answer right away"
     ],
     answerIndex: 0,
     explanation:
@@ -1852,12 +1767,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Why should an EMR avoid making sudden movements around a patient experiencing a behavioral emergency?",
-    choices: [
-      "Sudden movements can startle or provoke the patient and increase the risk of an aggressive response",
-      "Sudden movements have no effect on patient behavior",
-      "It is only a concern for pediatric patients",
-      "It is only relevant when law enforcement is present",
-    ],
+    choices: ["They can startle or provoke the patient and raise the risk of aggression", "Sudden movements have no real effect on the patient's behavior or mood", "It is a concern mainly with pediatric behavioral patients, not with adults", "It matters only when law enforcement is present on scene with the crew"],
     answerIndex: 0,
     explanation:
       "Sudden movements can startle or provoke an already agitated patient and increase the risk of an aggressive reaction, so calm, deliberate movement is a basic safety and de-escalation principle. This applies to patients of any age and regardless of whether law enforcement is present.",
@@ -1870,10 +1780,10 @@ export const BATCH = [
     question:
       "A patient experiencing a behavioral emergency asks repeatedly what is going to happen to them. What is an appropriate EMR response?",
     choices: [
-      "Provide clear, honest, simple information about what is happening in a calm tone",
-      "Refuse to answer any questions at all",
-      "Make up false information to end the conversation quickly",
-      "Ignore the patient's questions entirely",
+      "Give clear, honest, simple information about what is happening, calmly",
+      "Refuse to answer any of the patient's questions at all during the call",
+      "Make up false information so that the conversation ends quickly",
+      "Ignore the patient's questions entirely and just keep working"
     ],
     answerIndex: 0,
     explanation:
@@ -1909,10 +1819,10 @@ export const BATCH = [
     question:
       "An EMR is caring for a patient with suspected frostbite to the toes. The patient wants to walk to the ambulance. What is an appropriate consideration?",
     choices: [
-      "Walking on a frostbitten area may cause further tissue damage, so carrying or otherwise limiting weight-bearing on the affected area, when possible, may be preferable",
-      "Walking has no effect on frostbitten tissue",
-      "The patient should run to keep warm",
-      "It does not matter how the patient is moved",
+      "Limit weight-bearing (carry if possible), since walking can worsen tissue damage",
+      "Let the patient walk, since movement rewarms the toes and prevents damage",
+      "Have the patient run briefly to generate heat in the affected feet",
+      "Rub the toes briskly first, then let the patient walk normally"
     ],
     answerIndex: 0,
     explanation:
@@ -1926,10 +1836,10 @@ export const BATCH = [
     question:
       "Which of the following best describes an appropriate approach to rewarming a patient with mild hypothermia?",
     choices: [
-      "Passive rewarming with dry blankets and a warm environment, avoiding direct high heat sources",
-      "Immersing the patient immediately in very hot water",
-      "Applying a heating pad directly to bare skin on its highest setting",
-      "Rewarming is unnecessary in mild hypothermia",
+      "Passive rewarming with dry blankets in a warm environment, avoiding intense direct heat",
+      "Immersing the patient immediately in very hot water to raise core temperature fast",
+      "Applying a heating pad directly to bare skin on its highest setting for faster warming",
+      "No rewarming at all, since mild hypothermia always resolves on its own without care"
     ],
     answerIndex: 0,
     explanation:
@@ -1946,10 +1856,10 @@ export const BATCH = [
     question:
       "A patient reports feeling their heart 'racing' and appears anxious, with a rapid but regular pulse and normal blood pressure. What is an appropriate initial EMR action?",
     choices: [
-      "Perform a basic assessment, monitor vital signs closely, and provide reassurance while arranging transport for evaluation",
-      "Assume this is always simple anxiety with no need for assessment",
-      "Have the patient perform vigorous exercise to see if symptoms worsen",
-      "Discharge the patient from care without any evaluation",
+      "Do a basic assessment, monitor vitals, reassure, and arrange transport for evaluation",
+      "Assume it is always simple anxiety, so no assessment of the patient is needed",
+      "Have the patient do vigorous exercise to see whether the symptoms get worse",
+      "Release the patient from care without any evaluation, since vitals look normal"
     ],
     answerIndex: 0,
     explanation:
@@ -1962,12 +1872,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following is an appropriate reason to request additional or advanced EMS resources for a medical patient?",
-    choices: [
-      "The patient's condition appears to be beyond basic EMR scope of practice or is deteriorating",
-      "The EMR feels bored on scene",
-      "The patient asks the EMR to call for a specific ambulance company",
-      "The weather is pleasant outside",
-    ],
+    choices: ["The condition seems beyond basic EMR scope or is getting worse", "The EMR is feeling bored while waiting on the scene", "The patient asks for one particular ambulance company by name", "The weather is pleasant outside at the time of the call"],
     answerIndex: 0,
     explanation:
       "Requesting additional or advanced resources is appropriate whenever a patient's condition is beyond EMR scope or appears to be worsening, since timely escalation can be critical to patient outcomes. Boredom, a specific company request, or pleasant weather are not clinical reasons to escalate care.",
@@ -1980,10 +1885,10 @@ export const BATCH = [
     question:
       "A patient with a known heart condition reports chest discomfort that improved after resting for a few minutes. What is an appropriate EMR action?",
     choices: [
-      "Assume the problem is fully resolved and take no further action",
-      "Still perform a thorough assessment, monitor closely, and encourage transport for evaluation, since resolved symptoms can still indicate a serious underlying problem",
-      "Tell the patient it was definitely not their heart",
-      "Have the patient resume strenuous activity to confirm the symptoms are gone",
+      "Assume the problem has resolved and take no further action",
+      "Still assess fully, monitor, and encourage transport for evaluation",
+      "Tell the patient it was definitely not related to their heart",
+      "Have the patient resume activity to confirm the symptoms are gone"
     ],
     answerIndex: 1,
     explanation:
@@ -1997,10 +1902,10 @@ export const BATCH = [
     question:
       "Which of the following best reflects appropriate EMR documentation and hand-off practice for a medical patient?",
     choices: [
-      "Provide an accurate, organized summary of findings, history, and care given to the next level of care",
-      "Provide no information at hand-off to save time",
-      "Only share information the EMR feels is important, regardless of accuracy",
-      "Guess at vital signs rather than reporting what was actually measured",
+      "Give an accurate, organized summary of findings, history, and care to the next provider",
+      "Give no information at hand-off, so the receiving crew can save time and start fresh",
+      "Share only what the EMR personally feels is important, regardless of its accuracy",
+      "Estimate vital signs from memory rather than reporting the values actually measured"
     ],
     answerIndex: 0,
     explanation:
@@ -2014,10 +1919,10 @@ export const BATCH = [
     question:
       "A patient with a suspected medical emergency initially refuses care and transport but then becomes confused and unable to make decisions. What should the EMR consider?",
     choices: [
-      "A confused patient may no longer be able to give informed refusal, and local protocol regarding implied consent and further care should be followed",
-      "Once refused, care can never be provided again regardless of changes in condition",
-      "Confusion has no bearing on a patient's ability to refuse care",
-      "The EMR should simply leave once any refusal has occurred, regardless of later changes",
+      "A confused patient may no longer refuse validly; follow implied consent protocol",
+      "Once care is refused, it can never be offered again, whatever the condition",
+      "Confusion has no bearing on whether a patient is able to refuse care",
+      "The EMR should simply leave once any refusal occurs, whatever happens later"
     ],
     answerIndex: 0,
     explanation:
@@ -2031,10 +1936,10 @@ export const BATCH = [
     question:
       "Which basic principle applies to standard precautions (such as gloves) when caring for any medical patient?",
     choices: [
-      "Standard precautions should be used consistently to protect both the patient and the EMR from potential exposure",
-      "Standard precautions are only necessary for visibly bloody wounds",
-      "Standard precautions are optional and depend on how the EMR feels that day",
-      "Standard precautions are unnecessary for medical (non-trauma) patients",
+      "Use them consistently to protect both the patient and the EMR from exposure",
+      "Standard precautions are only necessary for wounds that are visibly bloody",
+      "Standard precautions are optional, depending on how the EMR feels that day",
+      "Standard precautions are unnecessary for medical (non-trauma) patients"
     ],
     answerIndex: 0,
     explanation:
@@ -2048,10 +1953,10 @@ export const BATCH = [
     question:
       "An EMR is on scene with a single patient who has multiple complaints: confusion, sweating, and a rapid pulse, with a history of both diabetes and a seizure disorder. What is the best approach?",
     choices: [
-      "Assess broadly, consider multiple possible causes (such as hypoglycemia or a postictal state), gather history, and provide supportive care while arranging transport",
-      "Assume it is only related to the seizure disorder and ignore the possibility of a diabetic cause",
-      "Randomly pick one diagnosis without further assessment",
-      "Refuse to assess since the patient has more than one medical history",
+      "Assess broadly, consider several causes, get history, give care, and transport",
+      "Assume it is only the seizure disorder and ignore any possible diabetic cause",
+      "Pick one diagnosis at random and treat it without any further assessment",
+      "Refuse to assess, since the patient has more than one medical history"
     ],
     answerIndex: 0,
     explanation:
@@ -2064,12 +1969,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which of the following best describes the primary EMR role in most medical emergencies beyond basic scope?",
-    choices: [
-      "Recognize the problem, provide basic supportive care and treatment within scope, and ensure timely access to a higher level of care",
-      "Diagnose the exact underlying disease process",
-      "Perform advanced procedures regardless of training",
-      "Avoid calling for additional resources whenever possible",
-    ],
+    choices: ["Recognize the problem, give basic in-scope care, and get higher care fast", "Diagnose the exact underlying disease process before help arrives", "Perform advanced procedures whenever needed, regardless of training", "Avoid calling for more resources unless the patient gets much worse"],
     answerIndex: 0,
     explanation:
       "The EMR's core role is recognizing a problem, providing supportive care and treatment within scope, and ensuring the patient reaches a higher level of care in a timely way, rather than diagnosing specific disease processes or performing procedures outside their training. Avoiding calls for additional resources when they are needed would be inappropriate and potentially dangerous.",
@@ -2081,12 +1981,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "A patient's condition appears stable at first assessment. Which action best reflects good EMR practice for the remainder of the call?",
-    choices: [
-      "Continue periodic reassessment throughout care, since a patient's condition can change",
-      "Perform only one assessment and assume nothing will change",
-      "Stop monitoring once the patient states they feel fine",
-      "Only reassess if the patient specifically requests it",
-    ],
+    choices: ["Keep reassessing periodically, since the condition can change", "Perform one assessment only and assume that nothing will change", "Stop monitoring once the patient says that they feel fine", "Reassess only if the patient specifically asks for it"],
     answerIndex: 0,
     explanation:
       "Good EMR practice includes ongoing, periodic reassessment throughout the call, since a patient's condition can change even after an initially stable assessment. Assuming no change, stopping monitoring based on the patient's subjective report alone, or only reassessing on request could all miss deterioration.",
@@ -2098,12 +1993,7 @@ export const BATCH = [
     clinicalJudgment: false,
     question:
       "Which combination of findings would MOST strongly suggest a medical patient is developing shock?",
-    choices: [
-      "Warm, dry skin with a normal, strong pulse",
-      "Pale, cool, clammy skin with a rapid, weak pulse and altered mental status",
-      "Normal color skin with a slow, strong pulse and full alertness",
-      "Flushed skin with a normal pulse and full alertness",
-    ],
+    choices: ["Warm, dry skin with a normal, strong pulse and a mildly anxious patient", "Pale, cool, clammy skin with a rapid, weak pulse and altered mental status", "Normal color skin with a slow, strong pulse, and the patient is fully alert", "Flushed, warm skin with a normal pulse rate and the patient fully alert"],
     answerIndex: 1,
     explanation:
       "Pale, cool, clammy skin combined with a rapid, weak pulse and altered mental status is a classic pattern of shock and should be treated as a serious emergency. Warm dry skin with a strong normal pulse, or a fully alert patient with normal findings, do not suggest shock.",
@@ -2116,10 +2006,10 @@ export const BATCH = [
     question:
       "What is the most appropriate general EMR action for ANY patient found in shock, regardless of the underlying cause?",
     choices: [
-      "Provide basic supportive care (positioning, keeping the patient warm, oxygen as indicated), monitor closely, and arrange urgent transport",
-      "Wait to determine the exact cause before providing any care",
-      "Give the patient food and water to restore strength",
-      "Have the patient stand and walk to assess how severe the shock is",
+      "Position, keep warm, oxygen as indicated, monitor, and transport",
+      "Wait until the exact cause is known before providing any care",
+      "Give the patient food and water to help restore their strength",
+      "Have the patient stand and walk to judge how severe the shock is"
     ],
     answerIndex: 0,
     explanation:
@@ -2158,10 +2048,10 @@ export const BATCH = [
     question:
       "You perform a basic stroke screen and find all three signs (facial droop, arm drift, and slurred speech) are absent, but the patient still reports sudden vision loss in one eye. What should the EMR do?",
     choices: [
-      "Assume there is no stroke since the basic screen was negative and take no further action",
-      "Still treat this seriously and arrange transport, since sudden vision changes can also indicate a stroke even with a negative basic screen",
-      "Tell the patient it is only eye strain",
-      "Delay transport until the vision returns on its own",
+      "Assume there is no stroke, since the basic screen was negative, and do nothing",
+      "Still take it seriously and transport; sudden vision loss can be a stroke too",
+      "Tell the patient it is only eye strain and that it will pass with some rest",
+      "Delay transport until the patient's vision comes back on its own"
     ],
     answerIndex: 1,
     explanation:
@@ -2175,10 +2065,10 @@ export const BATCH = [
     question:
       "A patient having a seizure has vomit in their mouth once the active jerking movements stop. What is the appropriate EMR action?",
     choices: [
-      "Position the patient to allow drainage and clear the airway as needed, per basic airway management principles",
-      "Give the patient water to wash it down",
-      "Ignore it since the seizure has stopped",
-      "Have the patient sit fully upright immediately regardless of consciousness level",
+      "Position the patient to allow drainage and clear the airway as needed",
+      "Give the patient a drink of water to help wash the vomit down",
+      "Ignore the vomit, since the seizure activity has already stopped",
+      "Sit the patient fully upright right away, whatever their level of consciousness"
     ],
     answerIndex: 0,
     explanation:
@@ -2192,10 +2082,10 @@ export const BATCH = [
     question:
       "Which statement about epinephrine auto-injectors is accurate for EMR-level care?",
     choices: [
-      "An EMR may only assist with a patient's own prescribed auto-injector if permitted by local protocol and scope of practice",
-      "Any EMR can carry and use any auto-injector on any patient with no restrictions",
-      "Auto-injectors are never appropriate in the prehospital setting",
-      "Auto-injectors should always be given regardless of the patient's symptoms",
+      "An EMR may assist with the patient's own auto-injector only if protocol allows",
+      "Any EMR can carry and use any auto-injector on any patient, without restriction",
+      "Auto-injectors are never appropriate for use in the prehospital setting",
+      "Auto-injectors should always be given, regardless of the patient's symptoms"
     ],
     answerIndex: 0,
     explanation:
@@ -2229,10 +2119,10 @@ export const BATCH = [
     question:
       "Which action best reflects appropriate basic supportive care for a patient with suspected anaphylaxis who has already received epinephrine and remains conscious?",
     choices: [
-      "Continue to monitor airway, breathing, and circulation closely, position for comfort, and prepare for possible further deterioration during transport",
-      "Assume the medication has completely cured the reaction and stop all monitoring",
-      "Leave the patient unattended to gather more history from bystanders",
-      "Encourage the patient to walk to the ambulance quickly on their own",
+      "Keep monitoring ABCs, position for comfort, and prepare for worsening",
+      "Assume the medication has cured the reaction and stop monitoring",
+      "Leave the patient alone to gather more history from bystanders",
+      "Have the patient walk to the ambulance quickly on their own"
     ],
     answerIndex: 0,
     explanation:
@@ -2246,10 +2136,10 @@ export const BATCH = [
     question:
       "A patient is found unresponsive outdoors in very cold weather with no obvious trauma. Bystanders are unsure how long the patient has been there. What is an appropriate EMR consideration?",
     choices: [
-      "Consider hypothermia as a possible cause and handle the patient gently while assessing breathing and pulse carefully, since severe hypothermia can slow vital signs significantly",
-      "Assume the patient is deceased without careful assessment",
-      "Move the patient roughly and quickly regardless of suspected hypothermia",
-      "Ignore the environmental conditions entirely",
+      "Consider hypothermia; handle gently and check breathing and pulse carefully",
+      "Assume the patient is deceased, since no one knows how long they were there",
+      "Move the patient quickly and roughly to get them out of the cold faster",
+      "Focus on the usual causes and disregard the cold weather conditions"
     ],
     answerIndex: 0,
     explanation:
@@ -2263,10 +2153,10 @@ export const BATCH = [
     question:
       "A patient in active labor tells you she feels the baby is 'coming right now' and you can see the baby's head crowning. What should the EMR generally avoid doing?",
     choices: [
-      "Avoid attempting to delay delivery by holding the baby's head back or telling her to cross her legs",
-      "Avoid supporting the baby's head as it delivers",
-      "Avoid keeping the newborn warm after delivery",
-      "Avoid monitoring the mother after delivery",
+      "Delaying birth by holding the head back or crossing legs",
+      "Supporting the baby's head gently as it is delivered",
+      "Drying the newborn and keeping it warm after delivery",
+      "Monitoring the mother for heavy bleeding after delivery"
     ],
     answerIndex: 0,
     explanation:
@@ -2279,12 +2169,7 @@ export const BATCH = [
     clinicalJudgment: true,
     question:
       "A behavioral emergency patient calms down significantly after the EMR uses de-escalation techniques, but law enforcement has already been requested due to an earlier weapon concern. What should the EMR do?",
-    choices: [
-      "Cancel the law enforcement request immediately once the patient calms down",
-      "Continue to monitor the situation calmly and let law enforcement arrive as planned, since the earlier safety concern still warrants their presence",
-      "Ignore the patient completely once calm",
-      "Confront the patient about the earlier weapon to make a point",
-    ],
+    choices: ["Cancel the law enforcement request now that the patient is calm", "Keep monitoring calmly and let police arrive; the concern remains", "Stop monitoring the patient once they have calmed down", "Confront the patient about the weapon to make the point clear"],
     answerIndex: 1,
     explanation:
       "Even if a patient calms down, an earlier legitimate safety concern (such as a weapon) generally still warrants having law enforcement arrive as planned, since the situation could change again. Canceling the request prematurely, ignoring the patient, or confronting them about the earlier incident are all inappropriate.",
@@ -2297,10 +2182,10 @@ export const BATCH = [
     question:
       "Which of the following best summarizes the EMR's overall approach to any unfamiliar or complex medical emergency?",
     choices: [
-      "Ensure scene safety, assess for and manage life threats, provide supportive care within scope, and arrange appropriate transport or a higher level of care",
-      "Attempt to perform advanced procedures outside of training to help as much as possible",
-      "Avoid engaging with the patient until specialized units arrive",
-      "Focus only on paperwork and skip patient care entirely",
+      "Ensure safety, manage life threats, give supportive care in scope, and arrange transport",
+      "Attempt advanced procedures outside of training so that the patient gets more help",
+      "Avoid any engagement with the patient until specialized units arrive on the scene",
+      "Focus only on the paperwork for the call and skip direct patient care entirely"
     ],
     answerIndex: 0,
     explanation:

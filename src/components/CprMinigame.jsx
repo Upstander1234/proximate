@@ -2,12 +2,14 @@ import { useState, useRef, useEffect } from "react";
 import { C, MONO } from "../theme.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 import HandoffRow from "./HandoffRow.jsx";
+import { compressionRate, depthFromHold } from "../traumaRules.js";
 
-// Hands-on CPR, continuous. One click on the chest is one compression, delivered
-// at the depth set on the slider (adult target 5 to 6 cm) and the rate you click
-// at (target 100 to 120 a minute). It runs live: App.jsx's onProgress feeds a
-// rolling quality score into pat.cprQuality every few compressions and keeps the
-// compression dose fresh, and you stop whenever you choose (a real pause).
+// Hands-on CPR, continuous. Press and hold on the chest to push down, let go
+// for recoil: one release is one compression. How long it is held sets the
+// depth and the press times set the rate (traumaRules.js). No target is shown.
+// It runs live: App.jsx's onProgress feeds a rolling quality score into
+// pat.cprQuality every few compressions and keeps the compression dose fresh,
+// and you stop whenever you choose (a real pause).
 //
 // STAMINA. Each compression drains a stamina bar; how fast depends on the
 // player's fitness (campaign stat, maxed in Medical Simulation). Past half
@@ -20,13 +22,12 @@ const depthScore = (d) => (d >= DEPTH_LO && d <= DEPTH_HI ? 1 : clamp01(1 - (d <
 const rateScore = (r) => (r == null ? 1 : r < 100 ? clamp01(1 - (100 - r) / 40) : r > 120 ? clamp01(1 - (r - 120) / 40) : 1);
 const REGEN_PER_SEC = 100 / 60;   // a full bar back in a minute of rest
 
-// Hands laced over the sternum, chest visibly compressing on every push —
-// how far it sinks tracks the depth actually delivered, not just set.
-function ChestScene({ pressed, delivered, onPress }) {
-  const sink = pressed ? Math.min(14, delivered * 2) : 0;
+// Hands laced over the sternum; the chest sinks while the press is held.
+function ChestScene({ pressed, onDown, onUp }) {
+  const sink = pressed ? 12 : 0;
   return (
-    <svg viewBox="0 0 200 90" onPointerDown={onPress}
-      style={{ width: "100%", background: "#0B0F12", borderRadius: 6, marginBottom: 8, touchAction: "none", cursor: "pointer" }}>
+    <svg viewBox="0 0 200 90" onPointerDown={onDown} onPointerUp={onUp} onPointerLeave={onUp} onPointerCancel={onUp}
+      style={{ width: "100%", background: "#0B0F12", borderRadius: 6, marginBottom: 8, touchAction: "none", cursor: "pointer", userSelect: "none" }}>
       <defs>
         <linearGradient id="cprTorsoGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#E3AE87" />
@@ -44,7 +45,7 @@ function ChestScene({ pressed, delivered, onPress }) {
       {/* the compression point itself */}
       <ellipse cx={100} cy={54 + sink * 0.6} rx={46} ry={16 - sink * 0.3} fill="#C89578" opacity={0.9} />
       <line x1={70} y1={54 + sink * 0.6} x2={130} y2={54 + sink * 0.6} stroke="#8A5E45" strokeWidth={1} opacity={0.4} />
-      <g transform={`translate(0,${sink * 0.6})`}>
+      <g transform={`translate(0,${sink * 0.6})`} style={{ transition: "transform 250ms linear" }}>
         {/* interlaced hands, heel of the palm down, fingers laced up and off the chest */}
         <ellipse cx={82} cy={44} rx={22} ry={10} fill="url(#cprHandGrad)" stroke="#8A5E45" strokeWidth={1} transform="rotate(-8 82 44)" />
         <ellipse cx={118} cy={46} rx={22} ry={10} fill="url(#cprHandGrad)" stroke="#8A5E45" strokeWidth={1} transform="rotate(8 118 46)" />
@@ -57,16 +58,15 @@ function ChestScene({ pressed, delivered, onPress }) {
 }
 
 export default function CprMinigame({ open, kind, pat, fitness, crew, interrupted, onProgress, onFinish, onAbort, onHandoff }) {
-  const [depth, setDepth] = useState(4);
   const [count, setCount] = useState(0);
   const [rate, setRate] = useState(null);
-  const [last, setLast] = useState(null);
   const [stamina, setStamina] = useState(100);
   const [pressed, setPressed] = useState(false);
   const stamps = useRef([]);
   const scores = useRef([]);
   const depths = useRef([]);
   const lastPress = useRef(0);
+  const downAt = useRef(null);
   const staminaRef = useRef(100);
 
   // Recover stamina while resting (no press for 1.5 s).
@@ -87,19 +87,27 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
   // 1 above half stamina, falling to 0.55 when empty.
   const fatigueMult = (st) => (st >= 50 ? 1 : 0.55 + 0.45 * (st / 50));
   const fm = fatigueMult(stamina);
-  const delivered = depth * fm;
 
-  const press = () => {
+  const down = () => {
+    if (downAt.current != null) return;
+    downAt.current = performance.now();
+    lastPress.current = downAt.current;
+    setPressed(true);
+  };
+  // pointerup, leave and cancel all land here; only the first one counts.
+  const up = () => {
+    if (downAt.current == null) return;
     const now = performance.now();
+    const holdMs = now - downAt.current;
+    downAt.current = null;
+    setPressed(false);
     lastPress.current = now;
     const st = stamps.current;
     st.push(now);
-    if (st.length > 6) st.shift();
-    let r = null;
-    if (st.length >= 3) r = Math.round(60000 / ((st[st.length - 1] - st[0]) / (st.length - 1)));
-    if (st.length >= 2 && now - st[st.length - 2] > 3000) { stamps.current = [now]; r = null; }
+    if (st.length > 10) st.shift();
+    const r = compressionRate(st, now);
     const fmNow = fatigueMult(staminaRef.current);
-    const d = depth * fmNow;
+    const d = depthFromHold(holdMs, fmNow);
     const s = (0.6 * depthScore(d) + 0.4 * rateScore(r)) * (0.7 + 0.3 * fmNow);
     scores.current.push(s);
     depths.current.push(d);
@@ -109,8 +117,6 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
     const recent = scores.current.slice(-10);
     const q = recent.reduce((a, b) => a + b, 0) / recent.length;
     setCount(n); setRate(r);
-    setLast(d < DEPTH_LO ? "Too shallow" : d > DEPTH_HI ? "Too deep" : "Good depth");
-    setPressed(true); setTimeout(() => setPressed(false), 90);
     if (n === 1 || n % 4 === 0) onProgress(q, n);
   };
 
@@ -124,37 +130,21 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
   const finish = () => { const sm = summary(); if (!sm) { onAbort(); return; } onFinish(sm); };
   const handoff = (cid) => onHandoff(cid, summary());
 
-  const depthColor = delivered >= DEPTH_LO && delivered <= DEPTH_HI ? C.hr : C.amber;
-  const rateColor = rate == null ? C.faint : rate >= 100 && rate <= 120 ? C.hr : C.amber;
   const stColor = stamina > 50 ? C.hr : stamina > 25 ? C.amber : C.red;
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <style>{"@keyframes cprBeat{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}"}</style>
       <div style={{ background: C.panel || "#141A1F", border: `1px solid ${C.line}`, borderRadius: 8, padding: 20, width: "min(480px,92vw)" }}>
         <div style={{ fontSize: 14, color: C.amber, marginBottom: 10 }}>Chest compressions</div>
         <MinigameVitalsStrip pat={pat} />
-        <ChestScene pressed={pressed} delivered={delivered} onPress={press} />
+        <ChestScene pressed={pressed} onDown={down} onUp={up} />
         {interrupted && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
             The patient's condition just changed. Keep going or stop and attend to them.
           </div>
         )}
-        <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>
-          Set the depth, then press directly on the chest above, once per compression. Aim for {DEPTH_LO} to {DEPTH_HI} cm at 100 to 120 a minute. Stop whenever you like.
-        </div>
-
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-          <span style={{ color: C.faint }}>Depth you set</span>
-          <span style={{ color: C.text, fontFamily: MONO }}>{depth.toFixed(1)} cm</span>
-        </div>
-        <input type="range" min={2} max={8} step={0.1} value={depth} onChange={(e) => setDepth(Number(e.target.value))} style={{ width: "100%", marginBottom: 6 }} />
-        <div style={{ position: "relative", height: 6, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 4, marginBottom: 8 }}>
-          <div style={{ position: "absolute", left: `${((DEPTH_LO - 2) / 6) * 100}%`, width: `${((DEPTH_HI - DEPTH_LO) / 6) * 100}%`, top: 0, bottom: 0, background: "#1B3A24" }} />
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 10 }}>
-          <span style={{ color: C.faint }}>Depth you are actually delivering</span>
-          <span style={{ color: depthColor, fontFamily: MONO }}>{delivered.toFixed(1)} cm{fm < 1 ? " (tiring)" : ""}</span>
+        <div style={{ fontSize: 12, color: C.faint, marginBottom: 10 }}>
+          Press and hold to push down, let go to let the chest recoil.{fm < 1 ? " You are tiring." : ""}
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: C.faint, marginBottom: 3 }}>
@@ -171,9 +161,7 @@ export default function CprMinigame({ open, kind, pat, fitness, crew, interrupte
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, fontFamily: MONO, fontSize: 12 }}>
           <span style={{ color: C.text }}>Compressions {count}</span>
-          <span style={{ color: rateColor }}>{rate == null ? "Rate --" : `${rate}/min`}</span>
-          <span style={{ color: last === "Good depth" ? C.hr : C.amber }}>{last || "--"}</span>
-          <span title="110 per minute" style={{ width: 12, height: 12, borderRadius: "50%", background: C.hr, animation: "cprBeat 0.545s infinite" }} />
+          <span style={{ color: C.text }}>{rate == null ? "Rate: too few to judge" : `Rate ${rate}/min`}</span>
         </div>
 
         <HandoffRow crew={crew} verb="compressions" onHandoff={handoff} />

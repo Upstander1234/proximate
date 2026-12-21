@@ -1,0 +1,34 @@
+// Story Mode title screen and the Zero-To-Hero character screen's pronoun picker.
+// Run with `npm run dev` up: node tools/browser/verifyStoryTitle.mjs
+import { launch, setState } from "./driver.mjs";
+const SHOTS = process.env.SHOTS || "tools/browser/screenshots";
+const { browser, page, consoleErrors } = await launch();
+let fail = 0; const check = (ok, msg) => { console.log(ok ? "PASS" : "FAIL", msg); if (!ok) fail++; };
+await page.addInitScript(() => localStorage.setItem("proximate_tester_unlocked", "1"));
+await page.goto("http://localhost:5173/");
+await page.waitForTimeout(800);
+await setState(page, { phase: "title" });
+await page.waitForTimeout(400);
+await page.getByText("Story Mode").first().click();
+await page.waitForTimeout(800);
+await page.screenshot({ path: `${SHOTS}/story-title.png` });
+check(await page.getByText("New Story").count() > 0, "story title shows New Story");
+await page.getByText("New Story").first().click();
+await page.waitForTimeout(500);
+check(await page.getByText("BEFORE YOU START").count() > 0, "New Story shows the liability notice");
+await page.getByText("I understand").first().click();
+await page.waitForTimeout(500);
+check(await page.getByText("AFTER HIGH SCHOOL").count() > 0, "then the life-path choice");
+await page.locator("button").filter({ hasText: "+" }).first().click();
+await page.waitForTimeout(600);
+check(await page.getByText("PRONOUNS").count() > 0, "character screen asks pronouns");
+check(await page.getByText("GENDER PRESENTATION").count() === 0, "no separate gender presentation row");
+await page.getByPlaceholder("First").fill("Sam"); await page.getByPlaceholder("Last").fill("Rivera");
+await page.getByText("they/them", { exact: true }).click();
+await page.waitForTimeout(200);
+const st = await page.evaluate(() => window.__proximateTestGetState?.());
+check(st?.playerPronouns === "they" && st?.playerGender === "Non-binary", `pronouns stored (${st?.playerPronouns}/${st?.playerGender})`);
+await page.screenshot({ path: `${SHOTS}/story-customize.png` });
+check(consoleErrors.filter((e) => !/favicon|webgpu|Failed to load resource/i.test(e)).length === 0, `no console errors ${consoleErrors.slice(0, 3)}`);
+await browser.close();
+process.exit(fail ? 1 : 0);

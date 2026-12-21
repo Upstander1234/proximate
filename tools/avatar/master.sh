@@ -15,6 +15,7 @@ done_(){ [ -f lora/state/$1 ]; }; mark(){ mkdir -p lora/state; touch lora/state/
 LORA=lora/out/style_bd/step1000
 
 log "MASTER start"
+nohup ./memguard.sh >/dev/null 2>&1 &   # kills a GPU job before it can starve macOS (2026-11-30 forced restart)
 # 1
 while pgrep -f retryfails.sh >/dev/null; do sleep 120; done; log "stage1 retries finished"
 
@@ -40,7 +41,7 @@ EOF
     while read k; do
       line=$(grep -m1 "|$k|" queue.txt); IFS='|' read kind ref pr kk lab <<< "$line"
       nk=lab_${v}_$k; [ -d derived/medic_bun_x_$nk ] && continue
-      R=(); [[ $ref != - ]] && { [ -e "$ref" ] && R=(--ref "$ref") || R=(--ref ../../src/assets/avatar-src/outfits/$ref); }
+      R=(); [[ $ref != - ]] && { [ -e "$ref" ] && R=(--ref "$ref") || R=(--ref "$([ -e ../../src/assets/avatar-src/outfits/$ref ] && echo ../../src/assets/avatar-src/outfits/$ref || echo ../../src/assets/avatar-src/outfits/_other_pose/$ref)"); }
       if [[ $v == lora ]]; then AVATAR_LORA=$LORA $PY transfer/edit.py "$pr" --key $nk --label "$lab" --n 3 $R >> $L 2>&1
       else $PY transfer/edit.py "$pr" --key $nk --label "$lab" --n 3 $R >> $L 2>&1; fi
       [ -d derived/medic_bun_x_$nk ] && { $PY transfer/materialize.py derived/medic_bun_x_$nk >/dev/null 2>&1; $PY transfer/legmask.py derived/medic_bun_x_$nk >/dev/null 2>&1; $PY transfer/qc.py --write derived/medic_bun_x_$nk >/dev/null 2>&1; }

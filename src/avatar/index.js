@@ -7,8 +7,9 @@ import { DEFAULT_APPEARANCE, EYE_PALETTE, HAIR_NATURAL, SKIN_PALETTE, clone } fr
 import { ART2_HAIR } from "./art2/hair.ts";
 import { renderDoll } from "./art2/render.ts";
 import { GARMENT_BY_ID } from "./art2/wear.ts";
-import { SPRITES, SPRITE_FAMILIES, spriteSvg, spriteFraming, spriteStyles, spriteOutfits, resolveSprite, onSpriteChange } from "./sprite.js";
-export { SPRITES, SPRITE_FAMILIES, spriteFraming, spriteStyles, spriteOutfits, resolveSprite };
+import { starterWardrobe } from "../campaign/clothing.js";
+import { SPRITES, SPRITE_FAMILIES, spriteSvg, spriteFraming, spriteStyles, spriteOutfits, resolveSprite, onSpriteChange, hasSprite, preloadSprites } from "./sprite.js";
+export { SPRITES, SPRITE_FAMILIES, spriteFraming, spriteStyles, spriteOutfits, resolveSprite, preloadSprites };
 
 const item = (id, main, trim, accent) => ({ id, main, trim: trim ?? main, accent: accent ?? trim ?? main });
 const NAVY = "#1f2a44", BLACK = "#1c1d21", KHAKI = "#8a7d5c", WHITE = "#f2f2f0", RED = "#b03030", GRAY = "#4a5058";
@@ -49,7 +50,16 @@ function randomAvatar(seed) {
   a.face.eyeShape = pick(EYE_SHAPES); a.face.eyeColor = pick(EYE_PALETTE).id; a.face.brow = pick(BROWS);
   return a;
 }
-export const newAvatar = (seed) => ({ ...(seed == null ? clone(DEFAULT_APPEARANCE) : randomAvatar(seed)), outfit: clone(UNIFORMS.casual) });
+// New player avatars use the illustrated sprites (the game's art style); the classic doll and the procedural engine
+// remain only for saves made before 2026-11-30. The sprite family follows the body type.
+export const familyForBody = (base) => (base?.startsWith("masculine") && SPRITE_FAMILIES.masc ? "masc" : "medic");
+export const newAvatar = (seed) => {
+  const a = { ...(seed == null ? clone(DEFAULT_APPEARANCE) : randomAvatar(seed)), outfit: clone(UNIFORMS.casual) };
+  if (!SPRITE_FAMILIES.medic) return a;
+  const sprite = familyForBody(a.body?.base);
+  // you start with one outfit, a plain tee and jeans (campaign/clothing.js); more is bought in the life sim
+  return sprite === "medic" ? { ...a, sprite, wardrobe: starterWardrobe() } : { ...a, sprite };
+};
 
 // SVG markup for the avatar, optionally in a uniform and with an expression.
 // painted: { light, shadow, from, strength } lights the avatar to sit in a painted scene (see render.ts).
@@ -57,50 +67,30 @@ export function avatarSvg(avatar, { uniform, expression, pose, painted, name, ra
   if (!avatar) return "";
   const a = uniform && UNIFORMS[uniform] ? { ...avatar, outfit: UNIFORMS[uniform] } : avatar;
   // An illustrated sprite (artist-drawn, recolourable layers) when the player picked one; else the procedural doll.
-  if (a.sprite && resolveSprite(a)) return spriteSvg(a, a.outfit, { name, rank });
+  if (a.sprite && hasSprite(a)) return spriteSvg(a, a.outfit, { name, rank });   // "" while its layers load
   return renderDoll(a, { expression, pose, painted });
 }
 
-// ---- procedural raster engine (src/avatar/engine) ------------------------------------------------------------------
-// Avatars with renderer: "engine" are drawn by the GPU engine. The engine module (and three.js) loads on demand; until
-// a render is ready, avatarSrc returns the classic doll as a placeholder and notifies subscribers when the raster is
-// done, so useAvatarVersion() re-renders the consumer. No WebGL (or node) means the classic doll stays.
-const engineCache = new Map(); const enginePending = new Set(); const listeners = new Set(); let engineVersion = 0; let engineMod = null; let engineFailed = false;
-export const usesEngine = (a) => !!a && a.renderer === "engine" && !a.sprite;
+// ---- procedural raster engine: removed 2026-11-30 together with three.js (the game dropped its 3D scenes and the
+// illustrated sprites are now the art style). Saves that picked renderer "engine" render as the classic doll; these
+// exports stay so callers need no change.
+const listeners = new Set(); let avatarVer = 0;
+export const usesEngine = () => false;
 export const subscribeAvatars = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
-// kit sprites arrive asynchronously too: bump the version, drop cached placeholders, notify the same subscribers
-onSpriteChange(() => { engineVersion++; cache.clear(); for (const fn of listeners) fn(); });
-export const avatarVersion = () => engineVersion;
-function engineRequest(key, a, opts) {
-  if (enginePending.has(key) || engineFailed || typeof document === "undefined") return;
-  enginePending.add(key);
-  (engineMod ? Promise.resolve(engineMod) : import("./engine/index.ts")).then((m) => {
-    engineMod = m; if (!m.webglAvailable()) { engineFailed = true; return; }
-    const r = m.renderCharacter(a, { outfit: a.outfit, expression: opts.expression ?? a.expression, painted: opts.painted });
-    if (engineCache.size > 40) engineCache.clear();
-    engineCache.set(key, r.dataUrl());
-  }).catch((e) => { engineFailed = true; console.warn("avatar engine unavailable, using the classic renderer", e); })
-    .finally(() => { enginePending.delete(key); engineVersion++; for (const fn of listeners) fn(); });
-}
-/** Promise of the engine's data URL (editor, tools). Resolves to null when the engine cannot run. */
-export async function engineSrc(avatar, opts = {}) {
-  const a = opts.uniform && UNIFORMS[opts.uniform] ? { ...avatar, outfit: UNIFORMS[opts.uniform] } : avatar;
-  try { const m = engineMod ?? (engineMod = await import("./engine/index.ts")); if (!m.webglAvailable()) return null; return m.renderCharacter(a, { outfit: a.outfit, expression: opts.expression ?? a.expression, painted: opts.painted }).dataUrl(); } catch { return null; }
-}
+// kit sprites arrive asynchronously: bump the version, drop cached placeholders, notify subscribers
+onSpriteChange(() => { avatarVer++; cache.clear(); for (const fn of listeners) fn(); });
+export const avatarVersion = () => avatarVer;
+export async function engineSrc() { return null; }
 
 const cache = new Map();
 // A data URL for <img src>. Cached because rendering is deterministic but not free.
 export function avatarSrc(avatar, opts = {}) {
   if (!avatar) return null;
   const key = JSON.stringify([avatar, opts]);
-  if (usesEngine(avatar)) {
-    if (engineCache.has(key)) return engineCache.get(key);
-    const a = opts.uniform && UNIFORMS[opts.uniform] ? { ...avatar, outfit: UNIFORMS[opts.uniform] } : avatar;
-    engineRequest(key, a, opts);
-  }
   if (!cache.has(key)) {
     if (cache.size > 40) cache.clear();
-    cache.set(key, `data:image/svg+xml;charset=utf-8,${encodeURIComponent(avatarSvg(avatar, opts))}`);
+    const svg = avatarSvg(avatar, opts);
+    cache.set(key, svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null);   // cleared when art arrives
   }
   return cache.get(key);
 }

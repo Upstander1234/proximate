@@ -1,12 +1,16 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import App from "./App.jsx";
 import EducationApp from "./education/EducationApp.jsx";
 import { subscribeAuth, signOutUser } from "./education/auth.js";
 import { firebaseConfigured } from "./education/firebase.js";
 import AuthScreen from "./education/AuthScreen.jsx";
 
+// The 3D call brings in Babylon, Havok and the world models. It is loaded only
+// when the player opens it, so the 2D game downloads none of it.
+const Sim3dMode = lazy(() => import("./sim3d/Sim3dMode.jsx"));
+
 export default function RootApp() {
-  const [mode, setMode] = useState(null); // null | "game" | "education"
+  const [mode, setMode] = useState(null); // null | "game" | "education" | "3d"
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
 
@@ -18,6 +22,13 @@ export default function RootApp() {
 
   if (mode === "game") return <App onHome={() => setMode(null)} />;
   if (mode === "education") return <EducationApp onExit={() => setMode(null)} />;
+  if (mode === "3d") {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-slate-950 text-slate-300 p-8">Loading 3D...</div>}>
+        <Sim3dMode onExit={() => setMode(null)} />
+      </Suspense>
+    );
+  }
   return (
     <HomePage
       onPick={setMode}
@@ -28,6 +39,11 @@ export default function RootApp() {
     />
   );
 }
+
+// The 3D call is unfinished: it shows up in development, or with ?3d on the URL.
+const show3d = () => {
+  try { return import.meta.env.DEV || new URLSearchParams(location.search).has("3d"); } catch { return false; }
+};
 
 function HomePage({ onPick, user, showAuth, onShowAuth, onCloseAuth }) {
   return (
@@ -61,6 +77,14 @@ function HomePage({ onPick, user, showAuth, onShowAuth, onCloseAuth }) {
             >
               Run a call
             </button>
+            {show3d() ? (
+              <button
+                onClick={() => onPick("3d")}
+                className="mt-3 ml-3 px-6 py-3 rounded-md bg-slate-700 hover:bg-slate-600 font-medium"
+              >
+                3D call (early preview)
+              </button>
+            ) : null}
 
             <div className="mt-16 border-t border-slate-800 pt-6">
               <h2 className="text-base font-medium">Studying for the NREMT?</h2>

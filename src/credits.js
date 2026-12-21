@@ -13,7 +13,6 @@ export const CREDITS = [
       { name: "React", license: "MIT" },
       { name: "Vite", license: "MIT" },
       { name: "Tailwind CSS", license: "MIT" },
-      { name: "three.js", license: "MIT" },
       { name: "Firebase JS SDK", license: "Apache-2.0" },
       { name: "fflate", license: "MIT" },
     ],
@@ -25,6 +24,9 @@ export const CREDITS = [
       { name: "Transformers.js (Hugging Face)", license: "Apache-2.0" },
       { name: "kokoro-js", license: "Apache-2.0" },
       { name: "Qwen2.5-0.5B-Instruct (Alibaba Cloud)", license: "Apache-2.0" },
+      { name: "Qwen3 (Alibaba Cloud)", license: "Apache-2.0" },
+      { name: "Llama 3.2, Built with Llama (Meta)", license: "Llama 3.2 Community License" },
+      { name: "Moonshine speech recognition (Useful Sensors)", license: "MIT" },
     ],
   },
   {

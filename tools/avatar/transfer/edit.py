@@ -10,7 +10,11 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
 from base import load_base
 
-MODEL = "black-forest-labs/FLUX.2-klein-4B"
+# AVATAR_MODEL=qwen swaps in Qwen-Image-Edit-2509 (Apache-2.0, 20B) as a GGUF (AVATAR_QWEN_QUANT, default Q8_0, see qwen_encode) (QuantStack),
+# tried 2026-11-30 because klein 4B never makes ankle-length skirts.
+BACKEND = os.environ.get("AVATAR_MODEL", "klein")
+MODEL = "Qwen/Qwen-Image-Edit-2509" if BACKEND == "qwen" else "black-forest-labs/FLUX.2-klein-4B"
+LICENSE = f"Qwen-Image-Edit-2509 {os.environ.get('AVATAR_QWEN_QUANT', 'Q8_0')}, Apache-2.0" if BACKEND == "qwen" else "FLUX.2 klein 4B, Apache-2.0"
 INSTR = ("Change only her clothes to: {outfit}. Keep the exact same character, face, hair, pose, hands, framing, "
          "anime art style, clean line art and plain light grey background. Remove every part of the old uniform: no badges, "
          "patches, logos, name tags or cargo pockets unless the new outfit has them. Full outfit clearly visible.")
@@ -19,7 +23,51 @@ PY = sys.executable
 COOL = float(os.environ.get("AVATAR_COOLDOWN", "90"))
 
 _p = {}
+# Qwen at full quality on a 48 GB Mac, in two phases so the 16.6 GB text encoder and the 21.8 GB Q8_0 transformer are
+# never in memory together (both at once hung and force-restarted the Mac on 2026-11-30):
+#   1. text encoder only: encode every candidate's prompt + images (and the negative prompt for true CFG), then free it
+#   2. transformer (Q8_0 GGUF) + VAE: render each candidate from the stored embeddings, 40 steps, true_cfg 4.0
+# (model card settings; the Lightning LoRA is off because it trades quality for speed). Slow by design.
+QWEN_STEPS, QWEN_CFG = int(os.environ.get("AVATAR_QWEN_STEPS", "40")), float(os.environ.get("AVATAR_QWEN_CFG", "4.0"))
+def move_embeds(d, dev):
+    """Move a dict of prompt tensors to a device. encode_prompt returns a None mask when no prompt needed padding; keep
+    it None (the first Qwen run crashed calling .to() on it, 2026-11-30; test: transfer/test_move_embeds.py)."""
+    return {k: (v.to(dev) if v is not None else None) for k, v in d.items()}
+
+def qwen_encode(jobs):
+    """jobs: list of (images, prompt). Returns per-job dicts of CPU embeddings."""
+    import gc
+    from diffusers import QwenImageEditPlusPipeline
+    from diffusers.pipelines.qwenimage.pipeline_qwenimage_edit_plus import calculate_dimensions, CONDITION_IMAGE_SIZE
+    p = QwenImageEditPlusPipeline.from_pretrained(MODEL, transformer=None, torch_dtype=torch.bfloat16); p.text_encoder.to("mps")
+    out = []
+    with torch.no_grad():
+        for imgs, prompt in jobs:
+            cond = []
+            for im in imgs:
+                w, h = calculate_dimensions(CONDITION_IMAGE_SIZE, im.size[0] / im.size[1]); cond.append(p.image_processor.resize(im, h, w))
+            e, m = p.encode_prompt(prompt=prompt, image=cond, device=torch.device("mps"))
+            ne, nm = p.encode_prompt(prompt=" ", image=cond, device=torch.device("mps"))
+            out.append(move_embeds(dict(prompt_embeds=e, prompt_embeds_mask=m, negative_prompt_embeds=ne, negative_prompt_embeds_mask=nm), "cpu"))
+    p.text_encoder.to("cpu"); del p; gc.collect(); torch.mps.empty_cache()
+    return out
+
+def qwen_render_pipe():
+    from diffusers import QwenImageEditPlusPipeline, QwenImageTransformer2DModel, GGUFQuantizationConfig
+    from huggingface_hub import hf_hub_download
+    q = os.environ.get('AVATAR_QWEN_QUANT', 'Q8_0')
+    # Q8_0 is safe ONLY in this two-phase mode (transformer alone, about 22 GB under the 28.8 GB MPS cap). Q5 and up never
+    # load together with the text encoder; there is no code path that does that any more.
+    if q not in ("Q8_0", "Q6_K", "Q5_K_M", "Q4_K_M"): sys.exit(f"unsupported quant {q}")
+    g = hf_hub_download("QuantStack/Qwen-Image-Edit-2509-GGUF", f"Qwen-Image-Edit-2509-{q}.gguf")
+    tr = QwenImageTransformer2DModel.from_single_file(g, quantization_config=GGUFQuantizationConfig(compute_dtype=torch.bfloat16),
+                                                      config=MODEL, subfolder="transformer", torch_dtype=torch.bfloat16)
+    p = QwenImageEditPlusPipeline.from_pretrained(MODEL, transformer=tr, text_encoder=None, tokenizer=None, torch_dtype=torch.bfloat16)
+    p.to("mps"); return p
+
 def pipe():
+    if "p" not in _p and BACKEND == "qwen":
+        _p["p"] = qwen_render_pipe()
     if "p" not in _p:
         from diffusers import Flux2KleinPipeline
         p = Flux2KleinPipeline.from_pretrained(MODEL, torch_dtype=torch.bfloat16)
@@ -73,16 +121,28 @@ def main():
                    "do not copy the second image's hair, hair colour, glasses, jewellery, tattoos or body.")
     if cfg.get("subject", "1girl") != "1girl": prompt = prompt.replace("her clothes", "his clothes")
     out_root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(a.base or os.path.join(HERE, "../bases/medic.json"))), cfg["outDir"]))
+    final_root = os.path.join(out_root, os.environ["AVATAR_OUTSUB"]) if os.environ.get("AVATAR_OUTSUB") else out_root   # test runs: keep results out of derived/
     cdir = os.path.join(out_root, f"_{cfg['idPrefix']}{a.key}_edit"); os.makedirs(cdir, exist_ok=True)
     from gen import clip_score
     best = None; results = []
+    def cand_images(i):
+        if refs:
+            ref = Image.open(refs[i % len(refs)]).convert("RGB"); ref.thumbnail((768, 768)); return [img, ref]
+        return [img]
+    if BACKEND == "qwen":   # phase 1 for every candidate before the transformer is loaded
+        qemb = qwen_encode([(cand_images(i), prompt) for i in range(a.n)])
     for i in range(a.n):
         if i: time.sleep(COOL)   # let the machine cool between images (owner request: slow and cool beats fast and hot)
         g = torch.Generator("cpu").manual_seed(a.seed + i)
         if refs:
             ref = Image.open(refs[i % len(refs)]).convert("RGB"); ref.thumbnail((768, 768)); images = [img, ref]
         else: images = img
-        res = pipe()(image=images, prompt=prompt, height=Hs, width=Ws, num_inference_steps=a.steps, guidance_scale=a.guidance, generator=g).images[0]
+        if BACKEND == "qwen":
+            E = move_embeds(qemb[i], "mps")
+            res = pipe()(image=cand_images(i), height=Hs, width=Ws, num_inference_steps=QWEN_STEPS, true_cfg_scale=QWEN_CFG,
+                         generator=g, **E).images[0]
+        else:
+            res = pipe()(image=images, prompt=prompt, height=Hs, width=Ws, num_inference_steps=a.steps, guidance_scale=a.guidance, generator=g).images[0]
         cp = os.path.join(cdir, f"cand{i}.png"); res.save(cp)
         tmp = os.path.join(cdir, f"aligned{i}")
         r = subprocess.run([PY, os.path.join(HERE, "align.py"), cp, "--key", a.key, "--label", a.label, "--out", tmp,
@@ -96,11 +156,11 @@ def main():
         score = sc + (0 if q.get("pass") else -1)
         if ok and (best is None or score > best[0]): best = (score, i, tmp)
     if best is None: print("no candidate aligned"); sys.exit(1)
-    final = os.path.join(out_root, cfg["idPrefix"] + a.key); shutil.rmtree(final, ignore_errors=True); shutil.copytree(best[2], final)
+    os.makedirs(final_root, exist_ok=True); final = os.path.join(final_root, cfg["idPrefix"] + a.key); shutil.rmtree(final, ignore_errors=True); shutil.copytree(best[2], final)
     mp = os.path.join(final, "manifest.json"); m = json.load(open(mp))
     m["route"] = "edit"
     if a.src: m["variantOf"] = cfg["idPrefix"] + a.src; m["variant"] = a.outfit
-    m["provenance"].update({"license": "generated locally (FLUX.2 klein 4B, Apache-2.0)", "generator": [MODEL], "prompt": a.outfit, "seed": a.seed + best[1], "reference": results[best[1]]["ref"]})
+    m["provenance"].update({"license": f"generated locally ({LICENSE})", "generator": [MODEL], "prompt": a.outfit, "seed": a.seed + best[1], "reference": results[best[1]]["ref"]})
     m["candidates"] = results; json.dump(m, open(mp, "w"), indent=1)
     if not a.keep_cands:
         for i in range(a.n): shutil.rmtree(os.path.join(cdir, f"aligned{i}"), ignore_errors=True)

@@ -36,10 +36,10 @@ export const AEMT_ECG_BATCH = [
     question:
       "A 34-year-old marathon runner is found resting after a race with no complaints. He is alert, his skin is warm and dry, his pulse is 48 and regular, and his blood pressure is 132/82. The monitor shows the rhythm on the strip. What is the most appropriate management?",
     choices: [
-      "Begin transcutaneous pacing",
-      "Begin chest compressions",
-      "Treat as symptomatic bradycardia and request an atropine order",
-      "Continue to monitor and reassess, since he is asymptomatic and perfusing well",
+      "Begin transcutaneous pacing at a rate of 60 to 70",
+      "Begin chest compressions for the slow heart rate",
+      "Treat as symptomatic bradycardia and request atropine",
+      "Continue to monitor and reassess, since he is asymptomatic"
     ],
     answerIndex: 3,
     explanation:
@@ -54,9 +54,9 @@ export const AEMT_ECG_BATCH = [
       "A 24-year-old man with a fever of 103 F (39.4 C) and vomiting for two days is weak and thirsty. His heart rate is 128 and regular, his blood pressure is 104/66, and the monitor strip is shown. Which is the best approach to this rhythm?",
     choices: [
       "Deliver synchronized cardioversion",
-      "Treat the underlying causes such as fever and fluid loss",
-      "Deliver an unsynchronized shock",
-      "Perform vagal maneuvers to slow the rate",
+      "Treat underlying causes like fever and fluid loss",
+      "Deliver an unsynchronized shock at high energy",
+      "Perform vagal maneuvers to slow the heart rate"
     ],
     answerIndex: 1,
     explanation:
@@ -87,10 +87,10 @@ export const AEMT_ECG_BATCH = [
     question:
       "A 60-year-old man collapses in a store. He is unresponsive, apneic, and has no carotid pulse. CPR is under way and the monitor is applied, showing the rhythm on the strip. What is the priority intervention?",
     choices: [
-      "Deliver synchronized cardioversion",
-      "Pause CPR for a full 12-lead ECG",
-      "Deliver an unsynchronized shock as soon as the defibrillator is ready, then resume CPR",
-      "Transport immediately and treat en route",
+      "Deliver synchronized cardioversion at 100 J",
+      "Pause CPR for a full 12-lead ECG first",
+      "Unsynchronized shock as soon as ready, then CPR",
+      "Transport immediately and treat en route"
     ],
     answerIndex: 2,
     explanation:
@@ -104,10 +104,10 @@ export const AEMT_ECG_BATCH = [
     question:
       "A patient in cardiac arrest shows the rhythm on the strip. Why is this rhythm incompatible with life unless it is corrected quickly?",
     choices: [
-      "The ventricles quiver in a disorganized way and produce no effective pumping, so there is no cardiac output",
-      "The ventricles contract normally but too slowly to maintain blood pressure",
-      "The atria are firing regularly and filling the ventricles too quickly",
-      "The electrical signal is blocked between the atria and ventricles",
+      "The ventricles quiver without organized pumping, so there is no cardiac output",
+      "The ventricles contract normally but too slowly to keep up the blood pressure",
+      "The atria fire regularly and fill the ventricles much too quickly to pump",
+      "The electrical signal is completely blocked between the atria and ventricles"
     ],
     answerIndex: 0,
     explanation:
@@ -121,10 +121,10 @@ export const AEMT_ECG_BATCH = [
     question:
       "You find an unresponsive, pulseless, apneic patient and attach the monitor. It shows the nearly flat line on the strip. What should you do before concluding that this is asystole?",
     choices: [
-      "Deliver a shock immediately",
-      "Stop CPR and declare the patient dead",
-      "Check lead connections, gain, and view the rhythm in a second lead, while continuing CPR",
-      "Perform synchronized cardioversion at a low energy",
+      "Deliver an unsynchronized shock right away at the maximum energy",
+      "Stop CPR and declare the patient dead based on the flat line",
+      "Check leads and gain and view a second lead, continuing CPR",
+      "Perform synchronized cardioversion at a low energy setting"
     ],
     answerIndex: 2,
     explanation:
@@ -139,9 +139,9 @@ export const AEMT_ECG_BATCH = [
       "A patient is unresponsive and apneic with no palpable carotid pulse. The monitor shows organized complexes as on the strip. Which term applies and what is the correct treatment approach?",
     choices: [
       "Normal sinus rhythm, so no treatment is needed",
-      "Pulseless electrical activity: continue CPR, obtain access, and look for reversible causes, with no shock",
+      "PEA: CPR, access, reversible causes, and no shock",
       "Ventricular fibrillation: defibrillate immediately",
-      "Supraventricular tachycardia: perform vagal maneuvers",
+      "Supraventricular tachycardia: vagal maneuvers first"
     ],
     answerIndex: 1,
     explanation:
@@ -155,10 +155,10 @@ export const AEMT_ECG_BATCH = [
     question:
       "A 58-year-old man has had crushing chest pain radiating to his jaw for 40 minutes. He is diaphoretic, his heart rate is 92, and his blood pressure is 146/88. The Lead II strip shows the pattern displayed. What is the most appropriate next step?",
     choices: [
-      "Wait for cardiac enzymes before deciding on transport",
-      "Treat as anxiety and reassure the patient",
-      "Give aspirin if not contraindicated, acquire a 12-lead ECG, and transport promptly to a PCI-capable facility with early notification",
-      "Hold all treatment until the patient is evaluated in the emergency department",
+      "Wait for cardiac enzyme results before deciding on transport",
+      "Treat it as anxiety and reassure the patient that he is fine",
+      "Aspirin if no contraindication, 12-lead, rapid PCI transport",
+      "Hold all treatment until he is evaluated in the emergency room"
     ],
     answerIndex: 2,
     explanation:
@@ -172,10 +172,10 @@ export const AEMT_ECG_BATCH = [
     question:
       "A 26-year-old woman reports sudden palpitations that began at rest. She is alert and anxious, her pulse is 190 and regular, her blood pressure is 122/80, and she has no chest pain. The monitor shows very fast, narrow complexes as on the strip. Which action is most appropriate at the AEMT level?",
     choices: [
-      "Deliver immediate defibrillation",
-      "Begin chest compressions",
-      "Maintain the airway, apply oxygen if hypoxic, establish IV access, monitor closely, and request ALS or medical direction for rate control",
-      "Administer a rapid fluid bolus to slow the heart rate",
+      "Deliver immediate defibrillation for the very fast rate",
+      "Begin chest compressions to bring the heart rate under control",
+      "Support the airway, oxygen if hypoxic, IV, monitor, request ALS",
+      "Give a rapid fluid bolus to slow the heart rate back down"
     ],
     answerIndex: 2,
     explanation:
@@ -206,10 +206,10 @@ export const AEMT_ECG_BATCH = [
     question:
       "An 80-year-old woman on a beta blocker has an incidental finding on a routine monitor check. She feels well, her pulse is 66 and regular, and her blood pressure is 138/80. Every P wave is followed by a QRS, but the PR interval is longer than normal and constant. What is the best interpretation?",
     choices: [
-      "Ventricular tachycardia",
-      "Third-degree (complete) heart block requiring immediate pacing",
+      "Ventricular tachycardia, which requires immediate synchronized cardioversion",
+      "Third-degree (complete) heart block, which requires immediate transcutaneous pacing",
       "First-degree AV block, which usually needs only monitoring in an asymptomatic patient",
-      "Pulseless electrical activity",
+      "Pulseless electrical activity, which requires CPR and epinephrine without delay"
     ],
     answerIndex: 2,
     explanation:
@@ -226,10 +226,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 34-year-old woman has palpitations that started suddenly one hour ago. She is alert with a blood pressure of 118/74, no chest pain, and a regular, narrow-complex tachycardia at about 196 as shown. Vagal maneuvers have failed and IV access is established in the antecubital fossa. What is the next treatment?",
     choices: [
-      "Amiodarone 300 mg IV push",
+      "Amiodarone 300 mg rapid IV push over 1 minute",
       "Adenosine 6 mg rapid IV push followed by a saline flush",
-      "Atropine 1 mg IV push",
-      "Immediate synchronized cardioversion at 200 J",
+      "Atropine 1 mg IV push, repeated every 3 to 5 minutes",
+      "Immediate synchronized cardioversion at 200 joules"
     ],
     answerIndex: 1,
     explanation:
@@ -243,10 +243,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 46-year-old man has a regular, narrow-complex tachycardia at 210 as on the strip. He is confused and cool and clammy, and his blood pressure is 74/40. What is the best treatment?",
     choices: [
-      "Vagal maneuvers only and reassess in 10 minutes",
+      "Vagal maneuvers only, then reassess the rhythm again in 10 minutes",
       "Immediate synchronized cardioversion, with sedation if time allows",
-      "Bilateral simultaneous carotid sinus massage",
-      "Unsynchronized defibrillation at 200 J",
+      "Bilateral simultaneous carotid sinus massage to slow the rate quickly",
+      "Unsynchronized defibrillation at 200 J delivered without any sedation"
     ],
     answerIndex: 1,
     explanation:
@@ -277,10 +277,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 62-year-old woman with palpitations has the rhythm on the strip at a rate of about 140. She is alert, warm, and dry with a blood pressure of 132/80 and no chest pain or dyspnea. Which medication is appropriate for rate control?",
     choices: [
-      "Adenosine 6 mg rapid IV push",
-      "Lidocaine 1 mg/kg IV",
-      "Sodium bicarbonate 1 mEq/kg IV",
-      "Diltiazem 0.25 mg/kg IV over 2 minutes",
+      "Adenosine 6 mg rapid IV push with a flush",
+      "Lidocaine 1 to 1.5 mg/kg slow IV push",
+      "Sodium bicarbonate 1 mEq/kg IV push",
+      "Diltiazem 0.25 mg/kg IV over 2 minutes"
     ],
     answerIndex: 3,
     explanation:
@@ -311,10 +311,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 64-year-old man has the regular wide-complex tachycardia shown and a pulse. He is pale, confused, and diaphoretic, and his blood pressure is 70/40. What is the correct initial treatment?",
     choices: [
-      "Synchronized cardioversion, starting at about 100 J biphasic",
-      "Unsynchronized defibrillation at 200 J",
-      "Transcutaneous pacing at 80 per minute",
-      "Adenosine 12 mg rapid IV push",
+      "Synchronized cardioversion, about 100 J biphasic",
+      "Unsynchronized defibrillation at 200 J biphasic",
+      "Transcutaneous pacing at a rate of 80 per minute",
+      "Adenosine 12 mg by rapid IV push with a flush"
     ],
     answerIndex: 0,
     explanation:
@@ -328,10 +328,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 55-year-old woman taking erythromycin and a diuretic has runs of the polymorphic wide-complex rhythm shown, with the amplitude of the complexes rising and falling. Her potassium is low and her QT interval is prolonged. She has a pulse and her blood pressure is 118/72. Which is the best treatment?",
     choices: [
-      "Amiodarone 300 mg IV push",
-      "Procainamide 20 mg/min IV",
-      "Adenosine 6 mg rapid IV push",
-      "Magnesium sulfate 1 to 2 g IV, and correct the potassium and stop the offending drug",
+      "Amiodarone 300 mg IV push, then a 150 mg infusion",
+      "Procainamide 20 mg/min IV until the QRS widens by half",
+      "Adenosine 6 mg rapid IV push, then 12 mg if needed",
+      "Magnesium sulfate 1-2 g IV; fix potassium, stop the drug"
     ],
     answerIndex: 3,
     explanation:
@@ -345,10 +345,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A patient with torsades de pointes as shown loses consciousness and has no pulse. What is the most appropriate first action?",
     choices: [
-      "Give magnesium sulfate and observe for a pulse",
-      "Perform synchronized cardioversion",
-      "Begin CPR and defibrillate as soon as possible with an unsynchronized shock",
-      "Give atropine 1 mg IV",
+      "Give magnesium sulfate and then watch for a pulse",
+      "Perform synchronized cardioversion at low energy",
+      "Begin CPR and give an unsynchronized shock ASAP",
+      "Give atropine 1 mg IV and recheck for a pulse"
     ],
     answerIndex: 2,
     explanation:
@@ -362,10 +362,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 52-year-old dialysis patient who missed two sessions is weak, and the monitor shows tall, narrow, peaked T waves as displayed. His potassium is reported at 7.6 mEq/L. Which medication should be given first to counteract the cardiac effects?",
     choices: [
-      "Furosemide 40 mg IV",
-      "Calcium chloride or calcium gluconate slow IV",
-      "Lidocaine 1 mg/kg IV",
-      "Atropine 1 mg IV",
+      "Furosemide 40 mg slow IV push",
+      "IV calcium chloride or gluconate",
+      "Lidocaine 1 mg/kg slow IV push",
+      "Atropine 1 mg IV, repeated once"
     ],
     answerIndex: 1,
     explanation:
@@ -378,12 +378,7 @@ export const PARAMEDIC_ECG_BATCH = [
     graphic: ecg("wideQRS"),
     question:
       "A 22-year-old woman ingested about 30 of her mother's amitriptyline tablets an hour ago. She is drowsy with a blood pressure of 92/58, and the monitor shows widened QRS complexes as displayed. Which medication is most appropriate to treat the wide QRS?",
-    choices: [
-      "Procainamide 20 mg/min IV",
-      "Physostigmine 2 mg IV",
-      "Flumazenil 0.2 mg IV",
-      "Sodium bicarbonate 1 mEq/kg IV bolus",
-    ],
+    choices: ["Procainamide 20 mg/min IV", "Physostigmine 2 mg slow IV push", "Flumazenil 0.2 mg IV push", "Sodium bicarbonate 1 mEq/kg IV"],
     answerIndex: 3,
     explanation:
       "Tricyclic antidepressants block cardiac sodium channels, widening the QRS and increasing the risk of seizures and ventricular arrhythmias. Sodium bicarbonate (the sodium load plus alkalinization) narrows the QRS and improves conduction and blood pressure. Procainamide also blocks sodium channels and would worsen the toxicity, and physostigmine and flumazenil can precipitate seizures or arrhythmias in this overdose.",
@@ -413,10 +408,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 78-year-old woman had a syncopal episode. She has a slow, regular, wide-complex rhythm with a rate of 34 as shown, a blood pressure of 72/40, and cool, clammy skin. Atropine has been given to the maximum total dose without improvement. What is the next best intervention?",
     choices: [
-      "Synchronized cardioversion",
-      "Adenosine 6 mg rapid IV push",
-      "Transcutaneous pacing, with sedation or analgesia as needed",
-      "Lidocaine 1 mg/kg IV",
+      "Synchronized cardioversion at 100 J",
+      "Adenosine 6 mg rapid IV push, then 12",
+      "Transcutaneous pacing, sedation as needed",
+      "Lidocaine 1 mg/kg IV push, then a drip"
     ],
     answerIndex: 2,
     explanation:
@@ -430,10 +425,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 74-year-old woman on digoxin and a diuretic has nausea and blurry, yellow-tinged vision. Her heart rate is 44 and regular, and her blood pressure is 100/64. The strip shows a regular narrow-complex rhythm with no visible P waves. What is the best interpretation?",
     choices: [
-      "Sinus tachycardia",
+      "Sinus tachycardia from dehydration",
       "Atrial fibrillation with a rapid response",
-      "Junctional escape rhythm, with digoxin toxicity as a likely cause",
-      "Ventricular fibrillation",
+      "Junctional escape, likely digoxin toxicity",
+      "Ventricular fibrillation from low potassium"
     ],
     answerIndex: 2,
     explanation:
@@ -464,10 +459,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "You confirm the rhythm shown in a second lead in a pulseless, apneic patient. Which treatment is appropriate?",
     choices: [
-      "Deliver an unsynchronized shock at 200 J",
-      "High-quality CPR, epinephrine 1 mg IV/IO every 3 to 5 minutes, and a search for reversible causes",
-      "Synchronized cardioversion at 100 J",
-      "Atropine 1 mg IV and transcutaneous pacing",
+      "An unsynchronized shock at 200 J, then resume CPR",
+      "CPR, epinephrine 1 mg every 3-5 min, reversible causes",
+      "Synchronized cardioversion at 100 J, then resume CPR",
+      "Atropine 1 mg IV followed by transcutaneous pacing"
     ],
     answerIndex: 1,
     explanation:
@@ -498,10 +493,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 60-year-old man with chest discomfort and shortness of breath has an SpO2 of 88% on room air. The strip shows a normal beat alternating with an early, wide beat, and no P wave precedes the wide beats. What is the best approach to this finding?",
     choices: [
-      "Give prophylactic lidocaine for the ectopy",
-      "Deliver synchronized cardioversion",
-      "Begin CPR",
-      "Treat the underlying causes such as hypoxia and ischemia, and monitor",
+      "Give prophylactic lidocaine to suppress the ectopy",
+      "Deliver synchronized cardioversion at low energy",
+      "Begin CPR and prepare the defibrillator pads",
+      "Treat causes like hypoxia and ischemia; monitor"
     ],
     answerIndex: 3,
     explanation:
@@ -516,9 +511,9 @@ export const PARAMEDIC_ECG_BATCH = [
       "A 66-year-old man with an inferior myocardial infarction has the rhythm shown, in which every P wave conducts but the PR interval is prolonged and constant. He is hemodynamically stable. Which statement is most accurate?",
     choices: [
       "It requires immediate transcutaneous pacing",
-      "It is a shockable rhythm",
-      "It is usually well tolerated, but he should be monitored for progression to higher-degree block",
-      "It indicates that the patient is in cardiac arrest",
+      "It is a shockable rhythm needing defibrillation",
+      "Usually well tolerated; watch for higher block",
+      "It means the patient is in cardiac arrest"
     ],
     answerIndex: 2,
     explanation:
@@ -532,10 +527,10 @@ export const PARAMEDIC_ECG_BATCH = [
     question:
       "A 55-year-old woman has 45 minutes of chest pressure. The strip shows ST elevation and a 12-lead confirms a STEMI. The nearest hospital has no cath lab, and a PCI-capable center is 20 minutes farther. What is the most appropriate plan?",
     choices: [
-      "Transport to the nearest facility and wait for a cardiology consult",
-      "Transmit the 12-lead ECG, notify the PCI-capable center early, and transport there directly",
-      "Remain on scene for serial troponin testing",
-      "Treat for anxiety and transport without a 12-lead",
+      "Transport to the nearest facility and wait there for a cardiology consult",
+      "Transmit the 12-lead, notify the PCI center early, and transport there directly",
+      "Remain on scene to obtain serial troponin testing before deciding on transport",
+      "Treat the patient for anxiety and transport without obtaining a 12-lead ECG"
     ],
     answerIndex: 1,
     explanation:
@@ -548,12 +543,7 @@ export const PARAMEDIC_ECG_BATCH = [
     graphic: ecg("osborn"),
     question:
       "A 70-year-old man is found outdoors after a night of subfreezing temperatures. He is unresponsive and shivering has stopped. His core temperature is 28 C (82 F). The strip shows a positive hump immediately after each QRS complex. What is this finding and what is the best handling?",
-    choices: [
-      "A delta wave; treat as WPW with adenosine",
-      "An Osborn (J) wave of hypothermia; handle gently, prevent further heat loss, and rewarm",
-      "A peaked T wave; give calcium chloride",
-      "Artifact from shivering; ignore it",
-    ],
+    choices: ["A delta wave; treat as WPW with adenosine", "Osborn wave; handle gently, stop heat loss, rewarm", "A peaked T wave; give IV calcium chloride right now", "Shivering artifact; ignore it and keep going"],
     answerIndex: 1,
     explanation:
       "A positive deflection at the J point after the QRS is an Osborn wave, characteristic of significant hypothermia. The cold myocardium is irritable, so rough handling can trigger ventricular fibrillation. Remove wet clothing, insulate, and begin active external rewarming, and follow protocol for arrest. A delta wave lies before the QRS, peaked T waves point to hyperkalemia, and the finding is not shivering artifact, since shivering has stopped.",

@@ -7,6 +7,8 @@
 #   holes      enclosed see-through gaps where the base body was solid (a missing patch of shirt or skin)
 #   face       the base's face skin is still present and unchanged
 #   hands      skin exists at a visible wrist of the base (hands not erased or covered)
+#   length     a long/maxi/mini/short variant really changed the bare leg showing (see length_check)
+#   (warning)  new long sleeves in a different colour from the garment (see sleeve_mismatch)
 import os, sys, json, argparse, numpy as np, cv2
 from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__))
@@ -30,6 +32,59 @@ def enclosed(transparent):
         for x in (0, w - 1):
             if ff[y, x] == 1: cv2.floodFill(ff, mk, (x, y), 2)
     return ff == 1
+
+# length: a long/maxi variant must cover the legs, a mini/short one must bare more of them, measured as bare-leg pixels
+# (legmask.py's mask) below 62% of the height. The sprite frame ends mid-shin, so a maxi leaves almost none visible.
+# Hem position was tried first and rejected: shoes count as garment, so most parents measured as floor length.
+# Measured over the 66 length variants (2026-11-30): 9 of the 10 manually flagged ones fail, and every failure checked
+# by eye was real (the "long" polka/pink/floral dresses came out SHORTER than their floor-length parents; maxi skirts
+# stopped at the knee). Shorts to pants (tornshorts__long) and real minis pass. Misses wrapskirt__maxi (parent already
+# near floor length, unchanged): the same-as-parent case belongs to samecheck.py.
+LENGTH_SUFFIXES = {"maxi": "longer", "long": "longer", "mini": "shorter", "short": "shorter"}
+LEG_BAND = 0.62
+def leg_px(d, man):
+    lay = [l for l in man["layers"] if l["name"] == "legs"]
+    if lay and os.path.exists(os.path.join(d, lay[0]["file"])):
+        m = np.array(Image.open(os.path.join(d, lay[0]["file"])).convert("RGBA"))[..., 3] > 128
+    else:
+        from legmask import leg_mask          # pose model: only loaded when the mask was not saved yet
+        m = leg_mask(d, man)
+    return int(m[int(m.shape[0] * LEG_BAND):].sum())
+
+def length_check(d, man, pdir, suf):
+    a = leg_px(pdir, json.load(open(os.path.join(pdir, "manifest.json")))); b = leg_px(d, man)
+    ok = (b < 5000 and b <= 0.7 * a + 1500) if LENGTH_SUFFIXES[suf] == "longer" else b >= 1.3 * a + 2000
+    return {"pass": bool(ok), "want": LENGTH_SUFFIXES[suf], "parentLegPx": a, "legPx": b}
+
+# sleeve colour (WARNING only, not a gate): garment pixels added over the parent's bare skin compared with the parent
+# garment colours next to them (Lab). Catches 7 of the 14 flagged "separate undershirt" sleeves at dE 20, with 4 false
+# hits (sleeves added over underwear or a swimsuit are a different colour by design), and cannot see a plain navy
+# sleeve on a navy polka-dot dress, so it only marks the outfit for review.
+SLEEVE_DE = 20.0
+def _garment_lab(d, man):
+    lay, _ = compose(d, man); H, W = next(iter(lay.values())).shape[:2]
+    rgb = np.ones((H, W, 3), np.float32); garm = np.zeros((H, W), bool)
+    for n in man["order"]:
+        if n not in lay or n == "legs": continue
+        a = lay[n][..., 3:4] / 255.0; rgb = rgb * (1 - a) + lay[n][..., :3] / 255.0 * a
+        if n not in ("skin", "hair", "eyes", "ink"): garm |= lay[n][..., 3] > 128
+    skin = (lay["skin"][..., 3] > 128) & ~garm if "skin" in lay else np.zeros((H, W), bool)
+    lab = cv2.cvtColor((rgb * 255).astype(np.uint8), cv2.COLOR_RGB2LAB).astype(np.float32)
+    lab[..., 0] *= 100 / 255; lab[..., 1:] -= 128
+    return garm, skin, lab
+
+def sleeve_mismatch(d, man, pdir):
+    gv, _, lv = _garment_lab(d, man); gp, sp, lp = _garment_lab(pdir, json.load(open(os.path.join(pdir, "manifest.json"))))
+    if gv.shape != gp.shape: return None
+    add = cv2.morphologyEx((gv & sp).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0
+    if add.sum() < 400: return None
+    near = (cv2.dilate(add.astype(np.uint8), np.ones((61, 61), np.uint8)) > 0) & gp
+    px = lp[near if near.sum() > 300 else gp]
+    if len(px) < 50: return None
+    px = px[np.random.default_rng(0).choice(len(px), min(len(px), 20000), replace=False)]
+    _, lbl, c = cv2.kmeans(px, 4, None, (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.5), 2, cv2.KMEANS_PP_CENTERS)
+    c = c[np.bincount(lbl.ravel(), minlength=4) / len(lbl) > 0.08]
+    return float(np.min(np.linalg.norm(c - np.median(lv[add], axis=0), axis=1)))
 
 WRIST_CONF = 0.5
 def check(d, base=None):
@@ -139,12 +194,25 @@ def check(d, base=None):
     # outfit's stray collar lines baked into their skin), so it cannot pass when its parent fails
     par = man.get("variantOf")
     if par:
-        pm = os.path.join(os.path.dirname(os.path.abspath(d)), par, "manifest.json")
+        here = os.path.dirname(os.path.abspath(d))      # a variant moved to derived/_failed/ still finds its parent
+        pdir = next((x for x in (os.path.join(here, par), os.path.join(os.path.dirname(here), par)) if os.path.exists(os.path.join(x, "manifest.json"))), os.path.join(here, par))
+        pm = os.path.join(pdir, "manifest.json")
         if os.path.exists(pm):
             pq = json.load(open(pm)).get("qc", {})
             res["lineage"] = {"pass": pq.get("pass", True) and not pq.get("failed"), "parent": par, "parentFailed": pq.get("failed", [])}
+    # length also applies to an outfit built from a length reference (refs/length/, no variantOf): its parent is the
+    # outfit named before the "__" in its own id. Without this the reference-built denimskirt__maxi was never measured.
+    suf = man.get("id", os.path.basename(os.path.abspath(d))).rsplit("__", 1)[-1] if "__" in man.get("id", "") else None
+    if suf in LENGTH_SUFFIXES:
+        lpar = par or man["id"].rsplit("__", 1)[0]
+        here = os.path.dirname(os.path.abspath(d))
+        lpd = next((x for x in (os.path.join(here, lpar), os.path.join(os.path.dirname(here), lpar)) if os.path.exists(os.path.join(x, "manifest.json"))), None)
+        if lpd: res["length"] = length_check(d, man, lpd, suf)
     ok = all(v["pass"] for v in res.values())
     warn = [f"{slips} px of garment/skin labelling slips (recolour may tint them wrong)"] if slips > 300 else []
+    if par and man.get("outfitKind", "").endswith("__longsleeve") and os.path.exists(os.path.join(pdir, "manifest.json")):
+        de = sleeve_mismatch(d, man, pdir)
+        if de is not None and de >= SLEEVE_DE: warn.append(f"new sleeves differ from the garment (dE {de:.1f}): possible separate undershirt")
     res = json.loads(json.dumps(res, default=lambda o: o.item() if hasattr(o, "item") else str(o)))
     return {"pass": bool(ok), "warnings": warn, "checks": res, "failed": [k for k, v in res.items() if not v["pass"]]}
 

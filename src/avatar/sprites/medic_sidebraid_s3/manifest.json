@@ -36,9 +36,9 @@
     {
       "name": "skin",
       "file": "skin.webp",
-      "base": "#daa99c",
-      "Lb": 0.718,
-      "pixels": 32193
+      "base": "#dbaa9c",
+      "Lb": 0.72,
+      "pixels": 31645
     },
     {
       "name": "eyes",
@@ -52,7 +52,7 @@
       "file": "shirt.webp",
       "base": "#303345",
       "Lb": 0.206,
-      "pixels": 63548
+      "pixels": 63515
     },
     {
       "name": "pants",
@@ -64,16 +64,16 @@
     {
       "name": "hair",
       "file": "hair.webp",
-      "base": "#b76e7a",
-      "Lb": 0.524,
-      "pixels": 48081
+      "base": "#b56375",
+      "Lb": 0.495,
+      "pixels": 37674
     },
     {
       "name": "ink",
       "file": "ink.webp",
       "base": "#151012",
-      "Lb": 0.073,
-      "pixels": 7801
+      "Lb": 0.072,
+      "pixels": 7780
     },
     {
       "name": "fixed",
@@ -87,6 +87,6 @@
     "license": "generated locally (FLUX.2 klein 4B, Apache-2.0)",
     "author": "black-forest-labs/FLUX.2-klein-4B",
     "file": "_medic_sidebraid_s3_hairsrc.png",
-    "added": "2026-11-26"
+    "added": "2026-12-01"
   }
 }

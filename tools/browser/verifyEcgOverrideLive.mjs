@@ -72,12 +72,12 @@ async function runChecks(page, consoleErrors) {
   });
   await page.waitForTimeout(300);
 
-  // ecgAcquire ("12-lead — acquire and transmit") sets s.leadsOn=1 itself —
+  // ecgAcquire ("12-lead, acquire and transmit") sets s.leadsOn=1 itself —
   // no separate lead-attach step needed. It's gated behind torso exposure
   // (clothing.js's CLOTH_LOCK, same as heart/lungs auscultation), which the
   // setState above now sets. Then ecgRead ("12-lead — INTERPRET") produces
   // the actual finding text.
-  await clickText(page, "12-lead — acquire and transmit");
+  await clickText(page, "12-lead, acquire and transmit");
   await page.waitForTimeout(2000);
   await clickText(page, "12-lead — INTERPRET");
   await page.waitForTimeout(2000);

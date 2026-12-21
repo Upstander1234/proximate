@@ -922,6 +922,18 @@ export function applyProcedures(pat, s) {
       // per-location subtraction idempotent across repeated ticks the same
       // way the whole-body SET already was (this branch runs every tick a
       // dur:9999 tourniquet dose sits in history).
+      // An incision the crew made bleeds once, until something closes it.
+      if (proc.siteBleed && !pat._cutSites?.[proc.siteBleed.loc]) {
+        const { loc, rate } = proc.siteBleed;
+        pat._cutSites = { ...pat._cutSites, [loc]: true };
+        pat.woundBleedByLocation = { ...pat.woundBleedByLocation, [loc]: rate };
+        pat.activeBleedRate = (pat.activeBleedRate || 0) + rate;
+      }
+      if (proc.closesSite && pat.woundBleedByLocation?.[proc.closesSite] > 0) {
+        const loc = proc.closesSite;
+        pat.activeBleedRate = Math.max(0, pat.activeBleedRate - pat.woundBleedByLocation[loc]);
+        pat.woundBleedByLocation = { ...pat.woundBleedByLocation, [loc]: 0 };
+      }
       if (proc.stopsBleed) {
         const loc = d.location;
         if (loc && (pat.woundBleedByLocation || {})[loc] > 0) {

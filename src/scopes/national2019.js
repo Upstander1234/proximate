@@ -111,6 +111,7 @@ export default {
     ett: 4,                // Endotracheal intubation
     laryngoscopy: 4,       // Direct laryngoscopy — Magill forceps
     cric: 4,               // Cricothyrotomy
+    sutureCric: 4,
     needleD: 4,            // Needle decompression
     valsalva: 4,           // Valsalva maneuver
     chestTube: 5,          // Tube thoracostomy

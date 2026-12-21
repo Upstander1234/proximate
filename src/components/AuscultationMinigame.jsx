@@ -112,7 +112,7 @@ export default function AuscultationMinigame({ open, kind, mode, pat, aspirated,
           </div>
         </div>
         <EquipmentCard name={"stethoscope"} caption="Stethoscope" />
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         {interrupted && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`, borderRadius: 6, padding: "8px 10px", marginBottom: 10 }}>
             The patient's condition just changed. Check the alert once you're done, or abandon now.

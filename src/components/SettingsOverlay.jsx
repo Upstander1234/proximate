@@ -4,7 +4,6 @@ import { PROTOCOLS, PROTOCOL_ORDER } from "../protocols/index.js";
 import { writeSave } from "../saves.js";
 import ScopeEditor from "./ScopeEditor.jsx";
 import { speechRecognitionAvailable } from "../hooks/useVoiceCommands.js";
-import { isTesterUnlocked } from "../testerGate.js";
 import { ASSIST_LEVELS, ASSIST_LABELS } from "../procedureAssist.js";
 import { getLocalAiState, subscribeLocalAiProgress, retryLocalAi, preloadLocalAi, importLocalAiModel, saveLocalAiPref, isLocalAiEnabled } from "../dialogue/dialogueManager.js";
 import { MODEL_ZIP_URL } from "../dialogue/modelImport.js";
@@ -123,58 +122,18 @@ export default function SettingsOverlay({g,setG}){
             <span style={{fontFamily:MONO,fontSize:12,color:C.text,width:44,textAlign:"right"}}>{Math.round((g.voiceVolume??1)*100)}%</span></div>
         </Row>
 
-        {/* Driving mode toggle — map-expansion batch, CLAUDE.md. Real,
-            map-derived travel time (src/scope.js's travelTimes(), via
-            src/mapGraph.js's shortestPath over src/data/maps.js) is computed
-            identically whether or not the interactive 3D scene renders — see
-            that function's own header comment. Off skips DrivingScene
-            entirely (App.jsx sets driveMiniDone at dispatch) and
-            fast-forwards using that same computed time; a real optimization/
-            accessibility option, not a difficulty toggle. ALSO gates
-            Coop3DWalk (the co-op-only first-person walk-in) the same way —
-            both are real-time WebGL scenes, so a player on weaker hardware
-            can turn off the 3D rendering entirely and still play the whole
-            game, since neither scene ever gates the underlying
-            response/approach phase timing (App.jsx's tick loop drives that
-            regardless — see each component's own header comment). Stored as
-            a flat g.drivingModeEnabled, matching every other preference on
-            this screen (g.volume/g.speed/g.protocol) — g IS the autosaved
-            save, not ephemeral runtime state, so this needs no separate
-            namespace.
-
-            Tester-gated the same way Career/Co-op are (App.jsx's
-            isTesterUnlocked(), shared via ../testerGate.js to avoid a
-            circular import back through App.jsx — see that module's own
-            header). The 3D scenes themselves are gated at every render
-            site in App.jsx regardless of this toggle's stored value, so
-            this row is belt-and-suspenders: a locked (public) player never
-            even sees a control that would do nothing for them. */}
-        <Row label="DRIVING MODE" note={isTesterUnlocked()
-          ?"The interactive 3D drive-in and co-op walk-in segments. Turning it off skips straight to the scene — the actual response TIME is unaffected either way. Worth turning off on weaker hardware."
-          :"The interactive 3D drive-in and walk-in segments are still in development and only available to authorized testers right now."}>
-          {isTesterUnlocked()
-            ?<div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-              {[["on",true],["off",false]].map(([l,val])=>Chip((g.drivingModeEnabled??true)===val,()=>setG(s=>({...s,drivingModeEnabled:val})),l,l))}
-            </div>
-            :<div style={{fontFamily:MONO,fontSize:10,color:C.faint,letterSpacing:".08em"}}>🔒 TESTERS ONLY</div>}
-        </Row>
-
-        {/* 2D/3D render preference — store-only today, see App.jsx's
-            campaignRenderPref phase comment. Only shown once the player has
-            actually made the prologue pick (g.prologueRenderPref is
-            non-null), same "only show what applies" convention as this
-            file's other conditionally-hidden rows. */}
-        {g.prologueRenderPref&&<Row label="RENDER STYLE" note="2D visual-novel or 3D where available. Most scenes are 2D regardless of this setting for now.">
-          <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
-            {[["2D","2d"],["3D","3d"]].map(([l,val])=>Chip(g.prologueRenderPref===val,()=>setG(s=>({...s,prologueRenderPref:val})),l,l))}
-          </div>
-        </Row>}
-
         {/* Call speed */}
         <Row label="CALL SPEED" note="How fast the clock and physiology run. 1× is real time — one real second is one second in the game.">
           <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
             {SPEEDS.map(([v,l])=>Chip((g.speed??1)===v,()=>setG(s=>({...s,speed:v})),l,l))}
           </div>
+        </Row>
+        <Row label="MEDICAL MENU" note="Switch between the compact Medical Menu and the classic patient and action layout.">
+          <label style={{display:"flex",alignItems:"center",gap:8,fontSize:12.5,cursor:"pointer"}}>
+            <input type="checkbox" checked={!!g.classicUi}
+              onChange={e=>setG(s=>({...s,classicUi:e.target.checked?1:0}))}/>
+            Classic layout
+          </label>
         </Row>
 
         {/* "Procedure Gameplay" spec 2.9 — Assisted/Standard/Advanced

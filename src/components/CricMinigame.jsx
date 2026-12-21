@@ -109,7 +109,7 @@ export default function CricMinigame({ open, kind, pat, assist, interrupted, onR
         <div style={{ fontSize: 11, color: C.faint, marginBottom: 12 }}>
           Difficulty: {diff.band}{diff.band !== "routine" ? ": landmarks obscured by swelling" : ""}
         </div>
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`,
             borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>

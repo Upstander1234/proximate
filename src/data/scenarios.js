@@ -17,6 +17,8 @@
 //   patients       — optional array (see physiology.js's roster/MCI support):
 //                     [{id,role,name,condition,patient}], one entry per
 //                     casualty instead of the single condition/patient pair.
+import { nitroCause } from "../nitroCause.js";
+
 export const SCEN = {
 
 chest: {cat: "medical", id: "CHEST-002", pronouns: "she", title: "Female, 45. Chest pressure, breathlessness, back pain.",
@@ -98,15 +100,15 @@ resp: {cat: "medical", id: "RESP-007", pronouns: "they", title: "Patient, 70s. S
     // thresholds the shared default uses.
     jvd: (s) => {const cvp = s.patient?.cvp ?? 4;
       if (cvp > 12) return {say: "Distended, standing out even sitting up.", kind: "warn", evid: "JVD present — right-sided backward failure.", find: `JVD present, markedly elevated (CVP ~${Math.round(cvp)}).`};
-      if (cvp > 8) return {say: "Mildly full — visible but not the striking distension you'd expect from how hard she's working.", kind: "obs", evid: "Filling pressure elevated but not severely — improving or early.", find: `Mild JVD (CVP ~${Math.round(cvp)}).`};
+      if (cvp > 8) return {say: "Mildly full: visible but not the striking distension you'd expect from how hard they're working.", kind: "obs", evid: "Filling pressure elevated but not severely, improving or early.", find: `Mild JVD (CVP ~${Math.round(cvp)}).`};
       return {say: "No distension — the neck looks flat, whatever you did brought the filling pressure down.", find: `No JVD (CVP ~${Math.round(cvp)}).`};},
   },
   resolve: (s, v, arr) => {const notes = []; let died = !!arr, cause = arr?.story || "";
     if (s.doses.some(d => d.id === "cpap")) notes.push("CPAP. First line in pulmonary edema, and it decreases the risk of intubation.");
     else notes.push("No CPAP. It is first line in pulmonary edema and it keeps people off a ventilator.");
-    if (s.given.albuterol && !s.doses.some(d => d.id === "cpap")) notes.push("You heard a wheeze and reached for albuterol. Wheeze CAN be pulmonary edema. Cardiac asthma. She did not need a bronchodilator, she needed her preload dropped.");
+    if (s.given.albuterol && !s.doses.some(d => d.id === "cpap")) notes.push("You heard a wheeze and reached for albuterol. Wheeze CAN be pulmonary edema. Cardiac asthma. They did not need a bronchodilator, they needed their preload dropped.");
     if (s.given.saline >= 2) notes.push(`${(s.given.saline || 0) * 500} mL of fluid into a failing left ventricle. You added volume to a heart that could not move what it already had.`);
-    if (!died && v.spo2 < 88 && s.committedAt > 500) notes.push(`You transported at ${v.spo2}%. She was hypoxic the whole way and you did not fix it.`);
+    if (!died && v.spo2 < 88 && s.committedAt > 500) notes.push(`You transported at ${v.spo2}%. They were hypoxic the whole way and you did not fix it.`);
     return {died, cause, notes, correct: s.pi === "CHFF", truth: "Acute pulmonary edema (CHF)"};},
 },
 
@@ -204,6 +206,7 @@ crush: {cat: "trauma", id: "CRUSH-001", pronouns: "he", injuries: ["legL", "legR
   patient: {age: 40},
   clothing: {top: "short", bottom: "pants", shoes: true},
   seed: () => ({lifted: 0}),
+  pinned: {until: "lifted", reason: "Patient is still pinned under the girder."},
   probes: {
     history: () => ({say: '"Since about three. Three in the morning." He checks your face when he says it. "I can\'t feel my legs. Haven\'t been able to for hours. I\'m really thirsty."', kind: "pt",
       evid: "Entrapped ~5 h, large muscle group — crush syndrome.", find: "Entrapped 5 h."}),
@@ -230,13 +233,13 @@ crush: {cat: "trauma", id: "CRUSH-001", pronouns: "he", injuries: ["legL", "legR
     return {died, cause, notes, correct: s.pi === "TRMA", truth: "Crush syndrome — hyperkalaemia on reperfusion"};},
 },
 
-od: {cat: "medical", id: "OD-003", pronouns: "he", hazard: "Uncapped needle on the tile beside him — sharps risk. Watch your hands.", title: "Male, 20s. Unresponsive, shallow breathing, cyanotic.",
+od: {cat: "medical", id: "OD-003", pronouns: "he", hazard: "Uncapped needle on the tile beside him. Sharps risk, watch your hands.", title: "Male, 20s. Unresponsive, shallow breathing, pinpoint pupils.",
   limit: 900, transport: 420, crimeSuspected: true,
   bystanders: "His friend is in the hallway. He called it in and now he cannot look at him.",
   units: [{at: 180, level: "emr", name: "PD"}],
   dispatch: ["Unresponsive male, possible overdose.", "Barely breathing per caller."],
-  update: ["Caller says he is turning blue."],
-  impression: "On the bathroom floor. Gray-blue at the mouth. Chest barely moving. A needle on the tile.",
+  update: ["Caller says his breathing keeps getting slower."],
+  impression: "On the bathroom floor. Breathing slow and shallow, pupils down to pinpoints. A needle on the tile.",
   imps: ["ODPO", "RARF", "ALOC", "CANT"],
   condition: "opioidOD",
   patient: {age: 24},
@@ -897,8 +900,8 @@ drowning: {cat: "trauma", id: "PEDS-006", pronouns: "they", title: "Child, 3. Pu
   bystanders: "The mother is screaming. A neighbour who pulled the child out is doing nothing, frozen, dripping wet.",
   units: [{at: 240, level: "paramedic", name: "Medic 5"}],
   dispatch: ["3-year-old, pulled from a backyard pool.", "Not breathing, per caller.", "Unknown submersion time."],
-  update: ["Caller: \"She's blue around the lips and she won't wake up.\""],
-  impression: "Limp and dusky on the pool deck, water on her lips, a slow gasp every so often that moves no air. Cool to the touch. Her heart, when you feel for it, is there — but slow.",
+  update: ["Caller: \"They're blue around the lips and they won't wake up.\""],
+  impression: "Limp and dusky on the pool deck, water on their lips, a slow gasp every so often that moves no air. Cool to the touch. Their heart, when you feel for it, is there, but slow.",
   imps: ["RARF", "ALOC", "CHOK", "SHOK", "CANT"],
   condition: "pediatricDrowning",
   // "Backyard pool" — hard constraint, not just a bias: a private
@@ -908,20 +911,20 @@ drowning: {cat: "trauma", id: "PEDS-006", pronouns: "they", title: "Child, 3. Pu
   clothing: {top: "short", bottom: "shorts", shoes: false},
   seed: () => ({}),
   probes: {
-    history: () => ({say: "The mother, between sobs: \"She was by the pool — I turned around for a minute — I don't know how long she was under.\"", kind: "pt",
+    history: () => ({say: "The mother, between sobs: \"They were by the pool. I turned around for a minute. I don't know how long they were under.\"", kind: "pt",
       evid: "Pediatric submersion; hypoxic (asphyxial) mechanism.", find: "Unwitnessed submersion, 3 yo."}),
-    sample: () => ({say: "The mother, still sobbing: \"No allergies, no medicines, she's never been sick a day. She had lunch not long before this — maybe an hour ago.\"", kind: "pt",
+    sample: () => ({say: "The mother, still sobbing: \"No allergies, no medicines, they've never been sick a day. They had lunch not long before this, maybe an hour ago.\"", kind: "pt",
       evid: "SAMPLE (collateral) — a healthy child on no medications with recent oral intake; a pure asphyxial submersion with nothing else complicating it.", find: "SAMPLE: NKDA, no medications, well otherwise, last meal ~1h prior."}),
     lungs: () => ({say: "Wet crackles throughout. Poor air movement even when you look for it.", kind: "crit",
       evid: "Aspiration / pulmonary edema of submersion — a shunt.", find: "Diffuse crackles; poor air entry."}),
     cyan: () => ({say: "Dusky lips and nail beds. Central cyanosis.", kind: "crit", evid: "Central cyanosis — profound hypoxemia.", find: "Central cyanosis."}),
-    skin: () => ({say: "Cool and mottled. She came out of cold water.", kind: "warn", evid: "Hypothermia — but oxygen comes first.", find: "Cool, mottled; hypothermic."}),
+    skin: () => ({say: "Cool and mottled. They came out of cold water.", kind: "warn", evid: "Hypothermia, but oxygen comes first.", find: "Cool, mottled; hypothermic."}),
   },
   micn: () => ({order: "\"Peds submersion, unresponsive — if that heart rate keeps dropping, start compressions and give epi. Transport Code 3.\"",
     correct: false, refuteKeys: ["ventilate", "bag", "oxygen", "breaths", "airway", "hypoxic", "PPV", "PALS"],
     onAccept: (n) => {n.badOrder = 1; return "Copy — you get ready to work it as an arrest.";},
-    onRefuseYes: "\"You're right — in a child, the heart is slow BECAUSE she's hypoxic. Open the airway and BAG her. Ventilation is the treatment; the bradycardia follows the oxygen back up. If it stays under 60 after good breaths, then compressions.\"",
-    onRefuseNo: "\"Her rate is dropping. Why wouldn't we compress?\"",
+    onRefuseYes: "\"You're right. In a child, the heart is slow BECAUSE they're hypoxic. Open the airway and BAG them. Ventilation is the treatment; the bradycardia follows the oxygen back up. If it stays under 60 after good breaths, then compressions.\"",
+    onRefuseNo: "\"Their rate is dropping. Why wouldn't we compress?\"",
     onQuestion: "\"Tell me the pediatric arrest sequence and where you'd start.\""}),
   resolve: (s, v, arr) => {const notes = []; const pat = s.patient;
     const ventilated = (s.done.bvm || 0) + (s.done.ett || 0) + (s.done.sga || 0) + (s.done.mouthMask || 0) + (s.done.mouthMouth || 0) + (s.done.vent || 0) + (s.done.cpap || 0);
@@ -929,15 +932,15 @@ drowning: {cat: "trauma", id: "PEDS-006", pronouns: "they", title: "Child, 3. Pu
     if (!arr && pat && ((pat.sao2 || 100) < 60 || ["PEA", "asystole"].includes(pat.rhythm))) died = 1;
     if (died) {
       cause = (arr?.story ? arr.story + "\n\n" : "") + (!ventilated
-        ? "She was never effectively ventilated. A drowning child arrests from hypoxia — the heart slows because the blood has no oxygen in it. Bag-mask ventilation is THE intervention; without it nothing else matters."
+        ? "They were never effectively ventilated. A drowning child arrests from hypoxia: the heart slows because the blood has no oxygen in it. Bag-mask ventilation is THE intervention; without it nothing else matters."
         : "Ventilation started too late — the hypoxic bradycardia had already deepened toward arrest. In pediatric submersion, the bag comes out first, fast.");
     }
-    if (ventilated) notes.push("You ventilated her. That is the whole ball game in a pediatric drowning — oxygen in, and the heart rate climbs back on its own.");
+    if (ventilated) notes.push("You ventilated them. That is the whole ball game in a pediatric drowning: oxygen in, and the heart rate climbs back on its own.");
     else notes.push("No effective ventilation. Everything downstream — the bradycardia, the arrest — flows from that one missing thing.");
     if (s.done.suction && ventilated) notes.push("Suction then ventilate — reasonable when there's water and vomit in the airway.");
     if ((s.given.epiIV || s.doses?.some?.(d => d.id === "cpr")) && !ventilated) notes.push("Compressions and epinephrine before ventilation, in a hypoxic child. PALS is explicit: this arrest is respiratory in origin — restore oxygen first.");
     if (s.pi === "CANT") notes.push("Labeled a cardiac arrest. It's a respiratory one — the distinction is the entire treatment plan.");
-    if (!died && pat && pat.coreTemp < 35) notes.push("She's hypothermic from the cold water. Keep resuscitating and rewarm — cold-water submersion in children can have strikingly good outcomes even after long downtimes. Don't stop early.");
+    if (!died && pat && pat.coreTemp < 35) notes.push("They're hypothermic from the cold water. Keep resuscitating and rewarm: cold-water submersion in children can have strikingly good outcomes even after long downtimes. Don't stop early.");
     return {died, cause, notes, correct: s.pi === "RARF", truth: "Pediatric submersion — hypoxic respiratory arrest"};},
 },
 
@@ -1025,7 +1028,7 @@ chestPainM: {cat: "medical", id: "CARD-021", pronouns: "he", title: "Male, 54. C
   resolve: (s, v, arr) => {const notes = [];
     let died = !!arr, cause = arr?.story || "";
     const nitroLow = s.given.nitro && (v.sbp < 100);
-    if (nitroLow) {died = 1; cause = "You gave nitroglycerin with a systolic under 100. In a preload-dependent infarct (think inferior/RV), nitro drops an already marginal filling pressure and the pressure collapses. Confirm the pressure — and the rhythm — before the nitro.";}
+    if (nitroLow) {died = 1; cause = nitroCause(s, "In a preload-dependent infarct (think inferior/RV), nitro drops an already marginal filling pressure and the pressure collapses. Confirm the pressure and the rhythm before the nitro.");}
     if (died && !nitroLow) cause = (arr?.story ? arr.story + "\n\n" : "") + "He arrested — likely a lethal dysrhythmia off the ischemic myocardium. Early aspirin, oxygen only if hypoxic, a twelve-lead transmitted, and a fast ALS handoff are the wins here.";
     if (s.given.aspirin) notes.push("Aspirin — the single highest-yield drug in ACS. Chewed, early."); else notes.push("No aspirin given. It's the highest-yield ACS intervention and it was indicated.");
     if (s.given.nitro && !nitroLow) notes.push("Nitro assisted with an adequate pressure — reasonable for ongoing ischemic pain.");
@@ -1062,7 +1065,7 @@ chestPainF: {cat: "medical", id: "CARD-022", pronouns: "she", title: "Female, 54
   },
   resolve: (s, v, arr) => {const notes = []; let died = !!arr, cause = arr?.story || "";
     const nitroLow = s.given.nitro && (v.sbp < 100);
-    if (nitroLow) {died = 1; cause = "Nitro with a systolic under 100 — you took the preload out from under a marginal pressure and it collapsed. Confirm the pressure first.";}
+    if (nitroLow) {died = 1; cause = nitroCause(s, "Nitro takes the preload out from under a marginal pressure and it collapses. Confirm the pressure first.");}
     if (died && !nitroLow) cause = (arr?.story ? arr.story + "\n\n" : "") + "She arrested off the ischemic myocardium. Atypical presentations in women are frequently under-treated — the aspirin, twelve-lead and fast handoff matter just as much here.";
     if (s.given.aspirin) notes.push("Aspirin given — highest-yield in ACS, and easy to miss when the presentation is 'atypical.'"); else notes.push("No aspirin. The atypical presentation doesn't lower the indication — it raises the risk of under-treating it.");
     if (s.done.ecgAcquire) notes.push("Twelve-lead obtained — essential; women's ACS is under-diagnosed partly because the ECG isn't done early.");
@@ -1111,7 +1114,7 @@ acs: {cat: "medical", id: "CARD-023", pronouns: "he", title: "Male, 61. Chest pr
   resolve: (s, v, arr) => {const notes = []; let died = !!arr, cause = arr?.story || "";
     const aspirin = s.given.aspirin, nitro = s.given.nitro || s.given.nitroOwn, heparin = s.given.heparin;
     const nitroLow = nitro && v.sbp < 100;
-    if (nitroLow) {died = 1; cause = "Nitro on a systolic under 100 — you pulled the preload out from under a marginal pressure. Confirm the pressure before every dose.";}
+    if (nitroLow) {died = 1; cause = nitroCause(s, "Nitro pulls the preload out from under a marginal pressure. Confirm the pressure before every dose.");}
     if (died && !nitroLow) cause = (arr?.story ? arr.story + "\n\n" : "") + "The culprit thrombus finished occluding the vessel and the territory infarcted. NSTE-ACS is not the benign end of the spectrum — it is an occlusion in progress.";
     if (!aspirin && !died) notes.push("No aspirin. It is the single highest-yield drug in ACS and the ST-segment does not change the indication.");
     if (aspirin) notes.push("Aspirin given — antiplatelet action slows the propagating thrombus, which is exactly the lesion here.");
@@ -1160,7 +1163,7 @@ stableAngina: {cat: "medical", id: "CARD-024", pronouns: "she", title: "Female, 
   resolve: (s, v, arr) => {const notes = []; let died = !!arr, cause = arr?.story || "";
     const aspirin = s.given.aspirin, nitro = s.given.nitro || s.given.nitroOwn;
     const nitroLow = nitro && v.sbp < 100;
-    if (nitroLow) {died = 1; cause = "Nitro with a systolic under 100 — even in a stable-angina patient, stacking nitrates onto a falling pressure drops the preload out from under her. Check the pressure before every dose.";}
+    if (nitroLow) {died = 1; cause = nitroCause(s, "Even in a stable-angina patient, stacking nitrates onto a falling pressure drops the preload away. Check the pressure before every dose.");}
     if (nitro && !nitroLow) notes.push("Nitro given — appropriate: it relieves the demand ischemia by dropping preload and wall stress, the same mechanism rest is using.");
     if (aspirin) notes.push("Aspirin given — reasonable; you cannot exclude ACS in the field, and it is low-risk. Do not let 'it's just her angina' talk you out of the standard cardiac workup.");
     if (!s.done?.ecgAcquire && !died) notes.push("No twelve-lead. Even a resolving episode gets one — it is how you catch the stable pattern that has quietly become unstable.");
@@ -1208,7 +1211,7 @@ unstableAngina: {cat: "medical", id: "CARD-025", pronouns: "he", title: "Male, 5
   resolve: (s, v, arr) => {const notes = []; let died = !!arr, cause = arr?.story || "";
     const aspirin = s.given.aspirin, nitro = s.given.nitro || s.given.nitroOwn, heparin = s.given.heparin;
     const nitroLow = nitro && v.sbp < 100;
-    if (nitroLow) {died = 1; cause = "Nitro on a systolic under 100 dropped the preload out from under a marginal pressure. Confirm the pressure before every dose.";}
+    if (nitroLow) {died = 1; cause = nitroCause(s, "Nitro drops the preload out from under a marginal pressure. Confirm the pressure before every dose.");}
     if (died && !nitroLow) cause = (arr?.story ? arr.story + "\n\n" : "") + "The unstable plaque occluded and the territory began to infarct. Unstable angina is the warning shot — the whole point of recognizing it is to treat before this happens.";
     if (!aspirin && !died) notes.push("No aspirin. Rest pain that has changed from a stable pattern is ACS until proven otherwise — aspirin is first-line and the ST-segment does not change that.");
     if (aspirin) notes.push("Aspirin given — antiplatelet therapy stabilizes the unstable plaque, which is the actual pathology here even without an infarct yet.");
@@ -1251,7 +1254,7 @@ nstemi: {cat: "medical", id: "CARD-026", pronouns: "she", title: "Female, 66. Tw
   resolve: (s, v, arr) => {const notes = []; let died = !!arr, cause = arr?.story || "";
     const aspirin = s.given.aspirin, nitro = s.given.nitro || s.given.nitroOwn, heparin = s.given.heparin;
     const nitroLow = nitro && v.sbp < 100;
-    if (nitroLow) {died = 1; cause = "Nitro on a systolic under 100 — she was already marginal and you dropped the preload out from under her. Confirm the pressure before every dose.";}
+    if (nitroLow) {died = 1; cause = nitroCause(s, "The pressure was already marginal and nitro dropped the preload out from under it. Confirm the pressure before every dose.");}
     if (died && !nitroLow) cause = (arr?.story ? arr.story + "\n\n" : "") + "The subendocardial infarct extended and the pump failed. NSTEMI is a real infarct — the ST-segment being flat does not make it benign.";
     if (!aspirin && !died) notes.push("No aspirin. This is an infarct in progress — aspirin is first-line and the absent ST-elevation does not change that.");
     if (aspirin) notes.push("Aspirin given — antiplatelet therapy limits thrombus extension, which limits how much muscle is lost.");
@@ -1958,7 +1961,7 @@ electricalStorm: {cat: "medical", id: "CARD-046", pronouns: "he", title: "Male, 
   units: [{at: 300, level: "emt", name: "BLS 10"}],
   dispatch: ["64M. Collapsed twice, bystander CPR in progress at first call, now breathing again.", "History of a prior heart attack.", "Collapsed a third time as you arrive."],
   update: ["Son: \"This is the third time, it keeps happening!\""],
-  impression: "Down on the living room floor, his son mid-compression as you walk in. He gasps and starts moving as the monitor is attached — pulse back, but he's clearly not stable.",
+  impression: "Down on the living room floor, his son mid-compression as you walk in. He gasps and starts moving: pulse back, but he's clearly not stable.",
   imps: ["DYSR", "CANT", "SHOK"],
   condition: "electricalStorm",
   patient: {age: 64, gender: "male"},
@@ -2073,7 +2076,7 @@ mitralStenosis: {cat: "medical", id: "CARD-052", pronouns: "she", title: "Female
   dispatch: ["71F. Progressive shortness of breath over several weeks, worse today.", "Known 'heart murmur' as a child, rheumatic fever history per daughter.", "Sitting upright, working to breathe."],
   update: ["Daughter: \"She's been getting more short of breath for weeks, but today her heart started racing and she could barely make it up the stairs.\""],
   impression: "Sitting bolt upright at the edge of a chair, breathing carefully, a faint flush across both cheeks. Tired but alert.",
-  imps: ["RESP", "CPMI", "ALOC"],
+  imps: ["CHFF", "CPMI", "ALOC"],
   condition: "mitralStenosis",
   patient: {age: 71, gender: "female"},
   clothing: {top: "long", bottom: "pants", shoes: false},
@@ -2093,7 +2096,7 @@ mitralStenosis: {cat: "medical", id: "CARD-052", pronouns: "she", title: "Female
     if (died) cause = (arr?.story ? arr.story + "\n\n" : "") + "Severe mitral stenosis with a new rapid ventricular response, diastolic filling time collapsing faster than forward output could be supported.";
     notes.push("The core recognition here is progressive exertional dyspnea/orthopnea in a patient with a childhood rheumatic-fever history, decompensating acutely once a fast heart rate (new atrial fibrillation) further shortened the one phase of the cycle — diastole — this fixed, narrowed valve depends on entirely for filling.");
     notes.push("Unlike most tachycardia, a faster rate here does not raise output; it worsens it, since the stenotic valve can only pass blood during diastole and a shorter diastole gives less time to fill through an already-narrow orifice. Supportive care and prompt transport, not a drug that targets vascular tone the valve itself doesn't respond to.");
-    return {died, cause, notes, correct: s.pi === "RESP", truth: "Chronic mitral stenosis (rheumatic), decompensated by new rapid atrial fibrillation shortening diastolic filling time"};},
+    return {died, cause, notes, correct: s.pi === "CHFF", truth: "Chronic mitral stenosis (rheumatic), decompensated by new rapid atrial fibrillation shortening diastolic filling time"};},
 },
 
 mitralRegurgitationAcute: {cat: "medical", id: "CARD-049", pronouns: "she", title: "Female, 68. Sudden shortness of breath, four days after a heart attack.",
@@ -2103,7 +2106,7 @@ mitralRegurgitationAcute: {cat: "medical", id: "CARD-049", pronouns: "she", titl
   dispatch: ["68F. Sudden severe shortness of breath.", "Discharged from the hospital 4 days ago after a heart attack.", "Sitting upright, struggling to breathe."],
   update: ["Son: \"She was fine ten minutes ago, then all of a sudden she couldn't catch her breath at all!\""],
   impression: "Sitting bolt upright on the edge of the bed, working hard to breathe, pink frothy secretions visible at her lips. Frightened, tiring.",
-  imps: ["RESP", "SHOK", "CPMI"],
+  imps: ["CHFF", "SHOK", "CPMI"],
   condition: "mitralRegurgitationAcute",
   patient: {age: 68, gender: "female"},
   clothing: {top: "long", bottom: "pants", shoes: false},
@@ -2125,7 +2128,7 @@ mitralRegurgitationAcute: {cat: "medical", id: "CARD-049", pronouns: "she", titl
     if (gaveNitro) notes.push("Nitroglycerin was given. In hospital, afterload reduction with a balanced arterial/venous agent (nitroprusside) is a real, guideline treatment for acute severe MR. Sublingual nitroglycerin is not that drug, though — it is dominantly a VENODILATOR, and this patient's forward output depends heavily on preload; dropping it further did not help, and risks worsening perfusion in a patient who is already borderline.");
     else if (!died) notes.push("Afterload reduction has a real role in acute severe MR in the hospital, with the right drug (nitroprusside). This box only carries nitroglycerin, which is preload- rather than afterload-dominant here — withholding it and prioritizing rapid transport for definitive management was reasonable.");
     notes.push("The recognition point is the SUDDENNESS of severe pulmonary edema days after an MI with a new murmur — a mechanical complication (papillary muscle rupture), not a routine post-MI heart-failure decline, and one that needs rapid transport for surgical evaluation.");
-    return {died, cause, notes, correct: s.pi === "RESP", truth: "Acute severe mitral regurgitation from post-MI papillary muscle rupture, causing flash pulmonary edema and cardiogenic shock"};},
+    return {died, cause, notes, correct: s.pi === "CHFF", truth: "Acute severe mitral regurgitation from post-MI papillary muscle rupture, causing flash pulmonary edema and cardiogenic shock"};},
 },
 
 infectiveEndocarditis: {cat: "medical", id: "CARD-050", pronouns: "he", title: "Male, 54. Fever and a new weakness on one side for a week.",
@@ -3589,7 +3592,7 @@ covidPneumonia: {cat: "medical", id: "RESP-033", pronouns: "she", title: "Female
   units: [],
   dispatch: ["61F, known recent COVID-19 diagnosis, home pulse ox reading in the low 80s.", "Conscious, alert, per son 'doesn't seem that sick.'"],
   update: [],
-  impression: "Sitting up in a chair, talking normally, in no apparent distress — the monitor reads a saturation well below what her appearance would suggest.",
+  impression: "Sitting up in a chair, talking normally, in no apparent distress, but her home oximeter showed a saturation well below what her appearance would suggest.",
   imps: ["RDOT", "FEVR"],
   condition: "covidPneumonia",
   patient: {age: 61, gender: "female"},
@@ -5414,7 +5417,7 @@ lidocaineOverdose: {cat: "medical", id: "TOX-006", pronouns: "he", title: "Male,
   units: [{at: 360, level: "paramedic", name: "Medic 14"}],
   dispatch: ["52M, seizure at a dental office.", "Onset during a procedure, per staff on scene."],
   update: [],
-  impression: "Actively convulsing in the reclined dental chair, staff holding suction nearby. Pale, and the monitor the office had already placed shows a fast, weak pulse.",
+  impression: "Actively convulsing in the reclined dental chair, staff holding suction nearby. Pale, and the office staff report a fast, weak pulse.",
   imps: ["SEIZ", "ODPO", "DYSR"],
   condition: "lidocaineOverdose",
   patient: {age: 52, gender: "male"},
@@ -5663,7 +5666,7 @@ cyanidePoisoning: {cat: "medical", id: "TOX-008", pronouns: "he", title: "Male, 
   units: [{at: 300, level: "paramedic", name: "Medic 12"}],
   dispatch: ["38M, collapsed at an industrial site, possible chemical exposure.", "Caller reports a cyanide plating tank. Fire is en route for the hazmat assessment; patient has been moved outside."],
   update: ["Fire advises the tank room is isolated and the loading dock is clear. Your patient is the only one exposed."],
-  impression: "Unresponsive on the loading dock. Breathing fast and deep, almost sighing. Skin is warm and dry, no cyanosis at all. The monitor comes up reading 98 percent.",
+  impression: "Unresponsive on the loading dock. Breathing fast and deep, almost sighing. Skin is warm and dry, no cyanosis at all. A coworker says the site safety oximeter read 98 percent.",
   imps: ["ODPO", "ALOC", "SEIZ"],
   condition: "cyanidePoisoning",
   patient: {age: 38, gender: "male"},
@@ -5718,7 +5721,7 @@ methemoglobinemia: {cat: "medical", id: "TOX-013", pronouns: "she", title: "Fema
   units: [{at: 300, level: "paramedic", name: "Medic 9"}],
   dispatch: ["58F at a skilled-nursing facility, cyanosis after a procedure, oxygen not helping."],
   update: ["Facility staff confirm no prior cardiac or respiratory history, and lungs sound clear on their own exam."],
-  impression: "Awake, anxious, visibly cyanotic around the lips and fingertips despite a non-rebreather already in place. Lungs clear. The monitor reads 85 percent and will not climb no matter how much oxygen goes on.",
+  impression: "Awake, anxious, visibly cyanotic around the lips and fingertips despite a non-rebreather already in place. Lungs clear. The nurse reports 85 percent on their oximeter, and it will not climb no matter how much oxygen goes on.",
   imps: ["ODPO", "ALOC"],
   condition: "acquiredMethemoglobinemia",
   patient: {age: 58, gender: "female"},

@@ -60,7 +60,7 @@ async function main() {
   });
   await page.waitForTimeout(300);
 
-  await clickText(page, "12-lead — acquire and transmit");
+  await clickText(page, "12-lead, acquire and transmit");
   await page.waitForTimeout(2500);
 
   const afterState = await getState(page);

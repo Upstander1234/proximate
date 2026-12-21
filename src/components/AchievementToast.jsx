@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { C, MONO } from "../theme.js";
 import { ACHIEVEMENTS } from "../achievements.js";
-import { ACHIEVEMENT_ART, onImgError } from "../assets.js";
+import { ACHIEVEMENT_ART, ICON_ART, onImgError, realArt } from "../assets.js";
 
 // F7 — the "🏆 Achievement unlocked" line has always been written correctly
 // into g.log (creditOutcome / the shift-end perfect_shift block) and read
@@ -30,7 +30,7 @@ export default function AchievementToast({ g, setG }) {
     <div style={{ position: "fixed", top: 16, left: "50%", transform: "translateX(-50%)", zIndex: 80,
       display: "flex", alignItems: "center", gap: 10, padding: "10px 16px", borderRadius: 8,
       background: "#16241C", border: `1px solid ${C.hr}`, boxShadow: "0 6px 24px rgba(0,0,0,.45)" }}>
-      <img src={ACHIEVEMENT_ART[current.id]} onError={onImgError} alt="" width={30} height={30}
+      <img src={realArt(ACHIEVEMENT_ART[current.id]) || ICON_ART.badge} onError={onImgError} alt="" width={30} height={30}
         style={{ borderRadius: 6, objectFit: "cover", border: `1px solid ${C.line}`, flexShrink: 0 }} />
       <div>
         <div style={{ fontFamily: MONO, fontSize: 9.5, letterSpacing: ".12em", color: C.hr }}>ACHIEVEMENT UNLOCKED</div>

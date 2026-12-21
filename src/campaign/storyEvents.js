@@ -15,14 +15,17 @@
 //     rel           { castId: { friendship, romance, dating } }  meets the character if new
 //     enroll        a course id to sign up for (life.js enrollCourse)
 //     goto          move to a location as part of the scene
+//     minigame      "cpr" | "bp": the hub plays that minigame before the choice is resolved (choiceOutcome below)
+//     bridge        lines shown before the minigame opens (default: the choice's reply)
 // Dialogue rule: no dashes in anything a player reads.
-import { applyEffects, enrollCourse, seasonIndex, dayOfSeason } from "./life.js";
+import { applyEffects, enrollCourse, courseBlock, seasonIndex, dayOfSeason, RENT, cents } from "./life.js";
 import { EXTRA_EVENTS } from "./events/index.js";
 import { createRelationship, adjustFriendship, adjustRomance } from "../relationships.js";
+import { scale } from "./content/difficulty.js";
 
 export const CAST = {
   // portrait: a cut-out character picture in public/assets/characters/ (shown while they speak)
-  // romance: can be dated (events/romance.js). Portraits that don't exist yet are hidden by LifeHub.
+  // romance: can be dated (events/romance.js). All 17 portraits: tools/avatar/cast_cutout.py on the art-brief cast pictures, 2026-12-01.
   dana: { name: "Dana Reyes", role: "Paramedic and CPR instructor", gender: "female", portrait: "dana.png" },
   priya: { name: "Priya Anand", role: "PATROL bike EMR", gender: "female", portrait: "priya.png", romance: true },
   marcus: { name: "Marcus Webb", role: "PATROL bike EMR", gender: "male", portrait: "marcus.png", romance: true },
@@ -32,14 +35,14 @@ export const CAST = {
   nathan: { name: "Nathan Cole", role: "Crosswind supervisor", gender: "male", portrait: "nathan.png" },
   leo: { name: "Leo Bautista", role: "Crosswind EMT", gender: "male", portrait: "leo.png", romance: true },
   jenna: { name: "Jenna Whitfield", role: "EventMed coordinator", gender: "female", portrait: "jenna.png" },
-  sal: { name: "Sal Moreno", role: "Cook at the Corner Diner", gender: "male" },
-  bea: { name: "Beatrice Okafor", role: "Your neighbor, retired ICU nurse", gender: "female" },
-  theo: { name: "Theo Lin", role: "Nursing student", gender: "male", romance: true },
-  gus: { name: "Gus Halvorsen", role: "Chief, Volunteer Rescue", gender: "male" },
-  maya: { name: "Maya Ortiz", role: "911 dispatcher", gender: "female", romance: true },
-  kit: { name: "Kit Ramsey", role: "ED charge nurse", gender: "female" },
-  ames: { name: "Dr. Ames", role: "ED attending", gender: "male" },
-  rook: { name: "Rook", role: "Volunteer Rescue's station dog", gender: "male" },
+  sal: { name: "Sal Moreno", role: "Cook at the Corner Diner", gender: "male", portrait: "sal.png" },
+  bea: { name: "Beatrice Okafor", role: "Your neighbor, retired ICU nurse", gender: "female", portrait: "bea.png" },
+  theo: { name: "Theo Lin", role: "Nursing student", gender: "male", portrait: "theo.png", romance: true },
+  gus: { name: "Gus Halvorsen", role: "Chief, Volunteer Rescue", gender: "male", portrait: "gus.png" },
+  maya: { name: "Maya Ortiz", role: "911 dispatcher", gender: "female", portrait: "maya.png", romance: true },
+  kit: { name: "Kit Ramsey", role: "ED charge nurse", gender: "female", portrait: "kit.png" },
+  ames: { name: "Dr. Ames", role: "ED attending", gender: "male", portrait: "ames.png" },
+  rook: { name: "Rook", role: "Volunteer Rescue's station dog", gender: "male", portrait: "rook.png" },
 };
 export const portraitOf = (who) => (CAST[who]?.portrait ? `/assets/characters/${CAST[who].portrait}` : null);
 export const speaker = (who, g) => (who === "you" ? (g.playerFirst || "You") : CAST[who]?.name || "");
@@ -69,12 +72,16 @@ const CORE = [
       { who: "", text: "Then he stops laughing. His coffee cup tips over. He slides off the stool and hits the floor, and he does not move." },
       { who: "", text: "Everyone is staring. Someone says call somebody. Your hands won't do anything." },
       { who: "dana", text: "Hey. You. Call 911, put it on speaker, and tell them a man collapsed and isn't breathing. Then count out loud with me." },
-      { who: "", text: "A woman in scrubs is already on her knees, hands locked, pushing hard and fast in the middle of his chest." },
+      { who: "", text: "The woman who said it is in an EMS uniform, already on her knees, hands locked, pushing hard and fast in the middle of his chest." },
     ],
     choices: [
       { text: "Make the call and count with her",
         reply: [{ who: "", text: "Your voice shakes. You count anyway. Eight minutes later the ambulance crew takes over, and he has a pulse when they wheel him out." },
           { who: "dana", text: "You did good. Most people freeze. You didn't stay frozen." }],
+        minigame: "cpr",
+        // shown before the compressions overlay opens
+        bridge: [{ who: "", text: "You make the call, put it on speaker, and count with her. A couple of minutes in, her arms start to shake." },
+          { who: "dana", text: "My arms are going. Get down here, hands right where mine are. I'll keep the count. You push." }],
         effects: { confidence: 1.5, mood: -4, ambition: 1 }, rel: { dana: { friendship: 8 } }, flags: { calledAtDiner: true } },
       { text: "You can't move. Someone else calls",
         reply: [{ who: "", text: "A busboy makes the call. You stand by the counter the whole time, useless, until the ambulance crew takes over. He has a pulse when they wheel him out." },
@@ -85,9 +92,9 @@ const CORE = [
   },
   {
     id: "flyer", title: "A flyer on your door", where: "home", interrupt: false,
-    when: (g) => seen(g, "diner_collapse") && g.life.hour < 20 && !(g.life.certs || []).includes("firstaid") && !g.life.course,
+    when: (g) => seen(g, "diner_collapse") && g.life.seen.diner_collapse < g.life.day && g.life.hour < 20 && !(g.life.certs || []).includes("firstaid") && !g.life.course,
     lines: [
-      { who: "", text: "Someone slid a flyer under your door. FIRST AID AND CPR, EVERY SATURDAY, NORTHWOOD REC CENTER. $60. Instructor: Dana Reyes." },
+      { who: "", text: "Somebody slid a flyer under every door on your floor, yours included. FIRST AID AND CPR, EVERY SATURDAY, NORTHWOOD REC CENTER. $60. Instructor: Dana Reyes." },
       { who: "", text: "It's the woman from the diner. There's a handwritten note in the corner: For the one who counted. D." },
     ],
     choices: [
@@ -169,12 +176,26 @@ function roll(id, day) {
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
   return ((h >>> 0) % 10000) / 10000;
 }
+// Story conversations are paced: one per speaker a day and three a day in all, so a week of beats cannot
+// all play back to back in one frozen morning.
+const MAX_TALKS_PER_DAY = 3;
+const speakerOf = (ev) => ev.lines.map((l) => l.who).find((w) => w && w !== "you") || null;
+const talksToday = (g) => (g.life.talks?.day === g.life.day ? g.life.talks : { day: g.life.day, count: 0, who: [] });
+const paced = (ev, g) => {
+  if (ev.chance != null) return true; // ambient moments have their own daily roll
+  const t = talksToday(g), who = speakerOf(ev);
+  return t.count < MAX_TALKS_PER_DAY && !(who && t.who.includes(who));
+};
 const atPlace = (ev, loc) => ev.where === "any" || ev.where === loc || (Array.isArray(ev.where) && ev.where.includes(loc));
 function eligible(ev, g) {
   const s = g.life.seen?.[ev.id];
   if (s != null && ev.once !== false) return false;
   if (s != null && g.life.day - s < (ev.cooldown || 1)) return false;
-  if (ev.chance != null && roll(ev.id, g.life.day) >= ev.chance) return false;
+  if (ev.chance != null) {
+    const freqMult = scale(g, "eventFrequency"); // difficulty: event frequency multiplier
+    const adjustedChance = Math.min(1, ev.chance * freqMult); // clamp to 1
+    if (roll(ev.id, g.life.day) >= adjustedChance) return false;
+  }
   try { return !ev.when || !!ev.when(g); } catch { return false; }
 }
 const ambientToday = (g) => g.life.ambientDay === g.life.day;
@@ -183,22 +204,106 @@ export const dueInterrupt = (g) => EVENTS.find((ev) => ev.interrupt && atPlace(e
   && !(ev.chance != null && ambientToday(g)) && eligible(ev, g)) || null;
 /** Waiting events open at this place (speech bubbles). */
 export function waitingHere(g) {
-  const all = EVENTS.filter((ev) => !ev.interrupt && atPlace(ev, g.life.location) && eligible(ev, g));
+  const all = EVENTS.filter((ev) => !ev.interrupt && atPlace(ev, g.life.location) && paced(ev, g) && eligible(ev, g));
   return [...all.filter((e) => e.chance == null), ...all.filter((e) => e.chance != null)].slice(0, MAX_BUBBLES);
 }
 export const eventById = (id) => EVENTS.find((e) => e.id === id);
 
-/** Apply a choice (or plain "Continue" when choiceIndex is null) and mark the event seen. Returns a new g. */
-export function resolveEvent(g, id, choiceIndex) {
+const costOf = (ch) => Math.max(0, -(ch?.effects?.money || 0));
+const refusal = (g, ch) => (ch.enroll ? courseBlock(g, ch.enroll) : null)
+  || (costOf(ch) > (g.money || 0) ? `Costs $${costOf(ch)}` : null);
+/** Why a choice cannot be picked right now, or null. An event never blocks all of its choices. */
+export function choiceBlock(g, id, choiceIndex) {
+  const choices = eventById(id)?.choices || [];
+  const why = choices[choiceIndex] ? refusal(g, choices[choiceIndex]) : null;
+  return why && choices.some((c) => !refusal(g, c)) ? why : null;
+}
+
+// ── Hands-on choices ──────────────────────────────────────────────────────
+// "good" compressions: at least one full cycle (30, the adult single-rescuer cycle), and goodDepth >= 0.5 and
+// quality >= 0.6. Those two are lenient gameplay values with no clinical anchor: half the pushes deep enough and a
+// passable overall score from CprMinigame. Anything else that was actually pressed is "rough"; no data is null.
+export function cprGrade(summary) {
+  if (!summary || typeof summary !== "object" || !(summary.count > 0)) return null;
+  return summary.count >= 30 && (summary.goodDepth ?? 0) >= 0.5 && (summary.quality ?? 0) >= 0.6 ? "good" : "rough";
+}
+
+// Beatrice's real pressure, the reading the "Take it carefully" choice already narrates. The hub's stub patient
+// for BpMinigame reads it, and her reaction compares the player's marks against it (never quoted back).
+export const BEA_BP = { sbp: 148, dbp: 86 };
+// within this many mmHg on both numbers she agrees with you (gameplay tolerance, no clinical anchor)
+const BEA_AGREE = 10;
+
+const L = (who, text) => ({ who, text });
+const CPR_BONUS = { effects: { confidence: 0.5, knowledge: 0.3 }, rel: { dana: { friendship: 2 } } };
+
+/**
+ * The reply lines and any extra reward for a choice given a minigame result. `result` is the CprMinigame summary for
+ * a "cpr" choice, { sbp, dbp } (success) or { failed: true } for a "bp" choice, or null (skipped, aborted, old
+ * callers). With null, or on a choice without a minigame, this is exactly the choice's own reply with no bonus.
+ * The bonus is only ever added on top of the choice's base effects.
+ */
+export function choiceOutcome(id, choiceIndex, result = null) {
+  const ch = choiceIndex != null ? eventById(id)?.choices?.[choiceIndex] : null;
+  const plain = { reply: ch?.reply || [], bonus: null, grade: null };
+  if (!ch?.minigame || result == null) return plain;
+  if (ch.minigame === "cpr") {
+    const grade = cprGrade(result);
+    if (grade === "good") return { grade, bonus: CPR_BONUS, reply: [
+      L("", "You push. She counts every one out loud and never has to correct you. Eight minutes later the ambulance crew takes over, and he has a pulse when they wheel him out."),
+      L("dana", "Those were real compressions. Most people freeze. You didn't even slow down.") ] };
+    if (grade === "rough") return { grade, bonus: null, reply: [
+      L("", "You push. She keeps counting and keeps correcting you, deeper, faster, then takes his chest back when your arms give out. Eight minutes later the ambulance crew takes over, and he has a pulse when they wheel him out."),
+      L("dana", "You did good. Most people freeze. You didn't stay frozen. The rest is practice.") ] };
+    return plain;
+  }
+  if (ch.minigame === "bp") {
+    if (Number.isFinite(result.sbp) && Number.isFinite(result.dbp)) {
+      const close = Math.abs(result.sbp - BEA_BP.sbp) <= BEA_AGREE && Math.abs(result.dbp - BEA_BP.dbp) <= BEA_AGREE;
+      return { grade: close ? "close" : "off", bonus: null, reply: [
+        L("you", `${Math.round(result.sbp)} over ${Math.round(result.dbp)}.`),
+        close ? L("bea", "That's about what I'd have gotten. Rusty my foot. The pharmacy wins.")
+          : L("bea", "Hm. Not what I'd have heard, but we'll take it. Next time go slower on the valve, dear.")] };
+    }
+    if (result.failed) return { grade: "failed", bonus: null, reply: [
+      L("", "Somewhere under the hiss of the valve you lose the sounds, and you never quite find them again."),
+      L("bea", "Again another day, dear. My arm isn't going anywhere.")] };
+    return plain;
+  }
+  return plain;
+}
+
+/**
+ * Apply a choice (or plain "Continue" when choiceIndex is null) and mark the event seen. Returns a new g.
+ * `result` is the hands-on minigame result for a choice that has one (see choiceOutcome); null keeps today's outcome.
+ */
+export function resolveEvent(g, id, choiceIndex, result = null) {
   const ev = eventById(id); if (!ev) return g;
   const ch = choiceIndex != null ? ev.choices?.[choiceIndex] : null;
+  const bonus = ch ? choiceOutcome(id, choiceIndex, result).bonus : null;
   let n = { ...g, life: { ...g.life, seen: { ...(g.life.seen || {}), [id]: g.life.day }, flags: { ...(g.life.flags || {}), ...(ch?.flags || {}) },
     ...(ev.chance != null && ev.interrupt ? { ambientDay: g.life.day } : {}) } };
+  // A refused sign-up grants nothing and says why.
+  const refused = ch?.enroll ? courseBlock(n, ch.enroll) : null;
+  if (refused) return { ...n, life: { ...n.life, log: [...(n.life.log || []), { day: n.life.day, hour: n.life.hour, text: `You could not sign up. ${refused}.` }] } };
+  // applyEffects never leaves money negative: a forced bill goes on a payment plan, with a log line.
+  if (!ev.interrupt && ev.chance == null) {
+    const t = talksToday(g), who = speakerOf(ev);
+    n = { ...n, life: { ...n.life, talks: { day: t.day, count: t.count + 1, who: who ? [...t.who, who] : t.who } } };
+  }
   if (ch?.effects) n = applyEffects(n, ch.effects, ev.title + ".");
+  if (bonus?.effects) n = applyEffects(n, bonus.effects, `${ev.title}: hands on.`);
+  if (ch?.setAsideRent) {
+    const put = Math.min(RENT, n.money || 0);
+    n = { ...n, money: cents((n.money || 0) - put), life: { ...n.life, rentFund: cents((n.life.rentFund || 0) + put),
+      log: [...(n.life.log || []), { day: n.life.day, hour: n.life.hour, text: `You set $${put} aside for rent.` }] } };
+  }
   if (ch?.reputation) n = { ...n, reputation: Math.max(-100, Math.min(100, (n.reputation || 0) + ch.reputation)) };
-  if (ch?.rel) {
+  const relDelta = ch?.rel || bonus?.rel ? { ...(ch?.rel || {}) } : null;
+  for (const [cid, d] of Object.entries(bonus?.rel || {})) relDelta[cid] = { ...(relDelta[cid] || {}), friendship: (relDelta[cid]?.friendship || 0) + (d.friendship || 0) };
+  if (relDelta) {
     const rels = { ...(n.relationships || {}) };
-    for (const [cid, d] of Object.entries(ch.rel)) {
+    for (const [cid, d] of Object.entries(relDelta)) {
       let r = rels[cid] || createRelationship({ name: CAST[cid]?.name || cid, role: CAST[cid]?.role || "", gender: CAST[cid]?.gender || "female" });
       if (d.friendship) r = adjustFriendship(r, d.friendship);
       if (d.romance) r = adjustRomance(r, d.romance);
@@ -210,5 +315,8 @@ export function resolveEvent(g, id, choiceIndex) {
   if (ch?.enroll) n = enrollCourse(n, ch.enroll);
   const go = ch?.goto || ev.after?.goto;
   if (go && n.life.location !== go) n = { ...n, life: { ...n.life, location: go } };
+  if (ch?.call && ev.scen) n = { ...n, life: { ...n.life, pendingCall: {
+    scen: ev.scen, source: "bystander", eventId: ev.id, t: n.life.day * 24 + n.life.hour, loc: n.life.location,
+  } } };
   return n;
 }

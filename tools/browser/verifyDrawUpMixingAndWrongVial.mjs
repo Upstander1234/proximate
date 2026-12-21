@@ -4,7 +4,7 @@
 // leaving a syringe that carries the ordered drug's label but its real contents.
 //
 // Run: node tools/browser/verifyDrawUpMixingAndWrongVial.mjs   (needs `npm run dev`)
-import { launch, clickText, waitForPhase, toTitleScreen } from "./driver.mjs";
+import { launch, clickText, waitForPhase, toTitleScreen, toNameScreen, dragSlider } from "./driver.mjs";
 const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5174";
 
 async function freshCharacter(page) {
@@ -16,21 +16,13 @@ async function freshCharacter(page) {
   await waitForPhase(page, "disclaimer", 5000);
   await clickText(page, "I understand");
   await waitForPhase(page, "saves", 5000);
-  await clickText(page, "New save");
-  await waitForPhase(page, "disclaimer", 5000);
-  await clickText(page, "I understand");
-  await waitForPhase(page, "namesave", 5000);
+  await toNameScreen(page);
   await page.fill('input[placeholder="First"]', "Mix");
   await page.fill('input[placeholder="Last"]', "Test");
   await clickText(page, "Start");
   await waitForPhase(page, "loading", 5000).catch(() => {});
   await waitForPhase(page, "gmodePick", 5000);
 }
-const setRange = (page, idx, v) => page.evaluate(([i, val]) => {
-  const el = document.querySelectorAll('input[type="range"]')[i];
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, String(val));
-  el.dispatchEvent(new Event("input", { bubbles: true }));
-}, [idx, v]);
 // Open the minigame through the real "Draw up a drug" action (a stub action has
 // no run(), so the drawn syringe would never land in state), then pin the order.
 async function openPrep(page, forceOrder) {
@@ -71,7 +63,7 @@ async function mixRun(page, epiMl, totalMl, pushMl) {
   await openPrep(page, "pushEpi");
   const v = await pickVial(page, l => /^Epinephrine 1 mg/.test(l));
   if (!v) return { body: "no epinephrine vial" };
-  await setRange(page, 0, epiMl); await setRange(page, 1, totalMl); await setRange(page, 2, pushMl);
+  await dragSlider(page, "Plunger", epiMl); await dragSlider(page, "Total volume after dilution", totalMl); await dragSlider(page, "Volume to push", pushMl);
   await flick(page);
   await clickText(page, "Confirm and cap");
   return { body: await page.locator("body").innerText() };
@@ -98,7 +90,7 @@ async function main() {
   // Wrong vial, used anyway: the syringe is labeled midazolam but holds the other drug.
   await openPrep(page, "midazolam");
   const other = await pickVial(page, l => !/^Midazolam/i.test(l));
-  await setRange(page, 0, 1); await flick(page);
+  await dragSlider(page, "Plunger", 1); await flick(page);
   await clickText(page, "Confirm and cap");
   const wv = await page.locator("body").innerText();
   check("a wrong vial is flagged", /not the ordered drug/.test(wv), other || "");

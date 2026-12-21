@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { C, MONO } from "../theme.js";
 import { getLocalAiState, subscribeLocalAiProgress } from "../dialogue/dialogueManager.js";
+import { monotonicPct } from "./aiStatus.js";
 
 // F0 item 6 — "show an unobtrusive progress indicator" once the player has
 // left the boot screen (via "Continue without AI" or otherwise) while the
@@ -27,21 +28,22 @@ import { getLocalAiState, subscribeLocalAiProgress } from "../dialogue/dialogueM
 // downloading/loading-from-cache/loading (the cache check itself still in
 // flight) render a small pill, and even then it's a few words of muted text,
 // not an alarming progress bar.
+
 export default function AiDownloadIndicator() {
   const [ai, setAi] = useState(() => getLocalAiState());
+  const [pct, setPct] = useState(() => monotonicPct(null, ai.status, ai.progress?.progress));
 
   useEffect(() => {
-    const unsub = subscribeLocalAiProgress((state) => setAi(state));
-    return unsub;
+    return subscribeLocalAiProgress((state) => {
+      setAi(state);
+      setPct(p => monotonicPct(p, state.status, state.progress?.progress));
+    });
   }, []);
 
   const status = ai?.status;
   const visible = status === "downloading" || status === "loading-from-cache" || status === "loading";
   if (!visible) return null;
 
-  const pct = typeof ai?.progress?.progress === "number"
-    ? Math.round(Math.max(0, Math.min(1, ai.progress.progress)) * 100)
-    : null;
   const label = status === "loading-from-cache"
     ? "Local AI: loading from cache" + (pct != null ? ` (${pct}%)` : "")
     : status === "downloading"
@@ -51,7 +53,6 @@ export default function AiDownloadIndicator() {
   return (
     <div title="Local AI is loading in the background. This never blocks gameplay."
       style={{
-        position: "fixed", top: 12, right: 62, zIndex: 60,
         background: "rgba(10,14,12,.85)", border: `1px solid ${C.line}`,
         borderRadius: 8, color: C.faint, fontFamily: MONO, fontSize: 10.5,
         padding: "7px 10px", backdropFilter: "blur(4px)", pointerEvents: "none",

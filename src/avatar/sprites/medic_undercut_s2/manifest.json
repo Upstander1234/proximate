@@ -36,9 +36,9 @@
     {
       "name": "skin",
       "file": "skin.webp",
-      "base": "#dfb3a5",
-      "Lb": 0.75,
-      "pixels": 42454
+      "base": "#dbab9d",
+      "Lb": 0.723,
+      "pixels": 36649
     },
     {
       "name": "eyes",
@@ -52,7 +52,7 @@
       "file": "shirt.webp",
       "base": "#303345",
       "Lb": 0.206,
-      "pixels": 63548
+      "pixels": 63545
     },
     {
       "name": "pants",
@@ -64,16 +64,16 @@
     {
       "name": "hair",
       "file": "hair.webp",
-      "base": "#d08c97",
-      "Lb": 0.635,
-      "pixels": 7810
+      "base": "#cb7586",
+      "Lb": 0.568,
+      "pixels": 14719
     },
     {
       "name": "ink",
       "file": "ink.webp",
       "base": "#151012",
       "Lb": 0.073,
-      "pixels": 7862
+      "pixels": 7866
     },
     {
       "name": "fixed",
@@ -87,6 +87,6 @@
     "license": "generated locally (FLUX.2 klein 4B, Apache-2.0)",
     "author": "black-forest-labs/FLUX.2-klein-4B",
     "file": "_medic_undercut_s2_hairsrc.png",
-    "added": "2026-11-26"
+    "added": "2026-12-01"
   }
 }

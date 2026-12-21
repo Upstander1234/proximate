@@ -1,0 +1,92 @@
+{
+  "id": "medic_p_light_milk_tea_greige_medium_s1",
+  "label": "EMT (Light milk-tea greige medium)",
+  "width": 479,
+  "height": 1024,
+  "bind": {
+    "hair": "hair",
+    "skin": "skin",
+    "eyes": "eyes",
+    "shirt": "upper",
+    "pants": "lower"
+  },
+  "order": [
+    "skin",
+    "pants",
+    "shirt",
+    "hair",
+    "eyes",
+    "fixed",
+    "ink"
+  ],
+  "framing": {
+    "left": "6%",
+    "bottom": "-30%",
+    "height": "118%"
+  },
+  "overlay": "overlay.svg",
+  "family": "medic",
+  "familyLabel": "EMT (illustrated)",
+  "hairStyle": "p_light_milk_tea_greige_medium",
+  "hairLabel": "Light milk-tea greige medium",
+  "glasses": false,
+  "outfitKind": "uniform",
+  "outfitLabel": "EMS uniform",
+  "layers": [
+    {
+      "name": "skin",
+      "file": "skin.webp",
+      "base": "#d8a99c",
+      "Lb": 0.714,
+      "pixels": 33364
+    },
+    {
+      "name": "eyes",
+      "file": "eyes.webp",
+      "base": "#828375",
+      "Lb": 0.507,
+      "pixels": 342
+    },
+    {
+      "name": "shirt",
+      "file": "shirt.webp",
+      "base": "#303345",
+      "Lb": 0.206,
+      "pixels": 63592
+    },
+    {
+      "name": "pants",
+      "file": "pants.webp",
+      "base": "#302e36",
+      "Lb": 0.188,
+      "pixels": 87073
+    },
+    {
+      "name": "hair",
+      "file": "hair.webp",
+      "base": "#a6a39b",
+      "Lb": 0.641,
+      "pixels": 45836
+    },
+    {
+      "name": "ink",
+      "file": "ink.webp",
+      "base": "#151012",
+      "Lb": 0.072,
+      "pixels": 7682
+    },
+    {
+      "name": "fixed",
+      "file": "fixed.webp",
+      "base": "#494863",
+      "Lb": 0.298,
+      "pixels": 4587
+    }
+  ],
+  "hairFrom": {
+    "license": "generated locally (FLUX.2 klein 4B, Apache-2.0)",
+    "author": "black-forest-labs/FLUX.2-klein-4B",
+    "file": "_medic_p_light_milk_tea_greige_medium_s1_hairsrc.png",
+    "added": "2026-11-30"
+  }
+}

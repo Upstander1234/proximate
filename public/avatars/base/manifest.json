@@ -1,0 +1,10 @@
+{
+ "id": "base",
+ "file": "base_skin.webp",
+ "width": 479,
+ "height": 1024,
+ "base": "#f8ddcf",
+ "Lb": 0.86,
+ "about": "Blank base: bald, bare, original pose. Face (eyes, brows, mouth) is baked in. Built by tools/avatar/base/ and transfer/blankbase*.py.",
+ "face": "base_face.webp"
+}

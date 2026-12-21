@@ -123,7 +123,8 @@ that gap generally, not just for one feature.
   through the ordinary level → department → vehicle → partners wizard now
   also gets a real, generic, anonymous fixed partner (`fleet.js`'s
   `patrol` kind gained a `fixedCrew`, the same idiom flight's pilot already
-  used). Real-clicks Career Mode → Master of Your Scope → Layperson →
+  used). Starts from an older Master of Your Scope save (the mode was removed
+  2026-12-01) and clicks Career Mode → Layperson →
   Campus PD → "PATROL Volunteer" and confirms `g.roster` carries a fixed,
   free, Layperson entry with a real (non-undefined) `id` and that the
   "partners" screen's fixed-crew note text is the newly-generalized
@@ -282,23 +283,12 @@ that gap generally, not just for one feature.
   `benignFaint`, fast-forwarded to debrief, confirms `physioOutcome.
   arrestOccurred===false` and the section stays out of the DOM (graceful —
   no fabricated content for an uncomplicated call).
-- **`verifyTesterGate.mjs`** — verifies the tester-only access gate on
-  Career Mode / Co-op (Medical Simulation mode was made publicly accessible
-  while those two remain tester-only during development; see App.jsx's
-  `TESTER_KEY`/`isTesterUnlocked`/`goGmode`/the `testerGate` phase). Real
-  clicks throughout, on fresh (cleared-localStorage) browser contexts: both
-  gmodePick buttons (Career and Co-op, independently) route to `testerGate`
-  when locked instead of their real destination; a wrong password shows an
-  error and does not advance the phase; the correct password
-  (`"proximate"`) sets the `proximate_tester_unlocked` localStorage flag and
-  routes to the ORIGINAL destination the player clicked
-  (`g.pendingGmode`-tracked, the same "remember where to go next" idiom
-  `afterDisclaimer` already uses for the liability disclaimer); once
-  unlocked, clicking Career again skips the gate entirely (browser-wide, not
-  per-save); and — the actual point of this gate — Medical Education Mode
-  (Sandbox) is reachable with zero password prompt on a totally fresh,
-  never-unlocked browser. Run twice, PASS/PASS, zero console errors both
-  times.
+- **`verifyOpenModes.mjs`** — the tester password gate and the Master of
+  Your Scope mode were removed on 2026-12-01. Real clicks from an empty
+  browser: no lock on Story Mode or the mode picker, Career starts
+  Zero-To-Hero directly, Co-op opens its setup, Story Mode's New Story
+  starts directly, and Master of Your Scope is offered nowhere.
+  (Replaces `verifyTesterGate.mjs`.)
 - **`verifyDefaultSpeed.mjs`** — verifies a brand-new save's sim clock
   defaults to 4x (`blank()`'s `speed:4`), not the old 1x, so a first-time
   public tester who never touches the TIME SCALE picker isn't stuck

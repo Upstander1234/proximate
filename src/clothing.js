@@ -21,7 +21,18 @@ export const CLOTH_LOCK = {
   // attach_leads was a real, previously-uncaught gap: a player (or a
   // crew member ordered to do it) could stick ECG leads on a fully-clothed
   // chest, same as heart/lungs auscultation and ecgAcquire already can't.
-  torso: ["heart", "lungs", "ecgAcquire", "attach_leads"],
+  // attach_pads is the SAME gap, found later (2026-12-01) and strictly
+  // worse clinically: defibrillation pads need bare skin to conduct, and
+  // shocking through a shirt is both ineffective and a burn/arc risk. The
+  // leads fix listed only its own id, so pads kept slipping through even
+  // though DEVICES.pads carries the identical region:"torso". Both the
+  // player gate (App.jsx's per-action "covered -- expose the chest first"
+  // disabled reason) and the crew gate (deviceRegionLocked, which tests
+  // `attach_${deviceId}`) key off this list alone, so this one entry closes
+  // both paths. cpr/aedAnalyze/aedShock are deliberately NOT listed:
+  // compressions over clothing are a real, taught compromise, and the AED
+  // actions already require pads to be on, so gating the pads covers them.
+  torso: ["heart", "lungs", "ecgAcquire", "attach_leads", "attach_pads"],
 };
 
 export const REGION_LABEL = {armR: "right arm", armL: "left arm", legR: "right leg", legL: "left leg", torso: "chest"};

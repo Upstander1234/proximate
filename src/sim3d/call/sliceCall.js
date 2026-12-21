@@ -1,0 +1,214 @@
+// sliceCall.js: the vertical-slice call runtime, first part (proposal section 12,
+// flow steps 2-3): dispatch tones, the call on the MDT with an address, a GPS route
+// drawn on the MDT and on the road, and arrival detection at the address.
+// Dispatch text comes from the scenario's own `dispatch` lines, never its title
+// (the title states findings the crew has not seen yet).
+import { DynamicTexture, StandardMaterial, MeshBuilder, Color3, Vector3, VertexBuffer } from "@babylonjs/core";
+import { buildRoadGraph, route, tripPolyline } from "../traffic/traffic.js";
+
+const MPH = 0.44704;
+
+/** Nearest node by straight distance. */
+function nearestNode(map, x, y) {
+  let best = null, bd = Infinity;
+  for (const n of map.nodes) { const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = n; } }
+  return best;
+}
+
+/**
+ * createSliceCall(scene, { map, scenario, address, mdtMesh, dispatchAt, audio })
+ * address: a building record id in map.buildings. mdtMesh: the MDT screen mesh (or null).
+ * audio: returns the AudioContext once the player has unlocked audio (or null).
+ * Returns { state, update(dt, t, amb), dispatchNow(), log }.
+ */
+export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, roadLine = false }) {
+  const g = buildRoadGraph(map);
+  const bld = map.buildings.find((b) => b.id === address);
+  const node = map.nodes.find((n) => n.id === bld.node);
+  const target = { x: node.x + (bld.offset?.dx ?? 0), y: node.y - (bld.offset?.dy ?? 0) };
+  const log = [];
+  const state = { phase: "available", t: 0, dispatchedAt: null, arrivedAt: null, routeNodes: null, etaS: null, distM: null };
+  const note = (t, text) => log.push({ t, text });
+
+  // MDT screen: a canvas texture on the screen mesh, emissive so it reads in the cab.
+  let tex = null;
+  if (mdtMesh) {
+    tex = new DynamicTexture("mdtTex", { width: 512, height: 320 }, scene, true);
+    const m = new StandardMaterial("mdtMat", scene);
+    m.diffuseColor = Color3.Black(); m.specularColor = Color3.Black();
+    m.emissiveTexture = tex; m.disableLighting = true;
+    m.backFaceCulling = false; // the glTF root mirrors z, which flips winding
+    mdtMesh.material = m;
+    planarUVs(mdtMesh);
+  }
+
+  // Route ribbon on the road, rebuilt when the route changes.
+  let ribbon = null, routeKey = "";
+  function drawRoute(path) {
+    if (!roadLine) return; // no painted line in the real world; dev aid only
+    const key = path.map((r) => r.e.id).join(",");
+    if (key === routeKey) return;
+    routeKey = key;
+    ribbon?.dispose();
+    const poly = tripPolyline(g, path, 0);
+    const pts = poly.pts.map((p) => new Vector3(p.x, 0.06, p.y));
+    if (pts.length < 2) return;
+    ribbon = MeshBuilder.CreateTube("gpsRoute", { path: pts, radius: 0.25, tessellation: 4, updatable: false }, scene);
+    const m = new StandardMaterial("gpsMat", scene);
+    m.emissiveColor = new Color3(0.2, 0.6, 1); m.diffuseColor = Color3.Black(); m.alpha = 0.55; m.disableLighting = true;
+    ribbon.material = m; ribbon.isPickable = false;
+  }
+
+  function tones() {
+    // Two-tone alert (Motorola Quik Call style pairs run 1 s + 3 s); a short
+    // alert-tone pair is used here until recorded dispatch audio exists. [A]
+    const audioCtx = audio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    [[853.2, 0, 1.0], [960, 1.0, 2.0]].forEach(([hz, a, b]) => {
+      const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
+      o.frequency.value = hz; gn.gain.setValueAtTime(0, now + a);
+      gn.gain.linearRampToValueAtTime(0.12, now + a + 0.02); gn.gain.setValueAtTime(0.12, now + b - 0.02); gn.gain.linearRampToValueAtTime(0, now + b);
+      o.connect(gn).connect(audioCtx.destination); o.start(now + a); o.stop(now + b + 0.05);
+    });
+  }
+
+  function dispatchNow(t = state.t) {
+    if (state.phase !== "available") return;
+    state.phase = "enroute"; state.dispatchedAt = t;
+    note(t, `Dispatched: ${bld.name}. ${scenario.dispatch.join(" ")}`);
+    tones();
+  }
+
+  let lastDraw = -1, lastRoute = -1;
+  function update(dt, t, amb) {
+    state.t = t;
+    if (state.phase === "available" && t >= dispatchAt) dispatchNow(t);
+    if (state.phase === "enroute" || state.phase === "onScene") {
+      // Re-route every 2 s from the node nearest the ambulance.
+      if (t - lastRoute > 2) {
+        lastRoute = t;
+        const from = nearestNode(map, amb.x, amb.y);
+        const path = from.id === node.id ? [] : route(g, from.id, node.id) ?? [];
+        state.routeNodes = [from.id, ...path.map((r) => r.b.id)];
+        let dist = Math.hypot(from.x - amb.x, from.y - amb.y), eta = 0;
+        for (const r of path) { dist += r.len; eta += r.len / r.speed; }
+        state.distM = dist + Math.hypot(target.x - node.x, target.y - node.y);
+        state.etaS = eta + 20;
+        if (path.length) drawRoute(path); else { ribbon?.dispose(); ribbon = null; routeKey = ""; }
+      }
+      const dTarget = Math.hypot(amb.x - target.x, amb.y - target.y);
+      const speed = Math.hypot(amb.vx, amb.vy);
+      if (state.phase === "enroute" && dTarget < 45 && speed < 0.5) {
+        state.phase = "onScene"; state.arrivedAt = t;
+        note(t, `On scene at ${bld.name}. Response ${fmt(t - state.dispatchedAt)}.`);
+        ribbon?.dispose(); ribbon = null;
+      }
+    }
+    if (tex && t - lastDraw > 0.25) { lastDraw = t; drawMdt(amb); }
+  }
+
+  // The MDT: status bar, call card, and a north-up map with the route.
+  function drawMdt(amb) {
+    const c = tex.getContext(), W = 512, H = 320;
+    c.fillStyle = "#0B1418"; c.fillRect(0, 0, W, H);
+    c.fillStyle = "#16323C"; c.fillRect(0, 0, W, 28);
+    c.font = "bold 16px sans-serif"; c.fillStyle = "#CFE8F0";
+    const status = { available: "AVAILABLE", enroute: "EN ROUTE", onScene: "ON SCENE" }[state.phase];
+    c.fillText(`MEDIC 1   ${status}`, 10, 20);
+    c.fillText(clock(state.t), W - 70, 20);
+    if (state.phase === "available") {
+      c.font = "18px sans-serif"; c.fillStyle = "#7FA8B4"; c.fillText("No active call", 20, 70);
+    } else {
+      c.font = "bold 22px sans-serif"; c.fillStyle = "#FFD27A"; c.fillText(bld.name.toUpperCase(), 12, 58);
+      c.font = "15px sans-serif"; c.fillStyle = "#E4EEF1";
+      wrap(c, scenario.dispatch.join(" "), 12, 82, 230, 18);
+      c.fillStyle = "#9CC3CF";
+      if (state.phase === "enroute" && state.distM != null) {
+        c.fillText(`${(state.distM / 1609.34).toFixed(2)} mi`, 12, 170);
+        c.fillText(`ETA ${fmt(state.etaS)}`, 12, 190);
+      }
+      c.fillText(`Code 3`, 12, 210);
+      // Map panel.
+      const mx = 250, my = 36, mw = 255, mh = 278;
+      c.fillStyle = "#101E24"; c.fillRect(mx, my, mw, mh);
+      const B = map.bounds, sc = Math.min(mw / B.width, mh / B.height) * 0.92;
+      const P = (x, y) => [mx + 10 + x * sc, my + mh - 10 - y * sc];
+      c.lineWidth = 3; c.strokeStyle = "#4A5A60";
+      for (const e of map.edges) { const a = g.nodeById.get(e.from), b = g.nodeById.get(e.to); c.beginPath(); c.moveTo(...P(a.x, a.y)); c.lineTo(...P(b.x, b.y)); c.stroke(); }
+      if (state.routeNodes?.length > 1 && state.phase === "enroute") {
+        c.strokeStyle = "#3DA5FF"; c.lineWidth = 4; c.beginPath();
+        state.routeNodes.forEach((id, i) => { const n = g.nodeById.get(id); i ? c.lineTo(...P(n.x, n.y)) : c.moveTo(...P(n.x, n.y)); });
+        c.stroke();
+      }
+      const [tx, ty] = P(target.x, target.y);
+      c.fillStyle = "#FF5A4A"; c.beginPath(); c.arc(tx, ty, 6, 0, Math.PI * 2); c.fill();
+      const [ax, ay] = P(amb.x, amb.y);
+      c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(ax, ay, 5, 0, Math.PI * 2); c.fill();
+    }
+    c.font = "13px sans-serif"; c.fillStyle = "#7FA8B4";
+    c.fillText(`${(Math.hypot(amb.vx, amb.vy) / MPH).toFixed(0)} mph`, 12, H - 12);
+    tex.update();
+  }
+
+  return { state, update, dispatchNow, log, target };
+}
+
+const fmt = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const clock = (t) => { const s = Math.floor(t) + 14 * 3600; return `${String(Math.floor(s / 3600) % 24).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`; };
+function wrap(c, text, x, y, w, lh) {
+  let line = "";
+  for (const word of text.split(" ")) {
+    const t = line ? line + " " + word : word;
+    if (c.measureText(t).width > w && line) { c.fillText(line, x, y); y += lh; line = word; } else line = t;
+  }
+  if (line) c.fillText(line, x, y);
+}
+
+// The screen box comes from Blender with cube-unwrap UVs (each face a quarter cell of
+// one atlas), so every face is remapped to the full texture: u along world +x and v
+// along world +y, projected into each face's plane.
+function planarUVs(mesh) {
+  mesh.computeWorldMatrix(true);
+  const pos = mesh.getVerticesData(VertexBuffer.PositionKind);
+  const wm = mesh.getWorldMatrix();
+  const n = pos.length / 3, uv = new Float32Array(n * 2);
+  const P = [];
+  for (let i = 0; i < n; i++) P.push(Vector3.TransformCoordinates(new Vector3(pos[3 * i], pos[3 * i + 1], pos[3 * i + 2]), wm));
+  const idx = mesh.getIndices();
+  // Group vertices by face via the index triangles' normals.
+  const normal = new Array(n);
+  for (let t = 0; t < idx.length; t += 3) {
+    const [a, b, c] = [idx[t], idx[t + 1], idx[t + 2]];
+    const nn = Vector3.Cross(P[b].subtract(P[a]), P[c].subtract(P[a])).normalize();
+    normal[a] = normal[b] = normal[c] = nn;
+  }
+  const groups = new Map();
+  for (let i = 0; i < n; i++) {
+    const k = normal[i] ? normal[i].asArray().map((v) => v.toFixed(2)).join() : "x";
+    (groups.get(k) ?? groups.set(k, []).get(k)).push(i);
+  }
+  for (const ids of groups.values()) {
+    const N = normal[ids[0]] ?? Vector3.Up();
+    const proj = (w) => w.subtract(N.scale(Vector3.Dot(w, N)));
+    let U = proj(new Vector3(1, 0, 0)); if (U.length() < 0.3) U = proj(new Vector3(0, 0, 1));
+    U.normalize();
+    const V = Vector3.Cross(N, U).normalize().scale(-1);
+    const us = ids.map((i) => Vector3.Dot(P[i], U)), vs = ids.map((i) => Vector3.Dot(P[i], V));
+    const u0 = Math.min(...us), u1 = Math.max(...us), v0 = Math.min(...vs), v1 = Math.max(...vs);
+    // Flipped in both axes: measured on screen, the unflipped mapping read rotated 180 degrees.
+    ids.forEach((i, k) => { uv[2 * i] = 1 - (us[k] - u0) / Math.max(1e-6, u1 - u0); uv[2 * i + 1] = 1 - (vs[k] - v0) / Math.max(1e-6, v1 - v0); });
+  }
+  mesh.setVerticesData(VertexBuffer.UVKind, uv);
+  // The screen is 2 mm proud of its housing, but the housing's outline shell is
+  // 8 mm thick and hides it; inflate the screen box 12 mm along each face normal.
+  const inv = wm.clone().invert();
+  const out = new Float32Array(pos.length);
+  for (let i = 0; i < n; i++) {
+    const w = P[i].add((normal[i] ?? Vector3.Zero()).scale(0.012));
+    const l = Vector3.TransformCoordinates(w, inv);
+    out[3 * i] = l.x; out[3 * i + 1] = l.y; out[3 * i + 2] = l.z;
+  }
+  mesh.setVerticesData(VertexBuffer.PositionKind, out);
+  mesh.refreshBoundingInfo();
+}

@@ -1,10 +1,14 @@
 import { useState, useEffect, useRef } from "react";
 import { C } from "../theme.js";
 import { accessDifficulty, veinVisibility, veinPalpability, ivPhenotype, IV_PHENOTYPE_EFFECT, ivOversizeBlows, ivLeaksDistal } from "../access.js";
+import { ioJudge } from "../minigameRules.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 import EquipmentCard from "./EquipmentCard.jsx";
+import HintToggle from "./HintToggleMinigame.jsx";
+import { veinDirection, angleFromHub, hubSide, hubPoint, ioOffsetPoint, ioOffsetValue } from "../airAccessDragRules.js";
+import { clientToView } from "../procDragRules.js";
 
 // Real IV cannulation sub-sites within a limb the player has already
 // selected from the main action menu (region stays the outer choice, so
@@ -66,7 +70,7 @@ function useHoldFill(active, setter) {
 
 const IO_SITE_LABEL = { armR: "right proximal humerus", armL: "left proximal humerus", legR: "right proximal tibia", legL: "left proximal tibia", torso: "sternal (manubrium)" };
 
-export default function AccessMinigame({ open, kind, site, attempts, pat, assist, interrupted, onResolve, onDialogue }) {
+export default function AccessMinigame({ open, kind, site, attempts, pat, assist, interrupted, onResolve, onDialogue, counts, inventory }) {
   // IV step sequence, matching the real 4-phase skill: "assess" (choose the
   // exact vein, inspect/palpate it, estimate its direction, pick a gauge) ->
   // "insert" (angle + lateral deviation + depth + advancement velocity, all
@@ -82,23 +86,87 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
   const [palpated, setPalpated] = useState(false);
   const [palpating, setPalpating] = useState(false);
   const [directionGuess, setDirectionGuess] = useState(null); // "proximal" | "distal" | null
+  // Which side of the site the player has set the needle hub on (IV insert);
+  // the press-and-hold advance does nothing until the hub is placed.
+  const [hubAt, setHubAt] = useState(null); // "proximal" | "distal" | null
   const [gauge, setGauge] = useState(18);
   const [angle, setAngle] = useState(kind === "io" ? 90 : 20);
   const [lateral, setLateral] = useState(0); // IV insert phase, -1..1
   const [offset, setOffset] = useState(0); // IO landmark position, -1..1
   const [depth, setDepth] = useState(0);
+  const [ioPressing, setIoPressing] = useState(false);
   const [holding, setHolding] = useState(false);
   const [flash, setFlash] = useState(null); // terminal outcome key | null (also used as "the stick landed, evaluating" gate for IV's confirm sequence)
   const [catheterAdv, setCatheterAdv] = useState(0);
   const [flushProg, setFlushProg] = useState(0);
   const [arterialCallout, setArterialCallout] = useState(null); // player's flashCheck judgment, IV only
+  const [bandPlaced, setBandPlaced] = useState(false);
+  const [bandPosition, setBandPosition] = useState(0.1);
+  const [padProgress, setPadProgress] = useState(0);
+  const [padReady, setPadReady] = useState(false);
+  const [dragTool, setDragTool] = useState(null);
+  const [dragGauge, setDragGauge] = useState(18);
+  const [flipped, setFlipped] = useState(false);
+  const [interactionHint, setInteractionHint] = useState("");
+  const limbRef = useRef(null);
   const angleRef = useRef(angle);
   const lateralRef = useRef(lateral);
   const depthRef = useRef(depth);
+  const draggedGaugeRef = useRef(gauge);
   const holdStartRef = useRef(0);
   useEffect(() => { angleRef.current = angle; }, [angle]);
   useEffect(() => { lateralRef.current = lateral; }, [lateral]);
   useEffect(() => { depthRef.current = depth; }, [depth]);
+  useEffect(() => {
+    const targetAt = (event) => {
+      const element = document.elementFromPoint(event.clientX, event.clientY);
+      return element?.closest("[data-iv-target]")?.getAttribute("data-iv-target");
+    };
+    const positionAt = (clientY) => {
+      const bounds = limbRef.current?.getBoundingClientRect();
+      if (!bounds || !bounds.height) return bandPosition;
+      return Math.max(0.04, Math.min(0.96, ((clientY - bounds.top) / bounds.height * 760 - 130) / 500));
+    };
+    const activeSubsites = LIMBS_ARM.includes(site) ? ARM_SUBSITES : LEG_SUBSITES;
+    const activeSubsite = activeSubsites.find(candidate => candidate.id === subSite) || activeSubsites[1] || activeSubsites[0];
+    const siteY = 190 + (1 - activeSubsite.x) * 430;
+    const bandCorrect = 130 + bandPosition * 500 < siteY - 38;
+    const onMove = (event) => {
+      if (dragTool === "band-ring") setBandPosition(positionAt(event.clientY));
+      if (dragTool === "band" && ["limb", "site"].includes(targetAt(event))) setBandPosition(positionAt(event.clientY));
+      if (dragTool === "pad" && targetAt(event) === "site") {
+        const next = Math.min(1, padProgress + 0.025);
+        setPadProgress(next);
+        if (next >= 1) setPadReady(true);
+      }
+    };
+    const onUp = (event) => {
+      const target = targetAt(event);
+      if (dragTool === "band" && ["limb", "site"].includes(target)) {
+        setBandPlaced(true);
+        setBandPosition(positionAt(event.clientY));
+        setInteractionHint("");
+      } else if (dragTool === "gauge" && target === "site") {
+        if (!subSite) setInteractionHint("Select a vein site first.");
+        else if (!bandPlaced || !bandCorrect) setInteractionHint("Move the band to a clear position above the selected site first.");
+        else if (!padReady) setInteractionHint("Scrub the site with the prep pad first.");
+        else {
+          setGauge(draggedGaugeRef.current);
+          setStep("insert");
+          setInteractionHint("");
+        }
+      }
+      setDragTool(null);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+    return () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+  }, [dragTool, bandPosition, site, subSite, bandPlaced, padReady, padProgress]);
 
   // IV, reworked per operator instruction: click-and-hold to advance the
   // needle (a continuous press, not a slider drag) while arrow keys adjust
@@ -122,6 +190,13 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
     const iv = setInterval(() => setDepth(d => Math.min(1, d + 0.02)), 30);
     return () => clearInterval(iv);
   }, [holding, flash]);
+  // IO advance: depth climbs only while the driver is held. Cleared on release,
+  // leave, result and unmount.
+  useEffect(() => {
+    if (!ioPressing || flash) return;
+    const iv = setInterval(() => setDepth(d => Math.min(1, d + 0.01)), 60);
+    return () => clearInterval(iv);
+  }, [ioPressing, flash]);
 
   const [advancing, setAdvancing] = useState(false);
   const [flushing, setFlushing] = useState(false);
@@ -225,15 +300,15 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
     const finishTerminal = () => {
       if (flash === "success") { onResolve(PROCEDURE_OUTCOME.SUCCESS, { gauge }); return; }
       onResolve(PROCEDURE_OUTCOME.FAILED, {
-        angleMiss: "Wrong angle. Missed the vein entirely — no flashback.",
-        lateralMiss: "Off to the side of the vein — no flashback.",
+        angleMiss: "Wrong angle. Missed the vein entirely, no flashback.",
+        lateralMiss: "Off to the side of the vein, no flashback.",
         shallow: "Too shallow, no flash; needle's still subcutaneous.",
         blown: "In too deep; blew through the back wall of the vein.",
-        rolled: "The vein rolled out from under the needle — too tentative an approach on a fragile vein.",
-        arteryCaught: "Recognized the pulsatile, bright flashback as arterial — held pressure, no catheter advanced. Good catch; site is unusable, try elsewhere.",
+        rolled: "The vein rolled out from under the needle, too tentative an approach on a fragile vein.",
+        arteryCaught: "Recognized the pulsatile, bright flashback as arterial, held pressure, no catheter advanced. Good catch; site is unusable, try elsewhere.",
         arteryFalseAlarm: "Second-guessed a good venous flash and pulled a working line for nothing.",
-        arteryMissed: "Arterial puncture, missed on the flash — bright, pulsatile return once flushed, and a hematoma is already forming. Hold pressure, try another site.",
-        infiltration: "Infiltration. The catheter tip was just outside the vein — it looked fine until you flushed, and the site is visibly swelling now.",
+        arteryMissed: "Arterial puncture, missed on the flash. Bright, pulsatile return once flushed, and a hematoma is already forming. Hold pressure, try another site.",
+        infiltration: "Infiltration. The catheter tip was just outside the vein. It looked fine until you flushed, and the site is visibly swelling now.",
         oversize: `A ${gauge}g catheter is too big for this vein. It blew as the catheter went in. Use a smaller catheter here, or a larger vein.`,
         leak: "The line flushes but fluid pools under the skin. This IV sits below an earlier puncture on the same limb, so it leaks out that hole. Go above it, or use the other arm.",
       }[flash] || "Missed.", { ivMark: ["blown", "artery", "arteryMissed", "infiltration", "oversize"].includes(flash) ? { limb: site, x: active.x } : null });
@@ -246,178 +321,338 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
       angleMiss: "Wrong angle, no flashback.", lateralMiss: "Off to the side, no flashback.",
       shallow: "Too shallow, no flash.", blown: "Blew through the back wall.",
       rolled: "The vein rolled away.",
-      arteryCaught: "Recognized arterial — pressure held, attempt aborted.",
+      arteryCaught: "Recognized arterial, pressure held, attempt aborted.",
       arteryFalseAlarm: "That was actually venous. Line pulled for nothing.",
       arteryMissed: "Arterial puncture, missed until flush.",
-      infiltration: "Infiltration on flush — the tip wasn't in the lumen.",
+      infiltration: "Infiltration on flush, the tip wasn't in the lumen.",
       oversize: "Catheter too large for this vein.", leak: "Leaking from an earlier puncture above.",
       success: "Catheter secure, line flushes clean. IV established.",
     };
 
+    const siteY = 190 + (1 - active.x) * 430;
+    const bandY = 130 + bandPosition * 500;
+    const bandCorrect = bandY < siteY - 38;
+    const supplyCounts = counts || inventory || {};
+    const countFor = (...keys) => {
+      for (const key of keys) {
+        const value = supplyCounts[key] ?? supplyCounts.catheters?.[key.replace("g", "")];
+        if (Number.isFinite(value)) return `x${value}`;
+      }
+      return "";   // no supply data passed in: show no count rather than a misleading "none"
+    };
+    const beginToolDrag = (tool, event, selectedGauge) => {
+      event.preventDefault();
+      setInteractionHint("");
+      if (selectedGauge) {
+        draggedGaugeRef.current = selectedGauge;
+        setDragGauge(selectedGauge);
+      }
+      setDragTool(tool);
+    };
+    const chooseSite = (siteId) => {
+      if (siteId === subSite) return;
+      setSubSite(siteId);
+      setPadProgress(0);
+      setPadReady(false);
+      setInteractionHint("");
+    };
+
     const armSvg = (
-      <svg viewBox="0 0 200 120" style={{ width: "100%", background: "#0B0F12", borderRadius: 6, marginBottom: 12, touchAction: "none",
-          cursor: step === "insert" && !flash ? (holding ? "grabbing" : "grab") : "default" }}
-        onPointerDown={() => { if (step === "insert" && !flash) { setHolding(true); holdStartRef.current = performance.now(); } }}
+      <svg ref={limbRef} viewBox="0 0 360 760" preserveAspectRatio="xMidYMid meet"
+        style={{ width: "100%", height: "min(76vh, 760px)", maxWidth: 430, touchAction: "none", overflow: "visible",
+          cursor: step === "insert" && !flash ? (holding ? "grabbing" : "crosshair") : "default" }}
+        onPointerDown={(event) => {
+          if (step === "insert" && !flash && hubAt && event.target.closest("[data-iv-target='site']")) {
+            setHolding(true);
+            holdStartRef.current = performance.now();
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }
+          if (event.target.closest("[data-iv-target='site']") && step === "assess") {
+            const siteId = event.target.closest("[data-iv-target='site']").getAttribute("data-site-id");
+            if (siteId) chooseSite(siteId);
+          }
+          if (event.target.closest("[data-iv-target='band']")) {
+            setDragTool("band-ring");
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }
+        }}
+        onPointerMove={(event) => {
+          if (holding) {
+            const bounds = limbRef.current?.getBoundingClientRect();
+            if (bounds) setLateral(Math.max(-1, Math.min(1, ((event.clientX - bounds.left) / bounds.width - 0.5) * 2)));
+          }
+        }}
         onPointerUp={() => { if (holding) releaseNeedle(); }}
-        onPointerLeave={() => { if (holding) releaseNeedle(); }}>
+        onPointerCancel={() => { if (holding) releaseNeedle(); }}>
         <defs>
-          <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#E3AE87" />
-            <stop offset="55%" stopColor="#CD9068" />
-            <stop offset="100%" stopColor="#B87A54" />
+          <linearGradient id="ivLimbShade" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#9DA4A8" />
+            <stop offset="0.24" stopColor="#E8EAEB" />
+            <stop offset="0.53" stopColor="#F4F5F5" />
+            <stop offset="0.8" stopColor="#C8CCCE" />
+            <stop offset="1" stopColor="#9CA2A5" />
           </linearGradient>
-          <linearGradient id="veinGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={flash === "artery" ? "#B23A2E" : "#7D3E52"} />
-            <stop offset="100%" stopColor={flash === "artery" ? "#7A2119" : "#4A2436"} />
+          <linearGradient id="ivLimbHighlight" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
+            <stop offset="0.5" stopColor="#FFFFFF" stopOpacity="0.72" />
+            <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
           </linearGradient>
+          <linearGradient id="ivVein" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={flash === "artery" ? "#C74D52" : "#9F7D9B"} />
+            <stop offset="1" stopColor={flash === "artery" ? "#8C282B" : "#766487"} />
+          </linearGradient>
+          <filter id="ivLimbShadow" x="-30%" y="-10%" width="160%" height="130%">
+            <feGaussianBlur stdDeviation="13" />
+          </filter>
         </defs>
-        {/* forearm: a gently tapered limb, not a flat strip, so this
-            reads as skin rather than an abstract cross-section bar */}
-        <path d="M -10 -6 Q 100 -14 210 -6 L 210 34 Q 100 44 -10 34 Z" fill="url(#skinGrad)" />
-        <path d="M -10 -6 Q 100 -14 210 -6" fill="none" stroke="#F3CBA8" strokeWidth={1.5} opacity={0.5} />
-        {/* subtle skin texture / creases */}
-        <path d="M 10 6 Q 100 -2 190 6" fill="none" stroke="#00000022" strokeWidth={1} />
-        <path d="M 10 24 Q 100 32 190 24" fill="none" stroke="#00000022" strokeWidth={1} />
-        {step === "assess" && subsites.map(s2 => (
-          <g key={s2.id} role="button" aria-label={`Choose ${s2.label}`} onClick={() => setSubSite(s2.id)} style={{ cursor: "pointer" }}>
-            <circle cx={s2.x * 200} cy={30} r={subSite === s2.id ? 10 : 7} fill={subSite === s2.id ? (C.amber || "#D9A441") : "#8A6A52"}
-              opacity={subSite === s2.id ? 0.9 : 0.55} stroke="#000" strokeWidth={0.5} />
-          </g>
-        ))}
-        {step !== "assess" && (
+        <ellipse cx="180" cy="405" rx="88" ry="298" fill="#000" opacity="0.35" filter="url(#ivLimbShadow)" />
+        {LIMBS_ARM.includes(site) ? (
           <>
-            {/* the vein itself, gently curved rather than a straight bar,
-                with a soft glow scaled by how visible/palpated it is */}
-            <path
-              d={`M -5 ${30 + veinTop * 80 + veinWidth * 40} Q 60 ${30 + veinTop * 80 + veinWidth * 40 - 6} 100 ${30 + (veinTop + veinWidth / 2) * 80} T 205 ${30 + veinTop * 80 + veinWidth * 40 + 5}`}
-              fill="none" stroke="url(#veinGrad)" strokeWidth={Math.max(5, veinWidth * 70)} strokeLinecap="round"
-              opacity={0.22 + revealedVis * 0.6} />
-            {active.arteryNear && <path
-              d={`M -5 ${30 + veinTop * 80 + veinWidth * 40 - 14} Q 60 ${30 + veinTop * 80 + veinWidth * 40 - 18} 100 ${30 + (veinTop + veinWidth / 2) * 80 - 14} T 205 ${30 + veinTop * 80 + veinWidth * 40 - 9}`}
-              fill="none" stroke="#8A2A24" strokeWidth={4} strokeLinecap="round" opacity={0.18} />}
+            <path d="M114 22 Q108 83 120 152 L126 222 Q130 284 140 343 L147 525 Q149 569 157 592 Q161 601 154 610 L141 624 Q136 630 140 636 Q143 642 149 637 L160 628 Q165 624 165 631 L159 644 Q156 651 149 653 Q140 656 136 664 Q133 671 140 675 Q146 679 153 674 L163 667 Q158 681 155 697 L148 724 Q145 738 155 741 Q165 743 167 734 L169 709 Q170 703 172 709 L173 734 Q174 743 183 743 Q192 743 194 734 L195 709 Q196 703 198 709 L201 733 Q202 742 211 740 Q220 738 219 728 L216 708 Q216 702 219 708 L228 726 Q233 738 224 741 Q230 738 230 724 L215 665 Q210 641 204 624 Q199 609 197 592 Q199 584 203 575 L218 399 Q225 328 223 275 L230 194 Q241 122 232 54 Q226 23 207 18 Z"
+              fill="url(#ivLimbShade)" stroke="#858C90" strokeWidth="2" data-iv-target="limb" />
+            <path d="M135 42 Q132 140 146 228 Q154 323 161 427 L165 574 Q167 595 169 608 Q174 626 177 651"
+              fill="none" stroke="url(#ivLimbHighlight)" strokeWidth="24" opacity="0.66" pointerEvents="none" />
+            <path d={flipped ? "M164 686 Q169 681 174 686 M181 688 Q186 683 191 688 M198 688 Q203 683 208 688 M214 685 Q219 681 223 686" : "M143 664 Q150 668 157 663 M150 678 Q159 682 168 677"}
+              fill="none" stroke="#969DA0" strokeWidth="2" opacity="0.55" pointerEvents="none" />
+            <path d="M141 215 Q177 229 221 213 M145 539 Q174 550 203 535 M155 603 Q177 611 199 602"
+              fill="none" stroke="#A3A9AC" strokeWidth="2" opacity="0.5" pointerEvents="none" />
+          </>
+        ) : (
+          <>
+            <path d="M116 22 Q107 82 117 155 L128 250 Q130 326 138 390 L143 558 Q143 612 135 653 Q127 681 101 701 Q75 723 82 738 Q97 751 152 738 L203 721 Q230 712 228 695 Q226 682 207 672 Q188 661 188 637 L193 560 L211 389 Q219 320 217 255 L232 153 Q242 73 226 24 Q183 5 116 22 Z"
+              fill="url(#ivLimbShade)" stroke="#858C90" strokeWidth="2" data-iv-target="limb" />
+            <path d="M134 39 Q129 152 148 267 Q156 366 158 476 L159 610 Q154 664 126 702"
+              fill="none" stroke="url(#ivLimbHighlight)" strokeWidth="25" opacity="0.64" pointerEvents="none" />
+            <path d="M83 716 Q140 724 218 697 M138 248 Q174 260 219 246 M143 558 Q168 568 193 556"
+              fill="none" stroke="#A3A9AC" strokeWidth="2" opacity="0.48" pointerEvents="none" />
           </>
         )}
-        <line x1={0} y1={30} x2={200} y2={30} stroke="#A9714E" strokeWidth={1.5} opacity={0.6} style={{ pointerEvents: "none" }} />
-        {(step === "insert" || step === "flashCheck" || step === "advance" || step === "withdraw" || step === "occlude" || step === "flush") &&
-          <NeedleLine angle={angle} depth={depth} pivotY={30} depthScale={80} />}
-        {flash === "solid" && <circle cx={100} cy={30 + (veinTop + veinWidth / 2) * 80} r={5} fill={C.red || "#E33"} />}
-        {flash === "marginal" && <circle cx={100} cy={30 + (veinTop + veinWidth / 2) * 80} r={5} fill="#E3A33A" opacity={0.9} />}
-        {flash === "artery" && <circle cx={100} cy={30 + (veinTop + veinWidth / 2) * 80} r={6} fill="#E33">
-          <animate attributeName="r" values="5;7;5" dur="0.6s" repeatCount="indefinite" /></circle>}
+        <path d={flipped ? "M184 152 C163 211 203 272 173 330 C152 384 196 436 174 492 C161 530 177 553 180 579" :
+          "M176 145 C198 208 160 266 185 322 C207 375 163 432 186 486 C199 525 181 548 179 579"}
+          fill="none" stroke="url(#ivVein)" strokeWidth={Math.max(5, veinWidth * 15)} strokeLinecap="round"
+          opacity={step === "assess" ? 0.28 + revealedVis * 0.3 : 0.42 + revealedVis * 0.5} pointerEvents="none" />
+        {active.arteryNear && step !== "assess" && <path d="M145 145 C163 214 139 270 159 323 C178 373 143 430 165 486"
+          fill="none" stroke="#A84343" strokeWidth="5" opacity="0.24" pointerEvents="none" />}
+        {step === "assess" && subsites.map((candidate) => {
+          const y = 190 + (1 - candidate.x) * 430;
+          return (
+            <g key={candidate.id} role="button" aria-label={`Choose ${candidate.label}`} data-iv-target="site" data-site-id={candidate.id}
+              onClick={() => chooseSite(candidate.id)} style={{ cursor: "pointer" }}>
+              <circle cx="180" cy={y} r="29" fill="transparent" />
+              <circle cx="180" cy={y} r={subSite === candidate.id ? 12 : 8}
+                fill={subSite === candidate.id ? C.amber : "#C5AFC5"} stroke="#45424B" strokeWidth="2" />
+              {subSite === candidate.id && <circle cx="180" cy={y} r="21" fill="none" stroke={C.amber} strokeWidth="2" opacity="0.8" />}
+            </g>
+          );
+        })}
+        {bandPlaced && (
+          <g data-iv-target="band" onPointerDown={(event) => { event.stopPropagation(); setDragTool("band-ring"); }}
+            style={{ cursor: "ns-resize" }}>
+            <ellipse cx="180" cy={bandY} rx="63" ry="17" fill="none" stroke="#F4F4F2" strokeWidth="13" />
+            <ellipse cx="180" cy={bandY} rx="63" ry="17" fill="none" stroke="#D94946" strokeWidth="5" />
+            <path d={`M169 ${bandY - 15} L190 ${bandY - 15} L190 ${bandY + 15} L169 ${bandY + 15} Z`} fill="#D94946" />
+          </g>
+        )}
+        {padProgress > 0 && <circle cx="180" cy={siteY} r="31" fill="none" stroke="#111820" strokeWidth="5" opacity="0.75" />}
+        {padProgress > 0 && <circle cx="180" cy={siteY} r="31" fill="none" stroke="#77C7D3" strokeWidth="5"
+          strokeDasharray={`${padProgress * 195} 195`} transform={`rotate(-90 180 ${siteY})`} />}
+        {step !== "assess" && (
+          <g data-iv-target="site">
+            <circle cx="180" cy={siteY} r="24" fill="transparent" />
+            <circle cx="180" cy={siteY} r="7" fill={flash === "solid" ? "#62C887" : flash === "marginal" ? "#E3A33A" : "#9D6C8F"}
+              stroke="#F5F3F4" strokeWidth="2" />
+          </g>
+        )}
+        {(step === "insert" || step === "flashCheck" || step === "advance" || step === "withdraw" || step === "occlude" || step === "flush") && (() => {
+          // The needle runs from the hub through the site; depth slides the
+          // tip forward along that line, lateral shifts it across the vein.
+          const pivot = { x: 180, y: siteY };
+          const hub = hubAt ? hubPoint(angle, hubAt, pivot, HUB_LEN) : { x: 300, y: siteY };
+          const len = Math.hypot(pivot.x - hub.x, pivot.y - hub.y) || 1;
+          const ux = (pivot.x - hub.x) / len, uy = (pivot.y - hub.y) / len;
+          const shift = lateral * 35;
+          const tip = { x: pivot.x + ux * depth * 55 + shift, y: pivot.y + uy * depth * 55 };
+          const tail = hubAt ? { x: hub.x + ux * depth * 55 + shift, y: hub.y + uy * depth * 55 } : hub;
+          const chamber = flash === "artery" ? "artery" : flash === "solid" || flash === "marginal" ? "vein" : null;
+          const hubBody = (
+            <>
+              {hubAt && <line x1={tail.x} y1={tail.y} x2={tip.x} y2={tip.y} stroke="#DDE3E6" strokeWidth="3" strokeLinecap="round" pointerEvents="none" />}
+              <circle cx={tail.x} cy={tail.y} r="13" fill="#2A3138" stroke="#D6D9DB" strokeWidth="2" />
+              {/* flash chamber: what comes back into it is the only cue */}
+              <circle cx={tail.x} cy={tail.y} r="8" fill="#E9EEF0" opacity="0.35" />
+              {chamber === "artery" && <circle cx={tail.x} cy={tail.y} r="8" fill="#FF2A2A">
+                <animate attributeName="r" values="3;8" dur="0.25s" fill="freeze" />
+                <animate attributeName="opacity" values="1;0.5;1" dur="0.7s" begin="0.25s" repeatCount="indefinite" /></circle>}
+              {chamber === "vein" && <circle cx={tail.x} cy={tail.y} r="8" fill="#5E0F16">
+                <animate attributeName="r" values="1;8" dur="2.2s" fill="freeze" /></circle>}
+              <circle cx={tail.x} cy={tail.y} r="22" fill="transparent" />
+            </>
+          );
+          if (step !== "insert" || flash) return (
+            <g pointerEvents="none" role={chamber ? "img" : undefined} aria-hidden={chamber ? undefined : "true"}
+              aria-label={chamber === "artery" ? "Flash chamber: bright red, fills at once, pulsing"
+                : chamber === "vein" ? "Flash chamber: dark red, filling slowly, steady" : undefined}>{hubBody}</g>
+          );
+          return (
+            <HubHandle home={tail} valueNow={angle}
+              onDrag={(at) => {
+                const side = hubSide(at, pivot);
+                if (side) setHubAt(side);
+                setAngle(Math.round(angleFromHub(at, pivot)));
+              }}
+              onPlace={(at) => {
+                const side = hubSide(at, pivot);
+                if (side) setDirectionGuess(veinDirection(side));
+              }}
+              onSwap={() => {
+                const side = hubAt === "proximal" ? "distal" : "proximal";
+                setHubAt(side);
+                setDirectionGuess(veinDirection(side));
+              }}>
+              {hubBody}
+            </HubHandle>
+          );
+        })()}
+        {flash === "artery" && <circle cx="180" cy={siteY} r="10" fill="#E33">
+          <animate attributeName="r" values="7;11;7" dur="0.6s" repeatCount="indefinite" /></circle>}
       </svg>
     );
 
+    const tileStyle = {
+      width: "100%", padding: "8px 7px", background: "#172029", border: `1px solid ${C.line}`,
+      borderRadius: 4, color: C.text, cursor: "grab", touchAction: "none", textAlign: "center",
+    };
+    const instrumentColors = { 14: "#F08A37", 16: "#AEB4BA", 18: "#54B46D", 20: "#E67AA8", 22: "#5B9FE4", 24: "#A98AD1" };
+    const title = subSite ? `${IV_SITE_LABEL_PREFIX[site] || ""}${active.label}` : "Choose a vein site";
+    const feedback = interactionHint || (subSite && !bandPlaced
+      ? "Drag BAND onto the limb, then slide it to a clear position above the site."
+      : subSite && !bandCorrect
+        ? "Move the band farther toward the heart. Keep it above, not right next to, the site."
+        : subSite && !padReady
+          ? "Drag PAD to the site and scrub until the prep ring fills."
+          : subSite
+            ? "Drag a catheter gauge to the prepared site below the band."
+            : "Select a marked vein site on the limb to begin.");
+    const progressBar = (value) => (
+      <div style={{ height: 7, background: "#0D1318", borderRadius: 6, overflow: "hidden", margin: "6px 0 10px" }}>
+        <div style={{ width: `${value * 100}%`, height: "100%", background: C.hr, transition: "width 80ms linear" }} />
+      </div>
+    );
+    const gaugeTile = (g) => (
+      <button key={g} type="button" aria-label={`Drag ${g} gauge catheter`} onPointerDown={(event) => beginToolDrag("gauge", event, g)}
+        style={{ ...tileStyle, opacity: !subSite || !padReady ? 0.56 : 1 }}>
+        <svg viewBox="0 0 120 26" width="100%" height="24" aria-hidden="true">
+          <path d="M8 13 H39 L48 8 H100 Q108 8 108 13 Q108 18 100 18 H48 L39 13" fill="#D6D9DB" stroke="#7C858C" strokeWidth="1.5" />
+          <path d="M9 13 H48" stroke={instrumentColors[g]} strokeWidth="3" />
+          <path d="M106 10 V16" stroke="#313941" strokeWidth="2" />
+        </svg>
+        <span style={{ display: "flex", justifyContent: "space-between", fontSize: 11 }}>
+          <b style={{ color: instrumentColors[g] }}>{g}g</b><span>{countFor(`${g}g`, String(g))}</span>
+        </span>
+      </button>
+    );
+
     return (
-      <MinigameShell equipment={kind === "iv" ? "ivcath" : null} title={`IV: ${subSite ? `${(site && IV_SITE_LABEL_PREFIX[site]) || ""}${active.label}` : "choose a site"}`} attempts={attempts} diff={ivDiff} pat={pat} interrupted={interrupted}
-        diffNote={ivDiff.band !== "routine" ? "vein is smaller/deeper/harder to find than usual" : ""} onCancel={cancel} onAbandon={abandon}
-        flash={terminalMiss ? flash : null} finish={finishTerminal}
-        resultText={RESULT_TEXT[flash] || ""}>
-        {armSvg}
-
-        {step === "assess" && (
-          <>
-            <Hint>{subSite ? `Selected: ${active.label}. ` : "Click a marked point on the arm to pick a vein to attempt."}</Hint>
-            {subSite && (
-              <>
-                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                  <StepButton onClick={() => setInspected(true)}>{inspected ? `Looks ${veinVis > 0.6 ? "well-filled and easy to see" : veinVis > 0.4 ? "faint but visible" : "barely visible"}` : "Look closer"}</StepButton>
-                </div>
-                {inspected && baseSite.id === "ac" && phenotype.note && <Hint>{phenotype.note}</Hint>}
-                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                  <button onPointerDown={() => setPalpating(true)} onPointerUp={() => { setPalpating(false); setPalpated(true); }} onPointerLeave={() => setPalpating(false)}
-                    className="px-3 py-2 rounded" style={{ flex: 1, background: palpating ? (C.amber || "#D9A441") : "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>
-                    {palpated ? `Feels ${veinPalp > 0.55 ? "bouncy and full" : "thready, but there"}` : "Press and hold to palpate"}
-                  </button>
-                </div>
-                <Hint>Which way does this vein drain?</Hint>
-                <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-                  <button onClick={() => setDirectionGuess("proximal")} className="px-3 py-2 rounded"
-                    style={{ flex: 1, background: directionGuess === "proximal" ? (C.amber || "#D9A441") : "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>Proximal (toward the heart)</button>
-                  <button onClick={() => setDirectionGuess("distal")} className="px-3 py-2 rounded"
-                    style={{ flex: 1, background: directionGuess === "distal" ? (C.amber || "#D9A441") : "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>Distal (away from the heart)</button>
-                </div>
-                <Hint>Catheter gauge (smaller number = bigger bore, faster flow, harder to seat):</Hint>
-                <div style={{ display: "flex", gap: 4, marginBottom: 10, flexWrap: "wrap" }}>
-                  {GAUGES.map(g => (
-                    <button key={g} onClick={() => setGauge(g)} className="px-2 py-1 rounded"
-                      style={{ flex: 1, minWidth: 44, background: gauge === g ? (C.amber || "#D9A441") : "#1B232B", border: `1px solid ${C.line}`, color: C.text, fontSize: 12 }}>{g}g</button>
-                  ))}
-                </div>
-                <StepButton onClick={() => setStep("insert")}>Uncap the needle and start the stick</StepButton>
-              </>
-            )}
-          </>
-        )}
-
-        {step === "insert" && !flash && (
-          <>
-            <Hint>Angle {angle.toFixed(0)}° (◀ ▶, or ←/→), lateral {(lateral * 100).toFixed(0)}% (↑/↓). Press and hold directly on the arm to advance the needle ({(depth * 100).toFixed(0)}%) — steady pressure, not a jab.</Hint>
-            <div style={{ display: "flex", gap: 8, marginBottom: 4 }}>
-              <button onClick={() => setAngle(a => Math.max(0, a - 1))} className="px-3 py-2 rounded"
-                style={{ flex: 1, background: "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>◀ Angle</button>
-              <button onClick={() => setAngle(a => Math.min(60, a + 1))} className="px-3 py-2 rounded"
-                style={{ flex: 1, background: "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>Angle ▶</button>
-            </div>
-            <div style={{ display: "flex", gap: 8, marginBottom: 4 }}>
-              <button onClick={() => setLateral(l => Math.max(-1, l - 0.04))} className="px-3 py-2 rounded"
-                style={{ flex: 1, background: "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>◀ Lateral</button>
-              <button onClick={() => setLateral(l => Math.min(1, l + 0.04))} className="px-3 py-2 rounded"
-                style={{ flex: 1, background: "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>Lateral ▶</button>
-            </div>
-          </>
-        )}
-
-        {(flash === "solid" || flash === "marginal" || flash === "artery") && step === "insert" && (
-          <div style={{ marginTop: 4 }}>
-            <div style={{ fontSize: 13, color: flash === "artery" ? "#E3A33A" : "#7CD68A", marginBottom: 10 }}>
-              {flash === "artery" ? "A flash — bright red, and it pulses with the needle." : "Flash! You're in the vein."}
-            </div>
-            <Hint>Is this venous or arterial?</Hint>
-            <div style={{ display: "flex", gap: 8, marginBottom: 10 }}>
-              <button onClick={() => { setArterialCallout("venous"); setStep("flashCheck"); }} className="px-3 py-2 rounded"
-                style={{ flex: 1, background: "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>Looks venous — proceed</button>
-              <button onClick={() => { setArterialCallout("arterial"); setStep("flashCheck"); }} className="px-3 py-2 rounded"
-                style={{ flex: 1, background: "#2A1418", border: `1px solid ${C.red}`, color: C.red }}>Arterial — stop, hold pressure</button>
-            </div>
+      <div style={{ position: "fixed", inset: 0, zIndex: 200, background: "#000C", color: C.text,
+        display: "grid", gridTemplateRows: "auto 1fr", padding: "14px 18px", boxSizing: "border-box", overflow: "auto" }}>
+        <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
+          borderBottom: `1px solid ${C.line}`, paddingBottom: 9, marginBottom: 10 }}>
+          <div>
+            <div style={{ color: C.amber, fontSize: 14, fontWeight: 700, letterSpacing: 1 }}>PERIPHERAL IV ACCESS</div>
+            <div style={{ color: C.faint, fontSize: 11 }}>{title}{attempts > 0 ? ` | Attempt ${attempts + 1}` : ""} | {ivDiff.band} difficulty</div>
           </div>
-        )}
-
-        {step === "flashCheck" && arterialCallout === "venous" && (
-          <StepButton onClick={() => setStep("advance")}>Advance the catheter off the needle</StepButton>
-        )}
-        {step === "flashCheck" && arterialCallout === "arterial" && (
-          <StepButton onClick={finishFlush}>Hold pressure and document a failed attempt</StepButton>
-        )}
-
-        {step === "advance" && (
-          <>
-            <Hint>Press and hold to slide the catheter forward off the needle ({(catheterAdv * 100).toFixed(0)}%).</Hint>
-            <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 8 }}>
-              <div style={{ width: `${catheterAdv * 100}%`, height: "100%", background: C.hr, borderRadius: 4 }} />
+          <MinigameVitalsStrip />
+        </header>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(165px, 0.8fr) minmax(220px, 1.5fr) minmax(118px, 0.7fr)",
+          gap: 14, minHeight: 0, alignItems: "center", maxWidth: 1200, width: "100%", margin: "0 auto" }}>
+          <section style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", minWidth: 0, overflowY: "auto" }}>
+            <div style={{ fontSize: 11, color: C.amber, letterSpacing: 0.7, marginBottom: 8 }}>PROCEDURE NOTES</div>
+            {interrupted && !flash && <div style={{ fontSize: 11, color: C.red, background: "#2A1418", padding: 8, borderRadius: 4, marginBottom: 8 }}>
+              The patient's condition just changed. Check the alert when you're done, or abandon now.
+            </div>}
+            <div style={{ background: "#11181E", border: `1px solid ${C.line}`, borderRadius: 4, padding: 9, fontSize: 12, color: C.faint }}>
+              {feedback}
             </div>
-            <button onPointerDown={() => setAdvancing(true)} onPointerUp={() => setAdvancing(false)} onPointerLeave={() => setAdvancing(false)}
-              className="px-3 py-2 rounded w-full" style={{ background: "#1B232B", border: `1px solid ${C.line}`, color: C.text, marginBottom: 8 }}>
-              Hold to advance
-            </button>
-            <StepButton onClick={advanceCatheter}>{catheterAdv >= 1 ? "Catheter fully advanced" : "Advance fully first"}</StepButton>
-          </>
-        )}
-        {step === "withdraw" && <StepButton onClick={() => setStep("occlude")}>Withdraw the needle</StepButton>}
-        {step === "occlude" && <StepButton onClick={() => setStep("flush")}>Apply occlusive pressure and connect the line</StepButton>}
-        {step === "flush" && (
-          <>
-            <Hint>Press and hold to flush the line ({(flushProg * 100).toFixed(0)}%).</Hint>
-            <div style={{ height: 10, background: "#10151A", border: `1px solid ${C.line}`, borderRadius: 6, marginBottom: 8 }}>
-              <div style={{ width: `${flushProg * 100}%`, height: "100%", background: C.hr, borderRadius: 4 }} />
-            </div>
-            <button onPointerDown={() => setFlushing(true)} onPointerUp={() => setFlushing(false)} onPointerLeave={() => setFlushing(false)}
-              className="px-3 py-2 rounded w-full" style={{ background: "#1B232B", border: `1px solid ${C.line}`, color: C.text, marginBottom: 8 }}>
-              Hold to flush
-            </button>
-            <StepButton onClick={finishFlush}>{flushProg >= 1 ? "Flushed — confirm the line" : "Flush fully first"}</StepButton>
-          </>
-        )}
-      </MinigameShell>
+            {step === "assess" && subSite && (
+              <div style={{ marginTop: 10 }}>
+                <button onClick={() => setInspected(true)} style={smallButtonStyle}>
+                  {inspected ? `Looks ${veinVis > 0.6 ? "well-filled and easy to see" : veinVis > 0.4 ? "faint but visible" : "barely visible"}` : "Look closer"}
+                </button>
+                {inspected && baseSite.id === "ac" && phenotype.note && <Hint>{phenotype.note}</Hint>}
+                <button onPointerDown={() => setPalpating(true)} onPointerUp={() => { setPalpating(false); setPalpated(true); }}
+                  onPointerCancel={() => setPalpating(false)} onPointerLeave={() => setPalpating(false)}
+                  style={{ ...smallButtonStyle, marginTop: 6, background: palpating ? "#604B25" : "#1B232B" }}>
+                  {palpated ? `Feels ${veinPalp > 0.55 ? "bouncy and full" : "thready, but there"}` : "Press and hold to palpate"}
+                </button>
+              </div>
+            )}
+            {step === "insert" && !flash && <>
+              <Hint>Press and hold the marked site to advance. Steady pressure, not a jab.</Hint>
+            </>}
+            {(flash === "solid" || flash === "marginal" || flash === "artery") && step === "insert" && <>
+              <button type="button" onClick={() => { setArterialCallout("venous"); setStep("flashCheck"); }} style={{ ...smallButtonStyle, marginTop: 8 }}>Connect the line</button>
+              <button type="button" onClick={() => { setArterialCallout("arterial"); setStep("flashCheck"); }} style={{ ...smallButtonStyle, marginTop: 5 }}>Pull out and hold pressure</button>
+            </>}
+            {step === "flashCheck" && arterialCallout === "venous" &&
+              <StepButton onClick={() => setStep("advance")}>Advance the catheter off the needle</StepButton>}
+            {step === "flashCheck" && arterialCallout === "arterial" &&
+              <StepButton onClick={finishFlush}>Hold pressure and document a failed attempt</StepButton>}
+            {step === "advance" && <>
+              <Hint>Press and hold to slide the catheter forward ({(catheterAdv * 100).toFixed(0)}%).</Hint>
+              {progressBar(catheterAdv)}
+              <button onPointerDown={() => setAdvancing(true)} onPointerUp={() => setAdvancing(false)}
+                onPointerCancel={() => setAdvancing(false)} onPointerLeave={() => setAdvancing(false)} style={smallButtonStyle}>Hold to advance</button>
+              <StepButton onClick={advanceCatheter}>{catheterAdv >= 1 ? "Catheter fully advanced" : "Advance fully first"}</StepButton>
+            </>}
+            {step === "withdraw" && <StepButton onClick={() => setStep("occlude")}>Withdraw the needle</StepButton>}
+            {step === "occlude" && <StepButton onClick={() => setStep("flush")}>Apply pressure and connect the line</StepButton>}
+            {step === "flush" && <>
+              <Hint>Press and hold to flush the line ({(flushProg * 100).toFixed(0)}%).</Hint>
+              {progressBar(flushProg)}
+              <button onPointerDown={() => setFlushing(true)} onPointerUp={() => setFlushing(false)}
+                onPointerCancel={() => setFlushing(false)} onPointerLeave={() => setFlushing(false)} style={smallButtonStyle}>Hold to flush</button>
+              <StepButton onClick={finishFlush}>{flushProg >= 1 ? "Flushed, confirm the line" : "Flush fully first"}</StepButton>
+            </>}
+            {terminalMiss && <>
+              <div style={{ marginTop: 10, color: flash === "success" ? "#7CD68A" : C.red, fontSize: 12 }}>{RESULT_TEXT[flash] || ""}</div>
+              <StepButton onClick={finishTerminal}>Continue</StepButton>
+            </>}
+            {!flash && (
+              <div style={{ marginTop: "auto", paddingTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
+                {interrupted && <button onClick={abandon} style={{ ...smallButtonStyle, color: C.red }}>Abandon and attend to the patient</button>}
+              </div>
+            )}
+          </section>
+          <div style={{ minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", position: "relative",
+            background: "radial-gradient(ellipse at center, #182027 0%, #0A0E12 72%)", border: `1px solid ${C.line}`, borderRadius: 6 }}>
+            {armSvg}
+            {dragTool && <div style={{ position: "absolute", bottom: 8, left: "50%", transform: "translateX(-50%)",
+              color: C.text, background: "#11181EDD", border: `1px solid ${C.line}`, borderRadius: 4, padding: "5px 9px", fontSize: 11 }}>
+              Drag {dragTool === "band-ring" ? "BAND" : dragTool === "pad" ? "PAD" : dragTool === "gauge" ? `${dragGauge}g` : "BAND"} to the limb
+            </div>}
+          </div>
+          <aside style={{ alignSelf: "center", display: "flex", flexDirection: "column", gap: 7, width: "100%", maxHeight: "82vh", overflowY: "auto" }}>
+            <ToolTile title="BAND" count={countFor("band", "tourniquet")} onPointerDown={event => beginToolDrag("band", event)}>
+              <svg viewBox="0 0 80 38" width="100%" height="32" aria-hidden="true">
+                <ellipse cx="40" cy="19" rx="25" ry="11" fill="none" stroke="#ECECE8" strokeWidth="9" />
+                <path d="M35 9 H45 V29 H35 Z" fill="#D94946" />
+              </svg>
+            </ToolTile>
+            <ToolTile title="PAD" count={countFor("pad", "alcoholPrep")} onPointerDown={event => beginToolDrag("pad", event)}>
+              <svg viewBox="0 0 80 38" width="100%" height="32" aria-hidden="true">
+                <path d="M24 7 L58 4 L62 29 L28 33 Z" fill="#E8ECEE" stroke="#AFB9BE" strokeWidth="2" />
+              </svg>
+            </ToolTile>
+            {GAUGES.map(gaugeTile)}
+          </aside>
+        </div>
+        {!flash && <div style={{ position: "fixed", left: 18, bottom: 14, display: "flex", gap: 7 }}>
+          <button onClick={() => setFlipped(value => !value)} style={smallButtonStyle}>
+            Flip ({flipped ? "Back" : "Front"})
+          </button>
+          <button onClick={cancel} style={{ ...smallButtonStyle, color: "#F08080", borderColor: "#B84343", background: "#3A1519" }}>Done</button>
+        </div>}
+      </div>
     );
   }
 
@@ -437,10 +672,8 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
     // driver's own "drive to pop" is this procedure's equivalent physical
     // event, not a separate mechanism.
     if (onDialogue && Math.random() < 0.45) onDialogue("procedure_discomfort");
-    if (Math.abs(offset) > landmarkTol) { setFlash("landmark"); return; }
-    if (depth < popDepth - popBand / 2) { setFlash("shallow"); return; }
-    if (depth > popDepth + popBand) { setFlash("through"); return; }
-    setFlash("success");
+    setIoPressing(false);
+    setFlash(ioJudge(offset, depth, landmarkTol, popDepth, popBand));
   };
   const finish = () => {
     if (flash === "success") { onResolve(PROCEDURE_OUTCOME.SUCCESS); return; }
@@ -481,31 +714,37 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
         {[18, 46, 74, 102, 130, 158, 186].map((x) => (
           <line key={x} x1={x} y1={34} x2={x + 6} y2={98} stroke="#00000018" strokeWidth={2} />
         ))}
-        <rect x={100 + (0 - landmarkTol) * 90} y={20} width={landmarkTol * 2 * 90} height={12}
-          fill={C.amber} opacity={0.35} />
         {step !== "uncap" && <NeedleLine angle={angle} depth={depth} pivotY={20} depthScale={70} xOffset={offset * 90} vertical />}
+        {step === "position" && (
+          <IoDriverHandle offset={offset} onChange={setOffset}>
+            <rect x={ioOffsetPoint(offset) - 9} y={0} width={18} height={16} rx={3} fill="#5B6670" stroke="#D6D9DB" strokeWidth={1.5} />
+            <rect x={ioOffsetPoint(offset) - 16} y={0} width={32} height={30} fill="transparent" />
+          </IoDriverHandle>
+        )}
         {flash === "success" && <circle cx={100 + offset * 90} cy={20 + popDepth * 70} r={4} fill={C.red || "#E33"} />}
       </svg>
       {step === "uncap" && <StepButton onClick={() => setStep("position")}>Ready the IO driver</StepButton>}
       {step === "position" && (
         <>
-          <Hint>Find the landmark: flat, wide part of the bone, perpendicular.</Hint>
-          <Slider min={-1} max={1} step={0.02} value={offset} onChange={setOffset} />
+          <HintToggle k="ioLandmark" />
           <StepButton onClick={() => setStep("insert")}>Position set, advance</StepButton>
         </>
       )}
       {step === "insert" && !flash && (
         <>
-          <Hint>Advance with steady pressure until you feel a give ({(depth * 100).toFixed(0)}%).</Hint>
-          <Slider min={0} max={1} step={0.01} value={depth} onChange={setDepth} />
-          <StickButton onClick={attemptDrive}>Drive</StickButton>
+          {depth >= popDepth - popBand / 2 && <Hint>You feel it give.</Hint>}
+          <HintToggle k="ioAdvance" />
+          <button type="button" onPointerDown={() => setIoPressing(true)} onPointerUp={() => setIoPressing(false)}
+            onPointerCancel={() => setIoPressing(false)} onPointerLeave={() => setIoPressing(false)}
+            style={{ ...smallButtonStyle, touchAction: "none", padding: 12 }}>Press and hold to drive</button>
+          <StickButton onClick={attemptDrive}>Stop and check placement</StickButton>
         </>
       )}
     </MinigameShell>
   );
 }
 
-function MinigameShell({ equipment, title, attempts, diff, diffNote, pat, interrupted, onCancel, onAbandon, flash, finish, resultText, children }) {
+function MinigameShell({ equipment, title, attempts, diff, diffNote, interrupted, onCancel, onAbandon, flash, finish, resultText, children }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "#000C", zIndex: 200,
       display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -518,7 +757,7 @@ function MinigameShell({ equipment, title, attempts, diff, diffNote, pat, interr
           Difficulty: {diff.band}{diffNote ? `: ${diffNote}` : ""}
         </div>
         <EquipmentCard name={equipment} caption="Catheter and needle" />
-        <MinigameVitalsStrip pat={pat} />
+        <MinigameVitalsStrip />
         {/* Spec 2.5: sim time keeps running underneath this modal now, so
             the vitals strip above is genuinely live, not a snapshot — and
             when the patient's real condition changes enough to fire a
@@ -529,7 +768,7 @@ function MinigameShell({ equipment, title, attempts, diff, diffNote, pat, interr
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`,
             borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
-            The patient's condition just changed — check the alert once you're done, or abandon now.
+            The patient's condition just changed. Check the alert once you're done, or abandon now.
           </div>
         )}
         {children}
@@ -546,7 +785,7 @@ function MinigameShell({ equipment, title, attempts, diff, diffNote, pat, interr
             </button>
             {interrupted && (
               <button onClick={onAbandon} style={{ fontSize: 11, color: C.red, background: "none", border: "none", cursor: "pointer" }}>
-                Abandon — attend to the patient
+                Abandon, attend to the patient
               </button>
             )}
           </div>
@@ -598,11 +837,111 @@ function NeedleLine({ angle, depth, pivotY, depthScale, xOffset = 0, vertical = 
   );
 }
 
-function Hint({ children }) { return <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>{children}</div>; }
-function Slider({ min, max, step = 1, value, onChange }) {
-  return <input type="range" min={min} max={max} step={step} value={value}
-    onChange={(e) => onChange(Number(e.target.value))} style={{ width: "100%", marginBottom: 12 }} />;
+const smallButtonStyle = {
+  width: "100%", padding: "7px 8px", background: "#1B232B", border: `1px solid ${C.line}`,
+  borderRadius: 4, color: C.text, fontSize: 11, cursor: "pointer", textAlign: "left",
+};
+
+function ToolTile({ title, count, onPointerDown, children }) {
+  return (
+    <button type="button" onPointerDown={onPointerDown} style={{
+      width: "100%", padding: "5px 7px", background: "#172029", border: `1px solid ${C.line}`,
+      borderRadius: 4, color: C.text, cursor: "grab", touchAction: "none", textAlign: "center",
+    }}>
+      {children}
+      <span style={{ display: "flex", justifyContent: "space-between", gap: 4, fontSize: 10 }}>
+        <b>{title}</b><span>{count}</span>
+      </span>
+    </button>
+  );
 }
+
+// IV needle hub: its distance from the site in the limb svg (viewBox units).
+const HUB_LEN = 70;
+
+// Pointer position in an svg's own user units. getScreenCTM accounts for the
+// letterboxing of preserveAspectRatio="meet"; clientToView is the fallback.
+function svgPoint(event, svg) {
+  const m = svg?.getScreenCTM?.();
+  if (m && typeof DOMPoint !== "undefined") {
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(m.inverse());
+    return { x: p.x, y: p.y };
+  }
+  return clientToView(event, svg);
+}
+
+// The IV needle hub the player grabs (same pointer pattern as ProcMinigame's
+// DragHandle). stopPropagation keeps a hub grab from starting the
+// press-and-hold advance on the limb svg. Enter/Space swaps the hub to the
+// other side of the site; the arrow keys stay on the existing window listener.
+function HubHandle({ home, valueNow, onDrag, onPlace, onSwap, children }) {
+  const grab = useRef(null);
+  const release = () => { grab.current = null; };
+  const down = (event) => {
+    event.preventDefault(); event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const at = svgPoint(event, event.currentTarget.ownerSVGElement);
+    grab.current = { off: { x: at.x - home.x, y: at.y - home.y }, last: null };
+  };
+  const move = (event) => {
+    const g = grab.current;
+    if (!g) return;
+    event.stopPropagation();
+    const at = svgPoint(event, event.currentTarget.ownerSVGElement);
+    g.last = { x: at.x - g.off.x, y: at.y - g.off.y };
+    onDrag(g.last);
+  };
+  const up = (event) => {
+    const g = grab.current;
+    event.stopPropagation();
+    if (g?.last) onPlace(g.last);
+    release();
+  };
+  const key = (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onSwap(); }
+  };
+  return (
+    <g role="slider" tabIndex={0} aria-label="Needle hub" aria-valuemin={0} aria-valuemax={60} aria-valuenow={valueNow}
+      style={{ cursor: "grab", touchAction: "none" }} onKeyDown={key}
+      onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={release} onLostPointerCapture={release}>
+      {children}
+    </g>
+  );
+}
+
+// IO driver over the bone: dragged along x only (left/right arrows by 0.02).
+function IoDriverHandle({ offset, onChange, children }) {
+  const grab = useRef(null);
+  const release = () => { grab.current = null; };
+  const down = (event) => {
+    event.preventDefault(); event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const at = svgPoint(event, event.currentTarget.ownerSVGElement);
+    grab.current = { off: at.x - ioOffsetPoint(offset) };
+  };
+  const move = (event) => {
+    const g = grab.current;
+    if (!g) return;
+    const at = svgPoint(event, event.currentTarget.ownerSVGElement);
+    onChange(Math.round(ioOffsetValue(at.x - g.off) * 100) / 100);
+  };
+  const key = (event) => {
+    const step = event.key === "ArrowLeft" ? -0.02 : event.key === "ArrowRight" ? 0.02 : 0;
+    if (!step) return;
+    event.preventDefault();
+    onChange(Math.round(Math.max(-1, Math.min(1, offset + step)) * 100) / 100);
+  };
+  return (
+    <g role="slider" tabIndex={0} aria-label="IO driver position" aria-valuemin={-1} aria-valuemax={1}
+      aria-valuenow={offset} style={{ cursor: "grab", touchAction: "none" }} onKeyDown={key}
+      onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
+      {children}
+    </g>
+  );
+}
+
+function Hint({ children }) { return <div style={{ fontSize: 12, color: C.faint, marginBottom: 6 }}>{children}</div>; }
+
 function StepButton({ onClick, children }) {
   return <button onClick={onClick} className="px-3 py-2 rounded w-full"
     style={{ background: C.panelHi || "#1B232B", border: `1px solid ${C.line}`, color: C.text }}>{children}</button>;

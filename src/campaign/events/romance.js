@@ -113,7 +113,7 @@ export const ROMANCE = [
     futureT: "Maya's plan", future: ["maya: I'm tired of driving between two apartments at two a.m. Live with me."], futureYes: ["Maya clears out half a closet with military precision."], rentHelp: 150,
     home: ["Maya is asleep at noon after a night shift, blackout curtains drawn. She left you a note: Coffee is made. Love you. Don't wake me."] }),
   // Pressure and grace notes that apply to any relationship
-  E({ id: "rom_any_anniv", t: "Six months", at: "any", w: (g) => datingAnyone(g) && Object.keys(g.life.seen || {}).some((k) => k.endsWith("_first") && k.startsWith("rom_") && g.life.day - g.life.seen[k] >= 168),
+  E({ id: "rom_any_anniv", t: "Six months", at: "any", w: (g) => datingAnyone(g) && Object.keys(g.life.seen || {}).some((k) => k.endsWith("_first") && k.startsWith("rom_") && g.life.day - g.life.seen[k] >= 56),
     l: ["It's been six months. You realize the person you're with knows your schedule better than you do."], ch: [{ x: "Plan something special", e: { mood: 10, money: -60, burnout: -6 } }] }),
   E({ id: "rom_any_crewtease", t: "The crew noticed", at: ["station", "ems4", "crosswind"], c: 0.2, w: datingAnyone,
     l: ["Someone on the crew notices you smiling at your phone and the whole room starts making kissing noises."], ch: [{ x: "Own it", e: { mood: 5 } }] }),

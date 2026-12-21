@@ -1,0 +1,13 @@
+{
+ "about": "first runs; calibration and the region map come before generation",
+ "ids": [
+  "loosetee:top",
+  "bardot:bottom",
+  "flannel:outer",
+  "underwear__acc_pendant:acc_neck",
+  "breton:top",
+  "hoodie:outer",
+  "owner:C115-front"
+ ],
+ "notes": "shoes: blocked until a slot and reference exist"
+}

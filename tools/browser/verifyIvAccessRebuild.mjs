@@ -6,7 +6,7 @@
 //
 // Run: node tools/browser/verifyIvAccessRebuild.mjs   (needs `npm run dev`)
 
-import { launch, clickText, setState, waitForPhase, getState, toTitleScreen } from "./driver.mjs";
+import { launch, clickText, setState, waitForPhase, getState, toTitleScreen, toNameScreen } from "./driver.mjs";
 
 const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
 
@@ -17,10 +17,7 @@ async function freshCharacter(page) {
   await waitForPhase(page, "disclaimer", 5000);
   await clickText(page, "I understand");
   await waitForPhase(page, "saves", 5000);
-  await clickText(page, "New save");
-  await waitForPhase(page, "disclaimer", 5000);
-  await clickText(page, "I understand");
-  await waitForPhase(page, "namesave", 5000);
+  await toNameScreen(page);
   await page.fill('input[placeholder="First"]', "Line");
   await page.fill('input[placeholder="Last"]', "Placer");
   await clickText(page, "Start");
@@ -41,7 +38,7 @@ async function openIvOn(page, region = "armR") {
     exposed: { [region]: true, torso: true },
   });
   await page.waitForTimeout(250);
-  const label = { armR: "IV — right arm", armL: "IV — left arm", legR: "IV — right leg", legL: "IV — left leg" }[region];
+  const label = { armR: "IV, right arm", armL: "IV, left arm", legR: "IV, right leg", legL: "IV, left leg" }[region];
   await clickText(page, label);
   await page.waitForTimeout(250);
 }
@@ -78,8 +75,6 @@ async function main() {
   if (!/Feels (bouncy|thready)/.test(afterPalpate)) throw new Error("Palpate step did not reveal a real palpability description");
   console.log("PASS: Palpate reveals a real, distinct (from inspection) palpability description");
 
-  await clickText(page, "Proximal (toward the heart)"); // the real answer — every peripheral vein drains proximally
-  await page.waitForTimeout(50);
   await clickText(page, "20g");
   await page.waitForTimeout(50);
   await clickText(page, "Uncap the needle and start the stick");
@@ -96,6 +91,15 @@ async function main() {
   await clickText(page, "Angle ▶");
   await page.waitForTimeout(50);
 
+  // Set the needle hub on the distal side of the site (tip pointing toward
+  // the heart). Keyboard path: focus the hub, Enter/Space swaps its side; the
+  // first press puts it proximal, the second distal.
+  const hub = page.locator('[aria-label="Needle hub"]').first();
+  await hub.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(50);
+
   const svgBox = await page.locator("svg").first().boundingBox();
   await page.mouse.move(svgBox.x + svgBox.width / 2, svgBox.y + svgBox.height / 2);
   await page.mouse.down();
@@ -104,12 +108,12 @@ async function main() {
   await page.waitForTimeout(100);
 
   const afterStick = await page.locator("body").innerText();
-  if (!/venous or arterial/i.test(afterStick)) {
-    throw new Error(`Expected a real flash + venous/arterial judgment prompt after a good stick, got:\n${afterStick.slice(0, 500)}`);
+  if (!/Connect the line/.test(afterStick) || !/Pull out and hold pressure/.test(afterStick) || /venous or arterial/i.test(afterStick)) {
+    throw new Error(`Expected the flash chamber and the two unlabeled actions after a good stick, got:\n${afterStick.slice(0, 500)}`);
   }
   console.log("PASS: a correctly-angled, correctly-held stick produces a real flashback and asks the player to judge it");
 
-  await clickText(page, "Looks venous — proceed");
+  await clickText(page, "Connect the line");
   await page.waitForTimeout(80);
   await clickText(page, "Advance the catheter off the needle");
   await page.waitForTimeout(80);
