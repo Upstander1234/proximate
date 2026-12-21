@@ -445,6 +445,9 @@ lids.modifiers.new("Armature", "ARMATURE").object = rig
 
 if PLAYER:
     exec(open(os.path.join(ROOT, "tools", "blender", "garments.py")).read())
+    if os.environ.get("HAIR_DEV"):  # tools/blender/hair_dev.py: the dressed body, saved before any hair
+        bpy.ops.wm.save_as_mainfile(filepath=os.environ["HAIR_DEV"])
+        sys.exit(0)
     exec(open(os.path.join(ROOT, "tools", "blender", "hair_shapes.py")).read())
 
 # Face points relative to the head bone, in the game's frame (y up, +z out of the face), for hands-on work.
@@ -455,6 +458,24 @@ nose = front(ez - 0.055, ez - 0.01)
 for n, c in (("nose", nose), ("mouth", front(nose.z - 0.05, nose.z - 0.018)), ("eyes", Vector((0.031, min(v.co.y for v in eyes), ez)))):
     print("site", n, [round(c.x - hb.x, 4), round(c.z - hb.z, 4), round(hb.y - c.y, 4)])
 
+# Each hair style goes to its own file, loaded only when chosen (all of them together would be over a
+# million vertices): unskinned, in the head joint's frame, for the game to hang on the Head node.
+hb_ = arm_data.bones["Head"].head_local.copy()
+for ob in [o for o in scene.collection.objects if o.name.startswith("H_")]:
+    me_ = ob.data.copy()
+    for v in me_.vertices:
+        v.co -= hb_
+    name_ = ob.name
+    bpy.data.objects.remove(ob)
+    solo = bpy.data.objects.new(name_, me_)
+    scene.collection.objects.link(solo)
+    for o in scene.objects:
+        o.select_set(o == solo)
+    hout = os.path.join(ROOT, "public", "models", f"{NAME}_{SEX}_hair_{solo.name[2:]}.glb")
+    bpy.ops.export_scene.gltf(filepath=hout, export_format="GLB", export_yup=True, export_image_format="AUTO", use_selection=True,
+                              export_animations=False, export_skins=False, export_morph=False)
+    print("wrote", hout, os.path.getsize(hout))
+    bpy.data.objects.remove(solo)
 out = os.path.join(ROOT, "public", "models", f"{NAME}_{SEX}.glb")
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, export_image_format="AUTO",
                           export_animations=False, export_morph_normal=False)

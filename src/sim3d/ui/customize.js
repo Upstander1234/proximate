@@ -3,6 +3,8 @@
 // this browser. Nothing here touches the physiology.
 import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, LoadAssetContainerAsync } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
+import { createHairSwing } from "../people/hairSwing.js";
+import { createHairSlot } from "../people/playerHair.js";
 
 const KEY = "proximate.avatar3d";
 const BUILDS = [["f", "Body A"], ["m", "Body B"]];
@@ -20,7 +22,7 @@ const full = new WeakMap();
 function hideCovered(meshes, k) {
   for (const m of meshes) {
     const mask = m.getVerticesData?.("uv2");
-    if (!mask) continue;
+    if (!mask || /^MH_Hair/.test(m.material?.name ?? "")) continue; // hair's second UV is its swing, not a cover mask
     if (!full.has(m)) full.set(m, Array.from(m.getIndices()));
     const all = full.get(m), keep = [], on = (i) => (Math.round(mask[2 * i]) >> k) & 1;
     for (let t = 0; t < all.length; t += 3) if (!(on(all[t]) && on(all[t + 1]) && on(all[t + 2]))) keep.push(all[t], all[t + 1], all[t + 2]);
@@ -40,7 +42,6 @@ export function applyLook(meshes, root, look) {
     const part = /(?:^|_)(G|H)_([a-z]+)/.exec(m.name); // a two-material hair mesh loads as H_x_primitive0 and 1
     if (part) m.setEnabled(part[1] === "H" ? part[2] === look.hair : part[2] === look.outfit);
     const name = m.material?.name ?? "";
-    if (/MH_Hair/.test(name)) m.material.roughness = 0.65;
     if (/MH_Hair/.test(name)) m.material.albedoColor = Color3.FromHexString(look.hairColor).toLinearSpace();
     if (/MH_skin|MH_Lid$/.test(name)) m.material.albedoColor = Color3.FromHexString(look.skin).toLinearSpace();
     if (/MH_LidLine|MH_Lid$/.test(name)) m.isVisible = false; // eyes open
@@ -76,9 +77,17 @@ export function openCustomizer(parent = document.body) {
     if (!loaded.has(body)) loaded.set(body, LoadAssetContainerAsync(`/models/player_${body}.glb`, scene));
     const c = await loaded.get(body);
     if (body !== look.body || scene.isDisposed) return;
-    if (current !== c) { current?.removeAllFromScene(); c.addAllToScene(); current = c; }
+    if (current !== c) { current?.removeAllFromScene(); for (const [k, h] of slots) if (k !== c) h.hide(); c.addAllToScene(); current = c; }
     applyLook(c.meshes, c.meshes[0], look);
+    const head = c.transformNodes.find((n) => n.name === "Head");
+    if (!slots.has(c)) slots.set(c, createHairSlot(scene, head));
+    const worn = await slots.get(c).wear(body, look.hair, look.hairColor);
+    if (current !== c) return;
+    swing = worn.length ? createHairSwing(worn, head) : null;
   }
+  const slots = new Map();
+  let swing = null;
+  if (navigator.webdriver) window.__proximateCustomize = { scene, cam, look, show, get swing() { return swing; } }; // browser checks
 
   const section = (title) => { panel.append(el("div", "margin:14px 0 6px;font-weight:600", title)); const row = el("div", "display:flex;flex-wrap:wrap;gap:6px"); panel.append(row); return row; };
   function choices(title, list, key, swatch) {
@@ -117,7 +126,7 @@ export function openCustomizer(parent = document.body) {
   choices("Hair color", HAIR_COLORS.map((v, i) => [v, `Color ${i + 1}`]), "hairColor", (v) => v);
   choices("Outfit", OUTFITS, "outfit");
 
-  engine.runRenderLoop(() => scene.render());
+  engine.runRenderLoop(() => { swing?.update(engine.getDeltaTime() / 1000); scene.render(); });
   const resize = () => engine.resize(); addEventListener("resize", resize);
   show();
   return new Promise((resolve) => {

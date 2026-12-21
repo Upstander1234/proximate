@@ -6,6 +6,8 @@
 import { FreeCamera, Vector3, Ray } from "@babylonjs/core";
 import { spawnPerson } from "../people/person.js";
 import { savedLook, applyLook, DEFAULT_LOOK } from "../ui/customize.js";
+import { createHairSwing } from "../people/hairSwing.js";
+import { createHairSlot } from "../people/playerHair.js";
 import { EYE_M } from "./onFoot.js";
 
 const BACK = 2.4, UP = 0.35, STRIDE = 1.4; // camera distance and rise (m); one gait cycle per 1.4 m
@@ -23,6 +25,10 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
       const p = await spawnPerson(scene, { model: `player_${look.body}` }, { name: "self" });
       const meshes = p.root.getChildMeshes(false);
       applyLook(meshes, p.root, look);
+      const hair = createHairSlot(scene, p.joints.Head);
+      const worn = await hair.wear(look.body, look.hair, look.hairColor);
+      for (const m of worn) own.add(m);
+      swing = createHairSwing(worn, p.joints.Head);
       for (const m of meshes) { m.isPickable = false; m.checkCollisions = false; own.add(m); }
       person = p;
       person.root.setEnabled(on);
@@ -49,7 +55,9 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
   // Anything solid that can be seen: a vehicle's body is drawn by meshes that are not its collider.
   const walls = (m) => m.isEnabled() && m.isVisible && (m.isPickable || m.checkCollisions) && !own.has(m);
 
+  let swing = null;
   function update(dt) {
+    if (person?.root.isEnabled()) swing?.update(dt);
     if (on && (!foot.active || !allowed())) {
       on = false; // getting back in already set the cab camera
       person?.root.setEnabled(false);

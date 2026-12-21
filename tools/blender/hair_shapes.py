@@ -22,13 +22,20 @@ def strand_material(name, mask):
     bsdf = nt.nodes["Principled BSDF"]
     bsdf.inputs["Roughness"].default_value = 0.62
     tex = nt.nodes.new("ShaderNodeTexImage")
-    tex.image = bpy.data.images.load(os.path.join(ROOT, "tools", "blender", "hair_strands.png"), check_existing=True)
+    tex.image = bpy.data.images.load(os.path.join(ROOT, "tools", "blender", "hair_cards.png"), check_existing=True)
     mix = nt.nodes.new("ShaderNodeMix")
     mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
     mix.inputs[0].default_value = 1
     mix.inputs[7].default_value = (0.018, 0.012, 0.01, 1)
     nt.links.new(tex.outputs["Color"], mix.inputs[6])
     nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    rt = nt.nodes.new("ShaderNodeTexImage")  # per-strand roughness (G), for the exporter's metallic-roughness map
+    rt.image = bpy.data.images.load(os.path.join(ROOT, "tools", "blender", "hair_cards_mr.png"), check_existing=True)
+    rt.image.colorspace_settings.name = "Non-Color"
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(rt.outputs["Color"], sep.inputs["Color"])
+    nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+    nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
     if mask:
         cut_ = nt.nodes.new("ShaderNodeMath")
         cut_.operation = "ROUND"  # the exporter reads this as an alpha mask at 0.5
@@ -321,10 +328,17 @@ STYLES = {
     "messybun": lambda s: (common(s, (-0.12, -0.05), flip=0.02), back(s, -0.035), bun(s, on_head(math.pi, EY + 0.09, 0.05), 0.058),
                            tail(s, on_head(math.pi, EY + 0.09, 0.07), (0.05, BY + 0.08, EY + 0.02), 0.048, 12, 0.009)),
 }
+exec(open(os.path.join(ROOT, "tools", "blender", "hair_groom.py")).read())
+ONLY_HAIR = [x for x in os.environ.get("HAIR_ONLY", "").split(",") if x]
 for style, make in STYLES.items():
+    if ONLY_HAIR and style not in ONLY_HAIR:
+        continue
     random.seed(sum(map(ord, style)))
-    s = Strands()
-    make(s)
+    if style in GSTYLES:
+        s = groom(style, GSTYLES[style])
+    else:
+        s = Strands()
+        make(s)
     g = bpy.data.meshes.new(f"H_{style}")
     g.from_pydata(s.v, [], s.f)
     layer = g.uv_layers.new()
@@ -336,6 +350,14 @@ for style, make in STYLES.items():
         poly.material_index = int(solid)
         for li, uv in zip(poly.loop_indices, uvs):
             layer.data[li].uv = uv
+    if getattr(s, "hang", None):  # second uv: (how free to swing, 0); the game's hair spring reads it
+        sw = g.uv_layers.new(name="hang")
+        for poly in g.polygons:
+            for li in poly.loop_indices:
+                sw.data[li].uv = (s.hang[g.loops[li].vertex_index], 0.0)
+        g.uv_layers.active_index = 0
+    if getattr(s, "nrm", None):  # cards shade as the hair's outer surface, not as flat ribbons
+        g.normals_split_custom_set_from_vertices([tuple(n) for n in s.nrm])
     ob = bpy.data.objects.new(f"H_{style}", g)
     scene.collection.objects.link(ob)
     ob.vertex_groups.new(name="Head").add(list(range(len(s.v))), 1, "REPLACE")
