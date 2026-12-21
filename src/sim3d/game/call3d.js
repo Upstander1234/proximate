@@ -289,14 +289,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (world) foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
   // C while on foot: see yourself from behind (player/thirdPerson.js).
   const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !nasal?.active });
-  // The senses round the player: the light for the hour, the room's sound, music and captions.
-  const senses = createImmersion({ scene, look, world, third, settings, hour: CALL_HOUR });
-  // In first person the body's own arms fold away while the hands-on arms are out.
-  third.setHandsShown(() => !!(scenePeople.handsOn?.props.L.n.isEnabled() || scenePeople.handsOn?.props.R.n.isEnabled()));
   chassis.checkCollisions = true;
   const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7), 0, EYE[2]), chassis.getWorldMatrix());
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
   const doors = model ? createDoors(scene) : null;
+  // The senses round the player: the light for the hour, the room's sound, music and captions.
+  const senses = createImmersion({ scene, look, world, third, settings, hour: CALL_HOUR });
+  // In first person the body's own arms fold away while the hands-on arms are out.
+  third.setHandsShown(() => !!(scenePeople.handsOn?.props.L.n.isEnabled() || scenePeople.handsOn?.props.R.n.isEnabled()));
   const atDriverDoor = () => { const d = doorPoint(), p = foot.position; return Math.hypot(p.x - d.x, p.z - d.z) <= 2.0; };
   function stepOut() {
     const d = doorPoint();
