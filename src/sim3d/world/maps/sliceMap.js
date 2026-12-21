@@ -1,5 +1,5 @@
-// Vertical-slice map for the 3D transition (docs/design/3d_transition_proposal.md,
-// section 12). Same schema as src/data/maps.js so mapGraph.js (shortestPath,
+// Vertical-slice map for the 3D transition (docs/design/3d.md,
+//). Same schema as src/data/maps.js so mapGraph.js (shortestPath,
 // nearestStation, pathToWaypoints) works on it unchanged. Not registered in
 // MAPS: the 2D game never offers it.
 //

@@ -219,8 +219,7 @@ Full background for each is in the archived file; search it by subject.
   the 3D transition) are in `docs/design/qa_decisions_2026-12-15.md`. Read it
   before touching travel, maps, destinations, dispatch or handoff.
 - **3D game (current main line of work; 2D is being phased out).** Plan, what is
-  left and the owner's tasks: `docs/design/next_steps.md` (read it first). Original
-  proposal: `docs/design/3d_transition_proposal.md`. Code in `src/sim3d/`, shared
+  left and the owner's tasks: `docs/design/3d.md` (read it first). Code in `src/sim3d/`, shared
   call runtime in `src/call/`, conversation and voice in `src/dialogue/`. Dev page
   `/sim3d-pad.html`. Built and not to be redone: city map with enterable buildings
   and stairs, traffic, pedestrians, dispatch, driving, on-foot player, cot and
@@ -253,7 +252,7 @@ Full background for each is in the archived file; search it by subject.
 - ACM-E-style medical UI (operator's stated target): unified Medical Menu
   (category icons, anatomical figure, Overview, Activity Log, Quick View)
   and full-screen drag-and-drop minigames. Study and gap table:
-  `docs/design/acme_ui_reference.md`.
+  `docs/design/3d.md`.
 - Local LLM dialogue: shipped through WebGPU/WASM tiers, boot screen,
   caching, settings toggle, ready notice, emotional state, bystanders. Open:
   headless test harness cannot reach WebGPU (`driver.mjs` needs a

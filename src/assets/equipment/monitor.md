@@ -4,7 +4,7 @@ Code: `src/sim3d/equipment/monitor.js` (model, screen, cables, tones) and
 `src/sim3d/equipment/monitorLogic.js` (device logic, pure). Checks:
 `src/scripts/verifyMonitorLogic.mjs`, `tools/browser/verifyMonitor3d.mjs`.
 
-Original design. References (`docs/design/reference/ems_scenes.md`,
+Original design. References (`docs/design/3d.md`,
 `resuscitation_sims.md`) informed only the general form of the category: a
 boxy case with a carry handle, a screen on the front, a selector knob, side
 pouches, cables off one side. No maker's layout, logo, label, color scheme,

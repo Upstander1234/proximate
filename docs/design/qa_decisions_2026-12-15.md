@@ -10,7 +10,7 @@ Status words used from now on: **RESOLVED** (design decided, nothing built), **O
 
 ## Standing rule for every item that touches movement, travel, maps or places
 
-Proximate is moving to a 3D world (`docs/design/3d_transition_proposal.md`, code in `src/sim3d/`) where the player
+Proximate is moving to a 3D world (`docs/design/3d.md`, code in `src/sim3d/`) where the player
 physically commutes: driving, an AI driver, or public transport. Anything that exists only because of the 2D map,
 route-time or menu travel layer is superseded. Before building such an item, check the 3D slice
 (`src/sim3d/call/sliceCall.js`, `route`, `traffic`) for the owning interface and build against that. The 3D move must

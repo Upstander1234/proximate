@@ -1,6 +1,6 @@
 // raycastVehicle.js: raycast-suspension vehicle on Babylon.js + Havok.
 //
-// Phase 0 spike S1 (docs/design/3d_transition_proposal.md, section 6.6). The
+// Phase 0 spike S1 (docs/design/3d.md). The
 // chassis is one Havok rigid body; each wheel is a downward raycast from its
 // suspension mount. Per physics step every wheel in contact produces:
 //   - a suspension force (spring + damper) along the chassis up axis,

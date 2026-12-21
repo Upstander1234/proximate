@@ -1,5 +1,5 @@
 // assetBudget.mjs: checks the glTF files under public/models against the 3D budgets in
-// docs/design/3d_transition_proposal.md section 8 and the hosting limit in section 11.
+// docs/design/3d.md and the hosting limit in
 //
 //   node tools/assetBudget.mjs [--dir=public/models] [--tris=60000]
 //

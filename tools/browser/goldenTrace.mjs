@@ -1,5 +1,5 @@
 // tools/browser/goldenTrace.mjs — golden traces for the call runtime
-// extraction (docs/design/3d_transition_proposal.md, Phase 1).
+// extraction (docs/design/3d.md, Phase 1).
 //
 // Records the REAL 2D call loop (App.jsx's tick effect, command handlers,
 // crew tasks, physio()) under a scripted action list, so each extraction

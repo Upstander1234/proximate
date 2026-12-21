@@ -8,7 +8,7 @@ cel-shaded style yet (their own PBR materials are kept; see "States"); that is t
 ## License
 All four kits are **CC0** (public domain, no attribution required). Each folder keeps the pack's own
 unmodified `LICENSE.txt` and a `README.md` saying which models were kept. Kenney asks for credit and does
-not require it. No ACM-E or Arma assets are used (see `docs/design/3d_transition_proposal.md` section 4).
+not require it. No ACM-E or Arma assets are used (see `docs/design/3d.md` section 4).
 
 ## Kits
 
@@ -41,7 +41,7 @@ cel-shaded: converting them to flat colors per material is the work item for 8.1
 - Cars: one draw call per model kind however many cars are on the road (thin instances of a merged mesh).
   Measured on this Mac, headed Chrome, 24 cars: draw calls 636 down to 451 on the slice map (traffic was
   353 of them before the merge). The rest is the pedestrians, about 29 draw calls each: see the draw-call
-  budget note in `docs/spikes/phase0.md` (S7).
+  budget note in `docs/design/3d.md` (S7).
 - Download: the kits total about 10 MB on disk (`vehicles/` 6.7 MB, `library/` 2.2 MB, `buildings/` 0.8 MB,
   `props/` 0.1 MB, `nature/` 0.06 MB). They load with the 3D mode, never with the 2D game.
 - Per-file: all far under Cloudflare Pages' 25 MiB per-file limit.
