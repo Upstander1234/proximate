@@ -15,10 +15,16 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 opt = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
 SRC, SEX, PREVIEW = opt("--src"), opt("--sex", "m"), opt("--preview")
 PACK = os.path.join(SRC, "pack")
+PLAYER = "--player" in argv  # the player's model: every wardrobe garment, painted sheets in --textures
+TEXTURES = opt("--textures")
+NAME = "player" if PLAYER else "patient"
 LOOK = {
     "m": dict(height=1.76, skin="young_caucasian_male", clothes=["male_casualsuit04", "shoes01"], hair="short02", brow="eyebrow001"),
     "f": dict(height=1.65, skin="young_caucasian_female", clothes=["female_casualsuit01", "shoes01"], hair="bob01", brow="eyebrow001"),
 }[SEX]
+if PLAYER:
+    LOOK["clothes"] = ["shoes01"]
+    LOOK["hair"] = None  # hair_shapes.py builds the wardrobe's styles
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -261,7 +267,8 @@ iris = next(os.path.join(eyes_dir, f) for f in sorted(os.listdir(eyes_dir)) if f
 proxy("eyes", "low-poly", "eyes", alpha=True, rough=0.15, diffuse=iris, size=512)
 proxy("eyebrows", LOOK["brow"], "brows", alpha=True, size=512)
 bpy.data.objects["brows"].data.transform(Matrix.Translation((0, -0.012, 0)))
-proxy("hair", LOOK["hair"], "hair", alpha=True, rough=0.55)
+if LOOK["hair"]:
+    proxy("hair", LOOK["hair"], "hair", alpha=True, rough=0.55)
 
 sd = os.path.join(PACK, "skins", LOOK["skin"])
 skin_png = os.path.join(sd, next(f for f in os.listdir(sd) if f.endswith(".png")))
@@ -396,6 +403,10 @@ lids.vertex_groups.new(name="Head").add(list(range(len(lid_v))), 1, "REPLACE")
 lids.parent = rig
 lids.modifiers.new("Armature", "ARMATURE").object = rig
 
+if PLAYER:
+    exec(open(os.path.join(ROOT, "tools", "blender", "garments.py")).read())
+    exec(open(os.path.join(ROOT, "tools", "blender", "hair_shapes.py")).read())
+
 # Face points relative to the head bone, in the game's frame (y up, +z out of the face), for hands-on work.
 hb = arm_data.bones["Head"].head_local
 front = lambda lo, hi: min((v.co for v in body.data.vertices if abs(v.co.x) < 0.006 and lo < v.co.z < hi), key=lambda c: c.y)
@@ -404,7 +415,7 @@ nose = front(ez - 0.055, ez - 0.01)
 for n, c in (("nose", nose), ("mouth", front(nose.z - 0.05, nose.z - 0.018)), ("eyes", Vector((0.031, min(v.co.y for v in eyes), ez)))):
     print("site", n, [round(c.x - hb.x, 4), round(c.z - hb.z, 4), round(hb.y - c.y, 4)])
 
-out = os.path.join(ROOT, "public", "models", f"patient_{SEX}.glb")
+out = os.path.join(ROOT, "public", "models", f"{NAME}_{SEX}.glb")
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, export_image_format="AUTO",
                           export_animations=False)
 print("wrote", out, os.path.getsize(out))
