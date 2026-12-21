@@ -168,6 +168,16 @@ Fixed 2026-12-01 (A-AB batch); regression checks are
   button keeps moving. Not yet reproduced in a script.
 - Unrecognized esophageal intubation is scored as a plain failed attempt;
   gastric insufflation is not modeled.
+- **Suite failures from the full run of 2026-12-21 (134 suites, not yet
+  investigated; fix later).** `physiologyValidation` 108/8 (was 114/1): lidocaine
+  toxic-level seizure, oxygen demand, myocardial depression and conduction block;
+  midazolam and magnesium seizure suppression; a drug's SVR and systolic rise.
+  `mechanismWiring` 804/11 (was 779/8): new-looking are croup paCO2, severe ICP
+  Cushing pressor and vagal responses, midazolam heart rate; others partly known
+  flakes. Also `verifyTemplateBuckets` (2), `verifyZth2Monitor`,
+  `verifyZth2Targets`, `verifyZth2Trace`. `conservationAudit` is the known one.
+  `scenarioSweep` 188/0. Engine files changed before these runs
+  (`git diff 0e63025 -- src/physio`): check those first.
 
 ### Playthrough findings and audits: `docs/playthrough_findings.md`
 
