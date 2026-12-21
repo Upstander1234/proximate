@@ -132,7 +132,7 @@ def shell(name, part, material):
         pos = new
     if part["kind"] == "top" and not name.startswith("base"):
         # Cloth hangs across the chest instead of following it: hollows fill forward, then tips round off.
-        chest = [i for i, v in enumerate(used) if 0.60 < co[v].z / H < 0.80 and ARM[v] is None and co[v].y < joint["Chest"].y and i not in rim]
+        chest = [i for i, v in enumerate(used) if 0.62 < co[v].z / H < 0.775 and abs(co[v].x) < 0.12 and ARM[v] is None and co[v].y < joint["Chest"].y and i not in rim]
         for k in range(60):
             new = list(pos)
             for i in chest:
@@ -152,8 +152,8 @@ def shell(name, part, material):
             top = neckline(part.get("neck", "crew"), co[v].x, nrm[v].y < 0)
             if abs(z - hem) < 0.02:
                 pos[i].z = hem * H
-            elif abs(z - top) < 0.014:
-                pos[i].z = max(pos[i].z, top * H)
+            elif abs(z - top) < 0.022 and abs(co[v].x) < 0.06:  # front of the neck only; on a slope this sinks cloth into skin
+                pos[i].z = top * H
     bare = [f for f in faces_all if all(0.67 < co[v].z / H < 0.775 and abs(co[v].x) < 0.12 and nrm[v].y < 0 and co[v].y < joint["Chest"].y for v in f)
             and not all(inside[v] for v in f)]
     if name == "base_0":

@@ -7,7 +7,7 @@ random.seed(3)
 EY = sum(v.co.z for v in eyes) / len(eyes)
 FY = min(v.co.y for v in body.data.vertices if abs(v.co.z - EY - 0.04) < 0.01)
 head_pts = [v.co for v in body.data.vertices if EY + 0.02 < v.co.z < EY + 0.06]
-HW = max(abs(p.x) for p in head_pts)
+HW = max(abs(v.co.x) for v in body.data.vertices if abs(v.co.z - EY - 0.072) < 0.006)
 BY = max(p.y for p in head_pts)
 TOP = max(v.co.z for v in body.data.vertices)
 CY = (FY + BY) / 2
@@ -76,7 +76,31 @@ def on_head(a, z, lift=0.012):
 CROWN = Vector((0.005, CY, TOP + 0.014))
 
 
+def cap(s):
+    """The skull's own surface, lifted a little, so no scalp shows between the locks."""
+    me_ = body.data
+    nrm_ = [v.normal for v in me_.vertices]
+    def scalp(i):
+        p = me_.vertices[i].co
+        if p.z < EY - 0.035 or abs(p.x) > HW + 0.03:
+            return False
+        if p.y > CY + 0.02:
+            return True
+        if abs(p.x) > HW * 0.72 and p.y > FY + 0.035:  # temples
+            return p.z > EY + 0.02
+        return p.z > (EY + 0.075 if p.y < CY - 0.045 else EY + 0.05)
+    faces = [list(f.vertices) for f in me_.polygons if all(scalp(i) for i in f.vertices)]
+    base = {}
+    for f in faces:
+        for i in f:
+            if i not in base:
+                base[i] = len(s.v)
+                s.v.append(me_.vertices[i].co + nrm_[i] * 0.007)
+    s.f += [tuple(base[i] for i in f) for f in faces]
+
+
 def common(s):
+    cap(s)
     # the covering of the skull: overlapping locks from the crown, short at the face
     for i in range(30):
         a = i / 30 * 2 * math.pi
@@ -87,8 +111,9 @@ def common(s):
     for x, drop, w in ((-0.9, 0.012, 0.012), (-0.62, 0.046, 0.009), (-0.36, 0.05, 0.01), (-0.12, 0.032, 0.006), (0.06, 0.022, 0.005),
                        (0.24, 0.048, 0.009), (0.5, 0.052, 0.01), (0.74, 0.04, 0.009), (0.93, 0.015, 0.011)):
         tipx = x * HW * 0.82 + random.uniform(-0.008, 0.008)
-        s.lock([(x * HW * 0.25, CY - RY * 0.55, TOP + 0.012), (x * HW * 0.8, FY - 0.022, EY + 0.095),
-                (tipx, FY - 0.016 + abs(x) * 0.012, EY + drop)], w, 0.004)
+        for dx, lift, k in ((0, 0.0, 1.0), (0.014, 0.016, 0.8)):  # a second, shorter layer fills between
+            s.lock([(x * HW * 0.25 + dx, CY - RY * 0.55, TOP + 0.012), (x * HW * 0.8 + dx, FY - 0.022, EY + 0.095),
+                    (tipx + dx, FY - 0.016 + abs(x) * 0.012, EY + drop + lift)], w * k, 0.004)
     # locks framing the face, to the collarbone
     for side in (-1, 1):
         for off, low, w in ((0.0, -0.17, 0.014), (0.012, -0.11, 0.01)):

@@ -4,6 +4,10 @@
 // the app mounts the same way.
 //   /sim3d-pad.html?world=lot&type=II&cars=0&dispatch=5&timescale=10
 import { startCall3d } from "../game/call3d.js";
+import { openCustomizer, savedLook } from "../ui/customize.js";
+
+// First play: the player makes their character. Automated checks skip it unless they ask (?customize).
+if (new URLSearchParams(location.search).has("customize") || (!savedLook() && !navigator.webdriver)) await openCustomizer();
 
 await startCall3d({
   canvas: document.getElementById("c"),

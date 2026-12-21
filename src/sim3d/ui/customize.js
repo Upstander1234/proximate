@@ -1,0 +1,117 @@
+// customize.js: the character screen shown on first play. Its own small scene, the player model from
+// tools/blender (hair styles, outfits and body shape keys), and plain controls. The choice is saved in
+// this browser. Nothing here touches the physiology.
+import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, LoadAssetContainerAsync } from "@babylonjs/core";
+import "@babylonjs/loaders/glTF";
+
+const KEY = "proximate.avatar3d";
+const BUILDS = [["f", "Body A"], ["m", "Body B"]];
+const HAIR = [["braid", "Side braid"], ["ponytail", "Ponytail"], ["highpony", "High ponytail"], ["longstraight", "Long"], ["longwavy", "Long wavy"],
+  ["halfup", "Half up"], ["bob", "Bob"], ["shaggy", "Shaggy"], ["pixie", "Pixie"], ["messybun", "Messy bun"], ["spacebuns", "Space buns"],
+  ["twintails", "Twin tails"], ["twinbraids", "Twin braids"]];
+const HAIR_COLORS = ["#141012", "#3A261E", "#6B4330", "#A9562F", "#C9A46A", "#E58AA6", "#9A9A9C", "#3D4E7A"];
+const SKIN = ["#FFFFFF", "#F3DCCB", "#E2BB9E", "#C4946F", "#9C6B4A", "#6E4A33"]; // tints over the skin texture
+export const OUTFITS = [["tshirtjeans", "T-shirt and jeans"], ["breton", "Striped top and chinos"], ["hoodie", "Hoodie and cargo pants"],
+  ["tankcargoq", "Tank and cargo pants"], ["sweater", "Sweater"], ["bizcasual", "Shirt and pencil skirt"], ["pinkdress", "Pink wrap dress"],
+  ["polkadress", "Polka dot dress"], ["flannel", "Flannel and black jeans"], ["scrubsteal", "Teal scrubs"], ["emsuniform", "EMS uniform"]];
+const SHAPES = [["build", "Build"], ["waist", "Waist"], ["hips", "Hips"], ["chest", "Chest"], ["shoulders", "Shoulders"]];
+const DEFAULT = { body: "f", hair: "braid", hairColor: "#141012", skin: "#FFFFFF", outfit: "tshirtjeans", height: 1, shapes: {} };
+
+export function savedLook() {
+  try { const v = JSON.parse(localStorage.getItem(KEY)); return v ? { ...DEFAULT, ...v } : null; } catch { return null; }
+}
+
+/** Show the chosen hair and outfit, color them and shape the body. */
+export function applyLook(meshes, root, look) {
+  for (const m of meshes) {
+    const part = /(?:^|_)(G|H)_([a-z]+)/.exec(m.name);
+    if (part) m.setEnabled(part[1] === "H" ? part[2] === look.hair : part[2] === look.outfit);
+    const name = m.material?.name ?? "";
+    if (/MH_Hair/.test(name)) m.material.albedoColor = Color3.FromHexString(look.hairColor).toLinearSpace();
+    if (/MH_skin|MH_Lid$/.test(name)) m.material.albedoColor = Color3.FromHexString(look.skin).toLinearSpace();
+    if (/MH_LidLine|MH_Lid$/.test(name)) m.isVisible = false; // eyes open
+    const mm = m.morphTargetManager;
+    for (let i = 0; i < (mm?.numTargets ?? 0); i++) { const t = mm.getTarget(i); t.influence = look.shapes[t.name] ?? 0; }
+  }
+  root.scaling.setAll(look.height);
+  root.scaling.z *= -1; // the glTF loader's handedness flip
+}
+
+/** Open the screen; resolves with the saved look when the player is done. */
+export function openCustomizer(parent = document.body) {
+  const look = savedLook() ?? structuredClone(DEFAULT);
+  const el = (tag, style, text) => { const n = document.createElement(tag); if (style) n.style.cssText = style; if (text) n.textContent = text; return n; };
+  const box = el("div", "position:fixed;inset:0;z-index:1000;display:flex;background:#1b1f27;color:#e8eaf0;font:14px system-ui,sans-serif");
+  const canvas = el("canvas", "flex:1;min-width:0;height:100%;touch-action:none;outline:none");
+  const panel = el("div", "width:300px;overflow-y:auto;padding:20px;background:#232936");
+  box.append(canvas, panel); parent.append(box);
+  const engine = new Engine(canvas, true);
+  const scene = new Scene(engine);
+  scene.clearColor = new Color4(0.16, 0.18, 0.22, 1);
+  const cam = new ArcRotateCamera("c", Math.PI / 2, 1.45, 3.4, new Vector3(0, 0.9, 0), scene);
+  cam.attachControl(canvas, true);
+  cam.lowerRadiusLimit = 0.7; cam.upperRadiusLimit = 4.5; cam.wheelPrecision = 60; cam.minZ = 0.05; cam.panningSensibility = 0;
+  new HemisphericLight("h", new Vector3(0, 1, 0), scene).intensity = 0.9;
+  new DirectionalLight("d", new Vector3(-0.4, -0.5, -0.75), scene).intensity = 1.6;
+
+  const loaded = new Map();
+  let current = null;
+  async function show() {
+    const body = look.body;
+    if (!loaded.has(body)) loaded.set(body, LoadAssetContainerAsync(`/models/player_${body}.glb`, scene));
+    const c = await loaded.get(body);
+    if (body !== look.body || scene.isDisposed) return;
+    if (current !== c) { current?.removeAllFromScene(); c.addAllToScene(); current = c; }
+    applyLook(c.meshes, c.meshes[0], look);
+  }
+
+  const section = (title) => { panel.append(el("div", "margin:14px 0 6px;font-weight:600", title)); const row = el("div", "display:flex;flex-wrap:wrap;gap:6px"); panel.append(row); return row; };
+  function choices(title, list, key, swatch) {
+    const row = section(title), buttons = [];
+    const mark = () => buttons.forEach(([v, b]) => { b.style.borderColor = look[key] === v ? "#7FB2FF" : "transparent"; });
+    for (const [value, label] of list) {
+      const b = el("button", swatch
+        ? `width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;background:${swatch(value)}`
+        : "padding:6px 9px;border-radius:6px;border:2px solid transparent;cursor:pointer;background:#303847;color:inherit", swatch ? "" : label);
+      b.title = label; b.dataset.value = value;
+      b.onclick = () => { look[key] = value; mark(); show(); };
+      buttons.push([value, b]); row.append(b);
+    }
+    mark();
+  }
+  function slider(label, min, max, get, set) {
+    const row = el("label", "display:flex;align-items:center;gap:8px;margin:6px 0", null);
+    const input = el("input", "flex:1");
+    Object.assign(input, { type: "range", min, max, step: (max - min) / 40, value: get() });
+    input.oninput = () => { set(Number(input.value)); show(); };
+    row.append(el("span", "width:74px", label), input); panel.append(row);
+  }
+  panel.append(el("div", "font-size:18px;font-weight:700", "Your character"));
+  const views = section("View");
+  for (const [label, y, r] of [["Full body", 0.9, 3.4], ["Face", 1.53, 0.85]]) {
+    const b = el("button", "padding:6px 9px;border-radius:6px;border:2px solid transparent;cursor:pointer;background:#303847;color:inherit", label);
+    b.onclick = () => { cam.target.y = y * look.height; cam.radius = r; };
+    views.append(b);
+  }
+  choices("Body", BUILDS, "body");
+  panel.append(el("div", "height:8px"));
+  slider("Height", 0.94, 1.06, () => look.height, (v) => { look.height = v; });
+  for (const [k, label] of SHAPES) slider(label, -1, 1, () => look.shapes[k] ?? 0, (v) => { look.shapes[k] = v; });
+  choices("Skin", SKIN.map((v, i) => [v, `Tone ${i + 1}`]), "skin", (v) => (v === "#FFFFFF" ? "#F6E0D2" : v));
+  choices("Hair", HAIR, "hair");
+  choices("Hair color", HAIR_COLORS.map((v, i) => [v, `Color ${i + 1}`]), "hairColor", (v) => v);
+  choices("Outfit", OUTFITS, "outfit");
+
+  engine.runRenderLoop(() => scene.render());
+  const resize = () => engine.resize(); addEventListener("resize", resize);
+  show();
+  return new Promise((resolve) => {
+    const done = el("button", "margin-top:18px;width:100%;padding:11px;border:0;border-radius:8px;cursor:pointer;background:#3F6FE0;color:white;font-weight:700", "Start");
+    done.onclick = () => {
+      localStorage.setItem(KEY, JSON.stringify(look));
+      removeEventListener("resize", resize); engine.dispose(); box.remove();
+      resolve(look);
+    };
+    panel.append(done);
+  });
+}
