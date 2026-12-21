@@ -9,6 +9,7 @@ import { roadKm } from "../campaign/transport.js";
 import { assignPlaces, placeMap, placeIndex, applyCityGeo, RULES, frameOf } from "../sim3d/life/places3d.js";
 import {
   newLifeGame, createLifeClock, enterPlace, placeEntries, startShift3d, firePage, closeCall, tripChoices, takeTrip,
+  reviewIfShiftOver, dueReview, reviewRead,
   dueStory, playableCalls, callParams, CLOCK_STEP_H, statusChips, nextUp, isLifeSave,
 } from "../sim3d/life/lifeWorld.js";
 import { CH1_CALL_POOL, FREQUENT_FLYER_SCENARIOS, FREQUENT_FLYER_OD_SCENARIO } from "../campaign/chapter1.js";
@@ -158,6 +159,21 @@ w = firePage(w);
 ok(w.life.pendingCall?.scen === page.scen && w.life.pendingCall.jobId === "eventMedic", "at its time the page becomes the pending call");
 const done = closeCall(w, { callHours: 0.5 });
 ok(!done.life.pendingCall && done.life.callsRun === (g.life.callsRun || 0) + 1, "closing the call counts it, as in 2D");
+// A 3D call's result is kept for the shift's QA review, which is written once the shift is over.
+const res = { scen: page.scen, title: "Sam Ortiz", kind: "ems", impression: "x", correct: true, died: false,
+  vitals: { hr: 90, sbp: 124, spo2: 97, rr: 16, rhythm: "sinus", lactate: 9 }, measured: ["pr", "bp", "spo2"], handoff: true, findings: 3 };
+const kept = closeCall(w, { callHours: 0.5, result: res });
+ok(kept.life.shiftLog3d?.jobId === "eventMedic" && kept.life.shiftLog3d.calls.length === 1 && !("lactate" in kept.life.shiftLog3d.calls[0].vitals),
+  "a shift call's result is kept with the shift (only the vitals the rating reads)");
+ok(kept.life.callsRun === done.life.callsRun, "the result changes nothing else about closing the call");
+ok(!dueReview(kept), "no review while the shift is still on");
+const over = reviewIfShiftOver({ ...kept, life: { ...kept.life, onShift: null } });
+ok(over.life.shiftLog3d === null && over.life.qaReview3d?.paragraphs.length >= 3 && !over.life.qaReview3d.seen, "when the shift is over its review is written");
+const rv = dueReview(over);
+ok(rv && rv.lines.length === over.life.qaReview3d.paragraphs.length + 1 && rv.lines.slice(1).every((l) => l.name), "the review plays as a scene, a note from a named reviewer");
+ok(!dueReview(reviewRead(over)), "and once read it does not come back");
+ok(reviewIfShiftOver(done) === done, "a shift with no 3D results gets no review");
+ok(closeCall(w, { callHours: 0.5, result: { ...res, died: true } }).life.shiftLog3d.calls[0].died, "a death is kept for the review");
 ok(!callParams(w.life.pendingCall ?? page).unit, "an event medic call is not a foot patrol");
 
 // Transfer (IFT) shifts now run in 3D.

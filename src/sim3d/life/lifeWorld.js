@@ -28,6 +28,7 @@ import { packStatus } from "../../campaign/life.js";
 import { dueInterrupt, eventById } from "../../campaign/storyEvents.js";
 import { STARTING_MONEY } from "../../campaign/core.js";
 import { PLAYABLE } from "../call/scenario3d.js";
+import { qaReview } from "../shift/shiftScore.js";
 
 // The clock is handed to advance() in steps this long. advance() copies the life
 // state every call, so once a frame is wasteful; three game minutes keeps the
@@ -191,9 +192,43 @@ export function firePage(g) {
 }
 
 /** Close a call run in 3D: callHours from the call's own clock, outcome when known. */
-export function closeCall(g, { callHours, correct = null, died = false } = {}) {
-  return finishLifeCall(g, { callHours, correct, died });
+export function closeCall(g, { callHours, correct = null, died = false, result = null } = {}) {
+  const pending = g.life?.pendingCall;
+  let n = g;
+  // A shift's call result is kept until the shift ends, for its QA review (shift/shiftScore.js qaReview).
+  if (result && pending?.source === "shift") {
+    const log = g.life.shiftLog3d?.jobId === pending.jobId ? g.life.shiftLog3d : { jobId: pending.jobId, day: g.life.day, calls: [] };
+    n = { ...g, life: { ...g.life, shiftLog3d: { ...log, calls: [...log.calls, keepOf(result)] } } };
+  }
+  n = finishLifeCall(n, { callHours, correct: result ? result.correct : correct, died: result ? result.died : died });
+  return reviewIfShiftOver(n);
 }
+
+// What a save keeps of a call for the review: the true vitals that the rating reads, not the whole engine state.
+const keepOf = (r) => ({ ...r, vitals: Object.fromEntries(["hr", "sbp", "spo2", "rr", "rhythm"].map((k) => [k, r.vitals?.[k]])) });
+
+/**
+ * Once a shift with 3D calls is over, its QA review: g.life.qaReview3d { day, jobId, reviewer, paragraphs,
+ * seen } replaces the call log. A real review, written as a note from a person, with no score.
+ */
+export function reviewIfShiftOver(g) {
+  const log = g.life?.shiftLog3d;
+  if (!log?.calls?.length || g.life.onShift) return g;
+  const job = JOBS[log.jobId] ?? {};
+  const { reviewer, paragraphs } = qaReview(log.calls, { id: log.jobId, name: job.name, uniform: job.uniform });
+  return { ...g, life: { ...g.life, shiftLog3d: null, qaReview3d: { day: log.day, jobId: log.jobId, reviewer, paragraphs, seen: false } } };
+}
+
+/** The review waiting to be read, as a story scene for the story panel (life/lifeHud.js), or null. */
+export function dueReview(g) {
+  const r = g.life?.qaReview3d;
+  if (!r || r.seen) return null;
+  return { id: "qaReview3d", title: "Shift review", lines: [{ text: `A note from ${r.reviewer}, about your shift.` },
+    ...r.paragraphs.map((text) => ({ who: "reviewer", name: r.reviewer[0].toUpperCase() + r.reviewer.slice(1), text }))] };
+}
+
+/** g with the review marked read. */
+export const reviewRead = (g) => (g.life?.qaReview3d ? { ...g, life: { ...g.life, qaReview3d: { ...g.life.qaReview3d, seen: true } } } : g);
 
 /** Fast-travel choices to a place: bus, bike and car, with the campaign's time, cost and reason. */
 export function tripChoices(g, placeId) {

@@ -1,0 +1,168 @@
+// shiftScore.js: the end-of-shift score for Medical Education Mode (and Co-op, once 3D has it), and the
+// written QA review a Zero-To-Hero shift ends with instead. Pure: no scene, no DOM.
+//
+// A call's result (game/call3d.js callResult) is what the call itself knows when it ends: the true final
+// vitals, what a device measured, the impression and the scenario's verdict on it, the handoff, the findings
+// and treatments on the record. Each call is rated on the same two axes as the 2D game's sandbox rating
+// (App.jsx sandboxRating): how stable the patient was left (the TRUE vitals, so not looking cannot help) and
+// how complete the care was (impression, vitals measured, findings behind it, the report handed over).
+// The 3D monitor measures pulse, blood pressure and SpO2, so those are the vitals asked for.
+
+// Safe ranges for an adult at handover, as in the 2D rating.
+export const BANDS = [
+  ["heart rate", (v) => v.hr >= 50 && v.hr <= 110],
+  ["blood pressure", (v) => v.sbp >= 90 && v.sbp <= 180],
+  ["oxygen saturation", (v) => (v.spo2 ?? 100) >= 92],
+  ["breathing rate", (v) => v.rr >= 10 && v.rr <= 24],
+];
+export const VITALS_ASKED = [["pr", "pulse"], ["bp", "blood pressure"], ["spo2", "oxygen saturation"]];
+const ARREST = ["VF", "VT_pulseless", "asystole", "PEA"];
+
+export const gradeOf = (score) => (score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F");
+
+/** One call's rating: { stab, practice, overall, grade, line, gaps, outOfRange }. */
+export function rateCall(r) {
+  const v = r.vitals ?? {};
+  const bands = BANDS.map(([name, ok]) => [name, !!ok(v)]);
+  const inBand = bands.filter(([, ok]) => ok).length;
+  const arrested = v.hr === 0 || ARREST.includes(v.rhythm);
+  let stab;
+  if (r.died) stab = 6;
+  else { stab = Math.round(50 + 50 * (inBand / bands.length)); if (arrested) stab = Math.min(stab, 40); }
+
+  const measured = new Set(r.measured ?? []);
+  const missing = VITALS_ASKED.filter(([k]) => !measured.has(k)).map(([, name]) => name);
+  const findings = r.findings ?? 0;
+  const lucky = !r.died && findings < 2 && r.correct;
+  let practice = (r.impression ? 18 : 0) + (r.correct ? 27 : 0) + Math.max(0, 20 - missing.length * 7)
+    + (r.handoff || r.kind === "patrol" ? 15 : 0) + Math.min(20, findings * 7);
+  if (lucky) practice -= 15;
+  practice = Math.max(0, Math.min(100, practice));
+
+  const overall = Math.round(0.55 * stab + 0.45 * practice);
+  const grade = gradeOf(overall);
+  const gaps = [];
+  if (!r.impression) gaps.push("no impression declared");
+  else if (!r.correct) gaps.push("impression did not match the patient");
+  for (const m of missing) gaps.push(`${m} not measured`);
+  if (findings < 2) gaps.push("little assessment on the record");
+  if (!r.handoff && r.kind !== "patrol") gaps.push("no handoff report");
+  const line = r.died ? "The patient died. Stabilizing the patient comes first, and it was not done."
+    : overall >= 85 ? "Strong call: a stable patient and complete care."
+      : overall >= 70 ? "Solid, with room to tighten up."
+        : overall >= 55 ? "Shaky. Go back through what was left undone."
+          : "Rough call. Work the fundamentals.";
+  return { stab, practice, overall, grade, line, gaps, outOfRange: bands.filter(([, ok]) => !ok).map(([n]) => n) };
+}
+
+/**
+ * The shift's score from its calls' results, in the order run. { calls, overall, grade, survived, correct,
+ * best, worst, workOn, line }. workOn: the gaps that came up most, with how many calls had each.
+ */
+export function shiftScore(results) {
+  const calls = results.map((r) => ({ ...r, rating: rateCall(r) }));
+  const n = calls.length;
+  if (!n) return { calls, overall: null, grade: null, survived: 0, correct: 0, best: null, worst: null, workOn: [], line: "No calls were finished this shift." };
+  const overall = Math.round(calls.reduce((a, c) => a + c.rating.overall, 0) / n);
+  const counts = new Map();
+  for (const c of calls) for (const gp of c.rating.gaps) counts.set(gp, (counts.get(gp) ?? 0) + 1);
+  const workOn = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([gap, count]) => ({ gap, count }));
+  const byScore = [...calls].sort((a, b) => b.rating.overall - a.rating.overall);
+  const grade = gradeOf(overall);
+  const line = grade === "A" ? "An excellent shift." : grade === "B" ? "A good shift." : grade === "C" ? "A fair shift with clear things to work on."
+    : "A hard shift. Review the calls below before the next one.";
+  return { calls, overall, grade, survived: calls.filter((c) => !c.died).length, correct: calls.filter((c) => c.correct).length,
+    best: byScore[0], worst: byScore[n - 1], workOn, line };
+}
+
+/** The score as plain lines, for the score screen. */
+export function shiftScoreLines(score, title = (c) => [c.title, c.complaint].filter(Boolean).join(", ") || c.scen) {
+  if (!score.calls.length) return [score.line];
+  const n = score.calls.length;
+  const out = [`Shift grade ${score.grade} (${score.overall} of 100). ${score.line}`,
+    `Patients alive at handover: ${score.survived} of ${n}. Impressions correct: ${score.correct} of ${n}.`, ""];
+  score.calls.forEach((c, i) => out.push(`Call ${i + 1}, ${title(c)}: ${c.rating.grade} (stable ${c.rating.stab}, care ${c.rating.practice}). ${c.rating.line}`));
+  if (score.workOn.length) {
+    out.push("", "To work on:");
+    for (const w of score.workOn) out.push(`- ${w.gap[0].toUpperCase()}${w.gap.slice(1)} (${w.count} of ${n} calls)`);
+  }
+  return out;
+}
+
+// ---- Zero-To-Hero: the QA review -------------------------------------------------------------------
+// A real agency's quality review reads as a note from a person: what was done well, what concerns the
+// reviewer, what to do about it. It carries no score and no numbers.
+
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const say = (n) => WORDS[n] ?? "several";
+const pick = (list, seed) => list[Math.abs(seed) % list.length];
+const hash = (s) => [...String(s)].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) | 0, 7);
+
+// Who reviews, by the kind of job (campaign/life.js JOBS uniform keys and job ids).
+const REVIEWER = {
+  patrol: "the PATROL field coordinator", cprInstructor: "the training coordinator", eventMedic: "the event medical lead",
+  dispatcher: "the communications supervisor", edTech: "the ED charge nurse", cna: "the charge nurse",
+  ift: "the transfer service's QA coordinator", ems911: "the county QA coordinator", medic: "the medical director",
+};
+
+/**
+ * The review of a Zero-To-Hero shift: { reviewer, paragraphs }. results: the shift's call results;
+ * job: { id, name, uniform } from campaign/life.js JOBS.
+ */
+export function qaReview(results, job = {}) {
+  const reviewer = REVIEWER[job.uniform] ?? REVIEWER[job.id] ?? "your field supervisor";
+  const calls = results.map((r) => ({ ...r, rating: rateCall(r) }));
+  const seed = hash(results.map((r) => r.scen).join("|") + (job.id ?? ""));
+  const n = calls.length;
+  const what = job.name ? `your ${job.name} shift` : "your shift";
+  if (!n) return { reviewer, paragraphs: [`I looked for the calls from ${what} and found none closed out, so there is nothing to review this time.`] };
+
+  const died = calls.filter((c) => c.died), correct = calls.filter((c) => c.correct);
+  const noImp = calls.filter((c) => !c.impression), wrongImp = calls.filter((c) => c.impression && !c.correct);
+  const thin = calls.filter((c) => (c.findings ?? 0) < 2);
+  const noReport = calls.filter((c) => !c.handoff && c.kind !== "patrol");
+  const missedVital = (vital) => calls.filter((c) => c.rating.gaps.includes(`${vital} not measured`));
+  const unstable = calls.filter((c) => !c.died && c.rating.outOfRange.length);
+  const name = (c) => (c.title ? `the call for ${c.title}` : "one of the calls");
+
+  const open = pick([
+    `I reviewed the charts from ${what}: ${say(n)} call${n === 1 ? "" : "s"}.`,
+    `Here is my review of ${what}. I went through ${n === 1 ? "the call" : n === 2 ? "both calls" : `all ${say(n)} calls`} you ran.`,
+    `Thanks for picking up ${what}. I read through ${n === 1 ? "the chart" : n === 2 ? "both charts" : `the ${say(n)} charts`} this morning.`,
+  ], seed);
+
+  const good = [];
+  if (correct.length === n) good.push("Your impressions matched what the patients turned out to have, every time.");
+  else if (correct.length) good.push(`You were right about what was going on with ${correct.length === 1 ? name(correct[0]) : `${say(correct.length)} of your patients`}.`);
+  if (!died.length && !unstable.length) good.push("Everyone was handed over stable.");
+  if (!noReport.length && n) good.push("Your handoff reports were given at the bedside, which the receiving staff notice.");
+  if (calls.every((c) => !c.rating.gaps.some((gp) => gp.endsWith("not measured")))) good.push("A full set of vitals is on every chart.");
+  if (!thin.length) good.push("Your assessments are written up well enough that I could follow your thinking.");
+  if (!good.length) good.push(pick(["You showed up and ran the calls, and that counts for something early on.",
+    "You stayed with your patients, and nobody was left without care."], seed + 1));
+
+  // Which charts: all of them, the one by name, or how many.
+  const which = (list) => (list.length === n && n > 1 ? "every chart" : list.length === 1 ? name(list[0]) : `${say(list.length)} of the charts`);
+  const concerns = [];
+  for (const c of died) concerns.push(`On ${name(c)}, the patient did not survive. Most of these reviews are routine, but I want to sit down and walk through this one with you.`);
+  if (noImp.length) concerns.push(`There is no field impression on ${which(noImp)}. Commit to one, even if you change it later.`);
+  if (wrongImp.length) concerns.push(`Your impression on ${which(wrongImp)} did not match the patient. Look again at what the findings were telling you.`);
+  for (const [, vital] of VITALS_ASKED) {
+    const m = missedVital(vital);
+    if (m.length) concerns.push(`I don't see a${/^[aeiou]/.test(vital) ? "n" : ""} ${vital} on ${which(m)}.`);
+  }
+  if (unstable.length) concerns.push(`On ${which(unstable)} the patient arrived with ${unstable[0].rating.outOfRange.join(" and ")} out of a safe range. What could you have done about that on the way in?`);
+  if (thin.length) concerns.push(`The assessment on ${which(thin)} is thin. If it isn't written down, it didn't happen.`);
+  if (noReport.length) concerns.push(`There is no handoff report on ${which(noReport)}.`);
+
+  const close = died.length ? "Find me before your next shift. This is about learning from it, not about blame."
+    : concerns.length > 2 ? pick(["Pick the two things above that bother you most and focus on them next shift.",
+      "None of this is unusual this early. Work on it one call at a time."], seed + 2)
+      : concerns.length ? pick(["Small things. Keep doing what you're doing.", "Overall a good shift. Fix the item above and keep going."], seed + 3)
+        : pick(["Clean charts. Keep it up.", "Nothing to correct this time. Nice work."], seed + 4);
+
+  const paragraphs = [open, good.join(" ")];
+  if (concerns.length) paragraphs.push(concerns.join(" "));
+  paragraphs.push(close);
+  return { reviewer, paragraphs };
+}

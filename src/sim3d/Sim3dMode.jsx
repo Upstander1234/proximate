@@ -1,10 +1,13 @@
-// Sim3dMode: the 3D call mounted inside the app. Everything heavy (Babylon, Havok,
+// Sim3dMode: the 3D calls mounted inside the app, as a Medical Education shift: one call after another,
+// each graded when its debrief closes, until the player ends the shift and gets its score
+// (shift/shiftScore.js). Leaving a call from the pause menu ends the shift there. Everything heavy (Babylon, Havok,
 // the world, the models) is behind this file's own import, so it only downloads
 // when the player opens 3D (RootApp loads it with React.lazy).
 import { useEffect, useRef, useState } from "react";
 import { startCall3d } from "./game/call3d.js";
 import { PLAYABLE } from "./call/scenario3d.js";
 import { openCustomizer, savedLook } from "./ui/customize.js";
+import { createShiftPanel } from "./shift/shiftPanel.js";
 
 // One character screen at a time, however often the effect below runs (React runs it twice in development).
 let customizing = null;
@@ -19,11 +22,35 @@ export default function Sim3dMode({ onExit }) {
   const leave = useRef(onExit);
   useEffect(() => { leave.current = onExit; }, [onExit]);
 
+  // The shift: the results of the calls run so far, and which call is up (a new one starts each time).
+  const shift = useRef({ results: [], panel: null });
+  const [round, setRound] = useState(0);
+
   useEffect(() => {
     let disposed = false, handle = null;
-    // First play: the player makes their character before the call. Dispatch decides what the call is.
+    const s = shift.current;
+    s.panel ??= createShiftPanel();
+    // Dispatch decides what the call is; none twice in a shift until every call has been run.
+    const done = new Set(s.results.map((r) => r.scen));
+    const fresh = PLAYABLE.filter((k) => !done.has(k));
+    const pool = fresh.length ? fresh : PLAYABLE;
+    const scen = pool[Math.floor(Math.random() * pool.length)];
+    const finish = () => {
+      if (!s.results.length) { leave.current?.(); return; }
+      s.panel.summary(s.results, { onDone: () => leave.current?.() });
+    };
+    // A finished call brings its result; the pause menu's Leave brings none and ends the shift.
+    // It is called from inside the call's own frame, so the call is thrown away on the next tick.
+    const onLeave = (result) => {
+      const h = handle; handle = null; setReady(false);
+      setTimeout(() => h?.dispose(), 0);
+      if (!result) { finish(); return; }
+      s.results.push(result);
+      s.panel.between(result, s.results.length, { onNext: () => setRound((n) => n + 1), onEnd: finish });
+    };
+    // First play: the player makes their character before the call.
     ensureLook()
-      .then(() => (disposed ? null : startCall3d({ params: { scen: PLAYABLE[Math.floor(Math.random() * PLAYABLE.length)] }, canvas: canvasRef.current, hud: hudRef.current, onLeave: () => leave.current?.() })))
+      .then(() => (disposed ? null : startCall3d({ params: { scen }, canvas: canvasRef.current, hud: hudRef.current, onLeave })))
       .then((h) => {
         if (!h) return;
         // Unmounted while the models were still loading: throw the scene away.
@@ -32,7 +59,8 @@ export default function Sim3dMode({ onExit }) {
       })
       .catch((e) => { if (!disposed) setError(e.message ?? String(e)); });
     return () => { disposed = true; handle?.dispose(); };
-  }, []);
+  }, [round]);
+  useEffect(() => () => { shift.current.panel?.dispose(); }, []);
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0E100E" }}>

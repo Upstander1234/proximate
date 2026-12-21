@@ -1055,6 +1055,21 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });
   controls?.setVolume(sirenGain(settings.get()));
   if (hud) scaleText(hud, settings.get());
+  // What the call knows when it ends, for the shift's score (shift/shiftScore.js) or a life shift's
+  // QA review. The leave from the pause menu passes nothing: that call was not finished.
+  function callResult() {
+    if (!patientRt) return null;
+    const verdict = transportUi?.verdict ?? patientRt.conclude(transportUi?.impression ?? null);
+    const kinds = (k) => callEvents.filter((e) => e.kind === k);
+    return {
+      scen: sc.key, title: sc.name, complaint: staging.complaint, kind: patrol ? "patrol" : "ems",
+      impression: transportUi?.impression ?? null, correct: !!verdict?.correct, died: !!verdict?.died, truth: verdict?.truth ?? null,
+      vitals: { ...patientRt.vitals }, measured: Object.keys(sceneUi?.observed() ?? {}),
+      handoff: !!transport?.report, findings: kinds("finding").length,
+      treatments: [...kinds("dose"), ...kinds("procedure")].map((e) => e.id),
+      times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60),
+    };
+  }
   const pause = createPauseMenu({ settings, ai, signal: ac.signal,
     onLeave: onLeave ?? (() => location.assign("/")),
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } },
@@ -1174,13 +1189,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       call.update(n / 60, clock.simTime, patrol ? { x: foot.position.x, y: foot.position.z, vx: 0, vy: 0 } : amb);
       if (patrol) {
         patrol.update(clock.simTime, patrolHooks);
-        if (patrol.state.phase === "over" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(); }
+        if (patrol.state.phase === "over" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }
       }
       transport?.update(n / 60, clock.simTime, amb);
       transportUi?.update();
       // The debrief closed: the call is over, and there is no next call yet, so the player goes
       // back to the menu. The dev pad stays put for the automated checks that read the cleared call.
-      if (transport?.state.phase === "cleared" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(); }
+      if (transport?.state.phase === "cleared" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }
       // Lines pushed straight to the log (the cot, the transport, dispatch) go through the
       // scene feed's own note, so they show when they happen and not at the next patient line.
       if (sceneUi && call.log.length > fedLen) { for (const e of call.log.splice(fedLen)) sceneUi.note(e.text); }
@@ -1250,5 +1265,5 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (devBridge) delete window.__proximate3d;
   }
 
-  return { engine, scene, dispose };
+  return { engine, scene, dispose, callResult };
 }

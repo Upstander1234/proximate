@@ -53,6 +53,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
 
   let screen = null;   // null | "handoff" | "debrief"
   let report = null;
+  let judged = null, impression = null;   // the scenario's judgement, once the debrief has shown it
 
   function show(which, head, text, button, onPress) {
     screen = which;
@@ -104,6 +105,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     // The scenario's own debrief. The impression is judged here and nowhere earlier.
     const chosen = impressions.find((i) => i.code === pick.value);
     const r = conclude?.(chosen?.code ?? null);
+    judged = r ?? null; impression = chosen?.code ?? null;
     const verdict = r ? ["", `Your impression: ${chosen?.label ?? "none declared"}${r.correct ? " (correct)" : ""}`,
       `What it was: ${r.truth}`, ...(r.died && r.cause ? ["", r.cause] : []), ...(r.notes ?? []).map((n) => `\n${n}`)].join("\n") : "";
     show("debrief", "The call", `Your report:\n${entry.value.trim()}\n\nOn the record:\n${report.text}\n\n${d.text}\n${verdict}`,
@@ -120,6 +122,9 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     update, openHandoff, giveReport, openDebrief,
     get screen() { return screen; },
     get reportText() { return report?.text ?? null; },
+    /** The impression the player chose and the scenario's verdict on it (shift scoring reads these). */
+    get verdict() { return judged; },
+    get impression() { return impression; },
     dispose() { panel.remove(); },
   };
 }
