@@ -44,6 +44,13 @@ const act = async (id) => {
   await pg.waitForTimeout(150);
 };
 
+// Naloxone is worked by hand: the same moves the mouse makes (verifyNaloxone3d does it with a real mouse).
+const spray = () => pg.evaluate(async () => {
+  const s = window.__proximate3d.sceneUi, h = s.hands3d; s.run("narcan"); const m = h.moves;
+  m.grip(true); for (let i = 0; i < 60; i++) m.drag(6, 8, 1 / 60); m.grip(true); for (let i = 0; i < 30; i++) m.drag(0, -8, 1 / 60);
+  m.drag((-0.009 - m.state.x) / 0.00022, m.state.y / 0.00022, 1); m.grip(true); for (let i = 0; i < 80; i++) m.tick(1 / 60); h.press(); h.end();
+});
+
 const before = await read();
 await pg.evaluate(() => window.__proximate3d.kit.stow());
 await act("narcan");
@@ -61,7 +68,7 @@ check("unresponsive before naloxone: eyes closed", !before.eyesOpen && before.co
 check("tap and shout reports no response", log0.includes("No response."));
 check("penlight finds pinpoint pupils", log0.some((l) => /pinpoint/.test(l)), log0.find((l) => /Pupils/.test(l)));
 check("oximeter shows a reading after acquiring", /SpO2 \d+%/.test(ox0), ox0);
-await act("narcan");
+await spray();
 // About 6 sim minutes at 10x.
 await pg.waitForTimeout(40000);
 const after = await read();

@@ -122,7 +122,6 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     }
   }
 
-  let naloxoneGiven = 0;
   const ACTIONS = [
     { id: "rouse", label: "Tap shoulders and shout", run: () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", text: s }); } },
     { id: "pupils", label: "Penlight: pupils", run: () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); } },
@@ -150,12 +149,9 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       else { runtime.stopBvm(); note("You take the mask off."); record("detach", { id: "bvm", breaths: bag.breaths.length }); }
     } },
     { id: "narcan", label: "Naloxone 4 mg intranasal", run: () => {
-      // One 4 mg/0.1 mL device per nostril dose; repeat every 2-3 min as needed
-      // (Narcan nasal spray label). [A]
-      naloxoneGiven++;
-      runtime.give("naloxone_in", 4);
-      note(`Naloxone 4 mg into the ${naloxoneGiven % 2 ? "right" : "left"} nostril.`);
-      record("dose", { id: "naloxone_in", amount: 4, route: "IN" });
+      // The package goes into the player's hands (../interact/session.js); nothing is given
+      // until the plunger is pressed with the nozzle in a nostril.
+      api.hands3d?.start();
     } },
   ];
 
@@ -200,8 +196,16 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     return heard;
   }
   let talk = null;
+  /** The end of a hands-on naloxone device: what reached the nose, if anything.
+   *  One 4 mg/0.1 mL device per dose; repeat every 2-3 min as needed (nasal spray label). [A] */
+  function sprayed({ mg, target }) {
+    if (!mg) { note("You press the plunger. The spray runs down the face."); record("wasted", { id: "naloxone_in" }); return; }
+    runtime.give("naloxone_in", mg);
+    note(`Naloxone ${mg} mg into the ${target} nostril.`);
+    record("dose", { id: "naloxone_in", amount: mg, route: "IN" });
+  }
 
-  return { ask, update, note, events, setTalk: (t) => { talk = t; }, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
+  const api = { ask, update, note, events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
     /** The patient's own actions, for the interaction ring to list. */
     actions: () => ACTIONS,
     /** How close the player's hands have to be for those actions. */
@@ -222,6 +226,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     /** For checks: cuff pressure, what has been marked, and how many sounds have played. */
     get bp() { return cuffState.bp && { pressure: cuffState.bp.pressure, ...cuffState.bp.marks, beats: cuffState.beats }; },
     dispose() { feed.remove(); ox.remove(); dial.remove(); audio?.close(); } };
+  return api;
 }
 
 /** A dial from 0 to 300 mmHg over 300 degrees, ticked every 10 and numbered every 40. */

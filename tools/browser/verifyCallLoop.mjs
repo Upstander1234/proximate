@@ -46,7 +46,13 @@ await pg.evaluate(() => {
   ui.run("rouse"); ui.run("pupils"); ui.run("ox");
 });
 await pg.waitForTimeout(3000);   // timescale 8: well past the oximeter's 6 s acquire
-await pg.evaluate(() => window.__proximate3d.sceneUi.run("narcan"));
+// Naloxone is worked by hand: the same moves the mouse makes (verifyNaloxone3d does it with a real mouse).
+const spray = () => pg.evaluate(async () => {
+  const s = window.__proximate3d.sceneUi, h = s.hands3d; s.run("narcan"); const m = h.moves;
+  m.grip(true); for (let i = 0; i < 60; i++) m.drag(6, 8, 1 / 60); m.grip(true); for (let i = 0; i < 30; i++) m.drag(0, -8, 1 / 60);
+  m.drag((-0.009 - m.state.x) / 0.00022, m.state.y / 0.00022, 1); m.grip(true); for (let i = 0; i < 80; i++) m.tick(1 / 60); h.press(); h.end();
+});
+await spray();
 const rec = await pg.evaluate(() => ({
   kinds: window.__proximate3d.callEvents.map((e) => e.kind),
   measured: Object.keys(window.__proximate3d.sceneUi.observed()),

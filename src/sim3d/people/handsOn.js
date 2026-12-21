@@ -84,8 +84,8 @@ function makeProps(scene) {
   function arm(name) {
     const n = group(`arm_${name}`);
     const sleeve = part(cyl("sleeve", 0.28, 0.064, { diameterBottom: 0.078, diameterTop: 0.056 }), "#26344F", n, 0, 0, -0.23); sleeve.rotation.x = Math.PI / 2;
-    const wrist = part(cyl("wrist", 0.08, 0.05), "#5A86C8", n, 0, 0, -0.075); wrist.rotation.x = Math.PI / 2;
-    const bones = BONE_SIZE.map(([len, radius], i) => part(MeshBuilder.CreateCapsule(`bone${i}`, { height: len + 2 * radius, radius, tessellation: 8, subdivisions: 1, capSubdivisions: 3 }, scene), "#5A86C8", n));
+    const wrist = part(cyl("wrist", 0.08, 0.05), "#6B54B4", n, 0, 0, -0.075); wrist.rotation.x = Math.PI / 2;
+    const bones = BONE_SIZE.map(([len, radius], i) => part(MeshBuilder.CreateCapsule(`bone${i}`, { height: len + 2 * radius, radius, tessellation: 8, subdivisions: 1, capSubdivisions: 3 }, scene), "#6B54B4", n));
     const hand = { n, bones, side: name === "L" ? -1 : 1, dirs: null, at: null };
     poseHand(hand, HAND_POSES.open, 1);
     return hand;
@@ -132,6 +132,7 @@ export function createHandsOn({ scene, patient }) {
   const props = makeProps(scene);
   const show = (n, on, at) => { n.setEnabled(on); if (on && at) n.position.copyFrom(at); };
   let t = 0, seen = null, act = null, kitWas = null, cotWas = null, lastTask = null, out = { L: null, R: null };
+  let held = null; // hands placed by a hands-on interaction (../interact/), which wins over everything else
 
   /** The player's one-off actions, from the record of what was done. */
   function watch({ events, partnerDid, kit, cot }) {
@@ -142,7 +143,6 @@ export function createHandsOn({ scene, patient }) {
       else if (e.kind === "finding" && e.what === "pupils") [name, dur] = ["pupils", 3.2];
       else if ((e.kind === "attach" || e.kind === "detach") && e.id === "bpcuff" && !partnerDid) [name, dur] = ["cuff", 2.4];
       else if ((e.kind === "attach" || e.kind === "detach") && e.id === "pulseox" && !partnerDid) name = "ox";
-      else if (e.kind === "dose" && e.route === "IN") name = "nose";
       if (name) act = { name, dur, t0: t };
     }
     seen = events.length;
@@ -167,7 +167,6 @@ export function createHandsOn({ scene, patient }) {
     if (!near) return null;
     if (a?.name === "rouse") { const k = 0.035 * Math.sin((t - a.t0) * 14) * (u > 0.2 ? 1 : 0); return { L: plus(s.shoulderL, 0, k, 0), R: plus(s.shoulderR, 0, -k, 0), grip: 0.6, pose: "wrap" }; }
     if (a?.name === "pupils") { const eye = u < 0.5 ? s.eyeL : s.eyeR; return { L: plus(eye, 0, 0.04, 0), R: plus(eye, 0.03, 0.12, 0), grip: 1, light: eye, pose: "pinch", poseL: "cradle" }; }
-    if (a?.name === "nose") return { L: plus(s.mouth, 0, -0.02, 0), R: plus(s.nose, 0, 0.04, 0), grip: 1, pose: "nasal", poseL: "cradle" };
     if (a?.name === "cuff") { const c = Math.cos(u * 12), d = Math.sin(u * 12); return { L: plus(s.armL, 0.07 * c, 0.05 + 0.04 * d, 0), R: plus(s.armL, -0.07 * c, 0.04, 0.05 * d), grip: 0.7, pose: "packet" }; }
     if (a?.name === "ox") return { L: plus(s.fingerR, 0.06, 0.02, 0), R: plus(s.fingerR, 0, 0.04, 0), grip: 0.7, pose: "pinch" };
     if (ctx.sceneUi.bagging) {
@@ -232,7 +231,7 @@ export function createHandsOn({ scene, patient }) {
 
     const eye = foot?.active ? camera.globalPosition : null;
     const near = !!eye && visible && Vector3.Distance(eye, s.chest) < sceneUi.reach + 0.6;
-    const want = eye ? playerWants(ctx, s, near) : null;
+    const want = held ?? (eye ? playerWants(ctx, s, near) : null);
     placePlayer(want, eye ?? Vector3.Zero(), eye ? camera.getForwardRay(1).direction : V(0, 0, 1), dt);
 
     // Things held and things left on the patient.
@@ -264,5 +263,7 @@ export function createHandsOn({ scene, patient }) {
     return work;
   }
 
-  return { update, props, get acting() { return act?.name ?? null; }, dispose: props.dispose };
+  return { update, props, get acting() { return act?.name ?? null; }, dispose: props.dispose,
+    /** { L, R, pose, poseL, grip } in world space, or null to give the hands back. */
+    hold(want) { held = want; } };
 }

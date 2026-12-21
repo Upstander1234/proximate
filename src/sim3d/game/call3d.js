@@ -32,6 +32,7 @@ import { createRaycastVehicle, AMBULANCE_TYPES } from "../vehicle/raycastVehicle
 import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleModel.js";
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createInteraction } from "../ui/interact.js";
+import { createNaloxoneSession } from "../interact/session.js";
 import { spawnPerson, randomLook, EMS_UNIFORM } from "../people/person.js";
 import { mulberry32 } from "../../mapGraph.js";
 import { createSimClock } from "../../call/simClock.js";
@@ -310,6 +311,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   // focusing the browser menu bar.
   let lookYaw = 0, lookPitch = 0, freeLook = false, selected = "", hover = null;
   const menu = createInteraction({ signal: ac.signal });
+  let nasal = null; // naloxone in the player's hands
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
   on("keydown", (e) => {
@@ -864,6 +866,12 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
       if (mover.update(dt, { player: foot.position, work: fetchWork() })) fetchArrived();
       return;
     }
+    if (!nasal && scenePeople.handsOn && sceneUi) {
+      nasal = createNaloxoneSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn,
+        signal: ac.signal, onFired: (f) => sceneUi.sprayed(f) });
+      sceneUi.hands3d = nasal;
+    }
+    nasal?.update(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: scene.activeCamera,
       kit, cot, holdingCot, cotHandle }) : null;
@@ -993,7 +1001,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
       }
     }
     for (let i = 0; i < n; i++) { veh.step(1 / 60); pe._step(1 / 60); }
-    foot.update(n / 60);
+    if (!nasal?.active) foot.update(n / 60); // kneeling over the face: the feet stay put
     pushCot();
     streetPeople();
     stepPartner(n / 60);

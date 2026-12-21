@@ -1,0 +1,46 @@
+// Naloxone by hand in the scene: real mouse and keys. Needs a dev server (PROXIMATE_URL).
+import { chromium } from "playwright";
+const BASE = process.env.PROXIMATE_URL ?? "http://localhost:5395";
+const SHOTS = process.env.SHOTS;
+let failed = 0;
+const check = (n, ok, d = "") => { console.log(ok ? "PASS" : "FAIL", n, d); if (!ok) failed++; };
+const b = await chromium.launch({ channel: "chromium", args: ["--enable-gpu", "--use-angle=metal"] });
+const p = await b.newPage({ viewport: { width: 900, height: 650 } });
+p.on("pageerror", (e) => { console.log(String(e)); failed++; });
+await p.goto(`${BASE}/sim3d-pad.html?map=slice&cars=0&dispatch=0&scen=od`);
+await p.waitForFunction(() => window.__proximate3d?.scenePeople?.handsOn && window.__proximate3d.call.state.phase !== "available", null, { timeout: 200000 });
+await p.waitForTimeout(3000);
+await p.keyboard.press("KeyF");
+await p.waitForTimeout(500);
+await p.evaluate(() => { const B = window.__proximate3d, at = B.scenePeople.patient.root.getAbsolutePosition(); B.foot.enter({ x: at.x + 1.2, z: at.z + 0.4 }, Math.atan2(-1.2, -0.4)); });
+await p.waitForTimeout(1000);
+const doses = () => p.evaluate(() => window.__proximate3d.patientRt.state.doses.filter((d) => /naloxone/.test(d.id)).length);
+const step = () => p.evaluate(() => window.__proximate3d.sceneUi.hands3d.moves?.step);
+const shot = async (n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/nasal_${n}.png` }); };
+const drag = async (dx, dy, n) => { for (let i = 1; i <= n; i++) { await p.mouse.move(450 + dx * i, 325 + dy * i); await p.waitForTimeout(30); } };
+
+await p.evaluate(() => window.__proximate3d.sceneUi.run("narcan"));
+await p.waitForTimeout(700);
+check("choosing naloxone gives nothing by itself", await doses() === 0 && await step() === "peel");
+await shot("1_package");
+await p.mouse.move(450, 325); await p.mouse.down(); await drag(6, 8, 18); await shot("2_peel"); await drag(6, 8, 22); await p.mouse.up();
+check("dragging the tab peels the backing", await step() === "lift", await step());
+await p.mouse.move(450, 325); await p.mouse.down(); await drag(0, -9, 24); await p.mouse.up();
+check("dragging up lifts the device out", await step() === "place", await step());
+await p.waitForTimeout(500);
+await shot("3_beside");
+await p.mouse.move(450, 325); await p.waitForTimeout(100); // settle first: moving the pointer moves the hand
+const s = await p.evaluate(() => window.__proximate3d.sceneUi.hands3d.moves.state);
+const px = (-0.009 - s.x) / 0.00022, py = -(0 - s.y) / 0.00022;
+await drag(px / 20, py / 20, 20);
+await p.mouse.down(); await p.waitForTimeout(1500);
+await shot("4_seated");
+await p.keyboard.press("Space");
+await p.mouse.up(); await p.waitForTimeout(500);
+await shot("5_pressed");
+check("pressed in the nostril, the dose reaches the engine", await doses() === 1, `${await doses()} ${JSON.stringify(await p.evaluate(() => { const m = window.__proximate3d.sceneUi.hands3d.moves.state; return [m.x, m.y, m.depth, m.slips]; }))}`);
+await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+check("Escape puts it down and the view returns", await p.evaluate(() => !window.__proximate3d.sceneUi.hands3d.active && window.__proximate3d.scene.activeCamera.name !== "kneel"));
+await b.close();
+console.log(failed ? `${failed} FAILED` : "all passed");
+process.exit(failed ? 1 : 0);
