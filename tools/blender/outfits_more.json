@@ -1,0 +1,1294 @@
+{
+  "_about": "Zero-To-Hero outfits beyond outfits.json, each written to its own file by tools/blender/outfit_files.py. Colors are the 2D wardrobe's own (public/avatars/wardrobe/index.json fill and trim); cut from the 2D drawing and its reference image in tools/avatar/refs/cc0/offpose. Heights are fractions of the wearer's height: waist 0.615, crotch about 0.47, knee 0.28, ankle 0.055.",
+  "aodaipink": {
+    "label": "Pink ao dai",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#f1eeea",
+        "ease": 0.022
+      },
+      {
+        "kind": "top",
+        "color": "#f2cdcd",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.5,
+        "ease": 0.01,
+        "pattern": {
+          "type": "floral",
+          "color": "#fbf2ee",
+          "size": 0.6,
+          "density": 0.25
+        }
+      },
+      {
+        "kind": "skirt",
+        "color": "#f2cdcd",
+        "hem": 0.07,
+        "flare": 0.03,
+        "pattern": {
+          "type": "floral",
+          "color": "#fbf2ee",
+          "size": 0.6,
+          "density": 0.3
+        }
+      }
+    ]
+  },
+  "baggyshirt": {
+    "label": "Baggy shirt and leggings",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#2e2a2b",
+        "ease": 0.003
+      },
+      {
+        "kind": "top",
+        "color": "#ece7e6",
+        "sleeve": 0.82,
+        "neck": "vee",
+        "hem": 0.49,
+        "ease": 0.018,
+        "details": [
+          "placket",
+          "collar"
+        ]
+      }
+    ]
+  },
+  "bardot": {
+    "label": "Bardot top and jeans",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#e2e0e7",
+        "details": [
+          "fly",
+          "pockets",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#e2a0a3",
+        "sleeve": 0.62,
+        "sleeveFrom": 0.12,
+        "neck": "offshoulder",
+        "hem": 0.655,
+        "ease": 0.018
+      }
+    ]
+  },
+  "bikini": {
+    "label": "Bikini",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#56555a",
+        "rise": 0.55,
+        "length": 0.475,
+        "ease": 0.002,
+        "brief": true
+      },
+      {
+        "kind": "top",
+        "color": "#56555a",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.715,
+        "ease": 0.003
+      }
+    ]
+  },
+  "blazer": {
+    "label": "Blazer and slacks",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#3d3c41",
+        "details": [
+          "fly",
+          "pockets",
+          "belt:#1c1c1f"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#e9e2dc",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.6,
+        "ease": 0.006
+      },
+      {
+        "kind": "top",
+        "color": "#313549",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "open": 0.03,
+        "hem": 0.5,
+        "ease": 0.022,
+        "details": [
+          "lapels"
+        ]
+      }
+    ]
+  },
+  "blazerdress": {
+    "label": "Blazer and black dress",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#3a3a44",
+        "sleeve": 0.0,
+        "neck": "vee",
+        "hem": 0.6,
+        "ease": 0.006
+      },
+      {
+        "kind": "skirt",
+        "color": "#3a3a44",
+        "hem": 0.32,
+        "flare": 0.0
+      },
+      {
+        "kind": "top",
+        "color": "#44465c",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "open": 0.035,
+        "hem": 0.5,
+        "ease": 0.022,
+        "details": [
+          "lapels"
+        ]
+      }
+    ]
+  },
+  "blazerskirt": {
+    "label": "Blazer and skirt",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#efe6dd",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.6,
+        "ease": 0.006
+      },
+      {
+        "kind": "skirt",
+        "color": "#3e3d45",
+        "hem": 0.33,
+        "flare": 0.0
+      },
+      {
+        "kind": "top",
+        "color": "#44475c",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "open": 0.03,
+        "hem": 0.5,
+        "ease": 0.022,
+        "details": [
+          "lapels"
+        ]
+      }
+    ]
+  },
+  "cheongsam": {
+    "label": "Cheongsam",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#b23636",
+        "sleeve": 0.16,
+        "neck": "mandarin",
+        "hem": 0.58,
+        "ease": 0.006,
+        "pattern": {
+          "type": "floral",
+          "color": "#d8b06c",
+          "size": 0.8,
+          "density": 0.18
+        }
+      },
+      {
+        "kind": "skirt",
+        "color": "#b23636",
+        "hem": 0.2,
+        "flare": 0.0,
+        "pattern": {
+          "type": "floral",
+          "color": "#d8b06c",
+          "size": 0.8,
+          "density": 0.18
+        }
+      }
+    ]
+  },
+  "cheongsampink": {
+    "label": "Pink cheongsam",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#ecc1c0",
+        "sleeve": 0.14,
+        "neck": "mandarin",
+        "hem": 0.58,
+        "ease": 0.006,
+        "pattern": {
+          "type": "floral",
+          "color": "#d9b483",
+          "size": 0.6,
+          "density": 0.2
+        }
+      },
+      {
+        "kind": "skirt",
+        "color": "#ecc1c0",
+        "hem": 0.08,
+        "flare": 0.0,
+        "pattern": {
+          "type": "floral",
+          "color": "#d9b483",
+          "size": 0.6,
+          "density": 0.2
+        }
+      }
+    ]
+  },
+  "croptee": {
+    "label": "Crop tee and mom jeans",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#8298af",
+        "ease": 0.014,
+        "details": [
+          "fly",
+          "pockets",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#eae9e9",
+        "sleeve": 0.32,
+        "neck": "crew",
+        "hem": 0.655,
+        "ease": 0.018
+      }
+    ]
+  },
+  "deepvtee": {
+    "label": "V-neck tee and jeans",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#363d4f",
+        "details": [
+          "fly",
+          "pockets",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#922e40",
+        "sleeve": 0.26,
+        "neck": "vee",
+        "hem": 0.585,
+        "ease": 0.012
+      }
+    ]
+  },
+  "denimmini": {
+    "label": "Denim jacket and mini skirt",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#ddd1d0",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.64,
+        "ease": 0.004
+      },
+      {
+        "kind": "skirt",
+        "color": "#2c2c2d",
+        "hem": 0.39,
+        "flare": 0.02,
+        "details": [
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#5b6f87",
+        "sleeve": 0.92,
+        "neck": "vee",
+        "open": 0.05,
+        "hem": 0.6,
+        "ease": 0.022,
+        "details": [
+          "collar",
+          "chestpockets",
+          "denim"
+        ]
+      }
+    ]
+  },
+  "denimpinafore": {
+    "label": "Denim pinafore",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#2c3345",
+        "sleeve": 0.0,
+        "neck": "strap",
+        "hem": 0.6,
+        "ease": 0.008,
+        "pattern": {
+          "type": "dots",
+          "color": "#d7dbe4"
+        }
+      },
+      {
+        "kind": "skirt",
+        "color": "#2c3345",
+        "hem": 0.39,
+        "flare": 0.08,
+        "pattern": {
+          "type": "dots",
+          "color": "#d7dbe4"
+        }
+      }
+    ]
+  },
+  "denimskirt": {
+    "label": "Denim skirt",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#fcf7f3",
+        "sleeve": 0.0,
+        "neck": "strap",
+        "hem": 0.655,
+        "ease": 0.005
+      },
+      {
+        "kind": "skirt",
+        "color": "#89a3bc",
+        "hem": 0.41,
+        "flare": 0.12,
+        "pleats": 14,
+        "details": [
+          "denim"
+        ]
+      }
+    ]
+  },
+  "denimskirt2": {
+    "label": "Denim skirt (white top)",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#faf4f1",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.655,
+        "ease": 0.005,
+        "pattern": {
+          "type": "rib",
+          "color": "#ede5df"
+        }
+      },
+      {
+        "kind": "skirt",
+        "color": "#90a5bf",
+        "hem": 0.41,
+        "flare": 0.12,
+        "pleats": 14,
+        "details": [
+          "denim"
+        ]
+      }
+    ]
+  },
+  "dungarees": {
+    "label": "Short dungarees",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#ebe7e3",
+        "sleeve": 0.3,
+        "neck": "crew",
+        "hem": 0.6,
+        "ease": 0.012
+      },
+      {
+        "kind": "pants",
+        "color": "#5e748e",
+        "length": 0.42,
+        "ease": 0.022,
+        "details": [
+          "pockets",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#5e748e",
+        "sleeve": 0.0,
+        "neck": "bib",
+        "hem": 0.6,
+        "ease": 0.018,
+        "details": [
+          "denim",
+          "bibpocket"
+        ]
+      }
+    ]
+  },
+  "emsclassb": {
+    "label": "EMS Class B",
+    "store": "uniform",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#3b4059",
+        "details": [
+          "cargo",
+          "belt:#141416"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#3a3f59",
+        "sleeve": 0.3,
+        "neck": "vee",
+        "hem": 0.585,
+        "ease": 0.012,
+        "details": [
+          "collar",
+          "chestpockets",
+          "badge"
+        ]
+      }
+    ]
+  },
+  "fitsweater": {
+    "label": "Fitted sweater and jeans",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#344863",
+        "details": [
+          "fly",
+          "pockets",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#3f5641",
+        "sleeve": 0.97,
+        "neck": "crew",
+        "hem": 0.56,
+        "ease": 0.01,
+        "pattern": {
+          "type": "rib",
+          "color": "#364b38"
+        },
+        "details": [
+          "ribbing"
+        ]
+      }
+    ]
+  },
+  "flaredskirt": {
+    "label": "Sweater and floral skirt",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "skirt",
+        "color": "#68636b",
+        "hem": 0.1,
+        "flare": 0.16,
+        "pleats": 10,
+        "pattern": {
+          "type": "floral",
+          "color": "#d9a7b3",
+          "size": 0.5,
+          "density": 0.75,
+          "colors": [
+            "#e9c46a",
+            "#9cc5a1",
+            "#c9b6e4",
+            "#f2a7a1"
+          ]
+        }
+      },
+      {
+        "kind": "top",
+        "color": "#bba0bf",
+        "sleeve": 0.97,
+        "neck": "crew",
+        "hem": 0.56,
+        "ease": 0.018,
+        "pattern": {
+          "type": "rib",
+          "color": "#ad92b1"
+        },
+        "details": [
+          "ribbing"
+        ]
+      }
+    ]
+  },
+  "floralwrapq": {
+    "label": "Floral wrap dress",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#2a2233",
+        "sleeve": 0.72,
+        "neck": "vee",
+        "hem": 0.6,
+        "ease": 0.012,
+        "pattern": {
+          "type": "floral",
+          "color": "#c9a7c8",
+          "size": 0.35,
+          "density": 0.45
+        },
+        "details": [
+          "wrap"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#2a2233",
+        "hem": 0.24,
+        "flare": 0.14,
+        "pleats": 8,
+        "pattern": {
+          "type": "floral",
+          "color": "#c9a7c8",
+          "size": 0.35,
+          "density": 0.45
+        }
+      }
+    ]
+  },
+  "frillydress": {
+    "label": "Frilly lace dress",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#eae4e8",
+        "sleeve": 0.36,
+        "neck": "scoop",
+        "hem": 0.6,
+        "ease": 0.018
+      },
+      {
+        "kind": "skirt",
+        "color": "#eae4e8",
+        "hem": 0.3,
+        "flare": 0.22,
+        "pleats": 26,
+        "details": [
+          "tiers"
+        ]
+      }
+    ]
+  },
+  "gothlolita": {
+    "label": "Gothic lolita",
+    "store": "online",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#241b1c",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.6,
+        "ease": 0.01,
+        "details": [
+          "lace",
+          "sash:#4a1d24"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#241b1c",
+        "hem": 0.17,
+        "flare": 0.2,
+        "pleats": 20,
+        "details": [
+          "tiers"
+        ]
+      }
+    ]
+  },
+  "gothstreet": {
+    "label": "Goth streetwear",
+    "store": "online",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#2b2a2b",
+        "ease": 0.016,
+        "details": [
+          "cargo",
+          "belt:#111112"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#1d1c1e",
+        "sleeve": 0.0,
+        "neck": "strap",
+        "hem": 0.6,
+        "ease": 0.005
+      },
+      {
+        "kind": "top",
+        "color": "#473f3d",
+        "sleeve": 0.86,
+        "neck": "vee",
+        "open": 0.06,
+        "hem": 0.48,
+        "ease": 0.022,
+        "details": [
+          "lace",
+          "collar"
+        ]
+      }
+    ]
+  },
+  "greenwrap": {
+    "label": "Green wrap dress",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#11313c",
+        "sleeve": 0.12,
+        "neck": "vee",
+        "hem": 0.6,
+        "ease": 0.01,
+        "details": [
+          "wrap",
+          "lace",
+          "sash:#0d2830"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#11313c",
+        "hem": 0.2,
+        "flare": 0.15,
+        "pleats": 8
+      }
+    ]
+  },
+  "halterdress": {
+    "label": "Green halter dress",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#395e5a",
+        "sleeve": 0.0,
+        "neck": "halter",
+        "hem": 0.6,
+        "ease": 0.008
+      },
+      {
+        "kind": "skirt",
+        "color": "#395e5a",
+        "hem": 0.28,
+        "flare": 0.18,
+        "pleats": 12
+      }
+    ]
+  },
+  "lifeguard": {
+    "label": "Lifeguard",
+    "store": "uniform",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#c83635",
+        "length": 0.43,
+        "ease": 0.014,
+        "details": [
+          "piping:#f2f0ec",
+          "cross:#f2f0ec"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#b43634",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.7,
+        "ease": 0.004
+      }
+    ]
+  },
+  "lifeguardjacket": {
+    "label": "Lifeguard jacket",
+    "store": "uniform",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#c83635",
+        "length": 0.43,
+        "ease": 0.014,
+        "details": [
+          "piping:#f2f0ec",
+          "cross:#f2f0ec"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#b43634",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.7,
+        "ease": 0.004
+      },
+      {
+        "kind": "top",
+        "color": "#c53635",
+        "sleeve": 0.97,
+        "neck": "crew",
+        "open": 0.04,
+        "hem": 0.52,
+        "ease": 0.022,
+        "details": [
+          "zipper",
+          "cross:#f2f0ec"
+        ]
+      }
+    ]
+  },
+  "loosetee": {
+    "label": "Loose tee and jeans",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#a1b3c1",
+        "details": [
+          "fly",
+          "pockets",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#eae9e9",
+        "sleeve": 0.33,
+        "neck": "crew",
+        "hem": 0.53,
+        "ease": 0.018
+      }
+    ]
+  },
+  "pajamas": {
+    "label": "Pajamas",
+    "store": "online",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#f2e1e3",
+        "ease": 0.024
+      },
+      {
+        "kind": "top",
+        "color": "#f2c9d1",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "hem": 0.52,
+        "ease": 0.018,
+        "details": [
+          "placket"
+        ]
+      }
+    ]
+  },
+  "pajamasbraid": {
+    "label": "Pajamas (braid)",
+    "store": "online",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#f2e1e3",
+        "ease": 0.024
+      },
+      {
+        "kind": "top",
+        "color": "#f2c9d1",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "hem": 0.52,
+        "ease": 0.018,
+        "details": [
+          "placket"
+        ]
+      }
+    ]
+  },
+  "pleatskirt": {
+    "label": "Tee and pleated skirt",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#f0e6e3",
+        "sleeve": 0.3,
+        "neck": "crew",
+        "hem": 0.57,
+        "ease": 0.018
+      },
+      {
+        "kind": "skirt",
+        "color": "#363d57",
+        "hem": 0.2,
+        "flare": 0.08,
+        "pleats": 22
+      }
+    ]
+  },
+  "scrubs": {
+    "label": "Scrubs",
+    "store": "uniform",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#7eb4b1",
+        "details": [
+          "drawstrings",
+          "cargo"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#82bab5",
+        "sleeve": 0.3,
+        "neck": "vee",
+        "hem": 0.52,
+        "ease": 0.016,
+        "details": [
+          "badge",
+          "hippockets"
+        ]
+      }
+    ]
+  },
+  "scrubsprint": {
+    "label": "Printed scrubs",
+    "store": "uniform",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#444c73",
+        "details": [
+          "drawstrings"
+        ],
+        "pattern": {
+          "type": "print",
+          "color": "#e8e4dc",
+          "colors": [
+            "#d9534f",
+            "#f2c14e",
+            "#e8e4dc"
+          ]
+        }
+      },
+      {
+        "kind": "top",
+        "color": "#4c5276",
+        "sleeve": 0.3,
+        "neck": "vee",
+        "hem": 0.52,
+        "ease": 0.016,
+        "pattern": {
+          "type": "print",
+          "color": "#e8e4dc",
+          "colors": [
+            "#d9534f",
+            "#f2c14e",
+            "#e8e4dc"
+          ]
+        },
+        "details": [
+          "hippockets"
+        ]
+      }
+    ]
+  },
+  "shouldertop": {
+    "label": "Off-shoulder sweater and jeans",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#363639",
+        "details": [
+          "fly",
+          "pockets",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#e5d4c1",
+        "sleeve": 0.97,
+        "sleeveFrom": 0.1,
+        "neck": "offshoulder",
+        "hem": 0.56,
+        "ease": 0.018,
+        "pattern": {
+          "type": "rib",
+          "color": "#d9c7b2"
+        }
+      }
+    ]
+  },
+  "sleevelessturtle": {
+    "label": "Sleeveless turtleneck",
+    "store": "mall",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#757375",
+        "ease": 0.026,
+        "details": [
+          "fly",
+          "pockets"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#2d2c2e",
+        "sleeve": 0.0,
+        "neck": "turtle",
+        "hem": 0.58,
+        "ease": 0.006,
+        "pattern": {
+          "type": "rib",
+          "color": "#262527"
+        }
+      }
+    ]
+  },
+  "sportyshorts": {
+    "label": "Hoodie and running shorts",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#393637",
+        "length": 0.43,
+        "ease": 0.016
+      },
+      {
+        "kind": "top",
+        "color": "#9c9290",
+        "sleeve": 0.97,
+        "neck": "crew",
+        "hem": 0.52,
+        "ease": 0.018,
+        "details": [
+          "kangaroo",
+          "drawstrings",
+          "ribbing"
+        ],
+        "hood": true
+      }
+    ]
+  },
+  "tattoodenim": {
+    "label": "Denim skirt and tattoos",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#fbf6f3",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.655,
+        "ease": 0.005,
+        "pattern": {
+          "type": "rib",
+          "color": "#eee7e1"
+        }
+      },
+      {
+        "kind": "skirt",
+        "color": "#8ca4c0",
+        "hem": 0.41,
+        "flare": 0.12,
+        "pleats": 14,
+        "details": [
+          "denim"
+        ]
+      }
+    ]
+  },
+  "teeshorts": {
+    "label": "Tee and shorts",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#444348",
+        "length": 0.44,
+        "ease": 0.01,
+        "details": [
+          "fly",
+          "pockets",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#3f6267",
+        "sleeve": 0.24,
+        "neck": "crew",
+        "hem": 0.6,
+        "ease": 0.008
+      }
+    ]
+  },
+  "tornshorts": {
+    "label": "Knotted tee and torn shorts",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#566b84",
+        "length": 0.445,
+        "ease": 0.008,
+        "details": [
+          "fly",
+          "pockets",
+          "denim",
+          "frayed"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#f8ce5b",
+        "sleeve": 0.3,
+        "neck": "crew",
+        "hem": 0.635,
+        "ease": 0.018,
+        "details": [
+          "knot"
+        ]
+      }
+    ]
+  },
+  "turnoutq": {
+    "label": "Fire turnout gear",
+    "store": "uniform",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#c39c60",
+        "ease": 0.032,
+        "pattern": {
+          "type": "bands",
+          "color": "#e9e46a",
+          "at": [
+            0.12,
+            0.09
+          ]
+        },
+        "details": [
+          "kneepads:#3a3a3a"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#c39c60",
+        "sleeve": 0.97,
+        "neck": "crew",
+        "hem": 0.45,
+        "ease": 0.018,
+        "pattern": {
+          "type": "bands",
+          "color": "#e9e46a",
+          "at": [
+            0.5,
+            0.465,
+            0.615
+          ]
+        },
+        "details": [
+          "collar",
+          "chestpockets",
+          "zipper"
+        ]
+      }
+    ]
+  },
+  "volleyball": {
+    "label": "Volleyball kit",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#373b54",
+        "length": 0.415,
+        "ease": 0.003
+      },
+      {
+        "kind": "top",
+        "color": "#3f4764",
+        "sleeve": 0.0,
+        "neck": "vee",
+        "hem": 0.57,
+        "ease": 0.01,
+        "details": [
+          "sidepanels:#e5e1e4",
+          "number:#e5e1e4"
+        ]
+      }
+    ]
+  },
+  "workout": {
+    "label": "Workout clothes",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#484349",
+        "length": 0.43,
+        "ease": 0.016,
+        "details": [
+          "piping:#8a858b"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#cdafd0",
+        "sleeve": 0.3,
+        "neck": "crew",
+        "hem": 0.57,
+        "ease": 0.014
+      }
+    ]
+  },
+  "wrapskirt": {
+    "label": "Cardigan and wrap skirt",
+    "store": "thrift",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#efe5da",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.62,
+        "ease": 0.005
+      },
+      {
+        "kind": "skirt",
+        "color": "#d6bca6",
+        "hem": 0.13,
+        "flare": 0.06,
+        "details": [
+          "wrap",
+          "sash:#c9ad95"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#e3d3c4",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "open": 0.07,
+        "hem": 0.5,
+        "ease": 0.022,
+        "pattern": {
+          "type": "rib",
+          "color": "#d6c5b5"
+        }
+      }
+    ]
+  },
+  "yukata": {
+    "label": "Yukata",
+    "store": "online",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#eac4c0",
+        "sleeve": 0.62,
+        "neck": "vee",
+        "hem": 0.5,
+        "ease": 0.018,
+        "pattern": {
+          "type": "floral",
+          "color": "#d9666e",
+          "size": 1.0,
+          "density": 0.35,
+          "colors": [
+            "#d9666e",
+            "#f4e1db",
+            "#8db08c"
+          ]
+        },
+        "details": [
+          "wrap",
+          "sash:#9b4d55"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#eac4c0",
+        "hem": 0.055,
+        "flare": 0.03,
+        "pattern": {
+          "type": "floral",
+          "color": "#d9666e",
+          "size": 1.0,
+          "density": 0.35,
+          "colors": [
+            "#d9666e",
+            "#f4e1db",
+            "#8db08c"
+          ]
+        }
+      }
+    ]
+  }
+}

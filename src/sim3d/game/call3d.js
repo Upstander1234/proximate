@@ -84,7 +84,7 @@ export async function startCall3d(opts) {
   }
 }
 
-async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false }, started) {
+async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null }, started) {
 
   const settings = createSettings();
   const ai = createAiConfig();
@@ -288,7 +288,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings?.get().mouseSensitivity ?? 1 });
   if (world) foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
   // C while on foot: see yourself from behind (player/thirdPerson.js).
-  const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !nasal?.active });
+  // look: the player body to show (a life save's own, in its work clothes); by default the browser's, on duty.
+  const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !nasal?.active, ...(playerLook ? { look: () => playerLook } : {}) });
   chassis.checkCollisions = true;
   const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7), 0, EYE[2]), chassis.getWorldMatrix());
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
