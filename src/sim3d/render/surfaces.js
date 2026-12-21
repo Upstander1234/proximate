@@ -5,7 +5,8 @@
 import { Texture } from "@babylonjs/core";
 
 const DIR = "/textures/pbr/";
-// size: meters per tile, read off the ambientCG listing's stated sample size [A];
+// size: meters per tile, read off the ambientCG listing's stated sample size [A], or for the
+// in-house Facade* sets the real size of what they show (tools/textures/makeFacadeTextures.py);
 // tint: whether the material's own color multiplies in (false = the photo's color).
 const SETS = {
   grass: { id: "Grass004", size: 2.5, tint: false },
@@ -17,6 +18,13 @@ const SETS = {
   roof: { id: "RoofingTiles006", size: 2, tint: true },
   wood: { id: "WoodFloor041", size: 1.5, tint: false },
   tile: { id: "Tiles074", size: 1.2, tint: false },
+  // Made in house (tools/textures/makeFacadeTextures.py); 512 px.
+  brickRed: { id: "FacadeBrick", size: 0.8, tint: false },
+  siding: { id: "FacadeSiding", size: 0.712, tint: true },
+  shingle: { id: "FacadeShingle", size: 1, tint: true },
+  corrugated: { id: "FacadeCorrugated", size: 0.76, tint: true },
+  brownstone: { id: "FacadeBrownstone", size: 1.2, tint: false },
+  facadeTile: { id: "FacadeTile", size: 0.5, tint: true },
 };
 
 // World material name (buildWorld's `w_<key>`) -> set. Order matters: first match wins.
@@ -25,26 +33,33 @@ const RULES = [
   [/^w_(asphalt|intersection|apron)$/, "asphalt"],
   [/^w_(sidewalk|plaza)$/, "paving"],
   [/^w_curb$/, "concrete"],
-  [/^w_bld_#(D8CDB8)$/i, "brick"],
-  [/^w_bld_/, null], // decided in pick(): homes stucco, the rest concrete
+  // Building walls, roofs and facade pieces, by surface (buildWorld colors them per vertex).
+  [/^w_bld_brick$/, "brickRed"],
+  [/^w_bld_stone$/, "brownstone"],
+  [/^w_bld_siding$/, "siding"],
+  [/^w_bld_metal$/, "corrugated"],
+  [/^w_bld_tile$/, "facadeTile"],
+  [/^w_bld_stucco$/, "plaster"],
+  [/^w_bld_concrete$/, "concrete"],
+  [/^w_bld_curtain$/, ""],
+  [/^w_roof_shingle$/, "shingle"],
+  [/^w_roof_metal$/, "corrugated"],
+  [/^w_roof_flat$/, "concrete"],
   [/^w_roof_/, "roof"],
+  [/^w_fx_stone$/, "concrete"],
   [/^w_floor_wood$/, "wood"],
   [/^w_floor_tile$/, "tile"],
   [/^w_floor_(concrete|vinyl)$/, "concrete"],
   [/^w_(interiorWall|ceiling|slab)$/, "plaster"],
   [/^w_(stair|hred)$/, "concrete"],
 ];
-const HOUSE_COLORS = new Set(["#E8DCC6", "#D9C9B0", "#C9D6DF", "#E3D3D9", "#D8E0CC"]);
-
 function pick(name) {
-  for (const [re, set] of RULES) {
-    if (!re.test(name)) continue;
-    if (set) return set;
-    const hex = name.slice(6).toUpperCase();
-    return HOUSE_COLORS.has(hex) ? "plaster" : "concrete";
-  }
+  for (const [re, set] of RULES) if (re.test(name)) return set || null; // "" = untextured on purpose
   return null;
 }
+
+/** Whether the texture of material `name` takes the material's color (so a color must be blended for it). */
+export const surfaceTints = (name) => !!SETS[pick(name)]?.tint;
 
 const caches = new WeakMap(); // scene -> Map(set -> textures)
 function textures(scene, key) {
