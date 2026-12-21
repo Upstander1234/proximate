@@ -51,17 +51,23 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   // is held is the volume; the gap between squeezes is the rate (both in the call's own clock, so a
   // sped-up or paused call bags at the same pace as the patient breathes). Nothing tells the player the target:
   // the chest, the oximeter and the capnograph are the feedback.
-  const bag = { on: false, down: null, breaths: [], lastPush: 0 };
+  // With the hands-on mask (../interact/bvmSession.js) `seal` reports the fraction of each squeeze
+  // that gets past the cushion; without it (the old ring-only path) the seal is taken as perfect.
+  // `helper`: the partner squeezes the bag while the player seals the mask with both hands.
+  const bag = { on: false, down: null, breaths: [], lastPush: 0, seal: null, helper: false, helperUp: null, helperNext: 0 };
   const bagBreath = () => {
     if (bag.down == null) return;
-    const v = Math.min(1, (now() - bag.down) * SQUEEZE_PER_S);
-    bag.down = null;
+    const squeezed = Math.min(1, (now() - bag.down) * SQUEEZE_PER_S);
+    const seal = bag.seal ? bag.seal() : 1;
+    const v = squeezed * seal; // what reaches the airway; the rest leaks round the cushion
+    bag.down = null; bag.helperUp = null;
     bag.breaths.push({ t: now() * 1000, v });
-    record("bvm", { volume: Math.round(v * 100) / 100 });
-    note(v > VOL_HI ? `The chest rises high and ${poss} belly swells.` : v < VOL_LO ? "The chest barely moves." : "The chest rises.");
+    record("bvm", { volume: Math.round(v * 100) / 100, squeezed: Math.round(squeezed * 100) / 100, by: bag.helper ? "partner" : "you" });
+    const leak = squeezed >= VOL_LO && seal < 0.5 ? "Air hisses out around the mask. " : "";
+    note(leak + (v > VOL_HI ? `The chest rises high and ${poss} belly swells.` : v < VOL_LO ? "The chest barely moves." : "The chest rises."));
   };
   if (typeof addEventListener === "function") {
-    addEventListener("keydown", (e) => { if (e.code === "KeyB" && bag.on && bag.down == null && !e.repeat) bag.down = now(); }, { signal });
+    addEventListener("keydown", (e) => { if (e.code === "KeyB" && bag.on && !bag.helper && bag.down == null && !e.repeat) bag.down = now(); }, { signal });
     addEventListener("keyup", (e) => { if (e.code === "KeyB") bagBreath(); }, { signal });
   }
   // Manual blood pressure: a cuff of the size you picked, a bulb (hold H), a valve (hold V, with Shift
@@ -144,9 +150,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       // Somebody awake and breathing well enough will not take a mask: the 2D game's own gate.
       const why = bag.on ? null : airwayBlockReason("bvm", { v: runtime.vitals, measuredSpo2: measured.spo2?.value });
       if (why) { note(why); return; }
-      bag.on = !bag.on; bag.down = null;
-      if (bag.on) { bag.breaths = []; note(`You hold the mask on ${poss} face with the bag in your other hand.`); record("attach", { id: "bvm" }); }
-      else { runtime.stopBvm(); note("You take the mask off."); record("detach", { id: "bvm", breaths: bag.breaths.length }); }
+      if (bag.on) { maskOff(); return; }
+      bag.on = true; bag.down = null; bag.breaths = []; bag.helper = false;
+      note(`You bring the mask to ${poss} face with the bag in your other hand.`); record("attach", { id: "bvm" });
+      // Hands-on in the 3D scene: placing and pressing the mask is the player's own work.
+      api.bvm3d?.start();
     } },
     { id: "narcan", label: "Naloxone 4 mg intranasal", run: () => {
       // The package goes into the player's hands (../interact/session.js); nothing is given
@@ -165,6 +173,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
         : [{ id: "headTilt", label: "Head tilt, chin lift", run: () => holdHead("headTilt") },
           { id: "jawThrust", label: "Jaw thrust", run: () => holdHead("jawThrust") }]) },
   ];
+  function maskOff() {
+    if (!bag.on) return;
+    bag.on = false; bag.down = null; bag.helper = false; bag.helperUp = null;
+    runtime.stopBvm(); note("You take the mask off."); record("detach", { id: "bvm", breaths: bag.breaths.length });
+    api.bvm3d?.end();
+  }
   const ppe = { gloves: false };
   let airwayHold = null;
   function holdHead(id) {
@@ -191,9 +205,16 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   function update() {
     updateBp();
     // Once a second the bagging so far is judged and handed to the patient.
+    // The partner squeezing: one breath every 6 s held for 1 s (0.625 of the bag), the AHA adult
+    // rate with a pulse. Their technique is not yet a partner trait, so every squeeze is the same.
+    if (bag.on && bag.helper) {
+      const t = now();
+      if (bag.down == null && t >= bag.helperNext) { bag.down = t; bag.helperUp = t + 1; bag.helperNext = t + 6; }
+      else if (bag.helperUp != null && t >= bag.helperUp) bagBreath();
+    }
     if (bag.on && bag.breaths.length && now() - bag.lastPush >= 1) {
       bag.lastPush = now();
-      const q = bvmQuality(bag.breaths, now() * 1000);
+      const q = bvmQuality(bag.breaths, now() * 1000, { floor: bag.seal ? 0 : 0.2 });
       if (q) runtime.bvm(q.volQ, q.rateQ);
     }
     if (!oxState.on) return;
@@ -252,10 +273,26 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     },
     /** A reading the partner called out goes on the same record as the player's own. */
     heard(readings) { for (const [k, value] of Object.entries(readings)) measured[k] = { value, at: now() }; },
-    squeeze: { down() { if (bag.on && bag.down == null) bag.down = now(); }, up: bagBreath },
+    squeeze: { down() { if (bag.on && !bag.helper && bag.down == null) bag.down = now(); }, up() { if (!bag.helper) bagBreath(); } },
     get bagging() { return bag.on; },
+    /** The hands-on mask: how the squeezes are sealed, who squeezes, and taking it off. */
+    mask: {
+      setSeal(fn) { bag.seal = fn; },
+      /** The partner takes the bag (true) or hands it back (false). Returns whether it changed. */
+      helper(on) {
+        if (!bag.on || bag.helper === !!on) return false;
+        if (bag.down != null) bagBreath();          // a squeeze in progress ends where it is
+        bag.helper = !!on; bag.helperNext = now() + 1; bag.helperUp = null;
+        note(on ? "Your partner takes the bag. Both your hands go to the mask." : "You take the bag back in your other hand.");
+        record(on ? "attach" : "detach", { id: "bvmHelper" });
+        return true;
+      },
+      get helping() { return bag.helper; },
+      off: maskOff,
+    },
+    bvm3d: null,
     /** What the hands are doing right now, for the animation. */
-    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, gloves: ppe.gloves, airway: airwayHold }; },
+    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, bagHelper: bag.on && bag.helper, gloves: ppe.gloves, airway: airwayHold }; },
     /** For checks: cuff pressure, what has been marked, and how many sounds have played. */
     get bp() { return cuffState.bp && { pressure: cuffState.bp.pressure, ...cuffState.bp.marks, beats: cuffState.beats }; },
     dispose() { feed.remove(); ox.remove(); dial.remove(); audio?.close(); } };

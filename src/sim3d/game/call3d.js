@@ -33,6 +33,7 @@ import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleMod
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createInteraction } from "../ui/interact.js";
 import { createNaloxoneSession } from "../interact/session.js";
+import { createBvmSession } from "../interact/bvmSession.js";
 import { spawnPerson, randomLook, EMS_UNIFORM } from "../people/person.js";
 import { mulberry32 } from "../../mapGraph.js";
 import { createSimClock } from "../../call/simClock.js";
@@ -261,7 +262,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings?.get().mouseSensitivity ?? 1 });
   if (world) foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
   // C while on foot: see yourself from behind (player/thirdPerson.js).
-  const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !nasal?.active });
+  const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !nasal?.active && !mask?.active });
   chassis.checkCollisions = true;
   const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7), 0, EYE[2]), chassis.getWorldMatrix());
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
@@ -315,6 +316,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   let lookYaw = 0, lookPitch = 0, freeLook = false, selected = "", hover = null;
   const menu = createInteraction({ signal: ac.signal });
   let nasal = null; // naloxone in the player's hands
+  let mask = null;  // the bag-valve-mask in the player's hands
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
   on("keydown", (e) => {
@@ -810,6 +812,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   function partnerRefusal(t) {
     const at = patientSpine();
     if (!mover || mover.mode === "seat" || !at || Vector3.Distance(mover.position, at) > 6) return "Your partner is not with the patient.";
+    if (sceneUi?.hands.bagHelper) return `${partner.name} is squeezing the bag.`;
     if (t.kit && !bagHandy()) return "That is in the kit bag.";
     if (t.id === "fetchMonitor" && (!monitor || monitor.where !== "stowed")) return "The monitor is not in the ambulance.";
     return partner.refusal(t.id);
@@ -875,6 +878,18 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
       sceneUi.hands3d = nasal;
     }
     nasal?.update(dt);
+    if (!mask && scenePeople.handsOn && sceneUi) {
+      // The partner can take the bag only from beside the patient with their hands free.
+      const helperReason = () => {
+        const at = patientSpine();
+        if (!mover || mover.mode === "seat" || !at || Vector3.Distance(mover.position, at) > 6) return "Your partner is not with the patient.";
+        if (partner.job || fetch) return `${partner.name} is busy: ${(partner.job?.task.name ?? "fetching").toLowerCase()}.`;
+        return null;
+      };
+      mask = createBvmSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, sceneUi, helperReason, signal: ac.signal });
+      sceneUi.bvm3d = mask;
+    }
+    mask?.update(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
       kit, cot, holdingCot, cotHandle }) : null;
@@ -1004,7 +1019,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
       }
     }
     for (let i = 0; i < n; i++) { veh.step(1 / 60); pe._step(1 / 60); }
-    if (!nasal?.active) foot.update(n / 60); // kneeling over the face: the feet stay put
+    if (!nasal?.active && !mask?.active) foot.update(n / 60); // kneeling over the face: the feet stay put
     third.update(n / 60);
     pushCot();
     streetPeople();

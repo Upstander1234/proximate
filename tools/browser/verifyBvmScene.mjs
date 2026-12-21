@@ -1,5 +1,7 @@
 // verifyBvmScene.mjs: bag-valve-mask ventilation in the 3D scene, with real input. Holds the interact
-// key to put the mask on, then squeezes the bag with the B key (hold = volume, gap = rate) at about
+// key to put the mask on, moves it over the nose and mouth with the mouse and presses it on with the
+// left button (a mask nobody presses seals nothing: checked first), then squeezes the bag with the
+// B key (hold = volume, gap = rate) at about
 // one breath every six sim seconds, and checks the engine's ventilation, the oximeter and the
 // capnograph-side values respond; and that the same patient left alone does not.
 // (Scene setup shared with verifySliceScene.mjs.)
@@ -53,6 +55,26 @@ const gp = () => pg.evaluate(() => { const R = window.__proximate3d.patientRt; r
 const before = await gp();
 await act("ox");
 await act("bvm");
+const session = () => pg.evaluate(() => { const m = window.__proximate3d.sceneUi.bvm3d; return m && { active: m.active, mode: m.mode, x: m.moves?.state.x, y: m.moves?.state.y, seal: m.seal() }; });
+check("the mask goes into your hands, kneeling at the head", (await session())?.active === true);
+const bvmEvents = () => pg.evaluate(() => window.__proximate3d.callEvents.filter((e) => e.kind === "bvm"));
+// Squeezes with the mask resting where it was picked up, unpressed: the bag empties into the room.
+const simNow = () => pg.evaluate(() => window.__proximate3d.patientRt.state.t);
+for (let i = 0; i < 2; i++) {
+  await pg.keyboard.down("KeyB");
+  const s0 = await simNow(); while ((await simNow()) < s0 + 1.1) await pg.waitForTimeout(20);
+  await pg.keyboard.up("KeyB");
+}
+const loose = (await bvmEvents()).slice(-2);
+check("squeezed with the mask unpressed and off center, no volume reaches him", loose.length === 2 && loose.every((e) => e.squeezed > 0.4 && e.volume === 0), JSON.stringify(loose.map((e) => [e.squeezed, e.volume])));
+// Center it with the mouse (meters per pixel from the mask's own move), then press and keep pressing.
+const st = await session();
+await pg.mouse.move(500, 320);
+for (let i = 1; i <= 20; i++) { await pg.mouse.move(500 - (st.x / 0.00018) * i / 20, 320 + (st.y / 0.00018) * i / 20); await pg.waitForTimeout(25); }
+await pg.mouse.down();
+await pg.waitForTimeout(400);
+const centered = await session();
+check("centered and pressed, the mask seals", centered.seal > 0.9, JSON.stringify(centered));
 // Squeeze: a bit over a second of the bag held (about 0.7 of the bag at 0.625 per s), one every six sim
 // seconds. The page runs at 10x, so six sim seconds is 0.6 s of wall clock.
 const t0 = await pg.evaluate(() => window.__proximate3d.patientRt.state.t);
@@ -72,8 +94,19 @@ check("the squeezes are on the call's record", evs >= squeezes - 2, `${evs} of $
 check("the engine has a ventilation dose running while he is bagged", bagged.bvm);
 check("bagging left him better oxygenated than he started", bagged.spo2 >= before.spo2 + 3, `${before.spo2} -> ${bagged.spo2}`);
 check("and less hypercapnic", bagged.paco2 < before.paco2 - 3, `${before.paco2?.toFixed(1)} -> ${bagged.paco2?.toFixed(1)}`);
-await act("bvm");
-check("taking the mask off ends the dose", !(await gp()).bvm);
+// Second rescuer: R hands the bag to the partner, both hands go to the mask, and the partner squeezes.
+await pg.keyboard.press("KeyR");
+await pg.waitForTimeout(200);
+if ((await session()).mode === "two") {
+  const n0 = (await bvmEvents()).length, s0 = await simNow();
+  while ((await simNow()) < s0 + 20) await pg.waitForTimeout(50);
+  const theirs = (await bvmEvents()).slice(n0);
+  check("with the partner on the bag, their squeezes go in through your seal", theirs.length >= 2 && theirs.every((e) => e.by === "partner" && e.volume > 0.4), JSON.stringify(theirs.map((e) => [e.by, e.volume])));
+} else console.log("SKIP two-person bagging: the partner was not free beside the patient");
+await pg.mouse.up();
+await pg.keyboard.press("Escape");
+await pg.waitForTimeout(200);
+check("Escape takes the mask off and ends the dose", !(await gp()).bvm && !(await session()).active);
 check("no page errors", errs.length === 0, errs.slice(0, 2).join(" | "));
 console.log(`${pass} passed, ${fail} failed`);
 await b.close();

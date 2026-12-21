@@ -3,6 +3,8 @@
 //   pull  grip (button held) and drag: peel a backing, lift a device out of its tray
 //   seat  move the item to a target and hold to push it in
 //   the trigger (press) acts from a seat move, wherever the item happens to be
+//   hold  move the item over a target and press it down for as long as the work lasts (a mask on
+//         a face): the button is force, which builds while held and tires the hand over time
 // Nothing here says what the player should do; it only answers what their hands did.
 // Equipment is data (see naloxone.js), so suction, adjuncts and oxygen can use the same rules.
 
@@ -10,7 +12,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function createMoves(def) {
   const s = { i: 0, progress: 0, x: def.start?.[0] ?? 0, y: def.start?.[1] ?? 0, depth: 0,
-    grip: false, spent: false, slips: 0, rush: 0 };
+    grip: false, spent: false, slips: 0, rush: 0, force: 0, fatigue: 0 };
   const events = [];
   const move = () => def.moves[s.i];
   /** The target under the item, if it is lined up with one. */
@@ -21,6 +23,8 @@ export function createMoves(def) {
     get step() { return move().id; },
     get kind() { return move().kind; },
     get lined() { return move().kind === "seat" ? lined() : null; },
+    /** A hold move's force as it reaches the item: what the hand presses, less what fatigue takes. */
+    get pressing() { const m = move(); return m.kind === "hold" ? s.force * (1 - (m.fatigueLoss ?? 0) * s.fatigue) : 0; },
     /** Mouse movement in pixels (right and down positive) over dt seconds. */
     drag(dx, dy, dt) {
       const m = move(), dist = Math.hypot(dx, dy);
@@ -34,6 +38,14 @@ export function createMoves(def) {
         const along = m.dir ? Math.max(0, dx * m.dir[0] + dy * m.dir[1]) : dist;
         s.progress = Math.min(1, s.progress + along / m.travel);
         if (s.progress >= 1) { events.push({ type: "done", step: m.id }); s.i++; s.progress = 0; s.grip = false; }
+        return;
+      }
+      if (m.kind === "hold") {
+        // Pressed down, the item drags on the skin and moves less than the hand; a quick jerk
+        // still lifts it (rush, read by the equipment's own rule).
+        const k = m.metersPerPixel * (s.grip ? m.pressedDrag ?? 1 : 1);
+        s.x = clamp(s.x + dx * k, -m.range, m.range);
+        s.y = clamp(s.y - dy * k, -m.range, m.range);
         return;
       }
       // seat: the hand carries the item. Once inside, the opening holds it near the target.
@@ -61,6 +73,13 @@ export function createMoves(def) {
     tick(dt) {
       const m = move();
       s.rush = Math.max(0, s.rush - dt * 3);
+      if (m.kind === "hold") {
+        // Force builds while the button is held and eases off when it is let go. Holding tires the
+        // hand (fatigue 0 to 1 over enduranceS of grip) and rests it at half that rate.
+        s.force = s.grip ? Math.min(m.maxForce ?? 1, s.force + dt * m.pressPerSecond) : Math.max(0, s.force - dt * m.pressPerSecond * 2);
+        s.fatigue = s.grip ? Math.min(1, s.fatigue + dt / m.enduranceS) : Math.max(0, s.fatigue - dt / (m.enduranceS * 2));
+        return;
+      }
       if (m.kind === "seat" && s.grip && !s.spent) {
         // Pushed while lined up it goes in; otherwise it stops against the skin.
         s.depth = lined() ? Math.min(1, s.depth + dt * m.pushPerSecond) : Math.min(s.depth + dt * m.pushPerSecond, 0.15);
