@@ -9,12 +9,17 @@ import { basePose } from "./pose.js";
 
 const containers = new Map();
 async function container(scene, build) {
-  if (!containers.has(build)) containers.set(build, LoadAssetContainerAsync(`/models/person_${build}.glb`, scene));
+  if (!containers.has(build)) containers.set(build, LoadAssetContainerAsync(`/models/${build.startsWith("patient_") ? build : `person_${build}`}.glb`, scene));
   return containers.get(build);
 }
 
 const JOINTS = ["Hips", "Spine", "Neck", "Head", "UpperArm_L", "UpperArm_R", "LowerArm_L", "LowerArm_R",
-  "Thigh_L", "Thigh_R", "Shin_L", "Shin_R", "Foot_L", "Foot_R", "Hand_L", "Hand_R"];
+  "Thigh_L", "Thigh_R", "Shin_L", "Shin_R", "Foot_L", "Foot_R", "Hand_L", "Hand_R", "Chest"];
+// Face points of the skinned models, relative to the head joint; printed by tools/blender/patient_mh.py.
+const FACES = {
+  patient_m: { nose: [0, -0.002, 0.129], mouth: [0, -0.025, 0.117], eye: [0.031, 0.039, 0.1] },
+  patient_f: { nose: [0, 0, 0.122], mouth: [0, -0.026, 0.11], eye: [0.031, 0.029, 0.089] },
+};
 const HAIR = ["Hair_Short", "Hair_Bob", "Hair_Pony", "Hair_Long"];
 
 export const SKIN_TONES = ["#F6D5BC", "#EDC2A0", "#D9A47E", "#B97F57", "#8E5A3A", "#6A4029"];
@@ -54,7 +59,7 @@ export const EMS_UNIFORM = { top: "#26344F", bottom: "#1F2A40", shoes: "#16161A"
  * Returns { root, joints, setPose(name, phase), dispose() }.
  */
 export async function spawnPerson(scene, look, { name = "person", lightDir } = {}) {
-  const c = await container(scene, look.build ?? "a");
+  const c = await container(scene, look.model ?? look.build ?? "a");
   const inst = c.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
   const root = inst.rootNodes[0];
   root.name = name;
@@ -138,6 +143,7 @@ export async function spawnPerson(scene, look, { name = "person", lightDir } = {
   }
   /** Call once a frame, after setPose: swaps to the baked mesh when the eye is far. */
   function lod(eye, phase) {
+    if (look.model) return; // skinned models cannot be baked into the static far mesh
     const want = Vector3.DistanceSquared(eye, root.position) > TOON_STYLE.outlineMaxDist ** 2;
     if (want && !far) {
       const near = root.getChildMeshes(false).filter((m) => m.isEnabled());
@@ -151,5 +157,5 @@ export async function spawnPerson(scene, look, { name = "person", lightDir } = {
     }
     if (far) { const k = Math.floor((((phase % 1) + 1) % 1) * FAR_FRAMES); far.forEach((m, i) => m.setEnabled(farOn && i === k)); }
   }
-  return { root, joints, setPose, drive, lod, dispose: () => inst.dispose() };
+  return { root, joints, face: FACES[look.model], setPose, drive, lod, dispose: () => inst.dispose() };
 }

@@ -64,7 +64,8 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
   function face() {
     const head = patient.joints.Head; head.computeWorldMatrix(true);
     const m = head.getWorldMatrix(), at = (x, y, z) => Vector3.TransformCoordinates(V(x, y, z), m);
-    const nose = at(0, 0.081, 0.108); // under the tip of the model's nose (tools/blender/person.py)
+    const [, ny, nz] = patient.face?.nose ?? [0, 0.034, 0.104];
+    const nose = at(0, ny - 0.008, nz - 0.008); // the nostrils, just under and behind the nose tip
     const dir = (x, y, z) => Vector3.TransformNormal(V(x, y, z), m).normalize();
     return { nose, side: dir(1, 0, 0), up: dir(0, 1, 0), out: dir(0, 0, 1) };
   }
@@ -82,7 +83,7 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     view = { eye: cam.position.clone() };
     scene.activeCamera = cam;
     canvas.requestPointerLock?.()?.catch?.(() => {});
-    for (const n of nostril) show(n, true);
+    for (const n of nostril) show(n, !patient.face); // the simple doll has no nostrils of its own
   }
 
   function end() {
@@ -167,7 +168,8 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
       want = {
         R: device.position.add(axis.scale(-0.012)).add(right.scale(0.012)),
         pose: mixPose(HAND_POSES.syringe, HAND_POSES.wrap, pressed > 0 ? 0.45 : 0), grip: 1,
-        L: f.nose.add(f.up.scale(0.14)).add(f.side.scale(-0.015)).add(f.out.scale(0.012)), poseL: "cradle",
+        // Beside and under the head, clear of the face and of the view of the nostrils.
+        L: f.nose.add(f.up.scale(0.06)).add(right.scale(-0.115)).add(f.out.scale(-0.085)), poseL: "cradle",
       };
     }
     handsOn.hold(want);

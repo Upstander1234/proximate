@@ -19,3 +19,13 @@
 - **Budget:** under 6k triangles, under 250 KB per file.
 - **Not in this pass:** fingers, facial expressions, clothing folds, skinned deformation at the
   joints (the joint seams are hidden by rounded ends).
+
+## Skinned patient (`public/models/patient_m|f.glb`)
+
+Built by `tools/blender/patient_mh.py` from MakeHuman assets, all released CC0:
+base mesh (`base.obj`, "body" group), the system asset pack (skins, clothes, shoes,
+hair, eyebrows, eyes) and the caucasian young adult shape targets
+(makehumancommunity/makehuman, `data/targets/macrodetails`). Bones carry the joint
+names `person.js` drives, plus `Chest` for breathing; `EyesClosed` is a shape key.
+Source files are not in the repo. Not done: other skin tones and ages (the pack has
+them), eyelashes, expressions, and the same treatment for partner and bystanders.

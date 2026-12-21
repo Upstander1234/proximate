@@ -12,12 +12,12 @@ const UP = V(0, 1, 0);
 
 /** Where things are on the patient, in the world. Offsets are in each joint's own frame. */
 export function bodySites(patient) {
-  const j = patient.joints;
+  const j = patient.joints, f = patient.face;
   const on = (node, x, y, z) => { node.computeWorldMatrix(true); return Vector3.TransformCoordinates(V(x, y, z), node.getWorldMatrix()); };
   const mid = (a, b) => Vector3.Center(j[a].getAbsolutePosition(), j[b].getAbsolutePosition());
   return {
-    mouth: on(j.Head, 0, 0.055, 0.12), nose: on(j.Head, 0, 0.09, 0.13),
-    eyeL: on(j.Head, 0.035, 0.125, 0.12), eyeR: on(j.Head, -0.035, 0.125, 0.12),
+    mouth: on(j.Head, ...(f?.mouth ?? [0, 0, 0.1])), nose: on(j.Head, ...(f?.nose ?? [0, 0.034, 0.104])), // measured on the models
+    eyeL: on(j.Head, ...(f?.eye ?? [0.035, 0.07, 0.095])), eyeR: on(j.Head, -(f?.eye[0] ?? 0.035), ...(f?.eye.slice(1) ?? [0.07, 0.095])),
     shoulderL: on(j.UpperArm_L, 0, -0.03, 0.05), shoulderR: on(j.UpperArm_R, 0, -0.03, 0.05),
     armL: mid("UpperArm_L", "LowerArm_L"), elbowL: on(j.LowerArm_L, 0, 0, 0.05),
     fingerR: on(j.Hand_R, 0, -0.075, 0.005), chest: on(j.Spine, 0, 0.22, 0.12),

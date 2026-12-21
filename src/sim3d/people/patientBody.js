@@ -13,7 +13,7 @@ export function attachPatientBody(person, { armRest = -0.12, limbs = true } = {}
   const meshes = person.root.getChildMeshes(false);
   const matName = (m) => m.material?.name ?? "";
   const torso = meshes.filter((m) => /P_Top/.test(matName(m)) && isUnder(m, person.joints.Spine));
-  const eyeParts = meshes.filter((m) => /EyeWhite|P_Iris|Iris|Pupil|EyeHi/.test(matName(m)));
+  const eyeParts = meshes.filter((m) => /EyeWhite|P_Iris|Iris|Pupil|EyeHi|MH_eyes/.test(matName(m)));
   const pupilMeshes = meshes.filter((m) => /Pupil/.test(matName(m)));
   // Each pupil mesh holds both pupils: remember vertices and each side's centroid.
   const pupilRest = pupilMeshes.map((m) => {
@@ -28,7 +28,9 @@ export function attachPatientBody(person, { armRest = -0.12, limbs = true } = {}
     return { m, pos, side, c };
   });
   let lastMm = -1, t = 0, turn = 0;
-  const { Head, LowerArm_L, LowerArm_R } = person.joints;
+  const { Head, LowerArm_L, LowerArm_R, Chest } = person.joints;
+  // The skinned patient has lid shells over its eyes, and breathes with a chest bone.
+  const lids = meshes.filter((m) => /MH_Lid/.test(matName(m)));
 
   function update(pres, dt = 0) {
     // Movement by level of consciousness: an unresponsive patient is still, a drowsy or confused
@@ -49,6 +51,8 @@ export function attachPatientBody(person, { armRest = -0.12, limbs = true } = {}
   function face(pres) {
     const s = 1 + CHEST_FRAC * pres.chest;
     for (const t of torso) t.scaling.z = s;
+    Chest?.scaling.set(1, 1, s);
+    for (const l of lids) l.isVisible = !pres.eyesOpen;
     for (const e of eyeParts) e.isVisible = pres.eyesOpen;
     // Pupil diameter: scale each pupil about its own center (in the face plane).
     if (Math.abs(pres.pupilMm - lastMm) > 0.05) {
@@ -66,7 +70,7 @@ export function attachPatientBody(person, { armRest = -0.12, limbs = true } = {}
       }
     }
   }
-  return { update, info: { torso: torso.length, eyes: eyeParts.length, pupils: pupilMeshes.length } };
+  return { update, info: { torso: torso.length, eyes: eyeParts.length, pupils: pupilMeshes.length, lids: lids.length } };
 }
 
 function isUnder(node, ancestor) {

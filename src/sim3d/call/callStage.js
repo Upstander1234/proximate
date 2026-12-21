@@ -25,7 +25,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   const { X, Z, bx, bz } = house.local;
   const { posture } = sc.staging;
   const female = sc.sex === "female", build = female ? "b" : "a";
-  const pt = await spawnPerson(scene, { ...randomLook(rng), build, hairStyle: female ? "Hair_Long" : "Hair_Short", top: "#5B6B7A", bottom: "#3B3F46" }, { name: "patient" });
+  const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient" });
   pt.root.rotationQuaternion = null;
   // With the quaternion cleared the model faces local -z at yaw 0.
   const faceFront = house.rotY + Math.PI; // toward the house's own +z
