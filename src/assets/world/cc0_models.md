@@ -1,4 +1,4 @@
-# CC0 photoreal models for streets and buildings (candidates, none downloaded)
+# CC0 photoreal models for streets and buildings (all Poly Haven models: `python3 tools/fetchPolyhaven.py`, into `assets_library/`, not committed)
 
 Source: Poly Haven (polyhaven.com/a/<id>), all CC0. Sizes are glTF with 1K textures. Surfaces: ambientCG, already in use (`pbr_textures.md`).
 
