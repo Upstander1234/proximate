@@ -153,7 +153,40 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       // until the plunger is pressed with the nozzle in a nostril.
       api.hands3d?.start();
     } },
+    // Gloves start off: nothing puts them on but the player.
+    { id: "gloves", label: () => (ppe.gloves ? "Take your gloves off" : "Put on gloves"), run: () => {
+      ppe.gloves = !ppe.gloves;
+      note(ppe.gloves ? "You pull on a pair of nitrile gloves." : "You peel your gloves off inside out.");
+      record("ppe", { id: "gloves", on: ppe.gloves });
+    } },
+    // Held with both hands until let go. The engine's own procedures (headTilt, jawThrust) open the airway.
+    { id: "airway", label: () => (airwayHold ? "Let go of the head" : "Open the airway"),
+      children: () => (airwayHold ? [{ id: "airway_off", label: "Let go", run: () => letGo(true) }]
+        : [{ id: "headTilt", label: "Head tilt, chin lift", run: () => holdHead("headTilt") },
+          { id: "jawThrust", label: "Jaw thrust", run: () => holdHead("jawThrust") }]) },
   ];
+  const ppe = { gloves: false };
+  let airwayHold = null;
+  function holdHead(id) {
+    airwayHold = id;
+    runtime.give(id);
+    note(id === "headTilt" ? `One hand on ${poss} forehead, two fingers under the chin, and you tip the head back.`
+      : `Fingers behind the angles of ${poss} jaw, thumbs on the cheekbones, and you lift the jaw forward.`);
+    record("procedure", { id });
+  }
+  function letGo(said) {
+    if (!airwayHold) return;
+    record("release", { id: airwayHold });
+    airwayHold = null;
+    if (said) note("You let go of the head.");
+  }
+  // Both hands are on the head while it is held: any other job takes them off it.
+  for (const a of ACTIONS) {
+    if (a.id === "airway" || a.id === "gloves") continue;
+    const take = (run) => () => { letGo(true); run(); };
+    if (a.run) { a.raw = a.run; a.run = take(a.run); }
+    if (a.children) { const kids = a.children; a.children = () => kids().map((c) => ({ ...c, run: take(c.run) })); }
+  }
 
   function update() {
     updateBp();
@@ -214,7 +247,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     observed: () => measured,
     /** A partner put a device on: it is the same device, with the same error and delay. */
     deviceOn(id) {
-      if (id === "pulseox" && !oxState.on) ACTIONS.find((a) => a.id === "ox").run();
+      if (id === "pulseox" && !oxState.on) ACTIONS.find((a) => a.id === "ox").raw(); // the partner's hands, not the player's
       if (id === "bpcuff" && !cuffState.bp) putCuff("adult");
     },
     /** A reading the partner called out goes on the same record as the player's own. */
@@ -222,7 +255,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     squeeze: { down() { if (bag.on && bag.down == null) bag.down = now(); }, up: bagBreath },
     get bagging() { return bag.on; },
     /** What the hands are doing right now, for the animation. */
-    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null }; },
+    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, gloves: ppe.gloves, airway: airwayHold }; },
     /** For checks: cuff pressure, what has been marked, and how many sounds have played. */
     get bp() { return cuffState.bp && { pressure: cuffState.bp.pressure, ...cuffState.bp.marks, beats: cuffState.beats }; },
     dispose() { feed.remove(); ox.remove(); dial.remove(); audio?.close(); } };

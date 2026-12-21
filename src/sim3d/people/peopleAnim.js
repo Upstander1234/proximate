@@ -8,6 +8,9 @@ const EYE_M = 1.6;          // standing eye height of the player
 const PERSONAL_M = 0.95;    // closer than this and the bystander gives way
 const RETURN_M = 1.7;       // and goes back once the crew is this far from where they stood
 const STEP_SPEED = 0.9;     // m/s
+// [A] Head-tilt extension at the head joint, about 20 degrees: the sniffing-to-extended range for an
+// adult; no measured anchor for the model's neck split between joints.
+const HEAD_TILT_RAD = -0.35;
 
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -25,6 +28,7 @@ function headTurn(person, world) {
 }
 
 export function createPeopleAnim({ scene, patient, posture, facing, bystander, painAt = null }) {
+  const airway = { k: 0, tilt: 0 };
   let t = 0, levels = null, sceneUi = null, talkUntil = 0, byUntil = 0, talker = "player";
   const look = { pt: [0, 0], by: [0, 0] };
   const home = bystander.root.position.clone();
@@ -103,6 +107,14 @@ export function createPeopleAnim({ scene, patient, posture, facing, bystander, p
     const pose = patientPose({ posture, levels, t, breath: pres.chest, painAt });
     const speaker = t < talkUntil ? (talker === "partner" ? mover?.head : eye) : eye && Vector3.Distance(eye, ptHead) < 3 ? eye : null;
     turnHead(patient, pose, look.pt, speaker, now.awake ? 1 - 0.6 * levels.panic : now.drowsy && t < talkUntil ? 0.4 : 0, dt);
+    // Hands on the head: brought to midline, and tipped back for a head tilt (a jaw thrust keeps it neutral).
+    const hold = ui?.hands?.airway;
+    airway.k += ((hold ? 1 : 0) - airway.k) * ease(3, dt);
+    if (hold) airway.tilt = hold === "headTilt" ? HEAD_TILT_RAD : 0;
+    if (airway.k > 0.001) {
+      const h = (pose.a.Head ??= [0, 0, 0]);
+      h[0] += (airway.tilt - h[0]) * airway.k; h[1] *= 1 - airway.k; h[2] *= 1 - airway.k;
+    }
     patient.drive(pose, ease(7, dt));
 
     const crew = [feet, partnerAt].filter(Boolean);

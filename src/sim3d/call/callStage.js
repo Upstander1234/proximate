@@ -6,6 +6,7 @@ import { spawnPerson, randomLook } from "../people/person.js";
 import { attachPatientBody } from "../people/patientBody.js";
 import { createPeopleAnim } from "../people/peopleAnim.js";
 import { createHandsOn } from "../people/handsOn.js";
+import { savedLook, DEFAULT_LOOK } from "../ui/customize.js";
 
 const FLOOR = 0.04;         // top of the floor finish
 const BODY_HALF = 0.09;     // [A] half the depth of a supine trunk
@@ -63,7 +64,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   // body.update drives the face and chest, then everyone's posture.
   const body = { info: face.info, anim, update(pres, dt, ctx) { face.update(pres, dt); anim.update(pres, dt, ctx); } };
 
-  const handsOn = createHandsOn({ scene, patient: pt });
+  const handsOn = createHandsOn({ scene, patient: pt, skin: (savedLook() ?? DEFAULT_LOOK).skin });
 
   return { patient: pt, body, handsOn, bystander: by, facing, kneelOff, floorY: FLOOR };
 }

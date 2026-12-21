@@ -10,6 +10,13 @@ import { loadGlove, createGlove } from "./gloveHand.js";
 const V = (x, y, z) => new Vector3(x, y, z);
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const UP = V(0, 1, 0);
+const GLOVE = "#6B54B4";
+// The skin texture's mean color (the patient models'), tinted the way customize.js tints the body.
+const SKIN_BASE = Color3.FromHexString("#D9A47E");
+const bareHex = (tint) => SKIN_BASE.multiply(Color3.FromHexString(tint ?? "#FFFFFF")).toHexString();
+// Pulling on both gloves takes a few seconds (reference: one glove pulled on in about 2 s); off is quicker.
+const GLOVES_ON_S = 5, GLOVES_OFF_S = 3;
+const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
 
 /** Where things are on the patient, in the world. Offsets are in each joint's own frame. */
 export function bodySites(patient) {
@@ -22,6 +29,9 @@ export function bodySites(patient) {
     shoulderL: on(j.UpperArm_L, 0, -0.03, 0.05), shoulderR: on(j.UpperArm_R, 0, -0.03, 0.05),
     armL: mid("UpperArm_L", "LowerArm_L"), elbowL: on(j.LowerArm_L, 0, 0, 0.05),
     fingerR: on(j.Hand_R, 0, -0.075, 0.005), chest: on(j.Spine, 0, 0.22, 0.12),
+    // Hand places on the head, a little off the skin (head frame: y up the face, z out of it).
+    forehead: on(j.Head, 0, 0.125, 0.12), chin: on(j.Head, 0, -0.065, 0.085),
+    jawL: on(j.Head, 0.072, -0.03, 0.03), jawR: on(j.Head, -0.072, -0.03, 0.03),
   };
 }
 
@@ -85,12 +95,14 @@ function makeProps(scene) {
   function arm(name) {
     const n = group(`arm_${name}`);
     const sleeve = part(cyl("sleeve", 0.28, 0.064, { diameterBottom: 0.09, diameterTop: 0.058 }), "#26344F", n, 0, -0.014, -0.226); sleeve.rotation.x = Math.PI / 2;
-    const hand = { n, side: name === "L" ? -1 : 1, dirs: null, at: null, glove: null };
+    const hand = { n, side: name === "L" ? -1 : 1, dirs: null, at: null, glove: null, hex: GLOVE,
+      /** Glove or bare skin: the same hand mesh, recolored. */
+      paint(hex) { if (hex === hand.hex) return; hand.hex = hex; if (hand.glove) hand.glove.mesh.material = mat(hex); } };
     poseHand(hand, HAND_POSES.open, 1);
     loadGlove().then((data) => {
       if (n.isDisposed()) return;
       hand.glove = createGlove(scene, data, hand.side);
-      part(hand.glove.mesh, "#6B54B4", n);
+      part(hand.glove.mesh, hand.hex, n);
       poseHand(hand, HAND_POSES.open, 0);
     });
     return hand;
@@ -124,8 +136,9 @@ function alongY(node, dir) {
   else Quaternion.RotationAxisToRef(axis.normalize(), Math.acos(Math.max(-1, Math.min(1, d.y))), node.rotationQuaternion);
 }
 
-export function createHandsOn({ scene, patient }) {
+export function createHandsOn({ scene, patient, skin }) {
   const props = makeProps(scene);
+  const bare = bareHex(skin);
   const show = (n, on, at) => { n.setEnabled(on); if (on && at) n.position.copyFrom(at); };
   let t = 0, seen = null, act = null, kitWas = null, cotWas = null, lastTask = null, out = { L: null, R: null };
   let held = null; // hands placed by a hands-on interaction (../interact/), which wins over everything else
@@ -139,6 +152,7 @@ export function createHandsOn({ scene, patient }) {
       else if (e.kind === "finding" && e.what === "pupils") [name, dur] = ["pupils", 3.2];
       else if ((e.kind === "attach" || e.kind === "detach") && e.id === "bpcuff" && !partnerDid) [name, dur] = ["cuff", 2.4];
       else if ((e.kind === "attach" || e.kind === "detach") && e.id === "pulseox" && !partnerDid) name = "ox";
+      else if (e.kind === "ppe" && e.id === "gloves") [name, dur] = e.on ? ["gloves", GLOVES_ON_S] : ["ungloves", GLOVES_OFF_S];
       if (name) act = { name, dur, t0: t, deep: name === "rouse" && dur > 3 };
     }
     seen = events.length;
@@ -152,9 +166,24 @@ export function createHandsOn({ scene, patient }) {
   }
 
   /** Where the player's two hands are wanted now: { L, R, grip } or null for hands out of view. */
-  function playerWants(ctx, s, near) {
+  function playerWants(ctx, s, near, eye, forward) {
     const h = ctx.sceneUi.hands, plus = (v, x, y, z) => v.add(V(x, y, z));
     const a = act, u = a ? (t - a.t0) / a.dur : 0;
+    // Gloves: one hand held out, fingers spread, the other pinching the cuff and drawing it up over
+    // the wrist; then the other hand. Off: pinched at the wrist and peeled off over the fingers.
+    if (a?.name === "gloves" || a?.name === "ungloves") {
+      const f = V(forward.x, 0, forward.z).normalize(), r = Vector3.Cross(UP, f).normalize();
+      const base = eye.add(f.scale(0.36)).addInPlace(V(0, -0.36, 0));
+      const second = u >= 0.5, v = (u % 0.5) / 0.5, on = a.name === "gloves";
+      const pull = on ? 0.09 - 0.17 * smooth(v / 0.85) : -0.08 + 0.24 * smooth(v / 0.85);
+      const worn = (second ? "R" : "L"), puller = second ? "L" : "R";
+      const at = base.add(r.scale(second ? 0.05 : -0.05));
+      const w = { grip: 0.2 };
+      w[worn] = at.add(f.scale(0.02 * Math.sin(v * 20) * (on ? 1 : 0)));
+      w[puller] = at.add(f.scale(pull)).addInPlace(r.scale(second ? -0.025 : 0.025)).addInPlace(V(0, 0.03, 0));
+      if (worn === "L") { w.poseL = "open"; w.pose = "pinch"; } else { w.pose = "open"; w.poseL = "pinch"; }
+      return w;
+    }
     if (ctx.holdingCot || a?.name === "cot") {
       const pts = ctx.cotHandle?.();
       return pts ? { L: pts[0], R: pts[1], grip: 1 } : null;
@@ -170,6 +199,10 @@ export function createHandsOn({ scene, patient }) {
     if (a?.name === "pupils") { const eye = u < 0.5 ? s.eyeL : s.eyeR; return { L: plus(eye, 0, 0.04, 0), R: plus(eye, 0.03, 0.12, 0), grip: 1, light: eye, pose: "pinch", poseL: "cradle" }; }
     if (a?.name === "cuff") { const c = Math.cos(u * 12), d = Math.sin(u * 12); return { L: plus(s.armL, 0.07 * c, 0.05 + 0.04 * d, 0), R: plus(s.armL, -0.07 * c, 0.04, 0.05 * d), grip: 0.7, pose: "packet" }; }
     if (a?.name === "ox") return { L: plus(s.fingerR, 0.06, 0.02, 0), R: plus(s.fingerR, 0, 0.04, 0), grip: 0.7, pose: "pinch" };
+    // Head tilt: a palm on the forehead pressing back, fingertips under the bony chin lifting it.
+    if (h.airway === "headTilt") return { L: s.forehead, R: s.chin, grip: 0.35, gripL: 0.1, pose: "pinch", poseL: "open" };
+    // Jaw thrust: from above the head, fingers hooked behind both angles of the jaw.
+    if (h.airway === "jawThrust") return { L: s.jawL, R: s.jawR, grip: 0.6, gripL: 0.6 };
     if (ctx.sceneUi.bagging) {
       const k = h.squeezing ? 1 : 0, w = taskHands("bvm", s, t, 0, k).hands;
       return { L: w[0], R: w[1], grip: k, gripL: 0.7, bag: k, pose: mixPose(HAND_POSES.open, HAND_POSES.bagSqueeze, 0.45 + 0.55 * k), poseL: "cradle" };
@@ -232,8 +265,18 @@ export function createHandsOn({ scene, patient }) {
 
     const eye = foot?.active ? camera.globalPosition : null;
     const near = !!eye && visible && Vector3.Distance(eye, s.chest) < sceneUi.reach + 0.6;
-    const want = held ?? (eye ? playerWants(ctx, s, near) : null);
-    placePlayer(want, eye ?? Vector3.Zero(), eye ? camera.getForwardRay(1).direction : V(0, 0, 1), dt);
+    const forward = eye ? camera.getForwardRay(1).direction : V(0, 0, 1);
+    const want = held ?? (eye ? playerWants(ctx, s, near, eye, forward) : null);
+    placePlayer(want, eye ?? Vector3.Zero(), forward, dt);
+    // Gloved or bare, hand by hand: while gloves go on or off, each changes when its cuff is drawn.
+    const u = act ? (t - act.t0) / act.dur : 0;
+    for (const side of ["L", "R"]) {
+      const first = side === "L";
+      let gloved = !!sceneUi.hands.gloves;
+      if (act?.name === "gloves") gloved = u > (first ? 0.4 : 0.9);
+      if (act?.name === "ungloves") gloved = u < (first ? 0.4 : 0.9);
+      props[side].paint(gloved ? GLOVE : bare);
+    }
 
     // Things held and things left on the patient.
     const theirs = !!work && mover?.mode === "working";
