@@ -4,6 +4,7 @@
 // own gloved hands, and the things held. It changes no timing and no outcome.
 import { Vector3, MeshBuilder, TransformNode, Color3, Quaternion } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
+import { HAND_POSES } from "./handPoses.js";
 
 const V = (x, y, z) => new Vector3(x, y, z);
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -79,21 +80,45 @@ function makeProps(scene) {
   part(cyl("piece", 0.018, 0.045), "#C7CBD1", steth);
   part(cyl("tube", 0.16, 0.01), "#16161A", steth, 0, 0.08, 0.02);
 
-  /** A gloved hand and forearm along +z, fingertips at z = 0.09. */
+  /** A gloved hand and forearm along +z, with jointed fingers posed from HAND_POSES. */
   function arm(name) {
     const n = group(`arm_${name}`);
-    const sleeve = part(cyl("sleeve", 0.28, 0.064, { diameterBottom: 0.078, diameterTop: 0.056 }), "#26344F", n, 0, 0, -0.21); sleeve.rotation.x = Math.PI / 2;
-    const wrist = part(cyl("wrist", 0.09, 0.052), "#5A86C8", n, 0, 0, -0.04); wrist.rotation.x = Math.PI / 2;
-    part(box("palm", 0.082, 0.032, 0.075), "#5A86C8", n, 0, 0, 0.025);
-    const fingers = new TransformNode("fingers", scene); fingers.parent = n; fingers.position.z = 0.06;
-    for (let i = 0; i < 4; i++) { const f = part(cyl("finger", 0.065, 0.018), "#5A86C8", fingers, -0.03 + i * 0.02, 0, 0.028); f.rotation.x = Math.PI / 2; }
-    const thumb = part(cyl("thumb", 0.06, 0.022), "#5A86C8", n, name === "L" ? 0.05 : -0.05, -0.01, 0.035);
-    thumb.rotation.set(Math.PI / 2, name === "L" ? 0.5 : -0.5, 0, "YXZ");
-    return { n, fingers, at: null };
+    const sleeve = part(cyl("sleeve", 0.28, 0.064, { diameterBottom: 0.078, diameterTop: 0.056 }), "#26344F", n, 0, 0, -0.23); sleeve.rotation.x = Math.PI / 2;
+    const wrist = part(cyl("wrist", 0.08, 0.05), "#5A86C8", n, 0, 0, -0.075); wrist.rotation.x = Math.PI / 2;
+    const bones = BONE_SIZE.map(([len, radius], i) => part(MeshBuilder.CreateCapsule(`bone${i}`, { height: len + 2 * radius, radius, tessellation: 8, subdivisions: 1, capSubdivisions: 3 }, scene), "#5A86C8", n));
+    const hand = { n, bones, side: name === "L" ? -1 : 1, dirs: null, at: null };
+    poseHand(hand, HAND_POSES.open, 1);
+    return hand;
   }
   return { penlight, mask, bag, balloon, cuff, bulb, squeezy, ox, steth, L: arm("L"), R: arm("R"),
     dispose: () => { for (const n of made) n.dispose(); for (const m of mats.values()) m.dispose(); } };
 }
+
+// Bone length and radius in meters, in HAND_POSES order (thumb, then index to little finger).
+// Approximate adult hand with a glove; no anchor.
+const BONE_SIZE = [[0.035, 0.014], [0.042, 0.013], [0.032, 0.0115], [0.026, 0.0105]].concat(
+  [[0.088, 0.04, 0.025, 0.022], [0.085, 0.044, 0.028, 0.023], [0.08, 0.041, 0.027, 0.022], [0.076, 0.032, 0.021, 0.021]]
+    .flatMap(([a, b, c, d]) => [[a, 0.0135], [b, 0.0105], [c, 0.0095], [d, 0.0088]]));
+const WRIST_Z = -0.06; // keeps straight fingertips near z = 0.09 to 0.11, where the placement code expects them
+
+/** Move a hand's fingers toward a captured pose; k = 1 snaps. */
+export function poseHand(hand, pose, k) {
+  hand.dirs ??= pose.map((d) => d.slice());
+  let at = null;
+  for (let i = 0; i < 20; i++) {
+    const d = hand.dirs[i];
+    for (let a = 0; a < 3; a++) d[a] += (pose[i][a] - d[a]) * k;
+    const dir = V(d[0] * hand.side, d[1], d[2]).normalize();
+    if (i % 4 === 0) at = V(0, 0, WRIST_Z); // each chain starts at the wrist
+    const len = BONE_SIZE[i][0], end = at.add(dir.scale(len));
+    alongY(hand.bones[i], dir);
+    hand.bones[i].position.copyFrom(at.addInPlace(end).scaleInPlace(0.5));
+    at = end;
+  }
+}
+
+/** A pose between two captured ones, t from 0 to 1. */
+export const mixPose = (a, b, t) => a.map((d, i) => d.map((v, j) => v + (b[i][j] - v) * t));
 
 /** Point a node's +y along `dir`. */
 function alongY(node, dir) {
@@ -140,18 +165,18 @@ export function createHandsOn({ scene, patient }) {
     }
     if (a?.name === "kit") return { L: plus(a.at, -0.12, 0, 0), R: plus(a.at, 0.12, 0, 0), grip: u > 0.5 ? 1 : 0 };
     if (!near) return null;
-    if (a?.name === "rouse") { const k = 0.035 * Math.sin((t - a.t0) * 14) * (u > 0.2 ? 1 : 0); return { L: plus(s.shoulderL, 0, k, 0), R: plus(s.shoulderR, 0, -k, 0), grip: 0.6 }; }
-    if (a?.name === "pupils") { const eye = u < 0.5 ? s.eyeL : s.eyeR; return { L: plus(eye, 0, 0.04, 0), R: plus(eye, 0.03, 0.12, 0), grip: 1, light: eye }; }
-    if (a?.name === "nose") return { L: plus(s.mouth, 0, -0.02, 0), R: plus(s.nose, 0, 0.04, 0), grip: 1 };
-    if (a?.name === "cuff") { const c = Math.cos(u * 12), d = Math.sin(u * 12); return { L: plus(s.armL, 0.07 * c, 0.05 + 0.04 * d, 0), R: plus(s.armL, -0.07 * c, 0.04, 0.05 * d), grip: 0.7 }; }
-    if (a?.name === "ox") return { L: plus(s.fingerR, 0.06, 0.02, 0), R: plus(s.fingerR, 0, 0.04, 0), grip: 0.7 };
+    if (a?.name === "rouse") { const k = 0.035 * Math.sin((t - a.t0) * 14) * (u > 0.2 ? 1 : 0); return { L: plus(s.shoulderL, 0, k, 0), R: plus(s.shoulderR, 0, -k, 0), grip: 0.6, pose: "wrap" }; }
+    if (a?.name === "pupils") { const eye = u < 0.5 ? s.eyeL : s.eyeR; return { L: plus(eye, 0, 0.04, 0), R: plus(eye, 0.03, 0.12, 0), grip: 1, light: eye, pose: "pinch", poseL: "cradle" }; }
+    if (a?.name === "nose") return { L: plus(s.mouth, 0, -0.02, 0), R: plus(s.nose, 0, 0.04, 0), grip: 1, pose: "nasal", poseL: "cradle" };
+    if (a?.name === "cuff") { const c = Math.cos(u * 12), d = Math.sin(u * 12); return { L: plus(s.armL, 0.07 * c, 0.05 + 0.04 * d, 0), R: plus(s.armL, -0.07 * c, 0.04, 0.05 * d), grip: 0.7, pose: "packet" }; }
+    if (a?.name === "ox") return { L: plus(s.fingerR, 0.06, 0.02, 0), R: plus(s.fingerR, 0, 0.04, 0), grip: 0.7, pose: "pinch" };
     if (ctx.sceneUi.bagging) {
       const k = h.squeezing ? 1 : 0, w = taskHands("bvm", s, t, 0, k).hands;
-      return { L: w[0], R: w[1], grip: k, gripL: 0.7, bag: k };
+      return { L: w[0], R: w[1], grip: k, gripL: 0.7, bag: k, pose: mixPose(HAND_POSES.open, HAND_POSES.bagSqueeze, 0.45 + 0.55 * k), poseL: "cradle" };
     }
     if (h.steth || h.pumping || h.releasing) {
       const bulbAt = plus(s.elbowL, 0.14, 0.14, 0.02);
-      return { L: h.steth ? plus(s.elbowL, 0, 0.035, 0) : null, R: bulbAt, grip: h.pumping ? 0.5 + 0.5 * Math.sin(t * 9) : 0.5, gripL: 0.3,
+      return { L: h.steth ? plus(s.elbowL, 0, 0.035, 0) : null, R: bulbAt, grip: h.pumping ? 0.5 + 0.5 * Math.sin(t * 9) : 0.5, gripL: 0.3, poseL: "palpate",
         bulb: bulbAt, turn: h.releasing ? Math.sin(t * 3) * 0.5 : 0 };
     }
     return null;
@@ -170,7 +195,11 @@ export function createHandsOn({ scene, patient }) {
       arm.n.position.copyFrom(arm.at.subtract(dir.scale(0.07)));
       arm.n.lookAt(arm.n.position.add(dir));
       arm.n.rotation.z = side === "R" ? (want.turn ?? 0) : 0;
-      arm.fingers.rotation.x = 1.3 * (side === "L" ? want.gripL ?? want.grip : want.grip);
+      // A named or blended pose from the reference footage, else open to wrapped by how hard the grip is.
+      let pose = (side === "L" ? want.poseL ?? (want.gripL === undefined ? want.pose : null) : want.pose) ?? null;
+      if (typeof pose === "string") pose = HAND_POSES[pose];
+      pose ??= mixPose(HAND_POSES.open, HAND_POSES.wrap, side === "L" ? want.gripL ?? want.grip : want.grip);
+      poseHand(arm, pose, ease(14, dt));
       out[side] = arm.at;
     }
   }
