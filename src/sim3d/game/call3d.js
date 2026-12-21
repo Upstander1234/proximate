@@ -180,7 +180,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   }
   // Civilian traffic (?cars=N, default 24; 0 turns it off).
   const nCars = Number(qs.get("cars") ?? (MAP.id === "slice" ? 24 : 90)); // [G] the city is four times the area
-  const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, avoid: [MAP.station] }) : null;
+  const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
   // The call, loaded as data (?scen=, default `od`), at the map's call address: dispatched 15 s in (or press P).
   const sc = loadScenario(qs.get("scen") ?? "od");

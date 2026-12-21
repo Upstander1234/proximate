@@ -34,6 +34,8 @@ try {
           meshes: s.meshes.length, active: s.getActiveMeshes().length, materials: s.materials.length,
           heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
           chunks: window.__proximate3d.world.chunks?.live ?? null,
+          carsNear: (() => { const P = window.__proximate3d, c = P.vehicle && P.scene.getMeshByName("chassis")?.position; const cars = P.traffic?.cars ?? [];
+            return c ? `${cars.filter((k) => Math.hypot(k.x - c.x, k.y - c.z) < 500).length}/${cars.length}` : null; })(),
           top: Object.entries(s.meshes.reduce((a, m) => { const k = m.name.split(/[_|]/)[0]; a[k] = (a[k] ?? 0) + 1; return a; }, {}))
             .sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k}:${n}`).join(" ") });
       }, 3000);

@@ -139,14 +139,22 @@ function segDir(P, i, t) {
  * createTraffic(map, world, opts) -> { cars, step(dt, t, amb) }.
  * world: buildWorld's result (signals with heads, used for phase offsets).
  * opts: { rng, count, hour, avoid (node ids never chosen as trip ends),
+ *   focus (() => { x, y }: trips start and end within `reach` m of it, so a 100 km^2 map keeps its
+ *   cars round the player instead of spread across the region),
  *   driverOverride (fields merged into every drawn driver; tests use it for sober, rested drivers) }.
  * amb: { x, y, vx, vy, sirenOn } in map coordinates, or null.
  */
-export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = [], driverOverride = null } = {}) {
+export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = [], driverOverride = null, focus = null, reach = 900 } = {}) {
   const g = buildRoadGraph(map);
   const nodeIds = map.nodes.map((n) => n.id).filter((id) => !avoid.includes(id) && (g.out.get(id)?.length ?? 0) > 0);
   const sigOffset = new Map((world?.signals ?? []).map((s) => [s.node, s.offset]));
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+  // A trip end near the focus when there is one (falls back to anywhere if nothing is in reach).
+  const pickNode = () => {
+    if (!focus) return pick(nodeIds);
+    const f = focus(), near = nodeIds.filter((id) => { const n = g.nodeById.get(id); return Math.abs(n.x - f.x) < reach && Math.abs(n.y - f.y) < reach; });
+    return pick(near.length >= 2 ? near : nodeIds);
+  };
 
   // New trip from `fromId`. With `via` (the edge the car is on now), the trip is
   // [via, ...route] so the polyline continues the current lane without a jump; a
@@ -154,7 +162,7 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
   function newTrip(car, fromId, via = null) {
     const deadEnd = (g.out.get(fromId)?.length ?? 0) <= 1;
     for (let tries = 0; tries < 12; tries++) {
-      const to = pick(nodeIds);
+      const to = pickNode();
       if (to === fromId) continue;
       const r = route(g, fromId, to);
       if (!r?.length) continue;
@@ -172,7 +180,7 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
   for (let i = 0; i < count; i++) {
     const d = { ...drawDriver(rng, { hour, purpose: pick(["commute", "errand", "leisure", "late"]) }), ...driverOverride };
     const car = { id: i, d, lane: rng() < 0.5 ? 0 : 1, s: 0, v: 0, a: 0, lat: 0, pull: 0, notice: 0, reaction: null, yielding: false, lapse: 0, hist: [], perceived: null, x: 0, y: 0, hx: 0, hy: 1, len: CAR_LEN, kind: pick(["sedan", "sedan", "suv", "suv2", "truck"]) };
-    if (!newTrip(car, pick(nodeIds))) continue;
+    if (!newTrip(car, pickNode())) continue;
     // Start partway along the first edge so cars are spread out.
     car.p = driverParams(d, car.path[0].speed);
     car.v = car.p.v0 * 0.6;
