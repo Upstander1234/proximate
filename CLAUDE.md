@@ -286,7 +286,8 @@ Full background for each is in git history; search it by subject.
 - Live-physiology exam text: `probes.opqrst/sample/history` never audited;
   `palp/abdo` waits on a per-region pain model.
 - Zero-To-Hero campaign: every chapter wired, every line of dialogue is a
-  placeholder; 3D rendering for the solo prologue (render pref is store-only);
+  placeholder; moving it into the 3D city is planned and started in
+  `docs/design/zth3d.md` (check `verifyLife3d.mjs`); 3D rendering for the solo prologue (render pref is store-only);
   `g.serviceCommitment` has no consumer; exams are stat rolls, not scenario
   batteries; Ch.4 funding-cut windows for Ch.2/3 unbuilt.
 - Zero-To-Hero click-test leftovers (`docs/bugreports/zth_clicktest_2026-12-14.md`,
