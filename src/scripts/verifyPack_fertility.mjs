@@ -11,6 +11,7 @@ import fertilityPack, {
   CONTRACEPTION,
   insuranceCoverage,
 } from "../campaign/content/fertility.js";
+import { enroll } from "../campaign/content/health.js";
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : fail++; console.log(`${c ? "PASS" : "FAIL"}  ${m}`); };
@@ -471,8 +472,23 @@ for (const ev of pack.events) {
 }
 ok(dashFailures.length === 0, `no em/en dashes in player text (${dashFailures.join(", ") || "none"})`);
 
-// Test 26: Insurance coverage helper defaults to 0
-ok(insuranceCoverage(base(), "fertility") === 0, "insuranceCoverage defaults to 0");
+// Test 26: Treatment is billed through the health plan the player bought (health.js).
+{
+  const uninsured = base({ money: 20000, age: 30 });
+  ok(insuranceCoverage(uninsured, 12000) === 12000, "with no plan the player pays the whole charge");
+  const insured = enroll(base({ money: 20000, age: 30 }), "marketplace");
+  const share = insuranceCoverage(insured, 12000);
+  ok(share > 0 && share < 12000, `the marketplace plan pays part of IVF (player pays $${share})`);
+  const ivf = pack.activities.find((a) => a.id === "ivfCycle");
+  const before = insured.money;
+  const after = ivf.run(insured, makeRng(3));
+  ok(Math.abs(before - after.money - share) < 0.01, "an insured IVF cycle charges the plan's share, once");
+  ok(after.life.health?.bills?.some((b) => b.service === "IVF cycle"), "the IVF cycle appears on the health bills");
+  ok(after.life.health.insurance.deductibleMet > 0, "the IVF cycle counts toward the deductible");
+  ok(!("money" in (ivf.effects || {})), "IVF is not also charged through effects.money (no double charge)");
+  const again = insuranceCoverage(after, 12000);
+  ok(again < share, `a second cycle costs less once the deductible is met ($${again})`);
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
