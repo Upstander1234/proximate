@@ -53,6 +53,7 @@ import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createMic } from "../../dialogue/voice/mic.js";
 import { createTalkBox } from "../ui/talkBox.js";
 import { PI } from "../../gear.js";
+import { createThirdPerson } from "../player/thirdPerson.js";
 import { createOnFoot } from "../player/onFoot.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot } from "../equipment/kitBag.js";
@@ -259,6 +260,8 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   // On foot: F gets out at the driver's door, and back in when standing at it.
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings?.get().mouseSensitivity ?? 1 });
   if (world) foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
+  // C while on foot: see yourself from behind (player/thirdPerson.js).
+  const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !nasal?.active });
   chassis.checkCollisions = true;
   const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7), 0, EYE[2]), chassis.getWorldMatrix());
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
@@ -873,7 +876,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     }
     nasal?.update(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
-    const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: scene.activeCamera,
+    const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
       kit, cot, holdingCot, cotHandle }) : null;
     if (mover) {
       let work = null;
@@ -1002,6 +1005,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     }
     for (let i = 0; i < n; i++) { veh.step(1 / 60); pe._step(1 / 60); }
     if (!nasal?.active) foot.update(n / 60); // kneeling over the face: the feet stay put
+    third.update(n / 60);
     pushCot();
     streetPeople();
     stepPartner(n / 60);
@@ -1109,7 +1113,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, orderPartner, rearPoint, doors, kit, kitAction, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, toggleFoot, menu, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, orderPartner, rearPoint, doors, kit, kitAction, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();

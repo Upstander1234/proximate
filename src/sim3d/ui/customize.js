@@ -28,10 +28,10 @@ function hideCovered(meshes, k) {
   }
 }
 const SHAPES = [["build", "Build"], ["waist", "Waist"], ["hips", "Hips"], ["chest", "Chest"], ["shoulders", "Shoulders"]];
-const DEFAULT = { body: "f", hair: "braid", hairColor: "#141012", skin: "#FFFFFF", outfit: "tshirtjeans", height: 1, shapes: {} };
+export const DEFAULT_LOOK = { body: "f", hair: "braid", hairColor: "#141012", skin: "#FFFFFF", outfit: "tshirtjeans", height: 1, shapes: {} };
 
 export function savedLook() {
-  try { const v = JSON.parse(localStorage.getItem(KEY)); return v ? { ...DEFAULT, ...v } : null; } catch { return null; }
+  try { const v = JSON.parse(localStorage.getItem(KEY)); return v ? { ...DEFAULT_LOOK, ...v } : null; } catch { return null; }
 }
 
 /** Show the chosen hair and outfit, color them and shape the body. */
@@ -40,7 +40,7 @@ export function applyLook(meshes, root, look) {
     const part = /(?:^|_)(G|H)_([a-z]+)/.exec(m.name); // a two-material hair mesh loads as H_x_primitive0 and 1
     if (part) m.setEnabled(part[1] === "H" ? part[2] === look.hair : part[2] === look.outfit);
     const name = m.material?.name ?? "";
-    if (/MH_Hair/.test(name)) m.material.roughness = 0.5;
+    if (/MH_Hair/.test(name)) m.material.roughness = 0.65;
     if (/MH_Hair/.test(name)) m.material.albedoColor = Color3.FromHexString(look.hairColor).toLinearSpace();
     if (/MH_skin|MH_Lid$/.test(name)) m.material.albedoColor = Color3.FromHexString(look.skin).toLinearSpace();
     if (/MH_LidLine|MH_Lid$/.test(name)) m.isVisible = false; // eyes open
@@ -54,7 +54,7 @@ export function applyLook(meshes, root, look) {
 
 /** Open the screen; resolves with the saved look when the player is done. */
 export function openCustomizer(parent = document.body) {
-  const look = savedLook() ?? structuredClone(DEFAULT);
+  const look = savedLook() ?? structuredClone(DEFAULT_LOOK);
   const el = (tag, style, text) => { const n = document.createElement(tag); if (style) n.style.cssText = style; if (text) n.textContent = text; return n; };
   const box = el("div", "position:fixed;inset:0;z-index:1000;display:flex;background:#1b1f27;color:#e8eaf0;font:14px system-ui,sans-serif");
   const canvas = el("canvas", "flex:1;min-width:0;height:100%;touch-action:none;outline:none");

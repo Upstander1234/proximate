@@ -9,7 +9,7 @@ import { basePose } from "./pose.js";
 
 const containers = new Map();
 async function container(scene, build) {
-  if (!containers.has(build)) containers.set(build, LoadAssetContainerAsync(`/models/${build.startsWith("patient_") ? build : `person_${build}`}.glb`, scene));
+  if (!containers.has(build)) containers.set(build, LoadAssetContainerAsync(`/models/${/^(patient|player)_/.test(build) ? build : `person_${build}`}.glb`, scene));
   return containers.get(build);
 }
 

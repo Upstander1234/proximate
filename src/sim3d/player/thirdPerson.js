@@ -1,0 +1,98 @@
+// thirdPerson.js: the player's own body, seen from behind and above the shoulder. C toggles it while on
+// foot. The body is the character from the first-play screen (ui/customize.js): its build, height, shape,
+// skin and hair, in the EMS uniform, since a call is worked on duty. It walks when the player walks. The
+// camera pulls in where a wall, a vehicle or a person would come between it and the head. Off while kneeling at
+// the patient's face and during close-ups.
+import { FreeCamera, Vector3, Ray } from "@babylonjs/core";
+import { spawnPerson } from "../people/person.js";
+import { savedLook, applyLook, DEFAULT_LOOK } from "../ui/customize.js";
+import { EYE_M } from "./onFoot.js";
+
+const BACK = 2.4, UP = 0.35, STRIDE = 1.4; // camera distance and rise (m); one gait cycle per 1.4 m
+
+export function createThirdPerson(scene, foot, { signal, allowed = () => true } = {}) {
+  const cam = new FreeCamera("thirdCam", new Vector3(0, EYE_M, 0), scene);
+  cam.minZ = 0.05;
+  cam.fov = foot.camera.fov;
+  let on = false, person = null, loading = null, phase = 0, last = null;
+  const own = new Set();
+
+  function load() {
+    loading ??= (async () => {
+      const look = { ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" };
+      const p = await spawnPerson(scene, { model: `player_${look.body}` }, { name: "self" });
+      const meshes = p.root.getChildMeshes(false);
+      applyLook(meshes, p.root, look);
+      for (const m of meshes) { m.isPickable = false; m.checkCollisions = false; own.add(m); }
+      person = p;
+      person.root.setEnabled(on);
+      return p;
+    })();
+    return loading;
+  }
+
+  function set(want) {
+    if (want === on) return;
+    on = want;
+    scene.activeCamera = on ? cam : foot.camera;
+    if (on) load();
+    person?.root.setEnabled(on);
+    last = null;
+  }
+
+  addEventListener("keydown", (e) => {
+    if (e.code !== "KeyC" || e.repeat || !foot.active) return;
+    if (!on && !allowed()) return;
+    set(!on);
+  }, { signal });
+
+  // Anything solid that can be seen: a vehicle's body is drawn by meshes that are not its collider.
+  const walls = (m) => m.isEnabled() && m.isVisible && (m.isPickable || m.checkCollisions) && !own.has(m);
+
+  function update(dt) {
+    if (on && (!foot.active || !allowed())) {
+      on = false; // getting back in already set the cab camera
+      person?.root.setEnabled(false);
+    }
+    if (!on && scene.activeCamera === cam) scene.activeCamera = foot.camera;
+    if (on && scene.activeCamera === foot.camera) scene.activeCamera = cam; // foot.enter (a door, the stairs) took it back
+    // A close-up (interact/session.js) borrows the view and gives this camera back when it ends.
+    person?.root.setEnabled(on && scene.activeCamera === cam);
+    if (!on || !person) return;
+    const eye = foot.position, yaw = foot.yaw;
+    const ground = eye.y - EYE_M;
+    const r = person.root;
+    r.rotationQuaternion = null;
+    r.position.set(eye.x, ground, eye.z);
+    r.rotation.set(0, yaw + Math.PI, 0);
+    const moved = last ? Math.hypot(eye.x - last.x, eye.z - last.z) : 0;
+    last = { x: eye.x, z: eye.z };
+    if (dt > 0 && moved / dt > 0.2) { phase += moved / STRIDE; person.setPose("walk", phase); } else person.setPose("stand");
+
+    const pitch = foot.camera.rotation.x; // down is positive
+    const dir = new Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    const head = new Vector3(eye.x, eye.y + 0.05, eye.z);
+    const want = head.subtract(dir.scale(BACK)).add(new Vector3(0, UP, 0));
+    const toCam = want.subtract(head);
+    const len = toCam.length();
+    toCam.normalize();
+    // Five rays, the middle and four 25 cm round it, so the view does not slip through a doorway or
+    // between seats into a cab: the camera stops short of the nearest thing any of them meets.
+    const side = Vector3.Cross(toCam, Vector3.Up()).normalize(), up = Vector3.Cross(side, toCam).normalize();
+    let d = len;
+    for (const [a, b] of [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) {
+      const from = head.add(side.scale(a)).add(up.scale(b));
+      const hit = scene.pickWithRay(new Ray(from, toCam, len), walls);
+      if (hit?.hit) d = Math.min(d, Math.max(0.3, hit.distance - 0.2));
+    }
+    cam.position.copyFrom(head.add(toCam.scale(d)));
+    cam.setTarget(head.add(dir.scale(3)));
+  }
+
+  return {
+    camera: cam, update,
+    get active() { return on; },
+    off: () => set(false),
+    dispose() { person?.dispose(); cam.dispose(); },
+  };
+}

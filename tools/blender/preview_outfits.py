@@ -91,6 +91,19 @@ for k, name in enumerate(SPEC):
                 if (not hit[0] and z > 0.5 * H) or (hit[0] and hit[4].name.startswith("body")):
                     bare += 1
     print("COVER", name, bare)
+    if os.environ.get("POKE"):  # what shows through over the bust, on a 3 mm grid
+        seen = {}
+        for i in range(-45, 46):
+            for j in range(20):
+                if abs(i) < 12:
+                    continue
+                z = (0.69 + 0.065 * j / 19) * H
+                hit = scene.ray_cast(dg, Vector((i * 0.003, -2, z)), Vector((0, 1, 0)))
+                if hit[0] and not hit[4].name.startswith((f"G_{name}_", "H_")):
+                    key = hit[4].name
+                    seen.setdefault(key, []).append((round(i * 0.003, 3), round(z / H, 3), round(hit[1].y, 3)))
+        for key, pts in seen.items():
+            print("POKE", name, key, len(pts), pts[:4])
     if bare:
         continue
     scene.render.filepath = os.path.join(out, f"{name}.png")

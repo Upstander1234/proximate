@@ -60,6 +60,27 @@ for line in open(os.path.join(SRC, "targets", f"caucasian-{'male' if SEX == 'm' 
         BV[int(p[0])] += Vector((x, -z, y))
 
 
+# The player's face is moved toward the 2D base figure with more CC0 shape files: larger eyes, a small
+# nose and mouth, a narrow jaw and pointed chin.
+if PLAYER and SEX == "f":
+    for shape, k in (("l-eye-scale-incr", 0.75), ("r-eye-scale-incr", 0.75), ("l-eye-height2-incr", 0.35), ("r-eye-height2-incr", 0.35),
+                     ("nose-scale-horiz-decr", 0.55), ("nose-scale-vert-decr", 0.45), ("nose-volume-decr", 0.5), ("nose-point-up", 0.35),
+                     ("mouth-scale-horiz-decr", 0.3), ("mouth-upperlip-volume-incr", 0.35), ("mouth-lowerlip-volume-incr", 0.3),
+                     ("chin-width-decr", 0.6), ("chin-height-decr", 0.35), ("head-invertedtriangular", 0.45), ("head-oval", 0.35)):
+        for line in open(os.path.join(SRC, "face", f"{shape}.target")):
+            p = line.split()
+            if len(p) == 4 and p[0].isdigit():
+                x, y, z = map(float, p[1:])
+                BV[int(p[0])] += Vector((x, -z, y)) * k
+    # The young female bust is a cone pointing out to the side, which every top showed as a point.
+    for shape, k in (("breast-point-decr", 1.0), ("breast-dist-decr", 0.6)):
+        for line in open(os.path.join(SRC, "breast", f"{shape}.target")):
+            p = line.split()
+            if len(p) == 4 and p[0].isdigit():
+                x, y, z = map(float, p[1:])
+                BV[int(p[0])] += Vector((x, -z, y)) * k
+
+
 def read_mhclo(path):
     """Fitting of a proxy mesh onto the base: per vertex [(base index, weight)], offset; and hidden base verts."""
     fit, scales, hidden, mode, obj = [], {}, set(), None, None
@@ -275,7 +296,7 @@ for c in LOOK["clothes"]:
     _, h = proxy("clothes", c, c, alpha=True)
     hidden |= h
 eyes_dir = os.path.join(PACK, "eyes", "materials")
-iris = next(os.path.join(eyes_dir, f) for f in sorted(os.listdir(eyes_dir)) if f.startswith("brownlight") and f.endswith(".png"))
+iris = next(os.path.join(eyes_dir, f) for f in sorted(os.listdir(eyes_dir)) if f.startswith("green" if PLAYER and SEX == "f" else "brownlight") and f.endswith(".png"))
 proxy("eyes", "low-poly", "eyes", alpha=True, rough=0.15, diffuse=iris, size=512)
 proxy("eyebrows", LOOK["brow"], "brows", alpha=True, size=512)
 bpy.data.objects["brows"].data.transform(Matrix.Translation((0, -0.012, 0)))
@@ -284,6 +305,13 @@ if LOOK["hair"]:
 
 sd = os.path.join(PACK, "skins", LOOK["skin"])
 skin_png = os.path.join(sd, next(f for f in os.listdir(sd) if f.endswith(".png")))
+_im = bpy.data.images.load(skin_png)
+_im.scale(1536, 1536)
+_im.filepath_raw = os.path.join(SRC, f"skin_{SEX}.jpg")
+_im.file_format = "JPEG"
+_im.save()
+skin_png = _im.filepath_raw
+bpy.data.images.remove(_im)
 faces = [f for f in body_faces if not any(v in hidden for v, _ in f)]
 body = build("body", BV, BT, faces, mat("MH_skin", skin_png, rough=0.55, size=2048))
 skin(body, [W[s] for s in body["src"]])
