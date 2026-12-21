@@ -1,14 +1,19 @@
 // talkBox.js: the line the player types to say something to the person in front of them. Nothing is
 // suggested: what to ask is the player's to know.
+import { ensureLook } from "./look.js";
+
 export function createTalkBox({ canvas, onSay, mount = document.body }) {
+  ensureLook();
   const wrap = document.createElement("div");
   wrap.dataset.talkBox = "1";
-  wrap.style.cssText = "position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:20;display:none;width:min(560px,80vw);"
-    + "font:14px system-ui,sans-serif;color:#9fd0e0;background:#13202aee;border:1px solid #3b5562;border-radius:8px;padding:8px 10px";
+  wrap.className = "px-glass";
+  wrap.style.cssText = "position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:20;display:none;width:min(560px,80vw);padding:9px 10px 10px";
   const label = document.createElement("div");
+  label.className = "px-label";
   const input = document.createElement("input");
   input.type = "text"; input.maxLength = 300;
-  input.style.cssText = "width:100%;box-sizing:border-box;margin-top:6px;background:#0d161b;color:#e8eef0;border:1px solid #3b5562;border-radius:6px;padding:8px;font:inherit";
+  input.className = "px-field";
+  input.style.cssText = "width:100%;margin-top:7px;font-size:15px";
   wrap.append(label, input);
   mount.append(wrap);
   let target = null;

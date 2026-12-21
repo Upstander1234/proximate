@@ -73,7 +73,7 @@ export function settingsRows(store, doc = document) {
   const v = store.get();
   return Object.entries(SPEC).map(([key, s]) => {
     const row = doc.createElement("label");
-    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px";
+    row.className = "px-row";
     const name = doc.createElement("span");
     name.textContent = s.label;
     const input = doc.createElement("input");
@@ -87,6 +87,7 @@ export function settingsRows(store, doc = document) {
         sel.append(o);
       }
       sel.value = v[key];
+      sel.className = "px-field";
       sel.onchange = () => store.set(key, sel.value);
       row.append(name, sel);
       return row;
@@ -102,7 +103,7 @@ export function settingsRows(store, doc = document) {
       input.value = String(v[key]);
       const out = doc.createElement("span");
       out.textContent = format(key, v[key]);
-      out.style.cssText = "min-width:4em;text-align:right";
+      out.className = "px-num";
       input.oninput = () => { store.set(key, Number(input.value)); out.textContent = format(key, store.get()[key]); };
       row.append(name, input, out);
     }
