@@ -56,6 +56,21 @@ const copy = (t) => JSON.stringify(t.state);
   check("stopped at the bay is an arrival", there.state.phase === "atHospital");
 }
 
+// 3b. The player can drive the patient in themselves: the loaded truck pulling away departs.
+{
+  const tr = createTransport({ map: SLICE_MAP });
+  tr.loadPatient(0);
+  tr.update(1, 5, { x: 0, y: 0, vx: 0.3, vy: 0 });
+  check("a parked, loaded truck has not departed", tr.state.phase === "loading", tr.state.phase);
+  tr.update(1, 20, { x: 0, y: 0, vx: 6, vy: 0 });
+  check("the loaded truck pulling away departs", tr.state.phase === "transporting" && tr.state.departedAt === 20, tr.state.phase);
+  tr.update(1, 200, { x: tr.hospital.bay.x, y: tr.hospital.bay.y, vx: 0, vy: 0 });
+  check("and a self-driven arrival reaches the bay", tr.state.phase === "atHospital", tr.state.phase);
+  const empty = createTransport({ map: SLICE_MAP });
+  empty.update(1, 20, { x: 0, y: 0, vx: 6, vy: 0 });
+  check("driving with nobody aboard is not a transport", empty.state.phase === "scene", empty.state.phase);
+}
+
 // 4. The times read null until each pair exists.
 {
   const tr = createTransport({ map: SLICE_MAP });

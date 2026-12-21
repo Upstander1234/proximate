@@ -89,6 +89,8 @@ export function createHairSwing(meshes, head) {
       local.z = Math.min(local.z, 0.03); // the head frame's +z is out of the face: back hair cannot swing into the back
       for (const p of ps) p.offset.copyFrom(local);
     },
+    /** Start from rest: after the body has jumped (shown again somewhere else), the old tip is meaningless. */
+    reset() { tip = null; vel.setAll(0); },
     get offset() { return ps[0]?.offset ?? null; },
   };
 }

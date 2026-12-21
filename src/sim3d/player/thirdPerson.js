@@ -16,17 +16,19 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
   const cam = new FreeCamera("thirdCam", new Vector3(0, EYE_M, 0), scene);
   cam.minZ = 0.05;
   cam.fov = foot.camera.fov;
-  let on = false, person = null, loading = null, phase = 0, last = null;
+  let on = false, person = null, loading = null, phase = 0, last = null, gone = false;
   const own = new Set();
 
   function load() {
     loading ??= (async () => {
       const look = { ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" };
       const p = await spawnPerson(scene, { model: `player_${look.body}` }, { name: "self" });
+      if (gone || scene.isDisposed) { p.dispose(); return null; } // left 3D while it loaded
       const meshes = p.root.getChildMeshes(false);
       applyLook(meshes, p.root, look);
       const hair = createHairSlot(scene, p.joints.Head);
       const worn = await hair.wear(look.body, look.hair, look.hairColor);
+      if (gone || scene.isDisposed) { p.dispose(); return null; }
       for (const m of worn) own.add(m);
       swing = createHairSwing(worn, p.joints.Head);
       for (const m of meshes) { m.isPickable = false; m.checkCollisions = false; own.add(m); }
@@ -41,7 +43,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
     if (want === on) return;
     on = want;
     scene.activeCamera = on ? cam : foot.camera;
-    if (on) load();
+    if (on) { load(); swing?.reset(); }
     person?.root.setEnabled(on);
     last = null;
   }
@@ -101,6 +103,6 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
     camera: cam, update,
     get active() { return on; },
     off: () => set(false),
-    dispose() { person?.dispose(); cam.dispose(); },
+    dispose() { gone = true; person?.dispose(); cam.dispose(); },
   };
 }
