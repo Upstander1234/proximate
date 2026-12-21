@@ -14,6 +14,19 @@ const SKIN = ["#FFFFFF", "#F3DCCB", "#E2BB9E", "#C4946F", "#9C6B4A", "#6E4A33"];
 export const OUTFITS = [["tshirtjeans", "T-shirt and jeans"], ["breton", "Striped top and chinos"], ["hoodie", "Hoodie and cargo pants"],
   ["tankcargoq", "Tank and cargo pants"], ["sweater", "Sweater"], ["bizcasual", "Shirt and pencil skirt"], ["pinkdress", "Pink wrap dress"],
   ["polkadress", "Polka dot dress"], ["flannel", "Flannel and black jeans"], ["scrubsteal", "Teal scrubs"], ["emsuniform", "EMS uniform"]];
+// tools/blender/outfits.json order: bit k of a vertex's second UV says outfit k covers it.
+const OUTFITS_ORDER = ["breton", "hoodie", "tshirtjeans", "tankcargoq", "sweater", "bizcasual", "pinkdress", "polkadress", "flannel", "scrubsteal", "emsuniform"];
+const full = new WeakMap();
+function hideCovered(meshes, k) {
+  for (const m of meshes) {
+    const mask = m.getVerticesData?.("uv2");
+    if (!mask) continue;
+    if (!full.has(m)) full.set(m, Array.from(m.getIndices()));
+    const all = full.get(m), keep = [], on = (i) => (Math.round(mask[2 * i]) >> k) & 1;
+    for (let t = 0; t < all.length; t += 3) if (!(on(all[t]) && on(all[t + 1]) && on(all[t + 2]))) keep.push(all[t], all[t + 1], all[t + 2]);
+    m.setIndices(keep);
+  }
+}
 const SHAPES = [["build", "Build"], ["waist", "Waist"], ["hips", "Hips"], ["chest", "Chest"], ["shoulders", "Shoulders"]];
 const DEFAULT = { body: "f", hair: "braid", hairColor: "#141012", skin: "#FFFFFF", outfit: "tshirtjeans", height: 1, shapes: {} };
 
@@ -24,15 +37,17 @@ export function savedLook() {
 /** Show the chosen hair and outfit, color them and shape the body. */
 export function applyLook(meshes, root, look) {
   for (const m of meshes) {
-    const part = /(?:^|_)(G|H)_([a-z]+)/.exec(m.name);
+    const part = /(?:^|_)(G|H)_([a-z]+)/.exec(m.name); // a two-material hair mesh loads as H_x_primitive0 and 1
     if (part) m.setEnabled(part[1] === "H" ? part[2] === look.hair : part[2] === look.outfit);
     const name = m.material?.name ?? "";
+    if (/MH_Hair/.test(name)) m.material.roughness = 0.5;
     if (/MH_Hair/.test(name)) m.material.albedoColor = Color3.FromHexString(look.hairColor).toLinearSpace();
     if (/MH_skin|MH_Lid$/.test(name)) m.material.albedoColor = Color3.FromHexString(look.skin).toLinearSpace();
     if (/MH_LidLine|MH_Lid$/.test(name)) m.isVisible = false; // eyes open
     const mm = m.morphTargetManager;
     for (let i = 0; i < (mm?.numTargets ?? 0); i++) { const t = mm.getTarget(i); t.influence = look.shapes[t.name] ?? 0; }
   }
+  hideCovered(meshes, OUTFITS_ORDER.indexOf(look.outfit));
   root.scaling.setAll(look.height);
   root.scaling.z *= -1; // the glTF loader's handedness flip
 }

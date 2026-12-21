@@ -13,12 +13,33 @@ TOP = max(v.co.z for v in body.data.vertices)
 CY = (FY + BY) / 2
 RY = (BY - FY) / 2
 
-hair_mat = bpy.data.materials.new("MH_Hair")
-hair_mat.use_nodes = True
-hair_mat.use_backface_culling = False
-hair_bsdf = hair_mat.node_tree.nodes["Principled BSDF"]
-hair_bsdf.inputs["Base Color"].default_value = (0.018, 0.012, 0.01, 1)
-hair_bsdf.inputs["Roughness"].default_value = 0.42
+def strand_material(name, mask):
+    """Strand texture times the hair color (the game sets the color); cut out where strands end."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.use_backface_culling = False
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.48
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(os.path.join(ROOT, "tools", "blender", "hair_strands.png"), check_existing=True)
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs[0].default_value = 1
+    mix.inputs[7].default_value = (0.018, 0.012, 0.01, 1)
+    nt.links.new(tex.outputs["Color"], mix.inputs[6])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    if mask:
+        cut_ = nt.nodes.new("ShaderNodeMath")
+        cut_.operation = "GREATER_THAN"
+        cut_.inputs[1].default_value = 0.35
+        nt.links.new(tex.outputs["Alpha"], cut_.inputs[0])
+        nt.links.new(cut_.outputs[0], bsdf.inputs["Alpha"])
+    return m
+
+
+hair_mat = strand_material("MH_Hair", True)
+under_mat = strand_material("MH_HairUnder", False)
 
 
 def bez(p, t):
@@ -30,13 +51,17 @@ def bez(p, t):
 
 class Strands:
     def __init__(self):
-        self.v, self.f = [], []
+        self.v, self.f, self.uv, self.solid = [], [], [], []  # faces, per-face corner uvs, opaque flag
 
-    def lock(self, pts, w, th=None, seg=9, tip=0.08):
-        """A tapered, flattened tube along a curve: one clump of hair, flat against the head."""
-        th = w * 0.32 if th is None else th
+    def quad(self, ids, uvs, solid=False):
+        self.f.append(ids)
+        self.uv.append(uvs)
+        self.solid.append(solid)
+
+    def card(self, pts, w, seg, u0, du, tip):
+        """One curved ribbon of strands, arched across so it catches light and reads as volume."""
         base = len(self.v)
-        N = 6
+        N = 3
         for i in range(seg + 1):
             t = i / seg
             p = bez(pts, t)
@@ -44,14 +69,27 @@ class Strands:
             out = p - Vector((0, CY, min(p.z, EY + 0.02)))
             out = (out - d * out.dot(d)).normalized()
             side = d.cross(out).normalized()
-            k = (1 - (1 - tip) * t ** 1.8) * (0.55 + 0.45 * min(1, t * 6))
-            for n in range(N):
-                a = n / N * 2 * math.pi
-                self.v.append(p + side * math.cos(a) * w * k + out * math.sin(a) * th * k)
+            k = (1 - (1 - tip) * t ** 2.2) * (0.5 + 0.5 * min(1, t * 5))
+            for n in range(N + 1):
+                a = n / N - 0.5
+                self.v.append(p + side * a * 2 * w * k + out * (0.25 - a * a) * w * 0.9 * k)
         for i in range(seg):
             for n in range(N):
-                a, b = base + i * N + n, base + i * N + (n + 1) % N
-                self.f.append((a, b, b + N, a + N))
+                a = base + i * (N + 1) + n
+                u = lambda nn: u0 + du * nn / N
+                v0, v1 = 1 - i / seg, 1 - (i + 1) / seg
+                self.quad((a, a + 1, a + N + 2, a + N + 1), [(u(n), v0), (u(n + 1), v0), (u(n + 1), v1), (u(n), v1)])
+
+    def lock(self, pts, w, th=None, seg=8, tip=0.25):
+        """A lock is a few ribbons at slightly different lengths, curves and depths."""
+        pts = [Vector(p) for p in pts]
+        for c in range(3):
+            j = [Vector((random.uniform(-1, 1), random.uniform(-1, 1), random.uniform(-1, 1))) * w * 0.55 for _ in pts]
+            j[0] *= 0.2
+            q = [p + o for p, o in zip(pts, j)]
+            q[-1] = pts[-2].lerp(q[-1], random.uniform(0.82, 1.08))
+            u0 = random.uniform(0, 0.55)
+            self.card(q, w * random.uniform(0.65, 1.05), seg, u0, random.uniform(0.3, 0.45), tip)
 
     def ball(self, c, r, squash=1.0):
         base = len(self.v)
@@ -64,7 +102,8 @@ class Strands:
         for j in range(M):
             for n in range(N):
                 a, b = base + j * N + n, base + j * N + (n + 1) % N
-                self.f.append((a, a + N, b + N, b))
+                u, v0, v1 = n / N, 1 - j / M * 0.7, 1 - (j + 1) / M * 0.7
+                self.quad((a, a + N, b + N, b), [(u, v0), (u, v1), (u + 1 / N, v1), (u + 1 / N, v0)], True)
 
 
 def on_head(a, z, lift=0.012):
@@ -82,21 +121,26 @@ def cap(s):
     nrm_ = [v.normal for v in me_.vertices]
     def scalp(i):
         p = me_.vertices[i].co
-        if p.z < EY - 0.035 or abs(p.x) > HW + 0.03:
+        if p.z < EY - 0.045 or abs(p.x) > HW + 0.004 and p.z < EY + 0.03:  # not the ears
             return False
         if p.y > CY + 0.02:
             return True
         if abs(p.x) > HW * 0.72 and p.y > FY + 0.035:  # temples
             return p.z > EY + 0.02
-        return p.z > (EY + 0.075 if p.y < CY - 0.045 else EY + 0.05)
+        return p.z > (EY + 0.062 + 0.01 * (p.x / HW) ** 2 if p.y < CY - 0.045 else EY + 0.035)
     faces = [list(f.vertices) for f in me_.polygons if all(scalp(i) for i in f.vertices)]
     base = {}
     for f in faces:
         for i in f:
             if i not in base:
                 base[i] = len(s.v)
-                s.v.append(me_.vertices[i].co + nrm_[i] * 0.007)
-    s.f += [tuple(base[i] for i in f) for f in faces]
+                s.v.append(me_.vertices[i].co + nrm_[i] * 0.005)
+    for f in faces:
+        uvs = []
+        for i in f:
+            p = me_.vertices[i].co
+            uvs.append((math.atan2(p.x, -(p.y - CY)) / math.pi * 1.2 + 0.5, 0.45 + 0.5 * (p.z - EY) / (TOP - EY)))
+        s.quad(tuple(base[i] for i in f), uvs, True)
 
 
 def common(s):
@@ -112,8 +156,8 @@ def common(s):
                        (0.24, 0.048, 0.009), (0.5, 0.052, 0.01), (0.74, 0.04, 0.009), (0.93, 0.015, 0.011)):
         tipx = x * HW * 0.82 + random.uniform(-0.008, 0.008)
         for dx, lift, k in ((0, 0.0, 1.0), (0.014, 0.016, 0.8)):  # a second, shorter layer fills between
-            s.lock([(x * HW * 0.25 + dx, CY - RY * 0.55, TOP + 0.012), (x * HW * 0.8 + dx, FY - 0.022, EY + 0.095),
-                    (tipx + dx, FY - 0.016 + abs(x) * 0.012, EY + drop + lift)], w * k, 0.004)
+            s.lock([(x * HW * 0.25 + dx, CY - RY * 0.55, TOP + 0.012), (x * HW * 0.8 + dx, FY - 0.024, EY + 0.1),
+                    (tipx + dx, FY - 0.016 + abs(x) * 0.012, EY + drop + lift)], w * k * 1.35, 0.004)
     # locks framing the face, to the collarbone
     for side in (-1, 1):
         for off, low, w in ((0.0, -0.17, 0.014), (0.012, -0.11, 0.01)):
@@ -175,15 +219,20 @@ STYLES = {
                            tail(s, on_head(math.pi, EY + 0.09, 0.06), (0.04, BY + 0.06, EY + 0.0), 0.04, 6, 0.008)),
 }
 for style, make in STYLES.items():
+    random.seed(sum(map(ord, style)))
     s = Strands()
     common(s)
     make(s)
     g = bpy.data.meshes.new(f"H_{style}")
     g.from_pydata(s.v, [], s.f)
-    g.update()
-    for p in g.polygons:
-        p.use_smooth = True
+    layer = g.uv_layers.new()
     g.materials.append(hair_mat)
+    g.materials.append(under_mat)
+    for poly, uvs, solid in zip(g.polygons, s.uv, s.solid):
+        poly.use_smooth = True
+        poly.material_index = 1 if solid else 0
+        for li, uv in zip(poly.loop_indices, uvs):
+            layer.data[li].uv = uv
     ob = bpy.data.objects.new(f"H_{style}", g)
     scene.collection.objects.link(ob)
     ob.vertex_groups.new(name="Head").add(list(range(len(s.v))), 1, "REPLACE")
@@ -239,12 +288,38 @@ def field(p, w, key):
 # The 2D base figure: slimmer limbs, narrower waist and shoulders, a little more head than life.
 BASE_SHAPE = {"m": {"build": -0.25, "head": 0.04}, "f": {"build": -0.6, "waist": -0.9, "hips": 0.15, "chest": 0.2, "shoulders": -0.45, "head": 0.08}}[SEX]
 KEYS = ("build", "waist", "hips", "chest", "shoulders")
+
+
+def soften(p, w):
+    """A narrower jaw and smaller chin, and finer brows, for the female face."""
+    k = w.get("Head", 0)
+    low = smooth(EY + 0.005, EY - 0.075, p.z) if k else 0
+    return Vector((-p.x * 0.11 * low * k, 0.004 * low * k, 0.007 * smooth(EY - 0.06, EY - 0.11, p.z) * k))
+
+
+if SEX == "f":
+    brows = bpy.data.objects["brows"].data.vertices
+    mid_z = sum(v.co.z for v in brows) / len(brows)
+    for v in brows:
+        v.co.z = mid_z + 0.003 + (v.co.z - mid_z) * 0.55
+# Skirts hang free of the legs, but must grow and shrink with the body under them: they borrow the
+# shape weights of the nearest skin.
+skirts = {f"G_{n}_{i}" for n, o in SPEC.items() for i, part in enumerate(o["parts"]) if part["kind"] == "skirt"}
+legs_ = [i for i in range(len(co)) if ARM[i] is None]  # never the hands that hang beside a skirt
+hips_kd = KDTree(len(legs_))
+for i in legs_:
+    hips_kd.insert(co[i], i)
+hips_kd.balance()
 for ob in [o for o in scene.collection.objects if o.type == "MESH"]:
     names_ = [g.name for g in ob.vertex_groups]
     weights = [{names_[g.group]: g.weight for g in v.groups} for v in ob.data.vertices]
+    if ob.name in skirts:
+        weights = [wt[hips_kd.find(v.co)[1]] for v in ob.data.vertices]
     for v, w in zip(ob.data.vertices, weights):
         p = v.co.copy()
         v.co = p + sum((field(p, w, k) * s for k, s in BASE_SHAPE.items()), Vector())
+        if SEX == "f":
+            v.co += soften(p, w)
     ob.shape_key_add(name="Basis", from_mix=False)
     for k in KEYS:
         sk = ob.shape_key_add(name=k, from_mix=False)

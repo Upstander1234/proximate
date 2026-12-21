@@ -19,7 +19,10 @@ cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
 scene.collection.objects.link(cam)
 cam.data.lens = 85
 scene.camera = cam
-pos, at = Vector((-0.9, -4.2, 1.1)), Vector((0, 0, 0.85))
+at = Vector((0, 0, 1.5 if os.environ.get("ZOOM") else 0.85))
+dist = 1.6 if os.environ.get("ZOOM") else 4.3
+_a = math.radians(float(os.environ.get("ANGLE", "12")))
+pos = at + Vector((-math.sin(_a) * dist, -math.cos(_a) * dist, 0.15))
 cam.location = pos
 cam.rotation_euler = (at - pos).to_track_quat("-Z", "Y").to_euler()
 for e, rot in ((3.0, (0.9, 0, -0.5)), (1.0, (1.2, 0, 1.0))):
@@ -32,13 +35,45 @@ w.use_nodes = True
 w.node_tree.nodes["Background"].inputs["Color"].default_value = (0.3, 0.32, 0.35, 1)
 engines = [i.identifier for i in scene.render.bl_rna.properties["engine"].enum_items]
 scene.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in engines else "BLENDER_EEVEE"
-scene.render.resolution_x, scene.render.resolution_y = 400, 900
+scene.render.resolution_x, scene.render.resolution_y = (700, 800) if os.environ.get("ZOOM") else (400, 900)
 HAIR = sys.argv[sys.argv.index("--") + 3:]
+SHAPE = dict((k, float(v)) for k, v in (p.split("=") for p in os.environ.get("SHAPE", "").split(",") if p))
+ONLY = os.environ.get("ONLY", "").split(",")
+ANGLE = math.radians(float(os.environ.get("ANGLE", "12")))
+ZOOM = os.environ.get("ZOOM")
 for o in scene.objects:
     if o.name.startswith("H_"):
         o.hide_render = o.name != f"H_{HAIR[0] if HAIR else 'braid'}"
         o.hide_viewport = o.hide_render
-for name in SPEC:
+import bmesh
+
+skins = [o for o in scene.objects if o.type == "MESH" and o.name.startswith(("body", "base_"))]
+originals, hidden_for = {}, {}
+for o in scene.objects:  # apply the slider setting to every mesh, then drop the keys so copies can be edited
+    keys = o.type == "MESH" and o.data.shape_keys
+    if keys:
+        base = [k.co.copy() for k in keys.key_blocks[0].data]
+        moved = list(base)
+        for name_, val in SHAPE.items():
+            if name_ in keys.key_blocks:
+                moved = [c + (k.co - b) * val for c, k, b in zip(moved, keys.key_blocks[name_].data, base)]
+        o.shape_key_clear()
+        for v, c in zip(o.data.vertices, moved):
+            v.co = c
+for o in skins:
+    originals[o] = o.data
+for k, name in enumerate(SPEC):
+    for o in skins:  # the same triangles the game leaves out
+        o.data = originals[o].copy()
+        uv = o.data.uv_layers[-1]
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        layer = bm.loops.layers.uv[uv.name]
+        gone = [f for f in bm.faces if all((int(round(l[layer].uv.x)) >> k) & 1 for l in f.loops)]
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
+        hidden_for.setdefault(o, {})[k] = o.data
     for o in scene.objects:
         if o.name.startswith("G_"):
             o.hide_render = not o.name.startswith(f"G_{name}_")
@@ -53,7 +88,7 @@ for name in SPEC:
             for j in range(8):
                 z = (band[0] + (band[1] - band[0]) * j / 7) * H
                 hit = scene.ray_cast(dg, Vector((i * 0.01, -2, z)), Vector((0, 1, 0)))
-                if hit[0] and hit[4].name.startswith("body"):
+                if (not hit[0] and z > 0.5 * H) or (hit[0] and hit[4].name.startswith("body")):
                     bare += 1
     print("COVER", name, bare)
     if bare:

@@ -131,15 +131,15 @@ export function createHandsOn({ scene, patient }) {
   let held = null; // hands placed by a hands-on interaction (../interact/), which wins over everything else
 
   /** The player's one-off actions, from the record of what was done. */
-  function watch({ events, partnerDid, kit, cot }) {
+  function watch({ events, partnerDid, kit, cot, rt }) {
     seen ??= events.length;
     for (const e of events.slice(seen)) {
       let name = null, dur = 1.4;
-      if (e.kind === "finding" && e.what === "response") [name, dur] = ["rouse", 2.4];
+      if (e.kind === "finding" && e.what === "response") [name, dur] = ["rouse", rt?.pres?.cons === "awake" ? 2.4 : 4];
       else if (e.kind === "finding" && e.what === "pupils") [name, dur] = ["pupils", 3.2];
       else if ((e.kind === "attach" || e.kind === "detach") && e.id === "bpcuff" && !partnerDid) [name, dur] = ["cuff", 2.4];
       else if ((e.kind === "attach" || e.kind === "detach") && e.id === "pulseox" && !partnerDid) name = "ox";
-      if (name) act = { name, dur, t0: t };
+      if (name) act = { name, dur, t0: t, deep: name === "rouse" && dur > 3 };
     }
     seen = events.length;
     if (kit) { if (kitWas && kitWas !== kit.where) act = { name: "kit", dur: 1.1, t0: t, at: kit.position().add(V(0, 0.2, 0)) }; kitWas = kit.where; }
@@ -161,6 +161,11 @@ export function createHandsOn({ scene, patient }) {
     }
     if (a?.name === "kit") return { L: plus(a.at, -0.12, 0, 0), R: plus(a.at, 0.12, 0, 0), grip: u > 0.5 ? 1 : 0 };
     if (!near) return null;
+    // No answer to the shake: knuckles rubbed hard on the breastbone, the other hand steadying the shoulder.
+    if (a?.name === "rouse" && a.deep && u > 0.45) {
+      const w = (t - a.t0) * 16;
+      return { L: plus(s.shoulderL, 0, 0.02, 0), R: plus(s.chest, 0.018 * Math.cos(w), 0.045, 0.028 * Math.sin(w)), grip: 1, pose: "wrap", poseL: "rest" };
+    }
     if (a?.name === "rouse") { const k = 0.035 * Math.sin((t - a.t0) * 14) * (u > 0.2 ? 1 : 0); return { L: plus(s.shoulderL, 0, k, 0), R: plus(s.shoulderR, 0, -k, 0), grip: 0.6, pose: "wrap" }; }
     if (a?.name === "pupils") { const eye = u < 0.5 ? s.eyeL : s.eyeR; return { L: plus(eye, 0, 0.04, 0), R: plus(eye, 0.03, 0.12, 0), grip: 1, light: eye, pose: "pinch", poseL: "cradle" }; }
     if (a?.name === "cuff") { const c = Math.cos(u * 12), d = Math.sin(u * 12); return { L: plus(s.armL, 0.07 * c, 0.05 + 0.04 * d, 0), R: plus(s.armL, -0.07 * c, 0.04, 0.05 * d), grip: 0.7, pose: "packet" }; }
@@ -212,7 +217,7 @@ export function createHandsOn({ scene, patient }) {
     const job = partner?.job ?? null;
     const partnerDid = /attach|vitals/.test(job?.task.id ?? lastTask ?? "");
     lastTask = job?.task.id ?? null;
-    watch({ events: ctx.events, partnerDid, kit: ctx.kit, cot: ctx.cot });
+    watch({ events: ctx.events, partnerDid, kit: ctx.kit, cot: ctx.cot, rt: ctx.rt });
 
     // The partner: the job in hand, or else the bagging they were left doing.
     const partnerBags = !!mover && !job && !sceneUi.bagging && rt.state.doses.some((d) => d.id === "bvm");

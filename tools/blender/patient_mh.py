@@ -226,6 +226,18 @@ for i in range(len(BV)):
         W[i] = W[tree.find(BV[i])[1]]
 
 
+# Heat weighting hands parts of the chest to the upper arm, which tears the torso as the arm moves.
+for i in range(len(BV)):
+    for S, sx in (("L", 1), ("R", -1)):
+        w = W[i].get(f"UpperArm_{S}")
+        if w:
+            inboard = min(1, max(0, (abs(J[f"{S.lower()}-shoulder"].x) - BV[i].x * sx) / 0.45))
+            if inboard > 0:
+                W[i] = dict(W[i])
+                W[i][f"UpperArm_{S}"] = w * (1 - inboard)
+                W[i]["Chest"] = W[i].get("Chest", 0) + w * inboard
+
+
 def skin(ob, weights):
     groups = {n: ob.vertex_groups.new(name=n) for n, *_ in BONES}
     for i, w in enumerate(weights):
@@ -417,7 +429,7 @@ for n, c in (("nose", nose), ("mouth", front(nose.z - 0.05, nose.z - 0.018)), ("
 
 out = os.path.join(ROOT, "public", "models", f"{NAME}_{SEX}.glb")
 bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, export_image_format="AUTO",
-                          export_animations=False)
+                          export_animations=False, export_morph_normal=False)
 print("wrote", out, os.path.getsize(out))
 
 if PREVIEW:

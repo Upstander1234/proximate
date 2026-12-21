@@ -6,6 +6,21 @@ from mathutils.bvhtree import BVHTree
 
 SPEC = json.load(open(os.path.join(ROOT, "tools", "blender", "outfits.json")))
 me = body.data
+
+# The neutral base mesh has a bump at the groin that clothes would follow. Flatten it on both builds.
+top_ = max(v.co.z for v in me.vertices)
+groin = [v.index for v in me.vertices if abs(v.co.x) < 0.075 and 0.43 * top_ < v.co.z < 0.555 * top_ and v.normal.y < -0.25]
+links = [[] for _ in me.vertices]
+for e in me.edges:
+    links[e.vertices[0]].append(e.vertices[1])
+    links[e.vertices[1]].append(e.vertices[0])
+# Likewise the tips on the chest, so clothes hang as they do over underwear.
+groin += [v.index for v in me.vertices if 0.015 < abs(v.co.x) < 0.14 and 0.695 * top_ < v.co.z < 0.755 * top_ and v.normal.y < -0.5]
+for _ in range(150):
+    new = {i: sum((me.vertices[j].co for j in links[i]), Vector()) / len(links[i]) for i in groin}
+    for i, p in new.items():
+        me.vertices[i].co = me.vertices[i].co.lerp(p, 0.7)
+me.update()
 co = [v.co.copy() for v in me.vertices]
 nrm = [v.normal.copy() for v in me.vertices]
 H = max(c.z for c in co)
@@ -55,19 +70,58 @@ def neckline(kind, x, front):
     return 0.83
 
 
-def covered(part, i):
-    z, x, front = co[i].z / H, co[i].x, nrm[i].y < 0
+def margin(part, i):
+    """How far inside the garment vertex i is (meters, negative outside). Its zero line is the edge."""
+    z, x, front = co[i].z, co[i].x, nrm[i].y < 0
     b = main[i]
     if part["kind"] == "pants":
-        return b.startswith(("Thigh", "Shin", "Hips", "Spine", "Chest", "Foot")) and 0.055 < z < 0.61 and ARM[i] is None
+        if ARM[i] is not None or b in ("Head", "Neck"):
+            return -0.1
+        return min(z - 0.055 * H, 0.61 * H - z)
     if part["kind"] == "skirt":
-        return False
+        return -0.1
     if ARM[i] is not None:
-        return part["sleeve"] > 0 and ARM[i] < part["sleeve"] and b.startswith(("UpperArm", "LowerArm"))
-    if b in ("Head",):
-        return False
-    b = "Chest" if b.startswith("UpperArm") else b
-    return part.get("hem", 0.56) < z < neckline(part.get("neck", "crew"), x, front)
+        return (part["sleeve"] - ARM[i]) * 0.55 if part["sleeve"] > 0 else -0.02
+    if b == "Head":
+        return -0.1
+    return min(z - part.get("hem", 0.56) * H, neckline(part.get("neck", "crew"), x, front) * H - z)
+
+
+def cut(part):
+    """The body surface clipped to the garment: new vertices lie exactly on the boundary, carrying
+    the skin's position, normal and weights there, so the edge is a clean line that bends with it."""
+    m = [margin(part, i) for i in range(len(co))]
+    verts, index, faces = [], {}, []
+
+    def old(i):
+        if i not in index:
+            index[i] = len(verts)
+            verts.append((co[i], nrm[i], wt[i]))
+        return index[i]
+
+    def mid(i, j):
+        key = (min(i, j), max(i, j))
+        if key not in index:
+            t = m[i] / (m[i] - m[j])
+            w = {k: wt[i].get(k, 0) * (1 - t) + wt[j].get(k, 0) * t for k in set(wt[i]) | set(wt[j])}
+            index[key] = len(verts)
+            verts.append((co[i].lerp(co[j], t), nrm[i].lerp(nrm[j], t).normalized(), w))
+        return index[key]
+
+    for f in faces_all:
+        for k in range(1, len(f) - 1):
+            tri = (f[0], f[k], f[k + 1])
+            if max(m[v] for v in tri) <= 0:
+                continue
+            poly = []
+            for a, b in zip(tri, tri[1:] + tri[:1]):
+                if m[a] > 0:
+                    poly.append(old(a))
+                if (m[a] > 0) != (m[b] > 0):
+                    poly.append(mid(a, b))
+            if len(poly) >= 3:
+                faces.append(poly)
+    return verts, faces, m
 
 
 def sheet_material(name, path, rough):
@@ -104,15 +158,11 @@ def finish(name, verts, faces, weights, material):
 
 
 def shell(name, part, material):
-    ease = part.get("ease", 0.007 if part["kind"] == "pants" else 0.011)
-    inside = [covered(part, i) for i in range(len(co))]
-    faces = [f for f in faces_all if all(inside[v] for v in f)]
-    used = sorted({v for f in faces for v in f})
-    remap = {v: n for n, v in enumerate(used)}
-    faces = [[remap[v] for v in f] for f in faces]
-    pos = [co[v] + nrm[v] * ease for v in used]
-    # Smooth away navels and knuckles of the body underneath, never sinking back into it.
-    near = [set() for _ in used]
+    ease = part.get("ease", 0.007 if part["kind"] == "pants" else 0.012)
+    verts, faces, _ = cut(part)
+    src = [v[0] for v in verts]
+    pos = [c + n * ease for c, n, _ in verts]
+    near = [set() for _ in verts]
     edge_use = {}
     for f in faces:
         for a, b in zip(f, f[1:] + f[:1]):
@@ -120,46 +170,57 @@ def shell(name, part, material):
             near[b].add(a)
             edge_use[tuple(sorted((a, b)))] = edge_use.get(tuple(sorted((a, b))), 0) + 1
     rim = {v for e, n in edge_use.items() if n == 1 for v in e}
-    for _ in range(3):
-        new = list(pos)
-        for i, ns in enumerate(near):
-            if i in rim or not ns:
-                continue
-            p = pos[i].lerp(sum((pos[j] for j in ns), Vector()) / len(ns), 0.6)
-            v = used[i]
-            out = (p - co[v]).dot(nrm[v])
-            new[i] = p + nrm[v] * max(0, ease - out)
-        pos = new
+
+    def smooth_all(times):
+        for _ in range(times):
+            new = list(pos)
+            for i, ns in enumerate(near):
+                if i not in rim and ns:
+                    new[i] = pos[i].lerp(sum((pos[j] for j in ns), Vector()) / len(ns), 0.6)
+            pos[:] = new
+
+    def outside():
+        """No vertex closer to the skin than its ease: find the nearest skin and push out from it."""
+        for i, p in enumerate(pos):
+            hit, n, _, _ = skin_tree.find_nearest(p, 0.08)
+            if hit is not None:
+                d = (p - hit).dot(n)
+                if d < ease:
+                    pos[i] = p + n * (ease - d)
+
+    smooth_all(4)
     if part["kind"] == "top" and not name.startswith("base"):
-        # Cloth hangs across the chest instead of following it: hollows fill forward, then tips round off.
-        chest = [i for i, v in enumerate(used) if 0.62 < co[v].z / H < 0.775 and abs(co[v].x) < 0.12 and ARM[v] is None and co[v].y < joint["Chest"].y and i not in rim]
-        for k in range(60):
+        # Cloth hangs across the chest instead of following every curve: hollows fill forward.
+        chest = [i for i, (c, _, _) in enumerate(verts) if 0.62 < c.z / H < 0.775 and abs(c.x) < 0.12 and c.y < joint["Chest"].y and i not in rim]
+        for k in range(50):
             new = list(pos)
             for i in chest:
                 mean = sum((pos[j] for j in near[i]), Vector()) / len(near[i])
-                y = min(pos[i].y, mean.y) if k < 40 else mean.y - 0.0004
-                new[i] = Vector((pos[i].x, y, pos[i].z))
+                new[i] = Vector((pos[i].x, min(pos[i].y, mean.y), pos[i].z))
+            pos = new
+        for k in range(60):  # then round it right off: no anatomy shows through cloth
+            new = list(pos)
+            for i in chest:
+                new[i] = pos[i].lerp(sum((pos[j] for j in near[i]), Vector()) / len(near[i]), 0.7)
             pos = new
         for i in chest:
-            v = used[i]
-            pos[i].y = min(pos[i].y, co[v].y - ease)
-    if part["kind"] == "top":
-        for i in rim:
-            v = used[i]
-            if ARM[v] is not None:
-                continue
-            z, hem = pos[i].z / H, part.get("hem", 0.56)
-            top = neckline(part.get("neck", "crew"), co[v].x, nrm[v].y < 0)
-            if abs(z - hem) < 0.02:
-                pos[i].z = hem * H
-            elif abs(z - top) < 0.022 and abs(co[v].x) < 0.06:  # front of the neck only; on a slope this sinks cloth into skin
-                pos[i].z = top * H
-    bare = [f for f in faces_all if all(0.67 < co[v].z / H < 0.775 and abs(co[v].x) < 0.12 and nrm[v].y < 0 and co[v].y < joint["Chest"].y for v in f)
-            and not all(inside[v] for v in f)]
-    if name == "base_0":
-        assert not bare, f"base layer leaves {len(bare)} chest faces uncovered"
-        print("base layer covers the chest")
-    return finish(name, pos, faces, [wt[v] for v in used], material)
+            pos[i] = pos[i] + Vector((0, -0.006, 0))
+    outside()
+    smooth_all(1)
+    outside()
+    if part["kind"] == "top" and not name.startswith("base"):
+        # the covered skin is not drawn, so the cloth over the chest can be rounded off freely
+        for _ in range(25):
+            new = list(pos)
+            for i in chest:
+                new[i] = pos[i].lerp(sum((pos[j] for j in near[i]), Vector()) / len(near[i]), 0.7)
+            pos = new
+        for i in chest:
+            pos[i] = pos[i] + Vector((0, -0.005, 0))
+    return finish(name, pos, faces, [v[2] for v in verts], material)
+
+
+skin_tree = BVHTree.FromPolygons(co, faces_all)
 
 
 tree = BVHTree.FromPolygons(co, [f for f in faces_all if all(ARM[v] is None for v in f)])
@@ -249,4 +310,28 @@ for outfit, o in SPEC.items():
         (skirt if part["kind"] == "skirt" else shell)(name, part, m)
         if part.get("hood"):
             hood(f"G_{outfit}_hood", part, m)
-    print("outfit", outfit, [len(x.data.polygons) for x in scene.collection.objects if x.name.startswith(f"G_{outfit}_")])
+
+# Which outfits hide each point of the skin and the base layer: bit k for outfit k, kept in a second UV
+# map that the game reads to leave those triangles out. A margin keeps skin under every garment edge.
+def covered_bits(p, i_arm, i_main):
+    bits = 0
+    for k, o in enumerate(SPEC.values()):
+        for part in o["parts"]:
+            if part["kind"] == "skirt":  # skin well inside a skirt is not drawn either
+                if i_arm is None and (part["hem"] + 0.035) * H < co[p].z < 0.6 * H:
+                    bits |= 1 << k
+            elif margin(part, p) > 0.018:
+                bits |= 1 << k
+    return bits
+
+
+bits = [covered_bits(i, ARM[i], main[i]) for i in range(len(co))]
+kd = KDTree(len(co))
+for i, c in enumerate(co):
+    kd.insert(c, i)
+kd.balance()
+for ob in [body] + [o for o in scene.collection.objects if o.name.startswith("base_")]:
+    layer = ob.data.uv_layers.new(name="hide")
+    for loop in ob.data.loops:
+        i = loop.vertex_index
+        layer.data[loop.index].uv = (bits[i if ob is body else kd.find(ob.data.vertices[i].co)[1]], 0)
