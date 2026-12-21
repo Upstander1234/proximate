@@ -1,0 +1,111 @@
+# Zero-To-Hero in 3D
+
+Owner direction (3d.md, 2026-12-21): Zero-To-Hero becomes a slice-of-life sandbox in
+the same world as the calls, converting the existing 2D content rather than designing
+new. This file is the plan for that move, what is built, and what is left.
+
+## Owner decisions (2026-12-21)
+
+- Plan before building, and stay compatible with the current 3D game.
+- The life clock runs at real time (one hour of play is one game hour); activities,
+  sleep, waiting and trips skip ahead by their own hours, as in 2D.
+- Names: the implementer's call. Where the 2D place does not exist in 3D, it is added
+  to the 3D map.
+- The call-result hook in `game/call3d.js` waits (it is shared with other open work).
+
+## What Zero-To-Hero is
+
+- Rules, all pure functions on the save `g`: `src/campaign/life.js` (clock, needs,
+  rent, jobs, courses, shifts), `transport.js` (walk, bus, bike, car), 27 content packs
+  in `content/` (125 places, 545 activities, 51 jobs), `storyEvents.js` and `events/`
+  (scenes), the chapters (`prologue.js` to `chapter9_10.js`).
+- Screens, React and 2D only: `LifeHub.jsx`, `TownMap.jsx`, `MetroMap.jsx`,
+  `OffshoreMap.jsx`, `PhoneUI.jsx`, `ClothesPanels.jsx`, the job, course, dealer,
+  garage and bank panels, `LecturePlayer`, the CPR and BP story minigames.
+
+The rules run in 3D unchanged. Nothing in `src/campaign/` was edited for this.
+
+## Built (branch `claude/zth-3d`)
+
+- `src/sim3d/life/places3d.js`: every place has a spot in the 3D city.
+  - 111 in the old core (98 buildings; the hospital's ED, ED tech room and scribe desk
+    share the trauma center, the courthouse holds court and family court, campus
+    offices share the administration building, and so on).
+  - 5 only exist out in the region: dispatch center, EMS headquarters, air medical
+    base, rehabilitation institute, assisted living (2 to 7 km out; bus or car).
+  - 4 added to the 3D map as ground spots on land the region already draws: Seaside
+    Cove on Northwood Beach, Pine Ridge Cabin in Northwood Hills, Northwood State Park
+    and Camp Pinecrest in the woodland.
+  - 5 stay trips out of town with no spot: the offshore platform, the ski area and its
+    patrol hut (no snow mountain), Metro Center and Home Town (other cities).
+  - Picks are the nearest free building of the right kind to the place's area,
+    landmarks by id, deterministic for a given map. A building whose street spot would
+    stand inside a neighbor is passed over.
+  - Names: a landmark keeps its 3D name on its sign and in the HUD (the 2D mall
+    "Northwood Commons" is the 3D Galleria, since the 3D Commons is the park; the 2D
+    "Northwood General" is the Northwood Trauma Center). A kit lot takes the 2D name on
+    its sign. A room inside another place reads "ED Tech Workroom, Northwood Trauma
+    Center". Story text is not rewritten.
+  - The map is labelled, never edited in `world/`: the home house gets the residence
+    plan, kit lots get a sign name.
+  - Trip times: the campaign's own `roadKm` reads each place's 3D street spot (the
+    travel table is put back when 3D closes).
+- `src/sim3d/life/lifeWorld.js`: the campaign's rules against the body's position.
+  Walking into a building (or up to its street spot) is arriving there. A place's ring
+  lists what the 2D hub listed there with the hub's own reasons; jobs are asked about
+  at the employer's own building and courses signed up for where they are taught
+  (no boards). Shifts whose calls the 3D game can play draw only those calls from the
+  job's own list. Pages fire when their time comes. Fast travel is the 2D `travel()`.
+- `src/sim3d/life/lifeHud.js`: top bar (clock, date, energy, satiety, mood, burnout,
+  money, where you are, what is next, status chips), log toasts, and the story scene
+  overlay (lines, choices, reply; the 2D StoryScene's steps).
+- `src/sim3d/game/life3d.js`: the 3D life mode. The city, the furnished home (the
+  existing `life/apartment*.js`, now wired: bed, stove, wardrobe), on-foot and third
+  person, the ring at places and at home, the self ring (wait an hour, go somewhere by
+  bus, bike or car), the minimap pointing at today's shift, pause, autosave.
+- `sim3d-life.html` with `src/sim3d/dev/lifePad.js`: plays a real save slot
+  (`saves.js`, render mode "3d"), so the 2D game can open the same save. A shift's
+  page runs in `call3d.js` on the same canvas and the life resumes after the call.
+- Check: `src/scripts/verifyLife3d.mjs` (181 checks, Node).
+
+## Compatibility notes
+
+1. **Calls report no outcome.** `startCall3d` returns `{engine, scene, dispose}` and
+   calls `onLeave()` with nothing, so a 3D shift call closes with its length only
+   (`correct: null`, `died: false`). Needs a result from the call's debrief through
+   `onLeave(result)`: waiting on the owner.
+2. **Four 3D scenarios.** Jobs with 3D calls: County 911 EMT and medic (`od`),
+   volunteer rescue and event medic (faint, panic). IFT has none; PATROL runs the
+   Chapter 1 queue, which is 2D. Their shifts show greyed with the reason.
+3. **Street doors face party walls.** `interiors.js` always puts the street door on
+   local +x, and for many kit lots (Little Tokyo shops, downtown storefronts, the
+   market hall) +x is the next building's wall, so the door opens into a neighbor. The
+   life mode arrives on the side facing the nearest street instead, so places work
+   from outside, but those buildings cannot be walked into. A `world/` fix (door on the
+   street face); for the city-detail work.
+4. **Outfits.** Third person always wears the EMS uniform (`player/thirdPerson.js`),
+   and the life sim's clothes are 2D item ids with no 3D models beyond 11 outfits. The
+   wardrobe ring changes the save, not the 3D body.
+5. **Two avatar stores.** The 3D look is in `localStorage` (`proximate.avatar3d`), not
+   in the save; `3d.md` wants the save's `Appearance` schema.
+6. **Moving house.** The home pack moves you by `life.home.housing`; the 3D home stays
+   the starting house.
+7. **No sound on foot.** `audio/ambient.js` carries the ambulance's engine bed, so the
+   life mode is silent until the city has its own ambience.
+8. **Screens missing in 3D.** Shops, dealer, garage, bank, phone, app store: their
+   activities are on the ring, greyed, "not in 3D yet".
+9. **Story minigames.** CPR and BP choices resolve as Skip does in 2D, and say so.
+10. **App entry.** Opening a life save in 3D from the app needs `Sim3dMode.jsx` and
+    `RootApp.jsx` (open PR #3 edits both); for now the life is on its own dev page.
+
+## Left, in order
+
+1. Call outcome hook in `call3d.js` (waiting), then score shift calls.
+2. Clothes on the 3D body: map 2D items to 3D outfits, pass the worn outfit to
+   `thirdPerson.js`; keep the look in the save.
+3. App entry from the save list for "3d" saves.
+4. Street doors on the street face (`world/`), so every place can be walked into.
+5. The phone as an overlay (`PhoneUI.jsx` is React), then shops, dealer, bank.
+6. People at places (staff at counters, crew at stations) and city ambience.
+7. Home follows `life.home.housing`; more 3D scenarios for IFT and PATROL; the
+   chapters and story minigames in 3D.

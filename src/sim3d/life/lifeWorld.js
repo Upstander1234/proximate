@@ -1,0 +1,221 @@
+// lifeWorld.js: Zero-To-Hero's rules, run from the 3D city. Everything the
+// campaign decides (time, needs, money, jobs, courses, shifts, story events) is
+// still decided by campaign/life.js and campaign/storyEvents.js; this file only
+// connects them to where the player's body is:
+//
+//   - The clock runs on wall time (sim time equals wall time, as in a call) and is
+//     handed to advance() in small steps. An activity moves the clock by its own
+//     hours, as in 2D.
+//   - Walking into a place's building (or up to its door) is arriving there: the
+//     2D travel() charged the time of a walk, and in 3D the walk itself took it.
+//   - Bus, bike and car are fast travel: the 2D travel() with that mode, then the
+//     player stands at the destination's door.
+//   - The interaction ring at a place lists what the 2D hub listed there, each
+//     entry greyed with the campaign's own reason when it cannot be done.
+//
+// No Babylon and no DOM: src/scripts/verifyLife3d.mjs runs it in Node.
+import {
+  LOCATIONS, ACTIVITIES, JOBS, COURSES, OPENING_DAY, blockedReason, doActivity, advance, canVisit, applyJob,
+  applyBlock, quitJob, startableShift, startPagedShift, pagedJob, workShift, nextPage, settleShiftIfOver,
+  finishLifeCall, courseBlock, enrollCourse, courseSessionNow, attendCourse, classNow, attendClass, travel,
+  travelBlock, newLife, PATHS,
+} from "../../campaign/life.js";
+import { modesFor, depart, arrive } from "../../campaign/transport.js";
+import { activityShown } from "../../campaign/gates.js";
+import { bac, crashing, hungover } from "../../campaign/conduct.js";
+import { packStatus } from "../../campaign/life.js";
+import { dueInterrupt, eventById } from "../../campaign/storyEvents.js";
+import { STARTING_MONEY } from "../../campaign/core.js";
+import { PLAYABLE } from "../call/scenario3d.js";
+
+// The clock is handed to advance() in steps this long. advance() copies the life
+// state every call, so once a frame is wasteful; three game minutes keeps the
+// meters moving smoothly at any speed. [G]
+export const CLOCK_STEP_H = 0.05;
+
+/** A fresh Zero-To-Hero save, the same shape the 2D game starts from (App.jsx). */
+export function newLifeGame({ path = "university", first = "", last = "", pronouns = "" } = {}) {
+  const P = PATHS[path] ?? PATHS.university;
+  return { phase: "life", lifePath: path, level: "layperson", life: newLife(path), money: STARTING_MONEY + (P.startMoney ?? 0),
+    fitness: 10, confidence: 10, knowledge: 10, ambition: 10, fatigue: 0, reputation: 0, debt: 0,
+    playerFirst: first, playerLast: last, pronouns };
+}
+
+/**
+ * The life clock. tick(g, seconds) returns g with the clock moved on by
+ * seconds * scale of game time; time is banked until a whole CLOCK_STEP_H has
+ * passed. scale 1 is wall time.
+ */
+export function createLifeClock({ scale = 1 } = {}) {
+  let bank = 0;
+  return {
+    get scale() { return scale; }, set scale(v) { scale = Math.max(0, v); },
+    get banked() { return bank; },
+    tick(g, seconds) {
+      if (!g?.life || seconds <= 0) return g;
+      bank += (seconds * scale) / 3600;
+      if (bank < CLOCK_STEP_H) return g;
+      const h = bank; bank = 0;
+      // On shift the hours count as work: the shift's own rules settle pay at its end.
+      return settleShiftIfOver(advance(g, h));
+    },
+    reset() { bank = 0; },
+  };
+}
+
+/**
+ * Arrive at a place on foot. Returns { g, refused } where refused is the
+ * campaign's reason the player may not go in (staff only, banned, closed to
+ * them), or null. A refused arrival leaves the location where it was.
+ */
+export function enterPlace(g, placeId) {
+  if (!LOCATIONS[placeId] || g.life.location === placeId) return { g, refused: null };
+  const why = canVisit(g, placeId);
+  if (why) return { g, refused: why };
+  let n = depart(g);
+  n = arrive(n, placeId, "walk");
+  return { g: { ...n, life: { ...n.life, location: placeId } }, refused: null };
+}
+
+const fmt = (h) => { const hh = Math.floor(h) % 24, mm = Math.round((h % 1) * 60); return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`; };
+// Screens the 3D game does not have yet. Their activities stay on the ring, greyed,
+// so the player can see what is missing rather than not knowing it exists.
+const SCREEN = { shop: "the clothes shop", panel: "that screen" };
+const PACK_LABEL = (p) => (p ? p.replace(/^./, (c) => c.toUpperCase()) : "Here");
+
+/**
+ * Entries for one place, as plain descriptors: { id, label, reason, act(g) -> g }.
+ * reason is why it cannot run now (null when it can). Groups: activities by
+ * content pack, the jobs based here, the courses taught here, and the shift,
+ * class or course session due here now.
+ */
+export function placeEntries(g, placeId) {
+  const here = { ...g, life: { ...g.life, location: placeId } };
+  const out = [];
+  // Due now: a shift you can start, a class or a course session.
+  const jobId = startableShift(here.life);
+  if (jobId) out.push(shiftEntry(here, jobId));
+  if (classNow(here.life)) out.push({ id: "class_now", group: "Now", label: `Go to ${PATHS[here.life.path].classes.name.toLowerCase()}`, reason: null, act: attendClass });
+  if (courseSessionNow(here.life)) out.push({ id: "course_now", group: "Now", label: `Sit in on today's ${COURSES[here.life.course.id].name} session`, reason: null, act: (s) => attendCourse(s) });
+  // Activities, the same list and rules as the 2D hub (LifeHub.jsx placeActs).
+  for (const a of ACTIVITIES) {
+    if (!a.at.includes(placeId) || !activityShown(a, here) || a.board || a.course || a.dress) continue;
+    const screen = a.shop ? SCREEN.shop : a.panel ? SCREEN.panel : null;
+    const why = screen ? `Opens ${screen}, which is not in 3D yet` : blockedReason(a, here);
+    out.push({ id: `act_${a.id}`, group: PACK_LABEL(a.pack), label: a.name, desc: a.desc, reason: why, act: (s) => doActivity(s, a.id) });
+  }
+  // Work: the jobs based here. Asking at the door replaces the 2D job board.
+  for (const [id, job] of Object.entries(JOBS)) {
+    if (job.location !== placeId) continue;
+    const mine = here.life.jobs.includes(id);
+    out.push(mine
+      ? { id: `quit_${id}`, group: "Work", label: `Quit ${job.name}`, reason: null, act: (s) => quitJob(s, id) }
+      : { id: `apply_${id}`, group: "Work", label: `Ask about work: ${job.name}`, desc: job.desc, reason: applyBlock(here, id), act: (s) => applyJob(s, id) });
+  }
+  // Courses taught here (the 2D course board).
+  for (const [id, c] of Object.entries(COURSES)) {
+    if (c.location !== placeId) continue;
+    out.push({ id: `enroll_${id}`, group: "Courses", label: `Sign up: ${c.name} ($${c.cost})`, desc: c.desc, reason: courseBlock(here, id), act: (s) => enrollCourse(s, id) });
+  }
+  return out;
+}
+
+/** The 3D-playable scenarios a job's calls can be drawn from. */
+export const playableCalls = (jobId) => (Array.isArray(JOBS[jobId]?.calls) ? JOBS[jobId].calls.filter((s) => PLAYABLE.includes(s)) : []);
+
+function shiftEntry(g, jobId) {
+  const job = JOBS[jobId];
+  const label = `Start your ${job.name} shift`;
+  if (!job.calls) return { id: "shift_now", group: "Now", label, reason: null, act: (s) => workShift(s, jobId) };
+  if (!pagedJob(jobId)) return { id: "shift_now", group: "Now", label, reason: "This shift runs the Chapter 1 story, which is not in 3D yet", act: (s) => s };
+  const calls = playableCalls(jobId);
+  if (!calls.length) return { id: "shift_now", group: "Now", label, reason: "None of this job's calls can be played in 3D yet", act: (s) => s };
+  return { id: "shift_now", group: "Now", label, reason: null, act: (s, rng) => startShift3d(s, jobId, rng) };
+}
+
+/**
+ * Start a paged shift whose calls can all be played in 3D: the campaign's own
+ * startPagedShift, with each page's scenario drawn from the job's own list where
+ * the 3D game has it. Page times and count are the campaign's.
+ */
+export function startShift3d(g, jobId, rng = Math.random) {
+  const n = startPagedShift(g, jobId, rng);
+  if (!n.life.onShift) return n;
+  const pool = playableCalls(jobId);
+  const pages = n.life.onShift.pages.map((p) => (PLAYABLE.includes(p.scen) ? p : { ...p, scen: pool[Math.floor(rng() * pool.length)] }));
+  return { ...n, life: { ...n.life, onShift: { ...n.life.onShift, pages } } };
+}
+
+/**
+ * The page due now, if any: on shift, the next page's time has come. Returns g
+ * with life.pendingCall set (the campaign's waitForCall without the waiting: in
+ * 3D the waiting was real).
+ */
+export function firePage(g) {
+  const shift = g.life.onShift;
+  if (!shift || g.life.pendingCall) return g;
+  const page = nextPage(g.life), now = g.life.day * 24 + g.life.hour;
+  if (!page || page.t > now) return g;
+  const pages = shift.pages.map((p) => (p === page ? { ...p, fired: true } : p));
+  return { ...g, life: { ...g.life, onShift: { ...shift, pages },
+    pendingCall: { scen: page.scen, source: "shift", jobId: shift.jobId, t: page.t, loc: g.life.location } } };
+}
+
+/** Close a call run in 3D: callHours from the call's own clock, outcome when known. */
+export function closeCall(g, { callHours, correct = null, died = false } = {}) {
+  return finishLifeCall(g, { callHours, correct, died });
+}
+
+/** Fast-travel choices to a place: bus, bike and car, with the campaign's time, cost and reason. */
+export function tripChoices(g, placeId) {
+  if (!LOCATIONS[placeId]) return [];
+  return modesFor(g, placeId).filter((m) => m.mode !== "walk").map((m) => ({
+    mode: m.mode, hours: m.hours, cost: m.cost,
+    reason: travelBlock(g, placeId, { mode: m.mode }),
+  }));
+}
+
+/** Take a trip: the 2D travel() with that mode. The caller moves the body to the door. */
+export function takeTrip(g, placeId, mode, rng = Math.random) {
+  return travel(g, placeId, { mode }, rng);
+}
+
+/** The story event that plays now, if any (LifeHub.jsx: dueInterrupt, or the opening arrival). */
+export function dueStory(g) {
+  const l = g.life;
+  if (l.day === OPENING_DAY && l.location === "home" && !l.seen?.arrival) return eventById("arrival");
+  return dueInterrupt(g);
+}
+
+/** One line for the HUD: the next shift, class or course session, if any. */
+export function nextUp(g) {
+  const l = g.life;
+  if (l.onShift) {
+    const p = nextPage(l), job = JOBS[l.onShift.jobId];
+    return `On shift: ${job.name}${p ? "" : " (quiet)"}`;
+  }
+  const s = l.jobs.map((id) => ({ id, job: JOBS[id] })).find(({ id, job }) => job.days.includes((l.day - 1) % 7) && l.worked[id] !== l.day && l.hour <= job.start + 1);
+  return s ? `${s.job.name} at ${fmt(s.job.start)}, ${LOCATIONS[s.job.location].name}` : null;
+}
+
+/** The hub's status chips (LifeHub.jsx), the same rules. */
+export function statusChips(g) {
+  const l = g.life, now = l.day * 24 + l.hour, b = bac(g);
+  const high = (l.conduct?.uses || []).some((u) => u.sub === "cannabis" && now >= u.t && now < u.t + 6);
+  return [
+    ...(b >= 0.08 ? [{ label: "Drunk", tone: "bad" }] : b >= 0.03 ? [{ label: "Buzzed", tone: "warn" }] : []),
+    ...(high ? [{ label: "High", tone: "warn" }] : []),
+    ...(crashing(g) ? [{ label: "Crashing", tone: "bad" }] : []),
+    ...(hungover(g) ? [{ label: "Hungover", tone: "warn" }] : []),
+    ...packStatus(g),
+  ];
+}
+
+// The minimum a save needs to be played in 3D. Older 2D saves already have it.
+export const isLifeSave = (g) => !!g?.life?.location && LOCATIONS[g.life.location] != null;
+
+// Story-event ids the 3D game cannot play yet (they need a minigame the scene does
+// not have); their choices still resolve, with no hands-on result, as Skip does in 2D.
+export const handsOnChoice = (ev, i) => !!ev?.choices?.[i]?.minigame;
+
+export { ACTIVITIES, LOCATIONS, JOBS };
