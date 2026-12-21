@@ -5,6 +5,7 @@
 import { Vector3, MeshBuilder, TransformNode, Color3, Quaternion } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 import { HAND_POSES } from "./handPoses.js";
+import { loadGlove, createGlove } from "./gloveHand.js";
 
 const V = (x, y, z) => new Vector3(x, y, z);
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -83,38 +84,33 @@ function makeProps(scene) {
   /** A gloved hand and forearm along +z, with jointed fingers posed from HAND_POSES. */
   function arm(name) {
     const n = group(`arm_${name}`);
-    const sleeve = part(cyl("sleeve", 0.28, 0.064, { diameterBottom: 0.078, diameterTop: 0.056 }), "#26344F", n, 0, 0, -0.23); sleeve.rotation.x = Math.PI / 2;
-    const wrist = part(cyl("wrist", 0.08, 0.05), "#6B54B4", n, 0, 0, -0.075); wrist.rotation.x = Math.PI / 2;
-    const bones = BONE_SIZE.map(([len, radius], i) => part(MeshBuilder.CreateCapsule(`bone${i}`, { height: len + 2 * radius, radius, tessellation: 8, subdivisions: 1, capSubdivisions: 3 }, scene), "#6B54B4", n));
-    const hand = { n, bones, side: name === "L" ? -1 : 1, dirs: null, at: null };
+    const sleeve = part(cyl("sleeve", 0.28, 0.064, { diameterBottom: 0.09, diameterTop: 0.058 }), "#26344F", n, 0, -0.014, -0.226); sleeve.rotation.x = Math.PI / 2;
+    const hand = { n, side: name === "L" ? -1 : 1, dirs: null, at: null, glove: null };
     poseHand(hand, HAND_POSES.open, 1);
+    loadGlove().then((data) => {
+      if (n.isDisposed()) return;
+      hand.glove = createGlove(scene, data, hand.side);
+      part(hand.glove.mesh, "#6B54B4", n);
+      poseHand(hand, HAND_POSES.open, 0);
+    });
     return hand;
   }
   return { penlight, mask, bag, balloon, cuff, bulb, squeezy, ox, steth, L: arm("L"), R: arm("R"),
     dispose: () => { for (const n of made) n.dispose(); for (const m of mats.values()) m.dispose(); } };
 }
 
-// Bone length and radius in meters, in HAND_POSES order (thumb, then index to little finger).
-// Approximate adult hand with a glove; no anchor.
-const BONE_SIZE = [[0.035, 0.014], [0.042, 0.013], [0.032, 0.0115], [0.026, 0.0105]].concat(
-  [[0.088, 0.04, 0.025, 0.022], [0.085, 0.044, 0.028, 0.023], [0.08, 0.041, 0.027, 0.022], [0.076, 0.032, 0.021, 0.021]]
-    .flatMap(([a, b, c, d]) => [[a, 0.0135], [b, 0.0105], [c, 0.0095], [d, 0.0088]]));
-const WRIST_Z = -0.06; // keeps straight fingertips near z = 0.09 to 0.11, where the placement code expects them
-
 /** Move a hand's fingers toward a captured pose; k = 1 snaps. */
 export function poseHand(hand, pose, k) {
   hand.dirs ??= pose.map((d) => d.slice());
-  let at = null;
+  let moved = 0;
   for (let i = 0; i < 20; i++) {
     const d = hand.dirs[i];
-    for (let a = 0; a < 3; a++) d[a] += (pose[i][a] - d[a]) * k;
-    const dir = V(d[0] * hand.side, d[1], d[2]).normalize();
-    if (i % 4 === 0) at = V(0, 0, WRIST_Z); // each chain starts at the wrist
-    const len = BONE_SIZE[i][0], end = at.add(dir.scale(len));
-    alongY(hand.bones[i], dir);
-    hand.bones[i].position.copyFrom(at.addInPlace(end).scaleInPlace(0.5));
-    at = end;
+    for (let a = 0; a < 3; a++) { const step = (pose[i][a] - d[a]) * k; d[a] += step; moved += Math.abs(step); }
   }
+  // Re-skinning costs a few thousand vertices, so a hand holding still is left alone.
+  if (!hand.glove || (moved < 0.002 && hand.posed)) return;
+  hand.posed = true;
+  hand.glove.pose(hand.dirs.map((d) => V(d[0] * hand.side, d[1], d[2]).normalize()));
 }
 
 /** A pose between two captured ones, t from 0 to 1. */
