@@ -52,6 +52,17 @@ export function signalState(t, phaseOffset = 0) {
 export const approachGroup = (from, node) => (Math.abs(node.y - from.y) >= Math.abs(node.x - from.x) ? 0 : 1);
 
 const MERGE_TILE = 120, COL_TILE = 60, COL_ON = 170, COL_OFF = 230, SIGN_ON = 130, SIGN_OFF = 170; // m
+// The city is loaded in pieces: a CHUNK square's meshes are built when the player comes within
+// the render distance of it and thrown away GEO_DROP past it, so memory and draw calls follow
+// the view distance, not the size of the map. Two merge tiles to a chunk keep the merge intact.
+// Chunks inside the collider ring are built at once (a wall must exist before it can be hit);
+// the rest are built nearest first, a few per pass, so crossing a chunk edge does not stall.
+export const CHUNK = 2 * MERGE_TILE, GEO_MARGIN = 60, GEO_DROP = 180, GEO_PER_PASS = 3; // m, m, m, chunks
+// The planning grid behind the per-building streams (fit-outs, signs): a query looks at nearby
+// cells only, so a pass costs the same in a 100 km^2 city as in this one.
+const CELL = 120; // m
+const hashSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const seeded = (seed) => { let rs = seed >>> 0; return () => { rs = (rs + 0x6d2b79f5) >>> 0; let t = rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
 // What the sign over a door says; homes have none.
 function signText(bld) {
@@ -65,7 +76,7 @@ function distToSegment(x, y, a, b) {
   return Math.hypot(x - a.x - dx * t, y - a.y - dy * t);
 }
 
-export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } = {}) {
+export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, preload = 300 } = {}) {
   const root = new TransformNode(`world_${map.id}`, scene);
   const nodeById = new Map(map.nodes.map((n) => [n.id, n]));
   const mats = new Map();
@@ -114,17 +125,41 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
   // player exist. The spec is kept; the body is made and dropped as they move.
   const colTiles = new Map(); // "i,j" -> { specs, live }
   function deferBox(name, cx, cy, cz, ...rest) {
-    if (!colliders) return;
+    if (!colliders || !registering) return; // a chunk's colliders are recorded on its first build only
     const i = Math.floor(cx / COL_TILE), j = Math.floor(cz / COL_TILE), k = `${i},${j}`;
     const t = colTiles.get(k) ?? colTiles.set(k, { i, j, specs: [], live: null }).get(k);
     t.specs.push([name, cx, cy, cz, ...rest]);
   }
+  const liveCols = new Set();
   function streamColliders(x, z) {
-    for (const t of colTiles.values()) {
-      const d = Math.hypot((t.i + 0.5) * COL_TILE - x, (t.j + 0.5) * COL_TILE - z);
-      if (d < COL_ON && !t.live) t.live = t.specs.map((a) => staticBox(...a));
-      else if (d > COL_OFF && t.live) { for (const c of t.live) { c.agg.dispose(); c.mesh.dispose(); } t.live = null; }
+    for (const t of [...liveCols]) {
+      if (Math.hypot((t.i + 0.5) * COL_TILE - x, (t.j + 0.5) * COL_TILE - z) <= COL_OFF) continue;
+      for (const c of t.live) { c.agg.dispose(); c.mesh.dispose(); }
+      t.live = null; liveCols.delete(t);
     }
+    const n = Math.ceil(COL_ON / COL_TILE), ci = Math.floor(x / COL_TILE), cj = Math.floor(z / COL_TILE);
+    for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
+      const t = colTiles.get(`${i},${j}`);
+      if (!t || t.live || Math.hypot((i + 0.5) * COL_TILE - x, (j + 0.5) * COL_TILE - z) >= COL_ON) continue;
+      t.live = t.specs.map((a) => staticBox(...a)); liveCols.add(t);
+    }
+  }
+
+  // Chunks: the jobs that make each square's meshes, and what they made while it is loaded.
+  const chunks = new Map(); // "i,j" -> { i, j, jobs: [[fn, late]], tiles, owned, onDrop, seen }
+  const live = new Set();
+  let registering = false, building = null;
+  function later(x, z, job, late = false) {
+    const i = Math.floor(x / CHUNK), j = Math.floor(z / CHUNK), k = `${i},${j}`;
+    const c = chunks.get(k) ?? chunks.set(k, { i, j, jobs: [], tiles: null, owned: [], onDrop: [], seen: false }).get(k);
+    c.jobs.push([job, late]);
+  }
+  // Buildings by planning cell, for the per-building streams.
+  const grid = new Map();
+  const cellKey = (x, z) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
+  function* plansNear(x, z, r) {
+    const n = Math.ceil(r / CELL), ci = Math.floor(x / CELL), cj = Math.floor(z / CELL);
+    for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) yield* grid.get(`${i},${j}`) ?? [];
   }
 
   // Ground.
@@ -162,11 +197,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
     const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
     const rotY = Math.atan2(dx, dy); // Babylon: box depth axis (z) along the road
-    // Road surface, trimmed into the intersection pads so ends hide under them.
-    add(flatBox(`road_${r.e.id}`, (a.x + b.x) / 2, (a.y + b.y) / 2, L, width, 0, 0.02, rotY), "asphalt", PALETTE.asphalt);
     const ra = isJunction(a) ? nodeRadius(a) + 1 : 0, rb = isJunction(b) ? nodeRadius(b) + 1 : 0;
     const s0 = ra, s1 = L - rb, len = s1 - s0;
-    if (len <= 1) continue;
+    if (len > 1) r.geom = { ux, uy, nx, ny, L, s0, s1, rotY };
+    later((a.x + b.x) / 2, (a.y + b.y) / 2, () => {
+    // Road surface, trimmed into the intersection pads so ends hide under them.
+    add(flatBox(`road_${r.e.id}`, (a.x + b.x) / 2, (a.y + b.y) / 2, L, width, 0, 0.02, rotY), "asphalt", PALETTE.asphalt);
+    if (len <= 1) return;
     const at = (s, off) => ({ x: a.x + ux * s + nx * off, y: a.y + uy * s + ny * off });
     // Center line: double yellow on multi-lane two-way roads, dashed yellow on two-lane locals. [MUTCD]
     if (r.lanes >= 4) {
@@ -197,21 +234,33 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
       add(flatBox("sw", p.x, p.y, c1 - c0, SIDEWALK_W, 0, CURB_H, rotY), "sidewalk", PALETTE.sidewalk);
       const pc = at((c0 + c1) / 2, side * (width / 2 + 0.08));
       add(flatBox("curb", pc.x, pc.y, c1 - c0, 0.16, 0, CURB_H + 0.01, rotY), "curb", PALETTE.curb);
-      staticBox("sw_col", p.x, CURB_H / 2, p.y, SIDEWALK_W + 0.16, CURB_H, c1 - c0, rotY);
+      deferBox("sw_col", p.x, CURB_H / 2, p.y, SIDEWALK_W + 0.16, CURB_H, c1 - c0, rotY);
     }
-    r.geom = { ux, uy, nx, ny, L, s0, s1, rotY };
+    });
   }
 
   // Intersection pads, stop lines, stop signs and signals.
   const signals = [];
   const stops = [];
+  // Shared lamp materials, lit and dark, per color: a head swaps its lamps between them,
+  // so a city of signals costs six materials, not three per head.
+  const lampMats = {};
+  for (const [name, col] of [["red", "#E0362C"], ["yellow", "#F2B43A"], ["green", "#3FCB6A"]]) {
+    const on = toonMaterial(scene, `sig_${name}_on`, hex(col), lightDir ? { lightDir } : {});
+    on.setFloat("emissive", 1);
+    const off = toonMaterial(scene, `sig_${name}_off`, hex(col).scale(0.25), lightDir ? { lightDir } : {});
+    off.setFloat("emissive", 0);
+    lampMats[name] = { on, off };
+  }
   for (const n of map.nodes) {
     const list = touching.get(n.id) ?? [];
     if (list.length < 2) continue;
     const rad = nodeRadius(n) + 1;
-    const pad = MeshBuilder.CreateCylinder(`int_${n.id}`, { diameter: 2 * rad, height: 0.024, tessellation: 24 }, scene);
-    pad.position.set(n.x, 0.012, n.y);
-    add(pad, "intersection", PALETTE.intersection);
+    later(n.x, n.y, () => {
+      const pad = MeshBuilder.CreateCylinder(`int_${n.id}`, { diameter: 2 * rad, height: 0.024, tessellation: 24 }, scene);
+      pad.position.set(n.x, 0.012, n.y);
+      add(pad, "intersection", PALETTE.intersection);
+    });
     if (!n.control) continue;
     const heads = [];
     for (const r of list) {
@@ -223,44 +272,52 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
       const half = r.width / 2;
       // Stop line across the approach lanes (right half), 0.45 m wide. [MUTCD 3B.16: 12-24 in]
       const sl = { x: n.x - ux * sStop + nx * half / 2, y: n.y - uy * sStop + ny * half / 2 };
-      const line = flatBox("stopline", sl.x, sl.y, 0.45, half - 0.3, 0.02, 0.006, rotY);
-      add(line, "white", PALETTE.white);
       const curbPt = { x: n.x - ux * (sStop + 0.5) + nx * (half + 0.8), y: n.y - uy * (sStop + 0.5) + ny * (half + 0.8) };
+      later(n.x, n.y, () => add(flatBox("stopline", sl.x, sl.y, 0.45, half - 0.3, 0.02, 0.006, rotY), "white", PALETTE.white));
       if (n.control === "stop") {
         // Stop sign: 30 in (0.75 m) octagon, bottom about 2.1 m up on a post. [MUTCD 2B.05, 2A.18]
-        const post = MeshBuilder.CreateCylinder("post", { diameter: 0.07, height: 2.5 }, scene);
-        post.position.set(curbPt.x, 1.25, curbPt.y);
-        add(post, "pole", PALETTE.pole);
-        const sign = MeshBuilder.CreateCylinder("stop", { diameter: 0.76, height: 0.03, tessellation: 8 }, scene);
-        sign.rotation.set(Math.PI / 2, rotY + Math.PI, Math.PI / 8);
-        sign.position.set(curbPt.x, 2.5, curbPt.y);
-        add(sign, "stopRed", PALETTE.stopRed);
+        later(n.x, n.y, () => {
+          const post = MeshBuilder.CreateCylinder("post", { diameter: 0.07, height: 2.5 }, scene);
+          post.position.set(curbPt.x, 1.25, curbPt.y);
+          add(post, "pole", PALETTE.pole);
+          const sign = MeshBuilder.CreateCylinder("stop", { diameter: 0.76, height: 0.03, tessellation: 8 }, scene);
+          sign.rotation.set(Math.PI / 2, rotY + Math.PI, Math.PI / 8);
+          sign.position.set(curbPt.x, 2.5, curbPt.y);
+          add(sign, "stopRed", PALETTE.stopRed);
+        });
         stops.push({ node: n.id, from: from.id, stopAt: { x: n.x - ux * sStop, y: n.y - uy * sStop } });
       } else if (n.control === "signal") {
         // Signal head on a pole at the far-right corner is simplest; here the
         // near-right corner pole carries a head facing the approach. Lamp centers
         // ~0.3 m apart (12 in lenses). [MUTCD 4D]
-        const pole = MeshBuilder.CreateCylinder("spole", { diameter: 0.18, height: 5.2 }, scene);
-        pole.position.set(curbPt.x, 2.6, curbPt.y);
-        add(pole, "pole", PALETTE.pole);
-        const head = new TransformNode(`sig_${n.id}_${from.id}`, scene);
-        head.parent = root;
-        head.position.set(curbPt.x - nx * 0.4, 4.6, curbPt.y - ny * 0.4);
-        head.rotation.y = rotY + Math.PI;
-        const box = MeshBuilder.CreateBox("shead", { width: 0.4, height: 1.05, depth: 0.3 }, scene);
-        box.parent = head; box.material = M("signalBox", PALETTE.signalBox);
-        const lamps = {};
-        for (const [i, c] of [["red", "#E0362C"], ["yellow", "#F2B43A"], ["green", "#3FCB6A"]].entries()) {
-          const [name, col] = c;
-          const lamp = MeshBuilder.CreateCylinder(`lamp_${name}`, { diameter: 0.26, height: 0.04, tessellation: 16 }, scene);
-          lamp.rotation.x = Math.PI / 2;
-          lamp.position.set(0, 0.33 - i * 0.33, 0.16);
-          lamp.parent = head;
-          const lm = toonMaterial(scene, `sig_${name}`, hex(col), lightDir ? { lightDir } : {});
-          lamp.material = lm;
-          lamps[name] = { mat: lm, base: hex(col) };
-        }
-        heads.push({ head, lamps, group: approachGroup(from, n), from: from.id, stopAt: { x: n.x - ux * sStop, y: n.y - uy * sStop } });
+        const h = { head: null, lamps: null, group: approachGroup(from, n), from: from.id, stopAt: { x: n.x - ux * sStop, y: n.y - uy * sStop } };
+        heads.push(h);
+        later(n.x, n.y, () => {
+          const pole = MeshBuilder.CreateCylinder("spole", { diameter: 0.18, height: 5.2 }, scene);
+          pole.position.set(curbPt.x, 2.6, curbPt.y);
+          add(pole, "pole", PALETTE.pole);
+        });
+        // The head is a live object (its lamps change), so it is made after the merge pass.
+        later(n.x, n.y, () => {
+          const head = new TransformNode(`sig_${n.id}_${from.id}`, scene);
+          head.parent = root;
+          head.position.set(curbPt.x - nx * 0.4, 4.6, curbPt.y - ny * 0.4);
+          head.rotation.y = rotY + Math.PI;
+          const box = MeshBuilder.CreateBox("shead", { width: 0.4, height: 1.05, depth: 0.3 }, scene);
+          box.parent = head; box.material = M("signalBox", PALETTE.signalBox);
+          const lamps = {};
+          for (const [i, name] of ["red", "yellow", "green"].entries()) {
+            const lamp = MeshBuilder.CreateCylinder(`lamp_${name}`, { diameter: 0.26, height: 0.04, tessellation: 16 }, scene);
+            lamp.rotation.x = Math.PI / 2;
+            lamp.position.set(0, 0.33 - i * 0.33, 0.16);
+            lamp.parent = head; lamp.isPickable = false;
+            lamp.material = name === h.aspect ? lampMats[name].on : lampMats[name].off;
+            lamps[name] = lamp;
+          }
+          h.head = head; h.lamps = lamps;
+          building.owned.push(head);
+          building.onDrop.push(() => { h.head = null; h.lamps = null; });
+        }, true);
       }
     }
     if (heads.length) signals.push({ node: n.id, heads, offset: rnd() * 60 });
@@ -277,6 +334,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
   /** Solid runs of a wall: a to b with the door gaps taken out. */
   /** Open ground, not a building: a surface, and what stands on that kind of park. */
   function buildPark(bld, pos, fp) {
+    const rnd = seeded(hashSeed(bld.id)); // its own stream: a park looks the same whichever chunk loads first
     const turned = Math.abs(Math.sin(fp.rot ?? 0)) > 0.7;
     const w = turned ? fp.d : fp.w, d = turned ? fp.w : fp.d;
     const [mat, color] = bld.park === "plaza" ? ["plaza", PALETTE.sidewalk]
@@ -615,33 +673,36 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
     return m;
   }
   function streamSigns(x, z) {
-    for (const [id, rec] of plans) {
-      if (!rec.sign) continue;
-      const d = Math.hypot(rec.pos.x - x, rec.pos.y - z), have = signs.get(id);
-      if (d < SIGN_ON && !have) {
-        const out = rec.layout.X + 0.14, cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
-        const width = Math.min(rec.layout.Z * 1.6, 4.5);
-        const m = MeshBuilder.CreatePlane(`sign_${id}`, { width, height: width * 80 / 512 }, scene);
-        m.position.set(rec.pos.x + out * cos, 2.6, rec.pos.y - out * sin);
-        m.rotation.y = rec.rotY - Math.PI / 2;
-        m.material = signMaterial(rec.sign); m.parent = root; m.isPickable = false;
-        signs.set(id, m);
-      } else if (d > SIGN_OFF && have) { have.dispose(); signs.delete(id); }
+    for (const [id, m] of signs) {
+      const rec = plans.get(id);
+      if (Math.hypot(rec.pos.x - x, rec.pos.y - z) > SIGN_OFF) { m.dispose(); signs.delete(id); }
+    }
+    for (const rec of plansNear(x, z, SIGN_ON)) {
+      const id = rec.id;
+      if (!rec.sign || signs.has(id) || Math.hypot(rec.pos.x - x, rec.pos.y - z) >= SIGN_ON) continue;
+      const out = rec.layout.X + 0.14, cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
+      const width = Math.min(rec.layout.Z * 1.6, 4.5);
+      const m = MeshBuilder.CreatePlane(`sign_${id}`, { width, height: width * 80 / 512 }, scene);
+      m.position.set(rec.pos.x + out * cos, 2.6, rec.pos.y - out * sin);
+      m.rotation.y = rec.rotY - Math.PI / 2;
+      m.material = signMaterial(rec.sign); m.parent = root; m.isPickable = false;
+      signs.set(id, m);
     }
   }
 
   /**
    * Keep the fit-outs near (x, z) and drop the ones well behind. radius and drop
    * are apart so a building on the edge does not build and drop every few steps.
+   * Loads the city's chunks first: a building's shell and colliders come with its chunk.
    */
   function streamTo(x, z, { radius = 60, drop = 95, insides = true } = {}) {
+    streamGeometry(x, z);
     streamColliders(x, z);
     streamSigns(x, z);
-    for (const [id, rec] of plans) {
-      const edge = Math.hypot(rec.pos.x - x, rec.pos.y - z) - Math.max(rec.fp.w, rec.fp.d) / 2;
-      if (pinned.has(id) || (insides && edge < radius)) fitOut(id);
-      else if (!insides || edge > drop) releaseFitOut(id);
-    }
+    const edge = (rec) => Math.hypot(rec.pos.x - x, rec.pos.y - z) - Math.max(rec.fp.w, rec.fp.d) / 2;
+    for (const id of [...built.keys()]) if (!pinned.has(id) && (!insides || edge(plans.get(id)) > drop)) releaseFitOut(id);
+    for (const id of pinned) fitOut(id);
+    if (insides) for (const rec of plansNear(x, z, radius + 60)) if (edge(rec) < radius) fitOut(rec.id);
   }
 
   // Buildings.
@@ -649,14 +710,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
   const stairRecs = [];   // buildings with a stair, for groundAt
   // Thousands of short-lived boxes are made here and merged below. Keeping them out of the
   // scene list meanwhile (Babylon's asset-container switch) avoids a quadratic remove.
-  scene._blockEntityCollection = true;
   for (const bld of map.buildings ?? []) {
     const node = bld.node ? nodeById.get(bld.node) : null;
     const def = BUILDING_DEFAULT[bld.type] ?? BUILDING_DEFAULT.business;
     const pos = bld.pos ?? (node ? { x: node.x + (bld.offset?.dx ?? 0), y: node.y - (bld.offset?.dy ?? 0) } : null);
     if (!pos) continue;
     const fp = bld.footprint ?? { w: def.w, d: def.d, rot: 0 };
-    if (bld.type === "park") { buildPark(bld, pos, fp); continue; }
+    if (bld.type === "park") { later(pos.x, pos.y, () => buildPark(bld, pos, fp)); continue; }
     const floors = bld.floors ?? def.floors;
     const h = floors * FLOOR_H + 0.6;
     const rotY = -(fp.rot ?? 0);
@@ -671,7 +731,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
     const layout = interiorLayout(bld.interior ?? kind, fp, floors);
     const rec = { id: bld.id, pos, fp, rotY, h, color, layout, sign: signText(bld) };
     plans.set(bld.id, rec);
-    buildShell(rec);
+    (grid.get(cellKey(pos.x, pos.y)) ?? grid.set(cellKey(pos.x, pos.y), []).get(cellKey(pos.x, pos.y))).push(rec);
+    later(pos.x, pos.y, () => buildShell(rec));
     if (layout.stair) stairRecs.push(rec);
     const cos = Math.cos(rotY), sin = Math.sin(rotY);
     const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
@@ -679,62 +740,110 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
       frontDoor: toW(layout.frontDoor.x, layout.frontDoor.z) };
     for (const [name, p] of Object.entries(layout.rooms)) anchors[name] = toW(p.x, p.z);
     interiorRooms.set(bld.id, anchors);
-    if (bld.type === "house" || kind === "bungalow") {
+    if (bld.type === "house" || kind === "bungalow") later(pos.x, pos.y, gable(bld.id, pos, fp, h, rotY, PALETTE.roof[Math.floor(rnd() * PALETTE.roof.length)]));
+    if (bld.type === "hospital") {
+      // Red band and an ambulance canopy on the side facing the access node.
+      later(pos.x, pos.y, () => {
+        const band = MeshBuilder.CreateBox("hband", { width: fp.w + 0.06, height: 0.8, depth: fp.d + 0.06 }, scene);
+        band.position.set(pos.x, h - 0.6, pos.y); band.rotation.y = rotY;
+        add(band, "hred", "#C8312B");
+      });
+    }
+    if (bld.zone === "commercial") later(pos.x, pos.y, () => apron(rec));
+    buildingRecords.push({ id: bld.id, type: bld.type, name: bld.name, pos, footprint: fp, height: h, floors, stair: layout.stair, plan: layout.plan, rotY });
+  }
+
+  function gable(id, pos, fp, h, rotY, rc) {
+    return () => {
       // Gable roof: triangular section across the short side, ridge along the
       // long side, 30 degree pitch [A]; extruded along the ridge.
       const span = Math.min(fp.w, fp.d) + 0.6, run = Math.max(fp.w, fp.d) + 0.6;
       const roofH = (span / 2) * Math.tan(Math.PI / 6);
       const ridgeAlongX = fp.w >= fp.d;
-      const roof = MeshBuilder.ExtrudeShape(`roof_${bld.id}`, {
+      const roof = MeshBuilder.ExtrudeShape(`roof_${id}`, {
         shape: [new Vector3(-span / 2, 0, 0), new Vector3(span / 2, 0, 0), new Vector3(0, roofH, 0), new Vector3(-span / 2, 0, 0)],
         path: [new Vector3(0, 0, -run / 2), new Vector3(0, 0, run / 2)], cap: Mesh.CAP_ALL,
       }, scene);
       roof.position.set(pos.x, h, pos.y);
       roof.rotation.y = rotY + (ridgeAlongX ? Math.PI / 2 : 0);
-      const rc = PALETTE.roof[Math.floor(rnd() * PALETTE.roof.length)];
       add(roof, `roof_${rc}`, rc);
+    };
+  }
+
+  /** Merge what the jobs just made, per material and tile, to keep draw calls low. */
+  function flush() {
+    const out = [];
+    for (const [bucket, list] of buckets) {
+      const key = bucket.split("|")[0];
+      if (list.length < 2) { scene.addMesh(list[0]); list[0].parent = root; list[0].isPickable = false; worldUVs(list[0]); out.push(list[0]); continue; }
+      const merged = Mesh.MergeMeshes(list, true, true, undefined, false, false);
+      if (merged) { merged.name = `merged_${key}`; merged.parent = root; merged.material = M(key); merged.isPickable = false; worldUVs(merged); out.push(merged); }
     }
-    if (bld.type === "hospital") {
-      // Red band and an ambulance canopy on the side facing the access node.
-      const band = MeshBuilder.CreateBox("hband", { width: fp.w + 0.06, height: 0.8, depth: fp.d + 0.06 }, scene);
-      band.position.set(pos.x, h - 0.6, pos.y); band.rotation.y = rotY;
-      add(band, "hred", "#C8312B");
+    buckets.clear();
+    for (const [bucket, b] of boxes) {
+      const mesh = new Mesh(`merged_${bucket}`, scene);
+      const data = new VertexData();
+      data.positions = new Float32Array(b.positions); data.normals = new Float32Array(b.normals); data.indices = new Uint32Array(b.indices);
+      data.applyToMesh(mesh);
+      mesh.material = M(b.key, b.hex); mesh.parent = root; mesh.isPickable = false;
+      worldUVs(mesh);
+      out.push(mesh);
     }
-    if (bld.zone === "commercial") apron(rec);
-    buildingRecords.push({ id: bld.id, type: bld.type, name: bld.name, pos, footprint: fp, height: h, floors, stair: layout.stair, plan: layout.plan, rotY });
+    boxes.clear();
+    return out.map((mesh) => {
+      mesh.computeWorldMatrix(true); mesh.freezeWorldMatrix();
+      const bb = mesh.getBoundingInfo().boundingBox;
+      return { mesh, x: bb.centerWorld.x, z: bb.centerWorld.z, r: Math.hypot(bb.extendSizeWorld.x, bb.extendSizeWorld.z) };
+    });
   }
 
-  scene._blockEntityCollection = false;
-  // Merge static meshes per material and tile to keep draw calls low.
-  for (const [bucket, list] of buckets) {
-    const key = bucket.split("|")[0];
-    if (list.length < 2) { scene.addMesh(list[0]); list[0].parent = root; worldUVs(list[0]); continue; }
-    const merged = Mesh.MergeMeshes(list, true, true, undefined, false, false);
-    if (merged) { merged.name = `merged_${key}`; merged.parent = root; merged.material = M(key); merged.isPickable = false; worldUVs(merged); }
+  function buildChunk(c) {
+    registering = !c.seen; building = c; c.owned = []; c.onDrop = [];
+    scene._blockEntityCollection = true;
+    try { for (const [job, late] of c.jobs) if (!late) job(); } finally { scene._blockEntityCollection = false; }
+    c.tiles = flush();
+    for (const [job, late] of c.jobs) if (late) job();
+    registering = false; building = null; c.seen = true;
+    for (const t of c.tiles) t.mesh.setEnabled(c.visible ?? true);
+    live.add(c);
+  }
+  function dropChunk(c) {
+    for (const t of c.tiles) t.mesh.dispose(false, false);
+    for (const n of c.owned) n.dispose(false, false);
+    for (const f of c.onDrop) f();
+    c.tiles = null; c.owned = []; c.onDrop = [];
+    live.delete(c);
+  }
+  const edgeDist = (c, x, z) => Math.hypot(Math.max(0, Math.abs((c.i + 0.5) * CHUNK - x) - CHUNK / 2), Math.max(0, Math.abs((c.j + 0.5) * CHUNK - z) - CHUNK / 2));
+  let viewDist = 300;
+  /**
+   * Build the chunks within the view distance of (x, z) and drop those well past it. Those
+   * inside the collider ring are built now; the rest a few per pass, nearest first. all: no limit.
+   */
+  function streamGeometry(x, z, dist = viewDist, all = false) {
+    viewDist = dist;
+    for (const c of [...live]) if (edgeDist(c, x, z) > dist + GEO_DROP) dropChunk(c);
+    const reach = dist + GEO_MARGIN, n = Math.ceil(reach / CHUNK) + 1, ci = Math.floor(x / CHUNK), cj = Math.floor(z / CHUNK);
+    const want = [];
+    for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
+      const c = chunks.get(`${i},${j}`);
+      if (c && !c.tiles && edgeDist(c, x, z) < reach) want.push([edgeDist(c, x, z), c]);
+    }
+    want.sort((p, q) => p[0] - q[0]);
+    let spare = GEO_PER_PASS;
+    for (const [d, c] of want) {
+      if (all || d < COL_OFF) buildChunk(c);
+      else if (spare-- > 0) buildChunk(c);
+    }
   }
 
-  for (const [bucket, b] of boxes) {
-    const mesh = new Mesh(`merged_${bucket}`, scene);
-    const data = new VertexData();
-    data.positions = new Float32Array(b.positions); data.normals = new Float32Array(b.normals); data.indices = new Uint32Array(b.indices);
-    data.applyToMesh(mesh);
-    mesh.material = M(b.key, b.hex); mesh.parent = root; mesh.isPickable = false;
-    worldUVs(mesh);
-  }
-  boxes.clear();
-
-  // Every merged tile, for setVisible.
-  const tiles = root.getChildMeshes(true).filter((m) => m.name.startsWith("merged_")).map((mesh) => {
-    mesh.computeWorldMatrix(true);
-    const b = mesh.getBoundingInfo().boundingBox;
-    return { mesh, x: b.centerWorld.x, z: b.centerWorld.z, r: Math.hypot(b.extendSizeWorld.x, b.extendSizeWorld.z) };
-  });
   /**
    * Draw only what matters: tiles within `dist` of (x, z) and, when a route to a call is
-   * given, only those near the player or along that route.
+   * given, only those near the player or along that route. Also loads and drops chunks.
    */
   function setVisible(x, z, dist, path = null, near = 90, corridor = 60) {
-    for (const t of tiles) {
+    streamGeometry(x, z, dist);
+    for (const c of live) for (const t of c.tiles) {
       const d = Math.hypot(t.x - x, t.z - z) - t.r;
       const on = d < dist && (!path || d < near || path.some((p, i) => i && distToSegment(t.x, t.z, path[i - 1], p) < corridor + t.r));
       t.mesh.setEnabled(on);
@@ -747,12 +856,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
       const st = signalState(t, s.offset);
       for (const h of s.heads) {
         const aspect = h.group === st.phase ? st.aspect : "red";
+        if (h.aspect === aspect) continue;
         h.aspect = aspect;
-        for (const [name, l] of Object.entries(h.lamps)) {
-          const on = name === aspect;
-          l.mat.setFloat("emissive", on ? 1 : 0);
-          l.mat.setColor3("base", on ? l.base : l.base.scale(0.25));
-        }
+        if (h.lamps) for (const [name, lamp] of Object.entries(h.lamps)) lamp.material = name === aspect ? lampMats[name].on : lampMats[name].off;
       }
     }
   }
@@ -773,9 +879,17 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1 } 
   }
 
   const station = map.station ? nodeById.get(map.station) : map.nodes[0];
-  return { root, roads, signals, stops, buildings: buildingRecords, groundAt, update, setVisible, station, nodeById, rooms: interiorRooms,
+  // The first chunks, round the station, before the first frame.
+  if (station) streamGeometry(station.x, station.y, preload, true);
+  return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, groundAt, update, setVisible, station, nodeById, rooms: interiorRooms,
     // Which buildings are furnished right now, and who decides.
     doors,
+    // The loaded pieces of the city. load(x, z, dist) builds every chunk in reach at once (checks, screenshots).
+    chunks: {
+      get live() { return live.size; }, get total() { return chunks.size; }, size: CHUNK,
+      load: (x, z, dist = viewDist) => streamGeometry(x, z, dist, true),
+      isLoaded: (x, z) => !!chunks.get(`${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`)?.tiles,
+    },
     interiors: {
       ensure: (id) => fitOut(id),
       release: (id) => (pinned.has(id) ? false : releaseFitOut(id)),
