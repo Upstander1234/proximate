@@ -99,7 +99,7 @@ def scalp_roots(count, seed, band=None):
 # ---- one strand ----------------------------------------------------------------------------------
 
 class Strand:
-    __slots__ = ("fine", "root", "n", "pts", "layer", "phase", "free", "clump", "kind", "seed", "tkey", "tie", "face")
+    __slots__ = ("fine", "root", "n", "pts", "layer", "phase", "free", "clump", "kind", "seed", "tkey", "tie", "face", "bang")
 
 
 def comb(p, n, st):
@@ -132,12 +132,16 @@ def grow(s, st, rng):
     length = st["length"](p0, rng)
     if st.get("bangs") and is_bang(p0, st):
         # Bangs fall in pieces a couple of centimeters wide, each its own length.
+        # Pieces vary more than a blunt cut would, strands within a piece vary too, and the fringe is
+        # longer toward the temples, so its lower edge is an arch of points rather than a straight line.
         piece = math.sin(p0.x * 260 + 1.3) * 0.5 + math.sin(p0.x * 610 + 4.1) * 0.35
-        length = st["bangs"]["len"] * (0.92 + 0.16 * piece) * rng.uniform(0.9, 1.06)
+        arch = 1 + 0.22 * min(1.0, abs(p0.x) / st["bangs"]["half"]) ** 2
+        length = st["bangs"]["len"] * arch * (0.97 + 0.26 * piece) * rng.uniform(0.84, 1.12)
     elif st.get("ties") and FACE(p0):
         length = st.get("face_len", 0.17) * rng.uniform(0.85, 1.1)
     tie = None
     s.tkey, s.tie, s.face = None, None, {}
+    s.bang = bool(st.get("bangs")) and is_bang(p0, st)
     for t in (() if (st.get("bangs") and is_bang(p0, st)) or getattr(s, "fine", False) else st.get("ties", ())):
         if t["take"](p0):
             tie = t
@@ -409,6 +413,7 @@ def card_from(group, strands, mesh, col, rng, wmin=0.004, wmax=0.02, swing=(0.07
     if n < 4:
         return
     curly = any(ph in ("braid", "bun") for s in ss for ph in s.phase)
+    bang = all(getattr(s, "bang", False) for s in ss)
     step = 1 if curly else 2 if n < 40 else 3
     idx = list(range(0, n, step))
     if idx[-1] != n - 1:
@@ -431,6 +436,8 @@ def card_from(group, strands, mesh, col, rng, wmin=0.004, wmax=0.02, swing=(0.07
         across.normalize()
         spread = math.sqrt(sum(((p - c).dot(across)) ** 2 for p in pts) / len(pts)) * 2.6
         w = min(wmax, max(wmin, spread)) * (1 if k else 0.8)
+        if bang:  # a fringe piece narrows to its ends instead of stopping square across
+            w *= 1 - 0.45 * (k / max(1, len(rings) - 1)) ** 3
         lift = o * w * 0.08  # a lock is a little rounded across
         verts.append((c - across * w * 0.5, c + lift, c + across * w * 0.5, o, across))
     u0 = col / COLS + 0.004
@@ -572,7 +579,9 @@ def groom(style, st):
     cards = 0
     for g in groups:
         depth = sum(strands[i].layer for i in g) / len(g)
-        col = rng.choice((0, 1, 2)) if depth < 0.45 else rng.choice((2, 3, 4)) if depth < 0.8 else rng.choice((4, 5, 5))
+        bang = all(getattr(strands[i], "bang", False) for i in g)
+        # The fringe takes one dense and two wispier columns, whose strands end at staggered lengths.
+        col = rng.choice((1, 3, 4)) if bang else rng.choice((0, 1, 2)) if depth < 0.45 else rng.choice((2, 3, 4)) if depth < 0.8 else rng.choice((4, 5, 5))
         card_from(g, strands, mesh, col, rng)
         cards += 1
     for g in tgroups:

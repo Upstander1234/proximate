@@ -449,6 +449,9 @@ if PLAYER:
         bpy.ops.wm.save_as_mainfile(filepath=os.environ["HAIR_DEV"])
         sys.exit(0)
     exec(open(os.path.join(ROOT, "tools", "blender", "hair_shapes.py")).read())
+# The finishing pass (pant hems and base layer on the player; brows and eyes on everyone);
+# tools/blender/repolish.py runs it on an exported model.
+exec(open(os.path.join(ROOT, "tools", "blender", "polish.py")).read())
 
 # Face points relative to the head bone, in the game's frame (y up, +z out of the face), for hands-on work.
 hb = arm_data.bones["Head"].head_local
