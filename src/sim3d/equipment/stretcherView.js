@@ -60,7 +60,8 @@ export async function createStretcherView(scene, { url = "/models/stretcher.glb"
     if (straps) straps.setEnabled(!!state.strapped && !!state.patient);
     // Loading: the cot rolls head first into the mount, and its legs fold as the
     // undercarriage reaches the floor, which the model stands in for by scaling.
-    const p = state.site === "mount" ? 1 : state.loadProgress;
+    // loadProgress runs 0 to 1 rolling in and 1 to 0 rolling out, so the cot is seen leaving too.
+    const p = state.loadProgress;
     if (p > 0 && legs) legs.scaling.y = Math.max(0.02, (h / BUILT_H) * (1 - p));
     if (mount) host.position.z = mount.z - (1 - p) * LOAD_TRAVEL;
     return { h, loadProgress: p };

@@ -88,7 +88,7 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
     loadPatient(t) {
       if (!at("scene")) return false;
       state.phase = "loading"; state.patientAboard = true; state.loadedAt = t;
-      note(t, `Patient loaded. En route to ${hospital.name}.`);
+      note(t, "Patient loaded.");
       return true;
     },
 
@@ -101,9 +101,13 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
 
     /** amb is { x, y, vx, vy }: x and y are the Babylon x and z the map maps onto. */
     update(dt, t, amb) {
-      if (!at("transporting") || !amb) return;
-      const d = Math.hypot(amb.x - hospital.bay.x, amb.y - hospital.bay.y);
+      if (!amb) return;
       const speed = Math.hypot(amb.vx ?? 0, amb.vy ?? 0);
+      // Whoever drives, the transport starts when the loaded truck pulls away.
+      // [G] 2 m/s is a walking-pace roll, more than the truck settles on its springs.
+      if (at("loading") && speed > 2) this.depart(t);
+      if (!at("transporting")) return;
+      const d = Math.hypot(amb.x - hospital.bay.x, amb.y - hospital.bay.y);
       if (d < bayRadius && speed < 0.5) {
         state.phase = "atHospital"; state.arrivedAt = t;
         note(t, `At the bay at ${hospital.name}. Transport ${fmt(t - state.departedAt)}.`);

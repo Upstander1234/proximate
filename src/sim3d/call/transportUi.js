@@ -60,6 +60,12 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
   function hide() { screen = null; panel.style.display = "none"; }
 
+  /** What was given or done to the patient: drugs, and the hands-on airway and ventilation. */
+  function treatments() {
+    const TREATMENT_NAMES = { bvm: "bag-mask ventilation", headTilt: "head tilt, chin lift", jawThrust: "jaw thrust" };
+    return events.filter((e) => e.kind === "dose" || e.kind === "procedure" || (e.kind === "attach" && TREATMENT_NAMES[e.id]))
+      .map((e) => (TREATMENT_NAMES[e.id] ? { ...e, id: TREATMENT_NAMES[e.id] } : e));
+  }
   function buildReport() {
     const t = now(), o = {};
     for (const [k, v] of Object.entries(observed() ?? {})) {
@@ -68,7 +74,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     }
     return buildHandoff({
       observed: o,
-      doses: events.filter((e) => e.kind === "dose"),
+      doses: treatments(),
       findings: events.filter((e) => e.kind === "finding"),
       hospital: transport.hospital,
       age: patient.age ?? null, sex: patient.sex ?? null, chiefComplaint: patient.chiefComplaint ?? "",
@@ -92,7 +98,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const r = conclude?.(chosen?.code ?? null);
     const verdict = r ? ["", `Your impression: ${chosen?.label ?? "none declared"}${r.correct ? " (correct)" : ""}`,
       `What it was: ${r.truth}`, ...(r.died && r.cause ? ["", r.cause] : []), ...(r.notes ?? []).map((n) => `\n${n}`)].join("\n") : "";
-    show("debrief", "The call", `Your report:\n${entry.value.trim()}\n\nOn the record:\n${report.text}\n\n${d.text}\n${verdict}`, "Close", () => { transport.clear(now()); hide(); });
+    show("debrief", "The call", `Your report:\n${entry.value.trim()}\n\nOn the record:\n${report.text}\n\n${d.text}\n${verdict}`,
+      "Close", () => { transport.clear(now()); hide(); });
   }
 
   /** Call once a frame: the bay screen opens when the ambulance has arrived. */

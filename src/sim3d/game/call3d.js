@@ -69,15 +69,37 @@ import { createStretcherView } from "../equipment/stretcherView.js";
  * string (world, type, cam, model, seed, cars, dispatch, gpsline, timescale, yaw).
  * devBridge publishes window.__proximate3d for the automated checks.
  */
-export async function startCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false }) {
+export async function startCall3d(opts) {
+  // A start that fails partway (a model that will not load, say) must not leave
+  // the engine running and the window listeners attached behind the error.
+  const started = {};
+  try {
+    return await buildCall3d(opts, started);
+  } catch (err) {
+    try { started.ac?.abort(); } catch { /* already gone */ }
+    try { started.engine?.stopRenderLoop(); started.engine?.dispose(); } catch { /* already gone */ }
+    throw err;
+  }
+}
+
+async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false }, started) {
 
   const settings = createSettings();
   const ai = createAiConfig();
   // Every listener carries this signal, so dispose() takes them all off at once.
   const ac = new AbortController();
   const on = (type, fn, opts) => addEventListener(type, fn, { ...(opts ?? {}), signal: ac.signal });
+  // While paused, game keys stay with the pause menu: only Escape and keys typed
+  // into a field or on a button get through. Registered first, so it runs first.
+  let paused = () => false;
+  on("keydown", (e) => {
+    if (!paused() || e.code === "Escape") return;
+    if (e.target?.closest?.("input, textarea, select, button, [contenteditable]")) return;
+    e.stopImmediatePropagation();
+  }, { capture: true });
   let padLast = null;
   const engine = new Engine(canvas, true);
+  Object.assign(started, { ac, engine });
   const scene = new Scene(engine);
   scene.clearColor.set(0.55, 0.62, 0.68, 1);
   const hk = await HavokPhysics({ locateFile: () => havokWasmUrl });
@@ -291,7 +313,11 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   // The module's curb-side door: across from the driver's side, behind the cab.
   const sidePoint = () => Vector3.TransformCoordinates(new Vector3(veh.params.halfExtents.x + 0.7, 0, 0.3), chassis.getWorldMatrix());
   const atSideDoor = () => { if (!doors?.has("side")) return false; const d = sidePoint(), p = foot.position; return Math.hypot(p.x - d.x, p.z - d.z) <= 1.6; };
-  const toggleRearDoors = () => doors?.set(["rearDriver", "rearCurb"], !doors.isOpen("rearDriver"));
+  const toggleRearDoors = () => {
+    // A cot rolling in or out is in the doorway.
+    if (cot && doors?.isOpen("rearDriver") && cot.state.loadProgress > 0 && cot.state.loadProgress < 1) { say("The cot is in the doorway."); return; }
+    doors?.set(["rearDriver", "rearCurb"], !doors.isOpen("rearDriver"));
+  };
   on("keydown", (e) => {
     if (e.code === "KeyF" && !e.repeat) {
       // Behind the module the same hand works the rear doors.
@@ -315,7 +341,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   let lookYaw = 0, lookPitch = 0, freeLook = false, selected = "", hover = null;
   const menu = createInteraction({ signal: ac.signal });
   let nasal = null; // naloxone in the player's hands
-  const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.name !== "ground");
+  const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.isEnabled() && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
   on("keydown", (e) => {
     if (e.key === "Alt") {
@@ -358,9 +384,9 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   // The same controller is the accessibility option for a player who would rather
   // not drive at all.
   const transport = world ? createTransport({ map: MAP, hospitalId: MAP.hospitalId, log: call?.log ?? [], now: () => clock.simTime }) : null;
-  let partnerDriver = null;
+  let partnerDriver = null, roadGraph = null;
   function routeToHospital() {
-    const g = buildRoadGraph(MAP);
+    const g = (roadGraph ??= buildRoadGraph(MAP));
     const x = chassis.position.x, y = chassis.position.z;
     const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix());
     const here = roadUnder(g, x, y, f.x, f.z);
@@ -374,6 +400,8 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   }
   function togglePartnerDriving() {
     if (partnerDriver) { partnerDriver = null; return false; }
+    // Your partner drives with you aboard, not off and away while you stand in the street.
+    if (foot.active) { say("You are not in the ambulance."); return false; }
     const poly = routeToHospital();
     if (!poly) return false;
     partnerDriver = createAutoDriver(veh, { poly, speedLimitMps: 13.4 });
@@ -409,6 +437,9 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   function cotAction(code) {
     if (!cot) return false;
     const st = cot.state;
+    // The cot is worked by hand: standing at it, or at the back of the truck when it is in the mount.
+    const atCot = foot.active && (st.site === "mount" ? atRear(3) : cotNear(foot.position, 2.5));
+    if (code !== "KeyU" && !atCot) { say("You are not at the cot."); return false; }
     if (code === "KeyU" && doors && !doors.isOpen("rearDriver")) { say("The rear doors are shut."); return false; }
     if (code === "KeyU") {
       if (st.site === "mount") {
@@ -429,7 +460,10 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     if (code === "BracketRight") return cot.raise() || (say(cot.describe()), false);
     if (code === "BracketLeft") return cot.lower() || (say(cot.describe()), false);
     if (code === "KeyR") { const up = st.railL === "up"; cot.rail("L", up ? "down" : "up"); cot.rail("R", up ? "down" : "up"); say(cot.describe()); return true; }
-    if (code === "KeyT") { cot.strap(!st.strapped); say(cot.describe()); return true; }
+    if (code === "KeyT") {
+      if (!st.patient && !st.strapped) { say("There is nobody on the cot to strap."); return false; }
+      cot.strap(!st.strapped); say(cot.describe()); return true;
+    }
     if (code === "KeyG") {
       if (st.patient) { say("Somebody is already on the cot."); return false; }
       if (st.site === "mount") { say("The cot is still in the ambulance."); return false; }
@@ -538,11 +572,14 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   // The jump bag.
   const kit = model ? createKitBag(scene, model.host) : null;
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  /** Standing at an open module door: the side door, or the rear doors. Not through a wall. */
+  const throughOpenDoor = () => !!doors && foot.active
+    && ((doors.isOpen("side") && atSideDoor()) || (doors.isOpen("rearDriver") && atRear(2.2)));
   const bagInReach = () => {
     if (!kit) return false;
     if (kit.where === "down") return flat(kit.position(), foot.position) < 2.2;
     // Stowed just inside the module: reached through an open curb-side or rear door.
-    return kit.where === "stowed" && flat(kit.position(), foot.position) < 2.6 && !!doors && (doors.isOpen("side") || doors.isOpen("rearDriver"));
+    return kit.where === "stowed" && throughOpenDoor();
   };
   /** What is in the bag can be used when it is in your hand or at the patient's side. */
   const bagHandy = () => !kit || kit.where === "carried"
@@ -576,7 +613,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   const monitorInReach = () => {
     if (!monitor) return false;
     if (monitor.where === "down") return flat(monitor.position(), foot.position) < 2.2;
-    return monitor.where === "stowed" && flat(monitor.position(), foot.position) < 2.6 && !!doors && (doors.isOpen("side") || doors.isOpen("rearDriver"));
+    return monitor.where === "stowed" && throughOpenDoor();
   };
   /** The sensors reach the patient only from a monitor on the floor beside them. */
   const monitorAtPatient = () => !!monitor && monitor.where === "down" && !!scenePeople.patient
@@ -592,7 +629,8 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
       return true;
     }
     if (monitor.where === "carried" || !monitorInReach()) return false;
-    monitor.carry(); say("You pick up the monitor.");
+    const leads = pullLeads();
+    monitor.carry(); say(leads ? "You take the leads off and pick up the monitor." : "You pick up the monitor.");
     return true;
   }
   if (monitor) {
@@ -607,6 +645,17 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     spo2: { on: "Clip the monitor's SpO2 probe on", off: "Take the monitor's SpO2 probe off", did: "You clip the probe on a fingertip.", undid: "You take the probe off." },
     nibp: { on: "Wrap the monitor's BP cuff", off: "Take the monitor's BP cuff off", did: "You wrap the cuff on the upper arm and connect the hose.", undid: "You unwrap the cuff." },
   };
+  /** Every sensor off the patient, as a pick-up does: a lead does not stretch to the truck. */
+  function pullLeads() {
+    let n = 0;
+    for (const id of Object.keys(SENSOR)) {
+      if (!monitor.logic.isAttached(id)) continue;
+      monitor.logic.detach(id); n++;
+      callEvents.push({ t: clock.simTime, kind: "detach", id: `monitor_${id}` });
+    }
+    if (n && patientRt) patientRt.state.devices.leads = 0;
+    return n;
+  }
   function sensorToggle(id) {
     if (!monitorAtPatient()) return false;
     const L = monitor.logic;
@@ -660,8 +709,9 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     if (!holdingCot) return;
     if (!foot.active || cot.state.site !== "ground") { holdingCot = false; return; }
     const f = foot.yaw, p = foot.position, ahead = new Vector3(Math.sin(f), 0, Math.cos(f));
-    const hit = scene.pickWithRay(new Ray(new Vector3(p.x, p.y - 1.1, p.z), ahead, 2.3), (m) => m.checkCollisions && m !== chassis);
-    if (hit?.hit && lastFoot) { p.x = lastFoot.x; p.z = lastFoot.z; return; }
+    // The ambulance body counts as a wall: the cot meets the back bumper, it does not go into it.
+    const hit = scene.pickWithRay(new Ray(new Vector3(p.x, p.y - 1.1, p.z), ahead, 2.3), (m) => m.checkCollisions && m.isEnabled());
+    if (hit?.hit) { if (lastFoot) { p.x = lastFoot.x; p.z = lastFoot.z; } return; }
     lastFoot = { x: p.x, z: p.z };
     cotView.place(p.x + ahead.x * 1.4, p.z + ahead.z * 1.4, f, p.y - 1.63);
   }
@@ -758,6 +808,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   }
   on("keydown", (e) => {
     if (e.code !== "KeyV" || e.repeat || !mic || !ai.get().mic || !foot.active || pause.open || talk?.open) return;
+    if (sceneUi?.hands.cuff) return; // with a cuff on, V is the valve (sceneUi.js), not the microphone
     speakingTo = listener();
     if (!speakingTo) return;
     voice.speaker.stop();
@@ -827,7 +878,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   function fetchWork() {
     if (!fetch) return null;
     const wp = fetch.path[fetch.i];
-    return wp ? { at: new Vector3(wp.x, 0, wp.z), along: new Vector3(1, 0, 0), off: 0 } : null;
+    return wp ? { at: new Vector3(wp.x, 0, wp.z), walk: true } : null;
   }
   function fetchArrived() {
     if (++fetch.i < fetch.path.length) return;
@@ -966,11 +1017,24 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     onLeave: onLeave ?? (() => location.assign("/")),
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } },
     onDistance: () => { streamAcc = 1; } });
+  paused = () => pause.open;
   const minimap = world ? createMinimap(world.roads) : null;
-  const routePath = () => (call && (call.state.phase === "enroute" || call.state.phase === "onScene")
-    ? (call.state.routeNodes ?? []).map((id) => world.nodeById.get(id)).filter(Boolean) : []);
+  // With the patient aboard the way is to the hospital; before that it is the call's own route.
+  let toHospital = null, toHospitalAt = -Infinity;
+  const carrying = () => transport && (transport.state.phase === "loading" || transport.state.phase === "transporting");
+  const routePath = () => {
+    if (carrying()) {
+      // Routed once, and again only when the truck has left the line (a wrong turn), at most every 5 s.
+      const x = chassis.position.x, y = chassis.position.z;
+      const off = toHospital ? toHospital.reduce((m, q) => Math.min(m, Math.hypot(q.x - x, q.y - y)), Infinity) : Infinity;
+      if (off > 60 && clock.simTime - toHospitalAt > 5) { toHospitalAt = clock.simTime; toHospital = routeToHospital()?.pts ?? toHospital; }
+      return toHospital ?? [];
+    }
+    return call && (call.state.phase === "enroute" || call.state.phase === "onScene")
+      ? (call.state.routeNodes ?? []).map((id) => world.nodeById.get(id)).filter(Boolean) : [];
+  };
   const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
-  let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0;
+  let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
   engine.runRenderLoop(() => {
     const now = performance.now();
     if (pause.open) { last = now; scene.render(); return; }
@@ -1012,6 +1076,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     doors?.update(n / 60);
     world?.doors.update(n / 60);
     if (throughDoor && doors.angle("driver") > 55) { const step = throughDoor; throughDoor = null; step(); }
+    else if (throughDoor && !doors.isOpen("driver")) throughDoor = null; // shut again before it swung clear
     model?.sync(n / 60);
     if (cot) {
       const wasGround = cot.state.site === "ground";
@@ -1066,6 +1131,13 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
       call.update(n / 60, clock.simTime, amb);
       transport?.update(n / 60, clock.simTime, amb);
       transportUi?.update();
+      // The debrief closed: the call is over, and there is no next call yet, so the player goes
+      // back to the menu. The dev pad stays put for the automated checks that read the cleared call.
+      if (transport?.state.phase === "cleared" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(); }
+      // Lines pushed straight to the log (the cot, the transport, dispatch) go through the
+      // scene feed's own note, so they show when they happen and not at the next patient line.
+      if (sceneUi && call.log.length > fedLen) { for (const e of call.log.splice(fedLen)) sceneUi.note(e.text); }
+      fedLen = call.log.length;
     }
     // The siren is on the roof: it is far louder standing on the street than it is
     // in the cab, so the mix follows where the player's ears are.
@@ -1102,12 +1174,13 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     cam.computeWorldMatrix(true);
     hover = view === "cab" ? controlNameOf(pickCenter()?.pickedMesh ?? null) : null;
     const mph = veh.forwardSpeed() / 0.44704;
-    if (hud) hud.textContent = `${call ? `[${call.state.phase}] ` : ""}Type ${TYPE}  ${mph.toFixed(0)} mph  ${veh.input.reverse ? "R" : "D"}  contacts ${veh.state.contacts}  ${view}${freeLook ? "  look" : ""}${hover ? "  [hold] " + hover : ""}${menu.isOpen ? "  ring " + (menu.highlighted ?? "open") : selected ? "  at " + selected : ""}${controls ? `  lights ${controls.state.lights ? "on" : "off"}  siren ${controls.state.siren}` : ""}  fps ${engine.getFps().toFixed(0)}`;
+    if (hud && devBridge) hud.textContent = `${call ? `[${call.state.phase}] ` : ""}Type ${TYPE}  ${mph.toFixed(0)} mph  ${veh.input.reverse ? "R" : "D"}  contacts ${veh.state.contacts}  ${view}${freeLook ? "  look" : ""}${hover ? "  [hold] " + hover : ""}${menu.isOpen ? "  ring " + (menu.highlighted ?? "open") : selected ? "  at " + selected : ""}${controls ? `  lights ${controls.state.lights ? "on" : "off"}  siren ${controls.state.siren}` : ""}  fps ${engine.getFps().toFixed(0)}`;
     if (minimap) {
       const p = foot.active ? foot.position : chassis.position, f = scene.activeCamera.getForwardRay(1).direction;
       const me = { x: p.x, y: p.z, heading: Math.atan2(f.x, f.z) };
       const path = routePath();
-      minimap.draw(now, me, path.length > 1 ? [me, ...path] : [], call && call.state.phase !== "available" ? call.target : null);
+      const target = carrying() ? transport.hospital.bay : call && call.state.phase !== "available" ? call.target : null;
+      minimap.draw(now, me, path.length > 1 ? [me, ...path] : [], target);
     }
     scene.render();
   });
@@ -1118,8 +1191,12 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
-    try { offAi(); voice?.dispose(); mic?.dispose(); micSign.remove(); talk?.dispose(); pause.dispose(); ambient?.dispose(); ownAudio?.close(); minimap?.dispose(); menu.dispose(); sceneUi?.dispose?.(); transportUi?.dispose?.(); cotView?.dispose?.(); monitor?.dispose(); } catch { /* already gone */ }
-    try { foot.dispose?.(); } catch { /* already gone */ }
+    for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => micSign.remove(), () => talk?.dispose(), () => pause.dispose(),
+      () => ambient?.dispose(), () => ownAudio?.close(), () => minimap?.dispose(), () => menu.dispose(), () => sceneUi?.dispose?.(),
+      () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => monitor?.dispose(), () => nasal?.dispose?.(), () => third.dispose?.(),
+      () => foot.dispose?.()]) {
+      try { off(); } catch { /* already gone */ }
+    }
     try { controls?.audioCtx?.close?.(); } catch { /* no audio context was opened */ }
     scene.dispose();
     engine.dispose();

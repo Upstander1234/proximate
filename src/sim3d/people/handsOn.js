@@ -158,7 +158,7 @@ export function createHandsOn({ scene, patient, skin }) {
     seen = events.length;
     if (kit) { if (kitWas && kitWas !== kit.where) act = { name: "kit", dur: 1.1, t0: t, at: kit.position().add(V(0, 0.2, 0)) }; kitWas = kit.where; }
     if (cot) {
-      const now = JSON.stringify([cot.state.site, cot.state.height, cot.state.straps, cot.state.brake]);
+      const now = JSON.stringify([cot.state.site, cot.state.heightIndex, cot.state.strapped, cot.state.railL, cot.state.brake]);
       if (cotWas && cotWas !== now) act = { name: "cot", dur: 0.9, t0: t };
       cotWas = now;
     }
