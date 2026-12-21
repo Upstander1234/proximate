@@ -484,6 +484,39 @@ export class Patient {
     // dynamic-compression term, since fixed extrathoracic obstruction does
     // not produce the same intrathoracic air-trapping bronchospasm does.
     this.upperAirwayObstruction = b.upperAirwayObstruction ?? 0;
+    // AN AIRWAY DEVICE THAT IS BLOCKING RATHER THAN OPENING (0-1). An
+    // oropharyngeal airway too short to clear the tongue base pushes the tongue
+    // back into the pharynx; one too long drives the epiglottis down over the
+    // laryngeal inlet or stops against the posterior pharyngeal wall. Both are
+    // standard teaching (AHA BLS; AAOS Emergency Care and Transportation of the
+    // Sick and Injured, airway adjuncts), and both mean the adjunct makes the
+    // obstruction worse than no adjunct at all. Deliberately NOT the same field
+    // as upperAirwayObstruction above, which is a condition-owned ratchet
+    // (croup, epiglottitis, angioedema): this one belongs to a device, so it
+    // has to come back the moment the device is taken out. It is therefore
+    // reset every tick with the rest of the device accumulators in pk.js's
+    // updateDrugs and re-derived from whatever adjunct is in place, exactly as
+    // artificialAirway/appliedPEEP are. Read by respiratory.js.
+    this.deviceAirwayObstruction = 0;
+    // APPARATUS DEAD SPACE (liters). Gas held inside a mask that the fresh-gas
+    // flow is not clearing between breaths, and that the patient therefore
+    // breathes again: a simple mask run below the flow it needs to flush
+    // itself, or a non-rebreather whose reservoir collapses on inspiration so
+    // the patient draws back through the mask and its side port. Apparatus dead
+    // space adds in SERIES with the patient's own anatomic dead space, which is
+    // the real reason these devices carry a minimum flow at all (AARC Clinical
+    // Practice Guideline, Oxygen Therapy; Egan's Fundamentals of Respiratory
+    // Care). A device accumulator like the two above: reset each tick in pk.js
+    // and re-derived from the device in place. Read by respiratory.js.
+    this.apparatusDeadSpace = 0;
+    // HOW HARD THE POSTERIOR PHARYNX IS BEING STIMULATED RIGHT NOW (0-1), set
+    // by the hands-on suction interaction while the catheter is in the airway
+    // (sim3d/call/patientRuntime.js, the same "the front end hands the engine
+    // the physical result" arrangement bvmVolQ/bvmRateQ already use). The
+    // reflex it produces is the engine's own business: see airwayAttempt.js,
+    // which builds _pharyngealVagal from it and drives pat.vagalSurge.
+    this.suctionStim = 0;
+    this._pharyngealVagal = 0;
     // CARBOXYHEMOGLOBIN FRACTION (0-1) — carbon monoxide poisoning. CO binds
     // hemoglobin with ~200-250x the affinity of O2 (Haldane 1895; cited
     // throughout the CO-poisoning literature, e.g. Weaver, NEJM 2009), so a

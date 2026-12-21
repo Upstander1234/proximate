@@ -30,6 +30,10 @@ const REQUIRED = [
   // upper airway obstruction (croup/epiglottitis), sweat capacity and
   // ambient temperature (queue item 26 — heat stroke).
   "pleuralEffusion", "upperAirwayObstruction", "sweatCapacity", "ambientTemp",
+  // A5 (3D airway adjuncts, suction and oxygen): a device blocking the pharynx rather than
+  // opening it, mask dead space the fresh-gas flow is not clearing, and how hard the back of
+  // the pharynx is being stimulated right now.
+  "deviceAirwayObstruction", "apparatusDeadSpace", "suctionStim",
   // Second cardiac-conditions batch (queue item 7): the PVC/PAC ectopy
   // aggregates and handles, the rhythm-instability substrate electricalStorm
   // relies on, and the AICD inappropriate-shock counter.
@@ -314,6 +318,7 @@ const NON_NEGATIVE = [
   "capillaryLeak", "glycocalyxDamage", "intracellularVol", "fluidKinetics", "hemorrhageVagalSusceptibility", "cardiacSympExtra",
   "baroreflexGain", "metabolicRate", "painSensitivity", "vascularReactivity",
   "renalReserve", "pulmonaryReserve",
+  "deviceAirwayObstruction", "apparatusDeadSpace", "suctionStim",
   "renalDO2", "renalO2Debt", "hepaticDO2", "hepaticO2Debt",
   "hepaticStunning", "gutMucosalStunning",
   "opioidDesens", "gabaDesens", "beta2Desens", "opioidDesensResp",

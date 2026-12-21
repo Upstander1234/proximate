@@ -34,6 +34,9 @@ import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from
 import { createInteraction } from "../ui/interact.js";
 import { createNaloxoneSession } from "../interact/session.js";
 import { createBvmSession } from "../interact/bvmSession.js";
+import { createAdjunctSession } from "../interact/adjunctSession.js";
+import { createSuctionSession } from "../interact/suctionSession.js";
+import { createOxygenSession } from "../interact/oxygenSession.js";
 import { spawnPerson, randomLook, EMS_UNIFORM } from "../people/person.js";
 import { mulberry32 } from "../../mapGraph.js";
 import { createSimClock } from "../../call/simClock.js";
@@ -262,7 +265,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings?.get().mouseSensitivity ?? 1 });
   if (world) foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
   // C while on foot: see yourself from behind (player/thirdPerson.js).
-  const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !nasal?.active && !mask?.active });
+  const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !fineWork() });
   chassis.checkCollisions = true;
   const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7), 0, EYE[2]), chassis.getWorldMatrix());
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
@@ -317,6 +320,9 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   const menu = createInteraction({ signal: ac.signal });
   let nasal = null; // naloxone in the player's hands
   let mask = null;  // the bag-valve-mask in the player's hands
+  let adjunct = null, suction = null, oxygen = null; // A5: airway adjuncts, suction, oxygen
+  /** Any hands-on session that has the player kneeling at the face. */
+  const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active);
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
   on("keydown", (e) => {
@@ -890,6 +896,24 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
       sceneUi.bvm3d = mask;
     }
     mask?.update(dt);
+    // A5: the adjuncts, the suction catheter and the oxygen. The oxygen session is stepped every
+    // frame whether or not the player is looking at it, because a cylinder keeps emptying and a
+    // mask stays on a face after they walk away from it.
+    if (!adjunct && scenePeople.handsOn && sceneUi) {
+      adjunct = createAdjunctSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, sceneUi, signal: ac.signal });
+      sceneUi.adjunct3d = adjunct;
+    }
+    adjunct?.update(dt);
+    if (!suction && scenePeople.handsOn && sceneUi) {
+      suction = createSuctionSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal });
+      sceneUi.suction3d = suction;
+    }
+    suction?.update(dt);
+    if (!oxygen && scenePeople.handsOn && sceneUi) {
+      oxygen = createOxygenSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal });
+      sceneUi.oxygen3d = oxygen;
+    }
+    oxygen?.update(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
       kit, cot, holdingCot, cotHandle }) : null;
@@ -1019,7 +1043,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
       }
     }
     for (let i = 0; i < n; i++) { veh.step(1 / 60); pe._step(1 / 60); }
-    if (!nasal?.active && !mask?.active) foot.update(n / 60); // kneeling over the face: the feet stay put
+    if (!fineWork()) foot.update(n / 60); // kneeling over the face: the feet stay put
     third.update(n / 60);
     pushCot();
     streetPeople();
@@ -1133,6 +1157,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
+    try { adjunct?.dispose(); suction?.dispose(); oxygen?.dispose(); } catch { /* already gone */ }
     try { offAi(); voice?.dispose(); mic?.dispose(); micSign.remove(); talk?.dispose(); pause.dispose(); ambient?.dispose(); ownAudio?.close(); minimap?.dispose(); menu.dispose(); sceneUi?.dispose?.(); transportUi?.dispose?.(); cotView?.dispose?.(); monitor?.dispose(); } catch { /* already gone */ }
     try { foot.dispose?.(); } catch { /* already gone */ }
     try { controls?.audioCtx?.close?.(); } catch { /* no audio context was opened */ }

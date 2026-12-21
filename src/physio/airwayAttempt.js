@@ -114,7 +114,51 @@ export function applyAirwayAttempt(pat, reason, detail = {}) {
   return events;
 }
 
-// Per-tick: decay the blade response, run the awake-tube irritation episode.
+// AN AIRWAY ADJUNCT GOING IN. The physical result of the insertion is the front
+// end's (sim3d/interact/adjuncts.js decides whether the device fitted and
+// whether the technique was right); whether the PATIENT tolerates it is this
+// file's, because the reflex lives here.
+//
+//   kind       "opa" | "npa"
+//   stimulus   how hard the pharynx was stimulated, on gagReflexChance's own
+//              0-3 scale (1 = ordinary laryngoscope blade contact). A plate on
+//              the back of the tongue is about 2; a soft tube through the nose
+//              is well under 1, which is the whole reason an NPA is the one you
+//              reach for in a patient who still has a gag.
+//   traumaFluid blood the insertion drew, as a fraction of the airway-fluid
+//              scale (epistaxis from a dry or forced NPA, palate trauma from
+//              rotating an OPA in a child).
+//
+// Returns { gagged, vomited, expelled, events }. `expelled` means the device is
+// no longer in the airway: a patient who gags on an oral airway spits it out,
+// which is the finding, not a failure message.
+export function applyAdjunctAttempt(pat, kind, { stimulus = 1, traumaFluid = 0 } = {}) {
+  const events = [];
+  const out = { gagged: false, vomited: false, expelled: false, events };
+  if (!pat) return out;
+  if (pat._vomitReserve == null) pat._vomitReserve = 3;
+  if (traumaFluid > 0) {
+    addAirwayFluid(pat, traumaFluid, 0.7);
+    events.push(kind === "npa" ? "The nose starts to bleed." : "There is blood in the mouth.");
+  }
+  const chance = gagReflexChance(pat, stimulus);
+  if (Math.random() < chance) {
+    out.gagged = true;
+    // An oral airway is pushed back out by the tongue and the retch; a nasal one
+    // sits behind the gag-sensitive part of the pharynx and stays where it is.
+    out.expelled = kind === "opa";
+    if (vomit(pat, 0.25)) {
+      out.vomited = true;
+      events.push("The patient retches and vomits.");
+    } else {
+      events.push("The patient gags and retches.");
+    }
+  }
+  return out;
+}
+
+// Per-tick: decay the blade response, run the awake-tube irritation episode, and
+// the vagal answer to anything being held at the back of the pharynx.
 // dt is in minutes (the engine convention).
 export function updateAirwayAttempt(pat, dt) {
   if (pat.laryngoStimulus > 0) {
@@ -131,4 +175,64 @@ export function updateAirwayAttempt(pat, dt) {
   // Secretions refill while the larynx stays irritated; small bounded rise.
   addAirwayFluid(pat, 0.05 * dt, 0.4);
   if ((pat._vomitReserve ?? 3) > 0 && Math.random() < 0.3 * dt) vomit(pat, 0.15);
+}
+
+// ---------------------------------------------------------------------------
+// PHARYNGEAL VAGAL RESPONSE. A catheter held at the posterior pharynx or the
+// laryngeal inlet stimulates glossopharyngeal afferents, and the efferent answer
+// is vagal: bradycardia, sometimes profound, and the taught reason a suction
+// pass is bounded and the patient is watched while it happens. It is the same
+// reflex arc the gag runs on, but the AFFERENT limb survives deeper obtundation
+// than the motor gag does: a patient who will not gag on a Yankauer can still
+// drop their rate when it touches the back of the pharynx, which is exactly the
+// patient somebody is suctioning. So this is deliberately NOT gagReflexChance:
+// it is gated only on an arc that is physically abolished (a paralytic, or no
+// perfusing rhythm to slow) and is blunted, not erased, by sedation.
+//
+// pat.suctionStim (0-1) is how hard the pharynx is being stimulated right now,
+// written by the hands-on suction interaction each tick while the catheter is in
+// (sim3d/call/patientRuntime.js) and lapsing the moment it stops writing it,
+// the same arrangement pat.bvmVolQ uses. The response builds while the stimulus
+// lasts and falls away after it, and it reaches the heart through
+// pat.vagalSurge, the engine's own existing parasympathetic-surge handle (a
+// Valsalva, a Cushing response and a vasovagal faint all drive the same field;
+// cardiovascular.js reads it in the parasympathetic block). Cardiovascular runs
+// BEFORE respiratory in the substep order, so the surge written here is read on
+// the next substep: the documented one-tick lag, not a missed write.
+//
+// The three numbers are gameplay settings with no anchor. The rise constant is
+// set so that about ten seconds of deep stimulation, which is the standard adult
+// pass limit, reaches a surge of the same size as the engine's own vasovagal
+// faint (0.5), rather than a token one.
+const VAGAL_RISE_S = 6, VAGAL_FALL_S = 15, VAGAL_MAX = 0.6;
+
+/** How much of a vagal answer this patient can still mount, 0 to 1. */
+export function pharyngealVagalGain(pat) {
+  if (!pat || reflexAbolished(pat)) return 0;
+  return clamp(1 - 0.6 * (pat.sedationDepth || 0), 0.4, 1);
+}
+
+/**
+ * Build the pharyngeal vagal response from pat.suctionStim and hand the engine its existing
+ * pat.vagalSurge.
+ *
+ * CALLED FROM pk.js::updateDrugs, not from updateAirwayAttempt below, and it has to be: pk.js
+ * clears pat.vagalSurge once per tick, before the substep loop, and cardiovascular.js reads it
+ * before respiratory.js (and so this module) runs in the same substep. Written from here it was
+ * cleared again before anything read it, which measured as a real surge on the field and no change
+ * at all in the heart rate - the "written, read, still inert" defect. The surge is now written in
+ * the same slot a vagal maneuver's own is (pk.js, just after the reset), so the two cannot disagree
+ * about when in the tick the channel is live. _pharyngealVagal itself is this module's state and
+ * nothing else clears it, so the relaxation can live wherever it is convenient to call.
+ */
+export function updatePharyngealVagal(pat, dt) {
+  const stim = clamp(pat.suctionStim || 0, 0, 1);
+  const target = stim * pharyngealVagalGain(pat);
+  const prev = pat._pharyngealVagal || 0;
+  const tau = (target > prev ? VAGAL_RISE_S : VAGAL_FALL_S) / 60;   // dt is in minutes
+  const next = prev + (target - prev) * (1 - Math.exp(-dt / tau));
+  pat._pharyngealVagal = next < 1e-4 ? 0 : next;
+  if (pat._pharyngealVagal > 0) {
+    pat.vagalSurge = Math.max(pat.vagalSurge || 0, VAGAL_MAX * pat._pharyngealVagal);
+  }
 }

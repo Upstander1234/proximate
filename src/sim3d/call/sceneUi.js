@@ -9,6 +9,8 @@ import { bvmQuality, VOL_LO, VOL_HI } from "../../call/bvmQuality.js";
 import { oximeterOffset, oximeterReading, CUFFS } from "../../call/measurement/biases.js";
 import { createManualBp } from "../../call/manualBp.js";
 import { airwayBlockReason } from "../../orderGates.js";
+import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
+import { O2_DEVICES } from "../interact/oxygen.js";
 import { interview } from "./interview.js";
 
 const REACH_M = 1.8;
@@ -21,6 +23,7 @@ const OXIMETER_ACQUIRE_S = 6;
 export function createSceneUi({ runtime, log, now, events = [], signal }) {
   const { pr } = runtime.scenario;
   const poss = pr.poss;
+  const Subj = runtime.scenario.Subj;
   const css = "position:fixed;font:14px system-ui,sans-serif;color:#e8eef0;z-index:10;";
   const feed = document.createElement("div");
   feed.style.cssText = css + "left:12px;bottom:56px;max-width:46vw;background:#0d161bb0;border-radius:6px;padding:6px 10px;line-height:1.45";
@@ -172,6 +175,29 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       children: () => (airwayHold ? [{ id: "airway_off", label: "Let go", run: () => letGo(true) }]
         : [{ id: "headTilt", label: "Head tilt, chin lift", run: () => holdHead("headTilt") },
           { id: "jawThrust", label: "Jaw thrust", run: () => holdHead("jawThrust") }]) },
+    // AIRWAY ADJUNCTS. No refusal here on purpose: an oral airway in a patient who still has a
+    // gag is not blocked, it is gagged back out, which is the finding. Sizes are what is marked
+    // on the devices; which one fits this patient is the player's own measurement to take.
+    { id: "adjunct", label: () => (api.adjunct3d?.placed ? "Take the airway adjunct out" : "Airway adjunct"),
+      children: () => (api.adjunct3d?.placed
+        ? [{ id: "adjunct_out", label: "Take it out", run: pullAdjunct }]
+        : [
+          ...OPA_KEYS.map((n) => ({ id: `opa_${n}`, label: `Oral airway, size ${n}`, run: () => api.adjunct3d?.start("opa", n) })),
+          ...NPA_KEYS.map((n) => ({ id: `npa_${n}`, label: `Nasal airway, ${n} Fr`, run: () => api.adjunct3d?.start("npa", n) })),
+        ]) },
+    // SUCTION. The mask comes off and the oxygen comes off the face to get the catheter in, which
+    // is where the cost of a long pass comes from: nothing is reaching the lungs while it is in.
+    { id: "suction", label: "Suction the airway", run: () => {
+      maskOff();
+      const was = api.oxygen3d?.onFace ? api.oxygen3d.device : null;
+      if (was) { api.oxygen3d.takeOff(); note("You lift the oxygen off to get the catheter in."); record("detach", { id: O2_DEVICES[was].proc }); }
+      api.suction3d?.start();
+    } },
+    // OXYGEN. Device, cylinder and flow are all the player's.
+    { id: "oxygen", label: () => (api.oxygen3d?.onFace ? "Take the oxygen off" : "Oxygen"),
+      children: () => (api.oxygen3d?.onFace
+        ? [{ id: "o2_off", label: "Take it off", run: () => { const id = api.oxygen3d.takeOff(); note("You take the oxygen off."); if (id) record("detach", { id }); } }]
+        : Object.entries(O2_DEVICES).map(([k, d]) => ({ id: `o2_${k}`, label: d.name, run: () => api.oxygen3d?.start(k) }))) },
   ];
   function maskOff() {
     if (!bag.on) return;
@@ -181,6 +207,66 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   }
   const ppe = { gloves: false };
   let airwayHold = null;
+
+  // ---- airway adjuncts, suction and oxygen (A5) --------------------------
+  // The sessions do the physical work and the rules work out what it came to; this is where it
+  // turns into what the player reads and into the record the handoff and the debrief draw on.
+  /** The adjunct session has let go of a device. It is in the patient, or it never went in. */
+  function adjunctPlaced({ kind, size, result }) {
+    const oral = kind === "opa";
+    const name = oral ? `size ${size} oral airway` : `${size} Fr nasal airway`;
+    if (!result.seated) {
+      if (result.fault === "turbinate") { note(`The tube will not pass. ${poss} nose starts to bleed.`); record("procedure", { id: kind, size, seated: false, fault: result.fault }); }
+      else note(`The ${name} does not go in.`);
+      if (result.traumaFluid > 0) runtime.adjunctAttempt(kind, { stimulus: result.gagStimulus, traumaFluid: result.traumaFluid });
+      return;
+    }
+    runtime.adjunctIn(kind, { obstruction: result.obstruction, opensAirway: result.opensAirway });
+    record("procedure", { id: kind, size, fit: result.fit, opens: result.opensAirway, fault: result.fault });
+    if (result.opensAirway) note(oral ? `The ${name} seats at the teeth. The snoring stops.` : `The ${name} slides back along the floor of the nose and seats at the nostril.`);
+    else if (result.fault === "long") note(`The ${name} is in, but it goes a long way back and the breathing has not changed.`);
+    else if (result.fault === "short") note(`The ${name} is in, but the snoring is no better.`);
+    else if (result.fault === "tongueBack") note(`The ${name} is in. The snoring is worse than it was.`);
+    else if (result.fault === "palate") note(`The ${name} is in, and there is blood at the back of the mouth.`);
+    else note(`The ${name} is in.`);
+    // The patient's own answer to having it there: the engine's call, not the scene's.
+    const reflex = runtime.adjunctAttempt(kind, { stimulus: result.gagStimulus, traumaFluid: result.traumaFluid });
+    for (const line of reflex.events) note(line);
+    if (reflex.expelled) {
+      runtime.adjunctOut();
+      api.adjunct3d?.remove();
+      note(`${Subj} spits the airway out.`);
+      record("detach", { id: kind, reason: "gagged" });
+    }
+    if (reflex.vomited) record("finding", { what: "vomit", text: "Vomit in the airway." });
+  }
+  function pullAdjunct() {
+    const had = api.adjunct3d?.remove();
+    runtime.adjunctOut();
+    if (had) { note("You pull the airway adjunct back out."); record("detach", { id: had.kind }); }
+  }
+  /** One suction pass is over. */
+  function suctioned(r) {
+    const bits = [];
+    if (r.cleared > 0.05) bits.push("Fluid comes up the tube.");
+    else bits.push("Almost nothing comes up.");
+    if (r.pushedShunt > 0.005) bits.push("Some of it goes the other way.");
+    if (r.tooDeep) bits.push(`The catheter went past where you could see.`);
+    if (r.overBy > 0) bits.push(`That pass ran ${Math.round(r.seconds)} seconds.`);
+    note(bits.join(" "));
+    record("procedure", { id: "suction", cleared: Math.round(r.cleared * 100) / 100,
+      seconds: Math.round(r.seconds * 10) / 10, tooDeep: r.tooDeep, pushed: Math.round(r.pushedShunt * 1000) / 1000 });
+  }
+  function suctionOff() { note("You take the catheter out of the mouth."); }
+  function oxygenPlaced({ device, flowLpm }) {
+    const d = O2_DEVICES[device];
+    note(`${d.name} on ${poss} face at ${flowLpm} liters a minute.`);
+    record("attach", { id: d.proc, flowLpm });
+  }
+  function oxygenRemoved({ device, id }) {
+    note(`You take the ${O2_DEVICES[device].name.toLowerCase()} off.`);
+    if (id) record("detach", { id });
+  }
   function holdHead(id) {
     airwayHold = id;
     runtime.give(id);
@@ -260,6 +346,9 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   }
 
   const api = { ask, update, note, events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
+    // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
+    adjunct3d: null, suction3d: null, oxygen3d: null,
+    adjunctPlaced, suctioned, suctionOff, oxygenPlaced, oxygenRemoved,
     /** The patient's own actions, for the interaction ring to list. */
     actions: () => ACTIONS,
     /** How close the player's hands have to be for those actions. */

@@ -19,6 +19,7 @@ import { PROCS } from "../data/procedures.js";
 import { curve } from "../util.js";
 import { DRUG_UNITS } from "../data/drugUnits.js";
 import { HCT_NORMAL, NORMAL_HB } from "./constants.js";
+import { updatePharyngealVagal } from "./airwayAttempt.js";
 
 // The molecule a drug entry delivers. Several entries are one drug in different
 // presentations or routes (epinephrine IM/IV/auto-injector/push-dose, naloxone
@@ -871,7 +872,12 @@ export function applyProcedures(pat, s) {
     dosesFor(s, pat).forEach(d => {
       const proc = PROCS[d.id] || DRUGS[d.id];
       if (!proc) return;
-      if (proc.airwayFix) pat.airway = "clear";
+      // `noAirwayFix` on the dose: the device is physically in the patient (so the dose stays,
+      // and so does whatever obstruction it is causing) but it is not holding the airway open.
+      // An oropharyngeal airway short of the tongue base, or long enough to sit on the epiglottis,
+      // is in the mouth and doing nothing for the airway; see sim3d/interact/adjuncts.js, which
+      // works out which of those happened from the player's own sizing and technique.
+      if (proc.airwayFix && !d.noAirwayFix) pat.airway = "clear";
       // Needle/finger decompression relieves AIR under tension. It does
       // nothing for BLOOD (hemothorax, pat.ptx === "hemo") — a real, distinct
       // clinical limitation (needle decompression targets the 2nd
@@ -1036,7 +1042,20 @@ export function applyProcedures(pat, s) {
         const key = `${d.id}|${d.at}`;
         if (!pat._suctionedAt.has(key)) {
           pat._suctionedAt.add(key);
-          pat.airwayFluid = Math.max(0, (pat.airwayFluid || 0) * (1 - proc.reducesAirwayFluid));
+          // The procedure's own fraction is what a competent pass clears. A hands-on pass carries
+          // what it actually cleared instead: how long suction was applied on the way out, at what
+          // vacuum, with the tip deep enough to be in the pool (sim3d/interact/suction.js). Same
+          // arrangement as `amount` and `fio2` above.
+          const frac = Number.isFinite(d.cleared) ? Math.max(0, Math.min(1, d.cleared)) : proc.reducesAirwayFluid;
+          pat.airwayFluid = Math.max(0, (pat.airwayFluid || 0) * (1 - frac));
+          // Suction running while the catheter ADVANCES drives the pool ahead of the tip instead
+          // of out of the mouth. What goes past the glottis is no longer in the conducting airway
+          // and no longer suctionable: it is perfused lung that is no longer ventilated, which is
+          // what pat.shuntFraction is. Bounded by the caller and again here; the magnitude is a
+          // gameplay setting, the direction is the reason suction is applied on withdrawal.
+          if (d.pushedShunt > 0) pat.shuntFraction = Math.min(0.95, (pat.shuntFraction || 0) + Math.min(0.15, d.pushedShunt));
+          // Blood the catheter itself drew, from too much vacuum or a tip past the measured limit.
+          if (d.traumaFluid > 0) pat.airwayFluid = Math.min(0.7, (pat.airwayFluid || 0) + Math.min(0.2, d.traumaFluid));
           // TRACHEOSTOMY INNER-CANNULA CLEARANCE (queue item 60, part 2 of
           // 3). Real "clear/replace the inner cannula" field care uses the
           // SAME suction catheter/equipment as oropharyngeal suctioning —
@@ -1346,6 +1365,14 @@ export function updateDrugs(pat, s, dt) {
     // step like every other device accumulator so a pulled tube stops acting.
     pat.artificialAirway = 0;
     pat.artificialAirwayRes = 1;
+    // AIRWAY DEVICES THAT BLOCK RATHER THAN OPEN, and apparatus dead space a
+    // mask is not flushing. Both belong to whatever device is physically in
+    // place, so both are reset here with the rest of the device accumulators
+    // and re-derived below from the doses still in effect: take the adjunct out
+    // or lift the mask off and the patient is back to their own airway at once.
+    // See patient.js for what each one is and respiratory.js for what it does.
+    pat.deviceAirwayObstruction = 0;
+    pat.apparatusDeadSpace = 0;
     // Transcutaneous pacemaker: rate demanded and stimulus strength. Whether the
     // myocardium CAPTURES is decided by cardiovascular.js, not here.
     pat.pacerRate = 0;
@@ -1353,6 +1380,11 @@ export function updateDrugs(pat, s, dt) {
     // Vagal maneuver (Valsalva/carotid sinus massage): a transient surge of
     // parasympathetic outflow, not a fixed rate subtraction.
     pat.vagalSurge = 0;
+    // A catheter at the posterior pharynx is the other thing that produces one, and it has to be
+    // written HERE, immediately after the reset: cardiovascular.js reads vagalSurge before
+    // respiratory.js runs in the same substep, so a write from the airway module's own place in the
+    // order was cleared again before anything read it. See airwayAttempt.js::updatePharyngealVagal.
+    updatePharyngealVagal(pat, dt);
     pat.steroidResensitization = 0;
     // Aortic occlusion (REBOA): fraction of the systemic bed excluded.
     pat.aorticOcclusion = 0;
@@ -1548,6 +1580,13 @@ export function updateDrugs(pat, s, dt) {
           // Technique of a vagal maneuver: strain quality (0 to 1) plus a leg raise (modified Valsalva) that adds to it.
           if (d.quality != null) inst.technique = Math.min(1.6, Math.max(0, d.quality) * (d.legRaise ? 1.15 : 1));
           inst.refDose = refDose;             // the dose the patient should get; curve-drug amount scaling is relative to it
+          // The dose record itself, for a device whose physical result keeps changing while it is
+          // in place: an oxygen regulator turned down, a cylinder running out, a reservoir
+          // collapsing. Those write `fio2`, `rebreathedL` and `obstruction` onto this same record
+          // tick by tick (see sim3d/interact/oxygen.js and adjuncts.js), which is why the values
+          // are read off the record below rather than copied once here the way `technique` and
+          // `refDose` are.
+          inst.doseRef = d;
           // A weight-based fluid bolus (e.g. 10 mL/kg for a newborn) carries its real volume; every fx of the
           // fluid (volume, dilution, chloride load, cooling) scales with it relative to the bag's nominal volume.
           if (drugDef.pkModel === "fluid" && d.volumeL > 0 && drugDef.volumeL > 0) inst.fluidScale = d.volumeL / drugDef.volumeL;
@@ -2126,7 +2165,18 @@ export function updateDrugs(pat, s, dt) {
           if (prop === "hr") pat.drugHr += delta;
           else if (prop === "sbp") pat.drugSbp += delta;
           else if (prop === "rr") pat.drugRr += delta;
-          else if (prop === "fio2") pat.drugFio2 = Math.max(pat.drugFio2, 0.21 + (val - 0.21) * intensity);
+          else if (prop === "fio2") {
+            // The procedure's own fx value is the NOMINAL fraction for that device run properly.
+            // A dose may carry the fraction the device is really delivering, which is what the
+            // hands-on oxygen interaction hands over: the flow the player set, against the flow
+            // the device needs, against the patient's own breathing (sim3d/interact/oxygen.js).
+            // Same arrangement as `amount` overriding the drug's declared dose, and for the same
+            // reason: what physically reached the patient wins over what the kit says it should
+            // have been.
+            const real = dr.doseRef?.fio2;
+            const f = Number.isFinite(real) ? real : val;
+            pat.drugFio2 = Math.max(pat.drugFio2, 0.21 + (f - 0.21) * intensity);
+          }
           else if (prop === "pain") pat.drugPain += delta;
           else if (prop === "blood") {
             const bloodDelta = val * rising("_bloodCurve");
@@ -2864,6 +2914,18 @@ export function updateDrugs(pat, s, dt) {
           pat.artificialAirway = (aa.deadSpaceFraction || 0) * intensity;
           pat.artificialAirwayRes = 1 - (1 - (aa.resistanceFactor ?? 1)) * intensity;
         }
+      }
+      // A device in place whose physical result is the wrong one: an airway adjunct that does not
+      // fit or was put in badly (obstruction, 0-1) and a mask the flow is not flushing
+      // (rebreathedL, liters). Both are carried on the dose record, both are device accumulators
+      // reset at the top of this function, and both end the moment the dose does, because an
+      // adjunct that is pulled out or a mask lifted off stops acting at once. The rules that
+      // produce them are in sim3d/interact/adjuncts.js and oxygen.js.
+      if (dr.doseRef?.obstruction > 0 && intensity > 0.05) {
+        pat.deviceAirwayObstruction = Math.max(pat.deviceAirwayObstruction, Math.min(1, dr.doseRef.obstruction) * intensity);
+      }
+      if (dr.doseRef?.rebreathedL > 0 && intensity > 0.05) {
+        pat.apparatusDeadSpace = Math.max(pat.apparatusDeadSpace, Math.min(0.5, dr.doseRef.rebreathedL) * intensity);
       }
       if (dr.drugDef?.pacer && intensity > 0.05) {
         pat.pacerRate = Math.max(pat.pacerRate, dr.drugDef.pacer.rate || 70);
