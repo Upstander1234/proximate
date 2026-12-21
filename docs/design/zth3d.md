@@ -74,9 +74,25 @@ The rules run in 3D unchanged. Nothing in `src/campaign/` was edited for this.
    calls `onLeave()` with nothing, so a 3D shift call closes with its length only
    (`correct: null`, `died: false`). Needs a result from the call's debrief through
    `onLeave(result)`: waiting on the owner.
-2. **Four 3D scenarios.** Jobs with 3D calls: County 911 EMT and medic (`od`),
-   volunteer rescue and event medic (faint, panic). IFT has none; PATROL runs the
-   Chapter 1 queue, which is 2D. Their shifts show greyed with the reason.
+2. **3D scenarios per job.** 15 scenarios play in 3D (`call/scenario3d.js` STAGING).
+   County 911 EMT (`od`, COPD) and medic (`od`, missed dialysis), volunteer rescue
+   (faint, panic, back pain), event medic (faint, panic), IFT (10 of its 11: every home
+   pickup; the nursing home call, `deliriumFluctuating`, waits for a care home to stage
+   it in) and PATROL (all of Chapter 1's pool). Every call is staged in the same call
+   house.
+   - PATROL in 3D is a paged shift (`lifeWorld.js` startPatrolShift): Chapter 1's own
+     queue (`seedCh1Queue`), with an outdoor frequent-flyer draw redrawn from the pool.
+     Chapter 1's story around the shift (station, roster, the supervisor talk) stays 2D.
+   - A PATROL call runs `call3d.js` with `unit=patrol` (`call/patrolCall.js`): the
+     player starts on foot one or two blocks out with the 2D patrol backpack (gloves
+     and hands only), and the county ambulance in quarters drives itself in, lights
+     and siren, to pull up Chapter 1's one to three minutes after the player reaches
+     the patient. Its crew takes over and the call is over, unscored, as in 2D. The
+     crew stays in the cab, and the player still wears the EMS uniform (note 4).
+   - Postures added for these calls: `sofaSit`, `sofaLie`, `chairSit` (an armchair now
+     stands beside the sofa in `furnish.js`). Not posed yet: lying on one side
+     (testicular torsion), propped up in bed (bradycardia), a raised leg (DVT); those
+     calls use the nearest posture and say so in STAGING.
 3. **Street doors face party walls.** `interiors.js` always puts the street door on
    local +x, and for many kit lots (Little Tokyo shops, downtown storefronts, the
    market hall) +x is the next building's wall, so the door opens into a neighbor. The
@@ -107,5 +123,5 @@ The rules run in 3D unchanged. Nothing in `src/campaign/` was edited for this.
 4. Street doors on the street face (`world/`), so every place can be walked into.
 5. The phone as an overlay (`PhoneUI.jsx` is React), then shops, dealer, bank.
 6. People at places (staff at counters, crew at stations) and city ambience.
-7. Home follows `life.home.housing`; more 3D scenarios for IFT and PATROL; the
-   chapters and story minigames in 3D.
+7. Home follows `life.home.housing`; a care home for the IFT nursing home call and
+   outdoor staging for PATROL's frequent flyers; the chapters and story minigames in 3D.

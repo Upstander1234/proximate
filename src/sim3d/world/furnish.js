@@ -7,7 +7,7 @@ import "@babylonjs/loaders/glTF";
 
 // [file, local x, local z, yaw (rad, in the house frame), size: {y | long (m), lift (m above floor)}]
 // Sizes: toilet 0.76 m tall, bathtub 1.52 m long (60 in), vanity sink 0.86 m tall,
-// sofa 2.1 m long, coffee table 1.2 m, TV stand 1.5 m, fridge 1.75 m tall,
+// sofa 2.1 m long, armchair 0.85 m wide, coffee table 1.2 m, TV stand 1.5 m, fridge 1.75 m tall,
 // base cabinet / stove 0.9 m tall, single bed 1.9 m long. [A]
 function layout(L) {
   const { X, Z, bx, bz } = L;
@@ -17,6 +17,7 @@ function layout(L) {
     ["bathroomSink", bx - 0.35, Z - 0.35, Math.PI, { y: 0.86 }],
     ["bathroomMirror", bx - 0.35, Z - 0.1, Math.PI, { long: 0.6, lift: 1.1 }],
     ["loungeSofa", X - 4.6, -Z + 0.6, 0, { long: 2.1 }],
+    ["loungeChair", X - 2.4, -Z + 0.6, 0, { long: 0.85 }],
     ["tableCoffee", X - 4.6, -Z + 2.0, 0, { long: 1.2 }],
     ["cabinetTelevision", X - 4.6, -0.6, Math.PI, { long: 1.5 }],
     ["televisionModern", X - 4.6, -0.6, Math.PI, { long: 1.1, lift: 0.5 }],

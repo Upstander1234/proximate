@@ -12,6 +12,9 @@ const FLOOR = 0.04;         // top of the floor finish
 const BODY_HALF = 0.09;     // [A] half the depth of a supine trunk
 // Hip joint above the feet of a standing rig: 0.90 m for build a (1.75 m), 0.849 for b (1.65 m).
 const HIP = { a: 0.9, b: 0.849 };
+// [A] the hips sit about 10 cm in front of the middle of a sofa or armchair seat, on its cushion.
+const SEAT_IN = 0.1;
+const ANIM_POSTURE = { sofaSit: "bedSit", chairSit: "bedSit", sofaLie: "bed" };
 
 /** Height of the top surface of a piece of furniture under a point. */
 function surfaceAt(scene, root, name, at) {
@@ -24,6 +27,8 @@ function surfaceAt(scene, root, name, at) {
 export async function spawnCallScene(scene, house, sc, { rng }) {
   const furniture = await furnishHouse(scene, house);
   const { X, Z, bx, bz } = house.local;
+  // The sofa and armchair anchors, as furnish.js places them (both against the -z wall, facing +z).
+  const SOFA = { x: X - 4.6, z: -Z + 0.6, half: 1.05 }, CHAIR = { x: X - 2.4, z: -Z + 0.6 };
   const { posture } = sc.staging;
   const female = sc.sex === "female", build = female ? "b" : "a";
   const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient" });
@@ -42,12 +47,22 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
     const z = -Z + 1.2, top = surfaceAt(scene, furniture, "bedSingle", house.toW(-X + 1.1, z));
     put(house.toW(-X + 1.98, z), top + BODY_HALF, Math.PI / 2, house.rotY - Math.PI / 2);
     kneelOff = 0.8;
+  } else if (posture === "sofaLie") {
+    // Lying along the sofa seat, head at its -x arm, feet at the other end (the sofa faces +z).
+    pt.setPose("stand");
+    const z = SOFA.z + SEAT_IN, top = surfaceAt(scene, furniture, "loungeSofa", house.toW(SOFA.x, z));
+    put(house.toW(SOFA.x + SOFA.half - 0.15, z), top + BODY_HALF, Math.PI / 2, house.rotY - Math.PI / 2);
   } else {
-    const bed = posture === "bedSit";
-    // Sitting on the near edge of the bed, or on the floor with their back to the front of the sofa.
-    const at = bed ? house.toW(-X + 1.3, -Z + 1.6) : house.toW(X - 5.55, -Z + 1.2);
-    const seatTop = bed ? surfaceAt(scene, furniture, "bedSingle", house.toW(-X + 1.1, -Z + 1.2)) : FLOOR;
-    pt.setPose(bed ? "sit" : "floorSit");
+    // Sitting: on the near edge of the bed, on the sofa or the armchair (both face +z), or on the
+    // floor with their back to the front of the sofa. `at` is where the hips are.
+    const seat = {
+      bedSit: [house.toW(-X + 1.3, -Z + 1.6), "bedSingle", house.toW(-X + 1.1, -Z + 1.2)],
+      sofaSit: [house.toW(SOFA.x - 0.5, SOFA.z + SEAT_IN), "loungeSofa"],
+      chairSit: [house.toW(CHAIR.x, CHAIR.z + SEAT_IN), "loungeChair"],
+    }[posture];
+    const at = seat ? seat[0] : house.toW(X - 5.55, -Z + 1.2);
+    const seatTop = seat ? surfaceAt(scene, furniture, seat[1], seat[2] ?? seat[0]) : FLOOR;
+    pt.setPose(seat ? "sit" : "floorSit");
     put(at, seatTop + BODY_HALF - HIP[build], 0, faceFront);
     facing = new Vector3(Math.sin(house.rotY), 0, Math.cos(house.rotY));
   }
@@ -60,7 +75,9 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   by.root.position.set(spot.x, 0.02, spot.y);
   by.root.rotation.y = house.rotY - Math.PI / 2;
 
-  const anim = createPeopleAnim({ scene, patient: pt, posture, facing, bystander: by, painAt: sc.staging.painAt ?? null });
+  // The body's own posture rules (pose.js) know four: a seat is an edge, as the bed's is, and
+  // lying on the sofa is lying on a bed.
+  const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null });
   // body.update drives the face and chest, then everyone's posture.
   const body = { info: face.info, anim, update(pres, dt, ctx) { face.update(pres, dt); anim.update(pres, dt, ctx); } };
 
