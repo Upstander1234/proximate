@@ -170,6 +170,31 @@ ZONES.campus = {
     ["campus annex", 0.25, [16, 24], [14, 20], 8, [6, 12], [1, 2], "business"]],
   arterial: [["academic hall", 1, [30, 46], [22, 34], 10, [8, 16], [2, 4], "school"]],
 };
+// Region kits (./fillRegion.js). New York walk-ups: row buildings wall to wall on 6-8 m
+// fronts, four to six storeys, bodegas on the corners [A]; LA suburban tracts: ranch houses
+// on 15-20 m lots with front yards and the odd strip mall [A]; the medical district:
+// medical office buildings, clinics, parking structures [G].
+ZONES.nyWalkup = {
+  local: [["brownstone", 0.5, [6, 8], [14, 18], 3, [0, 0.2], [3, 4], "apartment"],
+    ["walkup", 0.4, [8, 12], [16, 22], 1, [0, 0.2], [4, 6], "apartment"],
+    ["bodega", 0.1, [6, 9], [12, 16], 0.5, [0, 0.2], [2, 4], "business"]],
+  arterial: [["tenement over shops", 0.7, [12, 20], [18, 24], 0.5, [0, 0.5], [5, 7], "apartment"],
+    ["storefront block", 0.3, [12, 20], [16, 24], 0.5, [0, 1], [3, 5], "business"]],
+};
+ZONES.suburb = {
+  local: [["ranch house", 0.75, [15, 20], [12, 16], 7, [4, 7], [1, 1], "house"],
+    ["two-story house", 0.22, [13, 17], [11, 14], 7, [4, 7], [2, 2], "house"],
+    ["corner store", 0.03, [12, 16], [12, 16], 6, [3, 5], [1, 1], "business"]],
+  arterial: [["strip retail", 0.5, [24, 45], [14, 20], 18, [0, 3], [1, 1], "business"],
+    ["gas station", 0.15, [18, 24], [14, 18], 14, [6, 10], [1, 1], "business"],
+    ["garden apartments", 0.35, [26, 36], [20, 28], 6, [3, 6], [2, 2], "apartment"]],
+};
+ZONES.medical = {
+  local: [["medical office", 0.5, [26, 40], [22, 30], 6, [4, 8], [3, 5], "clinic"],
+    ["parking structure", 0.25, [40, 60], [30, 40], 4, [4, 8], [4, 6], "business"],
+    ["clinic", 0.25, [18, 26], [16, 22], 6, [4, 8], [1, 2], "clinic"]],
+  arterial: [["medical office", 1, [30, 46], [24, 34], 8, [4, 10], [4, 7], "clinic"]],
+};
 ZONES.industrial = {
   local: [["warehouse", 0.6, [30, 55], [24, 40], 10, [4, 10], [1, 1], "business"],
     ["yard shed", 0.2, [12, 20], [10, 16], 12, [6, 14], [1, 1], "business"],
@@ -260,7 +285,8 @@ export function fillLots(map, { seed = 1, westEastSplitX = 840, stationPos = nul
         // A map may say which district a point is in (the city map does); the
         // district map's own west/east split is the fallback.
         const zone = zoneOf ? zoneOf(midX, midY) : (midX < westEastSplitX ? "la" : "tokyo");
-        const rows = ZONES[zone][edge.type] || Object.values(ZONES[zone])[0];
+        const rows = ZONES[zone]?.[edge.type] || Object.values(ZONES[zone] ?? {})[0];
+        if (!rows) { s += 10; continue; } // a zone with nothing built (park, natural land)
         let row = rows[rows.length - 1];
         for (let roll = rng(), i = 0; i < rows.length; i++) { if (roll < rows[i][1]) { row = rows[i]; break; } roll -= rows[i][1]; }
         if (zone === "la" && edge.type === "arterial" && bigCorners.some((c) => Math.hypot(midX - c.x, midY - c.y) <= 70)) row = MIDRISE;

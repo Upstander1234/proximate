@@ -26,6 +26,7 @@ import { buildRegion } from "./region.js";
 import { fillLots, rectCorners, rectHitsSegment } from "./fillLots.js";
 import { addSkeleton } from "./skeleton.js";
 import { addSites } from "./sites.js";
+import { localLines, fillRegion } from "./fillRegion.js";
 
 export const CITY_BOUNDS = { width: 2400, height: 1900 };
 
@@ -448,7 +449,7 @@ export function buildCityMap({ seed = 7, lots = true } = {}) {
     // The 100 km^2 city around this core: districts and geography (./region.js).
     region: buildRegion(),
   };
-  if (!lots) return addSites(addSkeleton(base));
+  if (!lots) return addSites(addSkeleton(base, { extra: localLines() }));
   return withSkeleton(assignUses(fillLots(base, { seed, zoneOf: zoneAt }), seed));
 }
 
@@ -459,15 +460,18 @@ export function buildCityMap({ seed = 7, lots = true } = {}) {
  */
 function withSkeleton(map) {
   const core = new Set(map.edges.map((e) => e.id));
-  addSkeleton(map);
+  addSkeleton(map, { extra: localLines() });
   const byId = new Map(map.nodes.map((n) => [n.id, n]));
-  const fresh = map.edges.filter((e) => !core.has(e.id) && e.from < e.to);
+  // Only skeleton roads that reach into the core's edge strip can touch a core lot.
+  const near = (n) => n.x < CITY_BOUNDS.width + 50 && n.y < CITY_BOUNDS.height + 50;
+  const fresh = map.edges.filter((e) => !core.has(e.id) && e.from < e.to && (near(byId.get(e.from)) || near(byId.get(e.to))));
   map.buildings = map.buildings.filter((b) => {
     if (!b.id.startsWith("lot-") || !b.pos || !b.footprint) return true;
     const c = rectCorners(b.pos, b.footprint.w, b.footprint.d, b.footprint.rot ?? 0);
     return !fresh.some((e) => { const p = byId.get(e.from), q = byId.get(e.to); return rectHitsSegment(c, [p.x, p.y], [q.x, q.y], e.widthM / 2 + 2.5); });
   });
-  return addSites(map); // emergency and medical sites beyond the core (./sites.js)
+  // Emergency and medical sites beyond the core (./sites.js), then every district filled from kits (./fillRegion.js).
+  return fillRegion(addSites(map));
 }
 
 export default buildCityMap;

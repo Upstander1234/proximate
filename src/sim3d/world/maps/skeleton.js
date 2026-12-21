@@ -13,8 +13,8 @@
 // the beltway are surface highways with signals, as PCH-style roads are.
 import { GEOGRAPHY, distToLine } from "./region.js";
 
-const SPEED = { arterial: 35, highway: 45, local: 25 };
-const WIDTH = { arterial: 22, highway: 24, local: 11 };
+const SPEED = { arterial: 35, highway: 45, local: 25, lane: 15, shoppingStreet: 15 };
+const WIDTH = { arterial: 22, highway: 24, local: 11, lane: 5.5, shoppingStreet: 8 }; // as cityMap.js
 const NORTH = 9600, EAST = 9600; // the beltway; the region runs to 10,000
 
 // [axis, at, from, to, type, name]. Vertical lines run south to north (y), horizontal west to east (x).
@@ -92,7 +92,7 @@ const BANK = 30;
  * other, the core's boulevard ends reused by position, bridge nodes either side of every water
  * crossing, two-way edges, signals at junctions of through roads. Returns the map.
  */
-export function addSkeleton(map) {
+export function addSkeleton(map, { extra = [] } = {}) {
   const at = new Map(map.nodes.map((n) => [`${n.x}_${n.y}`, n]));
   let next = 0;
   const node = (x, y) => {
@@ -101,7 +101,7 @@ export function addSkeleton(map) {
     if (!at.has(k)) { const n = { id: `r${next++}`, x, y, skeleton: true }; at.set(k, n); map.nodes.push(n); }
     return at.get(k);
   };
-  const lines = SKELETON_LINES.map(([axis, pos, from, to, type, name]) => ({ axis, at: pos, from, to, type, name }));
+  const lines = [...SKELETON_LINES, ...extra].map(([axis, pos, from, to, type, name]) => ({ axis, at: pos, from, to, type, name }));
   const water = [...GEOGRAPHY.rivers, ...GEOGRAPHY.channels];
   const added = new Set();
   for (const line of lines) {
@@ -131,17 +131,29 @@ export function addSkeleton(map) {
       const pt = (s) => (line.axis === "v" ? node(line.at, s) : node(s, line.at));
       const A = pt(along[i - 1]), B = pt(along[i]);
       if (A.id === B.id || added.has(`${A.id}>${B.id}`)) continue;
-      const mid = (along[i - 1] + along[i]) / 2;
-      const bridge = (line.bridges ?? []).some(([s0, s1]) => mid > s0 && mid < s1);
+      // A bridge is any stretch with water under it.
+      let bridge = false;
+      for (let t = 0.05; t < 1 && !bridge; t += 0.05) { const v = along[i - 1] + t * (along[i] - along[i - 1]); bridge = water.some((w) => distToLine(line.axis === "v" ? line.at : v, line.axis === "v" ? v : line.at, w.line) < w.width / 2); }
       const base = { type: line.type, name: line.name, speedMph: SPEED[line.type], widthM: WIDTH[line.type], skeleton: true, ...(bridge ? { bridge: true } : {}) };
       map.edges.push({ id: `${A.id}>${B.id}`, from: A.id, to: B.id, ...base }, { id: `${B.id}>${A.id}`, from: B.id, to: A.id, ...base });
       added.add(`${A.id}>${B.id}`); added.add(`${B.id}>${A.id}`);
     }
   }
   // Signals where through roads meet; the core keeps its own controls.
-  const degree = new Map();
-  for (const e of map.edges) if (e.skeleton) degree.set(e.from, (degree.get(e.from) ?? 0) + 1);
-  for (const n of map.nodes) if (n.skeleton && (degree.get(n.id) ?? 0) >= 3) n.control = "signal";
+  // As the core does it: a signal where through roads meet, a stop sign where a lesser street
+  // meets one, nothing where lanes meet lanes.
+  const rank = { highway: 3, arterial: 3, shoppingStreet: 1, local: 1, lane: 0 };
+  const best = new Map();
+  for (const e of map.edges) if (e.skeleton) {
+    const r = rank[e.type] ?? 1, b = best.get(e.from) ?? { hi: -1, lo: 9, n: 0 };
+    best.set(e.from, { hi: Math.max(b.hi, r), lo: Math.min(b.lo, r), n: b.n + 1 });
+  }
+  for (const n of map.nodes) {
+    const b = n.skeleton && best.get(n.id);
+    if (!b || b.n < 3) continue;
+    if (b.hi >= 3 && b.lo >= 3) n.control = "signal";
+    else if (b.hi >= 1) n.control = "stop";
+  }
   map.rail = { lines: RAIL_LINES, crossings: railCrossings(map) };
   return map;
 }

@@ -47,16 +47,23 @@ check("mass casualty staging areas", (map.staging ?? []).length >= 2);
 
 // 2. Placement: clear of roads, water and rail; on a reachable node; ids and names unique.
 const roads = map.edges.filter((e) => e.from < e.to).map((e) => ({ p: byId.get(e.from), q: byId.get(e.to), half: e.widthM / 2 + 2.5 }));
-const inRoad = sites.filter((b) => { const c = rectCorners(b.pos, b.footprint.w, b.footprint.d, b.footprint.rot ?? 0); return roads.some((r) => rectHitsSegment(c, [r.p.x, r.p.y], [r.q.x, r.q.y], r.half)); });
+// A named site keeps off the sidewalk too; a kit lot keeps off the roadway (the core's rule, verifyCityMap).
+const named = sites.filter((b) => !b.id.startsWith("kit-")), kits = sites.filter((b) => b.id.startsWith("kit-"));
+const hitsRoad = (b, pad) => { const c = rectCorners(b.pos, b.footprint.w, b.footprint.d, b.footprint.rot ?? 0); return roads.some((r) => rectHitsSegment(c, [r.p.x, r.p.y], [r.q.x, r.q.y], r.half - 2.5 + pad)); };
+const inRoad = named.filter((b) => hitsRoad(b, 2.5)), kitInRoad = kits.filter((b) => hitsRoad(b, 0));
 check("no site stands in a roadway or on a sidewalk", inRoad.length === 0, inRoad.map((b) => b.id).join(","));
+check("no kit lot stands in a roadway", kits.length > 1000 && kitInRoad.length === 0, `${kitInRoad.length} of ${kits.length}: ${kitInRoad.slice(0, 5).map((b) => b.id).join(",")}`);
 const wet = sites.filter((b) => rectCorners(b.pos, b.footprint.w, b.footprint.d, 0).some(([x, y]) => isWater(x, y, 3)) || isWater(b.pos.x, b.pos.y, 3));
 check("no site stands in water", wet.length === 0, wet.map((b) => b.id).join(","));
-const onRail = sites.filter((b) => map.rail.lines.some((l) => distToLine(b.pos.x, b.pos.y, l.line) < Math.max(b.footprint.w, b.footprint.d) / 2 + 8));
+const onRail = sites.filter((b) => { const c = rectCorners(b.pos, b.footprint.w, b.footprint.d, b.footprint.rot ?? 0);
+  return map.rail.lines.some((l) => l.line.slice(1).some((p, i) => rectHitsSegment(c, l.line[i], p, 4))); });
 check("no site stands on the railway", onRail.length === 0, onRail.map((b) => b.id).join(","));
+// Extents in x and y: a footprint turned a quarter round swaps its width and depth (all are square to the grid).
+const ext = (b) => (Math.abs(Math.sin(b.footprint.rot ?? 0)) > 0.7 ? [b.footprint.d, b.footprint.w] : [b.footprint.w, b.footprint.d]);
 const overlap = [];
 for (let i = 0; i < sites.length; i++) for (let j = i + 1; j < sites.length; j++) {
   const a = sites[i], b = sites[j];
-  if (Math.abs(a.pos.x - b.pos.x) < (a.footprint.w + b.footprint.w) / 2 && Math.abs(a.pos.y - b.pos.y) < (a.footprint.d + b.footprint.d) / 2) overlap.push(`${a.id}/${b.id}`);
+  if (Math.abs(a.pos.x - b.pos.x) < (ext(a)[0] + ext(b)[0]) / 2 - 0.2 && Math.abs(a.pos.y - b.pos.y) < (ext(a)[1] + ext(b)[1]) / 2 - 0.2) overlap.push(`${a.id}/${b.id}`);
 }
 check("no two sites overlap", overlap.length === 0, overlap.join(","));
 const adj = new Map();
@@ -67,7 +74,8 @@ check("every site is reachable by road from quarters", sites.every((b) => seen.h
 const back = sites.filter((b) => { const n = byId.get(b.node); return Math.abs(n.x + b.offset.dx - b.pos.x) > 1 || Math.abs(n.y - b.offset.dy - b.pos.y) > 1; });
 check("every site's offset puts it back where it is (dy positive south)", back.length === 0, back.map((b) => b.id).join(","));
 check("ids are unique", new Set(all.map((b) => b.id)).size === all.length);
-check("site names are unique", new Set(sites.map((b) => b.name)).size === sites.length);
+check("site names are unique", new Set(named.map((b) => b.name)).size === named.length);
+check("kit lots carry street addresses", kits.every((b) => /^\d+ \S/.test(b.name)), kits.find((b) => !/^\d+ \S/.test(b.name))?.name ?? "");
 check("no em dash in a site name", sites.every((b) => !/\u2014/.test(b.name)));
 check("the university keeps its name", sites.filter((b) => /University/.test(b.name)).every((b) => /Northwood State University/.test(b.name)));
 
