@@ -8,9 +8,15 @@ import { loadBrowserModel } from "../../dialogue/conversation/providers.js";
 import { spokenPart, voiceFor, FILLERS, STOCK } from "../../dialogue/voice/lines.js";
 import { createSpeaker } from "../../dialogue/voice/speaker.js";
 
-export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 1 }) {
-  const speaker = createSpeaker({ config });
+/**
+ * output, onLine, onSpeak: passed to the speaker (dialogue/voice/speaker.js): where the voices
+ * play (the mixer's voice bus), each phrase as it starts with who says it (captions), and
+ * speech starting and stopping (the mixer's dip).
+ */
+export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 1, output, onLine, onSpeak }) {
+  const speaker = createSpeaker({ config, output, onPlay: onLine, onSpeak });
   const { S, staging, key, sex, age, pr } = scenario;
+  const label = (who) => (who === "bystander" ? staging.bystander.label.replace(/^./, (c) => c.toUpperCase()) : "Patient");
   const profile = (who) => voiceFor(key, who, who === "bystander" ? "male" : sex);
   const recent = [];
   let filler = 0, ready = false;
@@ -25,7 +31,7 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
       const text = spokenPart(h.say);
       if (!text) continue;
       // [G] inverse distance from arm's length, never silent in the same room
-      speaker.say(text, profile(who), { gain: Math.max(0.15, Math.min(1, 1.2 / Math.max(1, d))), manner: toBystander ? {} : sheet(false).manner });
+      speaker.say(text, profile(who), { gain: Math.max(0.15, Math.min(1, 1.2 / Math.max(1, d))), manner: toBystander ? {} : sheet(false).manner, who: label(who) });
       recent.push(`${who === "patient" ? "You" : staging.bystander.label}: ${text}`);
     }
   }
@@ -37,7 +43,7 @@ export function createTalkVoice({ scenario, runtime, config, distanceTo = () => 
     recent.push(`Clinician: ${question}`);
     if (!wantsModel(scripted, c)) return null;
     // A person says "um" while they think.
-    speaker.say(FILLERS[filler++ % FILLERS.length], profile(toBystander ? "bystander" : "patient"), {});
+    speaker.say(FILLERS[filler++ % FILLERS.length], profile(toBystander ? "bystander" : "patient"), { who: label(toBystander ? "bystander" : "patient") });
     return converse(question, scripted, { sheet: sheet(toBystander), config: c, recent }).then((r) => {
       // Scripted answers need their own "obs" lines; the model's chart entries are silent.
       api.lastSource = r.source; api.lastWhy = r.why ?? null;

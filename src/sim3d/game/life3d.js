@@ -26,6 +26,13 @@ import { buildWorld } from "../world/buildWorld.js";
 import { gameMap } from "../world/maps/gameMap.js";
 import { createOnFoot } from "../player/onFoot.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
+import { createImmersion } from "./immersion.js";
+import { createAmbient } from "../audio/ambient.js";
+import { ambientGain } from "../ui/settings.js";
+
+// Places whose speakers play music (life/places3d.js ids): shops, cafes, restaurants and bars. [G]
+const MUSIC_PLACES = ["mall", "grocery", "thrift", "giftShop", "petStore", "hardwareStore", "bikeshop", "coffee", "cafe", "bakery",
+  "diner", "venueDiner", "venueCafe", "noodleHouse", "taqueria", "mapleDeli", "saffronCorner", "fastFood", "bistro", "bar", "campusBar", "neonClub"];
 import { createSimClock } from "../../call/simClock.js";
 import { LOCATIONS, GEO_ALL, JOBS } from "../../campaign/life.js";
 import { resolveEvent } from "../../campaign/storyEvents.js";
@@ -204,8 +211,24 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   });
   on("keyup", (e) => { if (e.key === "Meta" || e.key === "OS") menu.release(); });
 
-  // Sound: none yet. audio/ambient.js is the ambulance's (its engine bed plays
-  // whenever it runs), so the city on foot stays quiet until it has its own.
+  // Sound: the street bed, footsteps that follow the floor and doors, heard in the room the player is
+  // in (game/immersion.js), from the first key press (a browser starts audio only after one). The light
+  // stays as photoreal.js set it: the sky is a daytime photograph, so the time of day waits for a night sky.
+  const senses = createImmersion({ scene, look: null, world, third, settings });
+  let audio = null, ambient = null, hushed = false;
+  addEventListener("keydown", () => {
+    audio = new AudioContext();
+    senses.start(audio);
+    ambient = createAmbient(audio, ...senses.ambientOut().map((o, i) => (i === 1 ? { ...o, engine: false } : o)));
+    ambient.setVolume(ambientGain(settings.get()));
+    // Shops, cafes and bars play music on their own speakers, heard inside and muffled through the walls.
+    const byId = new Map(world.buildings.map((r) => [r.id, r]));
+    for (const id of MUSIC_PLACES) {
+      const r = byId.get(places.get(id)?.building);
+      if (r) senses.music.addSource({ id: `store_${id}`, at: { x: r.pos.x, y: 2.6, z: r.pos.y }, kind: "store" });
+    }
+  }, { once: true, signal: ac.signal });
+  settings.subscribe((v) => ambient?.setVolume(ambientGain(v)));
 
   const pause = createPauseMenu({ settings, ai, signal: ac.signal,
     onLeave: () => { onSave(g); (onLeave ?? (() => location.assign("/")))(g); },
@@ -243,11 +266,19 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   engine.runRenderLoop(() => {
     const now = performance.now();
     const dtReal = (now - last) / 1000; last = now;
+    // A call brings its own sound; the life's street goes quiet under it and in the pause menu.
+    if (audio && hushed !== (pause.open || calling)) { hushed = pause.open || calling; if (hushed) audio.suspend(); else audio.resume(); }
     if (pause.open || story.open || trips.open || calling) { scene.render(); return; }
     const n = clock.advance(dtReal);
     if (n) foot.update(n / 60);
     third.update(n / 60);
     world.doors.update(n / 60);
+    const heard = senses.update(n / 60, foot.position, { forward: scene.activeCamera?.getDirection(Vector3.Forward()) });
+    if (ambient) {
+      const d = world.doors.nearest(foot.position.x, foot.position.z);
+      ambient.update({ speed: 0, throttle: 0, inCab: false, onFoot: foot.active, at: { x: foot.position.x, z: foot.position.z }, surface: heard.surface,
+        doors: d ? { [d.name]: world.doors.isOpen(d.name) } : {} });
+    }
     track();
     apartment.update();
     // The campaign's clock: hours pass while you walk and stand.
@@ -281,6 +312,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     try { onSave(g); } catch { /* the caller's store may be gone */ }
     restoreGeo();
     try { hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); foot.dispose(); } catch { /* already gone */ }
+    try { ambient?.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
     scene.dispose();
     engine.dispose();
     if (devBridge) delete window.__proximateLife;

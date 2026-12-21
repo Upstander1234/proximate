@@ -6,12 +6,18 @@ const BASE = import.meta.env?.BASE_URL ?? "./";
 const GAP_S = 0.35; // [G] the catch of breath between phrases
 const CACHE = "proximate-voice-v1";
 
-export function createSpeaker({ config, base = `${BASE}voice/`, onPlay } = {}) {
+/**
+ * output(): optional, { ctx, node } to play into (the 3D mixer's voice bus), or null for the
+ * speaker's own context and the speakers. onPlay(part, who) fires as each phrase starts;
+ * onSpeak(true|false) as a phrase starts and ends (the mixer dips the beds under it).
+ */
+export function createSpeaker({ config, base = `${BASE}voice/`, onPlay, onSpeak, output = () => null } = {}) {
   let ctx = null, worker = null, seq = 0, turn = 0, playing = null, chain = Promise.resolve();
   const waiting = new Map(), memory = new Map();
   const bank = fetch(`${base}manifest.json`).then((r) => (r.ok ? r.json() : { lines: [] })).then((m) => new Set(m.lines)).catch(() => new Set());
   const stats = { bank: 0, generated: 0, cached: 0, played: 0, failed: 0, lastError: null };
-  const audio = () => (ctx ??= new AudioContext());
+  const audio = () => output()?.ctx ?? (ctx ??= new AudioContext());
+  const out = () => output()?.node ?? audio().destination;
 
   function generate(text, profile) {
     if (!worker) {
@@ -52,8 +58,9 @@ export function createSpeaker({ config, base = `${BASE}voice/`, onPlay } = {}) {
       const src = audio().createBufferSource(), vol = audio().createGain();
       src.buffer = buffer; src.playbackRate.value = rate;
       vol.gain.value = Math.max(0, Math.min(1, gain));
-      src.connect(vol).connect(audio().destination);
-      src.onended = () => { if (playing === src) playing = null; done(); };
+      src.connect(vol).connect(out());
+      onSpeak?.(true);
+      src.onended = () => { if (playing === src) playing = null; onSpeak?.(false); done(); };
       playing = src; stats.played++;
       src.start();
     });
@@ -64,7 +71,7 @@ export function createSpeaker({ config, base = `${BASE}voice/`, onPlay } = {}) {
   return {
     stats,
     /** Queue a line. `gain` carries distance; `manner` how the person is able to talk. */
-    say(text, profile, { gain = 1, manner = {} } = {}) {
+    say(text, profile, { gain = 1, manner = {}, who = null } = {}) {
       const c = config.get();
       if (!c.voice || !text) return chain;
       const mine = turn;
@@ -75,7 +82,7 @@ export function createSpeaker({ config, base = `${BASE}voice/`, onPlay } = {}) {
           const buf = await ready[i];
           if (turn !== mine) return;
           if (!buf) continue;
-          onPlay?.(parts[i]);
+          onPlay?.(parts[i], who);
           await play(buf, { gain: gain * config.get().voiceVolume, rate: manner.drowsy ? 0.9 : 1 });
           if (manner.breathless && i < ready.length - 1) await new Promise((r) => setTimeout(r, GAP_S * 1000));
         }
