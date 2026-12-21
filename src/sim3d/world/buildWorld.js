@@ -8,6 +8,7 @@
 // The map must already be drawn and approved (owner directive): this module
 // only renders what the map says, it never invents roads.
 import { furnitureFor } from "./furniture.js";
+import { isWater } from "./maps/region.js";
 import { VertexData, CreateBoxVertexData, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 import { worldUVs } from "../render/surfaces.js";
@@ -27,7 +28,7 @@ const BUILDING_DEFAULT = {
 
 const hex = (h) => Color3.FromHexString(h).toLinearSpace();
 const PALETTE = {
-  ground: "#7E8C6A", asphalt: "#3E4247", intersection: "#44484D", sidewalk: "#B9B6AE", curb: "#9C988F",
+  ground: "#7E8C6A", water: "#3F6F8C", sand: "#D8C9A3", field: "#7F9450", fallow: "#9C8763", bank: "#7A6E58", channel: "#A7A49C", asphalt: "#3E4247", intersection: "#44484D", sidewalk: "#B9B6AE", curb: "#9C988F",
   yellow: "#E6C34A", white: "#F2F0E8", pole: "#5A5E63", stopRed: "#C0392B", signalBox: "#2E3236",
   house: ["#E8DCC6", "#D9C9B0", "#C9D6DF", "#E3D3D9", "#D8E0CC"], roof: ["#7A4A3A", "#5E5A56", "#6B4E3D", "#4F5B66"],
   business: ["#D8CDB8", "#C8BFB0", "#BFC8CC"], hospital: "#E6E8EA", station: "#D9D2C4", trim: "#2B2F33", glass: "#46606E",
@@ -163,7 +164,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
 
   // Ground.
-  const W = map.bounds.width, H = map.bounds.height;
+  // The ground covers the whole region when the map has one (map.region, ./maps/region.js).
+  const W = map.region?.bounds.width ?? map.bounds.width, H = map.region?.bounds.height ?? map.bounds.height;
   const ground = MeshBuilder.CreateGround("ground", { width: W + 400, height: H + 400 }, scene);
   ground.position.set(W / 2, 0, H / 2);
   ground.material = M("ground", PALETTE.ground); ground.parent = root; ground.checkCollisions = true;
@@ -770,12 +772,90 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     };
   }
 
+  if (map.region) buildGeography(map.region.geography);
+
+  /**
+   * Geography, chunk by chunk: the ocean and the bay (always there, two planes), and per chunk
+   * the pieces of beach, farmland, woodland, river, flood channel and lake that fall in it.
+   * The ground stays flat: hills are data only until there is terrain.
+   */
+  function buildGeography(geo) {
+    const sea = M("water", PALETTE.water);
+    for (const [x0, z0, x1, z1] of [[-4000, -4000, 0, H + 4000], [0, -4000, W + 4000, 0]]) {
+      const m = MeshBuilder.CreateGround("ocean", { width: x1 - x0, height: z1 - z0 }, scene);
+      m.position.set((x0 + x1) / 2, 0.14, (z0 + z1) / 2); m.material = sea; m.parent = root; m.isPickable = false;
+    }
+    /** Each chunk-sized piece of a rect, handed to fn(x0, z0, x1, z1, rnd) in that chunk's job. */
+    const pieces = (rect, tag, fn) => {
+      const [x0, z0, x1, z1] = rect;
+      for (let i = Math.floor(x0 / CHUNK); i * CHUNK < x1; i++) for (let j = Math.floor(z0 / CHUNK); j * CHUNK < z1; j++) {
+        const a = Math.max(x0, i * CHUNK), b = Math.max(z0, j * CHUNK), c = Math.min(x1, (i + 1) * CHUNK), d = Math.min(z1, (j + 1) * CHUNK);
+        if (c - a < 1 || d - b < 1) continue;
+        later((a + c) / 2, (b + d) / 2, () => fn(a, b, c, d, seeded(hashSeed(`${tag}${i},${j}`))));
+      }
+    };
+    // Thin surfaces sit a few centimeters up: at 1 cm the grass ground showed through them past a few meters.
+    const patch = (a, b, c, d, y, key, hex) => add(flatBox(key, (a + c) / 2, (b + d) / 2, d - b, c - a, 0, y, 0), key, hex);
+    for (const r of geo.beach ?? []) pieces(r, "beach", (a, b, c, d) => patch(a, b, c, d, 0.08, "sand", PALETTE.sand));
+    // Fields in strips about 60 m wide, alternating crop and fallow. [G]
+    for (const r of geo.farmland ?? []) pieces(r, "farm", (a, b, c, d) => {
+      for (let x = a, k = Math.floor(a / 60); x < c; x = Math.min(c, (k + 1) * 60), k++) {
+        patch(x, b, Math.min(c, (k + 1) * 60), d, 0.08, k % 2 ? "field" : "fallow", k % 2 ? PALETTE.field : PALETTE.fallow);
+      }
+    });
+    // Woodland: [G] about one tree to 500 m^2 (open oak woodland), at most 120 a chunk.
+    for (const r of geo.woodland ?? []) pieces(r, "wood", (a, b, c, d, rnd) => {
+      const n = Math.min(120, Math.round(((c - a) * (d - b)) / 500));
+      for (let i = 0; i < n; i++) {
+        const x = a + rnd() * (c - a), z = b + rnd() * (d - b);
+        if (isWater(x, z, 4)) continue;
+        tree(x, z, rnd);
+      }
+    });
+    // Rivers and channels: water on a bank, in pieces no longer than a chunk so each loads with its ground.
+    const lines = [...(geo.rivers ?? []).map((r) => [r, "water", PALETTE.water, 0.15]), ...(geo.channels ?? []).map((r) => [r, "water", PALETTE.water, 0.15])];
+    for (const [r, key, hex, y] of lines) {
+      const concrete = (geo.channels ?? []).includes(r);
+      for (let i = 1; i < r.line.length; i++) {
+        const [ax, az] = r.line[i - 1], [bx, bz] = r.line[i], L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / (CHUNK * 0.8));
+        const rotY = Math.atan2(bx - ax, bz - az);
+        for (let k = 0; k < n; k++) {
+          const t0 = k / n, t1 = (k + 1) / n, cx = ax + (bx - ax) * (t0 + t1) / 2, cz = az + (bz - az) * (t0 + t1) / 2, len = L / n + r.width;
+          later(cx, cz, () => {
+            add(flatBox(key, cx, cz, len, r.width, 0, y, rotY), key, hex);
+            // A flood channel is a concrete trough; a river has a muddy bank either side.
+            add(flatBox("bank", cx, cz, len, r.width + (concrete ? 8 : 14), 0, 0.1, rotY), concrete ? "channel" : "bank", concrete ? PALETTE.channel : PALETTE.bank);
+          });
+        }
+      }
+    }
+    for (const l of geo.lakes ?? []) {
+      later(l.c[0], l.c[1], () => {
+        const disc = MeshBuilder.CreateDisc(l.id, { radius: l.r, tessellation: 48, sideOrientation: Mesh.DOUBLESIDE }, scene);
+        disc.rotation.x = Math.PI / 2; disc.position.set(l.c[0], 0.15, l.c[1]);
+        add(disc, "water", PALETTE.water);
+        const shore = MeshBuilder.CreateDisc(`${l.id}_shore`, { radius: l.r + 12, tessellation: 48, sideOrientation: Mesh.DOUBLESIDE }, scene);
+        shore.rotation.x = Math.PI / 2; shore.position.set(l.c[0], 0.1, l.c[1]);
+        add(shore, "bank", PALETTE.bank);
+      });
+    }
+  }
+  function tree(x, z, rnd) {
+    const tall = 2.4 + rnd() * 1.4;
+    const trunk = MeshBuilder.CreateCylinder("trunk", { diameter: 0.35, height: tall, tessellation: 6 }, scene);
+    trunk.position.set(x, tall / 2, z); add(trunk, "trunk", "#6B4F38");
+    const crown = MeshBuilder.CreateIcoSphere("crown", { radius: 1.5 + rnd() * 1.5, subdivisions: 1 }, scene);
+    crown.position.set(x, tall + 1.2, z); add(crown, "leaf", "#4E7A45");
+    deferBox("scol_tree", x, 1, z, 0.35, 2, 0.35, 0);
+  }
+
   /** Merge what the jobs just made, per material and tile, to keep draw calls low. */
   function flush() {
     const out = [];
     for (const [bucket, list] of buckets) {
       const key = bucket.split("|")[0];
-      if (list.length < 2) { scene.addMesh(list[0]); list[0].parent = root; list[0].isPickable = false; worldUVs(list[0]); out.push(list[0]); continue; }
+      // A lone mesh is merged too: one made while the scene's entity list was blocked was drawn
+      // under the ground plane however high it stood (seen with the river pieces).
       const merged = Mesh.MergeMeshes(list, true, true, undefined, false, false);
       if (merged) { merged.name = `merged_${key}`; merged.parent = root; merged.material = M(key); merged.isPickable = false; worldUVs(merged); out.push(merged); }
     }

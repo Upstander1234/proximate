@@ -22,6 +22,7 @@
 //
 // Units are meters, +x east, +y north, origin at the southwest corner. Building
 // `offset` keeps CityMap.jsx's convention: dy is positive to the SOUTH.
+import { buildRegion } from "./region.js";
 import { fillLots } from "./fillLots.js";
 
 export const CITY_BOUNDS = { width: 2400, height: 1900 };
@@ -442,6 +443,8 @@ export function buildCityMap({ seed = 7, lots = true } = {}) {
     nodes, edges, buildings,
     station: buildings.find((b) => b.id === "ems-1").node,
     districts: DISTRICTS,
+    // The 100 km^2 city around this core: districts and geography (./region.js).
+    region: buildRegion(),
   };
   if (!lots) return base;
   return assignUses(fillLots(base, { seed, zoneOf: zoneAt }), seed);
