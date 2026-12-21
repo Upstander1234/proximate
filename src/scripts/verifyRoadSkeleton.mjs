@@ -18,7 +18,7 @@ const coreNodes = map.nodes.filter((n) => !n.skeleton);
 check("the core keeps its 218 junctions", coreNodes.length === 218, `${coreNodes.length}`);
 check("in the same places", coreNodes.every((n) => n.x <= 2400 && n.y <= 1900));
 check("the station node is the same", map.station === core.station && byId.get(map.station) && !byId.get(map.station).skeleton);
-check("no building of the core was dropped", map.buildings.length === 3002, `${map.buildings.length}`);
+check("no building of the core was dropped", map.buildings.filter((b) => !b.region).length === 3002, `${map.buildings.filter((b) => !b.region).length}`);
 check("building is deterministic", JSON.stringify(map.nodes) === JSON.stringify(core.nodes));
 
 // 2. One network: every skeleton junction is reachable from the station.
