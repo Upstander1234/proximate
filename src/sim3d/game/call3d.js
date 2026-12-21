@@ -188,7 +188,8 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
   // The call, loaded as data (?scen=, default `od`), at the map's call address: dispatched 15 s in (or press P).
-  const sc = loadScenario(qs.get("scen") ?? "od");
+  const SCEN_KEY = qs.get("scen") ?? "od";
+  const sc = loadScenario(SCEN_KEY);
   const { pr, Subj, Poss, staging } = sc;
   const be = pr.plural ? "are" : "is";
   const call = world ? createSliceCall(scene, {
@@ -226,7 +227,9 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   })();
   const apartment = walkUp ? createApartmentSearch({
     plan: walkUp.plan,
-    scenarioKey: sc.condition ?? sc.key ?? "od",
+    // Only the overdose call has clues written for this flat; another scenario gets the room and
+    // the furniture with nothing in the drawers, which is honest rather than wrong.
+    scenarioKey: SCEN_KEY,
     note: (t) => { if (t) call?.log?.(t); },
     // A find reaches the call's own record the same way everything the scene UI writes does: by
     // being pushed onto the one array the handoff and the debrief read (see call/sceneUi.js).
