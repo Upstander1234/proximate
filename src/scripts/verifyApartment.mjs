@@ -337,5 +337,34 @@ const build = () => {
     !freeAt(plan, plan.unitFloor, plan.props.find((q) => q.id === "couch").x, plan.props.find((q) => q.id === "couch").z, WALK_R));
 }
 
+// --- the footprints the maps actually hand it ------------------------------------------------------
+// The suite above measures one size. The city picks whichever house is about the right distance from
+// the station, so the plan has to hold up on that footprint too, and on the test map's.
+for (const [name, w, d] of [["the city's own address", 13.4, 14.7], ["the test map's address", 11, 14]]) {
+  const q2 = walkUpPlan(w / 2, d / 2, 3);
+  check(`${name} takes a walk-up`, !!q2, `${w} x ${d} m`);
+  if (!q2) continue;
+  const a2 = createApartmentSearch({ plan: q2, scenarioKey: "od", crew: () => 2 });
+  const bad = ["kitchen", "bathroom", "living", "nook", "bedroom", "closet"]
+    .filter((id) => !connected(q2, q2.unitFloor, q2.rooms.landing, q2.rooms[id], { r: WALK_R }));
+  check(`${name}: every room in the flat is reachable`, bad.length === 0, bad.join(", "));
+  check(`${name}: the stair is still the chair's own flight`, q2.stairs.rise === RISE && q2.stairs.run === RUN);
+  check(`${name}: the bathroom is still too tight to work in`, !a2.roomToWork());
+  const sp = a2.workSpots();
+  check(`${name}: there is still somewhere to move him to`, sp.length > 0, sp.map((s) => s.room).join(", "));
+  check(`${name}: and he can be got there`, a2.startDragOk(sp[0], q2.unitFloor, sp[0].yaw).ok,
+    a2.startDragOk(sp[0], q2.unitFloor, sp[0].yaw).why ?? "");
+  const over2 = [];
+  for (let i = 0; i < q2.props.length; i++) for (let j = i + 1; j < q2.props.length; j++) {
+    const x = q2.props[i], y = q2.props[j];
+    if ((x.floor ?? q2.unitFloor) !== (y.floor ?? q2.unitFloor)) continue;
+    const xa = x.lift ?? 0, ya = y.lift ?? 0;
+    if (xa + x.h <= ya + 1e-9 || ya + y.h <= xa + 1e-9) continue;
+    const rx = propRect(x), ry = propRect(y);
+    if (rx.x0 < ry.x1 - 1e-9 && ry.x0 < rx.x1 - 1e-9 && rx.z0 < ry.z1 - 1e-9 && ry.z0 < rx.z1 - 1e-9) over2.push(`${x.id}/${y.id}`);
+  }
+  check(`${name}: no two pieces stand in the same place`, over2.length === 0, over2.join(" "));
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
