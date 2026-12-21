@@ -181,6 +181,25 @@ for (const [type, fp, floors] of [["hospital", { w: 70, d: 45 }, 4], ["hospital"
   const blocked = stairPlan(L.X, L.Z, floors, [{ axis: "z", fixed: st.x0 + 0.3, a: -L.Z, b: L.Z, gaps: [] }, ...L.walls]);
   check(`${tag}: a partition across the flight moves it or refuses it`, !blocked || blocked.x0 !== st.x0 || blocked.dir !== st.dir);
 }
+// ---- A street door moved to another wall (src/sim3d/world/doors.js does this where the +x wall
+// stands against a neighbor): the rooms still reachable from it, and the stair clear of it.
+for (const [type, fp, floors, door] of [["house", { w: 12, d: 10 }, 2, { side: "mz", at: 2.25 }], ["house", { w: 9, d: 14 }, 2, { side: "pz", at: 1.5 }],
+  ["apartment", { w: 18, d: 24 }, 4, { side: "mz", at: -4.5 }], ["apartment", { w: 10, d: 16 }, 3, { side: "pz", at: 2.5 }], ["business", { w: 16, d: 12 }, 2, { side: "mz", at: 3 }],
+  ["school", { w: 24, d: 20 }, 2, { side: "mx", at: 0 }]]) {
+  const L = interiorLayout(type, fp, floors, door), tag = `${type} ${fp.w}x${fp.d} door on ${door.side}`;
+  check(`${tag}: the street door is where it was asked for`, L.streetDoor.side === door.side && L.shellDoors[door.side].some(([g0, g1]) => Math.abs((g0 + g1) / 2 - door.at) < 1e-9) && !L.shellDoors.px.length);
+  const r = reachable(L, [...shellWalls(L), ...L.walls]);
+  const unreached = Object.entries(L.rooms).filter(([, p]) => !at(r, p)).map(([k]) => k);
+  check(`${tag}: every room is reachable from the moved door`, unreached.length === 0, unreached.join(", "));
+  const st = L.stair, [g0, g1] = L.shellDoors[door.side][0];
+  if (st) {
+    const zLo = Math.min(st.zTop, st.zFoot) - 0.6, zHi = Math.max(st.zTop, st.zFoot) + 0.6, xLo = st.x0 - 0.6, xHi = st.x1 + 0.6;
+    const rect = door.side === "pz" ? [g0, g1, L.Z - 1.2, L.Z] : door.side === "mz" ? [g0, g1, -L.Z, -L.Z + 1.2] : [-L.X, -L.X + 1.2, g0, g1];
+    check(`${tag}: the stair leaves the moved door clear`, !(rect[0] < xHi && xLo < rect[1] && rect[2] < zHi && zLo < rect[3]));
+  }
+  const fd = L.frontDoor, outside = door.side === "pz" ? fd.z > L.Z : door.side === "mz" ? fd.z < -L.Z : fd.x < -L.X;
+  check(`${tag}: the front-door anchor stands outside that wall`, outside, JSON.stringify(fd));
+}
 check("a one-storey building has no stair", interiorLayout("house", { w: 12, d: 10 }, 1).stair === null);
 
 // Every plan in the module is covered by a case above.
