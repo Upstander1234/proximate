@@ -743,7 +743,8 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   const mic = sceneUi && globalThis.navigator?.mediaDevices ? createMic() : null;
   const micSign = document.createElement("div");
   micSign.dataset.micSign = "1";
-  micSign.style.cssText = "position:fixed;left:50%;bottom:170px;transform:translateX(-50%);z-index:20;display:none;font:14px system-ui,sans-serif;color:#9fd0e0;background:#13202aee;border:1px solid #3b5562;border-radius:8px;padding:6px 12px";
+  micSign.className = "px-glass px-label";
+  micSign.style.cssText = "position:fixed;left:50%;bottom:170px;transform:translateX(-50%);z-index:20;display:none;padding:7px 12px;color:#E8E6DD";
   document.body.append(micSign);
   const sign = (text) => { micSign.textContent = text; micSign.style.display = text ? "block" : "none"; };
   let speakingTo = null;

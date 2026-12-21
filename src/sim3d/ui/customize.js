@@ -5,6 +5,11 @@ import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vec
 import "@babylonjs/loaders/glTF";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
+import { ensureLook, FONT, INK } from "./look.js";
+
+// A choice chip: nearly square and thin-ruled, in the condensed face the other overlays use.
+const CHIP = `padding:6px 10px 5px;border-radius:3px;border:1px solid ${INK.rule};cursor:pointer;background:${INK.raised};color:${INK.text};`
+  + `font:600 16px/1 ${FONT.label}`;
 
 const KEY = "proximate.avatar3d";
 const BUILDS = [["f", "Body A"], ["m", "Body B"]];
@@ -57,9 +62,10 @@ export function applyLook(meshes, root, look) {
 export function openCustomizer(parent = document.body) {
   const look = savedLook() ?? structuredClone(DEFAULT_LOOK);
   const el = (tag, style, text) => { const n = document.createElement(tag); if (style) n.style.cssText = style; if (text) n.textContent = text; return n; };
-  const box = el("div", "position:fixed;inset:0;z-index:1000;display:flex;background:#1b1f27;color:#e8eaf0;font:14px system-ui,sans-serif");
+  ensureLook();
+  const box = el("div", `position:fixed;inset:0;z-index:1000;display:flex;background:${INK.bg};color:${INK.text};font:14px ${FONT.body}`);
   const canvas = el("canvas", "flex:1;min-width:0;height:100%;touch-action:none;outline:none");
-  const panel = el("div", "width:300px;overflow-y:auto;padding:20px;background:#232936");
+  const panel = el("div", `width:320px;overflow-y:auto;padding:22px 22px 24px;background:${INK.panel};border-left:1px solid ${INK.rule}`);
   box.append(canvas, panel); parent.append(box);
   const engine = new Engine(canvas, true);
   const scene = new Scene(engine);
@@ -89,15 +95,16 @@ export function openCustomizer(parent = document.body) {
   let swing = null;
   if (navigator.webdriver) window.__proximateCustomize = { scene, cam, look, show, get swing() { return swing; } }; // browser checks
 
-  const section = (title) => { panel.append(el("div", "margin:14px 0 6px;font-weight:600", title)); const row = el("div", "display:flex;flex-wrap:wrap;gap:6px"); panel.append(row); return row; };
+  const section = (title) => { const h = el("div", "margin:18px 0 8px", title); h.className = "px-label"; panel.append(h); const row = el("div", "display:flex;flex-wrap:wrap;gap:6px"); panel.append(row); return row; };
   function choices(title, list, key, swatch) {
     const row = section(title), buttons = [];
-    const mark = () => buttons.forEach(([v, b]) => { b.style.borderColor = look[key] === v ? "#7FB2FF" : "transparent"; });
+    const mark = () => buttons.forEach(([v, b]) => { b.style.borderColor = look[key] === v ? INK.vis : (b.dataset.swatch ? "transparent" : INK.rule); });
     for (const [value, label] of list) {
       const b = el("button", swatch
-        ? `width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer;background:${swatch(value)}`
-        : "padding:6px 9px;border-radius:6px;border:2px solid transparent;cursor:pointer;background:#303847;color:inherit", swatch ? "" : label);
+        ? `width:30px;height:30px;border-radius:3px;border:2px solid transparent;outline:1px solid #0006;outline-offset:-3px;cursor:pointer;background:${swatch(value)}`
+        : CHIP, swatch ? "" : label);
       b.title = label; b.dataset.value = value;
+      if (swatch) b.dataset.swatch = "1";
       b.onclick = () => { look[key] = value; mark(); show(); };
       buttons.push([value, b]); row.append(b);
     }
@@ -108,12 +115,13 @@ export function openCustomizer(parent = document.body) {
     const input = el("input", "flex:1");
     Object.assign(input, { type: "range", min, max, step: (max - min) / 40, value: get() });
     input.oninput = () => { set(Number(input.value)); show(); };
-    row.append(el("span", "width:74px", label), input); panel.append(row);
+    input.style.accentColor = INK.vis;
+    row.append(el("span", `width:78px;color:${INK.dim}`, label), input); panel.append(row);
   }
-  panel.append(el("div", "font-size:18px;font-weight:700", "Your character"));
+  panel.append(el("div", `font:700 32px/1 ${FONT.label};padding-bottom:12px;border-bottom:1px solid ${INK.rule}`, "Your character"));
   const views = section("View");
   for (const [label, y, r] of [["Full body", 0.9, 3.4], ["Face", 1.53, 0.85]]) {
-    const b = el("button", "padding:6px 9px;border-radius:6px;border:2px solid transparent;cursor:pointer;background:#303847;color:inherit", label);
+    const b = el("button", CHIP, label);
     b.onclick = () => { cam.target.y = y * look.height; cam.radius = r; };
     views.append(b);
   }
@@ -130,7 +138,8 @@ export function openCustomizer(parent = document.body) {
   const resize = () => engine.resize(); addEventListener("resize", resize);
   show();
   return new Promise((resolve) => {
-    const done = el("button", "margin-top:18px;width:100%;padding:11px;border:0;border-radius:8px;cursor:pointer;background:#3F6FE0;color:white;font-weight:700", "Start");
+    const done = el("button", "margin-top:22px;justify-content:center", "Start");
+    done.className = "px-btn px-go";
     done.onclick = () => {
       localStorage.setItem(KEY, JSON.stringify(look));
       removeEventListener("resize", resize); engine.dispose(); box.remove();

@@ -1,6 +1,7 @@
 // pauseMenu.js: Escape pauses the call and offers settings or leaving.
 import { settingsRows } from "./settings.js";
 import { aiRows } from "./aiSettings.js";
+import { ensureLook } from "./look.js";
 
 const KEY = "proximate3d.renderDistance";
 export const RENDER_DISTANCES = [150, 300, 600, 1200]; // m
@@ -12,31 +13,49 @@ const load = () => {
 
 export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDistance }) {
   let distance = load(), open = false;
+  ensureLook();
   const el = document.createElement("div");
   el.dataset.pauseMenu = "1";
-  el.style.cssText = "position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0009;z-index:100;font:15px system-ui,sans-serif;color:#dfe9ec";
+  el.className = "px-scrim";
   const panel = document.createElement("div");
-  panel.style.cssText = "display:flex;flex-direction:column;gap:10px;min-width:360px;max-height:90vh;overflow:auto;padding:22px;border-radius:8px;background:#13202a;border:1px solid #3b5562";
+  panel.className = "px-panel";
+  panel.style.cssText = "display:flex;flex-direction:column;gap:8px;width:min(420px,90vw);max-height:88vh;overflow:auto;padding:20px 22px 22px";
   el.appendChild(panel);
   document.body.appendChild(el);
 
-  const button = (text, run, on = false) => {
+  const button = (text, run, { on = false, key = "", go = false } = {}) => {
     const b = document.createElement("button");
-    b.textContent = text;
-    b.style.cssText = `padding:8px 14px;border-radius:4px;border:1px solid #3b5562;cursor:pointer;font:inherit;color:#dfe9ec;background:${on ? "#2f6f8f" : "#1c2f3b"}`;
+    b.type = "button";
+    b.className = "px-btn" + (go ? " px-go" : "");
+    if (on) b.dataset.on = "1";
+    b.append(text);
+    if (key) b.append(Object.assign(document.createElement("kbd"), { textContent: key }));
     b.onclick = run;
     return b;
   };
-  const title = (text) => Object.assign(document.createElement("div"), { textContent: text });
+  const head = (text) => Object.assign(document.createElement("div"), { className: "px-head", textContent: text });
+  const label = (text) => Object.assign(document.createElement("div"), { className: "px-label", textContent: text, style: "margin-top:10px" });
   function show(page) {
     panel.replaceChildren(...(page === "settings"
-      ? [title("Render distance"), ...RENDER_DISTANCES.map((m) => button(`${m} m`, () => {
+      ? [head("Settings"), label("Render distance"), distanceRow(), ...(settings ? [label("Sound and controls"), ...settingsRows(settings)] : []),
+        ...(ai ? aiRows(ai, () => show("settings")) : []), button("Back", () => show("main"), { key: "Esc" })]
+      : [head("Paused"), button("Resume", () => set(false), { go: true, key: "Esc" }), button("Settings", () => show("settings")), button("Leave", () => onLeave?.())]));
+  }
+  // The four distances sit side by side, like a selector switch.
+  function distanceRow() {
+    const row = document.createElement("div");
+    row.style.cssText = "display:grid;grid-template-columns:repeat(4,1fr);gap:6px";
+    for (const m of RENDER_DISTANCES) {
+      const b = button(`${m} m`, () => {
         distance = m;
         try { localStorage.setItem(KEY, String(m)); } catch { /* private window */ }
         onDistance?.(m);
         show("settings");
-      }, m === distance)), ...(settings ? settingsRows(settings) : []), ...(ai ? aiRows(ai, () => show("settings")) : []), button("Back", () => show("main"))]
-      : [title("Paused"), button("Resume", () => set(false)), button("Settings", () => show("settings")), button("Leave", () => onLeave?.())]));
+      }, { on: m === distance });
+      b.style.justifyContent = "center";
+      row.append(b);
+    }
+    return row;
   }
   function set(v) {
     if (open === v) return;

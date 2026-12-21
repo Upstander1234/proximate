@@ -4,25 +4,25 @@ import { askModel, loadBrowserModel, onModelProgress } from "../../dialogue/conv
 import { REPLY_SCHEMA, parseReply } from "../../dialogue/conversation/brain.js";
 
 const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
-const FIELD = "background:#0d161b;color:#e8eef0;border:1px solid #3b5562;border-radius:4px;padding:6px;font:inherit;width:230px";
+const FIELD = "width:230px";
 
 export function aiRows(config, redraw) {
   const c = config.get();
   const row = (label, control) => {
     const r = el("label", {}, el("span", { textContent: label }), control);
-    r.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px";
+    r.className = "px-row";
     return r;
   };
-  const note = (text) => { const n = el("div", { textContent: text }); n.style.cssText = "max-width:420px;font-size:12px;color:#8fb3c0"; return n; };
+  const note = (text) => { const n = el("div", { textContent: text }); n.className = "px-note"; return n; };
   const select = (key, options, again) => {
     const s = el("select", {}, ...options.map(([value, textContent]) => el("option", { value, textContent })));
-    s.value = c[key]; s.style.cssText = FIELD; s.dataset.ai = key;
+    s.value = c[key]; s.className = "px-field"; s.style.cssText = FIELD; s.dataset.ai = key;
     s.onchange = () => { config.set(key, s.value); if (again) redraw(); };
     return s;
   };
   const input = (key, type = "text") => {
     const i = el("input", { type, value: c[key], autocomplete: "off", spellcheck: false });
-    i.style.cssText = FIELD; i.dataset.ai = key;
+    i.className = "px-field"; i.style.cssText = FIELD; i.dataset.ai = key;
     // Typing here must not drive, walk or talk. Escape still closes the menu.
     i.onkeydown = (e) => { if (e.code !== "Escape") e.stopPropagation(); };
     i.oninput = () => config.set(key, i.value.trim());
@@ -36,7 +36,7 @@ export function aiRows(config, redraw) {
   const volume = el("input", { type: "range", min: "0", max: "1", step: "0.05", value: String(c.voiceVolume) });
   volume.oninput = () => config.set("voiceVolume", Number(volume.value));
 
-  const rows = [el("div", { textContent: "Talking with people" }),
+  const rows = [el("div", { textContent: "Talking with people", className: "px-label", style: "margin-top:10px" }),
     row("Spoken voices", check("voice")), row("Voice volume", volume), row("Graphics card for live speech (330 MB)", check("voiceGpu")),
     row("Push to talk (hold V)", check("mic")),
     row("Who answers", select("provider", PROVIDERS, true))];
@@ -50,7 +50,7 @@ export function aiRows(config, redraw) {
 
   const status = note("");
   const test = el("button", { textContent: c.provider === "browser" ? "Download and test" : "Test" });
-  test.style.cssText = "padding:8px 14px;border-radius:4px;border:1px solid #3b5562;cursor:pointer;font:inherit;color:#dfe9ec;background:#1c2f3b";
+  test.type = "button"; test.className = "px-btn";
   test.onclick = async () => {
     status.textContent = "Working...";
     const off = c.provider === "browser" ? onModelProgress((p) => { if (p) status.textContent = `${Math.round(p.progress * 100)}% ${p.text}`; }) : null;

@@ -6,36 +6,44 @@
 // The player writes the report; what was measured, given and seen is set beside it
 // afterward, in the debrief.
 import { buildHandoff, buildDebrief } from "./transport.js";
+import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // A reading older than this is called out as stale in the report, the same bar the
 // 2D game's monitor uses.
 const STALE_S = 120;
 
 export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, mount = document.body }) {
+  ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
+  panel.className = "px-panel";
   panel.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;"
-    + "font:14px system-ui,sans-serif;color:#e8eef0;background:#13202aee;border:1px solid #3b5562;"
-    + "border-radius:10px;padding:14px 18px;min-width:380px;max-width:60vw;display:none";
+    + "padding:16px 20px 18px;width:min(620px,90vw);box-sizing:border-box;display:none";
   const title = document.createElement("div");
-  title.style.cssText = "font:600 15px system-ui,sans-serif;color:#9fd0e0;margin-bottom:8px";
+  title.className = "px-head";
+  title.style.cssText = "font-size:22px;margin-bottom:10px";
   const body = document.createElement("pre");
-  body.style.cssText = "margin:0 0 10px;font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;max-height:60vh;overflow:auto";
+  body.style.cssText = `margin:0 0 12px;font:13px/1.55 ${FONT.mono};color:${INK.text};white-space:pre-wrap;max-height:60vh;overflow:auto;`
+    + `background:${INK.bg};border:1px solid ${INK.rule};padding:10px 12px`;
   const act = document.createElement("button");
   act.dataset.transportAction = "";
-  act.style.cssText = "padding:8px 14px;background:#1f3440;color:#e8eef0;border:1px solid #3b5562;border-radius:6px;cursor:pointer;font:inherit";
+  act.type = "button";
+  act.className = "px-btn px-go";
+  act.style.cssText = "width:auto;min-width:180px";
   // The report is the player's own words. Typing must not drive the truck or walk the player.
   const entry = document.createElement("textarea");
   entry.dataset.transportEntry = "";
   entry.rows = 8;
   entry.setAttribute("aria-label", "Your report");
-  entry.style.cssText = "display:none;width:100%;box-sizing:border-box;margin:0 0 10px;background:#0d161b;color:#e8eef0;border:1px solid #3b5562;border-radius:6px;padding:8px;font:14px/1.5 system-ui,sans-serif";
+  entry.className = "px-field";
+  entry.style.cssText = `display:none;width:100%;margin:0 0 10px;padding:10px 12px;font:15px/1.55 ${FONT.body};resize:vertical`;
   for (const type of ["keydown", "keyup"]) entry.addEventListener(type, (e) => e.stopPropagation());
   // The provider impression, from the same candidate list the 2D game offers for this call.
   const pick = document.createElement("select");
   pick.dataset.transportImpression = "";
   pick.setAttribute("aria-label", "Your impression");
-  pick.style.cssText = "display:none;width:100%;margin:0 0 10px;background:#0d161b;color:#e8eef0;border:1px solid #3b5562;border-radius:6px;padding:8px;font:inherit";
+  pick.className = "px-field";
+  pick.style.cssText = "display:none;width:100%;margin:0 0 12px";
   for (const [value, label] of [["", "Impression not chosen"], ...impressions.map((i) => [i.code, i.label])]) {
     pick.append(Object.assign(document.createElement("option"), { value, textContent: label }));
   }

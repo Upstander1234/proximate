@@ -24,7 +24,7 @@ export default function RootApp() {
   if (mode === "education") return <EducationApp onExit={() => setMode(null)} />;
   if (mode === "3d") {
     return (
-      <Suspense fallback={<div className="min-h-screen bg-slate-950 text-slate-300 p-8">Loading 3D...</div>}>
+      <Suspense fallback={<div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>}>
         <Sim3dMode onExit={() => setMode(null)} />
       </Suspense>
     );
@@ -47,88 +47,151 @@ const show3d = () => {
 
 function HomePage({ onPick, user, showAuth, onShowAuth, onCloseAuth }) {
   return (
-    <div className="min-h-screen w-full bg-slate-950 text-slate-100 px-6 py-8 sm:px-12">
-      <div className="max-w-2xl">
+    <div className="px-home min-h-screen w-full">
+      <div className="px-6 sm:px-12 pt-6">
         <AccountBar user={user} onShowAuth={onShowAuth} />
+      </div>
 
-        {showAuth ? (
-          <div className="mt-12 rounded-md border border-slate-800 bg-slate-900 p-6">
-            <button
-              onClick={onCloseAuth}
-              className="text-sm text-slate-400 hover:text-white underline underline-offset-4 mb-2"
-            >
-              ← Back
+      {showAuth ? (
+        <div className="px-6 sm:px-12">
+          <div className="px-home-card mt-12 max-w-2xl p-6">
+            <button onClick={onCloseAuth} className="px-home-link mb-3">
+              Back
             </button>
             <AuthScreen onDone={onCloseAuth} allowGuest={false} />
           </div>
-        ) : (
-          <>
-            <h1 className="mt-24 text-4xl font-semibold">Proximate</h1>
-            <p className="mt-4 text-lg text-slate-300 leading-relaxed">
-              An EMS call simulator. Your patient runs on a physiology model, so
-              their vitals change because of what you do. Ventilate too slowly and
-              their CO2 climbs. Skip the fluids and their pressure falls.
-            </p>
-            <p className="mt-2 text-sm text-slate-500">Early build. Expect rough edges.</p>
+        </div>
+      ) : (
+        <>
+          <main className="px-hero px-6 sm:px-12">
+            <section className="px-hero-text">
+              <h1 className="px-wordmark">Proximate</h1>
+              <p className="mt-6 max-w-[33rem] text-[19px] leading-[1.55] text-[#D2D0C6]">
+                An EMS call simulator. Your patient runs on a physiology model, so
+                their vitals change because of what you do. Ventilate too slowly and
+                their CO2 climbs. Skip the fluids and their pressure falls.
+              </p>
+              <p className="px-tag mt-4">Early build. Expect rough edges.</p>
 
-            <button
-              onClick={() => onPick("game")}
-              className="mt-8 px-6 py-3 rounded-md bg-sky-600 hover:bg-sky-500 font-medium"
-            >
-              Run a call
-            </button>
-            {show3d() ? (
-              <button
-                onClick={() => onPick("3d")}
-                className="mt-3 ml-3 px-6 py-3 rounded-md bg-slate-700 hover:bg-slate-600 font-medium"
-              >
-                3D call (early preview)
-              </button>
-            ) : null}
+              <div className="mt-9 flex flex-wrap items-stretch gap-3">
+                <button onClick={() => onPick("game")} className="px-cta px-cta-go">
+                  Run a call
+                </button>
+                {show3d() ? (
+                  <button onClick={() => onPick("3d")} className="px-cta">
+                    3D call (early preview)
+                  </button>
+                ) : null}
+              </div>
+            </section>
+            <RigRear />
+          </main>
 
-            <div className="mt-16 border-t border-slate-800 pt-6">
-              <h2 className="text-base font-medium">Studying for the NREMT?</h2>
-              <p className="mt-1 text-sm text-slate-400">
+          <section className="px-study px-6 sm:px-12 pb-16">
+            <div className="max-w-2xl pt-7">
+              <h2 className="px-study-head">Studying for the NREMT?</h2>
+              <p className="mt-2 text-[16px] leading-relaxed text-[#A9AB9F]">
                 Practice questions that come back when you are about to forget them,
                 plus a practice exam that adjusts to how you answer. Free. Sign in to
                 keep your progress.
               </p>
-              <button
-                onClick={() => onPick("education")}
-                className="mt-3 text-sm text-sky-400 hover:text-sky-300 underline underline-offset-4"
-              >
+              <button onClick={() => onPick("education")} className="px-home-link mt-4">
                 Open the question bank
               </button>
             </div>
-          </>
-        )}
-      </div>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+// The back of a rig parked at night: rear doors with their windows lit from
+// inside, warning lamps, and the red and yellow-green chevrons US ambulances
+// carry on the rear (NFPA 1917). Drawn here rather than shipped as an image so
+// it stays sharp at every size and costs nothing to load.
+function RigRear() {
+  return (
+    <div className="px-rig" aria-hidden="true">
+      <svg viewBox="0 0 420 540" preserveAspectRatio="xMidYMax meet">
+        <defs>
+          <linearGradient id="rr-cab" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#FFE3A6" />
+            <stop offset="1" stopColor="#D99A4A" />
+          </linearGradient>
+          <radialGradient id="rr-glow" cx=".5" cy=".35" r=".6">
+            <stop offset="0" stopColor="#F2B35A" stopOpacity=".28" />
+            <stop offset="1" stopColor="#F2B35A" stopOpacity="0" />
+          </radialGradient>
+          <radialGradient id="rr-lamp" cx=".5" cy=".5" r=".5">
+            <stop offset="0" stopColor="#FF4A3D" stopOpacity=".9" />
+            <stop offset="1" stopColor="#FF4A3D" stopOpacity="0" />
+          </radialGradient>
+          <pattern id="rr-chevL" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="22" height="44" fill="#D2232A" />
+            <rect x="22" width="22" height="44" fill="#D4EE3C" />
+          </pattern>
+          <pattern id="rr-chevR" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+            <rect width="22" height="44" fill="#D2232A" />
+            <rect x="22" width="22" height="44" fill="#D4EE3C" />
+          </pattern>
+        </defs>
+        <ellipse cx="210" cy="300" rx="260" ry="260" fill="url(#rr-glow)" />
+        <ellipse cx="210" cy="528" rx="200" ry="12" fill="#000" opacity=".55" />
+        <rect x="30" y="34" width="360" height="462" rx="10" fill="#E6E3DA" />
+        <rect x="30" y="34" width="360" height="26" rx="10" fill="#CFCBC0" />
+        <circle cx="58" cy="47" r="30" fill="url(#rr-lamp)" />
+        <circle cx="362" cy="47" r="30" fill="url(#rr-lamp)" />
+        <rect x="44" y="40" width="30" height="14" rx="3" fill="#E8352B" />
+        <rect x="346" y="40" width="30" height="14" rx="3" fill="#E8352B" />
+        <rect x="186" y="42" width="48" height="10" rx="3" fill="#F2F0EA" />
+        <rect x="52" y="78" width="148" height="390" rx="5" fill="#ECEAE3" stroke="#BDB9AE" strokeWidth="2" />
+        <rect x="220" y="78" width="148" height="390" rx="5" fill="#ECEAE3" stroke="#BDB9AE" strokeWidth="2" />
+        <rect x="70" y="96" width="112" height="124" rx="4" fill="url(#rr-cab)" />
+        <rect x="238" y="96" width="112" height="124" rx="4" fill="url(#rr-cab)" />
+        <path d="M70 200 L120 150 L182 182 L182 220 L70 220Z" fill="#B97A3A" opacity=".45" />
+        <path d="M238 220 L238 170 L300 138 L350 160 L350 220Z" fill="#B97A3A" opacity=".35" />
+        <rect x="52" y="292" width="148" height="176" fill="url(#rr-chevL)" />
+        <rect x="220" y="292" width="148" height="176" fill="url(#rr-chevR)" />
+        <rect x="52" y="292" width="148" height="176" rx="5" fill="none" stroke="#BDB9AE" strokeWidth="2" />
+        <rect x="220" y="292" width="148" height="176" rx="5" fill="none" stroke="#BDB9AE" strokeWidth="2" />
+        <rect x="180" y="242" width="10" height="34" rx="3" fill="#8D897F" />
+        <rect x="230" y="242" width="10" height="34" rx="3" fill="#8D897F" />
+        <rect x="18" y="478" width="384" height="34" rx="4" fill="#2A2D2A" />
+        <g stroke="#3D413C" strokeWidth="3">
+          <line x1="40" y1="487" x2="380" y2="487" />
+          <line x1="40" y1="495" x2="380" y2="495" />
+          <line x1="40" y1="503" x2="380" y2="503" />
+        </g>
+        <rect x="40" y="440" width="22" height="14" rx="2" fill="#B3261E" />
+        <rect x="358" y="440" width="22" height="14" rx="2" fill="#B3261E" />
+      </svg>
     </div>
   );
 }
 
 function AccountBar({ user, onShowAuth }) {
   return (
-    <div className="flex items-center gap-4 text-sm">
+    <div className="flex items-center justify-end gap-5 text-sm">
       {user && !user.isGuest ? (
         <>
-          <span className="text-slate-400">
-            Signed in as <span className="text-slate-200 font-medium">{user.name}</span>
+          <span className="text-[#9C9E93]">
+            Signed in as <span className="text-[#E8E6DD] font-medium">{user.name}</span>
           </span>
           <button
             onClick={() => signOutUser()}
-            className="text-slate-300 hover:text-white underline underline-offset-4"
+            className="px-home-link"
           >
             Sign out
           </button>
         </>
       ) : (
         <>
-          {user?.isGuest && <span className="text-slate-500">Playing as guest</span>}
+          {user?.isGuest && <span className="text-[#9C9E93]">Playing as guest</span>}
           <button
             onClick={onShowAuth}
             disabled={!firebaseConfigured}
-            className="text-slate-300 hover:text-white underline underline-offset-4 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-home-link disabled:opacity-40 disabled:cursor-not-allowed"
             title={firebaseConfigured ? undefined : "Sign-in isn't configured yet"}
           >
             Sign in
