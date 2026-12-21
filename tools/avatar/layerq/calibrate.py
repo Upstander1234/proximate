@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Calibrate the base-preservation tolerances (docs/art-brief/AVATAR_LAYER_PLAN.md) from the model's own no-op noise.
+"""Calibrate the base-preservation tolerances (docs/art-brief/AVATAR.md) from the model's own no-op noise.
 Canonical reference = the original base, never an encoded copy. Two noise sources are measured against it:
   vae : encode+decode the base through FLUX.2 klein's VAE only (floor of any generated image)
   edit: N full no-op edits ("keep everything exactly the same") through the pipeline, different seeds, as generation runs

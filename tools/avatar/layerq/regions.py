@@ -2,7 +2,7 @@
 """Body-region map of the locked base (one pose, so labelled once). Anatomical regions as polygons in base pixel coordinates (479x1024),
 cut by the base's own silhouette; each region has a parent so rendering rules can address a group ("left_arm") or a part ("left_forearm").
   regions.py BASE_RGBA_PNG OUT_DIR       writes regions.png (index map), regions.json (legend, parents, areas), preview.png
-Landmarks were read from a gridded view of tools/avatar/base/bare_base_seed2.png (see calibration notes in AVATAR_LAYER_PLAN.md); re-check them
+Landmarks were read from a gridded view of tools/avatar/base/bare_base_seed2.png (see docs/art-brief/AVATAR.md); re-check them
 if the base changes. Left/right are the VIEWER's left/right."""
 import os, sys, json, numpy as np, cv2
 from PIL import Image

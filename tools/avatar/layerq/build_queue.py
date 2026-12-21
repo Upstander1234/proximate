@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage the one-piece-per-generation queue (docs/art-brief/AVATAR_LAYER_PLAN.md) from the wardrobe index.
+"""Stage the one-piece-per-generation queue (docs/art-brief/AVATAR.md) from the wardrobe index.
 Writes layerq/mega_queue.jsonl (every job, status pending/blocked) and layerq/test_set.json (the jobs to run first).
 One job = ONE piece drawn on the locked base from a reference image. The old transfer queue (tools/avatar/queue.txt) is left alone.
 Job fields: id, slot, piece, label, reference (path or null), source_outfit, base ("light","dark"), probe (null | "top" | "pants"),

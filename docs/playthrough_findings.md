@@ -770,7 +770,7 @@ of their hands, not the instruction.
 The reports `access`, `clock`, `hubui`, `shifts`, `events`, `chapters`, `saves`,
 `transport` and most of `conduct` are fixed with regression tests
 (`verifyLifeAccess`, `verifyLifeLoop`, `verifyLifeCalls`); the per-bug record is
-in the `FIXED_*.md` files there. Still open below; items marked "Confirmed in
+in git history. Still open below; items marked "Confirmed in
 source" were re-read 2026-12-14, the rest are as the reports state them:
 
 *Wardrobe (`src/campaign/clothing.js`; a delegated fix was rejected because it

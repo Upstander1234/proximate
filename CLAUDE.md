@@ -10,9 +10,8 @@ layer. Scenarios are not scripted: the trajectory emerges from the physiology.
 question crowdsourcing) is a separate subsystem that shares no code with the
 engine; read its files directly, nothing about it is tracked here.
 
-History: older changelog entries live in `SESSION_HISTORY.md`; the full
-pre-cleanup version of this file (every changelog entry, every queue item's
-detail, measurement notes) is `docs/archive/CLAUDE_full_2026-12-01.md`. The
+History: older changelog entries and the full pre-cleanup version of this file
+(every queue item's detail, measurement notes) are in git history. The
 condition backlog is `docs/condition_backlog.md`; the PK literature plan is
 `docs/pk_literature_review_brief.md`. Consult those only when an item needs
 its background.
@@ -209,7 +208,7 @@ applied automatically: read every diff and rerun the checks. llama on port
 
 ## Open work queue (condensed, roughly by priority)
 
-Full background for each is in the archived file; search it by subject.
+Full background for each is in git history; search it by subject.
 
 **Front end / gameplay**
 - QA inventory decisions of 2026-12-15 (statuses, the investigations of the arrest
