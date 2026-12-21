@@ -1,0 +1,48 @@
+// outfitIds.js: the player outfits by id, with no Babylon in it (the life rules and node checks read it).
+// BASE_OUTFITS are built into the player model, in tools/blender/outfits.json order: bit k of the model's
+// second UV says outfit k covers that skin. MORE_OUTFITS each load from their own file (playerOutfit.js).
+
+export const BASE_OUTFITS = ["breton", "hoodie", "tshirtjeans", "tankcargoq", "sweater", "bizcasual", "pinkdress", "polkadress", "flannel", "scrubsteal", "emsuniform"];
+
+// The order of tools/blender/outfits_more.json, which is the bit order of the hide2 mask
+// (src/scripts/verifyPlayerOutfit.mjs checks the two agree).
+export const MORE_OUTFITS = [
+  ["aodaipink", "Pink ao dai"], ["baggyshirt", "Baggy shirt and leggings"], ["bardot", "Bardot top and jeans"],
+  ["bikini", "Bikini"], ["blazer", "Blazer and slacks"], ["blazerdress", "Blazer and black dress"],
+  ["blazerskirt", "Blazer and skirt"], ["cheongsam", "Cheongsam"], ["cheongsampink", "Pink cheongsam"],
+  ["croptee", "Crop tee and mom jeans"], ["deepvtee", "V-neck tee and jeans"], ["denimmini", "Denim jacket and mini skirt"],
+  ["denimpinafore", "Denim pinafore"], ["denimskirt", "Denim skirt"], ["denimskirt2", "Denim skirt (white top)"],
+  ["dungarees", "Short dungarees"], ["emsclassb", "EMS Class B"], ["fitsweater", "Fitted sweater and jeans"],
+  ["flaredskirt", "Sweater and floral skirt"], ["floralwrapq", "Floral wrap dress"], ["frillydress", "Frilly lace dress"],
+  ["gothlolita", "Gothic lolita"], ["gothstreet", "Goth streetwear"], ["greenwrap", "Green wrap dress"],
+  ["halterdress", "Green halter dress"], ["lifeguard", "Lifeguard"], ["lifeguardjacket", "Lifeguard jacket"],
+  ["loosetee", "Loose tee and jeans"], ["pajamas", "Pajamas"], ["pajamasbraid", "Pajamas"],
+  ["pleatskirt", "Tee and pleated skirt"], ["scrubs", "Scrubs"], ["scrubsprint", "Printed scrubs"],
+  ["shouldertop", "Off-shoulder sweater and jeans"], ["sleevelessturtle", "Sleeveless turtleneck"],
+  ["sportyshorts", "Hoodie and running shorts"], ["tattoodenim", "Denim skirt"], ["teeshorts", "Tee and shorts"],
+  ["tornshorts", "Knotted tee and torn shorts"], ["turnoutq", "Fire turnout gear"], ["volleyball", "Volleyball kit"],
+  ["workout", "Workout clothes"], ["wrapskirt", "Cardigan and wrap skirt"], ["yukata", "Yukata"],
+];
+export const MORE_INDEX = new Map(MORE_OUTFITS.map(([id], j) => [id, j]));
+// The same clothes under a second 2D id (a hair or tattoo variant): left out of the picker.
+export const SAME_AS = { pajamasbraid: "pajamas", tattoodenim: "denimskirt" };
+
+/** Is outfit index j set in a hide2 mask value (u, v)? */
+export function coversMore(u, v, j) {
+  return j < 24 ? (Math.round(u) >> j) & 1 : (Math.round(v) >> (j - 24)) & 1;
+}
+
+/** Is this a 3D outfit at all? */
+export const hasOutfit3d = (id) => BASE_OUTFITS.includes(id) || MORE_INDEX.has(id);
+
+/**
+ * Re-point skin weights from one skeleton's bone indices to another's, matched by bone name.
+ * src and dst are lists of { name, index } (index: the matrix slot vertices name). Unknown bones go to slot 0
+ * with their weight dropped by the caller's renormalization (none are expected: both files share one rig).
+ */
+export function boneRemap(src, dst) {
+  const byName = new Map(dst.map((b) => [b.name, b.index]));
+  const map = [];
+  for (const b of src) map[b.index] = byName.get(b.name) ?? -1;
+  return map;
+}

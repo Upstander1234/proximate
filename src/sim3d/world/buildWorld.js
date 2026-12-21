@@ -8,10 +8,13 @@
 // The map must already be drawn and approved (owner directive): this module
 // only renders what the map says, it never invents roads.
 import { furnitureFor } from "./furniture.js";
+import { WIN_W, SILL, HEAD, wallSpans, wallWindows, styleOf, roofPieces, facade, SIDES, sideOf } from "./facades.js";
+import { makeBatch } from "./detailMesh.js";
 import { isWater } from "./maps/region.js";
 import { VertexData, CreateBoxVertexData, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
-import { worldUVs } from "../render/surfaces.js";
+import { worldUVs, surfaceTints } from "../render/surfaces.js";
+import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
 
 // Curb-to-curb widths when an edge gives none: US lane 3.5 m (AASHTO 3.3-3.6),
@@ -29,9 +32,7 @@ const BUILDING_DEFAULT = {
 const hex = (h) => Color3.FromHexString(h).toLinearSpace();
 const PALETTE = {
   ground: "#7E8C6A", water: "#3F6F8C", sand: "#D8C9A3", field: "#7F9450", fallow: "#9C8763", bank: "#7A6E58", channel: "#A7A49C", ballast: "#7D766C", rail: "#5A5550", asphalt: "#3E4247", intersection: "#44484D", sidewalk: "#B9B6AE", curb: "#9C988F",
-  yellow: "#E6C34A", white: "#F2F0E8", pole: "#5A5E63", stopRed: "#C0392B", signalBox: "#2E3236",
-  house: ["#E8DCC6", "#D9C9B0", "#C9D6DF", "#E3D3D9", "#D8E0CC"], roof: ["#7A4A3A", "#5E5A56", "#6B4E3D", "#4F5B66"],
-  business: ["#D8CDB8", "#C8BFB0", "#BFC8CC"], hospital: "#E6E8EA", station: "#D9D2C4", trim: "#2B2F33", glass: "#46606E",
+  yellow: "#E6C34A", white: "#F2F0E8", pole: "#5A5E63", stopRed: "#C0392B", signalBox: "#2E3236", glass: "#46606E",
   interior: "#EDE7DC", floorWood: "#9C7652", tile: "#C9CFD2",
 };
 
@@ -86,6 +87,27 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (!mats.has(key)) mats.set(key, toonMaterial(scene, `w_${key}`, hex(h), { ...(lightDir ? { lightDir } : {}), alpha: key === "pane" ? 0.25 : 1 }));
     return mats.get(key);
   };
+  // Walls, roofs and facade pieces are colored per vertex: one material per surface (brick, stucco,
+  // trim...) whatever the paint, so a street of differently painted houses is one draw call.
+  // [A] roughness and metalness for the class of surface (glassy curtain wall, galvanized metal).
+  const FAMILY = /^(bld_|roof_|fx_)/;
+  const FAMILY_RESPONSE = { bld_curtain: [0.12, 0.6], bld_metal: [0.45, 0.45], roof_metal: [0.45, 0.45], fx_metal: [0.42, 0.55], fx_trim: [0.6, 0], bld_tile: [0.35, 0] };
+  const VM = (key) => {
+    if (!mats.has(key)) {
+      const m = toonMaterial(scene, `w_${key}`, null, { vertexColors: true });
+      const r = FAMILY_RESPONSE[key];
+      if (r) { m.roughness = r[0]; m.metallic = r[1]; }
+      mats.set(key, m);
+    }
+    return mats.get(key);
+  };
+  const KNOWN = { glass: PALETTE.glass, sidewalk: PALETTE.sidewalk };
+  const matFor = (key) => (FAMILY.test(key) ? VM(key) : M(key, KNOWN[key]));
+  // A textured surface blends its paint as the material would: 60% color over a light grey (surfaces.js).
+  const tint = (key, rgb) => (surfaceTints(`w_${key}`) ? [rgb[0] * 0.6 + 0.4, rgb[1] * 0.6 + 0.4, rgb[2] * 0.6 + 0.4] : rgb);
+  const colored = makeBatch((k, x, z) => `${k}|${Math.floor(x / MERGE_TILE)},${Math.floor(z / MERGE_TILE)}`, tint);
+  /** A world-space box with a per-vertex color, into the colored lists. */
+  const colorBox = (cx, cy, cz, w, h, d, rotY, key, hex) => colored.add([{ k: key, c: hex, b: [-w / 2, w / 2, cy - h / 2, cy + h / 2, -d / 2, d / 2] }], { x: cx, y: cz }, rotY);
   // material key and map tile -> meshes, merged at the end. Tiles let the camera cull what is behind it.
   const buckets = new Map();
   const add = (mesh, key, h) => {
@@ -338,13 +360,22 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
 
   // Buildings are hollow: a shell with its doorways cut, and a fit-out inside it
   // that comes and goes with the player. Local frame: x across the width, z across
-  // the depth, the street door in the +x wall (./interiors.js).
-  const interiorRooms = new Map();   // building id -> room anchors in world space
+  // the depth, the street door in the +x wall unless ./doors.js moved it (layout.streetDoor).
+  // building id -> room anchors in world space, made the first time a building is asked for
+  const interiorRooms = new (class extends Map {
+    get(id) { let v = super.get(id); if (typeof v === "function") super.set(id, (v = v())); return v; }
+    *entries() { for (const id of super.keys()) yield [id, this.get(id)]; }
+    *values() { for (const id of super.keys()) yield this.get(id); }
+    [Symbol.iterator]() { return this.entries(); }
+    forEach(f, t) { for (const [k, v] of this.entries()) f.call(t, v, k, this); }
+  })();
+  // What a walk from a door has to go round, for ./doors.js; made on first use.
+  let doorWalls = null;
+  const doorWorld = () => (doorWalls ??= walkWorld(map));
   const plans = new Map();           // building id -> everything a fit-out needs
   const built = new Map();           // building id -> the meshes and colliders of one fit-out
   const pinned = new Set();          // ids the call needs kept, whatever the distance
 
-  /** Solid runs of a wall: a to b with the door gaps taken out. */
   /** Open ground, not a building: a surface, and what stands on that kind of park. */
   function buildPark(bld, pos, fp) {
     const rnd = seeded(hashSeed(bld.id)); // its own stream: a park looks the same whichever chunk loads first
@@ -377,32 +408,26 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
 
   /** A shop set back from its street has parking in front: asphalt and stall lines. */
   function apron(rec) {
-    const { pos, rotY, layout } = rec, ux = Math.cos(rotY), uy = -Math.sin(rotY); // the door's side
-    const x0 = pos.x + ux * layout.X, y0 = pos.y + uy * layout.X;
+    // Out from the wall with the street door, across its whole length.
+    const { pos, rotY, layout } = rec, sd = layout.streetDoor, cos = Math.cos(rotY), sin = Math.sin(rotY);
+    const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
+    const w0 = sidePoint(sd.side, layout.X, layout.Z, 0, 0), w1 = sidePoint(sd.side, layout.X, layout.Z, 0, 1);
+    const mid = toW(w0.x, w0.z), out = toW(w1.x, w1.z);
+    const ux = out.x - mid.x, uy = out.y - mid.y, x0 = mid.x, y0 = mid.y;
+    const half = sd.side === "px" || sd.side === "mx" ? layout.Z : layout.X;
     let room = 0;
     for (; room < 14; room += 1) {
       const x = x0 + ux * (room + 1), y = y0 + uy * (room + 1);
       if (roads.some((r) => distToSegment(x, y, r.a, r.b) < r.width / 2 + SIDEWALK_W)) break;
     }
     if (room < 5) return; // no depth for a car
-    const width = layout.Z * 2, at = (out, along) => ({ x: x0 + ux * out - uy * along, y: y0 + uy * out + ux * along });
-    const c = at(room / 2, 0);
-    add(flatBox("apron", c.x, c.y, width, room, 0.004, 0.012, rotY), "apron", PALETTE.asphalt);
+    const width = half * 2, at = (out, along) => ({ x: x0 + ux * out - uy * along, y: y0 + uy * out + ux * along });
+    const c = at(room / 2, 0), turn = { px: 0, pz: -Math.PI / 2, mx: Math.PI, mz: Math.PI / 2 }[sd.side];
+    add(flatBox("apron", c.x, c.y, width, room, 0.004, 0.012, rotY + turn), "apron", PALETTE.asphalt);
     for (let z = -width / 2 + 0.3; z <= width / 2 - 0.3; z += 2.7) { // [A] a 9 ft stall
       const p = at(Math.min(room, 5) / 2, z);
-      add(flatBox("stall", p.x, p.y, 0.1, Math.min(room, 5), 0.016, 0.004, rotY), "white", PALETTE.white);
+      add(flatBox("stall", p.x, p.y, 0.1, Math.min(room, 5), 0.016, 0.004, rotY + turn), "white", PALETTE.white);
     }
-  }
-
-  function wallSpans(a, b, gaps = []) {
-    const out = [];
-    let s = a;
-    for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0])) {
-      if (g0 > s) out.push([s, g0]);
-      s = Math.max(s, g1);
-    }
-    if (b > s) out.push([s, b]);
-    return out;
   }
 
   /**
@@ -433,23 +458,19 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const [g0, g1] of gaps ?? []) wallSeg(ctx, axis, fixed, g0, g1, doorH, top, key, hex, thick);
   }
 
-  // [A] a domestic or shopfront window: 1.2 m wide, sill at 0.95 m, head at 2.2 m, one per ~3 m of wall.
-  const WIN_W = 1.2, SILL = 0.95, HEAD = 2.2, BAY = 3;
+  // Window sizes and spacing: ./facades.js (the trim there has to match the openings cut here).
 
   /** An outside wall with its doorways and real window openings, each glazed. */
   function windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open }) {
     const thick = 0.2;
     for (const [g0, g1] of gaps) wallSeg(ctx, axis, fixed, g0, g1, 2.1, top, key, color, thick);
+    const wins = wallWindows(half, gaps, partitions, axis, fixed);
     for (const [a, b] of wallSpans(-half, half, gaps)) {
-      const n = Math.floor((b - a - 0.4) / BAY) || (b - a >= WIN_W + 0.6 ? 1 : 0);
       let from = a;
       wallSeg({ ...ctx, box: () => {} }, axis, fixed, a, b, 0, top, key, color, thick); // collider only
       const see = { ...ctx, noCollide: true };
-      for (let i = 0; i < n; i++) {
-        const mid = a + ((i + 0.5) * (b - a)) / n, w0 = mid - WIN_W / 2, w1 = mid + WIN_W / 2;
-        // Not where a partition meets this wall: it would show end-on in the middle of the glass.
-        if (partitions.some((p) => p.axis !== axis && p.fixed > w0 - 0.15 && p.fixed < w1 + 0.15
-          && (Math.abs(p.a - fixed) < 0.3 || Math.abs(p.b - fixed) < 0.3))) continue;
+      for (const { mid, w0, w1, run } of wins) {
+        if (run[0] !== a) continue;
         wallSeg(see, axis, fixed, from, w0, 0, top, key, color, thick);
         let y = 0;
         for (let f = 0; f < open; f++) {
@@ -470,36 +491,154 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     ctx.box(c.x, base + (SILL + HEAD) / 2, c.y, axis === "x" ? WIN_W : thick, HEAD - SILL, axis === "x" ? thick : WIN_W, ctx.rotY, key, hex);
   }
 
+  // ---- Facades: what each building is made of and what stands round it (./facades.js) ----
+  const styleFor = (rec) => (rec.style ??= styleOf(rec.bld));
+  // Roads by 100 m cell, to find the street a building faces.
+  const ROAD_CELL = 100;
+  let roadGrid = null;
+  function roadsNear(x, z) {
+    if (!roadGrid) {
+      roadGrid = new Map();
+      for (const r of roads) {
+        const pad = r.width / 2 + SIDEWALK_W;
+        for (let i = Math.floor((Math.min(r.a.x, r.b.x) - pad) / ROAD_CELL); i <= Math.floor((Math.max(r.a.x, r.b.x) + pad) / ROAD_CELL); i++) {
+          for (let j = Math.floor((Math.min(r.a.y, r.b.y) - pad) / ROAD_CELL); j <= Math.floor((Math.max(r.a.y, r.b.y) + pad) / ROAD_CELL); j++) {
+            const k = `${i},${j}`;
+            (roadGrid.get(k) ?? roadGrid.set(k, []).get(k)).push(r);
+          }
+        }
+      }
+    }
+    const out = new Set(), ci = Math.floor(x / ROAD_CELL), cj = Math.floor(z / ROAD_CELL);
+    for (let i = ci - 1; i <= ci + 1; i++) for (let j = cj - 1; j <= cj + 1; j++) for (const r of roadGrid.get(`${i},${j}`) ?? []) out.add(r);
+    return out;
+  }
+  /**
+   * Where a building stands: the wall that faces the nearest street (within 40 m), the walls with a
+   * neighbor right against them (nothing is hung on those), and per wall the open ground out to the
+   * back of the sidewalk.
+   */
+  function siteFor(rec) {
+    if (rec.site) return rec.site;
+    const { pos, rotY, layout: { X, Z } } = rec, cos = Math.cos(rotY), sin = Math.sin(rotY);
+    const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
+    const others = [];
+    for (const o of plansNear(pos.x, pos.y, Math.max(X, Z) + 40)) if (o !== rec) others.push(o);
+    const inside = (o, x, z) => {
+      const dx = x - o.pos.x, dz = z - o.pos.y, c = Math.cos(o.rotY), sn = Math.sin(o.rotY);
+      return Math.abs(dx * c - dz * sn) <= o.layout.X + 0.15 && Math.abs(dx * sn + dz * c) <= o.layout.Z + 0.15;
+    };
+    const gap = {}, hidden = new Set();
+    let front = null, best = 40;
+    for (const side of SIDES) {
+      const F = sideOf(side, X, Z), pt = (s, o) => (F.axis === "z" ? toW(F.fixed + F.sign * o, s) : toW(s, F.fixed + F.sign * o));
+      let hit = 0;
+      for (const k of [-0.6, 0, 0.6]) { const p = pt(k * F.half, 0.7); if (others.some((o) => inside(o, p.x, p.y))) hit++; }
+      if (hit >= 2) { hidden.add(side); continue; }
+      const p = pt(0, 0.1);
+      let d = Infinity;
+      for (const r of roadsNear(p.x, p.y)) d = Math.min(d, distToSegment(p.x, p.y, r.a, r.b) - r.width / 2);
+      gap[side] = Math.max(0, d - SIDEWALK_W);
+      if (d < best) { best = d; front = side; }
+    }
+    return (rec.site = { front, hidden, gap });
+  }
+
+  /** Meshes from colored vertex lists (./detailMesh.js), one per list. */
+  function meshesFrom(lists, prefix) {
+    const out = [];
+    for (const [bucket, l] of lists) {
+      if (!l.indices.length) continue;
+      const mesh = new Mesh(`${prefix}_${bucket}`, scene);
+      const data = new VertexData();
+      data.positions = new Float32Array(l.positions); data.normals = new Float32Array(l.normals);
+      data.colors = new Float32Array(l.colors); data.uvs = new Float32Array(l.uvs); data.indices = new Uint32Array(l.indices);
+      data.applyToMesh(mesh);
+      mesh.material = matFor(l.key); mesh.parent = root; mesh.isPickable = false;
+      out.push(mesh);
+    }
+    lists.clear();
+    return out;
+  }
+
+  // Facade detail is drawn near the player only, per planning cell: built nearest first within
+  // DETAIL_ON and dropped past DETAIL_OFF (apart, so a cell on the edge does not flicker). Cells
+  // within DETAIL_NOW are built at once, because their solid pieces (posts, pumps) must stand
+  // before anyone reaches them; the rest a few per pass. [G] distances: the trim reads as texture
+  // past about 150 m at the game's field of view.
+  const DETAIL_ON = 150, DETAIL_OFF = 220, DETAIL_NOW = 90, DETAIL_PER_PASS = 2;
+  const dcells = new Map(); // "i,j" -> { i, j, meshes, cols, vertices }
+  function buildDetail(i, j) {
+    const batch = makeBatch((k) => k, tint), cols = [];
+    for (const rec of grid.get(`${i},${j}`) ?? []) {
+      const { pieces, solids } = facade(rec, styleFor(rec), siteFor(rec));
+      batch.add(pieces, rec.pos, rec.rotY);
+      if (!colliders) continue;
+      const cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
+      for (const [cx, cy, cz, w, h, d] of solids) {
+        const c = staticBox(`fxcol_${rec.id}`, rec.pos.x + cx * cos + cz * sin, cy, rec.pos.y - cx * sin + cz * cos, w, h, d, rec.rotY);
+        if (c) cols.push(c);
+      }
+    }
+    const vertices = batch.vertices;
+    const meshes = meshesFrom(batch.lists, `fx_${i}_${j}`);
+    for (const m of meshes) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }
+    dcells.set(`${i},${j}`, { i, j, meshes, cols, vertices });
+  }
+  function dropDetail(k) {
+    const c = dcells.get(k);
+    for (const m of c.meshes) m.dispose(false, false);
+    for (const b of c.cols) { b.agg.dispose(); b.mesh.dispose(); }
+    dcells.delete(k);
+  }
+  const cellEdge = (i, j, x, z) => Math.hypot(Math.max(0, Math.abs((i + 0.5) * CELL - x) - CELL / 2), Math.max(0, Math.abs((j + 0.5) * CELL - z) - CELL / 2));
+  function streamDetail(x, z, dist = DETAIL_ON, all = false) {
+    for (const [k, c] of [...dcells]) if (cellEdge(c.i, c.j, x, z) > Math.max(dist, DETAIL_ON) + (DETAIL_OFF - DETAIL_ON)) dropDetail(k);
+    const n = Math.ceil(dist / CELL) + 1, ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), want = [];
+    for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
+      if (dcells.has(`${i},${j}`) || !grid.has(`${i},${j}`)) continue;
+      const d = cellEdge(i, j, x, z);
+      if (d < dist) want.push([d, i, j]);
+    }
+    want.sort((p, q) => p[0] - q[0]);
+    let spare = DETAIL_PER_PASS;
+    for (const [d, i, j] of want) if (all || d < DETAIL_NOW || spare-- > 0) buildDetail(i, j);
+  }
+
   /**
    * The shell: four outside walls with the plan's doorways, the ground-floor
    * ceiling, and either the upper storeys with their stair or, where no stair fits,
    * the solid mass of the floors above.
    */
   function buildShell(rec) {
-    const { pos, fp, rotY, h, color, layout } = rec;
+    const { pos, fp, rotY, h, layout } = rec;
     const cos = Math.cos(rotY), sin = Math.sin(rotY);
     const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
-    const ctx = { toW, rotY, emit: (m, key, hex) => add(m, key, hex), box: batchBox,
+    const ctx = { toW, rotY, emit: (m, key, hex) => add(m, key, hex), box: (...a) => (FAMILY.test(a[7]) ? colorBox(...a) : batchBox(...a)),
       collide: (n, ...rest) => deferBox(`${n}_${rec.id}`, ...rest) };
-    const key = `bld_${color}`, { X, Z, shellDoors: D } = layout;
+    const st = styleFor(rec), key = st.wallKey, { X, Z, shellDoors: D } = layout;
     const ceil = Math.min(CEILING_H, h - 0.2);
     // Which storeys can be seen into: every one where a stair opens them up, else only the ground floor
     // (above it is a solid mass, so those windows are dark panes on the face of the wall).
     const floors = Math.max(1, Math.round((h - 0.6) / FLOOR_H));
     const open = layout.stair ? floors : 1;
     for (const [axis, fixed, half, gaps] of [["z", X, Z, D.px], ["z", -X, Z, D.mx], ["x", Z, X, D.pz], ["x", -Z, X, D.mz]]) {
-      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color, top: h, floors, open });
+      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open });
+    }
+    // The roof, for a kit with a pitched one: part of the shell, so it is there at any distance.
+    if (st.roof) colored.add(roofPieces(st, X, Z, h), pos, rotY);
+    else {
+      // A flat roof's membrane on the top slab (the slab itself is the ceiling's plaster).
+      const top = layout.stair ? h - 0.6 : h, mc = toW(0, 0);
+      colorBox(mc.x, top + 0.015, mc.y, fp.w - 0.05, 0.03, fp.d - 0.05, rotY, "roof_flat", st.flatRoof);
     }
     const c = toW(0, 0);
-    const st = layout.stair;
-    if (st) { buildStoreys(ctx, rec, st); return; }
+    if (layout.stair) { buildStoreys(ctx, rec, layout.stair); return; }
     const ce = MeshBuilder.CreateBox("ceiling", { width: fp.w, height: 0.05, depth: fp.d }, scene);
     ce.position.set(c.x, ceil + 0.025, c.y); ce.rotation.y = rotY; add(ce, "ceiling", PALETTE.interior);
     if (h > ceil + 0.5) {
       // No stair fits (or there is one storey): the space above the ceiling is solid.
-      const mass = MeshBuilder.CreateBox(`mass_${rec.id}`, { width: fp.w - 0.05, height: h - ceil - 0.1, depth: fp.d - 0.05 }, scene);
-      mass.position.set(c.x, (ceil + 0.08 + h) / 2, c.y); mass.rotation.y = rotY;
-      add(mass, key, color);
+      colorBox(c.x, (ceil + 0.08 + h) / 2, c.y, fp.w - 0.05, h - ceil - 0.1, fp.d - 0.05, rotY, key, st.wallColor);
     }
   }
 
@@ -693,11 +832,15 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const rec of plansNear(x, z, SIGN_ON)) {
       const id = rec.id;
       if (!rec.sign || signs.has(id) || Math.hypot(rec.pos.x - x, rec.pos.y - z) >= SIGN_ON) continue;
-      const out = rec.layout.X + 0.14, cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
-      const width = Math.min(rec.layout.Z * 1.6, 4.5);
+      // In front of the door casing, hood and any shop fascia (./facades.js), over the door.
+      const { X, Z, streetDoor: sd } = rec.layout, cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
+      const along = sd.side === "px" || sd.side === "mx" ? Z : X, width = Math.min(along * 1.6, 4.5);
+      // Over the door, kept on the wall.
+      const lim = Math.max(0, along - width / 2), p = sidePoint(sd.side, X, Z, Math.max(-lim, Math.min(lim, sd.at)), 0.32);
       const m = MeshBuilder.CreatePlane(`sign_${id}`, { width, height: width * 80 / 512 }, scene);
-      m.position.set(rec.pos.x + out * cos, 2.6, rec.pos.y - out * sin);
-      m.rotation.y = rec.rotY - Math.PI / 2;
+      m.position.set(rec.pos.x + p.x * cos + p.z * sin, Math.min(3.15, rec.h - 0.45), rec.pos.y - p.x * sin + p.z * cos);
+      // A plane faces -z; turn it to face out of the door's wall.
+      m.rotation.y = rec.rotY + { px: -Math.PI / 2, pz: Math.PI, mx: Math.PI / 2, mz: 0 }[sd.side];
       m.material = signMaterial(rec.sign); m.parent = root; m.isPickable = false;
       signs.set(id, m);
     }
@@ -712,6 +855,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     streamGeometry(x, z);
     streamColliders(x, z);
     streamSigns(x, z);
+    streamDetail(x, z);
     const edge = (rec) => Math.hypot(rec.pos.x - x, rec.pos.y - z) - Math.max(rec.fp.w, rec.fp.d) / 2;
     for (const id of [...built.keys()]) if (!pinned.has(id) && (!insides || edge(plans.get(id)) > drop)) releaseFitOut(id);
     for (const id of pinned) fitOut(id);
@@ -732,55 +876,49 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (bld.type === "park") { later(pos.x, pos.y, () => buildPark(bld, pos, fp)); continue; }
     const floors = bld.floors ?? def.floors;
     const h = floors * FLOOR_H + 0.6;
-    const rotY = -(fp.rot ?? 0);
     const kind = bld.kind ?? bld.type;
-    const color = bld.type === "hospital" ? PALETTE.hospital
-      : /station/i.test(bld.type) ? PALETTE.station
-      : (kind === "house" || kind === "bungalow" || kind === "pencil") ? PALETTE.house[Math.floor(rnd() * PALETTE.house.length)]
-      : PALETTE.business[Math.floor(rnd() * PALETTE.business.length)];
-    // The plan, the shell and the room anchors. The anchors are only numbers, so
-    // they exist for every building from the start, whether its fit-out is built
-    // or not; the call can place a patient in a room it has not walked into yet.
-    const layout = interiorLayout(bld.interior ?? kind, fp, floors);
-    const rec = { id: bld.id, pos, fp, rotY, h, color, layout, sign: signText(bld) };
+    const rec = { id: bld.id, type: bld.type, bld, pos, h, floors, sign: signText(bld), style: null, site: null };
+    // Turn, footprint and plan come from where the street door can go (./doors.js), worked out
+    // the first time anything asks: the walk round the neighbors is too slow to do for every
+    // building at load, and each building's answer is its own, whatever order they are asked in.
+    // The rectangle on the map never changes; a turned building swaps width and depth.
+    let settled = null;
+    const settle = () => {
+      if (settled) return settled;
+      const plan = planDoor({ ...bld, pos, footprint: fp, floors }, doorWorld());
+      const fpT = plan && !plan.unreached ? plan.footprint : fp;
+      const layout = interiorLayout(bld.interior ?? kind, fpT, floors, plan && !plan.unreached ? plan.door : null);
+      return (settled = { fp: fpT, rotY: -(fpT.rot ?? 0), layout });
+    };
+    for (const k of ["fp", "rotY", "layout"]) Object.defineProperty(rec, k, { enumerable: true, get: () => settle()[k] });
     plans.set(bld.id, rec);
     (grid.get(cellKey(pos.x, pos.y)) ?? grid.set(cellKey(pos.x, pos.y), []).get(cellKey(pos.x, pos.y))).push(rec);
     later(pos.x, pos.y, () => buildShell(rec));
-    if (layout.stair) stairRecs.push(rec);
-    const cos = Math.cos(rotY), sin = Math.sin(rotY);
-    const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
-    const anchors = { toW, rotY, plan: layout.plan, local: { X: layout.X, Z: layout.Z, ...layout.local },
-      frontDoor: toW(layout.frontDoor.x, layout.frontDoor.z) };
-    for (const [name, p] of Object.entries(layout.rooms)) anchors[name] = toW(p.x, p.z);
-    interiorRooms.set(bld.id, anchors);
-    if (bld.type === "house" || kind === "bungalow") later(pos.x, pos.y, gable(bld.id, pos, fp, h, rotY, PALETTE.roof[Math.floor(rnd() * PALETTE.roof.length)]));
+    // A stair needs two floors; groundAt asks the plan only of buildings within reach.
+    if (floors > 1) stairRecs.push(rec);
+    // The room anchors are only numbers, so they exist for every building from the start, whether
+    // its fit-out is built or not; the call can place a patient in a room it has not walked into.
+    interiorRooms.set(bld.id, () => {
+      const { layout, rotY } = settle(), cos = Math.cos(rotY), sin = Math.sin(rotY);
+      const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
+      const anchors = { toW, rotY, plan: layout.plan, local: { X: layout.X, Z: layout.Z, ...layout.local },
+        frontDoor: toW(layout.frontDoor.x, layout.frontDoor.z) };
+      for (const [name, p] of Object.entries(layout.rooms)) anchors[name] = toW(p.x, p.z);
+      return anchors;
+    });
     if (bld.type === "hospital") {
       // Red band and an ambulance canopy on the side facing the access node.
       later(pos.x, pos.y, () => {
-        const band = MeshBuilder.CreateBox("hband", { width: fp.w + 0.06, height: 0.8, depth: fp.d + 0.06 }, scene);
-        band.position.set(pos.x, h - 0.6, pos.y); band.rotation.y = rotY;
-        add(band, "hred", "#C8312B");
+        // Four strips on the outside walls: a solid slab here showed red across the whole roof.
+        const { rotY, fp: f } = rec, cos = Math.cos(rotY), sin = Math.sin(rotY), X = f.w / 2 + 0.13, Z = f.d / 2 + 0.13;
+        for (const [lx, lz, w, d] of [[X, 0, 0.06, 2 * Z], [-X, 0, 0.06, 2 * Z], [0, Z, 2 * X, 0.06], [0, -Z, 2 * X, 0.06]]) {
+          batchBox(pos.x + lx * cos + lz * sin, h - 0.6, pos.y - lx * sin + lz * cos, w, 0.8, d, rotY, "hred", "#C8312B");
+        }
       });
     }
     if (bld.zone === "commercial") later(pos.x, pos.y, () => apron(rec));
-    buildingRecords.push({ id: bld.id, type: bld.type, name: bld.name, pos, footprint: fp, height: h, floors, stair: layout.stair, plan: layout.plan, rotY });
-  }
-
-  function gable(id, pos, fp, h, rotY, rc) {
-    return () => {
-      // Gable roof: triangular section across the short side, ridge along the
-      // long side, 30 degree pitch [A]; extruded along the ridge.
-      const span = Math.min(fp.w, fp.d) + 0.6, run = Math.max(fp.w, fp.d) + 0.6;
-      const roofH = (span / 2) * Math.tan(Math.PI / 6);
-      const ridgeAlongX = fp.w >= fp.d;
-      const roof = MeshBuilder.ExtrudeShape(`roof_${id}`, {
-        shape: [new Vector3(-span / 2, 0, 0), new Vector3(span / 2, 0, 0), new Vector3(0, roofH, 0), new Vector3(-span / 2, 0, 0)],
-        path: [new Vector3(0, 0, -run / 2), new Vector3(0, 0, run / 2)], cap: Mesh.CAP_ALL,
-      }, scene);
-      roof.position.set(pos.x, h, pos.y);
-      roof.rotation.y = rotY + (ridgeAlongX ? Math.PI / 2 : 0);
-      add(roof, `roof_${rc}`, rc);
-    };
+    buildingRecords.push({ id: bld.id, type: bld.type, name: bld.name, pos, height: h, floors,
+      get footprint() { return rec.fp; }, get stair() { return rec.layout.stair; }, get plan() { return rec.layout.plan; }, get rotY() { return rec.rotY; } });
   }
 
   if (map.region) buildGeography(map.region.geography);
@@ -933,6 +1071,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       out.push(mesh);
     }
     boxes.clear();
+    out.push(...meshesFrom(colored.lists, "merged"));
     return out.map((mesh) => {
       mesh.computeWorldMatrix(true); mesh.freezeWorldMatrix();
       const bb = mesh.getBoundingInfo().boundingBox;
@@ -1014,6 +1153,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const rec of stairRecs) {
       const dx = x - rec.pos.x, dz = z - rec.pos.y;
       if (Math.abs(dx) > 80 || Math.abs(dz) > 80) continue;
+      if (!rec.layout.stair) continue;
       const cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
       const y = stairSurface(rec.layout.stair, dx * cos - dz * sin, dx * sin + dz * cos, feet);
       if (y !== null) return y;
@@ -1032,6 +1172,15 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       get live() { return live.size; }, get total() { return chunks.size; }, size: CHUNK,
       load: (x, z, dist = viewDist) => streamGeometry(x, z, dist, true),
       isLoaded: (x, z) => !!chunks.get(`${Math.floor(x / CHUNK)},${Math.floor(z / CHUNK)}`)?.tiles,
+    },
+    // Facade detail near the player. load(x, z, dist) builds every cell in reach at once (checks, pictures).
+    detail: {
+      get cells() { return dcells.size; },
+      get vertices() { let n = 0; for (const c of dcells.values()) n += c.vertices; return n; },
+      load: (x, z, dist = DETAIL_ON) => streamDetail(x, z, dist, true),
+      record: (id) => plans.get(id) ?? null,
+      styleOf: (id) => (plans.get(id) ? styleFor(plans.get(id)) : null),
+      siteOf: (id) => (plans.get(id) ? siteFor(plans.get(id)) : null),
     },
     interiors: {
       ensure: (id) => fitOut(id),

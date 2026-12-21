@@ -3,6 +3,7 @@
 // State lives under g.life.fertility. Pure functions, no top-level life.js imports.
 
 import { E } from "../events/dsl.js";
+import { bill } from "./health.js";
 
 // Typical-use failure rates per year (percent). Source: CDC / ACOG typical-use figures.
 const CONTRACEPTION = {
@@ -61,24 +62,35 @@ function pregnancyOf(g) {
   return g.life?.fertility?.pregnancy || null;
 }
 
-function hasInsurance(g) {
-  try {
-    const cov = eval("coverage");
-    if (typeof cov === "function") return cov(g, "fertility");
-  } catch {
-    // ignore
-  }
-  return 0;
+// Fertility treatment is billed through the health plan the player bought (health.js):
+// its deductible, coinsurance, copay and out-of-pocket maximum decide the share they pay,
+// and with no plan they pay the whole charge. Returns the game after the bill and the share paid.
+function billTreatment(g, service, charge) {
+  const before = g.money || 0;
+  const next = bill(g, service, charge);
+  return { g: next, paid: before - (next.money || 0) };
 }
 
-function insuranceCoverage(g, kind) {
-  try {
-    const cov = eval("coverage");
-    if (typeof cov === "function") return cov(g, kind);
-  } catch {
-    // ignore
-  }
-  return 0;
+/**
+ * A clinic visit's run(), billed first through the player's plan: the charge is on the
+ * health bills, the player's share leaves their cash and the log says what it was,
+ * then the visit itself runs on the billed game.
+ */
+function billedVisit(service, charge, run) {
+  return (g, rng) => {
+    const { g: billed, paid } = billTreatment(g, service, charge);
+    const out = run(billed, rng);
+    // The share goes on the visit's own log line, as the IVF and IUI lines do.
+    const log = [...(out.life.log || [])], i = log.length - 1, cost = ` Out of pocket: $${Math.round(paid)}.`;
+    if (i >= (billed.life.log || []).length) log[i] = { ...log[i], text: log[i].text + cost };
+    else log.push({ day: out.life.day, hour: out.life.hour, text: `${service}.${cost}` });
+    return { ...out, life: { ...out.life, log } };
+  };
+}
+
+/** What a charge would cost the player under the plan they hold now, without billing it. */
+function insuranceCoverage(g, charge) {
+  return billTreatment(g, "estimate", charge).paid;
 }
 
 function rngPick(rng, arr) {
@@ -126,10 +138,10 @@ export default {
       name: "Contraception consultation",
       hours: 1,
       needs: { energy: 15 },
-      effects: { money: -40, mood: 2, knowledge: 0.5 },
+      effects: { mood: 2, knowledge: 0.5 }, // the $40 visit is billed in run(), through the player's plan
       cooldownDays: 90,
       desc: "Talk through options and get a prescription or device fitted.",
-      run: (g, _rng) => {
+      run: billedVisit("Contraception consultation", 40, (g, _rng) => {
         const __unused = _rng;
         const f = fertilityOf(g);
         const method = f.contraception || "none";
@@ -138,7 +150,7 @@ export default {
         const text = `You reviewed contraception options. Current method: ${info.name} (typical-use failure ${info.failure}% per year).`;
         life.log = [...(life.log || []), { day: g.life.day, hour: g.life.hour, text }];
         return { ...g, life };
-      },
+      }),
     },
     {
       id: "startContraception",
@@ -166,11 +178,12 @@ export default {
           if (r <= 0) { chosen = methods[i]; break; }
         }
         const info = CONTRACEPTION[chosen];
-        const cost = info.cost;
-        const life = { ...g.life, fertility: { ...f, contraception: chosen, contraceptionStartDay: g.life.day } };
-        const text = `You started ${info.name}. Upfront cost $${cost}. Typical-use failure ${info.failure}% per year.`;
+        // The method's upfront cost is billed through the player's plan.
+        const { g: billed, paid } = billTreatment(g, info.name, info.cost);
+        const life = { ...billed.life, fertility: { ...f, contraception: chosen, contraceptionStartDay: g.life.day } };
+        const text = `You started ${info.name}. Out of pocket: $${Math.round(paid)}. Typical-use failure ${info.failure}% per year.`;
         life.log = [...(life.log || []), { day: g.life.day, hour: g.life.hour, text }];
-        return { ...g, life, money: (g.money || 0) - cost };
+        return { ...billed, life };
       },
     },
     {
@@ -203,10 +216,10 @@ export default {
       name: "Fertility testing",
       hours: 2,
       needs: { energy: 25 },
-      effects: { money: -250, mood: -2, knowledge: 1 },
+      effects: { mood: -2, knowledge: 1 }, // the $250 visit is billed in run(), through the player's plan
       cooldownDays: 365,
       desc: "Blood work, ultrasound, and semen analysis if applicable. Results take a week.",
-      run: (g, rng) => {
+      run: billedVisit("Fertility testing", 250, (g, rng) => {
         const f = fertilityOf(g);
         const age = g.age || 25;
         const ovarianReserve = rng() < 0.7 ? "normal" : "diminished";
@@ -226,7 +239,7 @@ export default {
         const text = `Fertility testing complete. Ovarian reserve: ${ovarianReserve}. Tubes: ${tubalPatent}. Sperm: ${spermQuality}.`;
         life.log = [...(life.log || []), { day: g.life.day, hour: g.life.hour, text }];
         return { ...g, life };
-      },
+      }),
     },
     {
       id: "ivfCycle",
@@ -234,7 +247,7 @@ export default {
       name: "IVF cycle",
       hours: 20,
       needs: { energy: 40, satiety: 30 },
-      effects: { money: -12000, mood: -10, burnout: 15 },
+      effects: { mood: -10, burnout: 15 }, // the $12,000 cycle is billed in run(), through the player's plan
       cooldownDays: 60,
       desc: "Ovarian stimulation, egg retrieval, fertilization, and embryo transfer. One full cycle.",
       block: (g) => {
@@ -248,9 +261,8 @@ export default {
         const age = g.age || 25;
         const band = ageBand(age);
         const successRate = IVF_SUCCESS_BY_AGE[band];
-        const covered = hasInsurance(g);
-        const baseCost = 12000;
-        const outOfPocket = Math.round(baseCost * (1 - covered));
+        const { g: billed, paid } = billTreatment(g, "IVF cycle", 12000);
+        const outOfPocket = Math.round(paid);
         const success = rngBool(rng, successRate);
         const life = {
           ...g.life,
@@ -262,7 +274,7 @@ export default {
             ivfSuccess: success,
           },
         };
-        let text = `IVF cycle ${f.ivfCycles + 1} complete. `;
+        let text = `IVF cycle ${(f.ivfCycles || 0) + 1} complete. `;
         if (success) {
           text += "Positive beta! You are pregnant.";
           life.fertility.pregnancy = {
@@ -282,7 +294,7 @@ export default {
         }
         text += ` Out of pocket: $${outOfPocket}.`;
         life.log = [...(life.log || []), { day: g.life.day, hour: g.life.hour, text }];
-        return { ...g, life, money: (g.money || 0) - outOfPocket };
+        return { ...billed, life: { ...life, health: billed.life.health } };
       },
     },
     {
@@ -291,7 +303,7 @@ export default {
       name: "IUI cycle",
       hours: 4,
       needs: { energy: 20, satiety: 20 },
-      effects: { money: -1500, mood: -4, burnout: 5 },
+      effects: { mood: -4, burnout: 5 }, // the $1,500 cycle is billed in run(), through the player's plan
       cooldownDays: 28,
       desc: "Intrauterine insemination with ovarian monitoring. Less invasive than IVF.",
       block: (g) => {
@@ -303,9 +315,8 @@ export default {
         const age = g.age || 25;
         const band = ageBand(age);
         const successRate = IUI_SUCCESS_BY_AGE[band];
-        const covered = hasInsurance(g);
-        const baseCost = 1500;
-        const outOfPocket = Math.round(baseCost * (1 - covered));
+        const { g: billed, paid } = billTreatment(g, "IUI cycle", 1500);
+        const outOfPocket = Math.round(paid);
         const success = rngBool(rng, successRate);
         const life = {
           ...g.life,
@@ -316,7 +327,7 @@ export default {
             iuiSuccess: success,
           },
         };
-        let text = `IUI cycle ${f.iuiCycles + 1} complete. `;
+        let text = `IUI cycle ${(f.iuiCycles || 0) + 1} complete. `;
         if (success) {
           text += "Positive pregnancy test! You are pregnant.";
           life.fertility.pregnancy = {
@@ -336,7 +347,7 @@ export default {
         }
         text += ` Out of pocket: $${outOfPocket}.`;
         life.log = [...(life.log || []), { day: g.life.day, hour: g.life.hour, text }];
-        return { ...g, life, money: (g.money || 0) - outOfPocket };
+        return { ...billed, life: { ...life, health: billed.life.health } };
       },
     },
     {
@@ -345,17 +356,17 @@ export default {
       name: "Donor egg or sperm consultation",
       hours: 1.5,
       needs: { energy: 20 },
-      effects: { money: -200, mood: 1, knowledge: 0.5 },
+      effects: { mood: 1, knowledge: 0.5 }, // the $200 visit is billed in run(), through the player's plan
       cooldownDays: 180,
       desc: "Review donor profiles, legal implications, and costs.",
-      run: (g, _rng) => {
+      run: billedVisit("Donor consultation", 200, (g, _rng) => {
         void _rng;
         const f = fertilityOf(g);
         const life = { ...g.life, fertility: { ...f, donorConsulted: true } };
         const text = "You reviewed donor options. Egg donor cycles add $15,000 to $30,000. Sperm donor adds $500 to $1,000 per vial.";
         life.log = [...(life.log || []), { day: g.life.day, hour: g.life.hour, text }];
         return { ...g, life };
-      },
+      }),
     },
     {
       id: "surrogacyConsult",
@@ -399,7 +410,7 @@ export default {
       name: "Couples counseling for fertility stress",
       hours: 1.5,
       needs: { energy: 15 },
-      effects: { money: -80, mood: 5, burnout: -5 },
+      effects: { mood: 5, burnout: -5 }, // the $80 visit is billed in run(), through the player's plan
       cooldownDays: 14,
       desc: "Process grief, resentment, and decision fatigue together. Helps relationship strain.",
       block: (g) => {
@@ -407,7 +418,7 @@ export default {
         if (!f.relationshipStrain || f.relationshipStrain < 5) return "No significant strain to address.";
         return null;
       },
-      run: (g, rng) => {
+      run: billedVisit("Couples counseling", 80, (g, rng) => {
         const f = fertilityOf(g);
         const reduction = Math.min(f.relationshipStrain, 5 + Math.floor(rng() * 5));
         const life = {
@@ -417,7 +428,7 @@ export default {
         const text = `Counseling session helped. Relationship strain reduced by ${reduction}.`;
         life.log = [...(life.log || []), { day: g.life.day, hour: g.life.hour, text }];
         return { ...g, life };
-      },
+      }),
     },
     {
       id: "prenatalVisit",
@@ -425,7 +436,7 @@ export default {
       name: "Prenatal visit",
       hours: 1.5,
       needs: { energy: 15, satiety: 15 },
-      effects: { money: -120, mood: 3 },
+      effects: { mood: 3 }, // the $120 visit is billed in run(), through the player's plan
       cooldownDays: 14,
       desc: "Routine checkup. Blood pressure, fetal heart tones, labs as needed.",
       block: (g) => {
@@ -434,7 +445,7 @@ export default {
         if (p.onLeave && p.week > 36) return "On maternity leave; visits continue at hospital.";
         return null;
       },
-      run: (g, rng) => {
+      run: billedVisit("Prenatal visit", 120, (g, rng) => {
         const p = pregnancyOf(g);
         const f = fertilityOf(g);
         const week = Math.min(p.week + 1, 40);
@@ -454,7 +465,7 @@ export default {
         }
         life.log = [...(life.log || []), { day: g.life.day, hour: g.life.hour, text }];
         return { ...g, life };
-      },
+      }),
     },
     {
       id: "maternityLeave",

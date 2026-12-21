@@ -9,8 +9,9 @@ import { roadKm } from "../campaign/transport.js";
 import { assignPlaces, placeMap, placeIndex, applyCityGeo, RULES, frameOf } from "../sim3d/life/places3d.js";
 import {
   newLifeGame, createLifeClock, enterPlace, placeEntries, startShift3d, firePage, closeCall, tripChoices, takeTrip,
-  dueStory, playableCalls, CLOCK_STEP_H, statusChips, nextUp, isLifeSave,
+  dueStory, playableCalls, callParams, CLOCK_STEP_H, statusChips, nextUp, isLifeSave,
 } from "../sim3d/life/lifeWorld.js";
+import { CH1_CALL_POOL, FREQUENT_FLYER_SCENARIOS, FREQUENT_FLYER_OD_SCENARIO } from "../campaign/chapter1.js";
 import { PLAYABLE } from "../sim3d/call/scenario3d.js";
 
 let pass = 0, fail = 0;
@@ -140,7 +141,9 @@ ok(signed.life.course?.id === "firstaid" && signed.money === g.money - 60, "sign
 
 // A shift whose calls play in 3D.
 ok(playableCalls("eventMedic").length > 0 && playableCalls("ems911").includes("od"), "event medic and County 911 have 3D calls");
-ok(playableCalls("ift").length === 0, "IFT has none yet");
+ok(playableCalls("ift").length >= 8 && playableCalls("ift").every((s) => JOBS.ift.calls.includes(s)), "IFT has 3D calls, all from its own list");
+ok(!playableCalls("ift").includes("deliriumFluctuating"), "but not the nursing home call, which the call house cannot stage");
+ok(playableCalls("patrol").length === CH1_CALL_POOL.length, "every PATROL call (Chapter 1's pool) plays in 3D");
 const job = JOBS.eventMedic, day = (() => { let d = g.life.day; while (!job.days.includes(weekday(d))) d++; return d; })();
 let w = { ...g, level: "emt", life: { ...g.life, day, hour: job.start, location: "arena", jobs: ["eventMedic"], certs: ["firstaid", "emr", "emt"] } };
 const startE = placeEntries(w, "arena").find((e) => e.id === "shift_now");
@@ -155,9 +158,38 @@ w = firePage(w);
 ok(w.life.pendingCall?.scen === page.scen && w.life.pendingCall.jobId === "eventMedic", "at its time the page becomes the pending call");
 const done = closeCall(w, { callHours: 0.5 });
 ok(!done.life.pendingCall && done.life.callsRun === (g.life.callsRun || 0) + 1, "closing the call counts it, as in 2D");
-const ift = { ...g, level: "emt", life: { ...g.life, day, hour: JOBS.ift.start, location: JOBS.ift.location, jobs: ["ift"] } };
+ok(!callParams(w.life.pendingCall ?? page).unit, "an event medic call is not a foot patrol");
+
+// Transfer (IFT) shifts now run in 3D.
+const dayOf = (j) => { let d = g.life.day; while (!j.days.includes(weekday(d))) d++; return d; };
+let ift = { ...g, level: "emt", life: { ...g.life, day: dayOf(JOBS.ift), hour: JOBS.ift.start, location: JOBS.ift.location, jobs: ["ift"], certs: ["firstaid", "emr", "emt"] } };
 const iftE = placeEntries(ift, JOBS.ift.location).find((e) => e.id === "shift_now");
-ok(!JOBS.ift.days.includes(weekday(day)) || (iftE && /not.*3D|3D yet/.test(iftE.reason ?? "")), "an IFT shift says its calls are not in 3D yet");
+ok(iftE && iftE.reason === null, `an IFT shift can be started at Crosswind (${iftE?.reason})`);
+ift = iftE.act(ift, rng);
+ok(ift.life.onShift?.jobId === "ift" && ift.life.onShift.pages.length === JOBS.ift.callsPerShift
+  && ift.life.onShift.pages.every((p) => PLAYABLE.includes(p.scen) && JOBS.ift.calls.includes(p.scen)), "its pages are 3D transfer calls from the IFT list");
+
+// PATROL shifts run in 3D: Chapter 1's queue, on foot.
+let pat = { ...g, life: { ...g.life, day: dayOf(JOBS.patrol), hour: JOBS.patrol.start, location: "station", jobs: ["patrol"], certs: ["firstaid"] } };
+const patE = placeEntries(pat, "station").find((e) => e.id === "shift_now");
+ok(patE && patE.reason === null, `a PATROL shift can be started at the station (${patE?.reason})`);
+const pats = [];
+for (let i = 0; i < 40; i++) pats.push(...startShift3d(pat, "patrol", rng).life.onShift.pages.map((p) => p.scen));
+ok(pats.length === 40 * 3, "three pages a shift, as Chapter 1 seeds them");
+ok(pats.every((s) => PLAYABLE.includes(s) && (CH1_CALL_POOL.includes(s) || s === FREQUENT_FLYER_OD_SCENARIO)), "every page is a 3D Chapter 1 call (an outdoor frequent flyer is redrawn from the pool)");
+ok(!pats.some((s) => FREQUENT_FLYER_SCENARIOS.includes(s)), "no outdoor frequent-flyer call reaches the 3D call house");
+pat = startShift3d(pat, "patrol", rng);
+ok(pat.life.worked.patrol === pat.life.day && /Shift started: PATROL/.test(pat.life.log.at(-1).text), "starting it marks the day worked and logs it");
+const pPage = pat.life.onShift.pages[0];
+pat = firePage({ ...pat, life: { ...pat.life, hour: pPage.t - pat.life.day * 24 + 0.01 } });
+ok(callParams(pat.life.pendingCall).unit === "patrol" && callParams(pat.life.pendingCall).scen === pPage.scen, "a PATROL page runs as a foot-patrol call");
+const pDone = closeCall(pat, { callHours: 0.2 });
+ok(!pDone.life.pendingCall && pDone.life.onShift.pages[0].done, "closing it marks the page done");
+const sober = { ...pat, life: { ...pat.life, hour: JOBS.patrol.start, onShift: null, pendingCall: null, worked: {} } };
+const drunk = { ...sober, life: { ...sober.life, conduct: { ...(sober.life.conduct || {}), uses: [{ sub: "alcohol", t: sober.life.day * 24 + JOBS.patrol.start - 0.5, amount: 8 }] } } };
+ok(startShift3d(sober, "patrol", rng).life.onShift, "a sober volunteer starts the shift");
+const sent = startShift3d(drunk, "patrol", rng);
+ok(!sent.life.onShift && !sent.life.jobs.includes("patrol"), "an impaired volunteer is sent home and off the roster, as in 2D");
 
 // Fast travel.
 const restore2 = applyCityGeo(GEO_ALL, places, index);

@@ -12,6 +12,8 @@ new. This file is the plan for that move, what is built, and what is left.
 - Names: the implementer's call. Where the 2D place does not exist in 3D, it is added
   to the 3D map.
 - The call-result hook in `game/call3d.js` waits (it is shared with other open work).
+- Zero-To-Hero gets the 3D clothes. Outfits with a reference image are modeled here; the ones with
+  only a 2D drawing are the Mac's task (it has the reference images).
 
 ## What Zero-To-Hero is
 
@@ -66,6 +68,14 @@ The rules run in 3D unchanged. Nothing in `src/campaign/` was edited for this.
 - `sim3d-life.html` with `src/sim3d/dev/lifePad.js`: plays a real save slot
   (`saves.js`, render mode "3d"), so the 2D game can open the same save. A shift's
   page runs in `call3d.js` on the same canvas and the life resumes after the call.
+- Clothes (branch `claude/zth-3d-clothes`): 44 more outfits, each in its own file
+  (`tools/blender/outfit_files.py`, `src/sim3d/people/playerOutfit.js`), on the character
+  screen and on the body seen with C. `src/sim3d/life/lifeLook.js` picks what to wear:
+  the save's own 3D character, in the worn 2D outfit, or the job's uniform on shift
+  (patrol, CPR, event, dispatch, ranger, camp and ski patrol jobs: EMS Class B; ED tech and CNA:
+  scrubs; IFT, 911 and medic: the EMS uniform; fire jobs: turnout gear; lifeguard: the lifeguard
+  outfit). A call from a shift shows the same
+  body in the same clothes. Check: `src/scripts/verifyPlayerOutfit.mjs`.
 - Check: `src/scripts/verifyLife3d.mjs` (181 checks, Node).
 
 ## Compatibility notes
@@ -74,20 +84,40 @@ The rules run in 3D unchanged. Nothing in `src/campaign/` was edited for this.
    calls `onLeave()` with nothing, so a 3D shift call closes with its length only
    (`correct: null`, `died: false`). Needs a result from the call's debrief through
    `onLeave(result)`: waiting on the owner.
-2. **Four 3D scenarios.** Jobs with 3D calls: County 911 EMT and medic (`od`),
-   volunteer rescue and event medic (faint, panic). IFT has none; PATROL runs the
-   Chapter 1 queue, which is 2D. Their shifts show greyed with the reason.
+2. **3D scenarios per job.** 15 scenarios play in 3D (`call/scenario3d.js` STAGING).
+   County 911 EMT (`od`, COPD) and medic (`od`, missed dialysis), volunteer rescue
+   (faint, panic, back pain), event medic (faint, panic), IFT (10 of its 11: every home
+   pickup; the nursing home call, `deliriumFluctuating`, waits for a care home to stage
+   it in) and PATROL (all of Chapter 1's pool). Every call is staged in the same call
+   house.
+   - PATROL in 3D is a paged shift (`lifeWorld.js` startPatrolShift): Chapter 1's own
+     queue (`seedCh1Queue`), with an outdoor frequent-flyer draw redrawn from the pool.
+     Chapter 1's story around the shift (station, roster, the supervisor talk) stays 2D.
+   - A PATROL call runs `call3d.js` with `unit=patrol` (`call/patrolCall.js`): the
+     player starts on foot one or two blocks out with the 2D patrol backpack (gloves
+     and hands only), and the county ambulance in quarters drives itself in, lights
+     and siren, to pull up Chapter 1's one to three minutes after the player reaches
+     the patient. Its crew takes over and the call is over, unscored, as in 2D. The
+     crew stays in the cab, and the player still wears the EMS uniform (note 4).
+   - Postures added for these calls: `sofaSit`, `sofaLie`, `chairSit` (an armchair now
+     stands beside the sofa in `furnish.js`). Not posed yet: lying on one side
+     (testicular torsion), propped up in bed (bradycardia), a raised leg (DVT); those
+     calls use the nearest posture and say so in STAGING.
 3. **Street doors face party walls.** `interiors.js` always puts the street door on
    local +x, and for many kit lots (Little Tokyo shops, downtown storefronts, the
    market hall) +x is the next building's wall, so the door opens into a neighbor. The
    life mode arrives on the side facing the nearest street instead, so places work
    from outside, but those buildings cannot be walked into. A `world/` fix (door on the
    street face); for the city-detail work.
-4. **Outfits.** Third person always wears the EMS uniform (`player/thirdPerson.js`),
-   and the life sim's clothes are 2D item ids with no 3D models beyond 11 outfits. The
-   wardrobe ring changes the save, not the 3D body.
-5. **Two avatar stores.** The 3D look is in `localStorage` (`proximate.avatar3d`), not
-   in the save; `3d.md` wants the save's `Appearance` schema.
+4. **Outfits.** 55 of the wardrobe's 85 2D outfits have a 3D model: 11 built into the player
+   model and 44 in their own files (`src/assets/characters/player_outfits.md`). The body
+   wears the 2D wardrobe's outfit off duty and the job's uniform on shift
+   (`life/lifeLook.js`); a drawing-only outfit shows the character's own 3D outfit.
+5. **Two avatar stores.** Each save keeps its own 3D character in `g.avatar.look3d`, made
+   on the character screen the first time the save is played in 3D (a 3D-started save gets
+   a default 2D avatar with it). The browser's `proximate.avatar3d` is the starting point for
+   the next new character and the look in the plain call pages. The two do not convert into
+   each other: the 3D build, sliders and hair are not the 2D `Appearance`.
 6. **Moving house.** The home pack moves you by `life.home.housing`; the 3D home stays
    the starting house.
 7. **No sound on foot.** `audio/ambient.js` carries the ambulance's engine bed, so the
@@ -101,11 +131,11 @@ The rules run in 3D unchanged. Nothing in `src/campaign/` was edited for this.
 ## Left, in order
 
 1. Call outcome hook in `call3d.js` (waiting), then score shift calls.
-2. Clothes on the 3D body: map 2D items to 3D outfits, pass the worn outfit to
-   `thirdPerson.js`; keep the look in the save.
+2. The 30 drawing-only outfits (list in `player_outfits.md`), once the Mac has their
+   reference images.
 3. App entry from the save list for "3d" saves.
 4. Street doors on the street face (`world/`), so every place can be walked into.
 5. The phone as an overlay (`PhoneUI.jsx` is React), then shops, dealer, bank.
 6. People at places (staff at counters, crew at stations) and city ambience.
-7. Home follows `life.home.housing`; more 3D scenarios for IFT and PATROL; the
-   chapters and story minigames in 3D.
+7. Home follows `life.home.housing`; a care home for the IFT nursing home call and
+   outdoor staging for PATROL's frequent flyers; the chapters and story minigames in 3D.

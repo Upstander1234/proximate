@@ -6,7 +6,7 @@ export function createMinimap(roads, { parent = document.body } = {}) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIZE * 2;
   canvas.dataset.minimap = "1";
-  canvas.style.cssText = `position:fixed;left:12px;top:12px;width:${SIZE}px;height:${SIZE}px;border-radius:8px;border:1px solid #3b5562;background:#16222a;pointer-events:none;z-index:20`;
+  canvas.style.cssText = `position:fixed;left:12px;top:12px;width:${SIZE}px;height:${SIZE}px;border-radius:2px;border:1px solid #4C5349;background:#151815;box-shadow:0 4px 18px #0007;pointer-events:none;z-index:20`;
   parent.appendChild(canvas);
   const c = canvas.getContext("2d"), k = (SIZE * 2) / SPAN_M;
   let last = 0;
@@ -19,17 +19,17 @@ export function createMinimap(roads, { parent = document.body } = {}) {
       const P = (x, y) => [SIZE + (x - me.x) * k, SIZE - (y - me.y) * k];
       c.clearRect(0, 0, SIZE * 2, SIZE * 2);
       c.lineCap = "round"; c.lineJoin = "round";
-      c.strokeStyle = "#5c6b74";
+      c.strokeStyle = "#565B53";
       for (const r of roads) { c.lineWidth = r.width * k; c.beginPath(); c.moveTo(...P(r.a.x, r.a.y)); c.lineTo(...P(r.b.x, r.b.y)); c.stroke(); }
       if (route.length > 1) {
-        c.strokeStyle = "#3fc4ff"; c.lineWidth = 7; c.beginPath();
+        c.strokeStyle = "#D4EE3C"; c.lineWidth = 7; c.beginPath();
         route.forEach((p, i) => (i ? c.lineTo(...P(p.x, p.y)) : c.moveTo(...P(p.x, p.y))));
         c.stroke();
       }
       if (target) {
         // Off the edge, the call marker stays on the rim in its direction.
         const [tx, ty] = P(target.x, target.y), clamp = (v) => Math.max(12, Math.min(SIZE * 2 - 12, v));
-        c.fillStyle = "#e8483c"; c.beginPath(); c.arc(clamp(tx), clamp(ty), 10, 0, Math.PI * 2); c.fill();
+        c.fillStyle = "#E2452F"; c.beginPath(); c.arc(clamp(tx), clamp(ty), 10, 0, Math.PI * 2); c.fill();
       }
       c.save(); c.translate(SIZE, SIZE); c.rotate(me.heading);
       c.fillStyle = "#fff"; c.strokeStyle = "#000"; c.lineWidth = 2;

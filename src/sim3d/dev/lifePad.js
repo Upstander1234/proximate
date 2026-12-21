@@ -7,7 +7,9 @@
 //   &timescale=60                    run the life clock faster (checks only)
 import { startLife3d } from "../game/life3d.js";
 import { startCall3d } from "../game/call3d.js";
-import { closeCall, isLifeSave } from "../life/lifeWorld.js";
+import { closeCall, isLifeSave, callParams } from "../life/lifeWorld.js";
+import { lifeLook } from "../life/lifeLook.js";
+import { savedLook, DEFAULT_LOOK } from "../ui/customize.js";
 import { listSaves, loadSave, newSaveId, writeSave, setSaveRenderMode, renderModeOf } from "../../saves.js";
 
 const qs = new URLSearchParams(location.search);
@@ -31,7 +33,8 @@ async function life() {
       setTimeout(async () => {
         handle.dispose();
         const t0 = performance.now();
-        const call = await startCall3d({ canvas, params: { scen: pending.scen }, devBridge: true,
+        const look = lifeLook(state, savedLook() ?? DEFAULT_LOOK); // the save's character, in the job's clothes
+        const call = await startCall3d({ canvas, params: callParams(pending), devBridge: true, look,
           onLeave: () => {
             call.dispose();
             // call3d reports no outcome yet: the call closes with its own length.

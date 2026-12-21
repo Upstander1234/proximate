@@ -204,6 +204,10 @@ ZONES.industrial = {
 
 const MIDRISE = ZONES.la.arterial[1];
 const REAR_GAP = 1.5;          // [G] path between a Tokyo frontage lot and the flag lot behind it
+// [A] the "pole" of a Tokyo flag lot (hatazao-chi): Japan's Building Standards Act art. 43 asks a
+// building lot to touch a road for at least 2 m, so the rear house reaches the street along a
+// 2 m strip beside the frontage house.
+const FLAG_POLE = 2.0;
 const CORRIDOR_PAD = 0.25;     // [G] a lot may not touch the curb line itself
 const r1 = (v) => Math.round(v * 10) / 10;
 
@@ -299,7 +303,16 @@ export function fillLots(map, { seed = 1, westEastSplitX = 840, stationPos = nul
         if (zone === "tokyo" && edge.type === "lane") {
           const rear = ZONES.tokyo.lane[0], d2 = pick(rear[3]), o2 = off + d / 2 + REAR_GAP + d2 / 2;
           const p2 = { x: A.x + ux * (s + w / 2) + side * nx * o2, y: A.y + uy * (s + w / 2) + side * ny * o2 };
-          place(p2, w, d2, rot, rear, zone, edge, s, side, A, B);
+          // The frontage house gives up the pole along its far end. It is narrowed after both lots are
+          // placed, so every fit test, random draw and lot number is what it was before the pole.
+          if (place(p2, w, d2, rot, rear, zone, edge, s, side, A, B) && w - FLAG_POLE >= 4) {
+            const front = out[out.length - 2], nw = r1(w - FLAG_POLE), shift = (w - nw) / 2;
+            // Not rounded: the narrowed rectangle stays exactly inside the one that was fit-tested.
+            front.pos = { x: front.pos.x - ux * shift, y: front.pos.y - uy * shift };
+            front.footprint = { ...front.footprint, w: nw };
+            const n = nodeById.get(front.node);
+            front.offset = { dx: r1(front.pos.x - n.x), dy: r1(n.y - front.pos.y) };
+          }
         }
         s += w + g;
       }

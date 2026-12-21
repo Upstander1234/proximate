@@ -1,5 +1,5 @@
 # Paint each garment in outfits.json: run with a Python that has Pillow.
-#   python tools/blender/outfit_textures.py <out dir>
+#   python tools/blender/outfit_textures.py <out dir> [spec.json]   (outfits.json by default; outfits_more.json too)
 # A sheet is 1024x1024: left half the front, right half the back. u covers x = -0.5..0.5 m, v covers
 # height 0..1 of the wearer, so one sheet fits both builds. Colors and patterns follow the 2D wardrobe.
 import json
@@ -11,7 +11,8 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = sys.argv[1]
-SPEC = json.load(open(os.path.join(HERE, "outfits.json")))
+SPEC = {k: v for k, v in json.load(open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "outfits.json"))).items()
+        if not k.startswith("_")}
 W = H = 1024
 random.seed(7)
 
@@ -56,6 +57,37 @@ def paint(part):
             d = ImageDraw.Draw(im)
             for x in range(36, W, 52):
                 d.line([x, 0, x, H], fill=rgb(part["color"], 1.35), width=1)
+        elif pat["type"] == "floral":
+            # Small five-petal flowers scattered over the cloth, a few colors (prints and embroidery).
+            cols = [rgb(c) for c in pat.get("colors", [pat["color"]])]
+            r0 = 9 * pat.get("size", 1.0)
+            for _ in range(int(2600 * pat.get("density", 0.4))):
+                x, y, r = random.randrange(W), random.randrange(H), r0 * random.uniform(0.6, 1.3)
+                c = random.choice(cols)
+                for k in range(5):
+                    a = k * 1.2566 + random.uniform(0, 0.3)
+                    cx, cy = x + r * 0.6 * __import__("math").cos(a), y + r * 0.6 * __import__("math").sin(a)
+                    d.ellipse([cx - r * 0.45, cy - r * 0.45, cx + r * 0.45, cy + r * 0.45], fill=c)
+                d.ellipse([x - r * 0.25, y - r * 0.25, x + r * 0.25, y + r * 0.25], fill=rgb(pat["color"], 0.8))
+        elif pat["type"] == "print":
+            # A busy small print (scrubs): little crosses and hearts in a few colors.
+            cols = [rgb(c) for c in pat.get("colors", [pat["color"]])]
+            for j, y in enumerate(range(10, H, 30)):
+                for x in range((j % 2) * 15 + 8, W, 30):
+                    c = random.choice(cols)
+                    if random.random() < 0.5:
+                        d.rectangle([x - 5, y - 1.5, x + 5, y + 1.5], fill=c)
+                        d.rectangle([x - 1.5, y - 5, x + 1.5, y + 5], fill=c)
+                    else:
+                        d.ellipse([x - 4, y - 4, x, y], fill=c)
+                        d.ellipse([x, y - 4, x + 4, y], fill=c)
+                        d.polygon([(x - 4, y - 2), (x + 4, y - 2), (x, y + 4)], fill=c)
+        elif pat["type"] == "bands":
+            # Reflective trim: bands round the body at the given heights (and the same height on the sleeves).
+            for h in pat["at"]:
+                y = (1 - h) * H
+                d.rectangle([0, y - 11, W, y + 11], fill=(205, 205, 205))
+                d.rectangle([0, y - 5, W, y + 5], fill=c)
     seam, light = rgb(part["color"], 0.62), rgb(part["color"], 1.22)
 
     def line(pts, back=False, fill=seam, width=3):
@@ -119,6 +151,58 @@ def paint(part):
         elif name == "badge":
             box(0.06, 0.745, 0.11, 0.715, fill=(232, 234, 238), outline=(60, 60, 70))
             line([(0.066, 0.737), (0.104, 0.737)], fill=(60, 60, 70), width=2)
+        elif name == "ruffle":
+            top = 0.77 if part.get("neck") == "offshoulder" else 0.8
+            for back in (False, True):
+                for k in range(-40, 41):
+                    line([(k * 0.008, top), (k * 0.008 + 0.004, top - 0.03)], back, width=2)
+        elif name == "lapels":
+            for s in (1, -1):
+                d.polygon([px(s * 0.012, 0.66), px(s * 0.075, 0.8), px(s * 0.105, 0.77), px(s * 0.05, 0.66)], fill=rgb(part["color"], 0.9), outline=seam)
+            for k in range(2):
+                x, y = px(-0.025, 0.62 - k * 0.04)
+                d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=rgb(part["color"], 0.5))
+        elif name == "bibpocket":
+            box(-0.06, 0.72, 0.06, 0.66, fill=None)
+        elif name == "tiers":
+            for h in (part.get("hem", 0.3) + 0.06, part.get("hem", 0.3) + 0.13, part.get("hem", 0.3) + 0.2):
+                for back in (False, True):
+                    line([(-0.5, h), (0.5, h)], back, width=4)
+        elif name == "lace":
+            for _ in range(9000):
+                x, y = random.randrange(W), random.randrange(H)
+                d.ellipse([x - 2, y - 2, x + 2, y + 2], outline=rgb(part["color"], 1.5))
+        elif name == "piping":
+            hem = part.get("length", 0.055)
+            for back in (False, True):
+                line([(-0.5, hem + 0.01), (0.5, hem + 0.01)], back, fill=rgb(color), width=5)
+                for s in (1, -1):
+                    line([(s * 0.16, hem + 0.01), (s * 0.15, 0.56)], back, fill=rgb(color), width=4)
+        elif name == "cross":
+            x, y = px(-0.12, 0.45 if part["kind"] == "pants" else 0.73)
+            d.rectangle([x - 14, y - 4, x + 14, y + 4], fill=rgb(color))
+            d.rectangle([x - 4, y - 14, x + 4, y + 14], fill=rgb(color))
+        elif name == "zipper":
+            line([(0, 0.82), (0, part.get("hem", 0.5))], fill=(170, 172, 176), width=4)
+        elif name == "knot":
+            x, y = px(0.03, part.get("hem", 0.63) + 0.01)
+            d.ellipse([x - 16, y - 10, x + 16, y + 10], fill=rgb(part["color"], 0.86), outline=seam)
+        elif name == "sidepanels":
+            for back in (False, True):
+                for s in (1, -1):
+                    d.polygon([px(s * 0.13, 0.78), px(s * 0.18, 0.78), px(s * 0.18, 0.55), px(s * 0.12, 0.55)], fill=rgb(color))
+        elif name == "number":
+            for back in (False, True):
+                x, y = px(0, 0.7, back)
+                d.line([(x - 16, y - 24), (x + 16, y - 24), (x - 6, y + 24)], fill=rgb(color), width=9)
+        elif name == "kneepads":
+            for s in (1, -1):
+                box(s * 0.04, 0.32, s * 0.15, 0.24, fill=rgb(color), outline=rgb(color, 0.6))
+        elif name == "frayed":
+            hem = part.get("length", 0.055)
+            for back in (False, True):
+                for k in range(-60, 61):
+                    line([(k * 0.008, hem), (k * 0.008 + random.uniform(-0.003, 0.003), hem + random.uniform(0.005, 0.02))], back, fill=(232, 232, 236), width=2)
         elif name == "wrap":
             line([(0.09, 0.79), (-0.11, 0.625)])
             line([(-0.09, 0.79), (-0.01, 0.705)])

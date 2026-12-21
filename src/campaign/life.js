@@ -954,7 +954,7 @@ export function workShift(g, jobId) {
   return creditShift(g, jobId, { advanceClock: true });
 }
 
-function refuseImpairedShift(g, jobId) {
+export function refuseImpairedShift(g, jobId) {
   const job = JOBS[jobId];
   const result = drugTest(g, { employer: job.employer, kind: "suspicion" });
   let next = result.positive.length

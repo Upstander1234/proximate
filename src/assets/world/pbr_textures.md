@@ -5,3 +5,6 @@
   and roughness, in `public/textures/pbr/`.
 - Poly Haven (https://polyhaven.com, CC0): `kloofendal_48d_partly_cloudy_puresky`, 1K HDR in
   `public/env/` for lighting and 4K JPG in `public/textures/` for the visible sky.
+- In house (tools/textures/makeFacadeTextures.py, ours, no third-party source): FacadeBrick,
+  FacadeSiding, FacadeShingle, FacadeCorrugated, FacadeBrownstone, FacadeTile. 512 color, normal
+  and roughness, in `public/textures/pbr/`. What they are for: `building_facades.md`.

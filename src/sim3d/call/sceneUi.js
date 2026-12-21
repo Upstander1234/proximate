@@ -10,6 +10,7 @@ import { oximeterOffset, oximeterReading, CUFFS } from "../../call/measurement/b
 import { createManualBp } from "../../call/manualBp.js";
 import { airwayBlockReason } from "../../orderGates.js";
 import { interview } from "./interview.js";
+import { ensureLook, FONT, INK } from "../ui/look.js";
 
 const REACH_M = 1.8;
 // The bag fills 0.05 every 80 ms while squeezed, the same as the 2D minigame (0.625 per second).
@@ -21,9 +22,11 @@ const OXIMETER_ACQUIRE_S = 6;
 export function createSceneUi({ runtime, log, now, events = [], signal }) {
   const { pr } = runtime.scenario;
   const poss = pr.poss;
-  const css = "position:fixed;font:14px system-ui,sans-serif;color:#e8eef0;z-index:10;";
+  ensureLook();
+  const css = `position:fixed;font:14px ${FONT.body};color:${INK.text};z-index:10;`;
+  // The running notes: a strip of the call's own log, fading out toward the scene.
   const feed = document.createElement("div");
-  feed.style.cssText = css + "left:12px;bottom:56px;max-width:46vw;background:#0d161bb0;border-radius:6px;padding:6px 10px;line-height:1.45";
+  feed.style.cssText = css + "left:12px;bottom:56px;max-width:46vw;background:linear-gradient(90deg,#0e100ed8,#0e100e70);border-radius:3px;padding:6px 12px 7px;line-height:1.5;text-shadow:0 1px 2px #000";
   const ox = document.createElement("div");
   ox.style.cssText = css + "right:14px;bottom:56px;background:#05090b;border:2px solid #2d3a40;border-radius:10px;padding:8px 14px;font:600 22px ui-monospace,monospace;color:#7CFFB2;display:none";
   // The aneroid gauge in your hand: graduations and a needle, nothing else.
@@ -37,7 +40,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   function note(text) {
     log.push({ t: now(), text });
-    const lines = log.slice(-6).map((e) => `<div><span style="color:#8fb3c0">${fmt(e.t)}</span> ${e.text}</div>`);
+    const lines = log.slice(-6).map((e) => `<div><span style="font:500 12px ${FONT.mono};color:${INK.dim};margin-right:6px">${fmt(e.t)}</span> ${e.text}</div>`);
     feed.innerHTML = lines.join("");
   }
   // The same moments, kept as records rather than prose: this is what the handoff

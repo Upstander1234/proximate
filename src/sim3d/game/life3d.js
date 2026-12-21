@@ -7,7 +7,8 @@
 // hurries, C shows yourself from behind, F opens or shuts the street door in front
 // of you. Hold the Windows/Command key for the interaction ring on whatever place
 // you are at; hold ctrl with it for your own ring (wait, travel by bus, bike or car).
-// Escape pauses.
+// Escape pauses. The body seen with C is the save's own 3D character (made on the character screen the first
+// time the save is played in 3D), in the clothes the save wears now or the job's uniform (life/lifeLook.js).
 //
 // What it does not do (see docs/design/zth3d.md): a shift's calls are handed to the
 // caller through onCall(pending) and the caller runs them (the dev page swaps in
@@ -44,6 +45,9 @@ import {
 import { createLifeHud, createStoryPanel, createTripPanel } from "../life/lifeHud.js";
 import { furnishApartment } from "../life/apartmentFitOut.js";
 import { createApartmentLife } from "../life/apartmentLife.js";
+import { lifeLook, withLook3d } from "../life/lifeLook.js";
+import { openCustomizer, savedLook, DEFAULT_LOOK } from "../ui/customize.js";
+import { newAvatar } from "../../avatar/index.js";
 
 const SAVE_EVERY_S = 60;   // autosave once a minute of play, and on leaving [G]
 const RING_PAGE = 12;      // entries per ring branch, about a screen's height at 30 px each [G]
@@ -65,6 +69,14 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   // The game state. Only this file writes it, through set().
   let g = isLifeSave(save) ? save : newLifeGame({ path: params.path ?? "university" });
   const set = (next) => { if (next && next !== g) g = next; return g; };
+  // The save's own 3D character: made here the first time (checks skip the screen and take the default).
+  if (!g.avatar?.look3d || params.customize) {
+    const fallback = savedLook() ?? DEFAULT_LOOK;
+    const look = navigator.webdriver && !params.customize ? fallback : await openCustomizer(document.body, { look: g.avatar?.look3d ?? fallback });
+    g = withLook3d(g, look, () => newAvatar());
+    onSave(g);
+  }
+  const lookNow = () => lifeLook(g, savedLook() ?? DEFAULT_LOOK);
 
   // The city, labelled with the places before it is drawn.
   const MAP = gameMap("city");
@@ -92,7 +104,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
 
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity ?? 1 });
   foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
-  const third = createThirdPerson(scene, foot, { signal: ac.signal });
+  const third = createThirdPerson(scene, foot, { signal: ac.signal, look: lookNow });
+  let wearing = lookNow().outfit;
 
   // Stand at a place: at home, inside by the door; anywhere else, at its street spot
   // facing the building.
@@ -284,6 +297,9 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     // The campaign's clock: hours pass while you walk and stand.
     set(lifeClock.tick(g, n / 60));
     set(firePage(g));
+    // A change of clothes (the wardrobe, a shift starting or ending) shows on the body.
+    const outfit = lookNow().outfit;
+    if (outfit !== wearing) { wearing = outfit; third.dress(); }
     if (g.life.pendingCall && !calling) runCall();
     const ev = !story.open && dueStory(g);
     if (ev) story.play(ev, () => g, (i) => set(resolveEvent(g, ev.id, i)));
