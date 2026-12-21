@@ -48,6 +48,8 @@ def tile(n, inset, shortest, fly):
         shade = np.clip(rng.normal(0.86 + sshade, 0.06), 0.5, 1.0)
         # Each strand its own gloss: cuticle wear differs hair to hair, and the lighter ones are duller.
         rough = np.clip(rng.normal(0.47, 0.08) + (shade - 0.86) * 0.4, 0.3, 0.7)
+        if fly:  # a lone strand standing out of the hair catches the light along its length: smooth cuticle
+            rough = np.clip(rough - 0.2, 0.22, 0.4)
         # Coverage along the strand: fades in at the root, tapers to nothing at its own tip.
         along = np.clip((v - start) / 0.02, 0, 1) * np.clip((end - v) / (0.18 * end), 0, 1) ** 0.8
         live = np.nonzero(along > 0.003)[0]
