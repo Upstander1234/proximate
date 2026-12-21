@@ -21,7 +21,12 @@ const drag = async (dx, dy, n) => { for (let i = 1; i <= n; i++) { await p.mouse
 
 await p.evaluate(() => window.__proximate3d.sceneUi.run("narcan"));
 await p.waitForTimeout(700);
-check("choosing naloxone gives nothing by itself", await doses() === 0 && await step() === "peel");
+check("choosing naloxone gives nothing by itself", await doses() === 0 && await step() === "open");
+await shot("0_carton");
+await p.mouse.move(450, 325); await p.mouse.down(); await drag(0, -8, 20); await p.mouse.up();
+check("dragging up on the flap opens the carton", await step() === "out", await step());
+await p.mouse.move(450, 325); await p.mouse.down(); await drag(0, -9, 16); await shot("0_drawn"); await drag(0, -9, 16); await p.mouse.up();
+check("dragging up draws the blister card out", await step() === "peel", await step());
 await shot("1_package");
 await p.mouse.move(450, 325); await p.mouse.down(); await drag(6, 8, 18); await shot("2_peel"); await drag(6, 8, 22); await p.mouse.up();
 check("dragging the tab peels the backing", await step() === "lift", await step());

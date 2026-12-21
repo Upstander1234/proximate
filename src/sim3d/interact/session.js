@@ -35,6 +35,12 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
   const tray = node();
   part(box(0.072, 0.092, 0.002), foil, tray, 0, 0, 0.012);              // silver blister card
   part(box(0.058, 0.082, 0.014), mat("#E6F0F4", 0.22), tray, 0, 0, 0.001); // the clear dome over the device
+  // The carton: a plain white box about twice the device's height, end flap hinged at its back edge.
+  const carton = node(), board = mat("#F1F0EC"), band = mat("#5A6E8C");
+  part(box(0.084, 0.13, 0.03), board, carton, 0, 0, 0);
+  part(box(0.085, 0.03, 0.031), band, carton, 0, -0.03, 0);               // a printed band, no words
+  const flap = node(); flap.parent = carton; flap.position.set(0, 0.065, 0.015);
+  part(box(0.084, 0.0012, 0.03), board, flap, 0, 0, -0.015);             // closed, it lies across the top
   const film = node(); film.parent = tray;
   part(box(0.06, 0.09, 0.0008), foil, film, -0.03, 0, 0);              // hinged along its right edge
   film.position.set(0.03, 0, -0.012);
@@ -92,7 +98,7 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     scene.activeCamera = before;
     if (document.pointerLockElement === canvas) document.exitPointerLock();
     locked = false;
-    for (const n of [device, tray, ...mist, ...nostril]) show(n, false);
+    for (const n of [device, tray, carton, ...mist, ...nostril]) show(n, false);
     handsOn.hold(null);
     onEnd?.();
   }
@@ -125,7 +131,7 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     since += dt; spray = Math.max(0, spray - dt); pressed = Math.max(0, pressed - dt);
     moves.tick(dt);
     for (const e of moves.take()) {
-      if (e.type === "done") hiss(0.18, 0.25, e.step === "peel" ? 4200 : 1500);
+      if (e.type === "done") hiss(0.18, 0.25, e.step === "peel" ? 4200 : e.step === "open" ? 900 : 1500);
       if (e.type === "slip") hiss(0.08, 0.2, 3000);
     }
     const s = moves.state, f = face();
@@ -138,7 +144,23 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
 
     let want;
     const kind = moves.step;
-    if (kind === "peel" || kind === "lift") {
+    show(carton, kind === "open" || kind === "out");
+    if (kind === "open" || kind === "out") {
+      // The left hand holds the carton upright; the right lifts the flap, then draws the card up out of it.
+      const boxAt = inView(-0.03 + shake, -0.075, 0.28);
+      carton.position.copyFrom(boxAt); orient(carton);
+      flap.rotation.x = kind === "open" ? -s.progress * 2.2 : -2.2;
+      const out = kind === "out" ? s.progress : 0;
+      show(tray, true); show(device, true);
+      tray.position.copyFrom(boxAt.add(top.scale(0.02 + out * 0.1))); orient(tray);
+      film.rotation.y = 0;
+      device.position.copyFrom(tray.position.add(fwd.scale(-0.004))); orient(device);
+      const grab = kind === "open" ? boxAt.add(top.scale(0.066 + s.progress * 0.02)).add(fwd.scale(-0.012)) : tray.position.add(top.scale(0.046));
+      want = {
+        L: boxAt.add(right.scale(-0.045)).add(top.scale(-0.02)), poseL: "packet",
+        R: grab, pose: s.grip ? "pinch" : mixPose(HAND_POSES.pinch, HAND_POSES.open, 0.45), grip: 1,
+      };
+    } else if (kind === "peel" || kind === "lift") {
       const trayAt = inView(-0.035 + shake, -0.045, 0.27);
       const k = kind === "peel" ? s.progress : 1;
       show(tray, true); tray.position.copyFrom(trayAt); orient(tray);
@@ -186,7 +208,7 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     }
   }
 
-  for (const n of [device, tray, ...mist, ...nostril]) show(n, false);
+  for (const n of [device, tray, carton, ...mist, ...nostril]) show(n, false);
 
   return {
     start, end, update, press,
