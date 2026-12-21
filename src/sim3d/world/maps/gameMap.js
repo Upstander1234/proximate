@@ -15,7 +15,8 @@ export function gameMap(id = "city") {
   const station = node.get(map.station);
   const at = (b) => b.pos ?? node.get(b.node);
   // The patient is on a bathroom floor, so the house has to be big enough to hold one.
-  const fits = map.buildings.filter((b) => b.type === "house" && b.footprint && Math.min(b.footprint.w, b.footprint.d) >= 8);
+  // The first call stays in the old core (the region beyond it is region: true).
+  const fits = map.buildings.filter((b) => b.type === "house" && !b.region && b.footprint && Math.min(b.footprint.w, b.footprint.d) >= 8);
   const off = (b) => Math.abs(Math.hypot(at(b).x - station.x, at(b).y - station.y) - CALL_DISTANCE_M);
   const house = fits.reduce((a, b) => (off(b) < off(a) ? b : a));
   house.interior = "residence";
