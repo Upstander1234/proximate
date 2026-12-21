@@ -228,7 +228,7 @@ Full background for each is in the archived file; search it by subject.
   first, optional model; scripted answers never add clinical facts), voice in and out,
   hold-key interaction ring, pause menu and settings, minimap, four scenarios, BVM,
   manual BP, 3D monitor, people and hands animation, transport, handoff, debrief.
-  Art direction: photorealism (owner decided 2026-12-21; we model the patient ourselves); first pass is lighting and materials
+  Art direction: photorealism (owner decided 2026-12-21; we model everything in-house that we can); first pass is lighting and materials
   (`render/photoreal.js`; the cel version is kept at
   `render/toon.cel.js.bak`). ACM-E assets are reference only.
   Traps: physics is stepped only by the page's fixed loop

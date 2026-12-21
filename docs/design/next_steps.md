@@ -4,8 +4,7 @@
 Phases 0, 2, 3 and 4 (spikes, drive, patient, transport) and much of Phase 5: see the 3D bullet in `CLAUDE.md`.
 
 ## Owner tasks
-Decided 2026-12-21: photorealism; we model the patient ourselves in Blender. Committed on branch `3d-game` (not pushed).
-Open: ambulance and other vehicles, model ourselves or buy/license.
+Decided 2026-12-21: photorealism; we model everything in-house that we can (Blender), buying or licensing only what we cannot. Committed on branch `3d-game` (not pushed).
 
 Things only a person can check:
 4. Listen to the recorded voices; say which sound wrong.
