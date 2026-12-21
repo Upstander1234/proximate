@@ -23,7 +23,8 @@
 // Units are meters, +x east, +y north, origin at the southwest corner. Building
 // `offset` keeps CityMap.jsx's convention: dy is positive to the SOUTH.
 import { buildRegion } from "./region.js";
-import { fillLots } from "./fillLots.js";
+import { fillLots, rectCorners, rectHitsSegment } from "./fillLots.js";
+import { addSkeleton } from "./skeleton.js";
 
 export const CITY_BOUNDS = { width: 2400, height: 1900 };
 
@@ -446,8 +447,26 @@ export function buildCityMap({ seed = 7, lots = true } = {}) {
     // The 100 km^2 city around this core: districts and geography (./region.js).
     region: buildRegion(),
   };
-  if (!lots) return base;
-  return assignUses(fillLots(base, { seed, zoneOf: zoneAt }), seed);
+  if (!lots) return addSkeleton(base);
+  return withSkeleton(assignUses(fillLots(base, { seed, zoneOf: zoneAt }), seed));
+}
+
+/**
+ * The region's road and rail skeleton (./skeleton.js), added after the core is complete so
+ * the core keeps its ids. A filler lot that a skeleton road would run through (on the edge
+ * strip where a boulevard leaves the core) is taken out; landmarks are never touched.
+ */
+function withSkeleton(map) {
+  const core = new Set(map.edges.map((e) => e.id));
+  addSkeleton(map);
+  const byId = new Map(map.nodes.map((n) => [n.id, n]));
+  const fresh = map.edges.filter((e) => !core.has(e.id) && e.from < e.to);
+  map.buildings = map.buildings.filter((b) => {
+    if (!b.id.startsWith("lot-") || !b.pos || !b.footprint) return true;
+    const c = rectCorners(b.pos, b.footprint.w, b.footprint.d, b.footprint.rot ?? 0);
+    return !fresh.some((e) => { const p = byId.get(e.from), q = byId.get(e.to); return rectHitsSegment(c, [p.x, p.y], [q.x, q.y], e.widthM / 2 + 2.5); });
+  });
+  return map;
 }
 
 export default buildCityMap;

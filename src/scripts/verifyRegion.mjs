@@ -52,9 +52,9 @@ check("the old core is the built city's bounds", CORE_RECT[2] === CITY_BOUNDS.wi
 check("the old core is one district of the region", regionDistrictAt(1200, 950)?.id === "oldCore");
 check("and keeps its own districts", ["downtown", "littleTokyo", "university", "portside"].every((id) => DISTRICTS.some((d) => d.id === id)), `${DISTRICTS.length}`);
 const city = buildCityMap();
-const wetNodes = city.nodes.filter((n) => isWater(n.x, n.y, 5));
+const wetNodes = city.nodes.filter((n) => isWater(n.x, n.y, n.skeleton ? 0 : 5));
 const wetBuildings = city.buildings.filter((b) => b.pos && isWater(b.pos.x, b.pos.y, 5));
-check("no street node of the core is in the water", wetNodes.length === 0, wetNodes.slice(0, 3).map((n) => n.id).join(","));
+check("no street node is in the water (core with a 5 m bank)", wetNodes.length === 0, wetNodes.slice(0, 3).map((n) => n.id).join(","));
 check("no building of the core is in the water", wetBuildings.length === 0, wetBuildings.slice(0, 3).map((b) => b.id).join(","));
 check("the station is still where calls start", !!city.nodes.find((n) => n.id === city.station));
 

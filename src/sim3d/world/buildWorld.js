@@ -28,7 +28,7 @@ const BUILDING_DEFAULT = {
 
 const hex = (h) => Color3.FromHexString(h).toLinearSpace();
 const PALETTE = {
-  ground: "#7E8C6A", water: "#3F6F8C", sand: "#D8C9A3", field: "#7F9450", fallow: "#9C8763", bank: "#7A6E58", channel: "#A7A49C", asphalt: "#3E4247", intersection: "#44484D", sidewalk: "#B9B6AE", curb: "#9C988F",
+  ground: "#7E8C6A", water: "#3F6F8C", sand: "#D8C9A3", field: "#7F9450", fallow: "#9C8763", bank: "#7A6E58", channel: "#A7A49C", ballast: "#7D766C", rail: "#5A5550", asphalt: "#3E4247", intersection: "#44484D", sidewalk: "#B9B6AE", curb: "#9C988F",
   yellow: "#E6C34A", white: "#F2F0E8", pole: "#5A5E63", stopRed: "#C0392B", signalBox: "#2E3236",
   house: ["#E8DCC6", "#D9C9B0", "#C9D6DF", "#E3D3D9", "#D8E0CC"], roof: ["#7A4A3A", "#5E5A56", "#6B4E3D", "#4F5B66"],
   business: ["#D8CDB8", "#C8BFB0", "#BFC8CC"], hospital: "#E6E8EA", station: "#D9D2C4", trim: "#2B2F33", glass: "#46606E",
@@ -58,6 +58,7 @@ const MERGE_TILE = 120, COL_TILE = 60, COL_ON = 170, COL_OFF = 230, SIGN_ON = 13
 // the view distance, not the size of the map. Two merge tiles to a chunk keep the merge intact.
 // Chunks inside the collider ring are built at once (a wall must exist before it can be hit);
 // the rest are built nearest first, a few per pass, so crossing a chunk edge does not stall.
+const BRIDGE_LIFT = 0.2; // m: deck top above the ground, clear of the 0.15 m water surface
 export const CHUNK = 2 * MERGE_TILE, GEO_MARGIN = 60, GEO_DROP = 180, GEO_PER_PASS = 3; // m, m, m, chunks
 // The planning grid behind the per-building streams (fit-outs, signs): a query looks at nearby
 // cells only, so a pass costs the same in a 100 km^2 city as in this one.
@@ -203,28 +204,32 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const s0 = ra, s1 = L - rb, len = s1 - s0;
     if (len > 1) r.geom = { ux, uy, nx, ny, L, s0, s1, rotY };
     later((a.x + b.x) / 2, (a.y + b.y) / 2, () => {
+    // A bridge deck stands clear of the water (whose surface is 0.15 m up) and carries its own
+    // collider, so wheels and feet ride on it; elsewhere the ground collider is the road.
+    const lift = r.e.bridge ? BRIDGE_LIFT : 0;
     // Road surface, trimmed into the intersection pads so ends hide under them.
-    add(flatBox(`road_${r.e.id}`, (a.x + b.x) / 2, (a.y + b.y) / 2, L, width, 0, 0.02, rotY), "asphalt", PALETTE.asphalt);
+    add(flatBox(`road_${r.e.id}`, (a.x + b.x) / 2, (a.y + b.y) / 2, L, width, 0, 0.02 + lift, rotY), "asphalt", PALETTE.asphalt);
+    if (lift) deferBox("deck", (a.x + b.x) / 2, (0.02 + lift) / 2, (a.y + b.y) / 2, width + 2 * SIDEWALK_W, 0.02 + lift, L, rotY);
     if (len <= 1) return;
     const at = (s, off) => ({ x: a.x + ux * s + nx * off, y: a.y + uy * s + ny * off });
     // Center line: double yellow on multi-lane two-way roads, dashed yellow on two-lane locals. [MUTCD]
     if (r.lanes >= 4) {
       for (const off of [-0.15, 0.15]) {
         const p = at((s0 + s1) / 2, off);
-        add(flatBox("cl", p.x, p.y, len, 0.12, 0.02, 0.005, rotY), "yellow", PALETTE.yellow);
+        add(flatBox("cl", p.x, p.y, len, 0.12, 0.02 + lift, 0.005, rotY), "yellow", PALETTE.yellow);
       }
       // Lane lines between same-direction lanes: 3 m dashes, 9 m gaps. [MUTCD]
       const laneW = width / r.lanes;
       for (const side of [-1, 1]) for (let k = 1; k < r.lanes / 2; k++) {
         for (let s = s0 + 2; s + 3 < s1; s += 12) {
           const p = at(s + 1.5, side * k * laneW);
-          add(flatBox("ll", p.x, p.y, 3, 0.12, 0.02, 0.005, rotY), "white", PALETTE.white);
+          add(flatBox("ll", p.x, p.y, 3, 0.12, 0.02 + lift, 0.005, rotY), "white", PALETTE.white);
         }
       }
     } else if (r.lanes === 2 && width >= 8) {
       for (let s = s0 + 2; s + 3 < s1; s += 12) {
         const p = at(s + 1.5, 0);
-        add(flatBox("cl", p.x, p.y, 3, 0.12, 0.02, 0.005, rotY), "yellow", PALETTE.yellow);
+        add(flatBox("cl", p.x, p.y, 3, 0.12, 0.02 + lift, 0.005, rotY), "yellow", PALETTE.yellow);
       }
     }
     // Sidewalks with curbs, both sides, cut back at each end for the crossing.
@@ -233,10 +238,16 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const c0 = s0 + (ra ? SIDEWALK_W : 0), c1 = s1 - (rb ? SIDEWALK_W : 0);
       if (c1 - c0 < 1) continue;
       const p = at((c0 + c1) / 2, off);
-      add(flatBox("sw", p.x, p.y, c1 - c0, SIDEWALK_W, 0, CURB_H, rotY), "sidewalk", PALETTE.sidewalk);
+      add(flatBox("sw", p.x, p.y, c1 - c0, SIDEWALK_W, 0, CURB_H + lift, rotY), "sidewalk", PALETTE.sidewalk);
       const pc = at((c0 + c1) / 2, side * (width / 2 + 0.08));
-      add(flatBox("curb", pc.x, pc.y, c1 - c0, 0.16, 0, CURB_H + 0.01, rotY), "curb", PALETTE.curb);
-      deferBox("sw_col", p.x, CURB_H / 2, p.y, SIDEWALK_W + 0.16, CURB_H, c1 - c0, rotY);
+      add(flatBox("curb", pc.x, pc.y, c1 - c0, 0.16, 0, CURB_H + 0.01 + lift, rotY), "curb", PALETTE.curb);
+      deferBox("sw_col", p.x, (CURB_H + lift) / 2, p.y, SIDEWALK_W + 0.16, CURB_H + lift, c1 - c0, rotY);
+      if (lift) {
+        // Bridge railing: a concrete barrier about 1.07 m high on the outer edge. [A: AASHTO 42 in]
+        const pr = at((c0 + c1) / 2, side * (width / 2 + SIDEWALK_W + 0.15));
+        add(flatBox("railing", pr.x, pr.y, c1 - c0, 0.3, lift, 1.07 + CURB_H, rotY), "curb", PALETTE.curb);
+        deferBox("rail_col", pr.x, lift + (1.07 + CURB_H) / 2, pr.y, 0.3, 1.07 + CURB_H, c1 - c0, rotY);
+      }
     }
     });
   }
@@ -773,6 +784,58 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
 
   if (map.region) buildGeography(map.region.geography);
+  if (map.rail) buildRail(map.rail);
+
+  /**
+   * Rail: ballast and two rails at standard gauge, in pieces per chunk; the ballast stops short
+   * of a level crossing so the road runs over flush rails. Crossbuck posts either side of each
+   * crossing and a platform at each station.
+   */
+  function buildRail(rail) {
+    const GAUGE = 1.435, CLEAR = 9; // m: [A] standard gauge; ballast kept off the roadway
+    const near = (x, z) => rail.crossings.some((c) => Math.hypot(c.x - x, c.y - z) < CLEAR);
+    for (const l of rail.lines) for (let i = 1; i < l.line.length; i++) {
+      const [ax, az] = l.line[i - 1], [bx, bz] = l.line[i], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
+      const rotY = Math.atan2(bx - ax, bz - az), STEP = 20;
+      for (let s0 = 0; s0 < L; s0 += STEP * 6) {
+        const s1 = Math.min(L, s0 + STEP * 6), mx = ax + ux * (s0 + s1) / 2, mz = az + uz * (s0 + s1) / 2;
+        later(mx, mz, () => {
+          for (let s = s0; s < s1; s += STEP) {
+            const e = Math.min(s1, s + STEP), cx = ax + ux * (s + e) / 2, cz = az + uz * (s + e) / 2, len = e - s;
+            const flush = near(cx, cz);
+            if (!flush) add(flatBox("ballast", cx, cz, len, 3.6, 0, 0.25, rotY), "ballast", PALETTE.ballast);
+            for (const side of [-1, 1]) {
+              const ox = uz * side * GAUGE / 2, oz = -ux * side * GAUGE / 2;
+              add(flatBox("rail", cx + ox, cz + oz, len, 0.08, flush ? 0 : 0.25, flush ? 0.05 : 0.15, rotY), "rail", PALETTE.rail);
+            }
+          }
+        });
+      }
+    }
+    for (const c of rail.crossings) later(c.x, c.y, () => {
+      for (const side of [-1, 1]) {
+        // Crossbuck on a post on each approach corner. [A: MUTCD 8B.03]
+        const x = c.x + side * 7, z = c.y + side * 7;
+        const post = MeshBuilder.CreateCylinder("xpost", { diameter: 0.12, height: 3.2, tessellation: 8 }, scene);
+        post.position.set(x, 1.6, z); add(post, "xpost", "#E8E8E2");
+        for (const k of [1, -1]) {
+          const arm = MeshBuilder.CreateBox("xbuck", { width: 1.2, height: 0.22, depth: 0.03 }, scene);
+          arm.position.set(x, 2.9, z); arm.rotation.set(0, Math.PI / 4, k * Math.PI / 4); add(arm, "xpost", "#E8E8E2");
+        }
+        deferBox("xpost_col", x, 1.6, z, 0.12, 3.2, 0.12, 0);
+      }
+    });
+    for (const l of rail.lines) for (const st of l.stations) later(st.at[0], st.at[1], () => {
+      const [ax, az] = l.line[0], [bx, bz] = l.line[l.line.length - 1];
+      const rotY = Math.abs(bx - ax) > Math.abs(bz - az) ? Math.PI / 2 : 0, along = rotY ? [1, 0] : [0, 1];
+      for (const side of [-1, 1]) {
+        // Side platforms 120 m by 5 m, about 1.1 m above the rail head. [G]
+        const x = st.at[0] + side * 4.7 * along[1], z = st.at[1] + side * 4.7 * along[0];
+        add(flatBox("platform", x, z, 120, 5, 0, 1.1, rotY), "curb", PALETTE.curb);
+        deferBox("platform_col", x, 0.55, z, 5, 1.1, 120, rotY);
+      }
+    });
+  }
 
   /**
    * Geography, chunk by chunk: the ocean and the bay (always there, two planes), and per chunk

@@ -132,6 +132,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
       // Map panel.
       const mx = 250, my = 36, mw = 255, mh = 278;
       c.fillStyle = "#101E24"; c.fillRect(mx, my, mw, mh);
+      c.save(); c.beginPath(); c.rect(mx, my, mw, mh); c.clip(); // roads past the old core run off the panel
       const B = map.bounds, sc = Math.min(mw / B.width, mh / B.height) * 0.92;
       const P = (x, y) => [mx + 10 + x * sc, my + mh - 10 - y * sc];
       c.lineWidth = 3; c.strokeStyle = "#4A5A60";
@@ -145,6 +146,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
       c.fillStyle = "#FF5A4A"; c.beginPath(); c.arc(tx, ty, 6, 0, Math.PI * 2); c.fill();
       const [ax, ay] = P(amb.x, amb.y);
       c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(ax, ay, 5, 0, Math.PI * 2); c.fill();
+      c.restore();
     }
     c.font = "13px sans-serif"; c.fillStyle = "#7FA8B4";
     c.fillText(`${(Math.hypot(amb.vx, amb.vy) / MPH).toFixed(0)} mph`, 12, H - 12);

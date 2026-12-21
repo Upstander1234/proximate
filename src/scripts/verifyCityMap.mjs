@@ -28,7 +28,8 @@ const untyped = map.edges.filter((e) => !e.type || !e.name || !(e.speedMph > 0) 
 check("every road has a type, a name, a speed and a width", untyped.length === 0, untyped.slice(0, 2).map((e) => e.id).join(","));
 
 // 2. Nothing outside the map, and nothing standing in a roadway.
-const outside = map.nodes.filter((n) => n.x < 0 || n.y < 0 || n.x > CITY_BOUNDS.width || n.y > CITY_BOUNDS.height);
+// The core's junctions stay inside the core; the region's road skeleton (skeleton.js) runs out to 10 km.
+const outside = map.nodes.filter((n) => n.x < 0 || n.y < 0 || n.x > (n.skeleton ? 10000 : CITY_BOUNDS.width) || n.y > (n.skeleton ? 10000 : CITY_BOUNDS.height));
 check("every junction is inside the map", outside.length === 0, outside.slice(0, 2).map((n) => n.id).join(","));
 
 const roads = [];
