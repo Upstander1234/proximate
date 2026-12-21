@@ -46,7 +46,7 @@ export function createBvmSession({ scene, canvas, patient, handsOn, sceneUi, hel
 
   const seal = () => (live && moves ? sealFraction(moves.state, moves.pressing) : 0);
 
-  function useMode(m) {
+  function setGrip(m) {
     // The mask stays where it is on the face when the grip changes; the press starts over.
     const keep = moves?.state;
     mode = m; moves = createMoves(BVM_MASK[m]);
@@ -56,7 +56,7 @@ export function createBvmSession({ scene, canvas, patient, handsOn, sceneUi, hel
   function start() {
     if (live) return;
     live = true; since = 0;
-    moves = null; useMode("one");
+    moves = null; setGrip("one");
     before = scene.activeCamera;
     const f = face();
     // Kneeling above the head: the eye over the forehead, looking down the face toward the chin.
@@ -83,8 +83,8 @@ export function createBvmSession({ scene, canvas, patient, handsOn, sceneUi, hel
     if (mode === "one") {
       const why = helperReason?.();
       if (why) { sceneUi.note(why); return; }
-      if (sceneUi.mask.helper(true)) useMode("two");
-    } else if (sceneUi.mask.helper(false)) useMode("one");
+      if (sceneUi.mask.helper(true)) setGrip("two");
+    } else if (sceneUi.mask.helper(false)) setGrip("one");
   }
 
   // Captured first, so walking, the ring and the pause menu do not also act on these.
