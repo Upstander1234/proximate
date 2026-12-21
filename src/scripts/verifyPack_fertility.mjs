@@ -490,5 +490,30 @@ ok(dashFailures.length === 0, `no em/en dashes in player text (${dashFailures.jo
   ok(again < share, `a second cycle costs less once the deductible is met ($${again})`);
 }
 
+// Test 27: The other clinic visits are billed through the plan too, once each.
+for (const [id, service, charge] of [["contraceptionConsult", "Contraception consultation", 40], ["fertilityTesting", "Fertility testing", 250],
+  ["donorConsult", "Donor consultation", 200], ["couplesCounseling", "Couples counseling", 80], ["prenatalVisit", "Prenatal visit", 120]]) {
+  const act = pack.activities.find((a) => a.id === id);
+  ok(!("money" in (act.effects || {})), `${id} is not also charged through effects.money`);
+  const g = base({ money: 5000, age: 30 });
+  if (id === "couplesCounseling") g.life.fertility = { relationshipStrain: 8 };
+  if (id === "prenatalVisit") g.life.fertility = { pregnancy: { week: 12, complications: [], prenatalVisits: 0 } };
+  const cash = act.run(g, makeRng(5));
+  ok(g.money - cash.money === charge && cash.life.health?.bills?.some((b) => b.service === service), `${id} uninsured: the whole $${charge}, on the health bills`);
+  const insured = enroll(structuredClone(g), "marketplace");
+  const met = { ...insured, life: { ...insured.life, health: { ...insured.life.health, insurance: { ...insured.life.health.insurance, deductibleMet: 1800 } } } };
+  const paid = met.money - act.run(met, makeRng(5)).money;
+  // Past the deductible the player pays the copay plus coinsurance, never more than the charge:
+  // a visit cheaper than the plan's copay costs the same as without the plan.
+  ok(charge > 45 ? paid < charge : paid <= charge, `${id} with the deductible met costs $${paid} of $${charge}`);
+}
+{
+  const act = pack.activities.find((a) => a.id === "startContraception");
+  const g = base({ money: 5000, age: 30 });
+  const out = act.run(g, makeRng(2));
+  const method = CONTRACEPTION[out.life.fertility.contraception];
+  ok(g.money - out.money === method.cost && out.life.health?.bills?.some((b) => b.service === method.name), "startContraception uninsured: the method's whole cost, on the health bills");
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
