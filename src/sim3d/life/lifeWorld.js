@@ -16,13 +16,14 @@
 // No Babylon and no DOM: src/scripts/verifyLife3d.mjs runs it in Node.
 import {
   LOCATIONS, ACTIVITIES, JOBS, COURSES, OPENING_DAY, blockedReason, doActivity, advance, canVisit, applyJob,
-  applyBlock, quitJob, startableShift, startPagedShift, pagedJob, workShift, nextPage, settleShiftIfOver,
+  applyBlock, quitJob, startableShift, startPagedShift, workShift, nextPage, settleShiftIfOver,
   finishLifeCall, courseBlock, enrollCourse, courseSessionNow, attendCourse, classNow, attendClass, travel,
-  travelBlock, newLife, PATHS,
+  travelBlock, newLife, PATHS, refuseImpairedShift,
 } from "../../campaign/life.js";
+import { CH1_CALL_POOL, CH1_CALLS_PER_SHIFT, seedCh1Queue } from "../../campaign/chapter1.js";
 import { modesFor, depart, arrive } from "../../campaign/transport.js";
 import { activityShown } from "../../campaign/gates.js";
-import { bac, crashing, hungover } from "../../campaign/conduct.js";
+import { bac, crashing, hungover, intoxicated } from "../../campaign/conduct.js";
 import { packStatus } from "../../campaign/life.js";
 import { dueInterrupt, eventById } from "../../campaign/storyEvents.js";
 import { STARTING_MONEY } from "../../campaign/core.js";
@@ -120,14 +121,26 @@ export function placeEntries(g, placeId) {
   return out;
 }
 
+// PATROL's calls are Chapter 1's: its own pool, drawn by its own rule (seedCh1Queue), with
+// the frequent flyer in one slot now and then. In 2D the shift also runs Chapter 1's story
+// (station, roster, the talk afterwards); in 3D it is a paged shift like the others, and the
+// story stays in 2D.
+const patrolJob = (jobId) => JOBS[jobId]?.calls === "ch1";
+const callPool = (jobId) => (patrolJob(jobId) ? CH1_CALL_POOL : Array.isArray(JOBS[jobId]?.calls) ? JOBS[jobId].calls : []);
+
 /** The 3D-playable scenarios a job's calls can be drawn from. */
-export const playableCalls = (jobId) => (Array.isArray(JOBS[jobId]?.calls) ? JOBS[jobId].calls.filter((s) => PLAYABLE.includes(s)) : []);
+export const playableCalls = (jobId) => callPool(jobId).filter((s) => PLAYABLE.includes(s));
+
+/**
+ * How the 3D call runs for a pending call: the scenario, and for PATROL the foot unit
+ * (game/call3d.js `unit=patrol`: on foot, first-aid backpack, county EMS takes over).
+ */
+export const callParams = (pending) => ({ scen: pending.scen, ...(patrolJob(pending.jobId) ? { unit: "patrol" } : {}) });
 
 function shiftEntry(g, jobId) {
   const job = JOBS[jobId];
   const label = `Start your ${job.name} shift`;
   if (!job.calls) return { id: "shift_now", group: "Now", label, reason: null, act: (s) => workShift(s, jobId) };
-  if (!pagedJob(jobId)) return { id: "shift_now", group: "Now", label, reason: "This shift runs the Chapter 1 story, which is not in 3D yet", act: (s) => s };
   const calls = playableCalls(jobId);
   if (!calls.length) return { id: "shift_now", group: "Now", label, reason: "None of this job's calls can be played in 3D yet", act: (s) => s };
   return { id: "shift_now", group: "Now", label, reason: null, act: (s, rng) => startShift3d(s, jobId, rng) };
@@ -139,11 +152,27 @@ function shiftEntry(g, jobId) {
  * the 3D game has it. Page times and count are the campaign's.
  */
 export function startShift3d(g, jobId, rng = Math.random) {
-  const n = startPagedShift(g, jobId, rng);
+  const n = patrolJob(jobId) ? startPatrolShift(g, jobId, rng) : startPagedShift(g, jobId, rng);
   if (!n.life.onShift) return n;
   const pool = playableCalls(jobId);
   const pages = n.life.onShift.pages.map((p) => (PLAYABLE.includes(p.scen) ? p : { ...p, scen: pool[Math.floor(rng() * pool.length)] }));
   return { ...n, life: { ...n.life, onShift: { ...n.life.onShift, pages } } };
+}
+
+/**
+ * PATROL as a paged shift: startPagedShift's rules (the shift must be startable, an impaired
+ * volunteer is sent home, pages spread over the hours), with Chapter 1's queue for the calls.
+ */
+function startPatrolShift(g, jobId, rng) {
+  if (startableShift(g.life) !== jobId) return g;
+  if (intoxicated(g)) return refuseImpairedShift(g, jobId);
+  const job = JOBS[jobId], start = g.life.day * 24 + job.start, end = start + job.hours;
+  const slotLen = (job.hours - 1) / CH1_CALLS_PER_SHIFT;
+  const pages = seedCh1Queue(g).map((scen, i) => ({ scen, t: start + i * slotLen + 0.25 + rng() * (slotLen * 0.6), fired: false, done: false }));
+  const l = g.life;
+  const life = { ...l, worked: { ...l.worked, [jobId]: l.day }, workedToday: true, onShift: { jobId, end, pages },
+    log: [...(l.log || []), { day: l.day, hour: l.hour, text: `Shift started: ${job.name}.` }] };
+  return { ...g, life };
 }
 
 /**
