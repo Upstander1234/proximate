@@ -236,6 +236,11 @@ Full background for each is in git history; search it by subject.
   first, optional model; scripted answers never add clinical facts), voice in and out,
   hold-key interaction ring, pause menu and settings, minimap, four scenarios, BVM,
   manual BP, 3D monitor, people and hands animation, transport, handoff, debrief.
+  The city is 100 km^2 (2026-12-21): the old core (`world/maps/cityMap.js`, ids unchanged)
+  plus `region.js` (districts, geography), `skeleton.js` (roads, bridges, rail),
+  `sites.js` (stations, hospitals) and `fillRegion.js` (kit lots), all added after the
+  core; `buildWorld` loads it in 240 m chunks round the player. Checks: `verifyRegion`,
+  `verifyRoadSkeleton`, `verifySites`, `tools/browser/measureCity3d.mjs`.
   Art direction: photorealism (owner decided 2026-12-21; we model everything in-house that we can); first pass is lighting and materials
   (`render/photoreal.js`; the cel version is kept at
   `render/toon.cel.js.bak`). ACM-E assets are reference only.
