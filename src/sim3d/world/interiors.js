@@ -11,6 +11,8 @@
 // by a straight stair (see "Stairs" below); a footprint too short to hold one keeps its
 // upper floors as solid mass above the ceiling.
 
+import { walkUpPlan, FLOOR_TO_FLOOR as WALK_UP_FLOOR_H } from "./walkUpPlan.js";
+
 export const CEILING_H = 2.7;   // [A] typical US finished ceiling, 8 to 9 ft
 export const WALL_T = 0.15;     // [A] 2x4 stud wall with board both sides
 export const DOOR_W = 0.9;      // [A] standard interior door, 32 in clear
@@ -250,6 +252,19 @@ const BY_TYPE = {
  * in the local frame) and the gaps the shell walls need for its doors.
  */
 export function interiorLayout(type, fp, floors = 1) {
+  // A walk-up is not one of the generic plans: its stair is the flight the stair chair's rules were
+  // written against, so its storey height and room sizes come out of walkUpPlan.js, not from here.
+  // See src/sim3d/world/walkUp.js for how it is built and src/scripts/verifyApartment.mjs for the
+  // measurements. Falls back to the ordinary residence where the footprint is too small for one.
+  if (type === "walkUp") {
+    const wu = walkUpPlan(fp.w / 2, fp.d / 2, Math.max(2, floors));
+    if (wu) {
+      return { plan: "walkUp", X: wu.X, Z: wu.Z, walls: wu.walls[0], floors: wu.floors[0], rooms: wu.rooms,
+        local: wu.local ?? {}, shellDoors: wu.shellDoors, frontDoor: wu.frontDoor, stair: null,
+        walkUp: wu, floorH: WALK_UP_FLOOR_H };
+    }
+    type = "residence";
+  }
   // A map may name the plan straight out (building.interior: "residence").
   const name = LAYOUTS[type] ? type : (BY_TYPE[type] ?? "corridorBlock");
   const X = fp.w / 2, Z = fp.d / 2;

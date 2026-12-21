@@ -257,14 +257,20 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
    * be a way through wide enough for a body and the people holding it, and floor at the far end to
    * put them down on. It takes real time, and the engine keeps running while it does.
    */
-  function startDrag(to, floor = patient.floor, yaw = to.yaw ?? patient.yaw) {
+  function startDragOk(to, floor = patient.floor, yaw = to?.yaw ?? patient.yaw) {
     if (dragJob) return no("You are already moving them.");
     if (!handsFree()) return no("Your hands are full.");
+    if (!to) return no("Nowhere to put them.");
     if (floor !== patient.floor) return no("Not up or down the stairs by hand.");
     if (!bodyFits(to, yaw, floor)) return no("There is no floor to put them down on.");
     if (!connectedNear(plan, floor, patient.local, to, 0.4, { r: DRAG_PATH_R, props: withLeaves(floor), clears: STEP_OVER_H })) {
       return no("Nothing is going through there without moving something first.");
     }
+    return yes;
+  }
+  function startDrag(to, floor = patient.floor, yaw = to.yaw ?? patient.yaw) {
+    const ok = startDragOk(to, floor, yaw);
+    if (ok.why) return ok;
     const d = dist(patient.local, to);
     const speed = crew() >= 2 ? DRAG_TWO_MPS : DRAG_ONE_MPS;
     dragJob = { to: { x: to.x, z: to.z }, yaw, left: d / speed, from: { ...patient.local }, total: d / speed };
@@ -364,7 +370,9 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     props: liveProps, piece: (id) => byId.get(id), plan,
     gaze, openPiece, isOpen, search, searchOk, searched: () => [...searched], found: () => found.slice(),
     startShove, startShoveOk, shove, endShove, get shoving() { return shoveJob?.id ?? null; },
-    freeStations, roomToWork, bodyFits, startDrag, get dragging() { return !!dragJob; },
+    freeStations, roomToWork, bodyFits, startDrag, startDragOk, get dragging() { return !!dragJob; },
+    /** A piece's name in plain words, for whatever is naming what the crosshair is on. */
+    label: (id) => byId.get(id)?.name ?? String(id).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(),
     patient, nameOfPoint, setDoor, doorOpen: (id) => openDoors.has(id), openDoorIds: () => new Set(openDoors),
     entriesFor, update,
     /** For the check: the floor a storey sits at. */

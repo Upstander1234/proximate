@@ -300,6 +300,35 @@ const build = () => {
     plan.flights.filter((f) => f.floor === 0).length === plan.stairs.flightsPerFloor, `${plan.flights.length} flights in ${plan.storeys} storeys`);
 }
 
+// --- what the ring asks the search layer ----------------------------------------------------------
+{
+  const { a } = build();
+  const spot = a.workSpots()[0];
+  check("asking whether a drag would work does not start one",
+    a.startDragOk(spot, plan.unitFloor, spot.yaw).ok && !a.dragging);
+  check("and asking about nowhere is refused rather than thrown", !a.startDragOk(null).ok, a.startDragOk(null).why);
+  check("a piece can be named in plain words", a.label("coffeeTable") === "coffee table", a.label("coffeeTable"));
+  const entries = a.entriesFor("mirrorCab", plan.rooms.bathroom);
+  check("a cabinet within reach offers opening it and going through it", entries.length === 2, entries.map((e) => e.id).join(" "));
+  const far = a.entriesFor("mirrorCab", plan.rooms.bedroom);
+  check("the same cabinet from the bedroom is out of reach", far.length === 1 && far[0].disabled(), far[0]?.reason ?? "");
+  check("a fixed piece offers nothing to push", a.entriesFor("toilet", plan.rooms.bathroom).every((e) => !/push/.test(e.id)));
+}
+
+// --- the storeys above the call's own ------------------------------------------------------------
+{
+  const top = plan.storeys - 1;
+  check("the stair keeps climbing past the call's floor", plan.flights.some((f) => f.floor >= plan.unitFloor), `${plan.flights.length} flights`);
+  check("and there is floor to arrive on up there, not a hole", (plan.floors[top] ?? []).length > 0, `storey ${top}`);
+  check("with a guard along the shaft on every landing",
+    [...Array(plan.storeys - 1).keys()].slice(plan.unitFloor - 1).every((k) => plan.rails.some((r) => r.floor === k + 1)),
+    plan.rails.map((r) => `floor ${r.floor}`).join(", "));
+  check("both flats up there are locked, so the call cannot wander into one",
+    plan.doors.filter((d) => d.floor === top).length === 2 && plan.doors.filter((d) => d.floor === top).every((d) => d.locked));
+  check("and the call's own floor is not locked like them",
+    plan.doors.some((d) => d.floor === plan.unitFloor && !d.locked && d.kind === "unit"));
+}
+
 // --- the walking surface agrees with the walker's reachability ------------------------------------
 {
   const r = reachable(plan, plan.unitFloor, plan.rooms.landing, { r: WALK_R });

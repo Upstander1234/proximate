@@ -165,6 +165,16 @@ export function walkUpPlan(X, Z, storeys = 3) {
     { id: "closet", floor: unitFloor, axis: "x", fixed: closet.z1, at: closet.x1 - 0.7, w: 0.76, hinge: -1, swing: -1, kind: "interior", room: "closet" },
   ];
 
+  // Storeys above the call's own: a bare landing with two locked doors, so the stair arrives
+  // somewhere and nobody walks off the top flight into the shaft. Nothing inside those flats is
+  // built, because the call never goes in.
+  for (let k = unitFloor + 1; k < storeys; k++) {
+    doors.push(
+      { id: `apt${k + 1}a`, floor: k, axis: "z", fixed: landX1, at: -0.52, w: DOOR_W, hinge: 1, swing: -1, locked: true, kind: "unit", opensOnto: "landing" },
+      { id: `apt${k + 1}b`, floor: k, axis: "z", fixed: landX1, at: 0.52, w: DOOR_W, hinge: 1, swing: -1, locked: true, kind: "unit", opensOnto: "landing" },
+    );
+  }
+
   // Walls floor by floor, in interiors.js's own shape. A LOCKED door is not a gap: it is a wall
   // with a leaf in it, which is exactly what a locked door is to somebody trying to walk through.
   const doorGaps = (floor, axis, fixed) => doors
@@ -180,6 +190,11 @@ export function walkUpPlan(X, Z, storeys = 3) {
     wall(0, "x", zLo, coreX0, coreX1),
     wall(0, "x", zHi, coreX0, coreX1),
     { axis: "x", fixed: slotA[1] + STRINGER_T / 2, a: half.x1, b: coreX1, gaps: [], thick: STRINGER_T },
+  ];
+  const topLanding = (k) => [
+    wall(k, "x", zLo, coreX0, landX1),
+    wall(k, "x", zHi, coreX0, landX1),
+    wall(k, "z", landX1, zLo, zHi),               // both flats on that storey are locked, so solid
   ];
   const upper = [
     wall(unitFloor, "x", zLo, coreX0, landX1),    // the landing's sides
@@ -203,6 +218,7 @@ export function walkUpPlan(X, Z, storeys = 3) {
     hole: { x0: coreX0, x1: coreX1, z0: zLo, z1: zHi, headroom: FLOOR_TO_FLOOR - SOFFIT_T },
     flights, walls: { 0: ground, [unitFloor]: upper }, doors, props: [],
   };
+  for (let k = unitFloor + 1; k < storeys; k++) partial.walls[k] = topLanding(k);
   partial.props = props({ unit: u, kitchen: kit, bathroom: bath, living: liv, nook, bedroom: bed, closet,
     hall: { x0: landX1, x1: X, z0: zLo, z1: zHi }, landing: { x0: coreX1, x1: landX1, z0: zLo, z1: zHi } });
   // Anchors are picked only from floor the crew can actually walk to from the door, so a pocket
@@ -227,6 +243,13 @@ export function walkUpPlan(X, Z, storeys = 3) {
     closet: { ...spot(unitFloor, closet), floor: unitFloor },
   };
 
+  const aboveWalls = {}, aboveFloors = {}, aboveRails = [];
+  for (let k = unitFloor + 1; k < storeys; k++) {
+    aboveWalls[k] = topLanding(k);
+    aboveFloors[k] = [{ x0: coreX1, x1: landX1, z0: zLo, z1: zHi, mat: "tile" }];
+    aboveRails.push({ axis: "z", fixed: coreX1, a: zLo, b: slotA[1] + STRINGER_T, floor: k });
+  }
+
   const rects = { unit: u, kitchen: kit, bathroom: bath, living: liv, nook, bedroom: bed, closet, half,
     core: { x0: coreX0, x1: coreX1, z0: zLo, z1: zHi },
     landing: { x0: coreX1, x1: landX1, z0: zLo, z1: zHi },
@@ -237,17 +260,19 @@ export function walkUpPlan(X, Z, storeys = 3) {
     plan: "walkUp", X, Z, storeys, unitFloor,
     stairs: { rise: RISE, run: RUN, stepsPerFlight: RISERS_PER_FLIGHT, flightsPerFloor: FLIGHTS_PER_FLOOR, width: STAIR_W },
     core: rects.core, half, flights, slotA, slotB, rects, rooms, doors,
-    walls: { 0: ground, [unitFloor]: upper },
+    walls: { 0: ground, [unitFloor]: upper, ...aboveWalls },
     // The opening each upper slab needs: the whole shaft, because the half landing needs the code's
     // headroom as much as the flights do.
     hole: { ...rects.core, headroom: FLOOR_TO_FLOOR - SOFFIT_T },
     floors: {
       0: [{ ...rects.hall, mat: "tile" }, { ...rects.landing, mat: "tile" }, { ...rects.half, mat: "tile" }],
       [unitFloor]: [{ ...rects.landing, mat: "tile" }, { ...u, mat: "wood" }, { ...kit, mat: "vinyl" }, { ...bath, mat: "tile" }],
+      ...aboveFloors,
     },
     // The guard along the open side of the stairwell: the part of the slab edge flight b does not
     // arrive at.
-    rails: [{ axis: "z", fixed: coreX1, a: zLo, b: slotA[1] + STRINGER_T, floor: unitFloor }],
+    rails: [{ axis: "z", fixed: coreX1, a: zLo, b: slotA[1] + STRINGER_T, floor: unitFloor },
+      ...aboveRails],
     props: partial.props,
     shellDoors: { px: [gap(0, ENTRY_DOOR_W)], mx: [], pz: [], mz: [] },
     frontDoor: { x: X + 1.2, z: 0 },

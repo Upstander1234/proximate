@@ -68,8 +68,10 @@ export const SLICE_MAP = {
       // node h2), facing the ambulance entrance. Same dx/dy convention as offset.
       bay: { dx: 18, dy: 12 } },
     // The opioid-overdose call (scenario `od`) happens here.
+    // The test map's call address. A walk-up needs a footprint of at least 9.85 by 13 m
+    // (MIN_W, MIN_D in src/sim3d/world/walkUpPlan.js), which the 12 by 10 house default is not.
     { id: "slice-house1", type: "house", name: "418 Elm Street", node: "e2", offset: { dx: -35, dy: 0 },
-      interior: "residence" }, // enterable: the 3D call scene
+      footprint: { w: 11, d: 14 }, floors: 3, interior: "walkUp" }, // enterable: the 3D call scene
     { id: "slice-house2", type: "house", name: "402 Elm Street", node: "e2", offset: { dx: 35, dy: 10 } },
     { id: "slice-house3", type: "house", name: "12 Oak Lane", node: "o1", offset: { dx: -60, dy: -30 } },
     { id: "slice-biz1", type: "business", name: "Main Street Market", node: "m3", offset: { dx: -40, dy: 30 } },
