@@ -14,6 +14,7 @@ import { isWater } from "./maps/region.js";
 import { VertexData, CreateBoxVertexData, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 import { worldUVs, surfaceTints } from "../render/surfaces.js";
+import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
 
 // Curb-to-curb widths when an edge gives none: US lane 3.5 m (AASHTO 3.3-3.6),
@@ -359,8 +360,18 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
 
   // Buildings are hollow: a shell with its doorways cut, and a fit-out inside it
   // that comes and goes with the player. Local frame: x across the width, z across
-  // the depth, the street door in the +x wall (./interiors.js).
-  const interiorRooms = new Map();   // building id -> room anchors in world space
+  // the depth, the street door in the +x wall unless ./doors.js moved it (layout.streetDoor).
+  // building id -> room anchors in world space, made the first time a building is asked for
+  const interiorRooms = new (class extends Map {
+    get(id) { let v = super.get(id); if (typeof v === "function") super.set(id, (v = v())); return v; }
+    *entries() { for (const id of super.keys()) yield [id, this.get(id)]; }
+    *values() { for (const id of super.keys()) yield this.get(id); }
+    [Symbol.iterator]() { return this.entries(); }
+    forEach(f, t) { for (const [k, v] of this.entries()) f.call(t, v, k, this); }
+  })();
+  // What a walk from a door has to go round, for ./doors.js; made on first use.
+  let doorWalls = null;
+  const doorWorld = () => (doorWalls ??= walkWorld(map));
   const plans = new Map();           // building id -> everything a fit-out needs
   const built = new Map();           // building id -> the meshes and colliders of one fit-out
   const pinned = new Set();          // ids the call needs kept, whatever the distance
@@ -397,20 +408,25 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
 
   /** A shop set back from its street has parking in front: asphalt and stall lines. */
   function apron(rec) {
-    const { pos, rotY, layout } = rec, ux = Math.cos(rotY), uy = -Math.sin(rotY); // the door's side
-    const x0 = pos.x + ux * layout.X, y0 = pos.y + uy * layout.X;
+    // Out from the wall with the street door, across its whole length.
+    const { pos, rotY, layout } = rec, sd = layout.streetDoor, cos = Math.cos(rotY), sin = Math.sin(rotY);
+    const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
+    const w0 = sidePoint(sd.side, layout.X, layout.Z, 0, 0), w1 = sidePoint(sd.side, layout.X, layout.Z, 0, 1);
+    const mid = toW(w0.x, w0.z), out = toW(w1.x, w1.z);
+    const ux = out.x - mid.x, uy = out.y - mid.y, x0 = mid.x, y0 = mid.y;
+    const half = sd.side === "px" || sd.side === "mx" ? layout.Z : layout.X;
     let room = 0;
     for (; room < 14; room += 1) {
       const x = x0 + ux * (room + 1), y = y0 + uy * (room + 1);
       if (roads.some((r) => distToSegment(x, y, r.a, r.b) < r.width / 2 + SIDEWALK_W)) break;
     }
     if (room < 5) return; // no depth for a car
-    const width = layout.Z * 2, at = (out, along) => ({ x: x0 + ux * out - uy * along, y: y0 + uy * out + ux * along });
-    const c = at(room / 2, 0);
-    add(flatBox("apron", c.x, c.y, width, room, 0.004, 0.012, rotY), "apron", PALETTE.asphalt);
+    const width = half * 2, at = (out, along) => ({ x: x0 + ux * out - uy * along, y: y0 + uy * out + ux * along });
+    const c = at(room / 2, 0), turn = { px: 0, pz: -Math.PI / 2, mx: Math.PI, mz: Math.PI / 2 }[sd.side];
+    add(flatBox("apron", c.x, c.y, width, room, 0.004, 0.012, rotY + turn), "apron", PALETTE.asphalt);
     for (let z = -width / 2 + 0.3; z <= width / 2 - 0.3; z += 2.7) { // [A] a 9 ft stall
       const p = at(Math.min(room, 5) / 2, z);
-      add(flatBox("stall", p.x, p.y, 0.1, Math.min(room, 5), 0.016, 0.004, rotY), "white", PALETTE.white);
+      add(flatBox("stall", p.x, p.y, 0.1, Math.min(room, 5), 0.016, 0.004, rotY + turn), "white", PALETTE.white);
     }
   }
 
@@ -817,11 +833,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const id = rec.id;
       if (!rec.sign || signs.has(id) || Math.hypot(rec.pos.x - x, rec.pos.y - z) >= SIGN_ON) continue;
       // In front of the door casing, hood and any shop fascia (./facades.js), over the door.
-      const out = rec.layout.X + 0.32, cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
-      const width = Math.min(rec.layout.Z * 1.6, 4.5);
+      const { X, Z, streetDoor: sd } = rec.layout, cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
+      const along = sd.side === "px" || sd.side === "mx" ? Z : X, width = Math.min(along * 1.6, 4.5);
+      // Over the door, kept on the wall.
+      const lim = Math.max(0, along - width / 2), p = sidePoint(sd.side, X, Z, Math.max(-lim, Math.min(lim, sd.at)), 0.32);
       const m = MeshBuilder.CreatePlane(`sign_${id}`, { width, height: width * 80 / 512 }, scene);
-      m.position.set(rec.pos.x + out * cos, Math.min(3.15, rec.h - 0.45), rec.pos.y - out * sin);
-      m.rotation.y = rec.rotY - Math.PI / 2;
+      m.position.set(rec.pos.x + p.x * cos + p.z * sin, Math.min(3.15, rec.h - 0.45), rec.pos.y - p.x * sin + p.z * cos);
+      // A plane faces -z; turn it to face out of the door's wall.
+      m.rotation.y = rec.rotY + { px: -Math.PI / 2, pz: Math.PI, mx: Math.PI / 2, mz: 0 }[sd.side];
       m.material = signMaterial(rec.sign); m.parent = root; m.isPickable = false;
       signs.set(id, m);
     }
@@ -857,35 +876,49 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (bld.type === "park") { later(pos.x, pos.y, () => buildPark(bld, pos, fp)); continue; }
     const floors = bld.floors ?? def.floors;
     const h = floors * FLOOR_H + 0.6;
-    const rotY = -(fp.rot ?? 0);
     const kind = bld.kind ?? bld.type;
-    // The plan, the shell and the room anchors. The anchors are only numbers, so
-    // they exist for every building from the start, whether its fit-out is built
-    // or not; the call can place a patient in a room it has not walked into yet.
-    const layout = interiorLayout(bld.interior ?? kind, fp, floors);
-    const rec = { id: bld.id, type: bld.type, bld, pos, fp, rotY, h, floors, layout, sign: signText(bld), style: null, site: null };
+    const rec = { id: bld.id, type: bld.type, bld, pos, h, floors, sign: signText(bld), style: null, site: null };
+    // Turn, footprint and plan come from where the street door can go (./doors.js), worked out
+    // the first time anything asks: the walk round the neighbors is too slow to do for every
+    // building at load, and each building's answer is its own, whatever order they are asked in.
+    // The rectangle on the map never changes; a turned building swaps width and depth.
+    let settled = null;
+    const settle = () => {
+      if (settled) return settled;
+      const plan = planDoor({ ...bld, pos, footprint: fp, floors }, doorWorld());
+      const fpT = plan && !plan.unreached ? plan.footprint : fp;
+      const layout = interiorLayout(bld.interior ?? kind, fpT, floors, plan && !plan.unreached ? plan.door : null);
+      return (settled = { fp: fpT, rotY: -(fpT.rot ?? 0), layout });
+    };
+    for (const k of ["fp", "rotY", "layout"]) Object.defineProperty(rec, k, { enumerable: true, get: () => settle()[k] });
     plans.set(bld.id, rec);
     (grid.get(cellKey(pos.x, pos.y)) ?? grid.set(cellKey(pos.x, pos.y), []).get(cellKey(pos.x, pos.y))).push(rec);
     later(pos.x, pos.y, () => buildShell(rec));
-    if (layout.stair) stairRecs.push(rec);
-    const cos = Math.cos(rotY), sin = Math.sin(rotY);
-    const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
-    const anchors = { toW, rotY, plan: layout.plan, local: { X: layout.X, Z: layout.Z, ...layout.local },
-      frontDoor: toW(layout.frontDoor.x, layout.frontDoor.z) };
-    for (const [name, p] of Object.entries(layout.rooms)) anchors[name] = toW(p.x, p.z);
-    interiorRooms.set(bld.id, anchors);
+    // A stair needs two floors; groundAt asks the plan only of buildings within reach.
+    if (floors > 1) stairRecs.push(rec);
+    // The room anchors are only numbers, so they exist for every building from the start, whether
+    // its fit-out is built or not; the call can place a patient in a room it has not walked into.
+    interiorRooms.set(bld.id, () => {
+      const { layout, rotY } = settle(), cos = Math.cos(rotY), sin = Math.sin(rotY);
+      const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
+      const anchors = { toW, rotY, plan: layout.plan, local: { X: layout.X, Z: layout.Z, ...layout.local },
+        frontDoor: toW(layout.frontDoor.x, layout.frontDoor.z) };
+      for (const [name, p] of Object.entries(layout.rooms)) anchors[name] = toW(p.x, p.z);
+      return anchors;
+    });
     if (bld.type === "hospital") {
       // Red band and an ambulance canopy on the side facing the access node.
       later(pos.x, pos.y, () => {
         // Four strips on the outside walls: a solid slab here showed red across the whole roof.
-        const cos = Math.cos(rotY), sin = Math.sin(rotY), X = fp.w / 2 + 0.13, Z = fp.d / 2 + 0.13;
+        const { rotY, fp: f } = rec, cos = Math.cos(rotY), sin = Math.sin(rotY), X = f.w / 2 + 0.13, Z = f.d / 2 + 0.13;
         for (const [lx, lz, w, d] of [[X, 0, 0.06, 2 * Z], [-X, 0, 0.06, 2 * Z], [0, Z, 2 * X, 0.06], [0, -Z, 2 * X, 0.06]]) {
           batchBox(pos.x + lx * cos + lz * sin, h - 0.6, pos.y - lx * sin + lz * cos, w, 0.8, d, rotY, "hred", "#C8312B");
         }
       });
     }
     if (bld.zone === "commercial") later(pos.x, pos.y, () => apron(rec));
-    buildingRecords.push({ id: bld.id, type: bld.type, name: bld.name, pos, footprint: fp, height: h, floors, stair: layout.stair, plan: layout.plan, rotY });
+    buildingRecords.push({ id: bld.id, type: bld.type, name: bld.name, pos, height: h, floors,
+      get footprint() { return rec.fp; }, get stair() { return rec.layout.stair; }, get plan() { return rec.layout.plan; }, get rotY() { return rec.rotY; } });
   }
 
   if (map.region) buildGeography(map.region.geography);
@@ -1120,6 +1153,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const rec of stairRecs) {
       const dx = x - rec.pos.x, dz = z - rec.pos.y;
       if (Math.abs(dx) > 80 || Math.abs(dz) > 80) continue;
+      if (!rec.layout.stair) continue;
       const cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
       const y = stairSurface(rec.layout.stair, dx * cos - dz * sin, dx * sin + dz * cos, feet);
       if (y !== null) return y;

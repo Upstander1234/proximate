@@ -43,8 +43,8 @@ apparatus door), [G] where they are a choice for the look. Floor-to-floor 3.2 m,
 the sill at 0.95 m and the head at 2.2 m, outside walls 0.2 m with the face 0.1 m outside the footprint.
 
 ## Interaction points
-None of the facade pieces is interactive. The street doors stay where `interiors.js` puts them and keep
-working; `src/scripts/verifyFacades.mjs` checks that nothing stands in a doorway or the 1.5 m in front of
+None of the facade pieces is interactive. The street doors are where `doors.js` puts them (the plan's
++x wall, or the wall a turn or a move gave it) and the walk, porch and sign follow the door; `src/scripts/verifyFacades.mjs` checks that nothing stands in a doorway or the 1.5 m in front of
 it, solid or not, and that nothing hangs off a wall that touches a neighbor. Solid pieces (porch and
 canopy posts, pump islands, dispensers, bollards, condensers, mailboxes, columns, flagpole bases) get box
 colliders while their cell is loaded.

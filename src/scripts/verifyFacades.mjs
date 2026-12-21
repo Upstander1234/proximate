@@ -134,7 +134,8 @@ check("pitched roofs sit on their walls, ridge where it should be", !failures.ro
 // The first call's house keeps its door and its walk from the street.
 const callSite = world.detail.siteOf(map.callAddress);
 check("the call address faces a street", !!callSite.front, `${callSite.front}`);
-check("the call address's street door is on an open wall", !callSite.hidden.has("px"));
+const callDoor = world.detail.record(map.callAddress).layout.streetDoor.side;
+check("the call address's street door is on an open wall", !callSite.hidden.has(callDoor), callDoor);
 
 const total = kindVerts.reduce((a, [, v, n]) => a + v * n, 0);
 console.log(`\nvertices per building, by kind (mean of the sample): ${kindVerts.sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v}`).join(", ")}`);

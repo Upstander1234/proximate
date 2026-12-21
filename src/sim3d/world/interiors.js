@@ -5,7 +5,9 @@
 //
 // Local frame, the same one buildWorld uses: x across the width, z across the
 // depth, the origin at the middle of the floor, and the STREET DOOR in the +x
-// wall. So +x is the front of the building and -x is the back.
+// wall by default. So +x is the front of the building and -x is the back. Where +x
+// stands against a neighbor, ./doors.js passes the door's wall and place instead
+// (layout.streetDoor).
 //
 // The ground floor has a plan per building type. Upper storeys are open floors reached
 // by a straight stair (see "Stairs" below); a footprint too short to hold one keeps its
@@ -249,15 +251,22 @@ const BY_TYPE = {
  * fp is its footprint in meters. Returns walls, floor patches, room anchors (all
  * in the local frame) and the gaps the shell walls need for its doors.
  */
-export function interiorLayout(type, fp, floors = 1) {
+export function interiorLayout(type, fp, floors = 1, door = null) {
   // A map may name the plan straight out (building.interior: "residence").
   const name = LAYOUTS[type] ? type : (BY_TYPE[type] ?? "corridorBlock");
   const X = fp.w / 2, Z = fp.d / 2;
   const plan = LAYOUTS[name](X, Z);
-  const shellDoors = { px: [gap(0, STREET_DOOR_W)], mx: [], pz: [], mz: [], ...(plan.shellDoors ?? {}) };
+  // The street door goes in the +x wall unless the map says otherwise (./doors.js moves it where
+  // +x stands against a neighbor). The plan's own extra doors (an ambulance or bay door) stay.
+  const streetDoor = { side: door?.side ?? "px", at: door?.at ?? 0 };
+  const shellDoors = { px: [], mx: [], pz: [], mz: [] };
+  for (const [side, gaps] of Object.entries(plan.shellDoors ?? {})) shellDoors[side] = [...gaps];
+  shellDoors[streetDoor.side] = [gap(streetDoor.at, STREET_DOOR_W), ...shellDoors[streetDoor.side]];
   const stair = stairPlan(X, Z, floors, plan.walls, shellDoors);
+  const OUT = 1.2, s = streetDoor.side, a = streetDoor.at;
+  const frontDoor = s === "px" ? { x: X + OUT, z: a } : s === "mx" ? { x: -X - OUT, z: a } : s === "pz" ? { x: a, z: Z + OUT } : { x: a, z: -Z - OUT };
   return { plan: name, X, Z, walls: plan.walls, floors: plan.floors, rooms: plan.rooms,
-    local: plan.local ?? {}, shellDoors, frontDoor: { x: X + 1.2, z: 0 }, stair };
+    local: plan.local ?? {}, shellDoors, streetDoor, frontDoor, stair };
 }
 
 export const INTERIOR_PLANS = Object.keys(LAYOUTS);

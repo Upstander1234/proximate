@@ -869,7 +869,7 @@ function rooftop(ctx) {
 
 /** Around a house: garage door and driveway, porch, walk to the door, air conditioner, mailbox. */
 function houseGround(ctx) {
-  const { st, F, X, Z, pieces, solids, rnd, front, site } = ctx;
+  const { st, F, pieces, solids, rnd, front, site } = ctx;
   if (!front) return;
   const Fs = F[front], gap = site.gap?.[front] ?? 0;
   // Garage: a sectional door at one end of the street front, and a driveway to the street.
@@ -904,18 +904,21 @@ function houseGround(ctx) {
     }
   }
   // A walk from the street to the front door, round the corner when the door is on a side wall.
-  const door = ctx.doors("px")[0];
-  if (st.kit.path && gap > 0.5 && door && !ctx.hidden.has("px")) {
-    const dz = (door[0] + door[1]) / 2, xc = X + OUT + 0.8;
-    if (front === "px") pieces.push(flat(X + OUT, dz, X + OUT + gap, dz, 1.1));
-    else if (front === "pz" || front === "mz") {
-      const zEnd = front === "pz" ? Z + OUT + gap : -(Z + OUT + gap);
-      pieces.push(flat(X + OUT, dz, xc + 0.5, dz, 1.0), flat(xc, dz, xc, zEnd, 1.0));
+  const sd = ctx.rec.layout.streetDoor ?? { side: "px", at: 0 }, ds = sd.side;
+  const door = ctx.doors(ds).find(([g0, g1]) => Math.abs((g0 + g1) / 2 - sd.at) < 0.01) ?? ctx.doors(ds)[0];
+  if (st.kit.path && gap > 0.5 && door && !ctx.hidden.has(ds)) {
+    const Fd = F[ds], Ff = F[front], c = (door[0] + door[1]) / 2;
+    const line = (s0, o0, s1, o1, w) => { const [x0, z0] = at(Fd, s0, o0), [x1, z1] = at(Fd, s1, o1); return flat(x0, z0, x1, z1, w); };
+    if (ds === front) pieces.push(line(c, OUT, c, OUT + gap, 1.1));
+    else if (Fd.axis !== Ff.axis) {
+      // Out from the door, then along the side wall to the street.
+      const end = Ff.fixed + Ff.sign * (OUT + gap);
+      pieces.push(line(c, OUT, c, OUT + 1.3, 1.0), line(c, OUT + 0.8, end, OUT + 0.8, 1.0));
     }
   }
   // Air conditioner condenser beside the house, on a pad, away from the door. [A] about 0.8 m cube.
   if (st.condenser) {
-    const s = SIDES.find((q) => q !== front && q !== "px" && !ctx.hidden.has(q));
+    const s = SIDES.find((q) => q !== front && q !== ds && !ctx.hidden.has(q));
     if (s) {
       const Fq = F[s], x = (rnd() - 0.5) * Fq.half;
       pieces.push(wallBox(Fq, x - 0.45, x + 0.45, 0.004, 0.08, OUT + 0.15, OUT + 1.05, "fx_stone", "#BEB8AE"));
