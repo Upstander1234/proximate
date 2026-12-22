@@ -2,9 +2,11 @@
 
 - **Purpose:** the first call's extrication: the patient is moved from the apartment
   floor to the street down a narrow residential stair, then onto the cot.
-- **Output (not built yet):** `public/models/stair_chair.glb`, to be built by a
+- **Output (built 2026-12-22):** `public/models/stair_chair.glb`, built by
   `tools/blender/stair_chair.py` in the same way as `stretcher.py`. Original geometry,
   no third-party mesh, texture or logo; our own design. License: project-owned.
+  3376 triangles, 123 KB, inside the budget below. Driven by
+  `src/sim3d/equipment/stairChairView.js`; measured by `src/scripts/verifyStairChair.mjs`.
 - **Real-world reference (shape and motion only, no brand or trade dress):** a folding
   tracked evacuation chair of the kind US EMS carries. Reference videos (outside the
   repo, never shipped): `ceLw5yTkG8g` (unfold 0:30, straps 1:30, footrest 2:00,
@@ -14,6 +16,14 @@
 - **Size (class-typical, approximate, no single maker's figures):** open about 0.52 m
   wide, 0.95 m tall at the top handle stowed, seat about 0.48 m above the floor;
   folded about 0.2 m deep; mass about 15 kg; rated load about 225 kg.
+  As built: 0.547 m across the widest point (the side catch and the handle ends stand
+  a little proud of the 0.52 m frame), 0.949 m tall, seat top at 0.480 m.
+- **Two figures that are not free choices**, because other modules already assume them:
+  each belt track is 0.66 m long, two tread diagonals of this building's own stair
+  (`hypot(RISE, RUN)` = 0.314 m, `world/walkUpPlan.js`), so a belt bridges two nosings
+  at once and a tracked descent is a slide rather than a drop at every step; and the
+  open chair is narrow enough to leave 202 mm a side for the operator's hands on the
+  0.95 m clear stair (`STAIR_W`). Both are checked, not asserted.
 - **Moving parts and states (rules: `src/sim3d/equipment/stairChair.js`):**
   - Frame: folded or open (a catch on the side frame, the seat swings down).
   - Footrest: up or down.
