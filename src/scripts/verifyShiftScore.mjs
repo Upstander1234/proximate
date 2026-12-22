@@ -9,7 +9,10 @@ const ok = (cond, msg) => { if (cond) pass++; else { fail++; console.log("FAIL",
 
 const stable = { hr: 88, sbp: 128, spo2: 97, rr: 16, rhythm: "sinus" };
 const call = (o = {}) => ({ scen: "od", title: "Maria Lopez", complaint: "found unresponsive", kind: "ems", impression: "opioid", correct: true,
-  died: false, vitals: stable, measured: ["pr", "bp", "spo2"], handoff: true, findings: 4, treatments: ["naloxone"], ...o });
+  died: false, vitals: stable, measured: ["pr", "bp", "spo2"], handoff: true, findings: 4, treatments: ["naloxone"],
+  // A complete call now includes the patch to the receiving hospital, graded against a reference for
+  // that call (call/radioGrade.js). A call that transported and never called ahead is not complete.
+  radio: { score: 100, via: "typed" }, ...o });
 
 // A call's rating.
 const best = rateCall(call());
@@ -29,6 +32,15 @@ const patrol = rateCall(call({ kind: "patrol", handoff: false }));
 ok(!patrol.gaps.includes("no handoff report"), "a PATROL call hands over at the curb: no report is asked for");
 ok(rateCall(call({ handoff: false })).gaps.includes("no handoff report"), "an ambulance call without a report is marked");
 ok(gradeOf(90) === "A" && gradeOf(89) === "B" && gradeOf(59) === "F", "grade bands");
+
+// The radio patch to the hospital.
+ok(rateCall(call({ radio: null })).gaps.includes("no radio report to the hospital"), "transporting without calling ahead is marked");
+ok(rateCall(call({ radio: null })).practice < best.practice, "and it costs care points");
+const thin = rateCall(call({ radio: { score: 40, via: "typed" } }));
+ok(thin.practice < best.practice && thin.gaps.includes("the radio report left the hospital short"), "a thin patch scores lower and is named");
+ok(rateCall(call({ radio: { score: 85, via: "speech" } })).practice > thin.practice, "a better patch scores higher, however it was given");
+ok(patrol.radio === 100 && !patrol.gaps.includes("no radio report to the hospital"), "a PATROL call has nobody to patch: it is not asked for");
+ok(best.radio === 100, "the rating carries the patch's own grade for the screen to show");
 
 // The shift.
 const sh = shiftScore([call(), call({ scen: "benignFaint", measured: ["pr"], findings: 1 }), call({ scen: "respArrest", died: true })]);

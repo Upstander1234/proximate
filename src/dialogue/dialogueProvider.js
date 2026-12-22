@@ -742,6 +742,32 @@ export class LocalLLMProvider {
   // in try/catch and falls through to tier 2/1 on ANY throw (item 11's
   // graceful-degradation hierarchy), so failure here is a normal, expected,
   // silently-recovered path, not an error state the player ever sees.
+  /**
+   * Answer a question that is not dialogue, raw. Used to grade the player's radio report
+   * (sim3d/call/radioGrade.js): the answer is a line of JSON, not a line somebody says, so none of
+   * generate()'s dialogue sanitizing, sentence trimming or speaker guardrails apply. The caller
+   * validates what comes back and falls back to its own rule if it is not a grade, which is why
+   * this may safely return whatever the model produced.
+   */
+  async judge(prompt, { maxTokens = 160, temperature = 0.2 } = {}) {
+    if (!this.isAvailable()) throw new Error("LocalLLMProvider unavailable (no WebGPU, or a prior load failed)");
+    let engine;
+    try { engine = await this._ensureEngine(); } catch (e) { this._maybeAutoRetry(); throw e; }
+    const reply = await withTimeout(
+      engine.chat.completions.create({
+        messages: [{ role: "user", content: prompt }],
+        max_tokens: maxTokens,
+        temperature,
+        ...noThinking(MODEL_ID),
+      }),
+      GENERATE_TIMEOUT_MS,
+      "grading",
+    );
+    const raw = reply?.choices?.[0]?.message?.content;
+    if (!raw || !raw.trim()) throw new Error("LocalLLMProvider: empty output");
+    return raw;
+  }
+
   async generate(event, ctx) {
     if (!this.isAvailable()) throw new Error("LocalLLMProvider unavailable (no WebGPU, or a prior load failed)");
     let engine;
@@ -1150,6 +1176,22 @@ export class WasmLLMProvider {
   // Same contract as LocalLLMProvider.generate(): throws on any failure,
   // never returns a fake line — dialogueManager's caller already treats any
   // throw from a tier-3 provider as "fall through" (item 11).
+  /** The same raw answer as LocalLLMProvider.judge; see its header. */
+  async judge(prompt, { maxTokens = 160, temperature = 0.2 } = {}) {
+    if (!this.isAvailable()) throw new Error("WasmLLMProvider unavailable (WebAssembly missing, or a prior load failed)");
+    let pipe;
+    try { pipe = await this._ensurePipeline(); } catch (e) { this._maybeAutoRetry(); throw e; }
+    const reply = await withTimeout(
+      pipe([{ role: "user", content: prompt }], { ...WASM_GENERATION_PARAMS, max_new_tokens: maxTokens, temperature, do_sample: temperature > 0 }),
+      WASM_GENERATE_TIMEOUT_MS,
+      "grading",
+    );
+    const raw = reply?.[0]?.generated_text;
+    const text = typeof raw === "string" ? raw : (Array.isArray(raw) ? raw[raw.length - 1]?.content : "") || "";
+    if (!text.trim()) throw new Error("WasmLLMProvider: empty output");
+    return text;
+  }
+
   async generate(event, ctx) {
     if (!this.isAvailable()) throw new Error("WasmLLMProvider unavailable (WebAssembly missing, or a prior load failed)");
     let pipe;

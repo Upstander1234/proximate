@@ -72,6 +72,7 @@ import { createMonitor } from "../equipment/monitor.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
 import { createTransportUi } from "../call/transportUi.js";
+import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
@@ -685,6 +686,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return true;
   }
   on("keydown", (e) => { if (e.code === "KeyJ" && !e.repeat) kitAction(); });
+  // The radio, on the way in. Only while the truck is rolling with the patient aboard, which is when
+  // there is a hospital to call. The player opens it; nothing opens it for them.
+  on("keydown", (e) => { if (e.code === "KeyH" && !e.repeat) transportUi?.openRadio(); });
   if (kit) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
     if (ctx.self) return kit.where === "carried" ? [{ id: "kit_down", label: "Set the kit bag down", run: kitAction }] : [];
@@ -1129,6 +1133,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     transport, observed: sceneUi.observed, events: callEvents, now: () => clock.simTime,
     patient: { age: sc.age, sex: sc.sex === "female" ? "woman" : "man", chiefComplaint: staging.complaint },
     impressions: (sc.S.imps ?? []).map((code) => ({ code, label: PI[code].n })), conclude: patientRt.conclude,
+    // The in-browser model grades the radio patch, where the player has one and has it switched on.
+    // No state is passed: isLocalAiEnabled falls back to the saved preference, which is the player's
+    // own setting, and with no model at all the grade falls back to its deterministic rule.
+    judge: (prompt) => judgeWithLocalAi(prompt, null),
   }) : null;
 
   // A PATROL call: the volunteer starts on foot a short walk out with the backpack on, and
@@ -1210,6 +1218,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       impression: transportUi?.impression ?? null, correct: !!verdict?.correct, died: !!verdict?.died, truth: verdict?.truth ?? null,
       vitals: { ...patientRt.vitals }, measured: Object.keys(sceneUi?.observed() ?? {}),
       handoff: !!transport?.report, findings: kinds("finding").length,
+      // The radio patch and its grade, which the shift score weighs (shift/shiftScore.js). Null when
+      // nothing was called ahead, which is what the score marks.
+      radio: transportUi?.radioGrade ?? null,
       treatments: [...kinds("dose"), ...kinds("procedure")].map((e) => e.id),
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60),
     };

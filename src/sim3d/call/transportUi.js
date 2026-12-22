@@ -6,13 +6,29 @@
 // The player writes the report; what was measured, given and seen is set beside it
 // afterward, in the debrief.
 import { buildHandoff, buildDebrief } from "./transport.js";
+import { gradeRadioReport } from "./radioGrade.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // A reading older than this is called out as stale in the report, the same bar the
 // 2D game's monitor uses.
 const STALE_S = 120;
 
-export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, mount = document.body }) {
+/**
+ * The browser's own speech recognition, where it has one. The patch may be dictated instead of
+ * typed, and a dictated one is graded more gently (radioGrade.js), because what arrives is a
+ * transcript: no punctuation, mangled drug names and numbers that come out as words.
+ */
+function speechRecognizer() {
+  const Ctor = typeof window === "undefined" ? null : (window.SpeechRecognition || window.webkitSpeechRecognition);
+  if (!Ctor) return null;
+  try {
+    const rec = new Ctor();
+    rec.lang = "en-US"; rec.continuous = true; rec.interimResults = false;
+    return rec;
+  } catch { return null; }
+}
+
+export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, mount = document.body }) {
   ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
@@ -48,20 +64,32 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     pick.append(Object.assign(document.createElement("option"), { value, textContent: label }));
   }
   pick.addEventListener("keydown", (e) => e.stopPropagation());
-  panel.append(title, body, entry, pick, act);
+  // Dictation, where the browser has it. Hidden otherwise, with no explanation: a control that is
+  // not there says enough, and the patch can always be typed.
+  const talk = document.createElement("button");
+  talk.dataset.transportDictate = "";
+  talk.type = "button";
+  talk.className = "px-btn";
+  talk.style.cssText = "display:none;width:auto;min-width:120px;margin-right:10px";
+  panel.append(title, body, entry, pick, talk, act);
   mount.append(panel);
 
-  let screen = null;   // null | "handoff" | "debrief"
+  let screen = null;   // null | "radio" | "handoff" | "debrief"
   let report = null;
+  let radioGrade = null;        // the patch's grade, once it has been given and judged
+  let radioVia = "typed";       // how the last patch was given
+  let rec = null, listening = false;
   let judged = null, impression = null;   // the scenario's judgement, once the debrief has shown it
 
   function show(which, head, text, button, onPress) {
     screen = which;
     title.textContent = head;
     body.textContent = text;
+    const typing = which === "handoff" || which === "radio";
     body.style.display = which === "handoff" ? "none" : "block";
-    entry.style.display = which === "handoff" ? "block" : "none";
+    entry.style.display = typing ? "block" : "none";
     pick.style.display = which === "handoff" && impressions.length ? "block" : "none";
+    talk.style.display = which === "radio" && speechRecognizer() ? "inline-block" : "none";
     act.textContent = button;
     act.onclick = onPress;
     panel.style.display = "block";
@@ -90,6 +118,55 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     });
   }
 
+  /** The patch to the receiving hospital, on the way in. Opened by the player, never forced. */
+  function openRadio() {
+    if (transport.state.phase !== "transporting" || screen) return false;
+    radioVia = "typed";
+    entry.value = "";
+    show("radio", `Patch to ${transport.hospital?.name ?? "the hospital"}`,
+      "", "Send it", sendRadio);
+    talk.textContent = "Dictate";
+    talk.onclick = toggleDictation;
+    return true;
+  }
+  function toggleDictation() {
+    if (listening) { try { rec?.stop(); } catch { /* already stopped */ } return; }
+    rec = speechRecognizer();
+    if (!rec) return;
+    listening = true; talk.textContent = "Stop";
+    radioVia = "speech";
+    rec.onresult = (e) => {
+      let said = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) said += e.results[i][0]?.transcript ?? "";
+      if (said.trim()) entry.value = `${entry.value} ${said.trim()}`.trim();
+    };
+    const done = () => { listening = false; talk.textContent = "Dictate"; };
+    rec.onend = done; rec.onerror = done;
+    try { rec.start(); } catch { done(); }
+  }
+  function sendRadio() {
+    const said = entry.value.trim();
+    if (!said || !transport.radioIn(now(), said)) return;   // keying the mic and saying nothing is not a patch
+    if (listening) { try { rec?.stop(); } catch { /* already stopped */ } }
+    const via = radioVia;
+    hide();
+    // The grade is judged in the background: the truck keeps rolling, and nothing in the call waits
+    // on the model. It is read at the end, by the shift score.
+    gradeRadioReport({ text: said, via, record: recordForReport(), judge })
+      .then((g) => { radioGrade = g; })
+      .catch(() => { radioGrade = null; });
+  }
+
+  /** The observation record, as both the reference patch and the bedside report are built from. */
+  function recordForReport() {
+    const o = {};
+    for (const [k, v] of Object.entries(observed() ?? {})) o[k] = { value: v.value };
+    return {
+      observed: o, treatments: treatments(), age: patient.age ?? null, sex: patient.sex ?? null,
+      complaint: patient.chiefComplaint ?? "", hospital: transport.hospital?.name ?? null,
+    };
+  }
+
   function openHandoff() {
     report = buildReport();
     entry.value = "";
@@ -108,7 +185,14 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     judged = r ?? null; impression = chosen?.code ?? null;
     const verdict = r ? ["", `Your impression: ${chosen?.label ?? "none declared"}${r.correct ? " (correct)" : ""}`,
       `What it was: ${r.truth}`, ...(r.died && r.cause ? ["", r.cause] : []), ...(r.notes ?? []).map((n) => `\n${n}`)].join("\n") : "";
-    show("debrief", "The call", `Your report:\n${entry.value.trim()}\n\nOn the record:\n${report.text}\n\n${d.text}\n${verdict}`,
+    // The patch, its grade and the reference it was graded against. Shown here and nowhere earlier:
+    // before the player writes it, a reference would be a script to copy.
+    const patch = radioGrade
+      ? `\nYour patch (${radioGrade.via === "speech" ? "dictated" : "typed"}): ${radioGrade.score} of 100`
+        + `${radioGrade.missing?.length ? `\n  Left out: ${radioGrade.missing.join(", ")}` : ""}`
+        + `\n  A full patch for this call: ${radioGrade.reference}\n`
+      : "\nNo patch to the hospital.\n";
+    show("debrief", "The call", `Your report:\n${entry.value.trim()}\n\nOn the record:\n${report.text}\n${patch}\n${d.text}\n${verdict}`,
       "Close", () => { transport.clear(now()); hide(); });
   }
 
@@ -119,8 +203,12 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
 
   return {
-    update, openHandoff, giveReport, openDebrief,
+    update, openRadio, sendRadio, openHandoff, giveReport, openDebrief,
     get screen() { return screen; },
+    /** The patch's grade, once one has been given and judged. Null until then, which is what the
+     *  shift score marks as no radio report. */
+    get radioGrade() { return radioGrade; },
+    get listening() { return listening; },
     get reportText() { return report?.text ?? null; },
     /** The impression the player chose and the scenario's verdict on it (shift scoring reads these). */
     get verdict() { return judged; },
