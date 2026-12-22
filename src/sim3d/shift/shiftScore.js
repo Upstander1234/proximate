@@ -17,6 +17,8 @@ export const BANDS = [
 ];
 export const VITALS_ASKED = [["pr", "pulse"], ["bp", "blood pressure"], ["spo2", "oxygen saturation"]];
 const ARREST = ["VF", "VT_pulseless", "asystole", "PEA"];
+/** What the radio patch is worth on the care axis, out of that axis's 100. */
+export const RADIO_WEIGHT = 15;
 
 export const gradeOf = (score) => (score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F");
 
@@ -34,8 +36,15 @@ export function rateCall(r) {
   const missing = VITALS_ASKED.filter(([k]) => !measured.has(k)).map(([, name]) => name);
   const findings = r.findings ?? 0;
   const lucky = !r.died && findings < 2 && r.correct;
-  let practice = (r.impression ? 18 : 0) + (r.correct ? 27 : 0) + Math.max(0, 20 - missing.length * 7)
-    + (r.handoff || r.kind === "patrol" ? 15 : 0) + Math.min(20, findings * 7);
+  // The radio patch to the receiving hospital, graded against a reference for that call (the
+  // in-browser model where there is one, the deterministic rule otherwise: call/radioGrade.js).
+  // It is part of the care given, so it sits on this axis rather than beside it, and the points
+  // below were taken from the other parts rather than added on top. A call with no transport has
+  // nobody to patch, so it is credited like the handoff is.
+  const radioGrade = r.kind === "patrol" ? 100 : (r.radio?.score ?? null);
+  const radioPts = radioGrade == null ? 0 : Math.round(RADIO_WEIGHT * (radioGrade / 100));
+  let practice = (r.impression ? 16 : 0) + (r.correct ? 24 : 0) + Math.max(0, 18 - missing.length * 6)
+    + (r.handoff || r.kind === "patrol" ? 12 : 0) + Math.min(15, findings * 5) + radioPts;
   if (lucky) practice -= 15;
   practice = Math.max(0, Math.min(100, practice));
 
@@ -47,12 +56,15 @@ export function rateCall(r) {
   for (const m of missing) gaps.push(`${m} not measured`);
   if (findings < 2) gaps.push("little assessment on the record");
   if (!r.handoff && r.kind !== "patrol") gaps.push("no handoff report");
+  if (radioGrade == null) gaps.push("no radio report to the hospital");
+  else if (radioGrade < 60) gaps.push("the radio report left the hospital short");
   const line = r.died ? "The patient died. Stabilizing the patient comes first, and it was not done."
     : overall >= 85 ? "Strong call: a stable patient and complete care."
       : overall >= 70 ? "Solid, with room to tighten up."
         : overall >= 55 ? "Shaky. Go back through what was left undone."
           : "Rough call. Work the fundamentals.";
-  return { stab, practice, overall, grade, line, gaps, outOfRange: bands.filter(([, ok]) => !ok).map(([n]) => n) };
+  return { stab, practice, overall, grade, line, gaps, radio: radioGrade,
+    outOfRange: bands.filter(([, ok]) => !ok).map(([n]) => n) };
 }
 
 /**
@@ -81,7 +93,10 @@ export function shiftScoreLines(score, title = (c) => [c.title, c.complaint].fil
   const n = score.calls.length;
   const out = [`Shift grade ${score.grade} (${score.overall} of 100). ${score.line}`,
     `Patients alive at handover: ${score.survived} of ${n}. Impressions correct: ${score.correct} of ${n}.`, ""];
-  score.calls.forEach((c, i) => out.push(`Call ${i + 1}, ${title(c)}: ${c.rating.grade} (stable ${c.rating.stab}, care ${c.rating.practice}). ${c.rating.line}`));
+  score.calls.forEach((c, i) => {
+    const radio = c.rating.radio == null ? "no patch" : `patch ${c.rating.radio}`;
+    out.push(`Call ${i + 1}, ${title(c)}: ${c.rating.grade} (stable ${c.rating.stab}, care ${c.rating.practice}, ${radio}). ${c.rating.line}`);
+  });
   if (score.workOn.length) {
     out.push("", "To work on:");
     for (const w of score.workOn) out.push(`- ${w.gap[0].toUpperCase()}${w.gap.slice(1)} (${w.count} of ${n} calls)`);

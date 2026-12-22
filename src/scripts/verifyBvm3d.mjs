@@ -4,6 +4,16 @@
 // for it, measured on the engine's own saturation over repeated trials, with no bagging as the control.
 import { bvmQuality, bvmFio2, ROOM_AIR, VOL_LO } from "../call/bvmQuality.js";
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
+import { SCEN } from "../data/scenarios.js";
+
+// One body for every arm, as verifyBvmSeal.mjs does and for the same reason: pulmonaryReserve scales
+// compliance and airway resistance inside the patient constructor, so left random the bagged arm's own
+// PaCO2 swings far enough to fail the comparison on its own noise. See that file's own note.
+SCEN.od.patient = {
+  ...SCEN.od.patient,
+  baroreflexGain: 1, metabolicRate: 1, painSensitivity: 1, vascularReactivity: 1,
+  renalReserve: 1, pulmonaryReserve: 1, fluidKinetics: 1, hemorrhageVagalSusceptibility: 0,
+};
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };

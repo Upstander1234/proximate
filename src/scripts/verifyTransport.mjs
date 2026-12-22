@@ -35,7 +35,8 @@ const copy = (t) => JSON.stringify(t.state);
   check("load, depart, arrive, hand off, clear",
     t2.loadPatient(100) && t2.depart(130) && (t2.update(1, 400, amb), t2.state.phase === "atHospital")
     && t2.giveHandoff(430, "report") && t2.clear(500) && t2.state.phase === "cleared", t2.state.phase);
-  check("each step is in the log", log.length === 5 && log.every((l) => typeof l.text === "string"),
+  // Six: the five phases plus what the bay had waiting, which the radio patch decides (radioReport.js).
+  check("each step is in the log", log.length === 6 && log.every((l) => typeof l.text === "string"),
     log.map((l) => l.text).join(" | "));
   const T = t2.times();
   check("the times come from the timestamps",

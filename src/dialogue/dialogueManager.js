@@ -90,6 +90,27 @@ export async function generateDialogue(event, s, v) {
   return template.generate(event, ctx) || deterministic.generate(event, ctx);
 }
 
+/**
+ * Ask the local model to judge something that is not dialogue, and hand back its raw answer. The
+ * one caller today is the radio report's grade (sim3d/call/radioGrade.js), which validates what
+ * comes back and falls back to its own deterministic rule if it is not a grade.
+ *
+ * Returns null when there is no model to ask, rather than throwing: having no local AI is the
+ * ordinary case, not a failure, and every caller has to work without it. `s` is the game state,
+ * so the player's own Local AI setting is honored here exactly as it is for dialogue.
+ */
+export async function judgeWithLocalAi(prompt, s, opts = {}) {
+  if (!prompt || !isLocalAiEnabled(s)) return null;
+  for (const provider of [localLLM, wasmLLM]) {
+    if (!provider.isAvailable()) continue;
+    try {
+      const raw = await provider.judge(prompt, opts);
+      if (raw && raw.trim()) return raw;
+    } catch { /* the next tier, then none at all */ }
+  }
+  return null;
+}
+
 // Synchronous convenience path for callers that can't await (the App.jsx
 // tick loop mutates a plain object synchronously inside setG — there is no
 // render-cycle seam to suspend on). Honest today because localLLM is never

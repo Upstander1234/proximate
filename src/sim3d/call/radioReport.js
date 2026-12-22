@@ -1,0 +1,157 @@
+// radioReport.js: the report the player gives the receiving hospital by radio, on the way in.
+//
+// The bedside handoff (transport.js, transportUi.js) is already the player's own words. This is the
+// other half of it: the patch en route, which is what gives an emergency department the minutes it
+// needs to put a bed, a team and the right kit in the bay before the doors open. Nothing here writes
+// the report for the player and nothing hints at what to say. What the report does for them comes
+// only from what they actually said, so a patch that leaves out the airway leaves the bay without an
+// airway, and a patch that claims a saturation nobody measured is on the record as having claimed it.
+//
+// Two rules, the same two transport.js holds to:
+//   - no physiology. The report is judged against the OBSERVATION RECORD, never against the patient,
+//     because a report can only be as good as what somebody actually measured and did.
+//   - it reports, it does not grade. The three lists below are what was said, what was left out and
+//     what was not backed by the record; which of those matters is the debrief's business.
+//
+// The parser reads what it recognizes and no more. It is a vocabulary, not an understanding: real
+// radio traffic is clipped and the words below are the ones this call's own patients produce. A
+// report that says something real in words the list does not hold counts as not having said it,
+// which is honest about the parser rather than generous about the player.
+
+/** Things the receiving team can have ready, and the words that call for each. */
+const PREP = {
+  bed: { needs: null, label: "a bed" },                                   // any report at all gets a bed
+  monitor: { needs: ["vitals", "unstable", "critical"], label: "a monitor" },
+  airway: { needs: ["airway", "apneic", "ventilating", "unresponsive"], label: "an airway kit" },
+  naloxone: { needs: ["opioid"], label: "naloxone" },
+  resus: { needs: ["critical", "arrest", "apneic"], label: "the resuscitation room" },
+  team: { needs: ["critical", "arrest", "unstable", "apneic"], label: "a team at the bedside" },
+};
+
+/** The vocabulary. Each tag is one thing a report can convey; the patterns are how people say it. */
+const WORDS = {
+  unresponsive: /\b(unresponsive|unconscious|not responding|won'?t wake|obtunded|gcs\s*[3-8]\b)/i,
+  opioid: /\b(opioid|opiate|heroin|fentanyl|narcan|naloxone|overdose|od\b|track marks?|needle)/i,
+  apneic: /\b(apnei?c|not breathing|no respirations?|agonal|barely breathing|respirations? of [0-5]\b|rr (?:of )?[0-5]\b)/i,
+  airway: /\b(airway|opa\b|npa\b|oral airway|nasal airway|suction|bagging|bag.?mask|bvm\b|ventilat)/i,
+  ventilating: /\b(bagging|bag.?mask|bvm\b|ventilat|assisted (?:his |her |their )?breathing)/i,
+  arrest: /\b(cardiac arrest|in arrest|pulseless|cpr|compressions?)\b/i,
+  seizure: /\b(seiz|postictal|convuls)/i,
+  chestPain: /\b(chest pain|chest pressure|chest tightness)\b/i,
+  trauma: /\b(trauma|fall|struck|assault|stab|gunshot|gsw\b|mva|mvc|collision)\b/i,
+  bleeding: /\b(bleeding|haemorrhag|hemorrhag|blood loss)\b/i,
+  vitals: /\b(sat|sats|spo2|pulse ox|b\/?p\b|blood pressure|heart rate|hr\b|pulse of|respirations?|rr\b|glucose|sugar|etco2|end.?tidal|gcs\b)/i,
+  critical: /\b(critical|priority (?:one|1)|code (?:3|three)|unstable|serious|emergent)\b/i,
+  unstable: /\b(unstable|deteriorat|getting worse|worsening)\b/i,
+  stable: /\b(stable|improving|better|alert and oriented|a and o)\b/i,
+  oxygen: /\b(oxygen|o2\b|non.?rebreather|nrb\b|cannula|nasal prongs)\b/i,
+  access: /\b(iv\b|i\.v\.|io\b|i\.o\.|intraosseous|line (?:is |was )?in)\b/i,
+  naloxoneGiven: /\b(narcan|naloxone)\b/i,
+  age: null, sex: null, eta: null,   // read as numbers below, not as words
+};
+
+/** Which record entries each spoken treatment stands for, so a claim can be checked against it. */
+const TREATMENT_CLAIMS = {
+  naloxoneGiven: ["naloxone", "naloxoneIN", "naloxoneIM", "naloxoneIV", "naloxone_iv", "naloxone_in"],
+  ventilating: ["bvm", "mouthMask", "mouthMouth", "vent", "cric"],
+  oxygen: ["o2nc", "o2nrb", "o2mask"],
+  airway: ["opa", "npa", "adjunct", "headTilt", "jawThrust", "suction", "bvm"],
+  access: ["iv", "io"],
+  arrest: ["cpr", "lucas", "defib"],
+};
+
+/**
+ * What a typed report conveys. `tags` is the set of things it says; the rest are the numbers it
+ * carries. Everything is read off the player's own words: this never looks at the patient.
+ */
+export function parseRadioReport(text) {
+  const s = String(text ?? "");
+  const tags = new Set();
+  for (const [tag, re] of Object.entries(WORDS)) if (re && re.test(s)) tags.add(tag);
+  // "38 year old", "38yo", "38 y/o", "38 yof"
+  const ageM = s.match(/\b(\d{1,3})\s*(?:y\/?o|yo\b|yof\b|yom\b|year|yr)/i);
+  const age = ageM ? Number(ageM[1]) : null;
+  const sex = /\b(male|man|gentleman|yom\b|\bm\/)/i.test(s) ? "male"
+    : /\b(female|woman|lady|yof\b|\bf\/)/i.test(s) ? "female" : null;
+  // "eta 8", "8 minutes out", "about 10 out"
+  const etaM = s.match(/\beta\s*(?:of\s*)?(\d{1,2})/i) || s.match(/\b(\d{1,2})\s*(?:min(?:ute)?s?\s*)?out\b/i);
+  const eta = etaM ? Number(etaM[1]) : null;
+  if (age != null) tags.add("age");
+  if (sex) tags.add("sex");
+  if (eta != null) tags.add("eta");
+  return { text: s, tags, age, sex, eta, empty: s.trim().length === 0 };
+}
+
+/**
+ * What the receiving team puts in the bay, from the report alone. An empty patch gets nothing: they
+ * learn about the patient when the doors open.
+ */
+export function hospitalPrep(parsed) {
+  if (!parsed || parsed.empty) return [];
+  const out = [];
+  for (const [key, p] of Object.entries(PREP)) {
+    if (p.needs == null || p.needs.some((n) => parsed.tags.has(n))) out.push(key);
+  }
+  return out;
+}
+
+/** The words for what is waiting, for a note the player reads. */
+export function prepLabels(prep) {
+  return prep.map((k) => PREP[k]?.label).filter(Boolean);
+}
+
+/**
+ * How long the receiving team takes to be assembled, in seconds from arrival.
+ *
+ * [G] Game settings, not measured: a patch that names who is coming and how sick they are lets the
+ * department have the bay standing by, so nothing is waited for. A patch that says the patient is
+ * coming and little else still gets a bed found. No patch at all and the team meets the patient cold,
+ * which is the minute and a half this models.
+ */
+export const BAY_DELAY_S = { full: 0, partial: 35, bare: 60, none: 90 };
+
+export function bayDelay(parsed) {
+  if (!parsed || parsed.empty) return BAY_DELAY_S.none;
+  const t = parsed.tags;
+  const said = (...k) => k.some((x) => t.has(x));
+  const whoItIs = t.has("age") || t.has("sex");
+  const whatIsWrong = said("unresponsive", "apneic", "arrest", "seizure", "chestPain", "trauma", "bleeding", "opioid");
+  const howSick = said("critical", "unstable", "stable");
+  if (whoItIs && whatIsWrong && howSick) return BAY_DELAY_S.full;
+  if (whatIsWrong && (whoItIs || howSick)) return BAY_DELAY_S.partial;
+  if (whatIsWrong || whoItIs) return BAY_DELAY_S.bare;
+  return BAY_DELAY_S.none;
+}
+
+/**
+ * The report against the record: what it said, what it left out, and what it claimed that nobody
+ * measured or gave. `record` is { treatments: [{id}], observed: {key: ...}, age, sex }, the same
+ * observation record the bedside handoff is built from. No patient, no engine.
+ */
+export function reportGaps(parsed, record = {}) {
+  const said = [], missed = [], unsupported = [];
+  if (!parsed || parsed.empty) return { said, missed: ["the whole report"], unsupported };
+  const given = new Set((record.treatments ?? []).map((d) => d.id));
+  const observed = Object.keys(record.observed ?? {});
+
+  for (const tag of parsed.tags) said.push(tag);
+
+  // Claimed and not on the record. Saying it was done when it was not is the one that matters.
+  for (const [tag, ids] of Object.entries(TREATMENT_CLAIMS)) {
+    if (!parsed.tags.has(tag)) continue;
+    if (!ids.some((id) => given.has(id))) unsupported.push(tag);
+  }
+  // A number quoted with nothing measured behind it.
+  if (parsed.tags.has("vitals") && !observed.length) unsupported.push("vitals");
+
+  // On the record and never mentioned. Treatment first: it is what changes the receiving team's plan.
+  for (const [tag, ids] of Object.entries(TREATMENT_CLAIMS)) {
+    if (parsed.tags.has(tag)) continue;
+    if (ids.some((id) => given.has(id))) missed.push(tag);
+  }
+  if (observed.length && !parsed.tags.has("vitals")) missed.push("vitals");
+  if (record.age != null && parsed.age == null) missed.push("age");
+  if (record.sex && !parsed.sex) missed.push("sex");
+  if (parsed.eta == null) missed.push("eta");
+  return { said, missed, unsupported };
+}

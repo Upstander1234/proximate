@@ -7,6 +7,8 @@
 //     here may read a patient or call physio();
 //   - the debrief recounts the call, it does not grade it.
 
+import { parseRadioReport, hospitalPrep, prepLabels, bayDelay } from "./radioReport.js";
+
 const PHASES = ["scene", "loading", "transporting", "atHospital", "handoff", "cleared"];
 
 const fmt = (sec) => {
@@ -76,14 +78,20 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
   const state = {
     phase: "scene", loadedAt: null, departedAt: null, arrivedAt: null,
     handoffAt: null, clearedAt: null, patientAboard: false,
+    // The patch to the receiving hospital, and what it got them: when the team is assembled and
+    // what they have in the bay. Both come from the player's own words (radioReport.js).
+    radioAt: null, teamReadyAt: null, prep: [],
   };
   let report = null;
+  let radio = null;
   const note = (t, text) => { log.push({ t: t ?? now(), text }); };
   const at = (phase) => state.phase === phase;
 
   return {
     state, hospital, phases: PHASES,
     get report() { return report; },
+    /** The radio report as parsed, or null if none was given. */
+    get radio() { return radio; },
 
     loadPatient(t) {
       if (!at("scene")) return false;
@@ -110,14 +118,40 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       const d = Math.hypot(amb.x - hospital.bay.x, amb.y - hospital.bay.y);
       if (d < bayRadius && speed < 0.5) {
         state.phase = "atHospital"; state.arrivedAt = t;
+        // What the patch bought: the department has had however long it had to get ready, so the
+        // bay is either standing by or still being put together when the doors open.
+        const wait = bayDelay(radio);
+        state.teamReadyAt = t + wait;
+        state.prep = hospitalPrep(radio);
         note(t, `At the bay at ${hospital.name}. Transport ${fmt(t - state.departedAt)}.`);
+        const have = prepLabels(state.prep);
+        note(t, have.length
+          ? `Waiting for you: ${have.join(", ")}.${wait > 0 ? ` The team is still gathering, ${wait} s out.` : ""}`
+          : "Nobody is expecting you. A nurse looks up as the doors open.");
       }
+    },
+
+    /**
+     * The patch to the hospital, typed by the player while the truck is rolling. It may be given
+     * again: the last one stands, as a second patch does on the radio. Nothing is composed for them
+     * and the report's only effect is through what it actually says.
+     */
+    radioIn(t, text) {
+      if (!at("transporting")) return false;
+      const parsed = parseRadioReport(text);
+      if (parsed.empty) return false;          // keying the mic and saying nothing is not a report
+      radio = parsed; state.radioAt = t;
+      note(t, `Patched to ${hospital.name}.`);
+      return true;
     },
 
     giveHandoff(t, text) {
       if (!at("atHospital")) return false;
       state.phase = "handoff"; state.handoffAt = t; report = text ?? null;
-      note(t, "Handoff given to the receiving team.");
+      const waited = state.teamReadyAt != null && t < state.teamReadyAt;
+      note(t, waited
+        ? "You give the report to the one nurse who is there. The rest of the team arrives as you finish."
+        : "Handoff given to the receiving team.");
       return true;
     },
 
@@ -136,6 +170,8 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
         "loaded to rolling": d(state.loadedAt, state.departedAt),
         transport: d(state.departedAt, state.arrivedAt),
         atBay: d(state.arrivedAt, state.handoffAt),
+        // How long the patient waited on the team, which is what a patch buys or costs.
+        "team waiting": state.teamReadyAt == null ? null : Math.max(0, state.teamReadyAt - state.arrivedAt),
         total: d(state.loadedAt, state.clearedAt),
       };
     },

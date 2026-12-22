@@ -1,0 +1,172 @@
+// verifyRadioReport.mjs: the radio patch to the receiving hospital, typed or dictated
+// (src/sim3d/call/radioReport.js, radioGrade.js, and its wiring into transport.js).
+//   node src/scripts/verifyRadioReport.mjs
+//
+// Four things: what a patch conveys is read off the player's own words and nothing else; what the
+// receiving team has in the bay, and how long they take to assemble, follows from the patch alone;
+// the grade comes from the in-browser model when it answers and from the deterministic rule when it
+// does not; and a dictated patch is judged more gently than a typed one.
+import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, reportGaps, BAY_DELAY_S } from "../sim3d/call/radioReport.js";
+import { referenceReport, gradePrompt, parseGrade, ruleGrade, gradeRadioReport, SPEECH_ALLOWANCE } from "../sim3d/call/radioGrade.js";
+import { createTransport } from "../sim3d/call/transport.js";
+import { SLICE_MAP } from "../sim3d/world/maps/sliceMap.js";
+
+let pass = 0, fail = 0;
+const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
+
+// A patch of the shape a medic actually gives on this call, and the record behind it.
+const GOOD = "Valley General, medic 12 inbound with a 38 year old male, unresponsive opioid overdose, "
+  + "found with paraphernalia. He was apneic, we've been bagging him and gave naloxone, he's responding now. "
+  + "Sats 97, pulse 88, pressure 128 over 80. Critical. ETA 8 minutes.";
+const RECORD = {
+  observed: { pr: { value: 88 }, bp: { value: "128/80" }, spo2: { value: 97 } },
+  treatments: [{ id: "bvm" }, { id: "naloxone" }],
+  age: 38, sex: "male", complaint: "found unresponsive with slow breathing", hospital: "Valley General Hospital",
+};
+
+// 1. What a patch conveys.
+{
+  const p = parseRadioReport(GOOD);
+  check("age, sex and ETA are read off the words", p.age === 38 && p.sex === "male" && p.eta === 8, `${p.age} ${p.sex} eta ${p.eta}`);
+  check("the problem, the treatment and the severity are all heard",
+    p.tags.has("unresponsive") && p.tags.has("opioid") && p.tags.has("apneic") && p.tags.has("ventilating")
+    && p.tags.has("naloxoneGiven") && p.tags.has("vitals") && p.tags.has("critical"));
+  const bare = parseRadioReport("Medic 12 inbound, see you in a few.");
+  check("a patch that says nothing about the patient conveys nothing about the patient",
+    !bare.tags.has("unresponsive") && !bare.tags.has("opioid") && bare.age === null, [...bare.tags].join(","));
+  check("an empty patch is empty", parseRadioReport("   ").empty && parseRadioReport("").empty);
+  // The parser is a vocabulary, not an understanding, and says so: words it does not hold do not count.
+  check("something real said in words the vocabulary does not hold counts as unsaid",
+    !parseRadioReport("He is circling the drain").tags.has("critical"));
+}
+
+// 2. What the bay has waiting, and how long the team takes.
+{
+  const full = parseRadioReport(GOOD);
+  const prep = hospitalPrep(full);
+  check("a full patch gets the resuscitation room, an airway kit, naloxone and a team",
+    ["resus", "airway", "naloxone", "team", "monitor", "bed"].every((k) => prep.includes(k)), prepLabels(prep).join(", "));
+  check("and the bay is standing by when the doors open", bayDelay(full) === BAY_DELAY_S.full);
+  const none = parseRadioReport("");
+  check("no patch gets nothing waiting", hospitalPrep(none).length === 0);
+  check("and the team meets the patient cold", bayDelay(none) === BAY_DELAY_S.none, `${bayDelay(none)} s`);
+  const partial = parseRadioReport("Inbound with an unresponsive male.");
+  check("a partial patch is in between", bayDelay(partial) > BAY_DELAY_S.full && bayDelay(partial) < BAY_DELAY_S.none, `${bayDelay(partial)} s`);
+  check("a patch that never mentions an opioid brings no naloxone to the bay",
+    !hospitalPrep(parseRadioReport("Inbound with a 50 year old man, chest pain, stable, ETA 5")).includes("naloxone"));
+}
+
+// 3. The report against the record: said, left out, claimed with nothing behind it.
+{
+  const g = reportGaps(parseRadioReport(GOOD), RECORD);
+  check("a full patch leaves nothing out and claims nothing unsupported",
+    g.missed.length === 0 && g.unsupported.length === 0, `missed ${g.missed.join(",")} unsupported ${g.unsupported.join(",")}`);
+  const quiet = reportGaps(parseRadioReport("38 year old male, unresponsive, critical, ETA 8"), RECORD);
+  check("a patch that never mentions the bagging or the naloxone is marked as leaving them out",
+    quiet.missed.includes("ventilating") && quiet.missed.includes("naloxoneGiven"), quiet.missed.join(","));
+  const liar = reportGaps(parseRadioReport("38 year old male, unresponsive, gave naloxone, critical, ETA 8"), { ...RECORD, treatments: [] });
+  check("saying naloxone was given when it was not is on the record as unsupported",
+    liar.unsupported.includes("naloxoneGiven"), liar.unsupported.join(","));
+}
+
+// 4. The reference patch, built from the record and nothing else.
+{
+  const ref = referenceReport({ ...RECORD, etaMin: 8 });
+  check("the reference names who, what, the vitals measured and what was given",
+    /38 year old male/.test(ref) && /found unresponsive/.test(ref) && /spo2 97/.test(ref)
+    && /naloxone/.test(ref) && /bag-mask ventilation/.test(ref), ref);
+  const bareRef = referenceReport({ complaint: "found unresponsive" });
+  check("with nothing measured and nothing given, the reference claims neither",
+    !/Vitals/.test(bareRef) && !/Given/.test(bareRef), bareRef);
+}
+
+// 5. The grade: the rule, which stands in whenever the model cannot or will not.
+{
+  const good = ruleGrade(GOOD, RECORD, "typed");
+  check("a full typed patch scores high", good.score >= 90, `${good.score}`);
+  const bare = ruleGrade("Medic 12 inbound, see you in a few.", RECORD, "typed");
+  check("a patch that says nothing scores low", bare.score <= 25, `${bare.score}`);
+  check("and names what it left out", bare.missing.includes("what is wrong"), bare.missing.join(", "));
+  check("an empty patch is nothing", ruleGrade("", RECORD).score === 0);
+  const claimed = ruleGrade(GOOD, { ...RECORD, treatments: [] }, "typed");
+  check("claiming what was never done costs more than leaving it out",
+    claimed.score < good.score, `${claimed.score} against ${good.score}`);
+  // A call where nothing was done loses nothing for not reporting treatment.
+  const nothingDone = ruleGrade("38 year old male, unresponsive, critical, ETA 8", { age: 38, sex: "male", treatments: [], observed: {} }, "typed");
+  check("a call with nothing given and nothing measured is not marked for reporting neither", nothingDone.score === 100, `${nothingDone.score}`);
+}
+
+// 6. A dictated patch is judged more gently.
+{
+  const words = "thirty eight year old male unresponsive opioid overdose we bagged him and gave narcan critical";
+  const typed = ruleGrade(words, RECORD, "typed"), spoken = ruleGrade(words, RECORD, "speech");
+  check("the same words score higher dictated than typed", spoken.score > typed.score, `${spoken.score} against ${typed.score}`);
+  check("and the gap is the ETA the transcript dropped plus the allowance",
+    spoken.score - typed.score >= SPEECH_ALLOWANCE, `${spoken.score - typed.score} points`);
+  check("a dictated patch is not forgiven for saying nothing",
+    ruleGrade("uh medic twelve inbound", RECORD, "speech").score <= 30);
+}
+
+// 7. The model's answer, and what happens when it is not one.
+{
+  check("a JSON grade is read", parseGrade('{"score": 82, "missing": ["the ETA"], "good": ["the airway"]}').score === 82);
+  check("a grade outside the scale is clamped", parseGrade('{"score": 160}').score === 100 && parseGrade('{"score": -5}').score === 0);
+  check("prose is not a grade", parseGrade("That was a pretty good report, I would say about 80.") === null);
+  check("neither is nothing", parseGrade("") === null && parseGrade(null) === null);
+  check("a grade with no score is not a grade", parseGrade('{"missing": ["everything"]}') === null);
+  const prompt = gradePrompt(GOOD, referenceReport(RECORD), "speech");
+  check("a dictated patch tells the model to judge the content and not the wording",
+    /spoken and transcribed/.test(prompt) && /generous/.test(prompt));
+  check("a typed one does not", !/generous/.test(gradePrompt(GOOD, "x", "typed")));
+}
+
+// 8. Grading end to end: the model when it answers, the rule when it does not.
+{
+  const run = async () => {
+    const byModel = await gradeRadioReport({ text: GOOD, record: RECORD, judge: async () => '{"score": 71, "missing": ["the ETA"]}' });
+    check("the model's grade is used when it answers", byModel.score === 71 && byModel.by === "model");
+    const thrown = await gradeRadioReport({ text: GOOD, record: RECORD, judge: async () => { throw new Error("no model"); } });
+    check("the rule stands in when the model cannot be reached", thrown.by === "rule" && thrown.score >= 90, `${thrown.score}`);
+    const junk = await gradeRadioReport({ text: GOOD, record: RECORD, judge: async () => "I think that was fine." });
+    check("and when it answers with something that is not a grade", junk.by === "rule");
+    const noModel = await gradeRadioReport({ text: GOOD, record: RECORD });
+    check("with no model at all the rule grades it", noModel.by === "rule" && noModel.score >= 90);
+    check("every grade carries the reference it was judged against", /38 year old male/.test(noModel.reference));
+    const empty = await gradeRadioReport({ text: "  ", record: RECORD, judge: async () => '{"score": 99}' });
+    check("an empty patch is never handed to the model", empty.score === 0 && empty.by === "rule");
+    return true;
+  };
+  await run();
+}
+
+// 9. The wiring: when a patch may be given, and what it does to the bay.
+{
+  const tr = createTransport({ map: SLICE_MAP });
+  check("no patch before the truck is rolling", tr.radioIn(10, GOOD) === false && tr.radio === null);
+  tr.loadPatient(20);
+  check("nor while loading", tr.radioIn(25, GOOD) === false);
+  tr.depart(30);
+  check("keying the mic and saying nothing is not a patch", tr.radioIn(35, "   ") === false && tr.radio === null);
+  check("a patch goes through once rolling", tr.radioIn(40, "Inbound with an unresponsive male.") === true);
+  check("and a second patch replaces the first", tr.radioIn(60, GOOD) === true && tr.radio.eta === 8);
+  // Arrival: the bay reflects what was called in.
+  const bay = tr.hospital.bay;
+  tr.update(0.1, 200, { x: bay.x, y: bay.y, vx: 0, vy: 0 });
+  check("the team is standing by after a full patch", tr.state.teamReadyAt === 200, `${tr.state.teamReadyAt}`);
+  check("and the bay has what the patch called for", tr.state.prep.includes("naloxone") && tr.state.prep.includes("resus"), tr.state.prep.join(", "));
+  check("the wait is on the record", tr.times()["team waiting"] === 0);
+
+  const coldLog = [];
+  const cold = createTransport({ map: SLICE_MAP, log: coldLog });
+  cold.loadPatient(20); cold.depart(30);
+  cold.update(0.1, 200, { x: bay.x, y: bay.y, vx: 0, vy: 0 });
+  check("with no patch at all nobody is expecting them", cold.state.prep.length === 0);
+  check("and the patient waits on the team", cold.times()["team waiting"] === BAY_DELAY_S.none, `${cold.times()["team waiting"]} s`);
+  check("the player is told nobody is expecting them", coldLog.some((l) => /Nobody is expecting you/.test(l.text)), coldLog.map((l) => l.text).join(" | "));
+  // Handing over is never blocked: the player can always talk, and the record says who was there.
+  cold.giveHandoff(210, "38 year old male, opioid overdose.");
+  check("the handoff still happens before the team is assembled", cold.state.phase === "handoff");
+  check("and the record says the team was still arriving", coldLog.some((l) => /one nurse/.test(l.text)), coldLog.at(-1)?.text);
+}
+
+console.log(`${pass} passed, ${fail} failed`);
