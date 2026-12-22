@@ -185,7 +185,7 @@ export function buildHandoff({ observed = {}, doses = [], findings = [], hospita
  * does not judge; any scoring belongs somewhere the player can argue with it.
  */
 export function buildDebrief({ events = [], times = {}, handoff = null } = {}) {
-  const counts = { attach: 0, dose: 0, finding: 0 };
+  const counts = { attach: 0, dose: 0, finding: 0, refusal: 0 };
   for (const e of events) if (counts[e.kind] !== undefined) counts[e.kind] += 1;
 
   const detail = (e) => (e.kind === "finding" ? e.text : e.kind === "phase" ? e.phase : e.id ?? "");
@@ -193,6 +193,18 @@ export function buildDebrief({ events = [], times = {}, handoff = null } = {}) {
     .map((e) => `${fmt(e.t ?? 0)} ${e.kind} ${detail(e)}`.trimEnd());
 
   for (const [name, v] of Object.entries(times)) if (v != null) lines.push(`${name} ${fmt(v)}`);
+  // A6: a refusal is the call's own outcome, so it is recounted here with the capacity assessment
+  // that stood at the time, not left as one line among the findings. Still only a recount: nothing
+  // here says whether refusing was right, the same rule the rest of this file follows.
+  const refusals = events.filter((e) => e.kind === "refusal");
+  const last = refusals[refusals.length - 1];
+  if (last) {
+    lines.push(`Refusal: ${last.id ?? "patient refused care"} at ${fmt(last.t ?? 0)}.`);
+    lines.push(last.capacity
+      ? "Capacity: awake, not sedated, oxygenated, able to engage."
+      : `Capacity: NOT established (${(last.blockers ?? []).join("; ") || "unknown"}).`);
+    if (refusals.length > 1) lines.push(`Changed ${refusals.length - 1} time${refusals.length > 2 ? "s" : ""} after that.`);
+  }
   lines.push(handoff ? "Handoff given." : "No handoff recorded.");
   return { lines, text: lines.join("\n"), counts };
 }

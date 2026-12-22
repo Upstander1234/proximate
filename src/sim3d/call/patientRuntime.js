@@ -6,6 +6,10 @@
 import { physio, activePatient, giveDose, critical } from "../../physiology.js";
 import { loadScenario } from "./scenario3d.js";
 import { pupilState } from "../../physio/pupils.js";
+import { applyAdjunctAttempt } from "../../physio/airwayAttempt.js";
+import { patientSigns } from "./patientSigns.js";
+import { createRefusal } from "./refusal.js";
+import { createFamily } from "./family.js";
 
 const STEP = 0.1;
 
@@ -17,7 +21,17 @@ export function createPatientRuntime(scenario = "od") {
     patientName: sc.name, onSceneAt: null, fired: {}, ...(S.seed?.() ?? {}) };
   let acc = 0, v = physio(s), breath = 0;
   const happened = []; // the scenario's own scripted events, waiting to be told
-  const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1 };
+  const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1, signs: null, retch: 0 };
+  // A6. The patient's own position on going or staying, and the person who called it in. Both read
+  // the engine (through patientSigns) and neither writes to it.
+  const refusal = createRefusal();
+  const family = createFamily({ label: sc.staging.bystander.label, pr });
+  // What the scene has not been told yet: vomiting, waking, going back under, refusing.
+  const changes = [];
+  let seenVomits = 0, wasAwake = null, refusalState = "quiet";
+  // Whether a hand or a device is holding the airway open: the one thing patientSigns needs that
+  // the engine cannot answer (airwayFix is a latch), set by the scene through holdingAirway().
+  let airwayHeld = false;
 
   function update(dt) {
     if (sc.staging.startsAtArrival && s.onSceneAt == null) acc = 0;
@@ -50,6 +64,35 @@ export function createPatientRuntime(scenario = "od") {
     pres.eyesOpen = v._cons === "awake" || (pres._rousedUntil ?? -1) > s.t;
     const pu = pupilState(pat, v);
     pres.pupilMm = pu.L.mm; pres.pupilReact = pu.L.react;
+
+    // A6: everything the body SHOWS, worked out from engine fields only (patientSigns.js).
+    const signs = patientSigns(v, pat, { airwayHeld });
+    pres.signs = signs;
+    // Retching: a short pulse the animation decays, started by the engine's own stomach emptying.
+    pres.retch = Math.max(0, pres.retch - dt / 4);
+    if (signs.vomits > seenVomits) {
+      const fromWithdrawal = signs.withdrawalEmesis > (pres._wdEmesisSeen ?? 0);
+      pres._wdEmesisSeen = signs.withdrawalEmesis;
+      seenVomits = signs.vomits;
+      pres.retch = 1;
+      // An adjunct or a laryngoscopy gag reports itself where it happens (sceneUi.adjunctPlaced), so
+      // only a vomit nothing else is going to mention is handed over here.
+      if (fromWithdrawal) changes.push({ kind: "vomit", cause: "withdrawal", airwayFluid: pat.airwayFluid ?? 0 });
+    }
+    if (wasAwake !== signs.awake) {
+      if (wasAwake !== null) changes.push({ kind: signs.awake ? "woke" : "wentUnder", withdrawal: signs.withdrawal });
+      wasAwake = signs.awake;
+    }
+    // Going or staying. Only a change is handed over; the state itself is readable at any time.
+    const r = refusal.update(v, pat, s.t);
+    if (r.state !== refusalState && (r.changed || r.state === "quiet")) {
+      refusalState = r.state;
+      if (r.state !== "quiet") changes.push({ kind: "refusal", state: r.state, capacity: r.capacity, drive: +r.drive.toFixed(2) });
+    }
+    // The person who called it in, reacting to what they can see.
+    const f = family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld) });
+    pres.family = { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering };
+    if (f.say) changes.push({ kind: "bystanderSays", say: `${family.label.toUpperCase()}: ${f.say}` });
   }
 
   /** Tap and shout. Returns what the player sees, derived from consciousness. */
@@ -80,7 +123,87 @@ export function createPatientRuntime(scenario = "od") {
     s.bvm = 1; s.done.bvm = 1;
     if (!s.doses.some((d) => d.id === "bvm")) giveDose(s, { id: "bvm", at: s.t });
   }
-  function stopBvm() { s.doses = s.doses.filter((d) => d.id !== "bvm"); }
+  function stopBvm() { dropDose((d) => d.id === "bvm"); }
+
+  /**
+   * Take a dose back off the patient. `s.doses` is only the record of what was given: pk.js builds
+   * a DrugInstance from each one and then keeps that instance alive on its own terms, so for a
+   * curve procedure with `dur: 9999` (every device here, and the bvm) filtering `s.doses` alone
+   * leaves the instance running and the device still acting on the patient. The instance carries
+   * `doseRef`, the record it was built from, so both go together. The PK ledger key is cleared too
+   * so the same dose can be given again later; curve procedures do not use it, but a caller should
+   * not have to know which kind it is dropping.
+   */
+  function dropDose(pred) {
+    const gone = s.doses.filter(pred);
+    if (!gone.length) return 0;
+    s.doses = s.doses.filter((d) => !pred(d));
+    const pat = activePatient(s);
+    if (pat?.drugInstances) pat.drugInstances = pat.drugInstances.filter((dr) => !gone.includes(dr.doseRef));
+    if (pat?._dosesAdministered) gone.forEach((d) => pat._dosesAdministered.delete(`${d.id}|${d.at}|${d.amount ?? ""}`));
+    return gone.length;
+  }
+
+  // ---- airway adjuncts, suction and oxygen (A5) ---------------------------
+  // All three hand the engine the PHYSICAL RESULT of what the player did and nothing else. The
+  // rules that work that result out are in sim3d/interact/{adjuncts,suction,oxygen}.js; what the
+  // patient does about it is the engine's (physio/airwayAttempt.js, pk.js, respiratory.js).
+
+  /**
+   * An adjunct goes in. `obstruction` (0-1) is how much of the pharynx it blocks when it does not
+   * fit or went in badly; it rides on the dose record and is read live, so pulling the device out
+   * ends it at once. A device that does not open the airway is still given as the same procedure,
+   * because it is physically in the patient: it just is not helping.
+   */
+  function adjunctIn(kind, { obstruction = 0, opensAirway = true } = {}) {
+    adjunctOut();
+    const d = giveDose(s, { id: kind, at: s.t, obstruction });
+    s.given[kind] = (s.given[kind] ?? 0) + 1;
+    s.done[kind] = 1;
+    // airwayFix is an idempotent set in pk.js, so a device that does NOT open the airway must not
+    // be given as one: the dose stays (it is in the patient) but the procedure's airwayFix is the
+    // one thing it should not get. pk.js reads the flag off the dose.
+    if (!opensAirway) d.noAirwayFix = 1;
+    return d;
+  }
+  /** Taken out again: the dose goes, and with it the obstruction and the airway it was holding. */
+  function adjunctOut() { return dropDose((d) => d.id === "opa" || d.id === "npa"); }
+
+  /** One completed suction pass (sim3d/interact/suction.js `pass`). */
+  function suctionPass({ cleared = 0, pushedShunt = 0, traumaFluid = 0 } = {}) {
+    giveDose(s, { id: "suction", at: s.t, cleared, pushedShunt, traumaFluid });
+    s.given.suction = (s.given.suction ?? 0) + 1;
+    s.done.suction = 1;
+  }
+  /**
+   * How hard the back of the pharynx is being stimulated right now, while the catheter is in.
+   * Written every tick, exactly as bvm() writes its quality factors, and lapsing as soon as the
+   * session stops writing it; the engine decides what reflex this patient can mount.
+   */
+  function suctionStimulus(level) { activePatient(s).suctionStim = Math.max(0, Math.min(1, level || 0)); }
+
+  /** A mask or cannula goes on the face. One dose per device, updated in place while it is on. */
+  let o2Dose = null;
+  function oxygenOn(proc, fio2, rebreathedL) {
+    if (o2Dose?.id !== proc) {
+      oxygenOff();
+      o2Dose = giveDose(s, { id: proc, at: s.t, fio2, rebreathedL });
+      s.given[proc] = (s.given[proc] ?? 0) + 1;
+      s.done[proc] = 1;
+      return o2Dose;
+    }
+    // The same device, still on the face: the flow or the bag changed, not the device. Updating
+    // the record rather than giving a second dose keeps the engine's own onset ramp running.
+    o2Dose.fio2 = fio2; o2Dose.rebreathedL = rebreathedL;
+    return o2Dose;
+  }
+  function oxygenOff() {
+    if (!o2Dose) return;
+    const id = o2Dose.id;
+    dropDose((d) => d === o2Dose);
+    o2Dose = null;
+    return id;
+  }
 
   /** The player's impression judged by the scenario's own resolve, for the debrief only. */
   function conclude(pi) {
@@ -94,10 +217,18 @@ export function createPatientRuntime(scenario = "od") {
     arrive() { s.onSceneAt ??= s.t; },
     /** Scripted events that have happened since the last call. */
     takeEvents: () => happened.splice(0),
+    /** A6: what the patient and the bystander have done since the last call. */
+    takeChanges: () => changes.splice(0),
+    /** The player's hands or a device are holding the airway open (patientSigns.js reads it). */
+    holdingAirway: (on) => { airwayHeld = !!on; },
+    refusal, family,
     state: s,
     get vitals() { return v; },
     get patient() { return activePatient(s); },
     pres, update, rouse, pupils, bvm, stopBvm,
+    adjunctIn, adjunctOut, suctionPass, suctionStimulus, oxygenOn, oxygenOff,
+    /** Whether this patient tolerates the adjunct that just went in. The engine's call. */
+    adjunctAttempt: (kind, detail) => applyAdjunctAttempt(activePatient(s), kind, detail),
     give: (id, amount) => { const d = giveDose(s, { id, at: s.t, ...(amount != null ? { amount } : {}) }); s.given[id] = (s.given[id] ?? 0) + 1; return d; },
   };
 }

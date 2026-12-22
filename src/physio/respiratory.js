@@ -374,9 +374,16 @@ export function updateVentilation(pat, dt) {
     }
     const uaoTerm = pat.tracheostomy ? 0 : (pat.upperAirwayObstruction || 0);
     const trachTerm = pat.tracheostomy ? (pat.trachObstruction || 0) : 0;
+    // AN AIRWAY ADJUNCT THAT IS BLOCKING RATHER THAN OPENING (pat.deviceAirwayObstruction, see
+    // patient.js). The same fixed pharyngeal narrowing upperAirwayObstruction describes, from a
+    // device instead of a disease, so it takes the same coefficient and sits in the same place:
+    // baseline resistance in both phases, not the expiratory dynamic-compression term. Gated out
+    // for a tracheostomy for exactly the reason croup is: a stoma below the larynx does not care
+    // what is in the pharynx.
+    const deviceTerm = pat.tracheostomy ? 0 : (pat.deviceAirwayObstruction || 0);
     const Rairway = pat.airwayResistance * (pat.artificialAirwayRes ?? 1) *
       Math.exp(effBroncho * 1.7) * Math.exp((pat.airwayFluid || 0) * 1.3) *
-      Math.exp(uaoTerm * 1.5) * Math.exp(trachTerm * 1.6);
+      Math.exp(uaoTerm * 1.5) * Math.exp(trachTerm * 1.6) * Math.exp(deviceTerm * 1.5);
     const R = Rairway + (pat.tissueResistance ?? 2.2);
 
     // ----- LOAD-DEPENDENT EFFORT AND RESPIRATORY MUSCLE FATIGUE -----
@@ -693,7 +700,14 @@ export function updateVentilation(pat, dt) {
     // the real reason an intubated patient ventilates better at the same minute
     // volume, and it replaces the former fx:{tv:0.2/0.3}, which invented tidal
     // volume out of nothing (including in patients nobody was ventilating).
-    pat.effectiveDeadSpace = pat.deadSpace * (1 - Math.max(0, Math.min(0.6, pat.artificialAirway || 0)));
+    // APPARATUS DEAD SPACE adds in SERIES with the patient's own (pat.apparatusDeadSpace, see
+    // patient.js): gas held in a mask the fresh-gas flow is not clearing, breathed again. It is
+    // added, not multiplied, because it is a real extra volume in the path, not a change to the
+    // conducting airways. This is what makes a simple mask run at 2 L/min, or a non-rebreather
+    // whose bag has collapsed, worse than no mask: the patient's alveolar ventilation falls by the
+    // rebreathed volume every breath, and PaCO2 answers for it.
+    pat.effectiveDeadSpace = pat.deadSpace * (1 - Math.max(0, Math.min(0.6, pat.artificialAirway || 0)))
+      + Math.max(0, Math.min(0.5, pat.apparatusDeadSpace || 0));
     pat.va = Math.max(0, (pat.vt - pat.effectiveDeadSpace) * pat.rr);
 
     // ALVEOLAR DEAD SPACE — alveoli that are ventilated but not perfused.

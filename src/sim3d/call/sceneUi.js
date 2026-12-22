@@ -9,7 +9,12 @@ import { bvmQuality, VOL_LO, VOL_HI } from "../../call/bvmQuality.js";
 import { oximeterOffset, oximeterReading, CUFFS } from "../../call/measurement/biases.js";
 import { createManualBp } from "../../call/manualBp.js";
 import { airwayBlockReason } from "../../orderGates.js";
+import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
+import { O2_DEVICES } from "../interact/oxygen.js";
 import { interview } from "./interview.js";
+import { reassuresPatient } from "./refusal.js";
+import { reassuresFamily, tellsToStandBack } from "./family.js";
+import { signsLine } from "./patientSigns.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 const REACH_M = 1.8;
@@ -22,6 +27,8 @@ const OXIMETER_ACQUIRE_S = 6;
 export function createSceneUi({ runtime, log, now, events = [], signal }) {
   const { pr } = runtime.scenario;
   const poss = pr.poss;
+  const Subj = runtime.scenario.Subj;
+  const Poss = runtime.scenario.Poss;
   ensureLook();
   const css = `position:fixed;font:14px ${FONT.body};color:${INK.text};z-index:10;`;
   // The running notes: a strip of the call's own log, fading out toward the scene.
@@ -54,17 +61,23 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   // is held is the volume; the gap between squeezes is the rate (both in the call's own clock, so a
   // sped-up or paused call bags at the same pace as the patient breathes). Nothing tells the player the target:
   // the chest, the oximeter and the capnograph are the feedback.
-  const bag = { on: false, down: null, breaths: [], lastPush: 0 };
+  // With the hands-on mask (../interact/bvmSession.js) `seal` reports the fraction of each squeeze
+  // that gets past the cushion; without it (the old ring-only path) the seal is taken as perfect.
+  // `helper`: the partner squeezes the bag while the player seals the mask with both hands.
+  const bag = { on: false, down: null, breaths: [], lastPush: 0, seal: null, helper: false, helperUp: null, helperNext: 0 };
   const bagBreath = () => {
     if (bag.down == null) return;
-    const v = Math.min(1, (now() - bag.down) * SQUEEZE_PER_S);
-    bag.down = null;
+    const squeezed = Math.min(1, (now() - bag.down) * SQUEEZE_PER_S);
+    const seal = bag.seal ? bag.seal() : 1;
+    const v = squeezed * seal; // what reaches the airway; the rest leaks round the cushion
+    bag.down = null; bag.helperUp = null;
     bag.breaths.push({ t: now() * 1000, v });
-    record("bvm", { volume: Math.round(v * 100) / 100 });
-    note(v > VOL_HI ? `The chest rises high and ${poss} belly swells.` : v < VOL_LO ? "The chest barely moves." : "The chest rises.");
+    record("bvm", { volume: Math.round(v * 100) / 100, squeezed: Math.round(squeezed * 100) / 100, by: bag.helper ? "partner" : "you" });
+    const leak = squeezed >= VOL_LO && seal < 0.5 ? "Air hisses out around the mask. " : "";
+    note(leak + (v > VOL_HI ? `The chest rises high and ${poss} belly swells.` : v < VOL_LO ? "The chest barely moves." : "The chest rises."));
   };
   if (typeof addEventListener === "function") {
-    addEventListener("keydown", (e) => { if (e.code === "KeyB" && bag.on && bag.down == null && !e.repeat) bag.down = now(); }, { signal });
+    addEventListener("keydown", (e) => { if (e.code === "KeyB" && bag.on && !bag.helper && bag.down == null && !e.repeat) bag.down = now(); }, { signal });
     addEventListener("keyup", (e) => { if (e.code === "KeyB") bagBreath(); }, { signal });
   }
   // Manual blood pressure: a cuff of the size you picked, a bulb (hold H), a valve (hold V, with Shift
@@ -128,6 +141,13 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   const ACTIONS = [
     { id: "rouse", label: "Tap shoulders and shout", run: () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", text: s }); } },
     { id: "pupils", label: "Penlight: pupils", run: () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); } },
+    // Looking at him: breathing, airway noise, color, skin, posture — every one of them read off
+    // the engine (patientSigns.js), none of them a number and none of them a measurement.
+    { id: "look", label: `Look at ${poss} breathing and color`, run: () => {
+      const line = signsLine(runtime.pres.signs ?? {}, poss);
+      if (!line) return;
+      note(line); record("finding", { what: "appearance", text: line });
+    } },
     { id: "ox", label: () => (oxState.on ? "Remove finger pulse oximeter" : "Finger pulse oximeter on"), run: () => {
       oxState.on = !oxState.on; oxState.at = now();
       if (oxState.on) oxState.offset = oximeterOffset(Math.random);   // the sensor's own error, drawn once per attachment
@@ -147,9 +167,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       // Somebody awake and breathing well enough will not take a mask: the 2D game's own gate.
       const why = bag.on ? null : airwayBlockReason("bvm", { v: runtime.vitals, measuredSpo2: measured.spo2?.value });
       if (why) { note(why); return; }
-      bag.on = !bag.on; bag.down = null;
-      if (bag.on) { bag.breaths = []; note(`You hold the mask on ${poss} face with the bag in your other hand.`); record("attach", { id: "bvm" }); }
-      else { runtime.stopBvm(); note("You take the mask off."); record("detach", { id: "bvm", breaths: bag.breaths.length }); }
+      if (bag.on) { maskOff(); return; }
+      bag.on = true; bag.down = null; bag.breaths = []; bag.helper = false;
+      note(`You bring the mask to ${poss} face with the bag in your other hand.`); record("attach", { id: "bvm" });
+      // Hands-on in the 3D scene: placing and pressing the mask is the player's own work.
+      api.bvm3d?.start();
     } },
     { id: "narcan", label: "Naloxone 4 mg intranasal", run: () => {
       // The package goes into the player's hands (../interact/session.js); nothing is given
@@ -167,9 +189,98 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       children: () => (airwayHold ? [{ id: "airway_off", label: "Let go", run: () => letGo(true) }]
         : [{ id: "headTilt", label: "Head tilt, chin lift", run: () => holdHead("headTilt") },
           { id: "jawThrust", label: "Jaw thrust", run: () => holdHead("jawThrust") }]) },
+    // AIRWAY ADJUNCTS. No refusal here on purpose: an oral airway in a patient who still has a
+    // gag is not blocked, it is gagged back out, which is the finding. Sizes are what is marked
+    // on the devices; which one fits this patient is the player's own measurement to take.
+    { id: "adjunct", label: () => (api.adjunct3d?.placed ? "Take the airway adjunct out" : "Airway adjunct"),
+      children: () => (api.adjunct3d?.placed
+        ? [{ id: "adjunct_out", label: "Take it out", run: pullAdjunct }]
+        : [
+          ...OPA_KEYS.map((n) => ({ id: `opa_${n}`, label: `Oral airway, size ${n}`, run: () => api.adjunct3d?.start("opa", n) })),
+          ...NPA_KEYS.map((n) => ({ id: `npa_${n}`, label: `Nasal airway, ${n} Fr`, run: () => api.adjunct3d?.start("npa", n) })),
+        ]) },
+    // SUCTION. The mask comes off and the oxygen comes off the face to get the catheter in, which
+    // is where the cost of a long pass comes from: nothing is reaching the lungs while it is in.
+    { id: "suction", label: "Suction the airway", run: () => {
+      maskOff();
+      const was = api.oxygen3d?.onFace ? api.oxygen3d.device : null;
+      if (was) { api.oxygen3d.takeOff(); note("You lift the oxygen off to get the catheter in."); record("detach", { id: O2_DEVICES[was].proc }); }
+      api.suction3d?.start();
+    } },
+    // OXYGEN. Device, cylinder and flow are all the player's.
+    { id: "oxygen", label: () => (api.oxygen3d?.onFace ? "Take the oxygen off" : "Oxygen"),
+      children: () => (api.oxygen3d?.onFace
+        ? [{ id: "o2_off", label: "Take it off", run: () => { const id = api.oxygen3d.takeOff(); note("You take the oxygen off."); if (id) record("detach", { id }); } }]
+        : Object.entries(O2_DEVICES).map(([k, d]) => ({ id: `o2_${k}`, label: d.name, run: () => api.oxygen3d?.start(k) }))) },
   ];
+  function maskOff() {
+    if (!bag.on) return;
+    bag.on = false; bag.down = null; bag.helper = false; bag.helperUp = null;
+    runtime.stopBvm(); note("You take the mask off."); record("detach", { id: "bvm", breaths: bag.breaths.length });
+    api.bvm3d?.end();
+  }
   const ppe = { gloves: false };
   let airwayHold = null;
+
+  // ---- airway adjuncts, suction and oxygen (A5) --------------------------
+  // The sessions do the physical work and the rules work out what it came to; this is where it
+  // turns into what the player reads and into the record the handoff and the debrief draw on.
+  /** The adjunct session has let go of a device. It is in the patient, or it never went in. */
+  function adjunctPlaced({ kind, size, result }) {
+    const oral = kind === "opa";
+    const name = oral ? `size ${size} oral airway` : `${size} Fr nasal airway`;
+    if (!result.seated) {
+      if (result.fault === "turbinate") { note(`The tube will not pass. ${poss} nose starts to bleed.`); record("procedure", { id: kind, size, seated: false, fault: result.fault }); }
+      else note(`The ${name} does not go in.`);
+      if (result.traumaFluid > 0) runtime.adjunctAttempt(kind, { stimulus: result.gagStimulus, traumaFluid: result.traumaFluid });
+      return;
+    }
+    runtime.adjunctIn(kind, { obstruction: result.obstruction, opensAirway: result.opensAirway });
+    record("procedure", { id: kind, size, fit: result.fit, opens: result.opensAirway, fault: result.fault });
+    if (result.opensAirway) note(oral ? `The ${name} seats at the teeth. The snoring stops.` : `The ${name} slides back along the floor of the nose and seats at the nostril.`);
+    else if (result.fault === "long") note(`The ${name} is in, but it goes a long way back and the breathing has not changed.`);
+    else if (result.fault === "short") note(`The ${name} is in, but the snoring is no better.`);
+    else if (result.fault === "tongueBack") note(`The ${name} is in. The snoring is worse than it was.`);
+    else if (result.fault === "palate") note(`The ${name} is in, and there is blood at the back of the mouth.`);
+    else note(`The ${name} is in.`);
+    // The patient's own answer to having it there: the engine's call, not the scene's.
+    const reflex = runtime.adjunctAttempt(kind, { stimulus: result.gagStimulus, traumaFluid: result.traumaFluid });
+    for (const line of reflex.events) note(line);
+    if (reflex.expelled) {
+      runtime.adjunctOut();
+      api.adjunct3d?.remove();
+      note(`${Subj} spits the airway out.`);
+      record("detach", { id: kind, reason: "gagged" });
+    }
+    if (reflex.vomited) record("finding", { what: "vomit", text: "Vomit in the airway." });
+  }
+  function pullAdjunct() {
+    const had = api.adjunct3d?.remove();
+    runtime.adjunctOut();
+    if (had) { note("You pull the airway adjunct back out."); record("detach", { id: had.kind }); }
+  }
+  /** One suction pass is over. */
+  function suctioned(r) {
+    const bits = [];
+    if (r.cleared > 0.05) bits.push("Fluid comes up the tube.");
+    else bits.push("Almost nothing comes up.");
+    if (r.pushedShunt > 0.005) bits.push("Some of it goes the other way.");
+    if (r.tooDeep) bits.push(`The catheter went past where you could see.`);
+    if (r.overBy > 0) bits.push(`That pass ran ${Math.round(r.seconds)} seconds.`);
+    note(bits.join(" "));
+    record("procedure", { id: "suction", cleared: Math.round(r.cleared * 100) / 100,
+      seconds: Math.round(r.seconds * 10) / 10, tooDeep: r.tooDeep, pushed: Math.round(r.pushedShunt * 1000) / 1000 });
+  }
+  function suctionOff() { note("You take the catheter out of the mouth."); }
+  function oxygenPlaced({ device, flowLpm }) {
+    const d = O2_DEVICES[device];
+    note(`${d.name} on ${poss} face at ${flowLpm} liters a minute.`);
+    record("attach", { id: d.proc, flowLpm });
+  }
+  function oxygenRemoved({ device, id }) {
+    note(`You take the ${O2_DEVICES[device].name.toLowerCase()} off.`);
+    if (id) record("detach", { id });
+  }
   function holdHead(id) {
     airwayHold = id;
     runtime.give(id);
@@ -191,12 +302,61 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     if (a.children) { const kids = a.children; a.children = () => kids().map((c) => ({ ...c, run: take(c.run) })); }
   }
 
+  // ---- what the patient and the bystander did (A6) ----------------------
+  /** A line somebody says out loud: into the feed, and out of their own mouth if a voice is up. */
+  function speak(line, toBystander = false) {
+    note(line.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
+    talk?.say([{ say: line }], { toBystander });
+  }
+
+  // The runtime works these out from engine state; this turns them into what the player reads and
+  // into the record the handoff and the debrief draw on. Nothing here decides any of it.
+  function drainChanges() {
+    for (const c of runtime.takeChanges?.() ?? []) {
+      if (c.kind === "vomit") {
+        note(`${Subj} turns ${poss} head and vomits.`);
+        record("finding", { what: "vomit", text: `Vomited (${c.cause}). Airway fluid ${c.airwayFluid.toFixed(2)}.` });
+      } else if (c.kind === "woke") {
+        note(c.withdrawal > 0.45
+          ? `${Subj} comes round all at once, eyes wide, soaked, swearing at you.`
+          : `${Subj} opens ${poss} eyes and looks at you.`);
+        record("finding", { what: "response", text: `Woke${c.withdrawal > 0.45 ? " agitated, in withdrawal" : ""}.` });
+      } else if (c.kind === "wentUnder") {
+        note(`${Subj} stops answering you. ${Poss} eyes close again.`);
+        record("finding", { what: "response", text: "Went back under." });
+      } else if (c.kind === "refusal") {
+        if (c.state === "refusing") {
+          note(`${Subj} pushes your hands away.`);
+          speak(`PATIENT: "Get off me. I'm not going anywhere with you."`);
+          record("refusal", { id: "patient refuses care", capacity: c.capacity.has, blockers: c.capacity.blockers, drive: c.drive });
+        } else {
+          note(`${Subj} stops fighting you and sits back.`);
+          speak(`PATIENT: "All right. All right."`);
+          record("refusal", { id: "patient agrees to go", capacity: c.capacity.has, drive: c.drive });
+        }
+      } else if (c.kind === "bystanderSays") {
+        speak(c.say, true);
+      }
+    }
+  }
+
   function update() {
     updateBp();
+    // A6. The one thing patientSigns cannot read off the engine: whether anything is physically
+    // holding the airway open right now (a hand, or a device that is actually in and working).
+    runtime.holdingAirway?.(!!airwayHold || !!api.adjunct3d?.placed);
+    drainChanges();
     // Once a second the bagging so far is judged and handed to the patient.
+    // The partner squeezing: one breath every 6 s held for 1 s (0.625 of the bag), the AHA adult
+    // rate with a pulse. Their technique is not yet a partner trait, so every squeeze is the same.
+    if (bag.on && bag.helper) {
+      const t = now();
+      if (bag.down == null && t >= bag.helperNext) { bag.down = t; bag.helperUp = t + 1; bag.helperNext = t + 6; }
+      else if (bag.helperUp != null && t >= bag.helperUp) bagBreath();
+    }
     if (bag.on && bag.breaths.length && now() - bag.lastPush >= 1) {
       bag.lastPush = now();
-      const q = bvmQuality(bag.breaths, now() * 1000);
+      const q = bvmQuality(bag.breaths, now() * 1000, { floor: bag.seal ? 0 : 0.2 });
       if (q) runtime.bvm(q.volQ, q.rateQ);
     }
     if (!oxState.on) return;
@@ -218,7 +378,17 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     if (!q) return [];
     const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     note(`YOU: "${esc(q)}"`);
-    const heard = interview(runtime.state, runtime.vitals, q, runtime.scenario, { toBystander });
+    // A6. The crew's own words are the only thing that settles either of them: no prompt says so,
+    // no entry in the ring offers it, and nothing on screen shows how settled they are. Saying it
+    // twice adds nothing, because each is already at its ceiling.
+    if (toBystander) {
+      if (reassuresFamily(q) && runtime.family?.reassure(1)) record("reassure", { who: "bystander" });
+      if (tellsToStandBack(q) && runtime.family?.standBack()) record("direct", { who: "bystander", what: "stand back" });
+    } else if (reassuresPatient(q) && runtime.refusal?.reassure(1)) {
+      record("reassure", { who: "patient" });
+    }
+    const heard = interview(runtime.state, runtime.vitals, q, runtime.scenario,
+      { toBystander, reassured: runtime.family ? runtime.family.reassured : 1 });
     const deliver = (list) => {
       for (const h of list) {
         if (h.say) note(esc(h.say)); // a model's words are text, never markup
@@ -242,6 +412,9 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   }
 
   const api = { ask, update, note, events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
+    // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
+    adjunct3d: null, suction3d: null, oxygen3d: null,
+    adjunctPlaced, suctioned, suctionOff, oxygenPlaced, oxygenRemoved,
     /** The patient's own actions, for the interaction ring to list. */
     actions: () => ACTIONS,
     /** How close the player's hands have to be for those actions. */
@@ -255,10 +428,26 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     },
     /** A reading the partner called out goes on the same record as the player's own. */
     heard(readings) { for (const [k, value] of Object.entries(readings)) measured[k] = { value, at: now() }; },
-    squeeze: { down() { if (bag.on && bag.down == null) bag.down = now(); }, up: bagBreath },
+    squeeze: { down() { if (bag.on && !bag.helper && bag.down == null) bag.down = now(); }, up() { if (!bag.helper) bagBreath(); } },
     get bagging() { return bag.on; },
+    /** The hands-on mask: how the squeezes are sealed, who squeezes, and taking it off. */
+    mask: {
+      setSeal(fn) { bag.seal = fn; },
+      /** The partner takes the bag (true) or hands it back (false). Returns whether it changed. */
+      helper(on) {
+        if (!bag.on || bag.helper === !!on) return false;
+        if (bag.down != null) bagBreath();          // a squeeze in progress ends where it is
+        bag.helper = !!on; bag.helperNext = now() + 1; bag.helperUp = null;
+        note(on ? "Your partner takes the bag. Both your hands go to the mask." : "You take the bag back in your other hand.");
+        record(on ? "attach" : "detach", { id: "bvmHelper" });
+        return true;
+      },
+      get helping() { return bag.helper; },
+      off: maskOff,
+    },
+    bvm3d: null,
     /** What the hands are doing right now, for the animation. */
-    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, gloves: ppe.gloves, airway: airwayHold }; },
+    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, bagHelper: bag.on && bag.helper, gloves: ppe.gloves, airway: airwayHold }; },
     /** For checks: cuff pressure, what has been marked, and how many sounds have played. */
     get bp() { return cuffState.bp && { pressure: cuffState.bp.pressure, ...cuffState.bp.marks, beats: cuffState.beats }; },
     dispose() { feed.remove(); ox.remove(); dial.remove(); audio?.close(); } };

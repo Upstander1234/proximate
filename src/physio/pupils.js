@@ -10,7 +10,8 @@
 // is a read-out over the fields that DO exist; the dedicated mechanism is on
 // CLAUDE.md's physiology queue.
 //
-// Sources: opioidMiosis (pk.js, opioid effect net of naloxone), cholinergic
+// Sources: opioidMiosis (pk.js, opioid effect net of naloxone), opioidWithdrawal
+// (opioidWithdrawal.js, precipitated-withdrawal mydriasis), cholinergic
 // VagalTone (organophosphate/nerve agent), vagalBlock (atropine and other
 // anticholinergics), catecholLevel (sympathetic surge), agitationBurden
 // (sympathomimetic/serotonergic toxidromes — cocaine, excited delirium,
@@ -57,6 +58,12 @@ export function pupilState(pat, v) {
   // agitationBurden (already a real, wired field, not invented for this)
   // gives these toxidromes a real mydriasis signal they would otherwise lack.
   mm += clamp(pat?.agitationBurden ?? 0, 0, 1) * 1.5;
+  // Precipitated opioid withdrawal (opioidWithdrawal.js). Pupillary dilation is
+  // a COWS item, and the mechanism is the same noradrenergic surge the line
+  // above models, so it reuses that line's own coefficient rather than
+  // inventing a second one. It is ON TOP of the miosis coming off as mu effect
+  // falls: a patient reversed into withdrawal is wider than merely un-narcotized.
+  mm += clamp(pat?.opioidWithdrawal ?? 0, 0, 1) * 1.5;
   mm = clamp(mm, 1.5, 8);
 
   let react = 1;

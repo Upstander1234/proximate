@@ -1,0 +1,83 @@
+// verifyBvmSeal.mjs: the hands-on bag-valve-mask seal (docs/design/3d.md, the bag-mask item of the
+// first call). Pure rules first: the hold move (force, fatigue, drag), the seal fraction (fit and
+// press, both sides), one hand against two. Then the patient: squeezes sealed well, squeezes that
+// leak, and no bagging, through the same quality rule and runtime the scene uses, with the
+// engine's own saturation and PaCO2 as the measure, over repeated trials.
+import { createMoves } from "../sim3d/interact/moves.js";
+import { BVM_MASK, sealFraction, FIT_M, OFF_M } from "../sim3d/interact/bvm.js";
+import { bvmQuality } from "../call/bvmQuality.js";
+import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
+
+let pass = 0, fail = 0;
+const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
+const run = (m, seconds, dt = 0.1) => { for (let t = 0; t < seconds; t += dt) m.tick(dt); };
+
+// The hold move.
+const m = createMoves(BVM_MASK.one);
+check("the mask starts off center, so placing it is the player's work", Math.hypot(m.state.x, m.state.y) > OFF_M);
+run(m, 1);
+check("nobody pressing: no force", m.pressing === 0);
+m.grip(true); run(m, 1);
+check("held down, the press builds to full within a second", m.pressing > 0.95, m.pressing.toFixed(2));
+run(m, 60);
+const tired = m.pressing;
+check("a minute of one-handed holding tires the hand", tired < 0.9 && tired > 0.6, tired.toFixed(2));
+m.grip(false); run(m, 1);
+check("let go, the press is gone", m.pressing === 0);
+run(m, 120);
+check("resting lets the hand recover", m.state.fatigue < 0.05, m.state.fatigue.toFixed(2));
+const free = createMoves(BVM_MASK.one), pressed = createMoves(BVM_MASK.one);
+free.drag(50, 0, 0.1); pressed.grip(true); pressed.drag(50, 0, 0.1);
+const moved = (q) => q.state.x - BVM_MASK.one.start[0];
+check("a pressed mask slides less than a free one for the same hand movement", moved(pressed) > 0 && moved(pressed) < moved(free) * 0.5, `${moved(pressed).toFixed(4)} vs ${moved(free).toFixed(4)}`);
+
+// The seal.
+check("centered and pressed: sealed", sealFraction({ x: 0, y: 0 }, 1) === 1);
+check("centered but not pressed: everything leaks", sealFraction({ x: 0, y: 0 }, 0) === 0);
+check("pressed but off the nose bridge by 3 cm: everything leaks", sealFraction({ x: 0, y: 0.03 }, 1) === 0);
+const half = sealFraction({ x: (FIT_M + OFF_M) / 2, y: 0 }, 1);
+check("partly off: a partial seal", half > 0.3 && half < 0.7, half.toFixed(2));
+check("within the cushion's fit, small offsets do not matter", sealFraction({ x: FIT_M * 0.7, y: 0 }, 1) === 1);
+check("a light press seals less than a firm one", sealFraction({ x: 0, y: 0 }, 0.3) < sealFraction({ x: 0, y: 0 }, 0.75));
+check("a jerking hand lifts an edge", sealFraction({ x: 0, y: 0, rush: 1 }, 1) < 0.6);
+
+// One hand against two, after two minutes of holding a centered mask.
+const hold = (mode) => { const q = createMoves(BVM_MASK[mode]); q.state.x = 0; q.state.y = 0; q.grip(true); run(q, 120); return sealFraction(q.state, q.pressing); };
+const s1 = hold("one"), s2 = hold("two");
+check("after two minutes, two hands seal better than one (Joffe 2010 direction)", s2 > s1 + 0.1, `${s1.toFixed(2)} vs ${s2.toFixed(2)}`);
+check("one tired hand still seals most of the breath", s1 > 0.6, s1.toFixed(2));
+
+// The patient: a deep opioid overdose, bagged by squeezes of 0.65 of the bag every 6 s from 30 s,
+// each multiplied by the seal, judged once a second exactly as the scene does it.
+function bagged(seal, seconds = 420) {
+  const rt = createPatientRuntime("od");
+  const breaths = [];
+  let squeezeAt = null, lastPush = 0;
+  for (let i = 0; i < seconds * 10; i++) {
+    const t = rt.state.t;
+    if (seal != null && t >= 30) {
+      if (squeezeAt == null && Math.abs((t - 30) % 6) < 0.05) squeezeAt = t;
+      if (squeezeAt != null && t - squeezeAt >= 1.04) { breaths.push({ t: t * 1000, v: 0.65 * seal }); squeezeAt = null; }
+      if (breaths.length && t - lastPush >= 1) { lastPush = t; const q = bvmQuality(breaths, t * 1000, { floor: 0 }); if (q) rt.bvm(q.volQ, q.rateQ); }
+    }
+    rt.update(0.1);
+  }
+  return { sat: rt.vitals.spo2, paco2: rt.patient.paco2 };
+}
+const trials = 5;
+let goodBeatsLeak = 0, goodBeatsNone = 0, leakNoBetterThanHalf = 0;
+const rows = [];
+for (let i = 0; i < trials; i++) {
+  const good = bagged(1), leak = bagged(0.15), none = bagged(null);
+  rows.push(`${good.sat}/${good.paco2.toFixed(0)} ${leak.sat}/${leak.paco2.toFixed(0)} ${none.sat}/${none.paco2.toFixed(0)}`);
+  if (good.paco2 < leak.paco2 - 3) goodBeatsLeak++;
+  if (good.sat >= none.sat + 3 && good.paco2 < none.paco2 - 3) goodBeatsNone++;
+  // A mask that leaks 85% leaves PaCO2 much nearer the unbagged patient than the well-sealed one.
+  if (leak.paco2 - good.paco2 > (none.paco2 - good.paco2) * 0.5) leakNoBetterThanHalf++;
+}
+console.log("  sat/PaCO2 per trial: sealed, leaking, not bagged:", rows.join(" | "));
+check("a sealed mask ventilates: clearly better than no bagging, in most trials", goodBeatsNone >= 4, `${goodBeatsNone} of ${trials}`);
+check("a leaking mask leaves PaCO2 higher than a sealed one, in most trials", goodBeatsLeak >= 4, `${goodBeatsLeak} of ${trials}`);
+check("a mask leaking 85% gives less than half the sealed mask's CO2 clearance, in most trials", leakNoBetterThanHalf >= 4, `${leakNoBetterThanHalf} of ${trials}`);
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

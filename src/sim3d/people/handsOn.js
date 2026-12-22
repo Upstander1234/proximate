@@ -73,7 +73,7 @@ function makeProps(scene) {
   beam.visibility = 0.3; beam.rotation.x = Math.PI;
   // The bag and mask: the mask sits on the face, the bag stands off it toward the crown.
   const mask = group("mask");
-  part(cyl("cushion", 0.045, 0, { diameterBottom: 0.11, diameterTop: 0.05 }), "#BFD8E8", mask, 0, 0.022, 0);
+  const cushion = part(cyl("cushion", 0.045, 0, { diameterBottom: 0.11, diameterTop: 0.05 }), "#BFD8E8", mask, 0, 0.022, 0);
   part(cyl("elbow", 0.05, 0.028), "#E8E4DA", mask, 0, 0.065, 0);
   const bag = group("bvmBag");
   const balloon = part(ball("balloon", 0.12), "#3F6FA8", bag);
@@ -107,7 +107,7 @@ function makeProps(scene) {
     });
     return hand;
   }
-  return { penlight, mask, bag, balloon, cuff, bulb, squeezy, ox, steth, L: arm("L"), R: arm("R"),
+  return { penlight, mask, cushion, bag, balloon, cuff, bulb, squeezy, ox, steth, L: arm("L"), R: arm("R"),
     dispose: () => { for (const n of made) n.dispose(); for (const m of mats.values()) m.dispose(); } };
 }
 
@@ -254,12 +254,21 @@ export function createHandsOn({ scene, patient, skin }) {
 
     // The partner: the job in hand, or else the bagging they were left doing.
     const partnerBags = !!mover && !job && !sceneUi.bagging && rt.state.doses.some((d) => d.id === "bvm");
+    // Second rescuer: the player seals the mask with both hands and the partner, kneeling at the
+    // side of the head, works the bag in both of theirs.
+    const helper = !!mover && !job && !!sceneUi.hands.bagHelper;
     const breathing = rt.pres.breathPhase < 0.4 ? Math.sin((rt.pres.breathPhase / 0.4) * Math.PI) : 0;
     const id = job?.task.id ?? (partnerBags ? "bvm" : null);
+    const defaultBag = () => taskHands("bvm", s, t, 0, 0).hands[1];
     let work = null;
     if (id && visible) {
       work = taskHands(id, s, t, job ? 1 - job.left / job.task.dur : 1, partnerBags ? breathing : 0);
       work.squeeze = partnerBags ? breathing : 0;
+      work.prefer = work.at;
+    } else if (helper && visible) {
+      const b = held?.bagAt ?? defaultBag(), k = sceneUi.hands.squeezing ? 1 : 0;
+      const across = Vector3.Cross(UP, s.chest.subtract(s.mouth)).normalize().scale(0.06 * (1 - 0.3 * k));
+      work = { at: s.mouth, hands: [b.add(across), b.subtract(across)], key: "head", bag: true, squeeze: k };
       work.prefer = work.at;
     }
 
@@ -287,15 +296,18 @@ export function createHandsOn({ scene, patient, skin }) {
     show(props.penlight, !!light && !!holder, holder);
     if (light && holder) alongY(props.penlight, holder.subtract(light));
     const masked = visible && (sceneUi.bagging || partnerBags || (theirs && !!work.bag));
-    show(props.mask, masked, s.mouth);
+    // A hands-on mask (../interact/bvmSession.js) is where the player put it, pressed as hard as they press.
+    const maskAt = held?.maskAt ?? s.mouth;
+    show(props.mask, masked, maskAt);
     if (masked) {
       const off = s.mouth.subtract(patient.joints.Head.getAbsolutePosition()).normalize();
       alongY(props.mask, off);
-      const bagAt = taskHands("bvm", s, t, 0, 0).hands[1];
+      props.cushion.scaling.y = 1 - 0.25 * Math.min(1, held?.maskPress ?? 0.6);
+      const bagAt = held?.bagAt ?? defaultBag();
       show(props.bag, true, bagAt);
       const k = want?.bag ?? (partnerBags ? breathing : 0);
       props.balloon.scaling.set(1 - 0.35 * k, 1 - 0.35 * k, 1.55);
-      props.bag.lookAt(s.mouth);
+      props.bag.lookAt(maskAt);
     } else props.bag.setEnabled(false);
     const arm = patient.joints.LowerArm_L.getAbsolutePosition().subtract(patient.joints.UpperArm_L.getAbsolutePosition());
     show(props.cuff, visible && h.cuff, s.armL); if (h.cuff) alongY(props.cuff, arm);

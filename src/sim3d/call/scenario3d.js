@@ -13,9 +13,20 @@ import { drawNameByGender } from "../../names.js";
  * living-room sofa), chairSit (in the living-room armchair). bystander: who else is there and
  * where. painAt: where the scenario says it hurts (pose.js). Each row restates the scenario's own
  * `impression` text, nothing more.
+ *
+ * withhold: which of the SCENARIO'S OWN history paragraphs the person with the patient does not
+ * give until somebody reassures them ("sample" and/or "opqrst", the two vocabularies history.js
+ * answers). It adds no content and invents no fact: it decides WHEN the scenario's own words come
+ * out, which is the one thing a 2D scenario never needed to say, exactly like the posture and the
+ * room. Before reassurance the answer is an "I don't know", nothing is marked as heard and nothing
+ * reaches the record, so the same question asked again afterward gets the whole paragraph.
  */
 export const STAGING = {
-  od: { room: "bathroom", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" } },
+  // The friend holds the SAMPLE paragraph back: the scenario's own words there are "He uses. He's
+  // got no allergies I know of..." — one breath that starts with an admission that somebody present
+  // was using with him. A man who has just called 911 on his friend and thinks the police are
+  // coming does not open with that, and it is the single most useful thing he knows.
+  od: { room: "bathroom", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" }, withhold: ["sample"] },
   // Untreated she arrests about four minutes from the start the scenario describes, which is the
   // state the crew walks in on. So her clock waits for them.
   respArrest: { startsAtArrival: true, room: "bedroom", posture: "bed", collateral: true, complaint: "found unresponsive, barely breathing", bystander: { label: "family member", room: "hall" } },

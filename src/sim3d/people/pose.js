@@ -183,9 +183,19 @@ export function bodyState({ cons = "awake", rr = 14, spo2 = 98, etco2 = 38, pain
 
 const PAIN_AT = { chest: [0.02, 0.2, 0.15], abdomen: [0.03, 0.04, 0.15], head: [0.1, 0.55, 0.1] };
 
+// A6: coming up off the floor. Angles for a trunk folded from supine to sitting, and for the legs
+// drawing up under it. All four are modeling choices with no anchor: a fully flexed lumbar spine is
+// about 60 degrees and the model splits the trunk between Hips, Spine and Chest, so this is what
+// reads as sitting up on this rig, not a measured range of motion.
+const UP_SPINE = 0.95, UP_HEAD = -0.35, UP_THIGH = 0.55, UP_SHIN = 0.75;
+// Retching: the head goes to one side and the trunk curls over. Modeling choices.
+const RETCH_SPINE = 0.35, RETCH_HEAD_Y = 0.9, RETCH_HEAD_X = 0.25;
+
 /**
- * posture: supine | bed | bedSit | floorSit. levels: bodyState() values, already smoothed.
- * t seconds, breath -1..1 (chest), painAt only where the scenario says where it hurts.
+ * posture: supine | bed | bedSit | floorSit. levels: bodyState() values, already smoothed, plus
+ * `up` (0-1, how far off the floor the trunk is: patientSigns.sitUp) and `retch` (0-1, a pulse the
+ * caller decays while the patient is vomiting). t seconds, breath -1..1 (chest), painAt only where
+ * the scenario says where it hurts.
  */
 export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null }) {
   const lying = posture === "supine" || posture === "bed", edge = posture === "bedSit";
@@ -230,6 +240,23 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
   }
   const at = PAIN_AT[painAt];
   if (at && pain) { hand(p, "R", [-at[0], at[1], at[2]], pain); if (!lying) add(p, "Spine", 0.12 * pain); }
+  // Coming up off the floor. Only means anything for somebody who is lying down; a patient already
+  // sitting on the edge of a bed has nowhere to come up from. The legs draw up under the trunk and
+  // one arm goes back to prop on, which is how a man actually gets off a bathroom floor.
+  const up = lying ? clamp(L.up ?? 0) : 0;
+  if (up > 0.001) {
+    add(p, "Spine", UP_SPINE * up);
+    add(p, "Head", UP_HEAD * up);
+    for (const s of ["L", "R"]) { add(p, `Thigh_${s}`, UP_THIGH * up); add(p, `Shin_${s}`, UP_SHIN * up); }
+    hand(p, "R", [-0.22, -0.26, -0.12], up * 0.8);
+  }
+  // Retching: head to one side (which is the only thing between him and his own airway) and the
+  // trunk curling over it.
+  const retch = clamp(L.retch ?? 0);
+  if (retch > 0.001) {
+    add(p, "Spine", RETCH_SPINE * retch);
+    add(p, "Head", RETCH_HEAD_X * retch, RETCH_HEAD_Y * retch);
+  }
   return p;
 }
 

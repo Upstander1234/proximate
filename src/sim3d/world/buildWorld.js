@@ -16,6 +16,7 @@ import { toonMaterial } from "../render/toon.js";
 import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
+import { buildWalkUp } from "./walkUp.js";
 
 // Curb-to-curb widths when an edge gives none: US lane 3.5 m (AASHTO 3.3-3.6),
 // arterial 2+2 lanes, local 2 lanes plus parking edge. [A]
@@ -461,7 +462,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // Window sizes and spacing: ./facades.js (the trim there has to match the openings cut here).
 
   /** An outside wall with its doorways and real window openings, each glazed. */
-  function windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open }) {
+  function windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open, floorH = FLOOR_H }) {
     const thick = 0.2;
     for (const [g0, g1] of gaps) wallSeg(ctx, axis, fixed, g0, g1, 2.1, top, key, color, thick);
     const wins = wallWindows(half, gaps, partitions, axis, fixed);
@@ -474,12 +475,12 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         wallSeg(see, axis, fixed, from, w0, 0, top, key, color, thick);
         let y = 0;
         for (let f = 0; f < open; f++) {
-          wallSeg(see, axis, fixed, w0, w1, y, f * FLOOR_H + SILL, key, color, thick);
-          pane(ctx, axis, fixed, mid, f * FLOOR_H, "pane", PALETTE.glass, 0.02);
-          y = f * FLOOR_H + HEAD;
+          wallSeg(see, axis, fixed, w0, w1, y, f * floorH + SILL, key, color, thick);
+          pane(ctx, axis, fixed, mid, f * floorH, "pane", PALETTE.glass, 0.02);
+          y = f * floorH + HEAD;
         }
         wallSeg(see, axis, fixed, w0, w1, y, top, key, color, thick);
-        for (let f = open; f < floors; f++) pane(ctx, axis, fixed, mid, f * FLOOR_H, "glass", PALETTE.glass, thick + 0.04);
+        for (let f = open; f < floors; f++) pane(ctx, axis, fixed, mid, f * floorH, "glass", PALETTE.glass, thick + 0.04);
         from = w1;
       }
       wallSeg(see, axis, fixed, from, b, 0, top, key, color, thick);
@@ -620,10 +621,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const ceil = Math.min(CEILING_H, h - 0.2);
     // Which storeys can be seen into: every one where a stair opens them up, else only the ground floor
     // (above it is a solid mass, so those windows are dark panes on the face of the wall).
-    const floors = Math.max(1, Math.round((h - 0.6) / FLOOR_H));
-    const open = layout.stair ? floors : 1;
+    const floorH = layout.floorH ?? FLOOR_H;
+    const floors = Math.max(1, Math.round((h - 0.6) / floorH));
+    const open = layout.stair || layout.walkUp ? floors : 1;
     for (const [axis, fixed, half, gaps] of [["z", X, Z, D.px], ["z", -X, Z, D.mx], ["x", Z, X, D.pz], ["x", -Z, X, D.mz]]) {
-      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open });
+      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH });
     }
     // The roof, for a kit with a pitched one: part of the shell, so it is there at any distance.
     if (st.roof) colored.add(roofPieces(st, X, Z, h), pos, rotY);
@@ -632,6 +634,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const top = layout.stair ? h - 0.6 : h, mc = toW(0, 0);
       colorBox(mc.x, top + 0.015, mc.y, fp.w - 0.05, 0.03, fp.d - 0.05, rotY, "roof_flat", st.flatRoof);
     }
+    // A walk-up has no ceiling slab and no solid mass above it: its slabs, flights and landings are
+    // part of its fit-out (walkUp.js), so they come and go with the rest of the interior.
+    if (layout.walkUp) return;
     const c = toW(0, 0);
     if (layout.stair) { buildStoreys(ctx, rec, layout.stair); return; }
     const ce = MeshBuilder.CreateBox("ceiling", { width: fp.w, height: 0.05, depth: fp.d }, scene);
@@ -705,6 +710,20 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       emit: (m, key, hex) => { m.material = M(key, hex); (parts.get(key) ?? parts.set(key, []).get(key)).push(m); },
       collide: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) cols.push(c); } };
     const ceil = Math.min(CEILING_H, rec.h - 0.2);
+    // A walk-up draws its own storeys, flights, partitions, finishes and furniture, from the plan
+    // src/scripts/verifyApartment.mjs measures. Its street door is still hung below, with every
+    // other building's, because that doorway belongs to the shell.
+    if (layout.walkUp) {
+      const api = buildWalkUp({ scene, toW, rotY, parent: root,
+        material: (key, h) => M(key, h ?? PALETTE.interior),
+        collide: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) cols.push(c); return c; },
+      }, layout.walkUp);
+      api.node.parent = root;
+      walkUps.set(id, api);
+      hangDoors(rec, api.node, toW);
+      built.set(id, { node: api.node, cols, walkUp: api });
+      return interiorRooms.get(id) ?? null;
+    }
     for (const w of layout.walls) {
       wallWithDoors(ctx, w.axis, w.fixed, w.a, w.b, w.gaps ?? [], "interiorWall", PALETTE.interior, w.h ?? ceil);
     }
@@ -795,6 +814,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   function releaseFitOut(id) {
     const b = built.get(id);
     if (!b) return false;
+    if (b.walkUp) walkUps.delete(id);
     // Meshes and their geometry only: the toon materials are the world's, shared
     // with every other building, and disposing them here left the next fit-out
     // with no material at all (white boxes).
@@ -865,6 +885,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // Buildings.
   const buildingRecords = [];
   const stairRecs = [];   // buildings with a stair, for groundAt
+  const walkUpRecs = [];  // buildings whose stair is a walk-up core, likewise
+  const walkUps = new Map();  // building id -> the built walk-up, while its fit-out is up
   // Thousands of short-lived boxes are made here and merged below. Keeping them out of the
   // scene list meanwhile (Babylon's asset-container switch) avoids a quadratic remove.
   for (const bld of map.buildings ?? []) {
@@ -896,6 +918,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     later(pos.x, pos.y, () => buildShell(rec));
     // A stair needs two floors; groundAt asks the plan only of buildings within reach.
     if (floors > 1) stairRecs.push(rec);
+    // A walk-up's core is not that stair: it is the flight walkUp.js builds, which groundAt looks
+    // up separately. Registered from the map's own declaration rather than from the settled layout,
+    // so the plan stays lazy; a building whose footprint turned out too small to take one simply
+    // never has an entry in `walkUps`, and that loop skips it.
+    if ((bld.interior ?? kind) === "walkUp") walkUpRecs.push(rec);
     // The room anchors are only numbers, so they exist for every building from the start, whether
     // its fit-out is built or not; the call can place a patient in a room it has not walked into.
     interiorRooms.set(bld.id, () => {
@@ -1150,6 +1177,15 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
    * steps and would slide back down a ramp, so the on-foot player is lifted onto this surface.
    */
   function groundAt(x, z, feet) {
+    for (const rec of walkUpRecs) {
+      const dx = x - rec.pos.x, dz = z - rec.pos.y;
+      if (Math.abs(dx) > 80 || Math.abs(dz) > 80) continue;
+      const api = walkUps.get(rec.id);
+      if (!api) continue;
+      const cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
+      const y = api.groundAt(dx * cos - dz * sin, dx * sin + dz * cos, feet);
+      if (y !== null) return y;
+    }
     for (const rec of stairRecs) {
       const dx = x - rec.pos.x, dz = z - rec.pos.y;
       if (Math.abs(dx) > 80 || Math.abs(dz) > 80) continue;
@@ -1167,6 +1203,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, groundAt, update, setVisible, station, nodeById, rooms: interiorRooms,
     // Which buildings are furnished right now, and who decides.
     doors,
+    /** The built walk-up in a building, while its fit-out is up: its doors, props and stairs. */
+    walkUp: (id) => walkUps.get(id) ?? null,
     // The loaded pieces of the city. load(x, z, dist) builds every chunk in reach at once (checks, screenshots).
     chunks: {
       get live() { return live.size; }, get total() { return chunks.size; }, size: CHUNK,

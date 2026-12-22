@@ -12,8 +12,13 @@
 export const VOL_LO = 0.4, VOL_HI = 0.7;
 export const TARGET_RATE = 10;
 
-/** breaths: [{ t (ms), v (0..1) }], oldest first. Returns null until there is a breath to judge. */
-export function bvmQuality(breaths, nowMs) {
+/**
+ * breaths: [{ t (ms), v (0..1) }], oldest first. Returns null until there is a breath to judge.
+ * floor: the least volume factor a squeeze counts for. The 2D minigame keeps its 0.2; the 3D
+ * mask passes 0, because there v is the volume that got past the cushion, and a mask held off
+ * the face delivers nothing.
+ */
+export function bvmQuality(breaths, nowMs, { floor = 0.2 } = {}) {
   if (!breaths.length) return null;
   const recent = breaths.slice(-4);
   const sinceLast = (nowMs - recent[recent.length - 1].t) / 1000;
@@ -25,7 +30,7 @@ export function bvmQuality(breaths, nowMs) {
   const avgV = recent.reduce((a, c) => a + c.v, 0) / recent.length;
   return {
     eff,
-    volQ: avgV >= VOL_LO ? 1 : Math.max(0.2, avgV / VOL_LO),
+    volQ: avgV >= VOL_LO ? 1 : Math.max(floor, avgV / VOL_LO),
     rateQ: Math.max(0, Math.min(2, eff / TARGET_RATE)),
   };
 }

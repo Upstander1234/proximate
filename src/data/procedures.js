@@ -75,6 +75,14 @@ export const PROCS={
     note:"One breath every 6 seconds, just enough for visible CHEST RISE — then LET THEM EXHALE. Stacking breaths retains CO₂ and kills venous return."},
   o2nc:{pkModel:"curve",name:"Oxygen, nasal cannula",lvl:1,bag:"airway",cost:10,onset:60,dur:9999,fx:{fio2:.32}},
   o2nrb:{pkModel:"curve",name:"Oxygen, NRB 15 L/min",lvl:1,bag:"airway",cost:12,onset:45,dur:9999,fx:{fio2:.85}},
+  // The middle device, between a cannula and a non-rebreather, and the one with the sharpest
+  // flow rule of the three: a simple mask has to be run at 5 L/min or more or its own dead space
+  // is not flushed between breaths and the patient rebreathes it (AARC Clinical Practice
+  // Guideline, Oxygen Therapy; Egan's Fundamentals of Respiratory Care). Published range 35 to 50
+  // percent at 5 to 10 L/min; the nominal fx below is the middle of it, and a hands-on
+  // administration carries the fraction the flow really delivers on the dose instead (see
+  // sim3d/interact/oxygen.js and the `fio2` branch in pk.js).
+  o2mask:{pkModel:"curve",name:"Oxygen, simple face mask",lvl:1,bag:"airway",cost:12,onset:45,dur:9999,fx:{fio2:.42}},
   // RESOLVED — physiology queue item 13. pat.airwayFluid (0-1, patient.js) is
   // fed today by pediatricDrowning (aspirated water in the conducting airway,
   // separate from its own alveolar shuntFraction) and generically by severe

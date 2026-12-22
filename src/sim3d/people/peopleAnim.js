@@ -7,6 +7,10 @@ import { bodyState, patientPose, bystanderPose, basePose } from "./pose.js";
 const EYE_M = 1.6;          // standing eye height of the player
 const PERSONAL_M = 0.95;    // closer than this and the bystander gives way
 const RETURN_M = 1.7;       // and goes back once the crew is this far from where they stood
+// A6: a frightened bystander wants to be nearer the patient than a calm one, and crowding beats
+// giving the crew room. How near is family.js's own `wantDistance`; this is the band around it
+// inside which they stop moving, so they do not jitter on the spot.
+const DISTANCE_BAND_M = 0.25;
 const STEP_SPEED = 0.9;     // m/s
 // [A] Head-tilt extension at the head joint, about 20 degrees: the sniffing-to-extended range for an
 // adult; no measured anchor for the model's neck split between joints.
@@ -29,6 +33,9 @@ function headTurn(person, world) {
 
 export function createPeopleAnim({ scene, patient, posture, facing, bystander, painAt = null }) {
   const airway = { k: 0, tilt: 0 };
+  // A6: where the bystander wants to stand, in metres from the patient. Null until the runtime
+  // publishes one, which is when the scene starts; until then they keep their staged spot.
+  let wantDistance = null;
   let t = 0, levels = null, sceneUi = null, talkUntil = 0, byUntil = 0, talker = "player";
   const look = { pt: [0, 0], by: [0, 0] };
   const home = bystander.root.position.clone();
@@ -68,6 +75,27 @@ export function createPeopleAnim({ scene, patient, posture, facing, bystander, p
     const at = bystander.root.position;
     const near = crew.map((c) => ({ c, d: Math.hypot(c.x - at.x, c.z - at.z) })).sort((a, b) => a.d - b.d)[0];
     let goal = null;
+    // A6, and it comes FIRST: somebody frightened enough to crowd in does it whether or not they
+    // are standing on the crew's feet, which is the whole reason they are in the way. The giving-way
+    // and going-home rules below still apply once they are no longer crowding.
+    if (wantDistance != null && ptAt) {
+      const d = Math.hypot(ptAt.x - at.x, ptAt.z - at.z);
+      if (Math.abs(d - wantDistance) > DISTANCE_BAND_M) {
+        const k = (d - wantDistance) / (d || 1);
+        const gx = at.x + (ptAt.x - at.x) * k, gz = at.z + (ptAt.z - at.z) * k;
+        if (!blocked(at, new Vector3(gx - at.x, 0, gz - at.z).normalize(), Math.min(0.6, Math.abs(d - wantDistance)))) {
+          goal = new Vector3(gx, at.y, gz);
+        }
+      }
+    }
+    if (goal) {
+      const dd = Math.hypot(goal.x - at.x, goal.z - at.z);
+      if (dd < 0.04) return false;
+      const step = Math.min(dd, STEP_SPEED * dt);
+      at.x += ((goal.x - at.x) / dd) * step; at.z += ((goal.z - at.z) / dd) * step;
+      stride += step / 1.4;
+      return true;
+    }
     if (near && near.d < PERSONAL_M) {
       const away = Math.atan2(at.x - near.c.x, at.z - near.c.z);
       for (const off of [0, 0.8, -0.8, 1.6, -1.6]) {
@@ -95,9 +123,15 @@ export function createPeopleAnim({ scene, patient, posture, facing, bystander, p
     const v = rt.vitals;
     const now = bodyState({ cons: pres.cons, rr: v.rr, spo2: v.spo2 ?? undefined, etco2: v.etco2 ?? undefined, pain: v.pain });
     // Bodies change posture over seconds, not frames.
-    if (!levels) levels = { ...now, out: +now.out, drowsy: +now.drowsy };
+    if (!levels) levels = { ...now, out: +now.out, drowsy: +now.drowsy, up: 0, retch: 0 };
     for (const k of ["out", "drowsy", "dyspnea", "panic", "cramp", "pain"]) levels[k] += (+now[k] - levels[k]) * ease(1.2, dt);
     levels.awake = now.awake;
+    // A6: coming up off the floor, and retching. Both come from the runtime's own signs, which are
+    // engine fields and nothing else (patientSigns.js); this only smooths them so the body moves
+    // over a second or two instead of snapping. Sitting up is slower than folding over to be sick.
+    levels.up += ((pres.signs?.sitUp ?? 0) - levels.up) * ease(0.8, dt);
+    levels.retch += ((pres.retch ?? 0) - levels.retch) * ease(4, dt);
+    if (pres.family?.wantDistance != null) wantDistance = pres.family.wantDistance;
 
     const feet = foot?.active ? foot.position : null;
     const eye = feet ? new Vector3(feet.x, feet.y + EYE_M, feet.z) : null;
@@ -127,7 +161,10 @@ export function createPeopleAnim({ scene, patient, posture, facing, bystander, p
     if (Math.abs(off) > 0.3) yaw += Math.sign(off) * Math.min(Math.abs(off) - 0.3, 1.8 * dt);
     bystander.root.rotation.y = yaw;
     const speaking = t < byUntil ? 1 : 0;
-    const worry = now.awake ? 0.25 + 0.75 * Math.max(levels.panic, levels.dyspnea) : 1;
+    // A6: the bystander's own panic (family.js), which is derived from what they can see of the
+    // patient, rather than from the patient's own distress levels standing in for it.
+    const worry = pres.family ? clamp(pres.family.panic, 0, 1)
+      : now.awake ? 0.25 + 0.75 * Math.max(levels.panic, levels.dyspnea) : 1;
     const bp = moved ? basePose("walk", stride % 1) : bystanderPose({ t, worry: speaking ? 0 : worry, speaking });
     turnHead(bystander, bp, look.by, watch, 1, dt);
     bystander.drive(bp, ease(moved || walking > 0.3 ? 18 : 6, dt));

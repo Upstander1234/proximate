@@ -765,7 +765,18 @@ export function updateCerebral(pat, dt) {
     }
     const agitSedationCalm = Math.max(0, 1 - (pat.sedationDepth || 0) * 2.5);
     const agitAntipsychoticCalm = Math.max(0, 1 - (pat.antipsychoticEffect || 0) * 1.5);
-    let agitRaw = ((pat.agitationBurden || 0) + agitSymDrive + agitHypox * 0.5)
+    // 4. PRECIPITATED OPIOID WITHDRAWAL (pat.opioidWithdrawal,
+    //    opioidWithdrawal.js). Restlessness and anxiety are the first two items
+    //    of the COWS, and the noradrenergic surge that produces them is the
+    //    same fight-or-flight substrate driver 1 above describes — so it enters
+    //    the same composite rather than getting a parallel one, and is calmed
+    //    by the same two real pharmacologic pathways (a benzodiazepine settling
+    //    a patient in precipitated withdrawal is exactly what agitSedationCalm
+    //    already expresses). Coefficient 1.0: a fully dependent patient whose
+    //    receptors were stripped by an IV bolus reads as severely agitated, a
+    //    titrated reversal as mildly restless.
+    let agitRaw = ((pat.agitationBurden || 0) + agitSymDrive + agitHypox * 0.5
+      + (pat.opioidWithdrawal || 0))
       * agitSedationCalm * agitAntipsychoticCalm;
     if (pat.consciousness === "unconscious" || pat.consciousness === "coma") agitRaw = 0;
     pat.agitation = Math.max(0, Math.min(1, agitRaw));
