@@ -312,7 +312,10 @@ const app = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../App.j
 // The shared crew rules live in src/call/crewTask.js (the 2D game and the 3D call both use them).
 const crewSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../call/crewTask.js"), "utf8");
 const seg = (start, end) => { const a = app.indexOf(start); if (a < 0) return ""; const b = app.indexOf(end, a + start.length); return b < 0 ? "" : app.slice(a, b); };
-ok(/import \{[^}]*padsFirst[^}]*preArrivalTasks[^}]*\} from "\.\/orderGates\.js"/.test(app) && /import \{[^}]*\bcrewGateReason\b[^}]*\} from "\.\/call\/crewTask\.js"/.test(app), "App.jsx imports the gate helpers");
+// padsFirst moved with the auto-director and unit arrivals into src/call/ (shared with the 3D call).
+const arrSrc = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../call/unitArrivals.js"), "utf8");
+const segA = (start, end) => { const a = arrSrc.indexOf(start); if (a < 0) return ""; const b = arrSrc.indexOf(end, a + start.length); return b < 0 ? "" : arrSrc.slice(a, b); };
+ok(/import \{[^}]*preArrivalTasks[^}]*\} from "\.\/orderGates\.js"/.test(app) && /import \{[^}]*\bpadsFirst\b[^}]*\} from "\.\.\/orderGates\.js"/.test(arrSrc) && /import \{[^}]*\bcrewGateReason\b[^}]*\} from "\.\/call\/crewTask\.js"/.test(app), "App.jsx imports the gate helpers");
 ok(/const crewGateCtx=\(s,v\)=>orderGateCtx\(s,v,conditionHas\(scenOf\(s\)\?\.condition,"fbao"\),patientAge\(s\)\)/.test(crewSrc), "crewGateCtx builds the ctx with the FBAO condition");
 ok(/const crewGateReason=\(s,v,taskId\)=>orderBlockReason\(taskId,crewGateCtx\(s,v\)\)/.test(crewSrc), "crewGateReason calls orderBlockReason");
 // order(): clicks and voice
@@ -344,8 +347,9 @@ const bi = director.indexOf("if(orderBlockReason(t.id,gctx)) continue;"), hi = d
 ok(bi > 0 && hi > bi && ui > bi, "auto-director skips blocked tasks before picking or preempting a hand");
 ok(/if\(padsFirst\(t\.id,gctx\)\)\{[\s\S]*?t=TASKS\.find\(x=>x\.id==="applyPads"\)/.test(director), "auto-director puts pads on when only pads are missing");
 // pre-assigned arrival tasks
-const pre = seg("const pt=n.planned[u.id];", "// command hierarchy");
-ok(pre.includes("crewGateCtx(n,physio(n))") && pre.includes("orderBlockReason(t.id,gctx)") && pre.includes("padsFirst(t.id,gctx)"), "pre-assigned arrival task is gated");
+const pre = segA("const pt=n.planned[u.id];", "// command hierarchy");
+ok(app.includes("unitArrivalsTick(n,physio,{crewFn})"), "App.jsx's tick runs the shared unit arrivals");
+ok(pre.includes("crewGateCtx(n,physioFn(n))") && pre.includes("orderBlockReason(t.id,gctx)") && pre.includes("padsFirst(t.id,gctx)"), "pre-assigned arrival task is gated");
 ok(/if\(hand&&why\)\{n\.log=\[\.\.\.n\.log,\{t:n\.t,kind:"warn"/.test(pre), "a blocked pre-assigned task is refused out loud, not started");
 // crewFn completion re-check
 const crewFnSrc = crewSrc.slice(crewSrc.indexOf("return (c,t,target)=>(m,v)=>{"), crewSrc.indexOf("if(t.vitals){"));
@@ -356,9 +360,9 @@ ok(!/fail\.toFixed\(2\)/.test(app), "hire screen no longer prints a fumble perce
 // pre-arrival rows
 ok(app.includes("avail=preArrivalTasks(TASKS.filter(t=>obstetricOk(g,t)),SC,tl)") && !app.includes("avail.slice(0,7)") && !app.includes("avail=TASKS.filter(t=>t.lvl<=tl)"), "pre-arrival rows use preArrivalTasks");
 // unit arrival: modal only when outranked
-const arrival = seg("const unitNotice=", "// Chapter 1's EMR+ takeover");
+const arrival = segA("const unitNotice=", "n.newUnit={unit:u,crew:newCrew};") + "n.newUnit={unit:u,crew:newCrew};";
 ok(/if\(keeps\) n\.log=\[\.\.\.n\.log,\{t:n\.t,kind:"disp"/.test(arrival) && /else n\.newUnit=\{unit:u,crew:newCrew\};/.test(arrival), "a unit arrival is a log line when the player keeps command, the screen otherwise");
-ok((app.match(/n\.newUnit=\{unit:u,crew:newCrew\}/g) || []).length === 1, "newUnit is set in exactly one place");
+ok((app.match(/n\.newUnit=\{unit:u,crew:newCrew\}/g) || []).length === 0 && (arrSrc.match(/n\.newUnit=\{unit:u,crew:newCrew\}/g) || []).length === 1, "newUnit is set in exactly one place");
 // kit screen
 ok(/const ready=missing\.length===0;/.test(app) && /disabled=\{!ready\}/.test(app) && /missing\.map\(m=><div key=\{m\}>\{m\}<\/div>\)/.test(app), "kit Roll button derives from one missing list and shows it");
 
