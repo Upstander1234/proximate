@@ -25,7 +25,7 @@ Continuous airway patency (3.1) is in progress on its own branch.
 
 **Scope.** This file is now the single place for physiology engine work. The
 physiology entries that used to sit in `CLAUDE.md`'s open work queue were moved
-into tiers 6, 8 and 9, and the defect list into section 10; `CLAUDE.md` points here
+into tiers 7, 9 and 10, and the defect list into section 11; `CLAUDE.md` points here
 instead of carrying them. Non-physiology queue entries stayed where they were.
 
 ---
@@ -137,6 +137,21 @@ and a tension-time index climbing toward fatigue, all machinery
 `respiratory.js` already has. Complete obstruction is the end of that curve,
 not a separate branch. `fbao` and the croup, epiglottitis and angioedema family
 all become consumers of one mechanism.
+
+**Evidence for the calibration** (research answers, 2026-12-22). Dilator muscle
+activity is compromised once the arousal response goes, and from then on the
+airway's mechanical properties govern collapsibility, which is the shape this
+item needs. Position has measured numbers: elevating the head by 6 cm with the
+mouth closed moves the critical closing pressure from about -3 cmH2O at
+baseline to about -7 cmH2O; neck extension enlarges the oropharynx and lowers
+closing pressure, while neck flexion or bite opening does the reverse. The
+transmural pressure swing in quiet breathing is only 2 to 4 cmH2O, which is
+enough to collapse the airway once tone is depressed, so the obstruction
+fraction should be closing pressure against that swing rather than an invented
+curve. The epiglottis, not the tongue, is the main site, and a jaw thrust works
+by displacing the hyoid and mandible forward. These closing pressures are also
+the verified replacement for the unpublished bag-valve-mask citation, as
+section 13 notes.
 
 Sources: Safar, Escarraga and Chang, "Upper airway obstruction in the
 unconscious patient", J Appl Physiol 1959 (the original triple-airway-manoeuvre
@@ -310,7 +325,10 @@ than squeezed fast reduces it.[3] The material this came from also reports
 sphincter pressure falling from 18.0 to 3.3 cmH2O after induced ventricular
 fibrillation in an animal model, which would make an arrested patient far
 easier to insufflate; that figure is carried here as reported and was not
-confirmed against its own source.
+confirmed against its own source. The airway pressures a real rescuer generates
+were originally cited to [2], which could not be confirmed as published, so take
+the pressure side of this item from the verified closing-pressure work in 3.1
+instead.
 
 The tube-placement item fills `gastricVolume` only from an esophageal tube.
 Driving it from delivered peak pressure instead means a poorly opened airway
@@ -446,7 +464,12 @@ The edges:
 - **Cold fluids are not a thermal load.** There is no fluid temperature
   anywhere in the tree, and `thermo.js` takes heat in watts, so a liter of cold
   crystalloid belongs in that balance as a negative power term. Today it
-  dilutes the patient without cooling them.
+  dilutes the patient without cooling them. The arithmetic is already done
+  (research answers, 2026-12-22): warming a liter of 21 C crystalloid to 37 C
+  takes about 16 kcal, which is roughly a 0.25 to 0.3 C fall in a 70 kg adult
+  who cannot generate it, and two liters at 4 C over thirty minutes costs about
+  2.5 C. `thermo.js`'s body heat capacity term already converts that directly,
+  so this is a few lines rather than a mechanism.
 
 ### 4.9 Pulmonary congestion from redistribution, not just excess fluid
 *State in the engine: the causality currently runs BACKWARDS, in a dozen
@@ -487,6 +510,19 @@ pressure reduces ongoing edema *formation* without instantly erasing the water
 already in the lung. A patient can be in severe respiratory distress with no
 prominent peripheral edema.
 
+**Evidence, with numbers to calibrate against** (research answers,
+2026-12-22). Pulmonary capillary pressure is normally 6 to 13 mmHg against a
+plasma oncotic pressure near 21 mmHg, which is what keeps the interstitium dry.
+An acute rise above about 18 mmHg filters faster than the lymphatics can clear,
+so edema can begin there. The clearance asymmetry is what makes this a
+mechanism rather than a threshold: a healthy lung's lymphatics take about
+20 mL/hr while a chronically loaded one can reach 200 mL/hr, which is precisely
+why a chronic failure patient tolerates a pressure that floods a previously
+well lung. For the resolution side, improvement inside about two hours with
+positioning and positive pressure, and radiographic clearing over a day, is the
+right order of magnitude: lowering the pressure stops the inflow, it does not
+empty the lung.
+
 This is the single largest rule-1 violation this read found, and unlike the
 others it is spread across many conditions rather than sitting in one function.
 Doing it also retires `lymphaticFlow` and `lymphaticCapacity` from the
@@ -514,11 +550,17 @@ written-but-barely-read list.
   is a reuse rather than a new system.
 - **Hypothermia edges.** Core afterdrop and rescue collapse on handling,
   ventricular irritability in the cold heart, and slowed drug clearance.
-  `thermo.js` and `pk.js` have the inputs.
+  `thermo.js` and `pk.js` have the inputs. Wet clothing and wind have measured
+  effects to aim at (research answers, 2026-12-22): removing wet clothing under
+  a vapour barrier returned skin temperature to baseline in about 12.5 minutes
+  against 28.1 minutes when it was left on, so wet clothing more than doubles
+  rewarming time even when insulated; convective loss rises with wind velocity;
+  and immersion loses heat roughly 25 times faster than air. Clothing
+  insulation is the one handle all of these want.
 - **Drowning.** Cold-shock gasp and hyperventilation on immersion, then the
   vagal and sympathetic conflict that produces arrhythmia.
 - **Posture in distributive shock.** Sitting or standing an anaphylactic
-  patient empties the ventricle. This belongs to the position state in tier 5.
+  patient empties the ventricle. This belongs to the position state in tier 8.
 - **Hypocapnia and ionized calcium.** Falling ionized calcium with paresthesia
   and carpopedal spasm in the anxious hyperventilator. `pat.ca` already has a
   consumer in `coagulation.js`, and nothing couples it to pH, so this is a
@@ -535,7 +577,173 @@ written-but-barely-read list.
 
 ---
 
-## 5. Tier 3: the everyday call
+## 5. Shock as four interacting mechanisms
+
+Shock is inadequate tissue perfusion or oxygen use, and **hypotension is neither
+required nor sufficient** to establish it.[44][45] The clinically named
+syndromes are combinations of four mechanisms, with different triggers, time
+courses and organ consequences, and they should be disease-specific *inputs* to
+the cardiovascular loop rather than a vital-sign script per diagnosis.
+
+**The good news from checking this against the engine: most of the framework is
+already the engine's architecture.** The loop does not need rebuilding, which is
+what the material says too. `cardiovascular.js` carries arterial tone
+(`baseSVR`, `alphaTone`), venous capacitance (`venousCapacitanceFactor`),
+contractility and lusitropy factors, pericardial pressure as a nonlinear
+function of the sac's total contents, pulmonary vascular resistance with hypoxic
+vasoconstriction, and the intrathoracic pressure term that tension physiology
+and auto-PEEP both run through. `metabolic.js` carries capillary leak and a
+Starling balance. The named variants exist as composable conditions: septic
+shock, cardiogenic shock, neurogenic shock, anaphylaxis, Addisonian crisis,
+acute pancreatitis, pulmonary embolism, pericardial tamponade and thermal burn
+are all in the condition library, and `physiology.js` already composes a
+syndrome with its etiology rather than forking one condition per combination.
+
+So this section is mostly a set of **acceptance tests and three real gaps**,
+not a new subsystem.
+
+### 5.1 Hypovolemic: volume and composition
+
+*State in the engine: the hard part is BUILT.* `patient.js` already tracks red
+cell volume and `rbcMass` in grams of hemoglobin separately from `plasmaVol`,
+and `coagulation.js` models dilution as a falling hematocrit against the
+patient's own starting value rather than as volume bookkeeping. So whole-blood
+loss removing oxygen-carrying mass, and fluid replacement changing the
+concentration afterward, are both expressible today.
+
+- **Hemorrhagic:** whole-blood loss reduces filling and flow *and* removes red
+  cell mass, while compensatory vasoconstriction can hold pressure as perfusion
+  falls. Tissue injury plus hypoperfusion also activates the coagulopathy
+  pathway, which `coagulation.js` already builds via protein C.[46]
+- **Nonhemorrhagic:** water, electrolytes and sometimes protein leave the
+  effective circulation while red cell mass is preserved, and the composition of
+  what was lost sets the electrolyte and acid-base result.[47][48] This is
+  section 6.3's shared pathway, and it is the piece that is genuinely scripted
+  per condition today.
+
+**Acceptance test:** neither a normal initial hemoglobin nor a preserved blood
+pressure excludes significant hemorrhage.
+
+### 5.2 Distributive: tone, capacitance and extraction
+
+*State in the engine: two of the three limbs are built; the third is the
+largest gap in this section.* Arterial dilation and venous dilation both have
+real handles, and capillary leak adds true depletion. **Microvascular
+dysfunction does not exist.** Apart from cyanide's `cytochromeBlock`, tissue
+oxygen use is a clean function of delivery, so a patient whose pressure has been
+restored always has restored tissue perfusion. That makes the central lesson of
+septic shock impossible to show.
+
+| variant | causal chain | what the simulator must preserve | state here |
+|---|---|---|---|
+| Septic | host response to infection, vasoplegia, endothelial leak, heterogeneous microvascular flow, sometimes myocardial depression | cardiac output may be high or low; normalizing pressure need not normalize tissue perfusion; warm skin is possible, not mandatory[44][49] | condition exists; the microvascular limb does not |
+| Anaphylactic | mediator release, rapid vasodilation and permeability, reduced effective volume | collapse can coexist with bronchospasm and airway edema, but shock must not depend on the airway being obstructed[44][47] | built |
+| Neurogenic | cervical or high thoracic cord injury interrupting sympathetic control, arterial and venous dilation, impaired cardiac sympathetic response | bradycardia or an inappropriately normal rate with hypotension; coexisting hemorrhage stays possible[49] | built, and its own comment already separates spinal shock's transient drift |
+| Adrenal crisis | cortisol deficiency impairing vascular responsiveness, with aldosterone deficiency adding salt and water loss in primary failure | a mixed vasodilatory and hypovolemic state; hypoglycemia may coexist; hyperkalemia is not obligatory[47][49] | condition exists |
+| Sterile inflammatory | major tissue injury or severe pancreatitis, inflammatory vasodilation, leak and sequestration | infection is not required for an inflammatory shock phenotype[44][50] | built, through `inflammation.js` |
+| Drug or toxin vasodilatory | direct vascular relaxation or impaired autonomic signaling | some agents also impair contractility or conduction, so route them through the drug layer rather than forcing a purely distributive label[47][50] | built, through `pk.js` |
+
+**Keep two distinctions.** Neurogenic shock is not spinal shock: the latter is a
+transient loss of reflex function below a cord lesion, not a circulatory
+classification. And an ordinary vasovagal faint must not become persistent
+neurogenic shock, which matters here because `vasovagalSyncope` and
+`neurogenicShock` are both conditions and both reach for vascular tone.
+
+### 5.3 Cardiogenic: causal inputs to the pump
+
+The useful variants are inputs the pump model already accepts: left ventricular
+pump failure from infarction, myocarditis or decompensated cardiomyopathy; right
+ventricular failure from RV infarction, where systemic venous congestion and
+poor LV filling occur *without* pulmonary edema; rate and rhythm mediated
+failure; and acute structural failure from valve regurgitation, papillary
+rupture or septal rupture.[44][47] Papillary rupture and the septal force
+balance are already on the carried-over queue in section 10.
+
+**Acceptance test:** congestion and hypoperfusion are separate outputs.
+Pulmonary edema can occur without shock and cardiogenic shock can occur without
+crackles. This is the same correction as 4.9: raised pulmonary capillary
+pressure drives filtration, and existing lung water persists until clearance
+exceeds inflow rather than vanishing when the pressure falls.[51][52]
+
+### 5.4 Obstructive: a mechanical impediment
+
+| variant | causal chain | what to preserve | state here |
+|---|---|---|---|
+| Pulmonary embolism | raised pulmonary vascular resistance, acute RV pressure overload, reduced LV filling | a vascular obstruction, not hypoxemia causing hypotension[48] | condition exists; `pulmResistFactor` and the RV side of the ODE are the hooks |
+| Cardiac tamponade | raised pericardial pressure, reduced transmural filling pressure | the rate of accumulation and pericardial compliance matter, not just volume[44][48] | built, and the sac's pressure is already a nonlinear function of its total contents |
+| Tension pneumothorax | raised pleural pressure, impaired venous return and adverse right-heart loading | pressure and its circulatory effects matter; size alone should not define tension[44][48] | built as a fixed intrathoracic pressure step, which is the part worth making a real pressure |
+
+Dynamic hyperinflation and auto-PEEP produce the same physiology through
+excessive intrathoracic pressure. Respiratory mechanics already compute
+`intrinsicPEEP` and 4.1 already feeds it to venous return, so this is a coupling
+test rather than another subsystem.
+
+### 5.5 Named syndromes that are mixed shock
+
+- **Burn shock** combines capillary leak and depletion with inflammatory
+  vascular change and myocardial depression, and it is not evaporative
+  dehydration. Its evolution matters: the systemic changes develop over time
+  rather than arriving complete at the moment of injury.[53] `thermalBurn` and
+  `burnTbsaFraction` exist, and the leak pathway is shared.
+- **Post-cardiac-arrest shock** is ischemia and reperfusion injury producing
+  myocardial stunning, endothelial dysfunction, vasoplegia and relative
+  hypovolemia in proportions that change after ROSC. A recovered rhythm must not
+  imply a recovered circulation.[54][55] The engine has `_rosc`, cerebral
+  reperfusion injury, hepatic and gut stunning, and a stunned-ventricle floor
+  for takotsubo, but no post-arrest shock state that ties them together. This is
+  the second real gap in this section.
+- **Traumatic shock** is usually hemorrhagic, but tension pneumothorax,
+  tamponade, cord injury and myocardial injury can coexist, so trauma should
+  select possible lesions rather than a shock type.[44][46]
+- **Sepsis with cardiac dysfunction:** vasoplegia, depletion and myocardial
+  depression coexist. Avoid a mandatory progression from a fixed warm phase to
+  a fixed cold phase.[44]
+
+### 5.6 Oxygen-failure states that are not shock
+
+Severe hypoxemia, severe anemia, carbon monoxide exposure and cyanide toxicity
+impair oxygen supply or use without beginning as circulatory shock, though they
+can end in myocardial dysfunction and collapse. Keeping oxygen content, blood
+flow and cellular utilization separate is what stops a normal SpO2 or blood
+pressure from becoming a false guarantee, and the engine already does this well:
+`caO2` discounts the CO-bound fraction while the monitor reads the inflated
+value, and every internal consumer reads `caO2`.
+
+Compensated, decompensated and refractory describe severity or trajectory, not
+further etiologies. An irreversible-shock switch would be especially misleading;
+recovery should depend on accumulated organ injury and remaining reserve.
+`mortality.js` is already built this way, as sustained-mechanism timers over
+real state with no elapsed-time switch, so this constraint is already honored.
+
+### 5.7 What the shock layer actually needs
+
+Conceptual inputs and outputs rather than new fields: volume and composition
+(plasma, red cell mass, sequestration, ongoing losses); vascular distribution
+(arterial tone, venous capacitance, permeability, regional microvascular
+perfusion); pump and obstruction inputs; tissue consequences (organ perfusion,
+extraction and utilization, reversible dysfunction, accumulated injury); and
+observable findings (pressure, pulse quality, skin temperature and mottling,
+capillary refill, mentation, urine output) derived from those states rather than
+assigned from the diagnosis.
+
+**The three gaps this section actually adds**, in order: microvascular
+dysfunction and oxygen extraction (5.2), a post-arrest shock state (5.5), and
+tension physiology as a real pleural pressure rather than a step (5.4). Plus
+the shared nonhemorrhagic loss pathway, which is already in 6.3.
+
+**The highest-value tests are counterexamples:** shock with preserved blood
+pressure; distributive shock without tachycardia; cardiogenic shock without
+pulmonary edema; persistent tissue hypoperfusion after the pressure improves;
+and mixed shock only partly improved by correcting one cause. Lactate must stay
+a consequence of production and clearance rather than a universal shock meter,
+since hepatic dysfunction delays its fall and some hypoperfused patients have a
+normal one.[56][57] `metabolic.js` already models it that way, and `laCounty.js`
+already gates a poor-perfusion rule on it, so the thing to avoid is any new rule
+that treats it as the definition.
+
+---
+
+## 6. Tier 3: the everyday call
 
 Abdominal pain, syncope, behavioral presentations and seizures are a large part
 of what crews actually see.[30] These eight mechanisms are about those calls
@@ -548,7 +756,7 @@ Each "key test" below is kept as written, because they read as acceptance
 criteria and should become the two-sided assertions when the mechanism is
 built.
 
-### 5.1 Brain fuel, not just brain oxygen
+### 6.1 Brain fuel, not just brain oxygen
 *State in the engine: MORE BUILT THAN EXPECTED. The key test already passes.*
 
 `neuro.js` already separates neuroglycopenia from perfusion: consciousness goes
@@ -577,7 +785,7 @@ variation:
   sweat at all. That gap is wider than hypoglycemia: it is the same missing
   finding in shock.
 
-### 5.2 Transient loss of consciousness and spontaneous recovery
+### 6.2 Transient loss of consciousness and spontaneous recovery
 *State in the engine: the vasovagal half has a channel; the orthostatic half is
 absent.*
 
@@ -603,7 +811,7 @@ again on standing, without accumulating irreversible brain injury at every
 episode. `neuro.js`'s injury accrual has an ischemic deadband already, which is
 the right place to check that a brief faint stays below it.
 
-### 5.3 Nonhemorrhagic fluid loss, with composition and history
+### 6.3 Nonhemorrhagic fluid loss, with composition and history
 *State in the engine: PARTLY BUILT, and scattered.*
 
 Hemorrhage is thorough. Everyday dehydration is handled condition by condition:
@@ -627,7 +835,7 @@ Two further pieces:
 not accrue during a short ambulance encounter. This engine's conditions already
 work that way for DKA's bicarbonate, so the idiom exists.
 
-### 5.4 A postictal state, independent of "seizure on or off"
+### 6.4 A postictal state, independent of "seizure on or off"
 *State in the engine: ABSENT as a mechanism; it exists only as a scripted
 scenario.*
 
@@ -653,12 +861,12 @@ must not automatically identify either a stroke or a benign postictal state,
 because a persistent deficit can also be ongoing nonconvulsive seizure
 activity.[38]
 
-### 5.5 Visceral pain, peritoneal irritation and guarding
+### 6.5 Visceral pain, peritoneal irritation and guarding
 *State in the engine: ABSENT, and already acknowledged as a gap.*
 
 `pain.js` models sensitization and allodynia well, but pain is one scalar.
 `CLAUDE.md`'s queue already recorded that the `palp` and `abdo` exam text waits
-on a per-region pain model, which is now in tier 5 of this plan. What that model
+on a per-region pain model, which is now in tier 9 of this plan. What that model
 needs, specifically:
 
 - **Distension or smooth-muscle contraction:** poorly localized visceral pain,
@@ -675,12 +883,25 @@ rather than triggers for prerecorded dialogue.[41]
 severe pathology need not produce dramatic guarding, especially in an older
 patient.[41]
 
-### 5.6 Attention and behavior, separate from arousal
+**Evidence for the three kinds** (research answers, 2026-12-22). Visceral
+afferents respond to distension and smooth-muscle contraction, not to cutting or
+local irritation, travel on unmyelinated C fibres by bilateral pathways, and
+refer by embryonic origin: foregut to the upper abdomen, midgut to the
+periumbilical region, hindgut to the lower abdomen. That mapping is the natural
+implementation of a per-region model, since it gives each organ a referral
+target without a table of authored findings. Parietal afferents are myelinated
+and reach one dorsal root ganglion at the same level and side, so parietal pain
+is sharp, discrete and localized and movement or coughing aggravates it. Keep
+the guarding distinction exactly: involuntary guarding is slower and more
+sustained than the rapid voluntary flinch of an anxious patient, so the engine
+needs two different muscle responses rather than one with a severity dial.
+
+### 6.6 Attention and behavior, separate from arousal
 *State in the engine: one piece exists; the rest does not.*
 
 `pat.agitation` is real, physiology-native, and already computed in `neuro.js`
 (and deliberately kept separate from the dialogue layer's emotional state).
-`consciousness` is a discrete string, and the continuous arousal score in tier 7
+`consciousness` is a discrete string, and the continuous arousal score in tier 10
 replaces it. Neither gives cognition.
 
 Awake is not the same as cognitively intact. Useful independent outputs:
@@ -696,7 +917,24 @@ substantial share of EMS work.[30]
 behavior with several possible causes, not a diagnosis, not a guaranteed
 catecholamine level, and not an automatic countdown to collapse.
 
-### 5.7 Local injury mechanics
+**What separates the four states** (research answers, 2026-12-22), which is the
+specification for the outputs above:
+
+| feature | delirium | postictal | hypoglycemia | intoxication |
+|---|---|---|---|---|
+| onset | hours to days | immediately after the seizure | minutes | tracks the exposure |
+| course | fluctuating | resolves on its own | reverses with glucose | clears with elimination |
+| motor signs | not primary | aphasia and focal deficits common | autonomic signs prominent | agent-specific |
+| the clue | acute, fluctuating, attention deficit | witnessed event, tongue biting | low glucose, autonomic features | history and exposure |
+
+Delirium's defining feature is a disturbance of attention with an acute change
+in cognition that fluctuates, and it has hyperactive, hypoactive and mixed
+forms. The hypoactive form is the one a simulator usually forgets and the one
+that gets missed in the field, so the model should be able to produce a quiet,
+lethargic, inattentive patient and not only an agitated one. Bedside glucose is
+the most time-critical of the four tests, which is worth the engine rewarding.
+
+### 6.7 Local injury mechanics
 *State in the engine: thin. `wounds.js` is a 50-line static table.*
 
 A wound today carries a description, a bleed rate and a pain value, all fixed at
@@ -713,29 +951,41 @@ carried-over queue. What is missing is mechanics:
 **Key test:** a splinted fracture becomes more comfortable without a scripted
 heart-rate drop, and an over-tight wrap makes distal findings worse.
 
-### 5.8 Order within this tier
+**The order of failure, which is the mechanism** (research answers,
+2026-12-22). Rising compartment pressure compresses the thin-walled veins
+first, so venous outflow falls while arterial inflow continues and the pressure
+climbs further; that positive feedback is the model. Nerve conduction is
+pressure-sensitive, so paresthesia and sensory loss precede motor loss, and
+pulselessness is a late sign that may already mean irreversible injury, since
+distal pulses can stay palpable almost to the end. Muscle necrosis begins at
+four to six hours of ischemia and irreversible nerve and muscle damage from
+about six. Pain out of proportion to the injury, and pain on passive stretch,
+are the earliest findings, which gives the engine something to express long
+before any pulse changes.
+
+### 6.8 Order within this tier
 
 Glucose and brain fuel, then syncope and recovery, then nonhemorrhagic fluid
 loss, then postictal recovery, then abdominal examination mechanics. These add
 distinct, common patient behaviors rather than more variants of respiratory
-failure. Cognition (5.6) wants the arousal score from tier 6, and both 5.2 and
-5.7 want the position state, so they fall out naturally after those.
+failure. Cognition (6.6) wants the arousal score from tier 10, and both 6.2 and
+6.7 want the position state, so they fall out naturally after those.
 
 ---
 
-## 6. Tier 4: labs and measurements the crew can act on
+## 7. Tier 4: labs and measurements the crew can act on
 
 A lab earns its place here only if it is tied to state the engine already
 computes and it changes what a crew does. The ones below are ordered that way.
 Several are already built, and are listed so they are not rebuilt.
 
-### 6.1 Fingerstick glucose
+### 7.1 Fingerstick glucose
 **Already built.** `pat.glucose` is real engine state driven by
 `renal.js`'s glucose disposal and insulin loop, and the glucometer exists as a
 device and an exam action with its own minigame. Nothing to add beyond the
 technique bias already on the queue.
 
-### 6.2 Ketones as their own state
+### 7.2 Ketones as their own state
 *Medium. The highest-value lab item, and the one the engine genuinely lacks.*
 
 There is no ketone state anywhere in `src/physio/`. Ketoacidosis is currently
@@ -757,7 +1007,19 @@ This also makes the DKA family honest in a way `unmeasuredAnions` cannot be:
 ketones fall with treatment on their own time course while the gap closes
 behind them, which is why a treated DKA patient's gap and glucose move apart.
 
-### 6.3 Euglycemic DKA
+**Why the two markers diverge** (research answers, 2026-12-22), which is the
+acceptance test for this item. Beta-hydroxybutyrate is normally two to three
+times acetoacetate, and the ratio rises further with the mitochondrial redox
+shift of DKA, so a method that misses BHB underestimates the ketone load.
+During treatment the divergence comes from the saline: rising chloride produces
+a hyperchloremic non-gap acidosis, so the anion gap can close while BHB is
+still high, or BHB can fall while the gap persists. The engine already has
+`clShift` and a strong-ion model, so it can produce that divergence honestly
+once ketones are their own pool; today, with ketoacid and chloride effects both
+collapsed into one anion term, it cannot. Current guidance prefers BHB over the
+gap for judging resolution, which is also the right default for a debrief.
+
+### 7.3 Euglycemic DKA
 *Small, once 4.2 exists. The sharpest trap in this whole document.*
 
 The teaching point is that a normal fingerstick does not rule out DKA.
@@ -802,7 +1064,7 @@ below 250 mg/dL; SGLT-2 inhibitors; prolonged fasting, ketogenic diets, alcohol
 intoxication, insulin pump malfunction; hyperemesis gravidarum as a separate
 ketoacidosis route) and the StatPearls euglycemic DKA entry.
 
-### 6.4 Lactate as a measurement, not just a state
+### 7.4 Lactate as a measurement, not just a state
 *Small.* `pat.lactate` is real, driven by the oxygen-debt chain, and published
 as `v._lactate`. Its only readers are one LA County protocol rule and a debrief
 row, so the number exists and the crew cannot see it. Where a service carries a
@@ -811,14 +1073,14 @@ delay and technique bias the other measurements have. Keep it honest: field
 lactate is not universal, so it belongs behind the scope and equipment gates
 rather than in every kit.
 
-### 6.5 Potassium through the ECG
+### 7.5 Potassium through the ECG
 **Already built.** Peaked T waves are in `ecg.js` and `twelveLead.js` as a
 `peakedT` rhythm with real amplitude and QRS widening, driven by `pat.k`, which
 `renal.js` and `metabolic.js` compute and which `crushSyndrome` exercises
 through reperfusion. The open work is the hyperkalemia items already on the
 `CLAUDE.md` queue, not a new mechanism.
 
-### 6.6 Carbon monoxide, and a CO-oximeter
+### 7.6 Carbon monoxide, and a CO-oximeter
 *Small, and it closes a stale gap.* The mechanism is built: `pat.cohb` is real,
 with oxygen-competitive clearance in `respiratory.js`, a CO poisoning condition
 that seeds it, and the pulse oximeter artifact in `vitals()` where displayed
@@ -835,7 +1097,7 @@ either, and `pat.dystonia` is now real engine state published in `vitals()`, so
 TP 1239 is in the same position. Both notes should be corrected when this item
 is built.
 
-### 6.7 HbA1c as hidden chronic background
+### 7.7 HbA1c as hidden chronic background
 *Small. Deliberately not a lab the crew sees.*
 
 HbA1c reflects average glycemia over roughly the preceding two to three months,
@@ -854,7 +1116,7 @@ story, and a patient's HbA1c can be high, normal or anything between.
 
 ---
 
-## 7. Tier 5: depth the engine can carry now
+## 8. Tier 5: depth the engine can carry now
 
 - **A real patient position state.** Position is a session flag that only
   pregnancy reads, for aortocaval compression. Make it a first-class patient
@@ -890,13 +1152,13 @@ story, and a patient's HbA1c can be high, normal or anything between.
 
 ---
 
-## 8. Tier 6: calibration, PK and condition work
+## 9. Tier 6: calibration, PK and condition work
 
 Moved here from `CLAUDE.md`'s physiology queue so that all of it lives in one
 place. Wording is condensed; the full background for each is in git history,
 searchable by subject.
 
-### 8.1 Calibration owed
+### 9.1 Calibration owed
 - **Limb bleeding split** in `polytraumaFall` and `polytraumaMoto`. A
   tourniquet now stops only its own limb's wound bleed, so each scenario's extra
   `initial.bleed` (0.08 and 0.14, with no location) keeps running even though
@@ -913,7 +1175,7 @@ searchable by subject.
 - **Midazolam and morphine calibration drift** against their own comments. Audit
   every "measured intensity" comment in `drugs.js` first.
 
-### 8.2 Pharmacology
+### 9.2 Pharmacology
 - **Realism plan steps 4 to 8:** home medications as standing PK (beta-blocker
   and calcium-channel-blocker blunting of compensation), shock PK per drug,
   peri-intubation collapse (now 4.4 above), stateful monitors
@@ -933,40 +1195,49 @@ searchable by subject.
   overdose is still to build.
 - **Hyperkalemia:** whether potassium-lowering treatment should decay
   `rhythmInstability` faster, and the biphasic catecholamine potassium response
-  to acute hyperventilation. Related to 6.5, which is otherwise built.
+  to acute hyperventilation. Related to 7.5, which is otherwise built.
 
-### 8.3 Cardiology
+### 9.3 Cardiology
 - Ischemic mitral regurgitation is still partly unconsumed; AV dyssynchrony
   beyond the shipped penalty; papillary rupture; the septal force balance;
   chronic pericardial adaptation; and widening the regional-NSTEMI survivable
-  band, which needs the segmental LV in tier 7.
+  band, which needs the segmental LV in tier 10.
 
-### 8.4 Pain
+### 9.4 Pain
 - Peri-neural block variant; rebound pain on block offset; compartment-syndrome
   masking (density-dependent); the flat `fx.pain` on splinting and traction;
   intravenous regional anesthesia; a per-region pain model (which the
   `palp`/`abdo` exam text is waiting on); A-beta counter-stimulation, which
   needs a producer; and the below-neutral calm gate state.
 
-### 8.5 Exam and auscultation
-- Stored pupil diameters and latency, which is the pupil item in tier 5.
+### 9.5 Exam and auscultation
+- Stored pupil diameters and latency, which is the pupil item in tier 8. The
+  numbers to build it against (research answers, 2026-12-22): a normal adult
+  pupil is 3.9 to 4.2 mm, latency is the delay between the light stimulus and
+  the start of constriction, opioids cut diameter and dilation velocity
+  dose-dependently while leaving the scaled light reflex itself measurable
+  (so an opioid pupil is small and sluggish, not fixed), atropine blocks the
+  iris sphincter for a bilateral mydriasis with no reflex at all, and rising
+  intracranial pressure compresses the third nerve against the tentorium for an
+  ipsilateral fixed dilation. Those are three distinguishable signatures, which
+  is the whole reason to store diameter and latency rather than a label.
 - 12-lead ST depression for NSTEMI and unstable angina, which needs `atp`
   published; axis, bundle branch and LVH.
 - Early and late systolic murmurs; pericardial rub; pneumothorax and
   hemothorax recordings.
 
-### 8.6 Scene and content
+### 9.6 Scene and content
 - A hazmat scene mechanic (wind, visibility, progressive discovery) for
   `toxicInhalationChlorine`; alcohol breath odor.
 - Condition library: one condition per batch, done fully (literature,
   mechanism, time course, treatment, two-sided assertions). Backlog in
   `docs/condition_backlog.md`.
-- A dead-field sweep across non-constructor fields. Section 10 lists what the
+- A dead-field sweep across non-constructor fields. Section 11 lists what the
   2026-12-22 read already found.
 
 ---
 
-## 9. Tier 7: structural work
+## 10. Tier 7: structural work
 
 The queue's own structural list, with one correction from this read.
 
@@ -978,6 +1249,20 @@ continuous arousal score in place of the discrete `consciousness` string; a
 cardiac reserve trait; nephron loss and atherosclerosis as chronic states; and
 receptor classes for H1, H2 and serotonin when a drug needs them.
 
+**Which liver functions are worth modelling first** (research answers,
+2026-12-22). The liver has hundreds of functions and almost none of them move
+fast enough to matter on a call. Three do: coagulation (an INR at or above 1.5
+with encephalopathy is the definition of acute liver failure, and a fulminant
+case can run an INR of 4 with factor V below 5%), glucose (hypoglycemia is
+common in acute liver failure and needs continuous dextrose), and lactate. All
+three can deteriorate or normalize within hours, and after hepatic perfusion is
+restored, INR, creatinine, lactate and bilirubin can normalize within 48 hours,
+which is what distinguishes reversible hypoperfusion from primary liver
+disease. So a `pat.liver` object earns its place with those three outputs, each
+of which already has a consumer here: `coagulation.js` reads the factors,
+`renal.js` and `neuro.js` read glucose, and `metabolic.js` already clears
+lactate hepatically.
+
 **Correction.** The queue also listed "respiratory-muscle state and auto-PEEP
 ceiling" as structural work still to do. Both are built:
 `respiratory.js` computes a tension-time index, a sustainable threshold that
@@ -987,12 +1272,12 @@ and recovery rates, `pat.workOfBreathing`, device unloading, and
 PEEP. Guillain-Barre and myasthenia already drive the fatigue field. That entry
 should come off the list.
 
-Note that 3.1 and 3.2 both want the continuous arousal score, so it is worth
+Note that 3.1, 3.2 and 6.6 all want the continuous arousal score, so it is worth
 doing with them rather than after.
 
 ---
 
-## 10. Known defects
+## 11. Known defects
 
 Moved here from `CLAUDE.md`. Found by reading `src/physio/` and the 3D airway
 path on `3d-game` at `b372fcd`, plus one more found while checking the
@@ -1043,11 +1328,11 @@ of the code, not a measurement: grep and confirm before building on it.
   comment records that CO exposure has no representable signal because no
   carboxyhemoglobin mechanism exists, and that no dystonic signal exists
   anywhere in the engine. Both are now real state published in `vitals()`
-  (`pat.cohb`, `pat.dystonia`), so TP 1238 and TP 1239 can have rules. See 6.6.
+  (`pat.cohb`, `pat.dystonia`), so TP 1238 and TP 1239 can have rules. See 7.6.
 
 ---
 
-## 11. Order
+## 12. Order
 
 1. Airway patency as continuous state. Unblocks 3.2 to 3.5, the position item
    and part of the arousal score.
@@ -1075,6 +1360,12 @@ already exists and each is currently wrong rather than merely absent:
 Then the oxygen store (4.3), which is the other dead field, and the lethal-triad
 edges (4.8), which are small additions to a mechanism that already works.
 
+Shock (section 5) is mostly acceptance tests over machinery that exists, so it
+costs little: run its counterexamples against the current engine first and let
+the failures pick the work. Its three real additions are microvascular oxygen
+extraction, a post-arrest shock state, and tension physiology as a real pleural
+pressure.
+
 Tier 3's everyday-call work runs alongside this rather than after it, since it
 touches different modules: glucose and brain fuel, then syncope and recovery,
 then nonhemorrhagic fluid loss, then postictal recovery, then abdominal
@@ -1089,10 +1380,12 @@ rather than in parallel.
 
 ---
 
-## 12. References
+## 13. References
 
-References 1 to 29 are numbered as in the material tier 2 came from;
-30 to 43 as in the material tier 3 came from, renumbered to run on. Three were
+References 1 to 29 are numbered as in the material tier 2 came from, 30 to 43
+as in the material tier 3 came from, and 44 to 57 as in the shock material,
+each renumbered to run on. The research answers of 2026-12-22, cited inline by
+date, carried no numbered list. Three were
 spot-checked against their sources while writing it: [1] (the 0 of 36 and 36 of
 36 insufflation figures), [3], and [14] (the adjusted relative risks of 7.99 and
 2.05, with the wide confidence interval and the advanced-airway-only caveat).
@@ -1144,3 +1437,17 @@ carried over as given and have not been checked one by one.
 41. Acute Abdominal Pain in Adults: Evaluation and Diagnosis. Yew KS, George MK, Allred HB. American Family Physician. 2023;107(6):585-596.
 42. Acute heart failure. Arrigo M, Jessup M, Mullens W, et al. Nature Reviews Disease Primers. 2020;6(1):16. doi:10.1038/s41572-020-0151-7.
 43. Dyspnea in heart failure: pathophysiology, clinical assessment, and evidence from clinical trials. Garus M, Guzik M, Tymkow R, et al. Heart Failure Reviews. 2026;31(1):88. doi:10.1007/s10741-026-10659-7.
+44. Circulatory Shock. Vincent JL, De Backer D. The New England Journal of Medicine. 2013;369(18):1726-34. doi:10.1056/NEJMra1208943.
+45. Detailing the cardiovascular profile in shock patients. De Backer D. Critical Care (London, England). 2017;21(Suppl 3):311. doi:10.1186/s13054-017-1908-6.
+46. Hemorrhagic Shock. Cannon JW. The New England Journal of Medicine. 2018;378(4):370-379. doi:10.1056/NEJMra1705649.
+47. Pediatric Shock Review. Bjorklund A, Resch J, Slusher T. Pediatrics in Review. 2023;44(10):551-565. doi:10.1542/pir.2022-005630.
+48. A Guide to the Use of Vasopressors and Inotropes for Patients in Shock. Mergoum AM, Rhone AR, Larson NJ, et al. Journal of Intensive Care Medicine. 2025;40(7):726-738. doi:10.1177/08850666241246230.
+49. Current Concepts in Resuscitation. Pieracci FM, Biffl WL, Moore EE. Journal of Intensive Care Medicine. 2012;27(2):79-96. doi:10.1177/0885066610394318.
+50. Vasopressor Choice and Timing in Vasodilatory Shock. Wieruszewski PM, Khanna AK. Critical Care (London, England). 2022;26(1):76. doi:10.1186/s13054-022-03911-7.
+51. Cardiogenic Pulmonary Edema. Dobbe L, Rahman R, Elmassry M, Paz P, Nugent K. The American Journal of the Medical Sciences. 2019;358(6):389-397. doi:10.1016/j.amjms.2019.09.011.
+52. Measuring and managing pulmonary edema in ARDS: a narrative review. Schippers JR, Bogaard HJ, Aman J. Critical Care (London, England). 2026;30(1):258. doi:10.1186/s13054-026-06015-8.
+53. Burn injury. Jeschke MG, van Baar ME, Choudhry MA, et al. Nature Reviews Disease Primers. 2020;6(1):11. doi:10.1038/s41572-020-0145-5.
+54. Post-Resuscitation Shock: Recent Advances in Pathophysiology and Treatment. Jozwiak M, Bougouin W, Geri G, Grimaldi D, Cariou A. Annals of Intensive Care. 2020;10(1):170. doi:10.1186/s13613-020-00788-z.
+55. Mixed Cardiogenic-Vasodilatory Shock: Current Insights and Future Directions. Jentzer JC, Berg DD, Chonde MD, et al. JACC Advances. 2025;4(1):101432. doi:10.1016/j.jacadv.2024.101432.
+56. The European guideline on management of major bleeding and coagulopathy following trauma: sixth edition. Rossaint R, Afshari A, Bouillon B, et al. Critical Care (London, England). 2023;27(1):80. doi:10.1186/s13054-023-04327-7.
+57. SCAI SHOCK Stage Classification Expert Consensus Update. Naidu SS, Baran DA, Jentzer JC, et al. Journal of the American College of Cardiology. 2022;79(9):933-946. doi:10.1016/j.jacc.2022.01.018.
