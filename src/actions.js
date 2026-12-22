@@ -17,8 +17,35 @@ export const LIB=[
     // Neutral default now; a scenario that actually warrants a specific
     // demeanor (frightened, annoyed, embarrassed…) opts in via probes.loc,
     // the same mechanism opqrst/sample already use for scenario-aware text.
-    run:(s,v)=>({say:(v.spo2<LIM.spo2Unc||v.rr<8)?"Unresponsive. Nothing to voice, nothing to pain.":"Awake and oriented.",
-      kind:v.spo2<LIM.spo2Unc?"warn":"obs"})},
+    //
+    // Reads the engine's own published consciousness (v._cons) rather than the
+    // saturation/rate proxy it used before. What was wrong: the old version said
+    // "Unresponsive" only when spo2 < 75 (LIM.spo2Unc) or rr < 8, so a patient the
+    // engine had already driven to unconscious still examined as "Awake and
+    // oriented" whenever those two numbers happened to sit above the thresholds.
+    // MEASURED on the od scenario (opioid overdose) at t=2/30/60 s: _cons reads
+    // unconscious the whole time and rouse() gives "No response.", while spo2 is
+    // 94-97 and rr is 10-11 -- so the old exam reported an alert patient at the
+    // exact moment the engine said otherwise. The proxy was also redundant: the
+    // consciousness ladder in neuro.js is already driven by cerebral perfusion and
+    // oxygenation, so hypoxia reaches AVPU through _cons on its own. Saturation is
+    // what the pulse oximeter reports; AVPU is what the provider sees and feels.
+    // It was wrong in both directions: respArrest at t=60 s measures _cons awake,
+    // rouse() "She looks at you.", spo2 98 and rr 4, and the old exam called that
+    // patient unresponsive on the rate alone. Both scenarios now agree with rouse().
+    //
+    // The ladder's five states (neuro.js) map onto the four AVPU levels. A
+    // confused-but-rousable patient is still A on the scale, with the lost
+    // orientation stated, because that is how AVPU is taught and scored.
+    run:(s,v)=>{
+      const c=v._cons;
+      const say=c==="awake"?"Awake and oriented."
+        :c==="confused"?"Awake, but not oriented. Answers, and the answers are wrong."
+        :c==="drowsy"?"Responds to voice. Eyes open, then drift shut."
+        :c==="unconscious"?"Nothing to voice. Withdraws from a pinch."
+        :"Unresponsive. Nothing to voice, nothing to pain.";
+      return {say,kind:c==="awake"?"obs":"warn"};
+    }},
   // Reads pat.skinDO2 (queue item 42's cutaneous-perfusion slice) directly,
   // not v.sbp -- real compensated shock shows cool, clammy, mottled skin
   // BEFORE blood pressure falls (skin is one of the first beds sacrificed

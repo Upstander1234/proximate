@@ -15,6 +15,7 @@ import { interview } from "./interview.js";
 import { reassuresPatient } from "./refusal.js";
 import { reassuresFamily, tellsToStandBack } from "./family.js";
 import { signsLine } from "./patientSigns.js";
+import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 const REACH_M = 1.8;
@@ -138,6 +139,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     }
   }
 
+  // The hands-on assessment. Every finding is the 2D exam library's, run through
+  // the same composition the 2D game uses, so there is one set of findings in the
+  // project rather than two (./exam.js).
+  const exam = createExam({ runtime, note, record });
+
   const ACTIONS = [
     { id: "rouse", label: "Tap shoulders and shout", run: () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", text: s }); } },
     { id: "pupils", label: "Penlight: pupils", run: () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); } },
@@ -212,6 +218,23 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       children: () => (api.oxygen3d?.onFace
         ? [{ id: "o2_off", label: "Take it off", run: () => { const id = api.oxygen3d.takeOff(); note("You take the oxygen off."); if (id) record("detach", { id }); } }]
         : Object.entries(O2_DEVICES).map(([k, d]) => ({ id: `o2_${k}`, label: d.name, run: () => api.oxygen3d?.start(k) }))) },
+    // AVPU. Graded: a tap and a shout is the rouse above, and this is the scale it
+    // puts the patient on, down to a painful stimulus for somebody who does not
+    // answer to voice.
+    { id: "avpu", label: "Grade responsiveness (AVPU)", run: () => exam.avpu() },
+    // One look and one touch: the back of a hand to the forehead, a glance at the lips.
+    { id: "skin", label: `Skin and lips: color, temperature, moisture`, run: () => exam.skin() },
+    // BREATH SOUNDS, field by field rather than one verdict per lung, because the
+    // gradient is the finding: an effusion is dull at the base and clear at the apex,
+    // and a player who only hears "dull on both sides" never learns to find the line.
+    { id: "listen", label: `Listen to ${poss} chest`, children: () => {
+      const fields = exam.fields();
+      return exam.backReachable() ? fields
+        : [...fields, { id: "lung_back", label: "Behind, at the bases", run: () => note(BACK_OUT_OF_REACH) }];
+    } },
+    // HEAD-TO-TOE. The regions in survey order, each holding whatever the library
+    // declares for it; a region with nothing to do on this patient is not offered.
+    { id: "sweep", label: "Head-to-toe survey", children: () => exam.sweep() },
   ];
   function maskOff() {
     if (!bag.on) return;
