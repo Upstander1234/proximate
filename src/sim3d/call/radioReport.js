@@ -50,8 +50,12 @@ const WORDS = {
   age: null, sex: null, eta: null,   // read as numbers below, not as words
 };
 
-/** Which record entries each spoken treatment stands for, so a claim can be checked against it. */
-const TREATMENT_CLAIMS = {
+/**
+ * Which record entries each spoken treatment stands for, so a claim can be checked against it.
+ * Exported because the patient care report (careReport.js) checks its own claims against the same
+ * record, and two vocabularies for the same thing would drift apart.
+ */
+export const TREATMENT_CLAIMS = {
   naloxoneGiven: ["naloxone", "naloxoneIN", "naloxoneIM", "naloxoneIV", "naloxone_iv", "naloxone_in"],
   ventilating: ["bvm", "mouthMask", "mouthMouth", "vent", "cric"],
   oxygen: ["o2nc", "o2nrb", "o2mask"],

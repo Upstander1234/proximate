@@ -7,6 +7,7 @@
 // afterward, in the debrief.
 import { buildHandoff, buildDebrief } from "./transport.js";
 import { gradeRadioReport } from "./radioGrade.js";
+import { reviewCareReport, reviewLines } from "./careReport.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // A reading older than this is called out as stale in the report, the same bar the
@@ -74,19 +75,20 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   panel.append(title, body, entry, pick, talk, act);
   mount.append(panel);
 
-  let screen = null;   // null | "radio" | "handoff" | "debrief"
+  let screen = null;   // null | "radio" | "handoff" | "debrief" | "chart" | "chartReview"
   let report = null;
   let radioGrade = null;        // the patch's grade, once it has been given and judged
   let radioVia = "typed";       // how the last patch was given
   let rec = null, listening = false;
   let judged = null, impression = null;   // the scenario's judgement, once the debrief has shown it
+  let chart = null, chartReview = null;   // the patient care report and the audit of it
 
   function show(which, head, text, button, onPress) {
     screen = which;
     title.textContent = head;
     body.textContent = text;
-    const typing = which === "handoff" || which === "radio";
-    body.style.display = which === "handoff" ? "none" : "block";
+    const typing = which === "handoff" || which === "radio" || which === "chart";
+    body.style.display = which === "handoff" || which === "chart" ? "none" : "block";
     entry.style.display = typing ? "block" : "none";
     pick.style.display = which === "handoff" && impressions.length ? "block" : "none";
     talk.style.display = which === "radio" && speechRecognizer() ? "inline-block" : "none";
@@ -97,11 +99,19 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
   function hide() { screen = null; panel.style.display = "none"; }
 
-  /** What was given or done to the patient: drugs, and the hands-on airway and ventilation. */
+  /**
+   * What was given or done to the patient: drugs, and the hands-on airway and ventilation.
+   *
+   * The id stays the record's own id and the readable name rides beside it as `label`. It used
+   * to REPLACE the id, which quietly broke every check that reads the record by id: a player
+   * who bagged the patient and then said so on the radio had "ventilating" marked as a claim
+   * the record did not support, because the record held "bag-mask ventilation" and the
+   * vocabulary holds "bvm". Found while building the chart audit, which reads the same ids.
+   */
   function treatments() {
     const TREATMENT_NAMES = { bvm: "bag-mask ventilation", headTilt: "head tilt, chin lift", jawThrust: "jaw thrust" };
     return events.filter((e) => e.kind === "dose" || e.kind === "procedure" || (e.kind === "attach" && TREATMENT_NAMES[e.id]))
-      .map((e) => (TREATMENT_NAMES[e.id] ? { ...e, id: TREATMENT_NAMES[e.id] } : e));
+      .map((e) => ({ ...e, label: TREATMENT_NAMES[e.id] ?? e.id }));
   }
   function buildReport() {
     const t = now(), o = {};
@@ -158,12 +168,12 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
 
   /** The observation record, as both the reference patch and the bedside report are built from. */
-  function recordForReport() {
+  function recordForReport(extra = {}) {
     const o = {};
     for (const [k, v] of Object.entries(observed() ?? {})) o[k] = { value: v.value };
     return {
       observed: o, treatments: treatments(), age: patient.age ?? null, sex: patient.sex ?? null,
-      complaint: patient.chiefComplaint ?? "", hospital: transport.hospital?.name ?? null,
+      complaint: patient.chiefComplaint ?? "", hospital: transport.hospital?.name ?? null, ...extra,
     };
   }
 
@@ -193,7 +203,24 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
         + `\n  A full patch for this call: ${radioGrade.reference}\n`
       : "\nNo patch to the hospital.\n";
     show("debrief", "The call", `Your report:\n${entry.value.trim()}\n\nOn the record:\n${report.text}\n${patch}\n${d.text}\n${verdict}`,
-      "Close", () => { transport.clear(now()); hide(); });
+      "Close", () => { transport.clear(now()); openChart(); });
+  }
+
+  /**
+   * The chart. The record is not on this screen on purpose: the player has just read it on the
+   * debrief, which is their monitor printout, and a chart written with the answers beside it is a
+   * copying exercise. What they left out is told to them afterwards, which is how a chart review
+   * works and how a crew learns to write notes during the call.
+   */
+  function openChart() {
+    entry.value = "";
+    show("chart", "Patient care report", "", "File it", fileChart);
+  }
+  function fileChart() {
+    chart = entry.value.trim();
+    chartReview = reviewCareReport(chart, recordForReport({ refusal: events.find((e) => e.kind === "refusal") ?? null }));
+    const lines = reviewLines(chartReview);
+    show("chartReview", "Chart review", `${chart}\n\n${lines.join("\n")}`, "Close", () => hide());
   }
 
   /** Call once a frame: the bay screen opens when the ambulance has arrived. */
@@ -203,7 +230,10 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
 
   return {
-    update, openRadio, sendRadio, openHandoff, giveReport, openDebrief,
+    update, openRadio, sendRadio, openHandoff, giveReport, openDebrief, openChart, fileChart,
+    /** The chart the player filed and the audit of it against the record. Null until they file one. */
+    get chart() { return chart; },
+    get chartReview() { return chartReview; },
     get screen() { return screen; },
     /** The patch's grade, once one has been given and judged. Null until then, which is what the
      *  shift score marks as no radio report. */

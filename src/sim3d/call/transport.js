@@ -252,7 +252,8 @@ export function buildHandoff({ observed = {}, doses = [], findings = [], hospita
   if (!doses.length) lines.push("Treatment: none given.");
   else {
     lines.push("Treatment:");
-    for (const d of doses) lines.push(`  ${d.id}${d.amount != null ? ` ${d.amount} mg` : ""} at ${fmt(d.t ?? 0)}`);
+    // label where the caller gave one (transportUi.js keeps the record's own id alongside it).
+    for (const d of doses) lines.push(`  ${d.label ?? d.id}${d.amount != null ? ` ${d.amount} mg` : ""} at ${fmt(d.t ?? 0)}`);
   }
 
   if (hospital?.name) {

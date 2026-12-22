@@ -1,0 +1,228 @@
+// careReport.js: the patient care report, the chart the player writes after the call.
+//
+// This is the third thing the player writes about one patient and it is not the other
+// two. The radio patch buys the bay minutes and is graded on how much use it was
+// (radioGrade.js). The bedside handoff is spoken, and what matters is that the team
+// hears what it needs. The chart is the record: it is read months later by people who
+// were not there, and the only thing that matters about it is whether it is true and
+// complete. So it is not graded on how well it reads. It is AUDITED against the
+// observation record, line by line, the way a chart review is, and the audit comes back
+// as three lists: what the record holds that the chart left out, what the chart claims
+// that the record does not support, and where a number in the chart disagrees with the
+// number that was actually measured.
+//
+// Rules, the same ones the rest of this folder holds to:
+//   - no physiology. The chart is checked against what somebody measured, gave or saw,
+//     never against the patient. A chart that says the saturation was 98% is wrong if
+//     nobody measured 98%, and right if somebody did, whatever the patient's own blood
+//     was doing at the time.
+//   - nothing is written for the player and nothing is hinted at. The audit happens
+//     after they file it.
+//   - it reports, it does not grade. There is no score in this file.
+//
+// What a chart has to carry is the NEMSIS minimum in spirit rather than to the letter:
+// who the patient was, what was wrong, what was found, what was done, and where they
+// went. The narrative shape taught in the US is CHART or SOAP, but this file does not
+// check for headings, because a heading is not a fact. It checks for the facts.
+
+import { TREATMENT_CLAIMS } from "./radioReport.js";
+import { measuredNumber } from "../../orderGates.js";
+
+/**
+ * How a chart refers to each thing the monitor records. The keys are the observation
+ * record's own keys (devices.js writes them), so a device whose readings are not listed
+ * here is audited for being mentioned at all and not for its number.
+ *
+ * PR, the oximeter's own pulse rate, shares HR's words on purpose: nobody charts the
+ * two separately, and demanding both would mark a correct chart incomplete.
+ */
+export const VITAL_WORDS = {
+  "HR": /\b(?:hr|heart rate|pulse rate|pulse)\b/i,
+  "PR": /\b(?:hr|heart rate|pulse rate|pulse)\b/i,
+  "RR": /\b(?:rr|resp(?:iration|iratory)?s?(?:\s*rate)?|breathing rate)\b/i,
+  "SpO\u2082": /\b(?:spo2|spo\u2082|sats?|saturations?|pulse ox(?:imetry)?)\b/i,
+  "BP (R)": /\b(?:bp|b\/p|blood pressure)\b/i,
+  "EtCO\u2082": /\b(?:etco2|etco\u2082|end.?tidal|capnograph\w*)\b/i,
+  "Temp": /\b(?:temp(?:erature)?)\b/i,
+};
+
+/**
+ * How far past a vital's name a chart's number for it can sit, and where that window stops
+ * early. A chart separates its readings, so the window ends at the first comma, semicolon,
+ * line break or sentence end: without that, "SpO2 low, BP 88/50" reads the pressure as the
+ * saturation and reports a chart as lying when it is only incomplete. Our setting, no anchor.
+ */
+export const NUMBER_WINDOW = 34;
+const WINDOW_END = /[,;\n]|\.\s/;
+
+/** Everything a chart is audited for carrying, in the order a chart review reads them. */
+export const ELEMENTS = ["age", "sex", "complaint", "vitals", "treatment", "disposition", "capacity"];
+
+const num = (s) => {
+  const m = String(s ?? "").match(/-?\d+(?:\.\d+)?/g);
+  return m ? m.map(Number) : [];
+};
+
+/**
+ * The same, from a chart, where a four-digit token is a time and not a reading. "BP 88/50 at
+ * 0412" holds two numbers and a clock, and no vital this game measures is four digits.
+ */
+const chartNum = (s) => {
+  const m = String(s ?? "").match(/-?\d+(?:\.\d+)?/g);
+  return m ? m.filter((x) => !/^\d{4}$/.test(x)).map(Number) : [];
+};
+
+/**
+ * The numbers the record holds for one reading. A blood pressure is two, and a chart
+ * that gives either of them has given the pressure, because a systolic alone is a real
+ * way to chart one.
+ */
+export function recordNumbers(value) {
+  const n = num(value);
+  return n.length ? n : (measuredNumber({ value }) == null ? [] : [measuredNumber({ value })]);
+}
+
+/**
+ * The numbers a chart puts next to a vital's name. All of them, not the first: a chart
+ * that documents a series ("BP 88/50, then 104/62") is a better chart than one that
+ * gives the last set only, and the record keeps only the latest reading, so any match
+ * among them counts.
+ */
+export function chartedNumbers(text, re) {
+  const s = String(text ?? "");
+  const out = [];
+  const g = new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g");
+  let m;
+  while ((m = g.exec(s)) !== null) {
+    const from = m.index + m[0].length;
+    let win = s.slice(from, from + NUMBER_WINDOW);
+    const end = win.search(WINDOW_END);
+    if (end > 0) win = win.slice(0, end);
+    out.push(...chartNum(win));
+    if (g.lastIndex === m.index) g.lastIndex++;   // zero-length guard
+  }
+  return out;
+}
+
+/**
+ * Audit a chart against the record.
+ *
+ * record is the same observation record the handoff and the patch are built from, plus
+ * what the call itself knows: { observed, treatments, age, sex, complaint, hospital,
+ * refusal: { capacity, blockers } | null, handoff: boolean }.
+ *
+ * Returns { filed, missing, unsupported, wrong, carried }. Each entry in missing,
+ * unsupported and wrong is { what, why } so a screen can print the sentence without
+ * holding a second copy of the reasoning.
+ */
+export function reviewCareReport(text, record = {}) {
+  const s = String(text ?? "");
+  const filed = s.trim().length > 0;
+  const missing = [], unsupported = [], wrong = [], carried = [];
+  if (!filed) return { filed, missing: [{ what: "the chart", why: "Nothing was written." }], unsupported, wrong, carried };
+
+  const add = (list, what, why) => list.push({ what, why });
+
+  // Who the patient was.
+  const ageM = s.match(/\b(\d{1,3})\s*(?:y\/?o|yo\b|yof\b|yom\b|year|yr)/i);
+  if (record.age != null) {
+    if (!ageM) add(missing, "age", "The chart does not say how old the patient was.");
+    else if (Number(ageM[1]) !== record.age) add(wrong, "age", `Charted ${ageM[1]}, the patient was ${record.age}.`);
+    else carried.push("age");
+  }
+  const sexWord = /\b(male|man|gentleman|yom\b)/i.test(s) ? "male"
+    : /\b(female|woman|lady|yof\b)/i.test(s) ? "female" : null;
+  if (record.sex) {
+    if (!sexWord) add(missing, "sex", "The chart does not say whether the patient was male or female.");
+    else if (sexWord !== record.sex) add(wrong, "sex", `Charted ${sexWord}, the patient was ${record.sex}.`);
+    else carried.push("sex");
+  }
+
+  // What they called us for. Matched on the words of the complaint itself rather than on a
+  // heading: a chart that says what was wrong has given the complaint, whatever it calls it.
+  const complaint = String(record.complaint ?? "").trim();
+  if (complaint) {
+    const words = complaint.toLowerCase().match(/[a-z]{4,}/g) ?? [];
+    const hit = words.some((w) => s.toLowerCase().includes(w));
+    if (hit) carried.push("complaint");
+    else add(missing, "complaint", "The chart does not say what we were called for.");
+  }
+
+  // Every reading somebody actually took. A measured vital that is not in the chart was,
+  // as far as anyone reading it later can tell, never measured.
+  const observed = record.observed ?? {};
+  const seenPattern = new Set();
+  for (const [key, entry] of Object.entries(observed)) {
+    const re = VITAL_WORDS[key];
+    if (!re) {
+      if (!new RegExp(key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(s)) {
+        add(missing, key, `${key} was measured and is not in the chart.`);
+      } else carried.push(key);
+      continue;
+    }
+    if (!re.test(s)) {
+      // HR and PR share their words; only say it once.
+      if (!seenPattern.has(re.source)) add(missing, key, `${key} was measured and is not in the chart.`);
+      seenPattern.add(re.source);
+      continue;
+    }
+    seenPattern.add(re.source);
+    const want = recordNumbers(entry?.value);
+    const got = chartedNumbers(s, re);
+    if (!want.length) { carried.push(key); continue; }
+    if (!got.length) add(missing, key, `${key} is named in the chart with no reading next to it.`);
+    else if (want.some((w) => got.includes(w))) carried.push(key);
+    else add(wrong, key, `Charted ${got.join(", ")}; the record reads ${entry.value}.`);
+  }
+
+  // What was done, and what was claimed. Both directions, against the same vocabulary the
+  // radio patch is checked against.
+  const given = new Set((record.treatments ?? []).map((d) => d.id));
+  for (const [tag, ids] of Object.entries(TREATMENT_CLAIMS)) {
+    const claimed = ids.some((id) => new RegExp(`\\b${id}\\b`, "i").test(s)) || claimWords(tag).test(s);
+    const done = ids.some((id) => given.has(id));
+    if (claimed && !done) add(unsupported, tag, `The chart says ${tag} and the record has no record of it.`);
+    else if (done && !claimed) add(missing, tag, `${tag} was given and is not in the chart.`);
+    else if (done) carried.push(tag);
+  }
+
+  // Where the patient went. A chart with no disposition is not a chart.
+  if (record.hospital && !s.toLowerCase().includes(String(record.hospital).toLowerCase().split(" ")[0])) {
+    add(missing, "disposition", "The chart does not say where the patient was taken.");
+  } else if (record.hospital) carried.push("disposition");
+
+  // A refusal is the one place the chart carries a decision rather than an observation, so
+  // the capacity assessment that stood at the time has to be in it.
+  if (record.refusal) {
+    if (/\b(capacity|oriented|refus|against medical advice|ama\b|competen)/i.test(s)) carried.push("capacity");
+    else add(missing, "capacity", "The patient refused and the chart does not record the capacity assessment.");
+  }
+
+  return { filed, missing, unsupported, wrong, carried };
+}
+
+/** How a chart says each treatment, beyond naming the drug or device outright. */
+function claimWords(tag) {
+  return ({
+    naloxoneGiven: /\b(narcan|naloxone)\b/i,
+    ventilating: /\b(bagg(?:ed|ing)|bag.?mask|bvm\b|ventilat)/i,
+    oxygen: /\b(oxygen|o2\b|non.?rebreather|nrb\b|cannula)\b/i,
+    airway: /\b(airway|opa\b|npa\b|oral airway|nasal airway|suction)/i,
+    access: /\b(iv\b|i\.v\.|io\b|intraosseous|line (?:is |was )?(?:in|placed))/i,
+    arrest: /\b(cpr|compressions?|defib|shock(?:ed)?)\b/i,
+  })[tag] ?? /$^/;
+}
+
+/**
+ * The audit as lines a screen can print. Ordered worst first: a wrong number in a chart
+ * is a bigger problem than a gap in it, and a claim that nothing supports is bigger than
+ * both, because the other two are incompleteness and that one is not.
+ */
+export function reviewLines(review) {
+  const out = [];
+  for (const u of review.unsupported ?? []) out.push(`Not supported by the record: ${u.why}`);
+  for (const w of review.wrong ?? []) out.push(`Does not match the record: ${w.why}`);
+  for (const m of review.missing ?? []) out.push(`Left out: ${m.why}`);
+  if (!out.length) out.push("The chart matches the record.");
+  return out;
+}
