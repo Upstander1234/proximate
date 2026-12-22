@@ -157,11 +157,6 @@ Simulator ("Go on shift") and phone layout (same click-through):
 - Em dashes in player-facing text (dispatch, crew task lines, destinations,
   boot rows, debrief).
 
-The 3D `tools/browser/verify*.mjs` scripts mostly fail or time out on this
-branch. `verify3dMode` is stale (it waits for a "mph" HUD line that only the dev
-bridge page writes); the others were not triaged. Draft PR 18 updates
-`verify3dMode` and other 3D checks; drop this paragraph if it merges.
-
 ## Physiology debug console
 
 F12, Console: `proximate.help()`, `proximate.vitals()`, `proximate.watch(5)`,
