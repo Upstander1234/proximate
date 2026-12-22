@@ -31,7 +31,11 @@ function headTurn(person, world) {
   return [clamp(-Math.atan2(d.y, flat), -0.5, 0.6), clamp(yaw, -1.1, 1.1)];
 }
 
-export function createPeopleAnim({ scene, patient, posture, facing, bystander, painAt = null }) {
+export function createPeopleAnim({ scene, patient, posture: posture0, facing, bystander, painAt = null }) {
+  // The posture can change mid-call: a patient sitting on a sofa gets laid flat on the floor
+  // (life/apartmentSearch.js's lower), and the joints have to follow the root or they stay folded
+  // into a sofa that is no longer under them.
+  let posture = posture0;
   const airway = { k: 0, tilt: 0 };
   // A6: where the bystander wants to stand, in metres from the patient. Null until the runtime
   // publishes one, which is when the scene starts; until then they keep their staged spot.
@@ -170,5 +174,7 @@ export function createPeopleAnim({ scene, patient, posture, facing, bystander, p
     bystander.drive(bp, ease(moved || walking > 0.3 ? 18 : 6, dt));
   }
 
-  return { update, get levels() { return levels; }, facing, get speaking() { return t < byUntil; } };
+  return { update, get levels() { return levels; }, facing, get speaking() { return t < byUntil; },
+    /** The posture the body is in now. pose.js knows supine, bed, bedSit and floorSit. */
+    get posture() { return posture; }, setPosture(p) { posture = p; } };
 }

@@ -25,6 +25,7 @@
 // - Dragging speeds and the time a search takes are gameplay settings with no anchor; each says so.
 
 import { freeAt, reachable, connectedNear, STEP_OVER_H, floorY, leafProps } from "../world/walkUpPlan.js";
+import { walkUpPosture, BODY_HALF } from "../world/walkUpPosture.js";
 
 /** What one, and two, can start sliding. */
 export const SHOVE_ONE_KG = 60, SHOVE_TWO_KG = 120;
@@ -70,7 +71,10 @@ const centerOf = (r) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
  * handsFree(): whether the player's hands are empty enough to take hold of something.
  */
 export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {}, record = () => {},
-  crew = () => 1, handsFree = () => true } = {}) {
+  crew = () => 1, handsFree = () => true,
+  // Where the scenario says this patient was found, and in what posture (call/scenario3d.js).
+  // Defaults to the overdose call's own staging, which is what this flat was laid out around.
+  staging = { room: "bathroom", posture: "supine" } } = {}) {
   const clues = CLUES[scenarioKey] ?? {};
   // A live copy of the plan's pieces: shoving one moves this copy, never the plan.
   const pieces = plan.props.map((q) => ({ ...q, x0: q.x, z0: q.z }));
@@ -84,8 +88,14 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   let shoveJob = null;          // { id, dirX, dirZ, moved }
   let searchJob = null;         // { slot, left, at }
   let dragJob = null;           // { to, left, path }
-  // The bathroom is 1.7 m across and 2.1 m deep, so a body on that floor lies along z, not across it.
-  const patient = { local: { ...plan.rooms.bathroom }, floor: plan.unitFloor, yaw: Math.PI / 2, onFloor: true };
+  // Where the body is, from the scenario's own room and posture rather than always the bathroom
+  // floor: of the fifteen calls written for this flat, one is found there. world/walkUpPosture.js
+  // works out the point and the facing; onFloor is what decides whether there is anything to drag
+  // them off, so a patient already sitting on a sofa is not offered it.
+  const staged = walkUpPosture(plan, staging);
+  const patient = { local: { x: staged.x, z: staged.z }, floor: staged.floor, yaw: staged.yaw,
+    onFloor: staged.onFloor, posture: staging.posture, up: staged.up, lying: staged.lying,
+    piece: staged.piece };
   // Which room they are in is derived from where they are lying, never set: dragging them changes it.
   Object.defineProperty(patient, "room", { get: () => nameOfPoint(patient.local, patient.floor), enumerable: true });
 
@@ -233,13 +243,19 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     return out;
   }
 
-  /** Would a supine adult lie clear here, head along `yaw`? The body's own 1.9 by 0.55 m, probed
-   *  along its length, not a disc. */
-  function bodyFits(at = patient.local, yaw = patient.yaw, floor = patient.floor) {
+  /**
+   * Would a supine adult lie clear here, head along `yaw`? The body's own 1.9 by 0.55 m, probed
+   * along its length, not a disc.
+   * `clears` is how tall a thing has to be before it is in the way, and the default is a walker's:
+   * a mattress on the floor is something you step over. Pass 0 to ask for bare floor instead,
+   * which is the question lowerSpot has to ask, because laying a body on the mattress it is
+   * already on is not getting it onto the floor.
+   */
+  function bodyFits(at = patient.local, yaw = patient.yaw, floor = patient.floor, clears = STEP_OVER_H) {
     const c = Math.cos(yaw), s = Math.sin(yaw);
     for (let d = -BODY_L / 2 + 0.12; d <= BODY_L / 2 - 0.12 + 1e-9; d += 0.2) {
       const q = { x: at.x + c * d, z: at.z + s * d };
-      if (!freeAt(plan, floor, q.x, q.z, BODY_W / 2, pieces, STEP_OVER_H)) return false;
+      if (!freeAt(plan, floor, q.x, q.z, BODY_W / 2, pieces, clears)) return false;
     }
     return true;
   }
@@ -260,6 +276,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   function startDragOk(to, floor = patient.floor, yaw = to?.yaw ?? patient.yaw) {
     if (dragJob) return no("You are already moving them.");
     if (!handsFree()) return no("Your hands are full.");
+    if (!patient.onFloor) return no("They are not on the floor yet.");
     if (!to) return no("Nowhere to put them.");
     if (floor !== patient.floor) return no("Not up or down the stairs by hand.");
     if (!bodyFits(to, yaw, floor)) return no("There is no floor to put them down on.");
@@ -268,6 +285,101 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     }
     return yes;
   }
+  /**
+   * Where the crew could put somebody down: free floor with room to kneel at the head and at
+   * least one side, nearest the middle of each room. Scanned off the floor as it stands, so
+   * shoving a table changes the answer.
+   */
+  function workSpotsIn(floor = plan.unitFloor, { cell = 0.1 } = {}) {
+    const out = [];
+    for (const name of ["living", "bedroom", "nook", "kitchen", "bathroom"]) {
+      const rect = plan.rects[name];
+      if (!rect || rect.x0 === undefined) continue;
+      const c = centerOf(rect);
+      let best = null, bestD = Infinity;
+      for (let x = rect.x0 + 0.5; x <= rect.x1 - 0.5; x += cell) {
+        for (let z = rect.z0 + 0.5; z <= rect.z1 - 0.5; z += cell) {
+          const d = (x - c.x) ** 2 + (z - c.z) ** 2;
+          if (d >= bestD) continue;
+          for (const yaw of [0, Math.PI / 2]) {
+            if (!roomToWork({ x, z }, yaw, floor)) continue;
+            best = { room: name, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw, stations: freeStations({ x, z }, yaw, floor).length };
+            bestD = d; break;
+          }
+        }
+      }
+      if (best) out.push(best);
+    }
+    return out;
+  }
+
+  // ---- getting them off the furniture --------------------------------------------------------
+  /**
+   * How long two people take to get a limp adult off a sofa or a bed and flat on the floor.
+   * [A] a few seconds of lifting, not the half-minute a drag down a hallway takes.
+   */
+  const LOWER_S = 7;
+  /**
+   * Where a patient sitting or lying on a piece of furniture can be laid out flat. Tried in front
+   * of them first and then further out, lying across their facing before along it, because across
+   * is parallel to the sofa or bed they are coming off and wants less room in front of it.
+   * Returns null when nothing fits, which is a real answer: something has to be shoved first.
+   */
+  function lowerSpot() {
+    // Scanned off the floor as it stands rather than guessed at from where they are sitting: the
+    // same scan workSpots uses, so a spot is somewhere a body fits AND somebody can kneel at the
+    // head and a side, and shoving the coffee table out of the way changes the answer.
+    // Bare floor, not steppable floor: laying a body back down on the mattress it is already on
+    // is not getting it onto the floor.
+    const room = nameOfPoint(patient.local, patient.floor);
+    const spots = workSpotsIn(patient.floor).filter((sp) => bodyFits(sp, sp.yaw, patient.floor, 0));
+    const near = (a, b) => (a.x - patient.local.x) ** 2 + (a.z - patient.local.z) ** 2
+      - ((b.x - patient.local.x) ** 2 + (b.z - patient.local.z) ** 2);
+    // Their own room first, because carrying somebody through a doorway is not lowering them.
+    const here = spots.filter((sp) => sp.room === room).sort(near);
+    return here[0] ?? spots.sort(near)[0] ?? null;
+  }
+  function lowerOk() {
+    if (patient.onFloor) return no("They are already on the floor.");
+    if (dragJob) return no("You are already moving them.");
+    if (!handsFree()) return no("Your hands are full.");
+    if (crew() < 2) return no("Not on your own.");
+    const to = lowerSpot();
+    if (!to) return no("There is nowhere in here with floor enough to lay them on.");
+    // Where the floor is in another room they have to be carried to it, so the way has to be open:
+    // the same route check a drag along the floor makes, and the same reason back when it is not.
+    if (nameOfPoint(to, patient.floor) !== nameOfPoint(patient.local, patient.floor)
+      && !connectedNear(plan, patient.floor, patient.local, to, 0.4,
+        { r: DRAG_PATH_R, props: withLeaves(patient.floor), clears: STEP_OVER_H })) {
+      return no("Nothing is going through there without moving something first.");
+    }
+    return yes;
+  }
+  /** What the ring calls it, which depends on whether the floor is in the room they are in. */
+  function lowerLabel() {
+    const to = lowerSpot();
+    if (!to) return "Lay them flat on the floor";
+    const where = nameOfPoint(to, patient.floor);
+    if (where === nameOfPoint(patient.local, patient.floor)) return "Lay them flat on the floor";
+    return `Carry them to the ${where === "living" ? "living room" : where} floor`;
+  }
+  /**
+   * Get them off whatever they are on and flat on the floor. LOWER_S for the lift itself plus the
+   * walk, at the same two-person speed a drag along the floor runs at, because that is the same
+   * two people carrying the same body.
+   */
+  function lower() {
+    const ok = lowerOk();
+    if (ok.why) return ok;
+    const to = lowerSpot();
+    const secs = LOWER_S + dist(patient.local, to) / DRAG_TWO_MPS;
+    dragJob = { to: { x: to.x, z: to.z }, yaw: to.yaw, left: secs, from: { ...patient.local },
+      total: secs, lowering: true };
+    record("procedure", { id: "lowerPatient", to: nameOfPoint(to, patient.floor) });
+    note("The two of you get them off and down onto the floor.");
+    return yes;
+  }
+
   function startDrag(to, floor = patient.floor, yaw = to.yaw ?? patient.yaw) {
     const ok = startDragOk(to, floor, yaw);
     if (ok.why) return ok;
@@ -318,10 +430,21 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
       if (dragJob.left <= 0) {
         patient.yaw = dragJob.yaw;
         const where = nameOfPoint(patient.local, patient.floor);
+        const lowering = dragJob.lowering;
         dragJob = null;
+        // Off the furniture or along the floor, they end up flat on it either way, which is what
+        // startDragOk and the scene's own menu read to decide what can be done with them next.
         patient.onFloor = true;
-        note(`He is down on the floor in the ${where === "living" ? "living room" : where}.`);
-        record("finding", { what: "scene:moved", text: `Moved onto the floor in the ${where === "living" ? "living room" : where}.` });
+        patient.lying = true;
+        patient.up = BODY_HALF;
+        patient.posture = "supine";
+        const place = where === "living" ? "living room" : where;
+        if (lowering) {
+          record("finding", { what: "scene:lowered", text: `Laid flat on the floor in the ${place}.` });
+        } else {
+          note(`He is down on the floor in the ${place}.`);
+          record("finding", { what: "scene:moved", text: `Moved onto the floor in the ${place}.` });
+        }
       }
     }
   }
@@ -371,6 +494,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     gaze, openPiece, isOpen, search, searchOk, searched: () => [...searched], found: () => found.slice(),
     startShove, startShoveOk, shove, endShove, get shoving() { return shoveJob?.id ?? null; },
     freeStations, roomToWork, bodyFits, startDrag, startDragOk, get dragging() { return !!dragJob; },
+    lower, lowerOk, lowerSpot, lowerLabel,
     /** A piece's name in plain words, for whatever is naming what the crosshair is on. */
     label: (id) => byId.get(id)?.name ?? String(id).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(),
     patient, nameOfPoint, setDoor, doorOpen: (id) => openDoors.has(id), openDoorIds: () => new Set(openDoors),
@@ -381,28 +505,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
      * Where the crew could put somebody down: free floor with room to kneel at the head and at
      * least one side. Scanned off the floor as it stands, so shoving a table changes the answer.
      */
-    workSpots(floor = plan.unitFloor, { cell = 0.1 } = {}) {
-      const out = [];
-      for (const name of ["living", "bedroom", "nook", "kitchen", "bathroom"]) {
-        const rect = plan.rects[name];
-        if (!rect || rect.x0 === undefined) continue;
-        const c = centerOf(rect);
-        let best = null, bestD = Infinity;
-        for (let x = rect.x0 + 0.5; x <= rect.x1 - 0.5; x += cell) {
-          for (let z = rect.z0 + 0.5; z <= rect.z1 - 0.5; z += cell) {
-            const d = (x - c.x) ** 2 + (z - c.z) ** 2;
-            if (d >= bestD) continue;
-            for (const yaw of [0, Math.PI / 2]) {
-              if (!roomToWork({ x, z }, yaw, floor)) continue;
-              best = { room: name, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw, stations: freeStations({ x, z }, yaw, floor).length };
-              bestD = d; break;
-            }
-          }
-        }
-        if (best) out.push(best);
-      }
-      return out;
-    },
+    workSpots: workSpotsIn,
     /** For the check: how much of this storey the crew can walk. */
     walkableCells: (floor, from) => reachable(plan, floor, from, { props: pieces }).cells.size,
   };
