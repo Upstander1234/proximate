@@ -29,7 +29,7 @@ export const MEDICAL_MENU = [
   // Gloves go on before you touch anybody, and it is one press, so it stays on the
   // ring itself rather than costing a slide into a group of one.
   { loose: "gloves" },
-  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "pupils"] },
+  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "look", "pupils"] },
   // Open it, clear what is in it, then hold it open with a device.
   { id: "med_airway", label: "Airway", ids: ["airway", "suction", "adjunct"] },
   // Measure it, then treat it, escalating: the oximeter reads the oxygenation, the

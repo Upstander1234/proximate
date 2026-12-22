@@ -36,10 +36,12 @@ const fire = (type, ev = {}) => { for (const fn of listeners[type] ?? []) fn({ p
 const { createInteraction } = await import("../sim3d/ui/interact.js");
 // The ring draws the entry the mouse is on in its own color. Reading that back is
 // the only way to tell a highlight that is really on screen from one that is only
-// still in a variable, which is what the redraw check below is about.
+// still in a variable, which is what the redraw check below is about. The pills are
+// styled by a class (ui/look.js), so the one the mouse is on is marked by the data
+// attribute draw() sets on the real element, not by a color in its inline style.
 const litPill = (host) => {
   const wrap = host.children.at(-1);
-  const on = (wrap?.children ?? []).filter((c) => c.dataset?.interact && /#7fd7ff/.test(c.style.cssText));
+  const on = (wrap?.children ?? []).filter((c) => c.dataset?.interact && c.dataset.on === "1");
   return on.length === 1 ? on[0].textContent.replace(/ {2}>$/, "") : on.length ? "many" : null;
 };
 const { createSceneUi } = await import("../sim3d/call/sceneUi.js");
