@@ -392,3 +392,55 @@ Full background for each is in git history; search it by subject.
   `pat.*` fields in `scenarioSweep.mjs`'s REQUIRED/NON_NEGATIVE lists and
   two-sided assertions (fires on an unrecognized esophageal tube, silent on a
   recognized one that is pulled and corrected).
+
+## Physiology engine defects found in the 2026-12-22 airway read
+
+Found by reading `src/physio/` and the 3D airway path on `3d-game` at
+`b372fcd`; none of them is fixed. The full review and the expansion plan that
+came out of it are in the physiology plan written for that read (airway patency
+first, then clearance, then aspiration). Every claim below is a read of the
+code, not a measurement: grep and confirm before building on it.
+
+- **Airway patency is a binary latch and nothing ever re-closes it.**
+  `pat.airway` is the string `"clear" | "occluded"`, and `respiratory.js` does
+  `if (pat.airway !== "clear") pat.vt = 0` — the whole breath or none of it.
+  `pk.js`'s `applyProcedures` sets `pat.airway = "clear"` for any procedure
+  carrying `airwayFix` and never unsets it, so letting go of a jaw thrust,
+  pulling the OPA back out, or letting the patient slump leaves the airway open
+  for the rest of the call. `sim3d/call/patientRuntime.js` already works around
+  this with a scene-side `airwayHeld` flag whose own comment says the engine
+  cannot answer the question; that flag drives only the narrated signs, never
+  the physiology. Only `fbao` ever occludes an airway, and it does so from a
+  session flag. Same class as the bag-mask-seal defect, still live, and larger:
+  loss of pharyngeal tone with falling consciousness, position, and a held jaw
+  are all unmodeled, which means the single most important thing an EMS
+  provider does has no mechanism behind it.
+- **`fbao` scripts its own bradycardia.** Its `progress()` runs
+  `pat.hrBase = clamp(pat.hrBase - dt * 20, 0, 150)`. Complete obstruction
+  should reach bradycardia through hypoxia, which `cardiovascular.js` already
+  models with a severe-hypoxia term. A stat write under rule 1, and it will
+  fight the real mechanism once patency is continuous.
+- **Aspiration has no engine state.** `s.aspirated` is a session boolean set
+  only in `App.jsx` when an airway device is used on a patient who vomited and
+  was not rolled; `conditions.js` answers it for `opioidOD` with
+  `pat.hrBase = 128; pat.rrBase = 30`. Nothing in `src/sim3d/` sets it at all,
+  so in the 3D game vomiting into an unprotected airway costs nothing beyond
+  `airwayFluid`'s shunt term. The gag reflex produces emesis correctly and then
+  the chain stops halfway.
+- **Dead fields** (rule 2): `pat.assistedRR` (written twice in
+  `respiratory.js`, read nowhere), `pat.venousReturnResistance`
+  (`cardiovascular.js`, read nowhere), `pat._cardiacScale`
+  (`cardiovascular.js`, read nowhere). `assistedRR` is worth wiring rather than
+  deleting: delivered ventilation rate is what a post-shift score and the
+  monitor's RR source should read.
+- **`pat.drugHr` and `pat.drugSbp` are dead sinks.** `pk.js` still routes
+  `fx: { hr }` and `fx: { sbp }` into accumulators nothing reads. No live drug
+  declares either any more (every hit in `drugs.js` is a comment recording a
+  past fix), so this is a trap rather than a live bug: the next
+  `fx: { sbp: -10 }` anybody writes will be silently inert. Delete the sinks or
+  make `pk.js` throw on those props. `pat.drugRr` is real and read.
+- **The capnograph waveform is a fixed shape.** `ecg.js`'s `capnoPoints()`
+  always draws a square alveolar plateau. The obstructive upslope is a taught
+  diagnostic finding and `pat.broncho` already exists to drive it; the curare
+  cleft and the sudden loss of trace on a dislodged tube are the same
+  mechanism's other ends.
