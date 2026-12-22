@@ -2,6 +2,7 @@
 // or third-party audio), in the same style as siren.js. Call update() once per
 // frame. None of the levels or tones is a measurement of a real vehicle or
 // street: they are set by ear [gameplay].
+import { stepRecipe } from "./footing.js";
 
 // Step length of an adult: about 0.75 m at a comfortable walk and longer when
 // hurrying (approximation from gait studies; 1.4 m/s at about 110 steps/min).
@@ -33,9 +34,16 @@ export function trafficLevel(cars, at) {
 
 const doorKind = (name) => (name.startsWith("door_") ? "building" : name.startsWith("rear") ? "rear" : "cab");
 
-/** createAmbient(ctx, destination) -> { update, door, step, setVolume, setPaused, dispose }. */
-export function createAmbient(ctx, destination = ctx.destination) {
+/**
+ * createAmbient(ctx, destination, { foley }) -> { update, door, step, setVolume, setPaused, dispose }.
+ * foley: where footsteps and doors go (the mixer's foley bus, which is heard in the room);
+ * the engine and the street bed go to destination. Without it everything goes to destination.
+ * engine: false for a player with no vehicle at hand (the life mode on foot).
+ */
+export function createAmbient(ctx, destination = ctx.destination, { foley = null, engine: hasEngine = true } = {}) {
   const master = ctx.createGain(); master.gain.value = 1; master.connect(destination);
+  const near = foley ? ctx.createGain() : master; // footsteps and doors, at the same volume as the rest
+  if (foley) near.connect(foley);
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
   const filter = (type, hz, to) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.connect(to); return f; };
 
@@ -57,21 +65,27 @@ export function createAmbient(ctx, destination = ctx.destination) {
 
   let volume = 1, paused = false, last = null, walked = 0;
   const doorState = new Map();
-  const applyMaster = () => master.gain.setTargetAtTime(paused ? 0 : volume, ctx.currentTime, 0.03);
+  const applyMaster = () => {
+    master.gain.setTargetAtTime(paused ? 0 : volume, ctx.currentTime, 0.03);
+    if (near !== master) near.gain.setTargetAtTime(paused ? 0 : volume, ctx.currentTime, 0.03);
+  };
 
   /** A short filtered noise burst with a fast decay. */
   function burst(type, hz, level, seconds, delay = 0) {
     const at = ctx.currentTime + delay;
     const src = ctx.createBufferSource(); src.buffer = noise;
-    const g = gain(0, master);
+    const g = gain(0, near);
     g.gain.setValueAtTime(level, at);
     g.gain.exponentialRampToValueAtTime(0.001, at + seconds);
     src.connect(filter(type, hz, g));
     src.start(at, Math.random() * 0.5);
     src.stop(at + seconds);
   }
-  function step() {
-    if (!paused) burst("lowpass", 500 + Math.random() * 300, 0.22, 0.09);
+  /** One footstep on a surface (footing.js), with a little variation step to step. */
+  function step(surface = "hard", hurry = false) {
+    if (paused) return;
+    const vary = 0.85 + Math.random() * 0.3;
+    for (const b of stepRecipe(surface, { hurry })) burst(b.type, b.hz * vary, b.level, b.seconds, b.delay);
   }
   function door(kind = "cab", open = true) {
     if (paused) return;
@@ -82,7 +96,7 @@ export function createAmbient(ctx, destination = ctx.destination) {
   }
 
   /**
-   * s: { speed (m/s), throttle, inCab, onFoot, at: {x, z}, cars, doors: {name: open} }
+   * s: { speed (m/s), throttle, inCab, onFoot, at: {x, z}, surface (footing.js kind), cars, doors: {name: open} }
    * `at` is the listener. A door sounds when its entry changes; a name seen for
    * the first time is silent, so streamed street doors make no noise on arrival.
    */
@@ -91,7 +105,7 @@ export function createAmbient(ctx, destination = ctx.destination) {
     const rpm = engineRpm(s.speed ?? 0, s.throttle ?? 0), hz = firingHz(rpm);
     for (const { o, mult } of engine) o.frequency.setTargetAtTime(hz * mult, now, 0.08);
     engineLp.frequency.setTargetAtTime(150 + rpm * 0.15, now, 0.08);
-    engineGain.gain.setTargetAtTime((s.inCab ? 0.1 : 0.06) * (1 + (s.throttle ?? 0) * 0.6), now, 0.1);
+    engineGain.gain.setTargetAtTime(hasEngine ? (s.inCab ? 0.1 : 0.06) * (1 + (s.throttle ?? 0) * 0.6) : 0, now, 0.1);
     const outside = s.inCab ? 0.35 : 1;
     bedGain.gain.setTargetAtTime(0.07 * outside + (s.inCab ? Math.min(0.06, Math.abs(s.speed ?? 0) * 0.003) : 0), now, 0.2);
     trafficGain.gain.setTargetAtTime(0.18 * outside * trafficLevel(s.cars, s.at), now, 0.2);
@@ -102,8 +116,8 @@ export function createAmbient(ctx, destination = ctx.destination) {
         const dt = now - last.t;
         if (d < JUMP_M) {
           walked += d;
-          const stride = dt > 0 && d / dt > 2 ? STRIDE_HURRY_M : STRIDE_WALK_M;
-          if (walked >= stride) { walked %= stride; step(); }
+          const hurry = dt > 0 && d / dt > 2, stride = hurry ? STRIDE_HURRY_M : STRIDE_WALK_M;
+          if (walked >= stride) { walked %= stride; step(s.surface, hurry); }
         }
       }
       last = { x: s.at.x, z: s.at.z, t: now };
@@ -120,6 +134,6 @@ export function createAmbient(ctx, destination = ctx.destination) {
     update, door, step,
     setVolume(v) { volume = Math.max(0, Math.min(1, v)); applyMaster(); },
     setPaused(v) { paused = !!v; applyMaster(); },
-    dispose() { for (const { o } of engine) o.stop(); loop.stop(); master.disconnect(); },
+    dispose() { for (const { o } of engine) o.stop(); loop.stop(); master.disconnect(); if (near !== master) near.disconnect(); },
   };
 }

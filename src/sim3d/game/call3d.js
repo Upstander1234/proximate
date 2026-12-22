@@ -55,6 +55,7 @@ import { createMic } from "../../dialogue/voice/mic.js";
 import { createTalkBox } from "../ui/talkBox.js";
 import { PI } from "../../gear.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
+import { createImmersion } from "./immersion.js";
 import { createOnFoot } from "../player/onFoot.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot } from "../equipment/kitBag.js";
@@ -116,6 +117,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const mat = (r, g, b) => { const m = new StandardMaterial("m", scene); m.diffuseColor = new Color3(r, g, b); return m; };
 
   const qs = new Map(Object.entries(params));   // same .get() shape as the page query
+  // Local clock time the call happens at: the first call is by day (owner, 2026-12-21); a shift or the
+  // dev page (?hour=) can set another. It places the sun and draws the drivers on the road.
+  const hourAsked = qs.get("hour") == null || qs.get("hour") === "" ? NaN : Number(qs.get("hour"));
+  const CALL_HOUR = Number.isFinite(hourAsked) ? ((hourAsked % 24) + 24) % 24 : 10.5;
   // ?unit=patrol: a PATROL volunteer on foot, and this ambulance is the county unit that takes
   // over (call/patrolCall.js). Otherwise the player is this ambulance's crew.
   const PATROL = qs.get("unit") === "patrol";
@@ -208,7 +213,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   // Civilian traffic (?cars=N, default 24; 0 turns it off).
   const nCars = Number(qs.get("cars") ?? (MAP.id === "slice" ? 24 : 90)); // [G] the city is four times the area
-  const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
+  const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, hour: CALL_HOUR, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
   // The call, loaded as data (?scen=, default `od`), at the map's call address: dispatched 15 s in (or press P).
   const sc = loadScenario(qs.get("scen") ?? "od");
@@ -294,6 +299,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7), 0, EYE[2]), chassis.getWorldMatrix());
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
   const doors = model ? createDoors(scene) : null;
+  // The senses round the player: the light for the hour, the room's sound, music and captions.
+  const senses = createImmersion({ scene, look, world, third, settings, hour: CALL_HOUR });
+  // In first person the body's own arms fold away while the hands-on arms are out.
+  third.setHandsShown(() => !!(scenePeople.handsOn?.props.L.n.isEnabled() || scenePeople.handsOn?.props.R.n.isEnabled()));
   const atDriverDoor = () => { const d = doorPoint(), p = foot.position; return Math.hypot(p.x - d.x, p.z - d.z) <= 2.0; };
   function stepOut() {
     const d = doorPoint();
@@ -797,7 +806,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const p = scenePeople[who];
     return p && scene.activeCamera ? Vector3.Distance(scene.activeCamera.globalPosition, p.root.getAbsolutePosition()) : Infinity;
   };
-  const voice = sceneUi ? createTalkVoice({ scenario: sc, runtime: patientRt, config: ai, distanceTo }) : null;
+  const voice = sceneUi ? createTalkVoice({ scenario: sc, runtime: patientRt, config: ai, distanceTo,
+    output: senses.voiceOutput, onLine: senses.onLine, onSpeak: senses.onSpeak }) : null;
   if (voice) { sceneUi.setTalk(voice); voice.prefetch(); }
   const offAi = ai.subscribe((_, k) => { if (k === "provider" || k === "browserModel" || k === "voice") voice?.prefetch(); });
   const mic = sceneUi && globalThis.navigator?.mediaDevices ? createMic() : null;
@@ -863,7 +873,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     for (const l of lines) {
       partnerSays(l);
       const words = spokenPart(l.say);
-      if (words) voice?.speaker.say(words, voiceFor("crew", "partner", "male"));
+      if (words) voice?.speaker.say(words, voiceFor("crew", "partner", "male"), { who: "Partner" });
     }
   }
   function tellPartner(text) {
@@ -1047,7 +1057,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   on("keydown", () => {
     controls?.audioStart();
     const ctx = controls?.audioCtx ?? (ownAudio = new AudioContext());
-    ambient = createAmbient(ctx);
+    senses.start(ctx);
+    ambient = createAmbient(ctx, ...senses.ambientOut());
     ambient.setVolume(ambientGain(settings.get()));
   }, { once: true });
   let quality = settings.get().graphicsQuality;
@@ -1205,11 +1216,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // in the cab, so the mix follows where the player's ears are.
     const earsIn = !foot.active && view !== "chase";
     if (controls && earsIn !== controls.state.inCab) controls.setListener({ inCab: earsIn });
-    controls?.update((now - (padLast ?? now)) / 1000); padLast = now;
+    const frameS = (now - (padLast ?? now)) / 1000;
+    controls?.update(frameS); padLast = now;
+    const eyes = scene.activeCamera;
+    const heard = senses.update(frameS, foot.active ? foot.position : eyes?.globalPosition,
+      { vehicle: earsIn ? (view === "back" ? "box" : "cab") : null, forward: eyes?.getDirection(Vector3.Forward()) });
     if (ambient) {
       const d = world?.doors.nearest(foot.position.x, foot.position.z), at = foot.active ? foot.position : chassis.position;
       ambient.update({ speed: veh.forwardSpeed(), throttle: veh.input.throttle, inCab: earsIn, onFoot: foot.active,
-        at: { x: at.x, z: at.z }, cars: traffic?.cars,
+        at: { x: at.x, z: at.z }, surface: heard.surface, cars: traffic?.cars,
         doors: { ...(doors && { driver: doors.isOpen("driver"), side: doors.isOpen("side"), rearDriver: doors.isOpen("rearDriver") }),
           ...(d && { [d.name]: world.doors.isOpen(d.name) }) } });
     }
@@ -1256,7 +1271,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => micSign.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => ownAudio?.close(), () => minimap?.dispose(), () => menu.dispose(), () => sceneUi?.dispose?.(),
       () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => monitor?.dispose(), () => nasal?.dispose?.(), () => third.dispose?.(),
-      () => foot.dispose?.()]) {
+      () => foot.dispose?.(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }
     try { controls?.audioCtx?.close?.(); } catch { /* no audio context was opened */ }

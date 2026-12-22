@@ -9,6 +9,10 @@ export const SPEC = {
   sirenVolume: { label: "Siren volume", min: 0, max: 1, step: 0.05, def: 1 },
   ambientVolume: { label: "Engine and street volume", min: 0, max: 1, step: 0.05, def: 0.8 },
   monitorVolume: { label: "Monitor volume", min: 0, max: 1, step: 0.05, def: 0.8 },
+  // Off by default: the owner's notes have no score under a call (owner, 2026-12-21: music is a setting).
+  backgroundMusic: { label: "Background music", toggle: true, def: false },
+  musicVolume: { label: "Music volume", min: 0, max: 1, step: 0.05, def: 0.5 },
+  captions: { label: "Captions", toggle: true, def: true },
   mouseSensitivity: { label: "Mouse sensitivity", min: 0.25, max: 3, step: 0.05, def: 1 },
   textSize: { label: "Text size", min: 0.8, max: 1.6, step: 0.1, def: 1 },
   reducedMotion: { label: "Reduced motion", toggle: true, def: false },
