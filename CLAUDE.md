@@ -138,6 +138,28 @@ Story Mode and question bank (tester click-through, 2026-12-22, `3d-game` at
 - Phone size: the question bank tab row clips the last tab.
 - Go out map labels overlap each other and the markers.
 
+Simulator ("Go on shift") and phone layout (same click-through):
+
+- Transport destinations: all four choices, including "Nearest Community
+  Hospital, General ED, no specialty team", resolve to the same "Northwood
+  Heights Community Hospital, Trauma Level III, Primary Stroke, STEMI", with
+  different ETAs for the one hospital (screenshot checked).
+- Crew auto-gave olanzapine 10 mg ODT to a confused, barely responsive patient
+  with no player order, and the debrief listed it under the player's GIVEN.
+  That it lowered the "Within scope" score is inferred. Seen once.
+- The call screen reflows as the crew panel grows and shrinks, so buttons move
+  under the pointer and clicks land on the wrong control.
+- Phone (390x844): the boot/title "PROXIMATE" wordmark is clipped at both edges,
+  and the boot "Audio" row overlaps its description.
+- Low-contrast grey text (boot tagline, destination descriptions, gear-up
+  section labels).
+- Em dashes in player-facing text (dispatch, crew task lines, destinations,
+  boot rows, debrief).
+
+The 3D `tools/browser/verify*.mjs` scripts mostly fail or time out on this
+branch. `verify3dMode` is stale (it waits for a "mph" HUD line that only the dev
+bridge page writes); the others were not triaged.
+
 ## Physiology debug console
 
 F12, Console: `proximate.help()`, `proximate.vitals()`, `proximate.watch(5)`,
