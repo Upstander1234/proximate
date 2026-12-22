@@ -117,6 +117,12 @@ const copy = (t) => JSON.stringify(t.state);
   check("a dose with no amount drops the milligrams",
     text.includes("naloxone_in 4 mg at 1:05") && text.includes("oxygen at 1:20"), text.replace(/\n/g, " | "));
   check("the receiving line names the trauma level", text.includes("Receiving: Valley General Hospital, trauma level 3."));
+  // The record keeps the id; the readable name rides beside it, so a check that reads the record
+  // by id still finds "bvm" while the handoff still reads "bag-mask ventilation".
+  const labelled = buildHandoff({ hospital, doses: [{ id: "bvm", label: "bag-mask ventilation", t: 90 }] });
+  check("a dose with a readable name is printed by it",
+    labelled.text.includes("bag-mask ventilation at 1:30") && !labelled.text.includes("  bvm at"),
+    labelled.text.replace(/\n/g, " | "));
   const empty = buildHandoff({ hospital });
   check("nothing measured and nothing given says so",
     empty.text.includes("Vitals: none measured.") && empty.text.includes("Treatment: none given."), empty.text.replace(/\n/g, " | "));
