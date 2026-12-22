@@ -108,6 +108,23 @@ export const CREDITS = [
     ],
   },
   {
+    title: "Furniture and props",
+    entries: [
+      {
+        name: "Furniture Kit, by Kenney",
+        source: "https://kenney.nl/assets/furniture-kit",
+        license: "CC0 1.0 (public domain)",
+        changes: "Changes: each model scaled to the room it stands in",
+      },
+      {
+        name: "The small things on the overdose call, and two pieces of furniture, built for this project",
+        source: "tools/blender/clue_props.py",
+        license: "Original work, CC0 1.0 (public domain)",
+        changes: "",
+      },
+    ],
+  },
+  {
     title: "Equipment images",
     entries: [
       {

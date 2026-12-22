@@ -25,6 +25,7 @@ import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
 import { installInteriorLight } from "../render/interiorLight.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
+import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
@@ -256,6 +257,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // search layer owns what the crew do in there (look, open, go through, shove, move the patient);
   // this module only tells it where the player is and hands its answers to the ring.
   const walkUp = world?.walkUp?.(MAP.callAddress) ?? null;
+  // The furniture is drawn as boxes by walkUp.js and then dressed in real models (CC0 Kenney
+  // kit) by world/walkUpProps.js. The boxes stay as the colliders; only the look changes.
+  if (walkUp) await dressWalkUp(scene, walkUp);
   const toLocal = (() => {
     if (!walkUp || !house) return null;
     const cos = Math.cos(house.rotY), sin = Math.sin(house.rotY);
@@ -274,6 +278,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     crew: () => 1 + (partnerPerson ? 1 : 0),
     handsFree: () => !(sceneUi?.hands?.() ?? []).length,
   }) : null;
+  // The things the crew are looking for, where the clue lines say they are. Built after the search
+  // layer so it can be asked what is open and what has been gone through; see world/walkUpProps.js.
+  const clueProps = walkUp ? await createClueProps(scene, walkUp) : null;
+  clueProps?.update(apartment);
   const interiorLights = walkUp
     ? installInteriorLight(scene, walkUp.plan, (lx, lz, f) => walkUp.worldAt(lx, lz, f),
       // The floor lamp by the couch is on when the crew arrive; the stair core is not.
@@ -1373,6 +1381,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (l && me) apartment.shove(dtS, l.x - me.x, l.z - me.z);
       }
       apartment.update(dtS);
+      clueProps?.update(apartment);
       walkUp.update(dtS, apartment.props());
       if (scenePeople.patient && apartment.patient) {
         const w = walkUp.worldAt(apartment.patient.local.x, apartment.patient.local.z, apartment.patient.floor);

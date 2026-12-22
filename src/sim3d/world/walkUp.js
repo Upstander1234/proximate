@@ -293,6 +293,8 @@ export function buildWalkUp(ctx, plan) {
 
   return {
     node, plan, groundAt, setDoor, openIds, openFrac, update, dispose, propMeshes,
+    /** The building's own turn in the world, which anything hung off its plan has to share. */
+    rotY,
     doors: () => [...leaves.values()].map((l) => ({ id: l.id, locked: !!l.def.locked, open: (l.want ?? 0) > 0.5 })),
     /** What a mesh in this building is, for the interaction ring and the look layer. */
     labelOf(mesh) {

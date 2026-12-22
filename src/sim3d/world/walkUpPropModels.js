@@ -1,0 +1,126 @@
+// walkUpPropModels.js: which model dresses which piece of the walk-up's furniture, and which
+// pieces keep their box. Plain data with no Babylon in it, split out the same way walkUpPlan.js is
+// split from walkUp.js and for the same reason: src/scripts/verifyWalkUpProps.mjs measures these
+// numbers against the real .glb files under plain node, so the table the check proves and the table
+// the game draws from are the same table. ./walkUpProps.js is what reads it.
+//
+// The models are the CC0 Kenney Furniture Kit in public/models/library/furniture (see its
+// LICENSE.txt), the same kit ./furnish.js uses for an ordinary house.
+//
+// A model is only used where it matches what the piece's own `look` line already says it is, and
+// then only if filling the box distorts it by less than MAX_DISTORTION. The kit is drawn at about
+// half scale and to its own proportions, so some pieces cannot be filled by anything in it without
+// the result reading as the wrong object; those keep their box and say so in BOXES. Two of them
+// are places the crew have to search, so a box there would have them going through a brown
+// rectangle: those two are modeled for this flat instead, by tools/blender/clue_props.py. Every
+// percentage below is a measurement against the file on disk, not a target.
+
+/** The most a model may be stretched to fill its box: the largest axis scale may sit no further
+ *  than this from the mean of the three. A quarter. Anything that cannot come under it keeps its
+ *  box, which is honest rather than wrong. */
+export const MAX_DISTORTION = 0.25;
+
+/**
+ * prop id -> [file, yaw in degrees, tiles along the box's width]. Yaw 90 turns the model so its own
+ * x runs along the plan's depth, for the pieces the kit draws lengthways. The percentage is the
+ * measured distortion at that fit.
+ */
+export const MODELS = {
+  binsHall: ["library/furniture/trashcan", 0, 2],                   // 24%  "Two trash bins inside the street door"
+  counter: ["library/furniture/kitchenSink", 90, 1],                // 22%  the tap end the look line stacks dishes at
+  stove: ["library/furniture/kitchenStove", 90, 1],                 // 17%
+  fridge: ["library/furniture/kitchenFridgeLarge", 0, 1],           // 18%
+  cabinet: ["library/furniture/kitchenCabinetUpper", 0, 2],         // 15%  a 1.2 m run of wall units, so two of them
+  kitchenBin: ["library/furniture/trashcan", 0, 1],                 // 16%
+  toilet: ["library/furniture/toilet", 0, 1],                       // 15%
+  vanity: ["library/furniture/bathroomSink", 0, 1],                 //  9%  a basin on a pedestal
+  mirrorCab: ["library/furniture/bathroomCabinet", 0, 1],           // 23%  the cabinet, not bathroomMirror: it opens
+  tub: ["library/furniture/bathtub", 90, 1],                        //  4%
+  bathMat: ["library/furniture/rugDoormat", 90, 1],                 // 15%
+  couch: ["library/furniture/loungeDesignSofa", 0, 1],              // 10%
+  coffeeTable: ["library/furniture/tableCoffee", 0, 1],             // 10%
+  tvStand: ["library/furniture/cabinetTelevisionDoors", 90, 1],     // 11%
+  floorLamp: ["library/furniture/lampRoundFloor", 0, 1],            // 11%
+  diningChair: ["library/furniture/chair", 0, 1],                   // 12%  a kitchen chair, not the kit's desk chair
+  dresser: ["library/furniture/bathroomCabinetDrawer", 90, 1],      // 16%
+  closetShelf: ["library/furniture/bookcaseClosedWide", 0, 1],      // 13%
+  landingBoxes: ["library/furniture/cardboardBoxClosed", 0, 1],     //  9%
+  // Built for this flat by tools/blender/clue_props.py, at the footprint the plan already gives
+  // them, so neither is stretched at all.
+  backpack: ["clues/backpack", 0, 1],             //  5%
+  diningTable: ["clues/smallTable", 0, 1],        //  0%, built to the plan
+};
+
+/**
+ * The pieces that keep their box, and why. Listed so the next session does not have to work out
+ * whether each one was considered. Every one of these was measured against the kit first.
+ */
+export const BOXES = {
+  mailboxes: "the kit has no mailbox",
+  strollerHall: "the kit has no stroller",
+  crate: "the kit has no milk crate, and a cardboard box is not one",
+  dryingRack: "the kit has no clothes rack",
+  laundry: "the kit has no laundry basket",
+  mattress: "a bare mattress on the floor already is a box",
+  shelf: "the kit's bookcases are 0.5 m wide and 0.5 m deep; this run is 1.5 m wide and 0.3 m deep",
+};
+
+/**
+ * The things the crew are actually looking for, placed where apartmentSearch.js's CLUES lines
+ * already say they are. Keyed by the same search slot, so a line of text and the object it
+ * describes cannot drift apart: a slot with no row here is a place whose text describes nothing
+ * you could see from the doorway.
+ *
+ * `at` is [x, y, z] in the box of the piece it sits on, with x
+ * across its width, z across its depth and y measured UP FROM THE BOX'S FLOOR, so y 0 is on the
+ * ground and y equal to the piece's height is on top of it. A row may sit outside the box on
+ * purpose (something taken out of a bag and put down beside it). `room` in place of `host` anchors
+ * to a point in the flat instead, offset in the plan's own frame, for the one clue that is lying
+ * on a floor rather than on a thing. `host` names a different piece to hang it on than the one
+ * carrying the slot, for something taken out of one thing and put down on another. `yaw` and
+ * `tilt` are degrees.
+ *
+ * `when` is what has to have happened before it can be seen:
+ *   sight  in plain view from the moment the crew walk in
+ *   found  only once that place has actually been gone through
+ * There is no "while the door stands open": nothing in this flat has an interior you can see into,
+ * so an object inside a cabinet would be inside solid geometry. What the crew find in a cabinet is
+ * put down where a medic would put it, which is the piece below, and that is what `host` is for.
+ * Nothing here reports a finding or writes to the record: the search rules own that, and these are
+ * only the objects. They are not pickable either, so looking at a flat is unchanged.
+ */
+export const CLUE_PROPS = {
+  // "A syringe on the tile by his hip, the plunger down, the cap nowhere." He is lying along z in
+  // a 1.7 by 2.1 m bathroom, so this is a hand's width to one side of him and level with his hip.
+  // The wall side, not the tub side: the bath mat covers the floor to his other side, and the line
+  // says tile. Measured against the plan's own rects by src/scripts/verifyWalkUpProps.mjs.
+  bathroomFloor: [
+    { file: "clues/syringe", room: "bathroom", at: [-0.32, 0, -0.12], yaw: 74, when: "sight" },
+  ],
+  // "A bent spoon, a lighter and a square of torn foil, pushed under the edge of the table."
+  coffeeTable: [
+    { file: "clues/spoon", at: [-0.18, 0, -0.2], yaw: 15, when: "sight" },
+    { file: "clues/lighter", at: [-0.04, 0.011, -0.25], yaw: 70, tilt: 90, when: "sight" },
+    { file: "clues/foilSquare", at: [0.14, 0, -0.21], yaw: 35, when: "sight" },
+  ],
+  // "His phone face down. The screen wakes."
+  counter: [{ file: "clues/phone", at: [0.22, 0.92, -0.06], yaw: 20, when: "sight" }],
+  // "A delivery receipt printed at 6:48 PM, and the food still in the box beside it."
+  diningTable: [
+    { file: "clues/receipt", at: [-0.22, 0.74, 0.08], yaw: 8, when: "sight" },
+    { file: "clues/takeoutBox", at: [0.15, 0.74, -0.02], yaw: -12, when: "sight" },
+  ],
+  // "A pharmacy bottle in his name": out of the mirrored cabinet and stood on the basin below it,
+  // once somebody has actually gone through the cabinet.
+  mirrorCabinet: [{ file: "clues/pillBottle", host: "vanity", at: [0.1, 0.86, -0.08], yaw: 0, when: "found" }],
+  // "an empty blister card with the foil pushed through", under the take-out boxes: only once
+  // somebody has gone through the bin.
+  kitchenBin: [{ file: "clues/blisterCard", at: [0.04, 0.6, 0.03], yaw: 25, tilt: 12, when: "found" }],
+  // "A blue inhaler and a folded hospital discharge paper", out of the bag and put down beside it.
+  backpack: [
+    { file: "clues/inhaler", at: [0.27, 0, 0.02], yaw: 30, when: "found" },
+    { file: "clues/paperFold", at: [0.36, 0, -0.11], yaw: 25, when: "found" },
+  ],
+  // "A prescription bottle with somebody else's name on it. Empty." Out of the drawer, on the top.
+  dresser: [{ file: "clues/pillBottle", at: [0, 0.82, 0.2], yaw: 0, when: "found" }],
+};
