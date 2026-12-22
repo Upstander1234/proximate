@@ -13,7 +13,8 @@ engine; read its files directly, nothing about it is tracked here.
 History: older changelog entries and the full pre-cleanup version of this file
 (every queue item's detail, measurement notes) are in git history. The
 condition backlog is `docs/condition_backlog.md`; the PK literature plan is
-`docs/pk_literature_review_brief.md`. Consult those only when an item needs
+`docs/pk_literature_review_brief.md`; the standing physiology expansion plan is
+`docs/physiology-expansion-plan.md`. Consult those only when an item needs
 its background.
 
 ## Standing orders
@@ -377,128 +378,7 @@ Full background for each is in git history; search it by subject.
   nebulizer needs a flowmeter with a knob and a float ball.
 
 **Physiology engine**
-- Limb bleeding split in `polytraumaFall` and `polytraumaMoto`: a tourniquet
-  now stops only its own limb's wound bleed, so each scenario's extra
-  `initial.bleed` (0.08 and 0.14, no location) keeps running although the story
-  attributes the bleeding to the femur. Decide whether that is occult bleeding
-  or belongs on the leg wound, with an anchor for the rate.
-- Realism plan steps 4-8: home medications as standing PK (beta-blocker/CCB
-  blunting of compensation), shock PK per drug, peri-intubation collapse,
-  stateful monitors (`value/measuredAt/quality/status`), arrival state from
-  history.
-- `blood: 6` placeholder in 22 conditions makes patients arrive hypervolemic;
-  fixing it needs ACS/ischemia calibrations re-derived (31 assertions).
-- Resting drift: paCO2/pH settle at a mild respiratory alkalosis after 60-90
-  min; K settles ~3.86; ECF creeps up; transcapillary refill ~0.2 L vs 0.3-0.5.
-- Weight-aware PK phases 3-6 (curve drugs, pediatric protocol branches,
-  neonatal epi/saline through real PK, dose-sanity checks); midazolam
-  maturation Hill exponent; fentanyl bolus Vc; rocuronium age table.
-- Pressors: pressor gain overshoot in healthy patients, norepinephrine offset
-  ~4.3 min vs label 1-2, reflex HR slope ~4-5x weak (vagal limb gain),
-  vasopressin must be split from the alpha accumulator, catecholamine
-  resistance as a separate non-adrenergic channel.
-- Nitro single dose is oversized (healthy SBP 126 -> 73); recalibrate before
-  building SBP-tiered `nitro2`/`nitro3`.
-- Cardiology: ischemic MR still partly unconsumed; AV dyssynchrony beyond the
-  shipped penalty; papillary rupture; septal force balance; chronic
-  pericardial adaptation; widen regional-NSTEMI survivable band (needs
-  segmental LV).
-- Midazolam/morphine calibration drift vs their own comments (audit every
-  "measured intensity" comment in `drugs.js` first).
-- Hyperkalemia: whether K-lowering treatment should decay
-  `rhythmInstability` faster; biphasic catecholamine K response to acute
-  hyperventilation.
-- `opioidOD` cannot reach near-apnea via fentanyl alone (per-drug Emax
-  ceiling); overdose conditions still to build: midazolam (same ceiling),
-  morphine.
-- Structure: microcirculation module, explicit endothelium state, V/Q
-  compartments, respiratory-muscle state and auto-PEEP ceiling, `pat.renal`
-  and `pat.liver` objects, full nephron chain plus a diuretic, liver albumin/
-  ammonia/glucose links, continuous arousal score, cardiac reserve trait,
-  nephron loss and atherosclerosis chronic states, receptor classes for H1/H2/
-  serotonin when a drug needs them.
-- Pain: peri-neural block variant, rebound pain on block offset, compartment
-  syndrome masking (density-dependent), splint/traction flat `fx.pain`, IVRA,
-  per-region pain model, Abeta counter-stimulation (needs a producer),
-  below-neutral calm gate state.
-- Exam/auscultation: stored pupil diameters and latency; 12-lead ST
-  depression for NSTEMI/UA (publish `atp`), axis/bundle branch/LVH; early/late
-  systolic murmurs; pericardial rub; pneumothorax/hemothorax recordings.
-- Hazmat scene mechanic (wind, visibility, progressive discovery) for
-  `toxicInhalationChlorine`; alcohol breath odor.
-- Condition library: one condition per batch, fully (literature, mechanism,
-  time course, treatment, two-sided assertions). Backlog in
-  `docs/condition_backlog.md`.
-- Dead-field sweep across non-constructor fields.
-- **Tube placement as real engine state** (the remaining open bug, scoped
-  2026-12-01). Today the engine has NO tube-placement state and no gastric
-  volume: `AirwayMinigame.jsx` decides `misplaced === "esophageal"` locally,
-  tells the player, and `applyAirwayAttempt` counts it as an ordinary miss
-  alongside `noview`. So an unrecognized esophageal intubation is survivable,
-  which inverts the real lesson. Do NOT fix this by scoring it worse; that
-  would be a stat write. The mechanism: add `pat.ettPlacement`
-  (`null|"trachea"|"esophagus"|"mainstemR"|"mainstemL"`), then have
-  `respiratory.js` route delivered volume by it, so an esophageal tube sends
-  BVM/vent tidal volume to a new `pat.gastricVolume` instead of the lungs and
-  the patient gets zero ventilation while the player believes they are
-  ventilating. Gastric volume then earns its keep through two existing
-  consumers rather than new ones: intra-abdominal pressure splinting the
-  diaphragm (a compliance reduction, the same path `pregnancy`/`obesity`
-  already use) and regurgitation feeding the existing `vomit()`/
-  `addAirwayFluid()` aspiration chain in `airwayAttempt.js`. Covers the queued
-  "BVM gastric insufflation" minigame hook in the same stroke. Needs the new
-  `pat.*` fields in `scenarioSweep.mjs`'s REQUIRED/NON_NEGATIVE lists and
-  two-sided assertions (fires on an unrecognized esophageal tube, silent on a
-  recognized one that is pulled and corrected).
-
-## Physiology engine defects found in the 2026-12-22 airway read
-
-Found by reading `src/physio/` and the 3D airway path on `3d-game` at
-`b372fcd`; none of them is fixed. The full review and the expansion plan that
-came out of it are in the physiology plan written for that read (airway patency
-first, then clearance, then aspiration). Every claim below is a read of the
-code, not a measurement: grep and confirm before building on it.
-
-- **Airway patency is a binary latch and nothing ever re-closes it.**
-  `pat.airway` is the string `"clear" | "occluded"`, and `respiratory.js` does
-  `if (pat.airway !== "clear") pat.vt = 0` — the whole breath or none of it.
-  `pk.js`'s `applyProcedures` sets `pat.airway = "clear"` for any procedure
-  carrying `airwayFix` and never unsets it, so letting go of a jaw thrust,
-  pulling the OPA back out, or letting the patient slump leaves the airway open
-  for the rest of the call. `sim3d/call/patientRuntime.js` already works around
-  this with a scene-side `airwayHeld` flag whose own comment says the engine
-  cannot answer the question; that flag drives only the narrated signs, never
-  the physiology. Only `fbao` ever occludes an airway, and it does so from a
-  session flag. Same class as the bag-mask-seal defect, still live, and larger:
-  loss of pharyngeal tone with falling consciousness, position, and a held jaw
-  are all unmodeled, which means the single most important thing an EMS
-  provider does has no mechanism behind it.
-- **`fbao` scripts its own bradycardia.** Its `progress()` runs
-  `pat.hrBase = clamp(pat.hrBase - dt * 20, 0, 150)`. Complete obstruction
-  should reach bradycardia through hypoxia, which `cardiovascular.js` already
-  models with a severe-hypoxia term. A stat write under rule 1, and it will
-  fight the real mechanism once patency is continuous.
-- **Aspiration has no engine state.** `s.aspirated` is a session boolean set
-  only in `App.jsx` when an airway device is used on a patient who vomited and
-  was not rolled; `conditions.js` answers it for `opioidOD` with
-  `pat.hrBase = 128; pat.rrBase = 30`. Nothing in `src/sim3d/` sets it at all,
-  so in the 3D game vomiting into an unprotected airway costs nothing beyond
-  `airwayFluid`'s shunt term. The gag reflex produces emesis correctly and then
-  the chain stops halfway.
-- **Dead fields** (rule 2): `pat.assistedRR` (written twice in
-  `respiratory.js`, read nowhere), `pat.venousReturnResistance`
-  (`cardiovascular.js`, read nowhere), `pat._cardiacScale`
-  (`cardiovascular.js`, read nowhere). `assistedRR` is worth wiring rather than
-  deleting: delivered ventilation rate is what a post-shift score and the
-  monitor's RR source should read.
-- **`pat.drugHr` and `pat.drugSbp` are dead sinks.** `pk.js` still routes
-  `fx: { hr }` and `fx: { sbp }` into accumulators nothing reads. No live drug
-  declares either any more (every hit in `drugs.js` is a comment recording a
-  past fix), so this is a trap rather than a live bug: the next
-  `fx: { sbp: -10 }` anybody writes will be silently inert. Delete the sinks or
-  make `pk.js` throw on those props. `pat.drugRr` is real and read.
-- **The capnograph waveform is a fixed shape.** `ecg.js`'s `capnoPoints()`
-  always draws a square alveolar plateau. The obstructive upslope is a taught
-  diagnostic finding and `pat.broncho` already exists to drive it; the curare
-  cleft and the sudden loss of trace on a dislodged tube are the same
-  mechanism's other ends.
+- All physiology engine work, including the open defect list, now lives in
+  `docs/physiology-expansion-plan.md`. It carries the tiers, the order to build
+  them in, the per-mechanism note on what is already in the engine, and the
+  sources. Add new physiology items there, not here.
