@@ -21,6 +21,9 @@
 // Gamepad: right trigger throttle, left trigger brake, left stick steer.
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText } from "../ui/settings.js";
 import { createAmbient } from "../audio/ambient.js";
+import { createRoomTone } from "../audio/roomTone.js";
+import { installInteriorLight } from "../render/interiorLight.js";
+import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
@@ -189,7 +192,8 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
   // The call, loaded as data (?scen=, default `od`), at the map's call address: dispatched 15 s in (or press P).
-  const sc = loadScenario(qs.get("scen") ?? "od");
+  const SCEN_KEY = qs.get("scen") ?? "od";
+  const sc = loadScenario(SCEN_KEY);
   const { pr, Subj, Poss, staging } = sc;
   const be = pr.plural ? "are" : "is";
   const call = world ? createSliceCall(scene, {
@@ -213,6 +217,49 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   const callEvents = [];
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal }) : null;
   const isUnder = (m, root) => { for (let p = m; p; p = p.parent) if (p === root) return true; return false; };
+  // --- the walk-up (src/sim3d/world/walkUp.js, src/sim3d/life/apartmentSearch.js) ----------------
+  // The call address is a three-storey walk-up: its stair is the flight the stair chair's rules were
+  // written against, and the flat at the top of it is cramped and full of somebody's things. The
+  // search layer owns what the crew do in there (look, open, go through, shove, move the patient);
+  // this module only tells it where the player is and hands its answers to the ring.
+  const walkUp = world?.walkUp?.(MAP.callAddress) ?? null;
+  const toLocal = (() => {
+    if (!walkUp || !house) return null;
+    const cos = Math.cos(house.rotY), sin = Math.sin(house.rotY);
+    const o = house.toW(0, 0);
+    return (x, z) => ({ x: (x - o.x) * cos - (z - o.y) * sin, z: (x - o.x) * sin + (z - o.y) * cos });
+  })();
+  const apartment = walkUp ? createApartmentSearch({
+    plan: walkUp.plan,
+    // Only the overdose call has clues written for this flat; another scenario gets the room and
+    // the furniture with nothing in the drawers, which is honest rather than wrong.
+    scenarioKey: SCEN_KEY,
+    note: (t) => { if (t) call?.log?.(t); },
+    // A find reaches the call's own record the same way everything the scene UI writes does: by
+    // being pushed onto the one array the handoff and the debrief read (see call/sceneUi.js).
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
+    crew: () => 1 + (partnerPerson ? 1 : 0),
+    handsFree: () => !(sceneUi?.hands?.() ?? []).length,
+  }) : null;
+  const interiorLights = walkUp
+    ? installInteriorLight(scene, walkUp.plan, (lx, lz, f) => walkUp.worldAt(lx, lz, f),
+      // The floor lamp by the couch is on when the crew arrive; the stair core is not.
+      { on: ["floorLamp"] })
+    : null;
+  let roomTone = null;
+  // The patient is on the bathroom floor one storey up, which the ground-level staging in
+  // call/callStage.js cannot know. Put them there once now, so they are not standing in the street
+  // for the first frame, and the frame loop keeps them wherever the crew move them to after that.
+  if (apartment && walkUp && scenePeople.patient) {
+    const w0 = walkUp.worldAt(apartment.patient.local.x, apartment.patient.local.z, apartment.patient.floor);
+    scenePeople.patient.root.position.set(w0.x, w0.y, w0.z);
+    scenePeople.patient.root.rotation.y = (house?.rotY ?? 0) + apartment.patient.yaw;
+  }
+  // The person who called is on the landing outside the door, not in the room.
+  if (walkUp && scenePeople.bystander) {
+    const b = walkUp.plan.rooms.landing, w0 = walkUp.worldAt(b.x, b.z, b.floor);
+    scenePeople.bystander.root.position.set(w0.x, w0.y, w0.z);
+  }
   // Pedestrians walking loops on the lot.
   const peds = [];
   for (let i = 0; i < 8; i++) {
@@ -472,6 +519,9 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     if (scenePeople.patient && isUnder(m, scenePeople.patient.root)) return "The patient";
     if (partnerPerson && isUnder(m, partnerPerson.root)) return "Your partner";
     if (scenePeople.bystander && isUnder(m, scenePeople.bystander.root)) return `${Poss} ${staging.bystander.label}`;
+    const inside = walkUp?.labelOf(m);
+    if (inside?.kind === "prop") return apartment ? apartment.label(inside.id) : inside.id;
+    if (inside?.kind === "door") return inside.locked ? "A locked door" : "The door";
     return m.name.replace(/_primitive\d+$/, "");
   }
   function interactionCtx(self) {
@@ -690,6 +740,39 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     const d = world.doors.nearest(foot.position.x, foot.position.z);
     return d ? [{ id: "door_street", label: () => (world.doors.isOpen(d.name) ? "Close the door" : "Open the door"),
       run: () => world.doors.set(d.name, !world.doors.isOpen(d.name)) }] : [];
+  });
+
+  // Inside the walk-up: the furniture and the flat's own doors. What a piece offers (open it, go
+  // through it, take hold of it and push) and every refusal come from the search layer, so the ring
+  // and the check are looking at the same rules. Nothing is highlighted: the player finds a thing by
+  // looking at it and then pointing at it.
+  if (apartment && walkUp) menu.addProvider((ctx) => {
+    if (ctx.self || !ctx.onFoot || !ctx.mesh) return [];
+    const what = walkUp.labelOf(ctx.mesh);
+    if (!what) return [];
+    const at = toLocal ? toLocal(foot.position.x, foot.position.z) : null;
+    if (what.kind === "door") {
+      if (what.locked) return [{ id: `apt_door_${what.id}`, label: "Try the handle", disabled: () => true, reason: "It is locked." }];
+      return [{ id: `apt_door_${what.id}`, label: () => (walkUp.doors().find((d) => d.id === what.id)?.open ? "Close it" : "Open it"),
+        run: () => { const open = !walkUp.doors().find((d) => d.id === what.id)?.open; walkUp.setDoor(what.id, open); apartment.setDoor?.(what.id, open); } }];
+    }
+    return apartment.entriesFor(what.id, at);
+  });
+  // Getting the patient off that bathroom floor and onto somewhere there is room to work. The
+  // places offered are scanned off the floor as it stands, so shoving the coffee table out of the
+  // way changes what the ring says, and a route a body will not go down is refused with its reason.
+  if (apartment && walkUp) menu.addProvider((ctx) => {
+    if (ctx.self || !ctx.onFoot) return [];
+    const p = scenePeople.patient;
+    if (!p || !ctx.mesh || !isUnder(ctx.mesh, p.root) || ctx.distance > 2.2) return [];
+    if (apartment.dragging) return [{ id: "apt_drag_busy", label: "Moving them", disabled: () => true, reason: "You are already moving them." }];
+    const spots = apartment.workSpots();
+    if (!spots.length) return [{ id: "apt_drag_none", label: "Move them somewhere you can work", disabled: () => true, reason: "There is nowhere in here with room." }];
+    return [{ id: "apt_drag", label: "Move them somewhere you can work",
+      children: () => spots.map((sp) => ({ id: `apt_drag_${sp.room}`, label: `Onto the ${sp.room} floor`,
+        disabled: () => !!apartment.startDragOk(sp, walkUp.plan.unitFloor, sp.yaw).why,
+        reason: () => apartment.startDragOk(sp, walkUp.plan.unitFloor, sp.yaw).why,
+        run: () => { const r = apartment.startDrag(sp, walkUp.plan.unitFloor, sp.yaw); if (r.why) call?.log?.(r.why); } })) }];
   });
 
   // The cot, worked on foot at the back of the ambulance or standing at the cot
@@ -1001,10 +1084,11 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     const ctx = controls?.audioCtx ?? (ownAudio = new AudioContext());
     ambient = createAmbient(ctx);
     ambient.setVolume(ambientGain(settings.get()));
+    if (walkUp) { roomTone = createRoomTone(ctx); roomTone.setVolume(ambientGain(settings.get())); }
   }, { once: true });
   let quality = settings.get().graphicsQuality;
   settings.subscribe((v) => { if (v.graphicsQuality !== quality) look.setQuality((quality = v.graphicsQuality)); });
-  settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });
+  settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); roomTone?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });
   controls?.setVolume(sirenGain(settings.get()));
   if (hud) scaleText(hud, settings.get());
   const pause = createPauseMenu({ settings, ai, signal: ac.signal,
@@ -1020,6 +1104,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     const now = performance.now();
     if (pause.open) { last = now; scene.render(); return; }
     const n = clock.advance(((now - last) / 1000) * TIME_SCALE); last = now;
+    const dtS = n / 60;   // simulated seconds this frame, the same unit the cot and the peds take
     const gp = navigator.getGamepads?.()[0];
     if (gp && gp.connected) {
       veh.input.analogSteer = true;
@@ -1117,6 +1202,33 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     const earsIn = !foot.active && view !== "chase";
     if (controls && earsIn !== controls.state.inCab) controls.setListener({ inCab: earsIn });
     controls?.update((now - (padLast ?? now)) / 1000); padLast = now;
+    if (apartment && walkUp) {
+      // Shoving is held, not pressed: while the player holds the push the piece slides the way they
+      // are facing, against real collision, and stops when it hits something.
+      if (apartment.shoving) {
+        const f = scene.activeCamera.getForwardRay(1).direction;
+        const l = toLocal ? toLocal(foot.position.x + f.x, foot.position.z + f.z) : null;
+        const me = toLocal ? toLocal(foot.position.x, foot.position.z) : null;
+        if (l && me) apartment.shove(dtS, l.x - me.x, l.z - me.z);
+      }
+      apartment.update(dtS);
+      walkUp.update(dtS, apartment.props());
+      if (scenePeople.patient && apartment.patient) {
+        const w = walkUp.worldAt(apartment.patient.local.x, apartment.patient.local.z, apartment.patient.floor);
+        scenePeople.patient.root.position.set(w.x, w.y, w.z);
+        scenePeople.patient.root.rotation.y = (house?.rotY ?? 0) + apartment.patient.yaw;
+      }
+    }
+    interiorLights?.update(dtS);
+    if (roomTone) {
+      // How far inside the player is: the building's own walls are what quiet the street, so this is
+      // simply whether they are standing in it, with an open street door letting some of it back in.
+      const l = toLocal && foot.active ? toLocal(foot.position.x, foot.position.z) : null;
+      const inside = l && Math.abs(l.x) < (walkUp?.plan.X ?? 0) && Math.abs(l.z) < (walkUp?.plan.Z ?? 0) ? 1 : 0;
+      const kit = walkUp && l ? Math.max(0, 1 - Math.hypot(l.x - walkUp.plan.rooms.kitchen.x, l.z - walkUp.plan.rooms.kitchen.z) / 6) : 0;
+      roomTone.setInside(inside);
+      roomTone.update(dtS, { kitchen: kit });
+    }
     if (ambient) {
       const d = world?.doors.nearest(foot.position.x, foot.position.z), at = foot.active ? foot.position : chassis.position;
       ambient.update({ speed: veh.forwardSpeed(), throttle: veh.input.throttle, inCab: earsIn, onFoot: foot.active,
@@ -1146,6 +1258,10 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     // After the camera moves, so the hover name matches what a press would pick.
     cam.computeWorldMatrix(true);
     hover = view === "cab" ? controlNameOf(pickCenter()?.pickedMesh ?? null) : null;
+    if (apartment && walkUp && foot.active) {
+      const look = walkUp.labelOf(pickCenter()?.pickedMesh ?? null);
+      apartment.gaze(look?.kind === "prop" ? look.id : null, dtS);
+    }
     const mph = veh.forwardSpeed() / 0.44704;
     if (hud) hud.textContent = `${call ? `[${call.state.phase}] ` : ""}Type ${TYPE}  ${mph.toFixed(0)} mph  ${veh.input.reverse ? "R" : "D"}  contacts ${veh.state.contacts}  ${view}${freeLook ? "  look" : ""}${hover ? "  [hold] " + hover : ""}${menu.isOpen ? "  ring " + (menu.highlighted ?? "open") : selected ? "  at " + selected : ""}${controls ? `  lights ${controls.state.lights ? "on" : "off"}  siren ${controls.state.siren}` : ""}  fps ${engine.getFps().toFixed(0)}`;
     if (minimap) {
