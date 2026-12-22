@@ -65,7 +65,10 @@ ok(isNearBottom({ scrollHeight: 500, scrollTop: 400, clientHeight: 100 }) && !is
 
 // Source wiring.
 const app = fs.readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
-for (const [fn, n] of [["completionLine", 3], ["stampTask", 6], ["startHold", 5], ["dropReleasedHolds", 1], ["visibleDone", 1],
+// The auto-director's two startHold calls moved with it to src/call/crewAutonomy.js (shared with 3D).
+const auto = fs.readFileSync(new URL("../call/crewAutonomy.js", import.meta.url), "utf8");
+ok(auto.split("startHold(").length - 1 >= 2 && app.includes("crewAutonomyTick("), "the shared auto-director holds the tasks it starts");
+for (const [fn, n] of [["completionLine", 3], ["stampTask", 6], ["startHold", 3], ["dropReleasedHolds", 1], ["visibleDone", 1],
   ["doneRowsFor", 2], ["overviewEntries", 1], ["recordDeviceReadings", 4], ["isRepeatArrival", 1]])
   ok(app.split(fn + "(").length - 1 >= n, `App.jsx calls ${fn} at least ${n} times`);
 ok(!/return t\.report\?/.test(app), "no silent null completion path");

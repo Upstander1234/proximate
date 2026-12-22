@@ -114,10 +114,14 @@ const app = read("../App.jsx"), mg = read("../components/CprMinigame.jsx"), row 
 const calls = (src, fn, n = 1) => ok(new RegExp(`import \\{[^}]*\\b${fn}\\b[^}]*\\} from "\\.\\.?/traumaRules\\.js"`).test(src)
   && (src.match(new RegExp(`\\b${fn}\\(`, "g")) || []).length >= n, `calls ${fn} x${n}`);
 ["cprBlockReason", "chestKitOffered", "keepVisibleReason", "woundDisplay", "transportNeedsConfirm",
-  "isObstetricCondition", "obstetricTaskAllowed"].forEach((f) => calls(app, f));
+  ].forEach((f) => calls(app, f));
+// The obstetric filter itself moved to src/call/crewAutonomy.js with the auto-director (shared with 3D).
+const auto = read("../call/crewAutonomy.js");
+["isObstetricCondition", "obstetricTaskAllowed"].forEach((f) => calls(auto, f));
 calls(app, "amaAllowed", 2);
 calls(app, "uniqueUnitNames", 5);
-ok((app.match(/\bobstetricOk\(/g) || []).length >= 4, "list, order, director, pre-arrival filtered");
+ok((app.match(/\bobstetricOk\(/g) || []).length >= 3 && /import \{[^}]*\bobstetricOk\b[^}]*\} from "\.\/call\/crewAutonomy\.js"/.test(app)
+  && (auto.match(/\bobstetricOk\(/g) || []).length >= 1, "list, order, pre-arrival (App.jsx) and director (crewAutonomy.js) filtered");
 ok((app.match(/\bwoundShown\(/g) || []).length >= 3, "reveal, overview, done panel");
 calls(mg, "compressionRate"); calls(mg, "depthFromHold"); calls(row, "handoffBlockReason");
 ok(!/type="range"|5 to 6|100 to 120|110 per|Good depth|Too shallow/.test(mg.replace(/^\s*\/\/.*$/gm, "")), "no slider or target");
