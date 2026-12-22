@@ -12,10 +12,21 @@ coefficient has to be measured against this engine's own ranges when the
 mechanism is built. Where a source is animal-derived or contested, this
 document says so rather than hiding it behind a number.
 
+**How to read the "state in the engine" lines.** Every mechanism below was
+grepped against `src/physio/` before it was written down, and each one says
+whether it is absent, half-built, or already there and only needing a coupling
+check. Those lines are a read of the code on the date above, not a measurement,
+so grep and confirm before building on them. Several mechanisms that looked
+like gaps turned out to be built, and two turned out to be built with the
+coupling missing, which is the more dangerous shape.
+
 **Status.** Nothing here is built except where a line says otherwise.
-Continuous airway patency (the first item) is in progress on its own branch.
-The defects this read turned up are recorded in `CLAUDE.md` under "Physiology
-engine defects found in the 2026-12-22 airway read" and are not repeated here.
+Continuous airway patency (3.1) is in progress on its own branch.
+
+**Scope.** This file is now the single place for physiology engine work. The
+physiology entries that used to sit in `CLAUDE.md`'s open work queue were moved
+into tiers 5 and 6, and the defect list into section 9; `CLAUDE.md` points here
+instead of carrying them. Non-physiology queue entries stayed where they were.
 
 ---
 
@@ -155,9 +166,11 @@ reason airway protection is assessed by level of consciousness. Build:
   Guillain-Barre or myasthenic patient drowns in their own secretions, and both
   of those conditions already exist here and already drive
   `respMuscleFatigue`.
-- A cough as a discrete event with its own hemodynamic signature: the transient
-  intrathoracic pressure rise is a Valsalva, and `vagalSurge` is already the
-  channel for that.
+- A cough as a discrete event with its own hemodynamic signature. The channel
+  is the intrathoracic pressure term in `updateVenousReturn` (4.1), not
+  `vagalSurge`: what a cough does hemodynamically is swing intrathoracic
+  pressure and so venous return. An earlier draft of this plan routed it
+  through the vagal surge, which was wrong.
 - Baseline mucociliary clearance as a slow floor, so a dry or intubated airway
   thickens secretions.
 
@@ -182,8 +195,26 @@ the `hrBase`/`rrBase` writes behind it.
 This is also what gives the recovery position, suction before ventilation, and
 the "roll them first" lesson their teeth in 3D, where none of it exists.
 
-Sources: Mendelson 1946 for the original description; StatPearls' aspiration
-pneumonitis and pneumonia review for the modern summary. Treat the familiar
+**Calibrate it down, and get the time course right.** An earlier draft of this
+item implied that aspiration reliably produces pneumonitis, and it does not. Up
+to 64% of anesthesia aspirations produce no clinical or radiographic
+abnormality at all, and aspirated blood usually causes no chemical pneumonitis;
+particulate matter, on the other hand, injures even at a higher pH.[28][29]
+Direct acid injury develops over one to two hours and the cytokine phase
+follows hours after that, which is longer than any call in this engine. So
+within a single call the honest signature is bronchospasm, hypoxemia and
+tachycardia, not a pneumonitis that blooms in fifteen minutes. The lasting
+injury belongs to the outcome report, not to the vitals the crew watches.
+
+**The dependent zone is positional, not always the right base.** Supine
+aspiration favors the posterior segments of the upper lobes and the superior
+segments of the lower lobes; the right base is the upright pattern. This is
+another consumer for the position state, and the auscultation finding should
+read off the position the patient was in when it happened rather than a fixed
+side.
+
+Sources: Mendelson 1946 for the original description; Mandell and Niederman's
+aspiration pneumonia review for the modern summary.[28] Treat the familiar
 pH 2.5 and 0.3 mL/kg thresholds as animal-derived and contested, and use them
 for direction rather than as trigger values.
 
@@ -203,30 +234,276 @@ chain. With 3.3 built, unrecognized esophageal intubation gets its real ending
 ### 3.5 Laryngospasm
 *Small.*
 
-The complete reflex glottic closure that makes drowning, suction on a light
-patient, blood in the airway and pediatric airway work dangerous, and the one
-obstruction a positive-pressure attempt makes worse. Trigger it from the same
-afferent pathway the pharyngeal vagal response already uses, plus cold water
-and laryngeal irritants; relieve it with deepening sedation, paralysis or time.
-It is a near-total obstruction with an important difference from 3.1's
-soft-tissue kind: a jaw thrust will not fix it and bagging harder will not get
-past it.
+Reflex glottic closure, triggered from the same afferent pathway the pharyngeal
+vagal response already uses, plus cold water and laryngeal irritants. It is a
+near-total obstruction with an important difference from 3.1's soft-tissue
+kind: bagging harder does not get past it.
+
+**Model two grades, because the treatment differs and that is the teaching
+point.** An earlier draft of this item treated spasm as one all-or-nothing
+state, which gets the management wrong.
+
+- **Partial spasm** responds to a jaw thrust plus steady CPAP with 100% oxygen
+  held for 30 to 45 seconds. Air still moves, with stridor.[25][26][27]
+- **Complete spasm** resists that. Here CPAP can worsen the closure, and
+  intermittent bagging distends the stomach instead of the lungs, which is the
+  direct link to 4.2. Deepening sedation, paralysis or time relieves it.
+
+Two further corrections from the same source material. Spasm often relaxes as
+hypoxia deepens, so a patient who is allowed to desaturate far enough starts
+moving air again, which is a real and counterintuitive finding worth modeling.
+And sustained laryngospasm is not the mechanism of death in drowning, so the
+drowning conditions should not reach for it as one.[25]
 
 ---
 
-## 4. Tier 2: labs and measurements the crew can act on
+## 4. Tier 2: cardiopulmonary coupling and oxygen stores
+
+What positive pressure does to venous return, what mask ventilation does to the
+stomach, and how fast an apneic patient desaturates. These are the mechanisms
+that make the airway and breathing interventions cost something, and they are
+where a crew's technique shows up in the vitals.
+
+Checking them against the engine moved several of them: two are already built
+and only want a coupling, one is built with its sign effectively inverted, and
+one depends on a field that is written and never read.
+
+### 4.1 Mean airway pressure and venous return
+*State in the engine: BUILT, with the rate dependence missing. Small fix, large
+consequence.*
+
+`cardiovascular.js`'s `updateVenousReturn` already computes an intrathoracic
+pressure and feeds it to the closed loop. It sums a spontaneous baseline,
+mandatory positive-pressure breaths, applied PEEP or CPAP (with the correct,
+smaller penalty for patient-triggered pressure support), an artificial airway's
+contribution only while someone is actually ventilating, intrinsic PEEP from
+`respiratory.js`, and tension pneumothorax. The comment records that this term
+once silently lost its effect when assisted ventilation moved to its own
+declaration, so it has already been debugged once.
+
+What is missing is the rate. The mandatory-breath term is a flat `3 + vt * 2.5`
+whenever `assistedVent.rr > 0`, so eight breaths a minute and thirty breaths a
+minute raise mean intrathoracic pressure by exactly the same amount. That is
+the one variable the hyperventilation-during-arrest literature is about: in a
+porcine arrest model, 12, 20 and 30 breaths per minute produced coronary
+perfusion pressures of 23.4, 19.5 and 16.9 mmHg, with survival 6/7 at 12
+against 1/7 at 30.[4][5]
+
+The hook is already sitting there unused. `pat.assistedRR` is written twice in
+`respiratory.js` and read nowhere (it is on the defect list in `CLAUDE.md`).
+Wiring it into this term turns the delivered rate into a hemodynamic input
+instead of a number nobody reads, and the same term then produces
+breath-stacking collapse in the bagged asthmatic and worsens tension
+physiology, both of which already route through this variable.
+
+### 4.2 Gastric insufflation from mask ventilation
+*State in the engine: ABSENT. `gastricVolume` does not exist yet, and no peak
+airway pressure is published.*
+
+Gas enters the stomach once airway pressure exceeds the opening pressure of the
+lower esophageal sphincter. In paralysed adults under pressure-controlled
+facemask ventilation at 10, 15 and 20 cmH2O, gastric insufflation occurred in
+0 of 36 patients at 10 cmH2O and in all 36 of 36 at 20 cmH2O, with the
+intermediate level in between.[1] High airway resistance and low compliance
+push more gas the wrong way, and a breath delivered over about a second rather
+than squeezed fast reduces it.[3] The material this came from also reports
+sphincter pressure falling from 18.0 to 3.3 cmH2O after induced ventricular
+fibrillation in an animal model, which would make an arrested patient far
+easier to insufflate; that figure is carried here as reported and was not
+confirmed against its own source.
+
+The tube-placement item fills `gastricVolume` only from an esophageal tube.
+Driving it from delivered peak pressure instead means a poorly opened airway
+(the patency item) raises the pressure needed to move the same breath, which
+fills the stomach, which regurgitates, which feeds the aspiration chain. That
+is the whole bag-mask lesson as one causal path rather than four scripted
+findings. `respiratory.js` already computes this patient's compliance and
+resistance and the delivered breath's own limit, so peak pressure is derivable
+there rather than being a new invention; it just needs publishing.
+
+### 4.3 Functional residual capacity as an oxygen store
+*State in the engine: ABSENT, and `pat.frc` is a dead field.*
+
+`ageProfile.js` computes a real FRC from weight and age, `patient.js` stores it
+as `this.frc` and multiplies it by 1.5 for air trapping, and nothing anywhere
+reads it. So there is no oxygen reservoir: an apneic patient's saturation falls
+out of gas exchange alone, preoxygenation buys nothing, and the head-up
+position buys nothing either.
+
+Model FRC as a denitrogenated store depleted by oxygen consumption. Tolerable
+apnea after three minutes of preoxygenation approaches ten minutes in a
+lung-healthy adult and is far shorter in children, in obesity and in pregnancy,
+where FRC is smaller and consumption higher.[6][7][8] Apneic oxygenation works
+only through a patent airway, which is what ties this item to the patency item:
+the same obstruction fraction gates it.
+
+This is the item that gives preoxygenation, position and airway patency a
+measurable payoff, and it is also the one that makes a pediatric or obstetric
+airway genuinely frightening in the way it should be. The per-patient scaling
+(FRC and oxygen consumption by age, body habitus and pregnancy) is worth its
+own short pass, since `ageProfile.js` and the pregnancy compliance path already
+carry the inputs.
+
+### 4.4 Peri-intubation collapse
+*State in the engine: on the `CLAUDE.md` queue already, under the realism-plan
+steps. This read agrees with the scoping.*
+
+Hypotension complicates a quarter to two-fifths of emergency intubations,
+through three effects that stack: induction-drug vasodilation, loss of the
+endogenous catecholamine drive that was holding the pressure up, and the
+positive pressure of 4.1.[9][10] In metabolic acidemia, apnea also removes the
+respiratory compensation the patient was living on, which `acidbase.js` and
+`respiratory.js` already model well enough to show.
+
+The missing piece is a sympathoadrenal drive state that sedation can withdraw.
+`pk.js` supplies the drug side and `cardiovascular.js` already has
+`catecholLevel`, `alphaTone` and `cardiacSympExtra`, so this is a question of
+making a sedative's effect on endogenous drive explicit rather than inventing a
+new system.
+
+### 4.5 Coronary perfusion pressure during CPR
+*State in the engine: PARTLY BUILT.*
+
+`pk.js` already models compression freshness with a literature-anchored decay,
+after a measurement showed that continuous CPR and a poor-compression-fraction
+pattern produced byte-identical trajectories; `cardiovascular.js` has
+`coronaryFlow` and `myoO2Balance`. What is not explicit is coronary perfusion
+pressure itself as aortic diastolic minus right atrial pressure during recoil,
+the two minutes of compressions it takes to build, and the observation that in
+one series no patient achieved ROSC below about 15 mmHg.[11][12][13] Leaning on
+the chest raises right atrial pressure and lowers it.
+
+Building it makes pauses, incomplete recoil and ventilation rate mechanistic
+determinants of ROSC rather than behaviors a score marks down, which is the
+house rule for this engine anyway. It composes directly with 4.1, since the
+ventilation term and the compression term meet in the same right atrium.
+
+### 4.6 Carbon dioxide reactivity of cerebral blood flow
+*State in the engine: HALF BUILT, and the half that exists currently points the
+wrong way. Fix this before anything else in this tier.*
+
+`neuro.js` sets `pat.icp = 10 + (pat.paco2 - 40) * 0.3 + brainInjury * 20 +
+icpMassEffect * 40 - headOfBedRelief`, then `pat.cpp = map - icp`, and brain
+oxygen delivery is computed from `cpp` times arterial oxygen content. PaCO2 is
+therefore already an input, and head-of-bed elevation already exists.
+
+But the only path PaCO2 has is through ICP, and lowering it lowers ICP, which
+raises CPP, which raises brain oxygen delivery. In this engine, hyperventilating
+a head-injured patient currently *helps*. The real mechanism is that hypocapnia
+constricts cerebral vessels and cuts flow, which is why prehospital hypocarbia
+after traumatic brain injury carried an adjusted relative risk of 7.99 for
+emergency-department death in a 2025 cohort, alongside 2.05 for a hypotensive
+episode.[14][16] Two caveats belong with that figure: the confidence interval is
+very wide (2.47 to 25.85), and hypocarbia was only assessed in patients who
+received advanced airway management.
+
+The fix is to give PaCO2 a cerebrovascular resistance term rather than only an
+ICP term, so that flow falls with hypocapnia even as ICP falls, and hypercapnia
+both dilates and raises ICP. Then over-bagging a head injury costs what it
+really costs, and the existing Cushing response and head-of-bed relief keep
+working unchanged.[15]
+
+### 4.7 Biphasic hemorrhage response
+*State in the engine: ALREADY BUILT. Do not rebuild it.*
+
+`cardiovascular.js` has the phase-two reflex: ventricular mechanoreceptor
+activation on an underfilled, vigorously contracting ventricle withdraws
+sympathetic outflow and produces paradoxical bradycardia with vasodilation. It
+is gated on real hypovolemia, driven by the ventricle's own filling against a
+documented end-diastolic volume index, scaled by contractile drive and the
+speed of the pressure fall, smoothed with hysteresis, and weighted by a
+per-patient `hemorrhageVagalSusceptibility` trait so that most patients stay
+tachycardic and only susceptible ones go bradycardic. `verifyHemorrhageReflexes.mjs`
+covers it.
+
+Two things from the material are not in it and are worth adding: tissue injury
+attenuates phase two,[17][19] and the clinical corollary that the response
+resolves with volume while atropine is harmful,[18] which is a teaching point
+the debrief could make rather than a mechanism.
+
+### 4.8 Lethal-triad cross-coupling
+*State in the engine: ALREADY BUILT, with two real edges missing.*
+
+`coagulation.js` computes thrombin from the factor levels, platelet count and
+activation, divided by a temperature effect and an acidosis effect and scaled
+by ionized calcium, and `metabolic.js` divides the bleeding rate by the
+resulting clot strength. Dilution is modeled as a falling hematocrit rather
+than as a volume bookkeeping trick, with the reasoning written out. Acute
+traumatic coagulopathy via protein C is built on top, cited to Brohi and
+Frith. So the three legs do read each other.
+
+The edges:
+
+- **The 7.4 to 7.2 band is flat.** `acidEff` engages only below pH 7.2, so the
+  fall in protease activity across 7.4 to 7.2 that the trauma literature
+  describes does not exist in the model.[20][22] A graded term starting at
+  physiological pH would close it, and the engine's own step at 7.2 is
+  evidence of where the current calibration was anchored rather than of where
+  the biology starts.
+- **Platelet and enzyme function below 33 C** is not separable from the single
+  `tempEff` step at 35 C, and the synergy between acidosis and hypothermia is
+  multiplicative here by construction rather than by measurement.[21]
+- **Cold fluids are not a thermal load.** There is no fluid temperature
+  anywhere in the tree, and `thermo.js` takes heat in watts, so a liter of cold
+  crystalloid belongs in that balance as a negative power term. Today it
+  dilutes the patient without cooling them.
+
+### 4.9 Second tier of this tier
+
+- **Oxygen-induced hypercapnia.** Release of hypoxic pulmonary vasoconstriction
+  and the Haldane effect contribute alongside reduced respiratory drive, and
+  high-concentration oxygen more than doubled mortality in a prehospital COPD
+  trial.[23][24] The engine has global hypoxic pulmonary vasoconstriction
+  already (`cardiovascular.js` scales pulmonary vascular resistance from SaO2),
+  but the V/Q redistribution that drives the hypercapnia needs the queued V/Q
+  compartments. CO2 narcosis has a hook: `neuro.js` already moves
+  consciousness toward confused above a PaCO2 of 70, and that should feed the
+  arousal state the patency item depends on.
+- **Negative-pressure pulmonary edema.** Inspiratory effort against a closed
+  glottis generates roughly 30 to 60 cmH2O of negative pleural pressure, with
+  edema appearing on relief.[25] Cheap once patency and laryngospasm exist,
+  because both supply the closed glottis and `respiratory.js` already has the
+  shunt and compliance consumers.
+- **Limb reperfusion washout.** Per-limb oxygen debt and injury already exist,
+  and `crushSyndrome` already does the potassium, myoglobin and acid washout on
+  release. Extending that same mechanism to tourniquet removal and extrication
+  is a reuse rather than a new system.
+- **Hypothermia edges.** Core afterdrop and rescue collapse on handling,
+  ventricular irritability in the cold heart, and slowed drug clearance.
+  `thermo.js` and `pk.js` have the inputs.
+- **Drowning.** Cold-shock gasp and hyperventilation on immersion, then the
+  vagal and sympathetic conflict that produces arrhythmia.
+- **Posture in distributive shock.** Sitting or standing an anaphylactic
+  patient empties the ventricle. This belongs to the position state in tier 3.
+- **Hypocapnia and ionized calcium.** Falling ionized calcium with paresthesia
+  and carpopedal spasm in the anxious hyperventilator. `pat.ca` already has a
+  consumer in `coagulation.js`, and nothing couples it to pH, so this is a
+  one-term addition with a reader waiting.
+- **Myocardial supply and demand.** Diastolic time and coronary perfusion
+  pressure, so that tachycardia and hypotension worsen ischemia and nitrates
+  collapse a preload-dependent right ventricular infarct. `myoO2Balance` and
+  `coronaryFlow` exist and the full-loop ODE already has the diastolic
+  fraction, so this is mostly a coupling check.
+- **Monitor physiology.** Pulse-oximeter lag and low-perfusion dropout, cuff
+  unreliability in shock, and end-tidal CO2 as a blood-flow surrogate during
+  arrest. `call/measurement/biases.js` exists and stateful monitors are already
+  on the queue, so this is where that queued item should land.
+
+---
+
+## 5. Tier 3: labs and measurements the crew can act on
 
 A lab earns its place here only if it is tied to state the engine already
 computes and it changes what a crew does. The ones below are ordered that way.
 Several are already built, and are listed so they are not rebuilt.
 
-### 4.1 Fingerstick glucose
+### 5.1 Fingerstick glucose
 **Already built.** `pat.glucose` is real engine state driven by
 `renal.js`'s glucose disposal and insulin loop, and the glucometer exists as a
 device and an exam action with its own minigame. Nothing to add beyond the
 technique bias already on the queue.
 
-### 4.2 Ketones as their own state
+### 5.2 Ketones as their own state
 *Medium. The highest-value lab item, and the one the engine genuinely lacks.*
 
 There is no ketone state anywhere in `src/physio/`. Ketoacidosis is currently
@@ -248,7 +525,7 @@ This also makes the DKA family honest in a way `unmeasuredAnions` cannot be:
 ketones fall with treatment on their own time course while the gap closes
 behind them, which is why a treated DKA patient's gap and glucose move apart.
 
-### 4.3 Euglycemic DKA
+### 5.3 Euglycemic DKA
 *Small, once 4.2 exists. The sharpest trap in this whole document.*
 
 The teaching point is that a normal fingerstick does not rule out DKA.
@@ -293,7 +570,7 @@ below 250 mg/dL; SGLT-2 inhibitors; prolonged fasting, ketogenic diets, alcohol
 intoxication, insulin pump malfunction; hyperemesis gravidarum as a separate
 ketoacidosis route) and the StatPearls euglycemic DKA entry.
 
-### 4.4 Lactate as a measurement, not just a state
+### 5.4 Lactate as a measurement, not just a state
 *Small.* `pat.lactate` is real, driven by the oxygen-debt chain, and published
 as `v._lactate`. Its only readers are one LA County protocol rule and a debrief
 row, so the number exists and the crew cannot see it. Where a service carries a
@@ -302,14 +579,14 @@ delay and technique bias the other measurements have. Keep it honest: field
 lactate is not universal, so it belongs behind the scope and equipment gates
 rather than in every kit.
 
-### 4.5 Potassium through the ECG
+### 5.5 Potassium through the ECG
 **Already built.** Peaked T waves are in `ecg.js` and `twelveLead.js` as a
 `peakedT` rhythm with real amplitude and QRS widening, driven by `pat.k`, which
 `renal.js` and `metabolic.js` compute and which `crushSyndrome` exercises
 through reperfusion. The open work is the hyperkalemia items already on the
 `CLAUDE.md` queue, not a new mechanism.
 
-### 4.6 Carbon monoxide, and a CO-oximeter
+### 5.6 Carbon monoxide, and a CO-oximeter
 *Small, and it closes a stale gap.* The mechanism is built: `pat.cohb` is real,
 with oxygen-competitive clearance in `respiratory.js`, a CO poisoning condition
 that seeds it, and the pulse oximeter artifact in `vitals()` where displayed
@@ -326,7 +603,7 @@ either, and `pat.dystonia` is now real engine state published in `vitals()`, so
 TP 1239 is in the same position. Both notes should be corrected when this item
 is built.
 
-### 4.7 HbA1c as hidden chronic background
+### 5.7 HbA1c as hidden chronic background
 *Small. Deliberately not a lab the crew sees.*
 
 HbA1c reflects average glycemia over roughly the preceding two to three months,
@@ -345,7 +622,7 @@ story, and a patient's HbA1c can be high, normal or anything between.
 
 ---
 
-## 5. Tier 3: depth the engine can carry now
+## 6. Tier 4: depth the engine can carry now
 
 - **A real patient position state.** Position is a session flag that only
   pregnancy reads, for aortocaval compression. Make it a first-class patient
@@ -381,19 +658,164 @@ story, and a patient's HbA1c can be high, normal or anything between.
 
 ---
 
-## 6. Tier 4: structural work already on the queue
+## 7. Tier 5: calibration, PK and condition work
 
-This read agrees with these and adds nothing to them: V/Q compartments in place
-of a single shunt fraction; explicit microcirculation and endothelium; a
-segmental LV, needed before the NSTEMI and ST-depression work can be honest;
-`pat.renal` and `pat.liver` as objects with a full nephron chain; and a
-continuous arousal score in place of the discrete `consciousness` string. Note
-that 3.1 and 3.2 both want that arousal score, so it is worth doing with them
-rather than after.
+Moved here from `CLAUDE.md`'s physiology queue so that all of it lives in one
+place. Wording is condensed; the full background for each is in git history,
+searchable by subject.
+
+### 7.1 Calibration owed
+- **Limb bleeding split** in `polytraumaFall` and `polytraumaMoto`. A
+  tourniquet now stops only its own limb's wound bleed, so each scenario's extra
+  `initial.bleed` (0.08 and 0.14, with no location) keeps running even though
+  the story attributes the bleeding to the femur. Decide whether that is occult
+  bleeding or belongs on the leg wound, with an anchor for the rate.
+- **`blood: 6` placeholder in 22 conditions** makes patients arrive
+  hypervolemic. Fixing it needs the ACS and ischemia calibrations re-derived
+  (31 assertions).
+- **Resting drift.** PaCO2 and pH settle at a mild respiratory alkalosis after
+  60 to 90 minutes, potassium settles near 3.86, ECF creeps up, and
+  transcapillary refill comes out near 0.2 L against a real 0.3 to 0.5.
+- **Nitro's single dose is oversized** (a healthy SBP of 126 falls to 73).
+  Recalibrate before building the SBP-tiered second and third doses.
+- **Midazolam and morphine calibration drift** against their own comments. Audit
+  every "measured intensity" comment in `drugs.js` first.
+
+### 7.2 Pharmacology
+- **Realism plan steps 4 to 8:** home medications as standing PK (beta-blocker
+  and calcium-channel-blocker blunting of compensation), shock PK per drug,
+  peri-intubation collapse (now 4.4 above), stateful monitors
+  (`value/measuredAt/quality/status`, which is where the monitor-physiology
+  item in 4.9 belongs), and arrival state from history.
+- **Weight-aware PK phases 3 to 6:** curve drugs, pediatric protocol branches,
+  neonatal epinephrine and saline through real PK, dose-sanity checks, the
+  midazolam maturation Hill exponent, fentanyl bolus Vc, and the rocuronium age
+  table.
+- **Pressors:** pressor gain overshoot in healthy patients; norepinephrine
+  offset near 4.3 minutes against a label 1 to 2; the reflex heart-rate slope
+  four to five times too weak in the vagal limb; vasopressin split from the
+  alpha accumulator; catecholamine resistance as a separate non-adrenergic
+  channel.
+- **`opioidOD` cannot reach near-apnea via fentanyl alone** because of the
+  per-drug Emax ceiling. Midazolam overdose hits the same ceiling; morphine
+  overdose is still to build.
+- **Hyperkalemia:** whether potassium-lowering treatment should decay
+  `rhythmInstability` faster, and the biphasic catecholamine potassium response
+  to acute hyperventilation. Related to 5.5, which is otherwise built.
+
+### 7.3 Cardiology
+- Ischemic mitral regurgitation is still partly unconsumed; AV dyssynchrony
+  beyond the shipped penalty; papillary rupture; the septal force balance;
+  chronic pericardial adaptation; and widening the regional-NSTEMI survivable
+  band, which needs the segmental LV in 8.
+
+### 7.4 Pain
+- Peri-neural block variant; rebound pain on block offset; compartment-syndrome
+  masking (density-dependent); the flat `fx.pain` on splinting and traction;
+  intravenous regional anesthesia; a per-region pain model (which the
+  `palp`/`abdo` exam text is waiting on); A-beta counter-stimulation, which
+  needs a producer; and the below-neutral calm gate state.
+
+### 7.5 Exam and auscultation
+- Stored pupil diameters and latency, which is the pupil item in 6 above.
+- 12-lead ST depression for NSTEMI and unstable angina, which needs `atp`
+  published; axis, bundle branch and LVH.
+- Early and late systolic murmurs; pericardial rub; pneumothorax and
+  hemothorax recordings.
+
+### 7.6 Scene and content
+- A hazmat scene mechanic (wind, visibility, progressive discovery) for
+  `toxicInhalationChlorine`; alcohol breath odor.
+- Condition library: one condition per batch, done fully (literature,
+  mechanism, time course, treatment, two-sided assertions). Backlog in
+  `docs/condition_backlog.md`.
+- A dead-field sweep across non-constructor fields. Section 9 lists what the
+  2026-12-22 read already found.
 
 ---
 
-## 7. Order
+## 8. Tier 6: structural work
+
+The queue's own structural list, with one correction from this read.
+
+V/Q compartments in place of a single shunt fraction; explicit microcirculation
+and endothelium state; a segmental LV, needed before the NSTEMI and
+ST-depression work can be honest; `pat.renal` and `pat.liver` as objects with a
+full nephron chain plus a diuretic; liver albumin, ammonia and glucose links; a
+continuous arousal score in place of the discrete `consciousness` string; a
+cardiac reserve trait; nephron loss and atherosclerosis as chronic states; and
+receptor classes for H1, H2 and serotonin when a drug needs them.
+
+**Correction.** The queue also listed "respiratory-muscle state and auto-PEEP
+ceiling" as structural work still to do. Both are built:
+`respiratory.js` computes a tension-time index, a sustainable threshold that
+falls with poor oxygen delivery, `pat.respMuscleFatigue` with its own fatigue
+and recovery rates, `pat.workOfBreathing`, device unloading, and
+`pat.intrinsicPEEP` from trapped volume with a threshold load against applied
+PEEP. Guillain-Barre and myasthenia already drive the fatigue field. That entry
+should come off the list.
+
+Note that 3.1 and 3.2 both want the continuous arousal score, so it is worth
+doing with them rather than after.
+
+---
+
+## 9. Known defects
+
+Moved here from `CLAUDE.md`. Found by reading `src/physio/` and the 3D airway
+path on `3d-game` at `b372fcd`, plus one more found while checking the
+cardiopulmonary coupling in tier 2. None of them is fixed. Every claim is a read
+of the code, not a measurement: grep and confirm before building on it.
+
+- **Airway patency is a binary latch and nothing ever re-closes it.**
+  `pat.airway` is the string `"clear" | "occluded"`, and `respiratory.js` does
+  `if (pat.airway !== "clear") pat.vt = 0`: the whole breath or none of it.
+  `pk.js`'s `applyProcedures` sets `pat.airway = "clear"` for any procedure
+  carrying `airwayFix` and never unsets it, so letting go of a jaw thrust,
+  pulling the OPA back out, or letting the patient slump leaves the airway open
+  for the rest of the call. `sim3d/call/patientRuntime.js` works around this
+  with a scene-side `airwayHeld` flag whose own comment says the engine cannot
+  answer the question; that flag drives only the narrated signs. Only `fbao`
+  ever occludes an airway, and it does so from a session flag. Item 3.1 is the
+  fix.
+- **`fbao` scripts its own bradycardia.** Its `progress()` runs
+  `pat.hrBase = clamp(pat.hrBase - dt * 20, 0, 150)`. Complete obstruction
+  should reach bradycardia through hypoxia, which `cardiovascular.js` already
+  models with a severe-hypoxia term. A stat write under rule 1, and it will
+  fight the real mechanism once patency is continuous.
+- **Aspiration has no engine state.** `s.aspirated` is a session boolean set
+  only in `App.jsx` when an airway device is used on a patient who vomited and
+  was not rolled; `conditions.js` answers it for `opioidOD` with
+  `pat.hrBase = 128; pat.rrBase = 30`. Nothing in `src/sim3d/` sets it at all,
+  so in the 3D game vomiting into an unprotected airway costs nothing beyond
+  `airwayFluid`'s shunt term. Item 3.3 is the fix.
+- **Dead fields** (rule 2): `pat.assistedRR` (written twice in
+  `respiratory.js`, read nowhere), `pat.frc` (set in the constructor from
+  `ageProfile.js`'s real formula and multiplied by 1.5 for air trapping, read
+  nowhere), `pat.venousReturnResistance` (`cardiovascular.js`, read nowhere),
+  and `pat._cardiacScale` (`cardiovascular.js`, read nowhere). The first two
+  are worth wiring rather than deleting: `assistedRR` is the rate input 4.1
+  needs, and `frc` is the oxygen store 4.3 needs.
+- **`pat.drugHr` and `pat.drugSbp` are dead sinks.** `pk.js` still routes
+  `fx: { hr }` and `fx: { sbp }` into accumulators nothing reads. No live drug
+  declares either any more (every hit in `drugs.js` is a comment recording a
+  past fix), so this is a trap rather than a live bug: the next
+  `fx: { sbp: -10 }` anybody writes will be silently inert. Delete the sinks or
+  make `pk.js` throw on those props. `pat.drugRr` is real and read.
+- **The capnograph waveform is a fixed shape.** `ecg.js`'s `capnoPoints()`
+  always draws a square alveolar plateau. The obstructive upslope is a taught
+  diagnostic finding and `pat.broncho` already exists to drive it; the curare
+  cleft and the sudden loss of trace on a dislodged tube are the same
+  mechanism's other ends.
+- **Two stale "no such mechanism" notes in `protocols/laCounty.js`.** Its own
+  comment records that CO exposure has no representable signal because no
+  carboxyhemoglobin mechanism exists, and that no dystonic signal exists
+  anywhere in the engine. Both are now real state published in `vitals()`
+  (`pat.cohb`, `pat.dystonia`), so TP 1238 and TP 1239 can have rules. See 5.6.
+
+---
+
+## 10. Order
 
 1. Airway patency as continuous state. Unblocks 3.2 to 3.5, the position item
    and part of the arousal score.
@@ -403,10 +825,68 @@ rather than after.
 4. Ketones as their own state, then euglycemic DKA on top of it.
 5. Capnograph morphology and the CO-oximeter, with the stale LA County protocol
    notes corrected. A short, satisfying pass.
-6. Tube placement and gastric volume.
-7. Position, then laryngospasm, then central emesis.
+6. Tube placement and gastric volume, then gastric insufflation from mask
+   pressure on top of it (4.2).
+7. Position, then laryngospasm in both grades, then central emesis.
+
+Two of tier 2 jump the queue, because each is a small change to something that
+already exists and each is currently wrong rather than merely absent:
+
+- **Carbon dioxide reactivity of cerebral blood flow (4.6)** should be fixed
+  first of all. Today the engine rewards hyperventilating a head injury, which
+  is the opposite of what the outcome data says, and that is worse than having
+  no mechanism at all.
+- **The delivered rate in the intrathoracic pressure term (4.1)** is a few
+  lines, it retires a dead field, and it is what makes bagging too fast cost
+  something.
+
+Then the oxygen store (4.3), which is the other dead field, and the lethal-triad
+edges (4.8), which are small additions to a mechanism that already works.
 
 Items 1 to 3 and 6 all touch `respiratory.js` and `pk.js`'s procedure block,
 which the 3D airway work (`sim3d/interact/adjuncts.js`,
 `sim3d/call/patientRuntime.js`) also reads. Do them as one branch in that order
 rather than in parallel.
+
+---
+
+## 11. References
+
+Numbered as in the material this plan's tier 2 came from. Three were
+spot-checked against their sources while writing it: [1] (the 0 of 36 and 36 of
+36 insufflation figures), [3], and [14] (the adjusted relative risks of 7.99 and
+2.05, with the wide confidence interval and the advanced-airway-only caveat).
+**[2] could not be confirmed as published**: a trial of that exact title is
+registered (NCT07591909) but no BMC Pulmonary Medicine paper for it was found,
+so treat it as a registered trial rather than a published source. The rest were
+carried over as given and have not been checked one by one.
+
+1. Evaluation of Adequacy of Ventilation and Gastric Insufflation at Three Levels of Inspiratory Pressure for Facemask Ventilation During Induction of Anaesthesia: A Randomised Controlled Trial. Gamal M, Mostafa M, Farrag Y, et al. Anaesthesia, Critical Care & Pain Medicine. 2022;41(5):101132. doi:10.1016/j.accpm.2022.101132.
+2. The airway pressures during bag-valve-mask ventilation: a randomized crossover manikin trial. Suleyman Ibze, Ramazan Sivil, Ali Vefa Sayrac, et al. BMC Pulmonary Medicine. 2026. (Unconfirmed; see the note above.)
+3. Fast or Slow Rescue Ventilations: A Predictive Model of Gastric Inflation. Fitz-Clarke JR. Respiratory Care. 2018;63(5):502-509. doi:10.4187/respcare.05620.
+4. Death by Hyperventilation: A Common and Life-Threatening Problem During Cardiopulmonary Resuscitation. Aufderheide TP, Lurie KG. Critical Care Medicine. 2004;32(9 Suppl):S345-51. doi:10.1097/01.ccm.0000134335.46859.09.
+5. Airway and ventilation management during cardiopulmonary resuscitation and after successful resuscitation. Newell C, Grier S, Soar J. Critical Care (London, England). 2018;22(1):190. doi:10.1186/s13054-018-2121-y.
+6. Preoxygenation and General Anesthesia: A Review. Bouroche G, Bourgain JL. Minerva Anestesiologica. 2015;81(8):910-20.
+7. Preoxygenation With and Without Positive End-Expiratory Pressure in Lung-Healthy Volunteers: A Randomized Clinical Trial. Roveri G, Camporesi A, Hofer A, et al. JAMA Network Open. 2025;8(5):e2511569. doi:10.1001/jamanetworkopen.2025.11569.
+8. Preoxygenation: Physiologic Basis, Benefits, and Potential Risks. Nimmagadda U, Salem MR, Crystal GJ. Anesthesia and Analgesia. 2017;124(2):507-517. doi:10.1213/ANE.0000000000001589.
+9. Evidence-based Emergency Tracheal Intubation. DeMasi SC, Casey JD, Semler MW. American Journal of Respiratory and Critical Care Medicine. 2025;211(7):1156-1164. doi:10.1164/rccm.202411-2165CI.
+10. Emergency Medicine Updates: The Physiologically Difficult Airway. Lacy AJ, Long B, Gottlieb M, Mosier JM. The American Journal of Emergency Medicine. 2026;108:180-191. doi:10.1016/j.ajem.2026.07.017.
+11. Different forms of bystander cardiopulmonary resuscitation in out-of-hospital cardiac arrest. Riva G, Hollenberg J. Journal of Internal Medicine. 2021;290(1):57-72. doi:10.1111/joim.13260.
+12. Cardiopulmonary Resuscitation Quality: Improving Cardiac Resuscitation Outcomes Both Inside and Outside the Hospital: A Consensus Statement From the American Heart Association. Meaney PA, Bobrow BJ, Mancini ME, et al. Circulation. 2013;128(4):417-35. doi:10.1161/CIR.0b013e31829d8654.
+13. Part 7: Adult Basic Life Support: 2025 American Heart Association Guidelines for Cardiopulmonary Resuscitation and Emergency Cardiovascular Care. Kleinman ME, Buick JE, Huber N, et al. Circulation. 2025;152(16_suppl_2):S448-S478. doi:10.1161/CIR.0000000000001369.
+14. Adverse Prehospital Events and Outcomes After Traumatic Brain Injury. Maiga AW, Lin HS, Wisniewski SR, et al. JAMA Network Open. 2025;8(1):e2457506. doi:10.1001/jamanetworkopen.2024.57506.
+15. Prehospital Guidelines for the Management of Traumatic Brain Injury, 3rd Edition. Lulla A, Lumba-Brown A, Totten AM, et al. Prehospital Emergency Care. 2023;27(5):507-538. doi:10.1080/10903127.2023.2187905.
+16. Impact of oxygen and carbon dioxide levels on mortality in moderate to severe traumatic brain injury: a systematic review and meta-analysis. Atkin-Jones T, Solorzano-Aldana MC, Rezk A, et al. Critical Care (London, England). 2025;29(1):357. doi:10.1186/s13054-025-05604-3.
+17. Haemodynamic Changes in Trauma. Kirkman E, Watts S. British Journal of Anaesthesia. 2014;113(2):266-75. doi:10.1093/bja/aeu232.
+18. Hemorrhagic Shock With Paradoxical Bradycardia. Barriot P, Riou B. Intensive Care Medicine. 1987;13(3):203-7. doi:10.1007/BF00254705.
+19. The non-haemorrhagic vagal response to trauma: a review of hypotensive and bradycardic responses to injury in the absence of bleeding. Woods J, Turner J, Hughes A, Davies G, Grier G. European Journal of Trauma and Emergency Surgery. 2024;50(5):1995-2004. doi:10.1007/s00068-024-02648-y.
+20. Trauma-induced coagulopathy. Moore EE, Moore HB, Kornblith LZ, et al. Nature Reviews Disease Primers. 2021;7(1):30. doi:10.1038/s41572-021-00264-3.
+21. A recommended early goal-directed management guideline for the prevention of hypothermia-related transfusion, morbidity, and mortality in severely injured trauma patients. Perlman R, Callum J, Laflamme C, et al. Critical Care (London, England). 2016;20(1):107. doi:10.1186/s13054-016-1271-z.
+22. Trauma-Induced Coagulopathy: What You Need to Know. Buzzard L, Schreiber M. The Journal of Trauma and Acute Care Surgery. 2024;96(2):179-185. doi:10.1097/TA.0000000000004170.
+23. Oxygen Therapy Part 2, Indications and Toxicity. Wemple ML, Swenson KE, Swenson ER. NEJM Evidence. 2023;2(7):EVIDra2300111. doi:10.1056/EVIDra2300111.
+24. The effect of 50% oxygen on PtCO2 in patients with stable COPD, bronchiectasis, and neuromuscular disease or kyphoscoliosis: randomised cross-over trials. Pilcher J, Thayabaran D, Ebmeier S, et al. BMC Pulmonary Medicine. 2020;20(1):125. doi:10.1186/s12890-020-1132-z.
+25. Otolaryngological and Dental Surgery. Olutoye OA, Chandrakantan A, Watcha M. Chapter 34.
+26. Laryngospasm: review of different prevention and treatment modalities. Alalami AA, Ayoub CM, Baraka AS. Paediatric Anaesthesia. 2008;18(4):281-8. doi:10.1111/j.1460-9592.2008.02448.x.
+27. Pediatric laryngospasm. Hampson-Evans D, Morgan P, Farrar M. Paediatric Anaesthesia. 2008;18(4):303-7. doi:10.1111/j.1460-9592.2008.02446.x.
+28. Aspiration Pneumonia. Mandell LA, Niederman MS. The New England Journal of Medicine. 2019;380(7):651-663. doi:10.1056/NEJMra1714562.
+29. Aspiration pneumonia. Blomberg B, Sharda N. Chapter 40.
