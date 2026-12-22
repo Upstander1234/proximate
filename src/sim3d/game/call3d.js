@@ -32,6 +32,7 @@ import { createRaycastVehicle, AMBULANCE_TYPES } from "../vehicle/raycastVehicle
 import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleModel.js";
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createInteraction } from "../ui/interact.js";
+import { createMedicalMenu } from "../ui/medicalMenu.js";
 import { createNaloxoneSession } from "../interact/session.js";
 import { createBvmSession } from "../interact/bvmSession.js";
 import { createAdjunctSession } from "../interact/adjunctSession.js";
@@ -482,11 +483,15 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     return { self: !!self, mesh: hit?.pickedMesh ?? null, point, onFoot: foot.active, view,
       distance: point ? Vector3.Distance(point, hands) : Infinity };
   }
-  function openInteraction(self) {
+  function openInteraction(self, opts) {
     const ctx = interactionCtx(self);
     selected = ctx.self ? "self" : (ctx.mesh ? (controlNameOf(ctx.mesh) ?? ctx.mesh.name) : "nothing");
-    return menu.open(ctx, ctx.self ? "Yourself" : labelOfMesh(ctx.mesh));
+    return menu.open(ctx, ctx.self ? "Yourself" : labelOfMesh(ctx.mesh), opts);
   }
+  // The patient's own actions are grouped the way a provider works a patient, and
+  // the menu comes back where it was once the hands are free again (../ui/medicalMenu.js).
+  const medical = createMedicalMenu({ menu, busy: () => fineWork() || pause.open, signal: ac.signal,
+    open: (opts) => openInteraction(false, opts) });
 
   // The light and siren head. From a seat it is within arm's reach, so the self
   // ring carries it; from anywhere else the player has to be looking at it.
@@ -719,7 +724,7 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     const own = sceneUi.actions().map((a) => (a.id === "rouse" || bagHandy() ? a
       : { ...a, children: undefined, disabled: true, reason: "That is in the kit bag." }));
     const mon = monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorEntries }] : [];
-    return [...talk, ...own, ...mon, ...(partner ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
+    return [...talk, ...medical.group(own), ...mon, ...(partner ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
   });
   // Talking: a typed line to the patient or to whoever is with them, from across the room at most.
   const HEARING_M = 4; // [G] an ordinary indoor conversation
@@ -1152,13 +1157,13 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, orderPartner, rearPoint, doors, kit, kitAction, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, orderPartner, rearPoint, doors, kit, kitAction, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
     try { adjunct?.dispose(); suction?.dispose(); oxygen?.dispose(); } catch { /* already gone */ }
-    try { offAi(); voice?.dispose(); mic?.dispose(); micSign.remove(); talk?.dispose(); pause.dispose(); ambient?.dispose(); ownAudio?.close(); minimap?.dispose(); menu.dispose(); sceneUi?.dispose?.(); transportUi?.dispose?.(); cotView?.dispose?.(); monitor?.dispose(); } catch { /* already gone */ }
+    try { offAi(); voice?.dispose(); mic?.dispose(); micSign.remove(); talk?.dispose(); pause.dispose(); ambient?.dispose(); ownAudio?.close(); minimap?.dispose(); medical.dispose(); menu.dispose(); sceneUi?.dispose?.(); transportUi?.dispose?.(); cotView?.dispose?.(); monitor?.dispose(); } catch { /* already gone */ }
     try { foot.dispose?.(); } catch { /* already gone */ }
     try { controls?.audioCtx?.close?.(); } catch { /* no audio context was opened */ }
     scene.dispose();
