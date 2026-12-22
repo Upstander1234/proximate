@@ -238,6 +238,72 @@ Fixed 2026-12-01 (A-AB batch); regression checks are
   `scenarioSweep` 188/0. Engine files changed before these runs
   (`git diff 0e63025 -- src/physio`): check those first.
 
+### 3D bug hunt (2026-12-22): open items
+
+From a cloud test run and a code hunt on `3d-game`. No browser could run in that
+environment, so everything below was found by reading code and running the Node suites.
+The quick fixes from the same pass are listed after the open items.
+
+- **Missing-file (404) errors from the test run: not reproduced.** The run's scripts did
+  not log URLs. Every path the 3D code builds exists in `public/`: the player, patient and
+  person models, all 22 hair files, every outfit in `MORE_INDEX` for both bodies, the
+  furniture, traffic and ambulance models, the PBR sets, the HDR and sky, the glove hand,
+  and all 537 files in `avatars/wardrobe/index.json`; so do the fixed paths in
+  `src/assets.js`. Not checked: the 2D paths built from combinations (portraits
+  `${role}_${gender}_${v}`, the player layer files). Repro: run any browser check with a
+  `page.on("response")` that prints `url` and `status` for each 404. Severity: unknown.
+- **Root-relative asset URLs in `src/sim3d/`.** `/models/...`, `/textures/pbr/`,
+  `/avatars/...` ignore Vite's `base: "./"`, unlike `src/assets.js` and
+  `sim3d/audio/music.js`, which use `import.meta.env.BASE_URL`. Fine at a domain root
+  (Cloudflare), every 3D model 404s when the build is served from a subpath (an itch.io
+  upload). Touches about a dozen files; do it when the 3D build ships anywhere but a root.
+  Severity: high for a subpath release, none today.
+- **Browser checks updated but not run.** `tools/browser/verify3dMode.mjs`,
+  `verifyBvmScene.mjs`, `verifySliceScene.mjs` and `verifyBpScene.mjs` were rewritten for
+  the grouped medical menu and the app's character screen; run them on a machine with a
+  browser. Any other browser check that slides straight onto a patient action id is stale
+  the same way (the action now sits inside its group, `groupOf()` in
+  `src/sim3d/ui/medicalMenu.js`). Severity: medium (the checks, not the game).
+- **The ring's redraw-loop fix is unverified in a browser** (`src/sim3d/ui/interact.js`
+  `highlight()`, below). Watch for a pinned ring that ignores clicks, or a sub-entry that
+  stops lighting up. Severity: medium if it regressed.
+- **`verifyFillLots`: a Tokyo lane frontage is 75% built** (125.7 of 167.0 m, the check
+  wants 80%). City generation, `src/sim3d/world/maps/fillLots.js`. Repro:
+  `node src/scripts/verifyFillLots.mjs`. Severity: low.
+- **The walk-up always puts its street door mid +x** and ignores the door `doors.js`
+  plans (`interiorLayout` in `src/sim3d/world/interiors.js`). Only the call address is a
+  walk-up today and it keeps its door, so nothing breaks; a walk-up placed with a
+  neighbor against +x would get a door into that neighbor's wall. Severity: low.
+- **Stray files at the repo root:** `CLAUDE.md.bak`, `_tmp_find_sections.mjs`,
+  `find_sections.mjs`, `lint_before.txt`, `temp/verify_f8.ps1`. Left for the owner to
+  delete. Severity: none.
+
+Fixed in the same pass (draft PR into `3d-game`):
+- `verifyHandsMoves.mjs` crashed: it predated the naloxone carton steps (open, out).
+- `verifyDoorAccess.mjs` and `verifyFacades.mjs` crashed: the walk-up layout published
+  no `layout.streetDoor`, which `buildWorld.js` (signs, shop aprons) reads without a
+  fallback. It now publishes `{ side: "px", at: 0 }`.
+- `verify3dMode.mjs` timed out after 180 s: it waited for the HUD's "mph" line, which
+  `call3d.js` writes only with the dev bridge, and never got past the first-play
+  character screen. It now presses Start and waits for the loading line to go.
+- The bag-mask, slice and BP browser checks looked for `ox`, `bvm`, `cuff` and the rest on
+  the ring itself; since the grouped menu they sit inside their group, and the menu comes
+  back on its own after an action, so a new hold must start from Escape.
+- Indoors in the walk-up the street was heard twice: `ambient.js` kept the full outdoor
+  street bed and traffic while `roomTone.js` played the street through the glass.
+  `ambient.update` now takes `indoors` (0 to 1) and drops the outdoor beds by it; the
+  room tone also goes through the mixer's ambience bus instead of straight to the output.
+- The interaction ring redrew itself every time a fresh pill appeared under a still
+  mouse (draw replaces every button, the new one gets its own pointerenter), which can
+  swap the button out between press and release and lose a click on a pinned ring.
+  `highlight()` now skips the redraw when nothing changed.
+- In the app the empty dev HUD box stayed in the bottom-left corner after loading; it is
+  hidden once the scene is up.
+- `npm run lint` (`eslint .`) failed with 2,638 errors, all in `public/spacedlab`, a synced
+  copy of another app; it is now ignored. `npx eslint src` was already clean.
+- An empty tracked file named `07:00` at the root is gone (a colon in a file name
+  cannot be checked out on Windows).
+
 ### Playthrough findings and audits: `docs/playthrough_findings.md`
 
 Read the matching section before touching any of these areas. Sections:

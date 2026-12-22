@@ -65,9 +65,11 @@ export default function Sim3dMode({ onExit }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0E100E" }}>
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block", outline: "none" }} />
+      {/* The loading line. call3d.js writes its speed readout here only on the dev pages, so once the
+          scene is up it is empty and is hidden, rather than left as a small dark box in the corner. */}
       <div
         ref={hudRef}
-        style={{ position: "fixed", left: 12, bottom: 12, color: "#E8E6DD", font: "500 12px/1.4 'IBM Plex Mono', ui-monospace, monospace",
+        style={{ display: ready && !error ? "none" : "block", position: "fixed", left: 12, bottom: 12, color: "#E8E6DD", font: "500 12px/1.4 'IBM Plex Mono', ui-monospace, monospace",
           background: "#0E100Ecc", borderRadius: 3, padding: "6px 10px", pointerEvents: "none" }}
       >
         {error ? `3D failed to start: ${error}` : ready ? "" : "Loading the scene..."}

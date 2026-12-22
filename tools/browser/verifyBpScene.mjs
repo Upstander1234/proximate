@@ -3,6 +3,7 @@
 // last sounds with M as a listener would, and compares the reading with the engine.
 // Needs the dev server: PROXIMATE_URL (default http://127.0.0.1:5391).
 import { chromium } from "playwright";
+import { groupOf } from "../../src/sim3d/ui/medicalMenu.js";
 
 const URL = (process.env.PROXIMATE_URL ?? "http://127.0.0.1:5391") + "/sim3d-pad.html?map=slice&cars=0&dispatch=0.5&timescale=4";
 let pass = 0, fail = 0;
@@ -26,10 +27,13 @@ await pg.evaluate(() => {
 });
 await pg.waitForTimeout(600);
 const center = async (id) => { const bx = await pg.locator(`button[data-interact="${id}"]`).boundingBox({ timeout: 5000 }); await pg.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2, { steps: 4 }); await pg.waitForTimeout(120); };
+// The patient's actions sit in groups (src/sim3d/ui/medicalMenu.js): slide through the group first, and
+// start each hold from a closed menu, since it comes back on its own after an action.
 const act = async (...path) => {
+  if (await pg.evaluate(() => window.__proximate3d.menu?.isOpen)) { await pg.keyboard.press("Escape"); await pg.waitForTimeout(100); }
   await pg.keyboard.down("Meta");
   await pg.waitForTimeout(150);
-  for (const id of path) await center(id);
+  for (const id of [groupOf(path[0]), ...path].filter(Boolean)) await center(id);
   await pg.keyboard.up("Meta");
   await pg.waitForTimeout(200);
 };

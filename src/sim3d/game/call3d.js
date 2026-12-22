@@ -1200,7 +1200,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     senses.start(ctx);
     ambient = createAmbient(ctx, ...senses.ambientOut());
     ambient.setVolume(ambientGain(settings.get()));
-    if (walkUp) { roomTone = createRoomTone(ctx); roomTone.setVolume(ambientGain(settings.get())); }
+    // Through the mixer's ambience bus, like the street bed, so it dips under speech with it.
+    if (walkUp) { roomTone = createRoomTone(ctx, senses.ambientOut()[0] ?? ctx.destination); roomTone.setVolume(ambientGain(settings.get())); }
   }, { once: true });
   let quality = settings.get().graphicsQuality;
   settings.subscribe((v) => { if (v.graphicsQuality !== quality) look.setQuality((quality = v.graphicsQuality)); });
@@ -1384,18 +1385,19 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
     }
     interiorLights?.update(dtS);
+    let indoors = 0;
     if (roomTone) {
       // How far inside the player is: the building's own walls are what quiet the street, so this is
       // simply whether they are standing in it, with an open street door letting some of it back in.
       const l = toLocal && foot.active ? toLocal(foot.position.x, foot.position.z) : null;
       const inside = l && Math.abs(l.x) < (walkUp?.plan.X ?? 0) && Math.abs(l.z) < (walkUp?.plan.Z ?? 0) ? 1 : 0;
       const kit = walkUp && l ? Math.max(0, 1 - Math.hypot(l.x - walkUp.plan.rooms.kitchen.x, l.z - walkUp.plan.rooms.kitchen.z) / 6) : 0;
-      roomTone.setInside(inside);
+      roomTone.setInside(inside); indoors = inside;
       roomTone.update(dtS, { kitchen: kit });
     }
     if (ambient) {
       const d = world?.doors.nearest(foot.position.x, foot.position.z), at = foot.active ? foot.position : chassis.position;
-      ambient.update({ speed: veh.forwardSpeed(), throttle: veh.input.throttle, inCab: earsIn, onFoot: foot.active,
+      ambient.update({ speed: veh.forwardSpeed(), throttle: veh.input.throttle, inCab: earsIn, onFoot: foot.active, indoors,
         at: { x: at.x, z: at.z }, surface: heard.surface, cars: traffic?.cars,
         doors: { ...(doors && { driver: doors.isOpen("driver"), side: doors.isOpen("side"), rearDriver: doors.isOpen("rearDriver") }),
           ...(d && { [d.name]: world.doors.isOpen(d.name) }) } });

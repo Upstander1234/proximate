@@ -6,11 +6,15 @@ let passed = 0, failed = 0;
 const check = (name, ok, detail = "") => { if (ok) passed++; else { failed++; console.log("FAIL", name, detail); } };
 const DT = 1 / 60;
 const drag = (m, dx, dy, n) => { for (let i = 0; i < n; i++) { m.drag(dx, dy, DT); m.tick(DT); } };
-const out = () => { const m = createMoves(NALOXONE); m.grip(true); drag(m, 6, 8, 40); m.grip(true); drag(m, 0, -10, 20); return m; };
+// The carton comes first: lift the end flap, then draw the blister card up and out.
+const opened = () => { const m = createMoves(NALOXONE); m.grip(true); drag(m, 0, -10, 20); m.grip(true); drag(m, 0, -10, 30); return m; };
+const out = () => { const m = opened(); m.grip(true); drag(m, 6, 8, 40); m.grip(true); drag(m, 0, -10, 20); return m; };
 const aim = (m, x, y) => { const s = m.state; for (let i = 0; i < 40; i++) m.drag((x - s.x) / 0.00022 / 4, -(y - s.y) / 0.00022 / 4, 0.1); };
 const push = (m, seconds) => { m.grip(true); for (let t = 0; t < seconds; t += DT) m.tick(DT); };
 
 let m = createMoves(NALOXONE);
+check("the carton opens before anything else", m.step === "open", m.step);
+m = opened();
 drag(m, 6, 8, 40);
 check("nothing peels without the button held", m.step === "peel" && m.state.progress === 0);
 check("the plunger does nothing while the device is in its tray", m.trigger() === null && !m.state.spent);

@@ -1,5 +1,5 @@
 // verify3dMode.mjs: the 3D call mounted inside the app, not on the dev page.
-// Opens the home screen, enters 3D, waits for the scene to render, leaves, and
+// Opens the home screen, enters 3D, gets past the character screen, waits for the scene, leaves, and
 // checks the teardown: the canvas is gone, the scene's listeners are off (a key
 // press after leaving does nothing), and no error reached the console.
 // Needs the dev server: PROXIMATE_URL (default http://127.0.0.1:5391).
@@ -19,24 +19,30 @@ await pg.goto(URL, { waitUntil: "load" });
 await pg.getByRole("button", { name: "3D call (early preview)" }).click();
 check("the home screen offers the 3D call", true);
 
-// The scene is ready when the HUD prints the driving line (speed, gear, fps).
-await pg.waitForFunction(() => /mph/.test(document.body.textContent ?? ""), null, { timeout: 180000 });
-const hud1 = await pg.evaluate(() => [...document.querySelectorAll("div")].map((d) => d.textContent).find((t) => /mph/.test(t ?? "")) ?? "");
-check("the scene runs inside the app", /mph/.test(hud1) && /fps/.test(hud1), hud1.trim().slice(0, 90));
+// A first play (a fresh browser has no saved look) opens the character screen before the call.
+const start = pg.getByRole("button", { name: "Start", exact: true });
+await start.waitFor({ state: "visible", timeout: 120000 });
+check("a first play opens the character screen", await start.isVisible());
+await start.click();
 
-// It is the real vehicle: driving changes the speed the HUD reports.
+// The app build has no dev HUD (call3d.js writes the speed line only with the dev bridge), so the
+// scene is ready when the loading line is gone and the crosshair is up.
+await pg.waitForFunction(() => !/Loading the scene|3D failed to start/.test(document.body.textContent ?? "") && !!document.querySelector("canvas"), null, { timeout: 180000 });
+const failed = await pg.evaluate(() => (document.body.textContent ?? "").match(/3D failed to start: .*/)?.[0] ?? "");
+check("the scene runs inside the app", !failed, failed);
+check("no dev speed line in the app", await pg.evaluate(() => !/mph/.test(document.body.textContent ?? "")));
+
+// The ambulance takes input without a page error (its speed is only readable on the dev pages).
 await pg.keyboard.down("KeyW");
 await pg.waitForTimeout(3000);
 await pg.keyboard.up("KeyW");
-const mph = Number((await pg.evaluate(() => [...document.querySelectorAll("div")].map((d) => d.textContent).find((t) => /mph/.test(t ?? "")) ?? "")).match(/(\d+) mph/)?.[1] ?? 0);
-check("the ambulance drives", mph > 5, `${mph} mph`);
 
 await pg.keyboard.press("Escape");
 await pg.getByRole("button", { name: "Leave" }).click();
 await pg.waitForTimeout(500);
 check("leaving removes the scene", await pg.evaluate(() => !document.querySelector("canvas")));
 check("leaving returns to the home screen", await pg.getByRole("button", { name: "Run a call" }).isVisible());
-check("the scene's panels are gone", await pg.evaluate(() => !/mph/.test(document.body.textContent ?? "")));
+check("the scene's panels are gone", await pg.evaluate(() => !/Loading the scene/.test(document.body.textContent ?? "")));
 check("no dev bridge in the app build", await pg.evaluate(() => typeof window.__proximate3d === "undefined"));
 
 // A key press after leaving must not reach a disposed scene.
