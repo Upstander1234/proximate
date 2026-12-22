@@ -8,6 +8,8 @@ import { loadScenario } from "./scenario3d.js";
 import { pupilState } from "../../physio/pupils.js";
 import { applyAdjunctAttempt } from "../../physio/airwayAttempt.js";
 import { patientSigns } from "./patientSigns.js";
+import { bvmFio2 } from "../../call/bvmQuality.js";
+import { PROCS } from "../../data/procedures.js";
 import { createRefusal } from "./refusal.js";
 import { createFamily } from "./family.js";
 
@@ -117,13 +119,20 @@ export function createPatientRuntime(scenario = "od") {
    * (bvmQuality.js, the rule the 2D minigame uses); the engine scales its assisted ventilation by
    * them and lets them lapse 12 s after the last update. The first push starts the dose.
    */
-  function bvm(volQ, rateQ) {
+  let bvmDose = null;
+  function bvm(volQ, rateQ, seal = 1) {
     const pat = activePatient(s);
     pat.bvmVolQ = volQ; pat.bvmRateQ = rateQ; pat._bvmQualityAt = s.t;
     s.bvm = 1; s.done.bvm = 1;
-    if (!s.doses.some((d) => d.id === "bvm")) giveDose(s, { id: "bvm", at: s.t });
+    // The seal decides the oxygen fraction as well as the volume: what the mask is delivering now,
+    // not what the bag holds. Handed over on the dose record, the way the hands-on oxygen
+    // interaction hands over its own flow (pk.js reads `fio2` there in place of the nominal value).
+    const fio2 = bvmFio2(PROCS.bvm?.fx?.fio2 ?? 1, seal);
+    if (!bvmDose || !s.doses.includes(bvmDose)) bvmDose = s.doses.find((d) => d.id === "bvm") ?? null;
+    if (bvmDose) bvmDose.fio2 = fio2;
+    else bvmDose = giveDose(s, { id: "bvm", at: s.t, fio2 });
   }
-  function stopBvm() { dropDose((d) => d.id === "bvm"); }
+  function stopBvm() { dropDose((d) => d.id === "bvm"); bvmDose = null; }
 
   /**
    * Take a dose back off the patient. `s.doses` is only the record of what was given: pk.js builds
