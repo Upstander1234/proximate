@@ -109,7 +109,7 @@ its background.
   "mos"` saves still run the manual setup wizard).
 - New art/audio assets get a spec `.md` under `src/assets/<category>/` first.
 
-## Known bugs, not yet fixed
+## Known bugs from the 2026-12-22 click-through (not fixed)
 
 - **3D character: black patches on the chest.** Two dark vertical slivers show
   through the default T-shirt on Body A (character screen, "T-shirt and
@@ -158,7 +158,8 @@ Simulator ("Go on shift") and phone layout (same click-through):
 
 The 3D `tools/browser/verify*.mjs` scripts mostly fail or time out on this
 branch. `verify3dMode` is stale (it waits for a "mph" HUD line that only the dev
-bridge page writes); the others were not triaged.
+bridge page writes); the others were not triaged. Draft PR 18 updates
+`verify3dMode` and other 3D checks; drop this paragraph if it merges.
 
 ## Physiology debug console
 
