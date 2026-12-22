@@ -1,0 +1,65 @@
+// verifyShiftScore.mjs: the end-of-shift score (Medical Education Mode in 3D) and the Zero-To-Hero QA
+// review (src/sim3d/shift/shiftScore.js). Pure: no browser.
+//   node src/scripts/verifyShiftScore.mjs
+import { rateCall, shiftScore, shiftScoreLines, qaReview, gradeOf } from "../sim3d/shift/shiftScore.js";
+import { JOBS } from "../campaign/life.js";
+
+let pass = 0, fail = 0;
+const ok = (cond, msg) => { if (cond) pass++; else { fail++; console.log("FAIL", msg); } };
+
+const stable = { hr: 88, sbp: 128, spo2: 97, rr: 16, rhythm: "sinus" };
+const call = (o = {}) => ({ scen: "od", title: "Maria Lopez", complaint: "found unresponsive", kind: "ems", impression: "opioid", correct: true,
+  died: false, vitals: stable, measured: ["pr", "bp", "spo2"], handoff: true, findings: 4, treatments: ["naloxone"], ...o });
+
+// A call's rating.
+const best = rateCall(call());
+ok(best.stab === 100 && best.practice === 100 && best.grade === "A" && best.gaps.length === 0, `a complete call with a stable patient is an A (${best.overall})`);
+const died = rateCall(call({ died: true, vitals: { ...stable, hr: 0, rhythm: "asystole" } }));
+ok(died.stab === 6 && died.grade === "F" && /died/.test(died.line), "a death is an F, and the line says why");
+const noLook = rateCall(call({ measured: [], findings: 0 }));
+ok(noLook.practice < best.practice && noLook.gaps.includes("pulse not measured") && noLook.gaps.includes("little assessment on the record"), "not looking costs care points and is named");
+ok(rateCall(call({ measured: [] })).stab === best.stab, "not measuring cannot hide a patient's state: stability reads the true vitals");
+const lowSat = rateCall(call({ vitals: { ...stable, spo2: 84 } }));
+ok(lowSat.stab < 100 && lowSat.outOfRange.includes("oxygen saturation"), "a patient handed over hypoxic loses stability points");
+const arrested = rateCall(call({ vitals: { ...stable, hr: 0, rhythm: "VF" } }));
+ok(arrested.stab <= 40, "a patient in arrest is never rated stable");
+ok(rateCall(call({ impression: null, correct: false })).gaps[0] === "no impression declared", "no impression is the first gap");
+ok(rateCall(call({ correct: true, findings: 1 })).practice < rateCall(call({ findings: 2 })).practice, "a right guess with little assessment is marked down");
+const patrol = rateCall(call({ kind: "patrol", handoff: false }));
+ok(!patrol.gaps.includes("no handoff report"), "a PATROL call hands over at the curb: no report is asked for");
+ok(rateCall(call({ handoff: false })).gaps.includes("no handoff report"), "an ambulance call without a report is marked");
+ok(gradeOf(90) === "A" && gradeOf(89) === "B" && gradeOf(59) === "F", "grade bands");
+
+// The shift.
+const sh = shiftScore([call(), call({ scen: "benignFaint", measured: ["pr"], findings: 1 }), call({ scen: "respArrest", died: true })]);
+ok(sh.calls.length === 3 && sh.survived === 2 && sh.correct === 3, "the shift counts survivors and correct impressions");
+ok(sh.best.scen === "od" && sh.worst.scen === "respArrest", "best and worst call");
+ok(sh.overall === Math.round(sh.calls.reduce((a, c) => a + c.rating.overall, 0) / 3) && sh.grade === gradeOf(sh.overall), "the shift grade is the mean of its calls");
+ok(sh.workOn.length && sh.workOn[0].count >= sh.workOn.at(-1).count, "what to work on, most common first");
+const lines = shiftScoreLines(sh);
+ok(lines[0].startsWith(`Shift grade ${sh.grade}`) && lines.some((l) => l.startsWith("Call 3, Maria Lopez")), "the score screen lists every call");
+ok(lines.every((l) => !/\u2014/.test(l)), "no em dashes on the score screen");
+const empty = shiftScore([]);
+ok(empty.grade === null && shiftScoreLines(empty).length === 1, "a shift with no finished call says so");
+
+// The Zero-To-Hero review: words from a person, no numbers.
+// A job's own name may hold digits ("911 EMT"); the review's own words hold none.
+const digits = (rv, job = {}) => rv.paragraphs.join(" ").replaceAll(job.name ?? "\u0000", "").match(/\d/);
+for (const [id, job] of Object.entries(JOBS)) {
+  const rv = qaReview([call(), call({ measured: ["pr"] })], { id, name: job.name, uniform: job.uniform });
+  ok(rv.paragraphs.length >= 3 && !digits(rv, job) && !/\u2014/.test(rv.paragraphs.join(" ")), `${id}: a review in words (${rv.reviewer})`);
+}
+const clean = qaReview([call(), call({ scen: "benignFaint" })], { id: "ems911", name: "County 911 EMT", uniform: "ems911" });
+ok(clean.reviewer === "the county QA coordinator" && /Nothing to correct|Clean charts/.test(clean.paragraphs.at(-1)), "a clean shift gets a short, plain sign-off");
+const bad = qaReview([call({ died: true }), call({ impression: null, correct: false, measured: [], findings: 0, handoff: false })], { id: "ems911", uniform: "ems911" });
+const text = bad.paragraphs.join(" ");
+ok(/did not survive/.test(text) && /sit down and walk through/.test(text), "a death is raised as a conversation, not a score");
+ok(/no field impression/.test(text) && /blood pressure/.test(text) && /no handoff report/.test(text) && /thin/.test(text), "each gap is named in plain words");
+ok(/Find me before your next shift/.test(bad.paragraphs.at(-1)), "after a death the reviewer asks to meet");
+ok(!digits(bad), "no numbers in a hard review either");
+ok(qaReview([], {}).paragraphs.length === 1, "a shift with no closed call has nothing to review");
+const again = qaReview([call(), call({ scen: "x" })], { id: "ift", uniform: "ift" });
+ok(JSON.stringify(again) === JSON.stringify(qaReview([call(), call({ scen: "x" })], { id: "ift", uniform: "ift" })), "the same shift reads the same way twice");
+
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

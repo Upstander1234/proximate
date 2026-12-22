@@ -1,0 +1,9 @@
+// Cloudflare Workers Builds runs `npm run build`, then `npx wrangler versions upload`.
+// The game is a static site, so the Worker only serves the built files in ./dist.
+{
+  "name": "proximate",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist"
+  }
+}

@@ -1,37 +1,63 @@
 // thirdPerson.js: the player's own body, seen from behind and above the shoulder. C toggles it while on
 // foot. The body is the character from the first-play screen (ui/customize.js): its build, height, shape,
-// skin and hair, in the EMS uniform, since a call is worked on duty. It walks when the player walks. The
+// skin and hair, in the EMS uniform, since a call is worked on duty, or in what opts.look() says (life mode:
+// the save's own look and the clothes worn now; dress() puts a changed look on). It walks when the player walks. The
 // camera pulls in where a wall, a vehicle or a person would come between it and the head. Off while kneeling at
 // the patient's face and during close-ups.
+// The same body is there in first person too (owner, 2026-12-21: the full body when looking down): drawn a
+// little behind the eye with its head folded away, so the player sees their own chest, legs and feet. Its arms
+// fold away while the hands-on arms (people/handsOn.js) are out, so there are never two pairs.
 import { FreeCamera, Vector3, Ray } from "@babylonjs/core";
 import { spawnPerson } from "../people/person.js";
-import { savedLook, applyLook, DEFAULT_LOOK } from "../ui/customize.js";
+import { savedLook, applyLook, bodyMeshOf, DEFAULT_LOOK } from "../ui/customize.js";
+import { createOutfitSlot } from "../people/playerOutfit.js";
+import { applyToon } from "../render/toon.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
 import { EYE_M } from "./onFoot.js";
 
 const BACK = 2.4, UP = 0.35, STRIDE = 1.4; // camera distance and rise (m); one gait cycle per 1.4 m
+// First person: how far the body stands behind the eye, so the neck and shoulders stay out of the near plane,
+// and how far its own eye height may differ from the camera's before the feet would show it [G].
+const FP_BACK = 0.16, FP_EYE_SLACK = 0.2, EYE_ABOVE_HEAD_JOINT = 0.09;
+const FOLD = 0.001; // a joint scaled to this is out of sight
 
-export function createThirdPerson(scene, foot, { signal, allowed = () => true } = {}) {
+const onDuty = () => ({ ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" });
+
+export function createThirdPerson(scene, foot, { signal, allowed = () => true, look: lookOf = onDuty, firstPersonBody = true } = {}) {
   const cam = new FreeCamera("thirdCam", new Vector3(0, EYE_M, 0), scene);
   cam.minZ = 0.05;
   cam.fov = foot.camera.fov;
-  let on = false, person = null, loading = null, phase = 0, last = null;
+  let on = false, person = null, loading = null, phase = 0, last = null, gone = false;
+  let handsShown = () => false, bodyEye = null, mode = null;
   const own = new Set();
+  let outfits = null, model = null;
+
+  // Put the look on the loaded body: a file outfit loads the first time it is worn.
+  async function wear(p, look) {
+    const meshes = p.root.getChildMeshes(false).filter((m) => !outfits.meshes.includes(m));
+    const worn = await applyLook(meshes, p.root, look, outfits);
+    for (const m of worn) { if (!own.has(m)) applyToon({ getChildMeshes: () => [m] }, scene); m.checkCollisions = false; own.add(m); }
+  }
 
   function load() {
     loading ??= (async () => {
-      const look = { ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" };
+      const look = lookOf();
+      model = look.body;
       const p = await spawnPerson(scene, { model: `player_${look.body}` }, { name: "self" });
+      if (gone || scene.isDisposed) { p.dispose(); return null; } // left 3D while it loaded
       const meshes = p.root.getChildMeshes(false);
-      applyLook(meshes, p.root, look);
+      outfits = createOutfitSlot(scene, bodyMeshOf(meshes), { prefix: "self_" });
+      await wear(p, look);
+      if (gone || scene.isDisposed) { p.dispose(); return null; }
       const hair = createHairSlot(scene, p.joints.Head);
       const worn = await hair.wear(look.body, look.hair, look.hairColor);
+      if (gone || scene.isDisposed) { p.dispose(); return null; }
       for (const m of worn) own.add(m);
       swing = createHairSwing(worn, p.joints.Head);
       for (const m of meshes) { m.isPickable = false; m.checkCollisions = false; own.add(m); }
       person = p;
-      person.root.setEnabled(on);
+      person.root.setEnabled(false);
       return p;
     })();
     return loading;
@@ -41,7 +67,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
     if (want === on) return;
     on = want;
     scene.activeCamera = on ? cam : foot.camera;
-    if (on) load();
+    if (on) { load(); swing?.reset(); }
     person?.root.setEnabled(on);
     last = null;
   }
@@ -56,6 +82,17 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
   const walls = (m) => m.isEnabled() && m.isVisible && (m.isPickable || m.checkCollisions) && !own.has(m);
 
   let swing = null;
+  /** Fold a joint (and everything hung from it, such as the hair) out of sight, or bring it back. */
+  function fold(joint, away) { joint?.scaling.setAll(away ? FOLD : 1); }
+  /** The body's eye height above its feet, standing, from where its head joint is. */
+  function measureEye() {
+    person.setPose("stand");
+    const r = person.root;
+    r.computeWorldMatrix(true);
+    for (const j of [person.joints.Hips, person.joints.Head]) j?.computeWorldMatrix(true);
+    const head = person.joints.Head;
+    return head ? head.getAbsolutePosition().y - r.position.y + EYE_ABOVE_HEAD_JOINT : EYE_M;
+  }
   function update(dt) {
     if (person?.root.isEnabled()) swing?.update(dt);
     if (on && (!foot.active || !allowed())) {
@@ -65,17 +102,33 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
     if (!on && scene.activeCamera === cam) scene.activeCamera = foot.camera;
     if (on && scene.activeCamera === foot.camera) scene.activeCamera = cam; // foot.enter (a door, the stairs) took it back
     // A close-up (interact/session.js) borrows the view and gives this camera back when it ends.
-    person?.root.setEnabled(on && scene.activeCamera === cam);
-    if (!on || !person) return;
+    const first = firstPersonBody && !on && foot.active && scene.activeCamera === foot.camera;
+    if (first && !loading) load();
+    const shown = on && scene.activeCamera === cam ? "third" : first ? "first" : null;
+    if (!person) return;
+    person.root.setEnabled(!!shown);
+    if (shown !== mode) {
+      mode = shown; last = null;
+      fold(person.joints.Head, mode === "first");
+      for (const j of ["UpperArm_L", "UpperArm_R"]) fold(person.joints[j], false);
+    }
+    if (!shown) return;
+    if (mode === "first") for (const j of ["UpperArm_L", "UpperArm_R"]) fold(person.joints[j], handsShown());
     const eye = foot.position, yaw = foot.yaw;
     const ground = eye.y - EYE_M;
     const r = person.root;
     r.rotationQuaternion = null;
-    r.position.set(eye.x, ground, eye.z);
+    if (mode === "first") {
+      // Its own eye at the camera's height (within the slack), standing a hand's width behind it.
+      bodyEye ??= measureEye();
+      const lift = Math.max(-FP_EYE_SLACK, Math.min(FP_EYE_SLACK, EYE_M - bodyEye));
+      r.position.set(eye.x - Math.sin(yaw) * FP_BACK, ground + lift, eye.z - Math.cos(yaw) * FP_BACK);
+    } else r.position.set(eye.x, ground, eye.z);
     r.rotation.set(0, yaw + Math.PI, 0);
     const moved = last ? Math.hypot(eye.x - last.x, eye.z - last.z) : 0;
     last = { x: eye.x, z: eye.z };
     if (dt > 0 && moved / dt > 0.2) { phase += moved / STRIDE; person.setPose("walk", phase); } else person.setPose("stand");
+    if (mode === "first") return;
 
     const pitch = foot.camera.rotation.x; // down is positive
     const dir = new Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
@@ -100,7 +153,24 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true } 
   return {
     camera: cam, update,
     get active() { return on; },
+    /** fn() -> true while the hands-on arms are out; the first-person body folds its own arms then. */
+    setHandsShown(fn) { handsShown = fn ?? (() => false); },
+    /** True for a mesh of the player's own body or hair (not a wall, for sound and camera probes). */
+    owns: (m) => own.has(m),
+    /** Put opts.look() on again (the clothes changed). A change of build reloads the body. */
+    async dress() {
+      if (!person) return;
+      const look = lookOf();
+      if (look.body !== model) {
+        const old = person; person = null; loading = null; swing = null; bodyEye = null; mode = null;
+        outfits?.dispose(); old.dispose(); own.clear();
+        const p = await load();
+        p?.root.setEnabled(on);
+        return;
+      }
+      await wear(person, look);
+    },
     off: () => set(false),
-    dispose() { person?.dispose(); cam.dispose(); },
+    dispose() { gone = true; outfits?.dispose(); person?.dispose(); cam.dispose(); },
   };
 }

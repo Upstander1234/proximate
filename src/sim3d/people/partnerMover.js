@@ -96,6 +96,13 @@ export function createPartnerMover({ person, seat, door, ground }) {
       if (mode === "seat") stepOut();
       const last = trail[trail.length - 1];
       if (!last || Math.hypot(player.x - last.x, player.z - last.z) > SPACING) trail.push({ x: player.x, z: player.z });
+      if (work?.walk) {
+        // An errand: walk to the point and say so on arrival. Nobody kneels on the way.
+        spot = null;
+        if (!rise(dt)) return false;
+        mode = "going";
+        return walkTo(work.at, WALK, dt) <= 0.05;
+      }
       if (work) {
         // Kneel where the player is not. The place is kept until the player moves onto it.
         if (!spot || spot.key !== work.key || Math.hypot(player.x - spot.x, player.z - spot.z) < CLEAR_M) {

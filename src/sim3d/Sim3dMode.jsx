@@ -1,9 +1,17 @@
-// Sim3dMode: the 3D call mounted inside the app. Everything heavy (Babylon, Havok,
+// Sim3dMode: the 3D calls mounted inside the app, as a Medical Education shift: one call after another,
+// each graded when its debrief closes, until the player ends the shift and gets its score
+// (shift/shiftScore.js). Leaving a call from the pause menu ends the shift there. Everything heavy (Babylon, Havok,
 // the world, the models) is behind this file's own import, so it only downloads
 // when the player opens 3D (RootApp loads it with React.lazy).
 import { useEffect, useRef, useState } from "react";
 import { startCall3d } from "./game/call3d.js";
 import { PLAYABLE } from "./call/scenario3d.js";
+import { openCustomizer, savedLook } from "./ui/customize.js";
+import { createShiftPanel } from "./shift/shiftPanel.js";
+
+// One character screen at a time, however often the effect below runs (React runs it twice in development).
+let customizing = null;
+const ensureLook = () => (savedLook() ? Promise.resolve() : (customizing ??= openCustomizer().finally(() => { customizing = null; })));
 
 export default function Sim3dMode({ onExit }) {
   const canvasRef = useRef(null);
@@ -14,32 +22,67 @@ export default function Sim3dMode({ onExit }) {
   const leave = useRef(onExit);
   useEffect(() => { leave.current = onExit; }, [onExit]);
 
+  // The shift: the results of the calls run so far, and which call is up (a new one starts each time).
+  const shift = useRef({ results: [], panel: null });
+  const [round, setRound] = useState(0);
+
   useEffect(() => {
     let disposed = false, handle = null;
-    // Dispatch decides what the call is.
-    startCall3d({ params: { scen: PLAYABLE[Math.floor(Math.random() * PLAYABLE.length)] }, canvas: canvasRef.current, hud: hudRef.current, onLeave: () => leave.current?.() })
+    const s = shift.current;
+    s.panel ??= createShiftPanel();
+    // Dispatch decides what the call is; none twice in a shift until every call has been run.
+    const done = new Set(s.results.map((r) => r.scen));
+    const fresh = PLAYABLE.filter((k) => !done.has(k));
+    const pool = fresh.length ? fresh : PLAYABLE;
+    const scen = pool[Math.floor(Math.random() * pool.length)];
+    const finish = () => {
+      if (!s.results.length) { leave.current?.(); return; }
+      s.panel.summary(s.results, { onDone: () => leave.current?.() });
+    };
+    // A finished call brings its result; the pause menu's Leave brings none and ends the shift.
+    // It is called from inside the call's own frame, so the call is thrown away on the next tick.
+    const onLeave = (result) => {
+      const h = handle; handle = null; setReady(false);
+      setTimeout(() => h?.dispose(), 0);
+      if (!result) { finish(); return; }
+      s.results.push(result);
+      s.panel.between(result, s.results.length, { onNext: () => setRound((n) => n + 1), onEnd: finish });
+    };
+    // First play: the player makes their character before the call.
+    ensureLook()
+      .then(() => (disposed ? null : startCall3d({ params: { scen }, canvas: canvasRef.current, hud: hudRef.current, onLeave })))
       .then((h) => {
+        if (!h) return;
         // Unmounted while the models were still loading: throw the scene away.
         if (disposed) h.dispose();
         else { handle = h; setReady(true); }
       })
       .catch((e) => { if (!disposed) setError(e.message ?? String(e)); });
     return () => { disposed = true; handle?.dispose(); };
-  }, []);
+  }, [round]);
+  useEffect(() => () => { shift.current.panel?.dispose(); }, []);
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#0f1417" }}>
+    <div style={{ position: "fixed", inset: 0, background: "#0E100E" }}>
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block", outline: "none" }} />
       <div
         ref={hudRef}
-        style={{ position: "fixed", left: 12, bottom: 12, color: "#cfe", font: "13px/1.4 ui-monospace, monospace",
-          background: "#0f1417cc", padding: "6px 10px", borderRadius: 4, pointerEvents: "none" }}
+        style={{ position: "fixed", left: 12, bottom: 12, color: "#E8E6DD", font: "500 12px/1.4 'IBM Plex Mono', ui-monospace, monospace",
+          background: "#0E100Ecc", borderRadius: 3, padding: "6px 10px", pointerEvents: "none" }}
       >
         {error ? `3D failed to start: ${error}` : ready ? "" : "Loading the scene..."}
       </div>
       {ready ? (
         <div style={{ position: "fixed", left: "50%", top: "50%", width: 6, height: 6, margin: -3, borderRadius: 3,
           background: "#fffc", boxShadow: "0 0 0 1px #0008", pointerEvents: "none" }} />
+      ) : null}
+      {error ? (
+        <button type="button" onClick={() => leave.current?.()}
+          style={{ position: "fixed", left: "50%", top: "50%", transform: "translate(-50%, -50%)", padding: "10px 18px",
+            font: "15px system-ui, sans-serif", color: "#e8f2f5", background: "#1c2a33", border: "1px solid #3b5562", borderRadius: 8, cursor: "pointer" }}
+        >
+          Back to the menu
+        </button>
       ) : null}
     </div>
   );

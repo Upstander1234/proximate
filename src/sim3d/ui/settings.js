@@ -9,6 +9,10 @@ export const SPEC = {
   sirenVolume: { label: "Siren volume", min: 0, max: 1, step: 0.05, def: 1 },
   ambientVolume: { label: "Engine and street volume", min: 0, max: 1, step: 0.05, def: 0.8 },
   monitorVolume: { label: "Monitor volume", min: 0, max: 1, step: 0.05, def: 0.8 },
+  // Off by default: the owner's notes have no score under a call (owner, 2026-12-21: music is a setting).
+  backgroundMusic: { label: "Background music", toggle: true, def: false },
+  musicVolume: { label: "Music volume", min: 0, max: 1, step: 0.05, def: 0.5 },
+  captions: { label: "Captions", toggle: true, def: true },
   mouseSensitivity: { label: "Mouse sensitivity", min: 0.25, max: 3, step: 0.05, def: 1 },
   textSize: { label: "Text size", min: 0.8, max: 1.6, step: 0.1, def: 1 },
   reducedMotion: { label: "Reduced motion", toggle: true, def: false },
@@ -73,7 +77,7 @@ export function settingsRows(store, doc = document) {
   const v = store.get();
   return Object.entries(SPEC).map(([key, s]) => {
     const row = doc.createElement("label");
-    row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:12px";
+    row.className = "px-row";
     const name = doc.createElement("span");
     name.textContent = s.label;
     const input = doc.createElement("input");
@@ -87,6 +91,7 @@ export function settingsRows(store, doc = document) {
         sel.append(o);
       }
       sel.value = v[key];
+      sel.className = "px-field";
       sel.onchange = () => store.set(key, sel.value);
       row.append(name, sel);
       return row;
@@ -102,7 +107,7 @@ export function settingsRows(store, doc = document) {
       input.value = String(v[key]);
       const out = doc.createElement("span");
       out.textContent = format(key, v[key]);
-      out.style.cssText = "min-width:4em;text-align:right";
+      out.className = "px-num";
       input.oninput = () => { store.set(key, Number(input.value)); out.textContent = format(key, store.get()[key]); };
       row.append(name, input, out);
     }

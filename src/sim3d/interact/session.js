@@ -120,7 +120,8 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
   listen("contextmenu", () => {});
   listen("click", () => { if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); });
   listen("keydown", (e) => { if (e.code === "Space" && !e.repeat) press(); else if (e.code === "Escape") end(); });
-  listen("keyup", () => {});
+  // Key releases are not swallowed: a key held when the close-up opened (W, Shift) must
+  // still come up for the feet, or the player walks off on their own afterward.
   addEventListener("pointerlockchange", () => {
     if (document.pointerLockElement === canvas) locked = true; else if (live && locked) end();
   }, { signal });

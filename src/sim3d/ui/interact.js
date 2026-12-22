@@ -18,20 +18,20 @@
 // step further out, so a size inside a group inside the ring is still one slide.
 // The patient's own actions come grouped, through ./medicalMenu.js.
 
+import { ensureLook, FONT, INK } from "./look.js";
+
 const Z = 20;
 const RADIUS = 150;        // px from the crosshair to the root ring
 const CHILD_GAP = 30;      // px between stacked children
 const COL_GAP = 120;       // px from a branch to its children's column
 const EDGE = 90;           // px kept clear of the window edge, so a deep column stays readable
 
+// The pills themselves are styled by look.js (.px-pill); these place the parts.
 const CSS = {
-  wrap: `position:fixed;inset:0;z-index:${Z};font:13px system-ui,sans-serif;color:#eaf1f4;pointer-events:none;display:none`,
-  dot: "position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#eaf1f4cc",
-  caption: "position:absolute;left:50%;top:calc(50% + 26px);transform:translate(-50%,0);max-width:40vw;text-align:center;color:#a9c3cf;text-shadow:0 1px 3px #000",
-  pill: "position:absolute;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap;padding:5px 11px;border-radius:14px;background:#0f1c24e6;border:1px solid #3b5562;cursor:pointer;font:inherit;color:inherit",
-  on: "background:#1d4055f0;border-color:#7fd7ff;color:#ffffff",
-  off: "opacity:0.55;cursor:default",
-  branch: "position:absolute;height:1px;transform-origin:0 50%;background:#3b556299",
+  wrap: `position:fixed;inset:0;z-index:${Z};font:15px ${FONT.body};color:${INK.text};pointer-events:none;display:none`,
+  dot: `position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:${INK.vis};box-shadow:0 0 0 1px #000a`,
+  caption: `position:absolute;left:50%;top:calc(50% + 24px);transform:translate(-50%,0);max-width:40vw;text-align:center;`
+    + `font:500 14px/1.35 ${FONT.body};color:${INK.text};text-shadow:0 1px 3px #000,0 0 12px #000`,
 };
 
 const val = (v, ctx) => (typeof v === "function" ? v(ctx) : v);
@@ -41,6 +41,7 @@ const val = (v, ctx) => (typeof v === "function" ? v(ctx) : v);
  * signal: an AbortSignal that takes the listeners off again.
  */
 export function createInteraction({ host = document.body, signal } = {}) {
+  ensureLook();
   const wrap = document.createElement("div");
   wrap.style.cssText = CSS.wrap;
   const dot = document.createElement("div");
@@ -68,9 +69,11 @@ export function createInteraction({ host = document.body, signal } = {}) {
     b.dataset.interact = node.id;
     b.textContent = val(node.label, state.ctx);
     const disabled = !!val(node.disabled, state.ctx);
-    b.style.cssText = CSS.pill + `;left:${x}px;top:${y}px` + (disabled ? ";" + CSS.off : "")
-      + (state.highlight === node ? ";" + CSS.on : "");
-    if (node.children) b.textContent += "  >";
+    b.className = "px-pill";
+    b.style.left = `${x}px`; b.style.top = `${y}px`;
+    if (disabled) b.dataset.off = "1";
+    if (state.highlight === node) b.dataset.on = "1";
+    if (node.children) b.dataset.branch = "1";
     b.addEventListener("pointerenter", () => highlight(node));
     b.addEventListener("click", () => commit(node));
     wrap.append(b);

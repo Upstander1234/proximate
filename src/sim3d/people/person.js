@@ -7,10 +7,19 @@ import { LoadAssetContainerAsync, Quaternion, Color3, Vector3, Matrix, Mesh, Ver
 import { applyToon, toonMaterial, TOON_STYLE } from "../render/toon.js";
 import { basePose } from "./pose.js";
 
-const containers = new Map();
+// One loaded model per scene and build. A container belongs to the scene it was
+// loaded into and is disposed with it, so a second 3D session must load its own.
+const containers = new WeakMap();
 async function container(scene, build) {
-  if (!containers.has(build)) containers.set(build, LoadAssetContainerAsync(`/models/${/^(patient|player)_/.test(build) ? build : `person_${build}`}.glb`, scene));
-  return containers.get(build);
+  let byBuild = containers.get(scene);
+  if (!byBuild) containers.set(scene, (byBuild = new Map()));
+  if (!byBuild.has(build)) {
+    const p = LoadAssetContainerAsync(`/models/${/^(patient|player)_/.test(build) ? build : `person_${build}`}.glb`, scene);
+    // A failed load is not kept, so the next spawn tries again.
+    p.catch(() => { if (byBuild.get(build) === p) byBuild.delete(build); });
+    byBuild.set(build, p);
+  }
+  return byBuild.get(build);
 }
 
 const JOINTS = ["Hips", "Spine", "Neck", "Head", "UpperArm_L", "UpperArm_R", "LowerArm_L", "LowerArm_R",

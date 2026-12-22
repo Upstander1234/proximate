@@ -69,5 +69,5 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
     }
   }
   set(quality);
-  return { setQuality: set, sun, dispose() { clear(); sky.dispose(false, true); } };
+  return { setQuality: set, sun, bounce, dispose() { clear(); sky.dispose(false, true); } };
 }

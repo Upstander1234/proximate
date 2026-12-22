@@ -9,8 +9,10 @@ import { drawNameByGender } from "../../names.js";
 
 /**
  * room: a room anchor of the residence plan. posture: supine (on the floor), floorSit (on the
- * floor against the sofa), bed (lying on it), bedSit (on its edge). bystander: who else is there
- * and where. Each row restates the scenario's own `impression` text, nothing more.
+ * floor against the sofa), bed (lying on it), bedSit (on its edge), sofaSit and sofaLie (on the
+ * living-room sofa), chairSit (in the living-room armchair). bystander: who else is there and
+ * where. painAt: where the scenario says it hurts (pose.js). Each row restates the scenario's own
+ * `impression` text, nothing more.
  *
  * withhold: which of the SCENARIO'S OWN history paragraphs the person with the patient does not
  * give until somebody reassures them ("sample" and/or "opqrst", the two vocabularies history.js
@@ -30,6 +32,27 @@ export const STAGING = {
   respArrest: { startsAtArrival: true, room: "bedroom", posture: "bed", collateral: true, complaint: "found unresponsive, barely breathing", bystander: { label: "family member", room: "hall" } },
   panicAttackHyperventilation: { room: "bedroom", posture: "bedSit", complaint: "breathing fast after an upsetting phone call", bystander: { label: "roommate", room: "hall" } },
   benignFaint: { room: "living", posture: "floorSit", complaint: "passed out and came round", bystander: { label: "roommate", room: "living" } },
+
+  // PATROL (campus volunteers on foot, the 2D Chapter 1 pool) adds these two. The frequent-flyer
+  // calls it also draws are outdoors (a court, a wall, the quad), which the call house cannot stage.
+  chronicBackPain: { room: "living", posture: "sofaSit", complaint: "back pain, worse today", bystander: { label: "wife", room: "living" } },
+  // "Curled on his side on the bed": lying on it, with his hands where it hurts. Side-lying is not a
+  // pose the body has yet.
+  testicularTorsion: { room: "bedroom", posture: "bed", painAt: "abdomen", complaint: "sudden severe groin pain", bystander: { label: "mother", room: "hall" } },
+
+  // Transfer (IFT) calls: the 2D IFT job's pool. Each one is written as a home pickup. The nursing
+  // home one (deliriumFluctuating) is left out until there is a care home to stage it in.
+  hyperkalemiaMissedDialysis: { room: "living", posture: "chairSit", complaint: "generalized weakness, missed dialysis", bystander: { label: "son", room: "living" } },
+  hypothyroidSluggish: { room: "living", posture: "chairSit", complaint: "tired and cold all the time", bystander: { label: "daughter", room: "living" } },
+  copdExacerbationCall: { room: "living", posture: "chairSit", complaint: "worse shortness of breath, known COPD", bystander: { label: "wife", room: "living" } },
+  // "Sitting in bed propped on pillows": lying on it. A propped-up pose is not one the body has yet.
+  symptomaticBradycardia: { room: "bedroom", posture: "bed", complaint: "dizzy and weak for two days", bystander: { label: "home health aide", room: "hall" } },
+  pleuralEffusionCall: { room: "bedroom", posture: "bedSit", complaint: "short of breath, worse today", bystander: { label: "daughter", room: "hall" } },
+  // "Right leg elevated": the leg itself is not posed.
+  deepVeinThrombosis: { room: "living", posture: "sofaSit", complaint: "painful swollen leg", bystander: { label: "daughter", room: "living" } },
+  bowelObstruction: { room: "living", posture: "sofaLie", painAt: "abdomen", complaint: "belly pain and vomiting", bystander: { label: "daughter", room: "living" } },
+  firstDegreeAVBlock: { room: "living", posture: "chairSit", complaint: "a fall at home", bystander: { label: "home health aide", room: "living" } },
+  covidPneumonia: { room: "living", posture: "chairSit", complaint: "low oxygen reading at home", bystander: { label: "son", room: "living" } },
 };
 
 export const PLAYABLE = Object.keys(STAGING);
