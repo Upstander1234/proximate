@@ -5,9 +5,10 @@ import { subscribeAuth, signOutUser } from "./education/auth.js";
 import { firebaseConfigured } from "./education/firebase.js";
 import AuthScreen from "./education/AuthScreen.jsx";
 
-// The 3D call brings in Babylon, Havok and the world models. It is loaded only
-// when the player opens it, so the 2D game downloads none of it.
-const Sim3dMode = lazy(() => import("./sim3d/Sim3dMode.jsx"));
+// The 3D game's start menu. It is loaded only when the player opens it, and it loads
+// Babylon, Havok and the world models only when a shift or a story starts, so the 2D
+// game downloads none of it.
+const StartMenu3d = lazy(() => import("./sim3d/StartMenu3d.jsx"));
 
 export default function RootApp() {
   const [mode, setMode] = useState(null); // null | "game" | "education" | "3d"
@@ -25,7 +26,7 @@ export default function RootApp() {
   if (mode === "3d") {
     return (
       <Suspense fallback={<div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>}>
-        <Sim3dMode onExit={() => setMode(null)} />
+        <StartMenu3d onExit={() => setMode(null)} onClassic={() => setMode("game")} />
       </Suspense>
     );
   }
@@ -40,7 +41,8 @@ export default function RootApp() {
   );
 }
 
-// The 3D call is unfinished: it shows up in development, or with ?3d on the URL.
+// The 3D game is unfinished: it shows up in development, or with ?3d on the URL.
+// The home page switches to it at the end of the move to 3D (docs/3d-migration-plan.md).
 const show3d = () => {
   try { return import.meta.env.DEV || new URLSearchParams(location.search).has("3d"); } catch { return false; }
 };
@@ -79,7 +81,7 @@ function HomePage({ onPick, user, showAuth, onShowAuth, onCloseAuth }) {
                 </button>
                 {show3d() ? (
                   <button onClick={() => onPick("3d")} className="px-cta">
-                    3D call (early preview)
+                    3D game (early preview)
                   </button>
                 ) : null}
               </div>
