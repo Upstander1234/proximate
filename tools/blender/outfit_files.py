@@ -89,7 +89,15 @@ src = open(os.path.join(ROOT, "tools", "blender", "garments.py")).read()
 a, b = src.index("co = [v.co.copy() for v in me.vertices]"), src.index("# A plain base layer")
 me = body.data
 G = dict(globals())
-exec(compile("from mathutils.bvhtree import BVHTree\n" + src[a:b], "garments.py", "exec"), G)
+# One change to that code, for these outfits only: the front drape leaves the arm alone. On the exported
+# model it reached the inside of the upper arm (in front, within 16.5 cm of the middle) and bridged it to the
+# chest, which hung a flap of cloth across each armpit, worst on the broader body.
+DRAPE = "            w = (ss(0.62, 0.66, p.z / H) * ss(0.81, 0.775, p.z / H) * ss(0.165, 0.135, abs(p.x))\n"
+assert src.count(DRAPE) == 1, "garments.py's drape weight moved: update outfit_files.py"
+ARMISH = "            w *= 1 - min(1.0, sum(x for k, x in verts[i][2].items() if k.startswith(('UpperArm', 'LowerArm', 'Hand'))) * 2)\n"
+body_src = src[a:b].replace(DRAPE + "                 * ss(-0.05, 0.25, -n.y))\n", DRAPE + "                 * ss(-0.05, 0.25, -n.y))\n" + ARMISH)
+assert body_src != src[a:b], "drape patch did not apply"
+exec(compile("from mathutils.bvhtree import BVHTree\n" + body_src, "garments.py", "exec"), G)
 ss, joint, ARM, co, nrm, main, H, SHOULDER_X = (G[k] for k in ("ss", "joint", "ARM", "co", "nrm", "main", "H", "SHOULDER_X"))
 base_neckline = G["neckline"]
 
@@ -166,8 +174,54 @@ def shape(ob):
             sk.data[v.index].co = v.co + sum((deltas[k][i] * x for i, x in ns), Vector())
 
 
+ARM_BONES = ("UpperArm", "LowerArm", "Hand")
+
+# polish.py's pant-leg pass, the one the built-in outfits had: legs stopped 2 cm under the sock top and
+# left the sock showing; it carries each leg down over the sock to rest on the shoe, with weights and shape
+# keys from the sock. Read out of polish.py (up to the line that runs it) so it stays the one copy.
+_pol = open(os.path.join(ROOT, "tools", "blender", "polish.py")).read()
+_pol = _pol[:_pol.index("\np_pants()\n")]
+PG = {}
+exec(compile(_pol, "polish.py", "exec"), PG)
+
+
+def to_shoes(obs, parts):
+    """Full-length pant legs (not shorts or briefs) down to the shoe."""
+    PG["P_"] = {o.name: o for o in bpy.data.objects}
+    PG["P_PANTS"] = [ob for ob, part in zip(obs, parts) if part["kind"] == "pants" and part.get("length", 0.055) < 0.2]
+    if PG["P_PANTS"]:
+        PG["p_pants"]()
+
+
+def fit_shoulders(ob, part):
+    """Sleeves and shoulders sit close to the skin. At the full ease (up to 2.2 cm) the cloth stood off the
+    shoulder cap and the upper arm all round, which read as padded shoulders on the broader body. There the
+    gap is brought down to 8 mm plus a third of the rest of the ease, so a jacket still sits outside the
+    top under it (their order is kept: a larger ease still stands further out)."""
+    if part["kind"] != "top" or part["sleeve"] <= 0:
+        return
+    ease = part.get("ease", 0.012)
+    lim = 0.008 + 0.3 * max(0.0, ease - 0.008)
+    names = [g.name for g in ob.vertex_groups]
+    tree = G["skin_tree"]
+    for v in ob.data.vertices:
+        arm = sum(g.weight for g in v.groups if names[g.group].startswith(ARM_BONES))
+        shoulder = ss(0.72, 0.76, v.co.z / H) * ss(0.10, 0.13, abs(v.co.x))
+        k = max(min(1.0, arm * 2), shoulder)
+        if k <= 0:
+            continue
+        hit, _, _, _ = tree.find_nearest(v.co, 0.12)
+        if hit is None:
+            continue
+        off = v.co - hit
+        d = off.length
+        if d > lim:
+            v.co = hit + off.normalized() * (d - (d - lim) * k)
+    ob.data.update()
+
+
 def build(outfit):
-    obs = []
+    obs, kinds = [], []
     # Under an open jacket nothing is draped: a draped inner top bridges the
     # bust and pokes through where the jacket's open front stays close.
     plain = any(p.get("open") for p in MORE[outfit]["parts"])
@@ -177,11 +231,15 @@ def build(outfit):
         name = f"G_{outfit}_{i}"
         ob = (G["skirt"] if part["kind"] == "skirt" else G["shell"])(("base" + name) if plain else name, part, m)
         ob.name = ob.data.name = name
+        fit_shoulders(ob, part)
         obs.append(ob)
+        kinds.append(part)
         if part.get("hood"):
             obs.append(G["hood"](f"G_{outfit}_hood", part, m))
+            kinds.append({"kind": "hood"})
     for ob in obs:
         shape(ob)
+    to_shoes(obs, kinds)
     return obs
 
 
