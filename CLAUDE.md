@@ -118,6 +118,26 @@ its background.
   `5b7b404`, so the shoulder fix did not cause it; the introducing commit is not
   identified. Repro: home, "3D call (early preview)", look at the torso.
 
+Story Mode and question bank (tester click-through, 2026-12-22, `3d-game` at
+`b372fcd`). Each seen once by the tester unless noted.
+
+- **HIGH: Story Mode progress is lost on reload.** Reaching the hub, eating,
+  waiting and reloading returns to the school choice, and the save card reads
+  "UNNAMED". The code agrees: `App.jsx` writes the save at story creation,
+  after calls and shifts, and every 5 minutes, not on hub actions or character
+  creation. Fix direction: save after each hub action.
+- The day 1 cardiac arrest at the Corner Diner has no CPR or 911 step; the
+  scene ends and nothing is logged.
+- The clock stays at 07:00 while narration says "By noon".
+- On Easy, the Eat card says $12 but charges $8.40 (difficulty cost multiplier
+  not applied to the label).
+- Money shows one decimal ("$291.6").
+- Intro captions are hard to read; the character sprite overlaps dialogue boxes
+  and action cards.
+- "Submit a Medicdle" reads like a typo and Medicdle is never explained.
+- Phone size: the question bank tab row clips the last tab.
+- Go out map labels overlap each other and the markers.
+
 ## Physiology debug console
 
 F12, Console: `proximate.help()`, `proximate.vitals()`, `proximate.watch(5)`,
