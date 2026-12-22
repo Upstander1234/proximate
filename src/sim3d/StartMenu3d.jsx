@@ -1,0 +1,222 @@
+// StartMenu3d: the front door of the 3D game (docs/3d-migration-plan.md, stage 1).
+// It does for 3D what the 2D title, disclaimer, saves and Story Mode screens do in App.jsx:
+// the liability notice, a Medical Education shift, Zero-To-Hero from a save slot, settings,
+// how it works, scope of practice and credits. It is light on purpose: the heavy 3D modules
+// (Babylon, Havok, the world) are behind the lazy imports below, so opening the menu
+// downloads none of them.
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import CreditsScreen from "../components/CreditsScreen.jsx";
+import { deleteSave } from "../saves.js";
+import { PATHS } from "../campaign/life.js";
+import { DISCLAIMER_KEY, seenDisclaimer, storySlots } from "./menu/frontDoor.js";
+import { DIFFICULTIES } from "../campaign/content/difficulty.js";
+import { LEVELS } from "../scope.js";
+import { PROCS } from "../data/procedures.js";
+import { DRUGS } from "../data/drugs.js";
+import { getScope, effectiveLvl } from "../scopes/index.js";
+import { createSettings, settingsRows } from "./ui/settings.js";
+import { ensureLook } from "./ui/look.js";
+
+const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
+const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
+
+/** What each certification level adds, under the national scope (the 2D "Scope of practice" page). */
+function scopeTable(scope = getScope("national2019")) {
+  const at = (n) => ({
+    procs: Object.entries(PROCS).filter(([id, p]) => effectiveLvl(id, p.lvl, scope) === n).map(([, p]) => p.name),
+    drugs: Object.entries(DRUGS).filter(([id, d]) => effectiveLvl(id, d.lvl, scope) === n).map(([, d]) => d.name),
+  });
+  return Object.values(LEVELS).sort((a, b) => a.n - b.n).map((lv) => ({ ...lv, ...at(lv.n) }));
+}
+
+const HOW = [
+  ["The clock never stops", "You have one pair of hands. While they are busy, the illness keeps going. The patient's clock starts when you reach them, not at the tones."],
+  ["Nothing is on screen that you did not go and get", "Vitals start blank and go stale. A pressure from four minutes ago is not a pressure. Look, listen, touch and measure."],
+  ["Everything is in the world", "Your kit is in the bag, the monitor is on its strap, the cot is in the back of the rig. Hold the interaction key on a thing to see what your hands can do with it."],
+  ["Talk to people", "Type or speak to the patient, the family and your partner. People answer what you ask, not what you meant to ask."],
+  ["You are graded on reasoning, not on guessing", "Commit with no evidence and survive anyway, and the debrief will say you got lucky. Which is worse than being wrong."],
+];
+
+function Page({ children, onBack, title }) {
+  return (
+    <div className="px-home min-h-screen w-full px-6 sm:px-12 py-8">
+      <div className="max-w-3xl">
+        {onBack ? <button onClick={onBack} className="px-home-link mb-6">Back</button> : null}
+        {title ? <h1 className="px-study-head mb-4">{title}</h1> : null}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function Disclaimer({ onDone }) {
+  return (
+    <Page title="Before you start">
+      <div className="px-home-card p-5 text-[16px] leading-relaxed text-[#D2D0C6]">
+        This is a training simulation, not medical direction. It does not replace certified EMS education,
+        your local protocols, or your medical director's authority. Nothing here is a substitute for
+        hands-on skills verification, licensure, or supervised clinical time.
+        <br /><br />
+        By continuing, you understand this is a game built to teach the shape of prehospital reasoning, and that
+        this is not a protocol reference and not medical advice.
+      </div>
+      <button className="px-cta px-cta-go mt-6" autoFocus onClick={() => {
+        try { localStorage.setItem(DISCLAIMER_KEY, "1"); } catch { /* storage unavailable */ }
+        onDone();
+      }}>I understand, continue</button>
+    </Page>
+  );
+}
+
+function Settings({ onBack }) {
+  const host = useRef(null);
+  useEffect(() => {
+    ensureLook();
+    const store = createSettings();
+    host.current?.replaceChildren(...settingsRows(store));
+  }, []);
+  return (
+    <Page title="Settings" onBack={onBack}>
+      <div ref={host} className="px-home-card p-5 flex flex-col gap-3" />
+      <p className="px-tag mt-4">Render distance and the voice and AI talk options are in the pause menu during play.</p>
+    </Page>
+  );
+}
+
+function How({ onBack }) {
+  return (
+    <Page title="How it works" onBack={onBack}>
+      <div className="flex flex-col gap-3">
+        {HOW.map(([h, b]) => (
+          <div key={h} className="px-home-card p-4">
+            <div className="font-semibold text-[#E8E6DD]">{h}</div>
+            <div className="mt-1 text-[15px] leading-relaxed text-[#A9AB9F]">{b}</div>
+          </div>
+        ))}
+      </div>
+    </Page>
+  );
+}
+
+function ScopePage({ onBack }) {
+  const rows = useMemo(() => scopeTable(), []);
+  return (
+    <Page title="Scope of practice" onBack={onBack}>
+      <p className="text-[15px] leading-relaxed text-[#A9AB9F] mb-4">
+        National EMS model, 2019. Scope is cumulative: each level can do everything below it, plus what is new here.
+        The 3D game does not have every procedure yet; the rest are being brought over from the 2D game.
+      </p>
+      <div className="flex flex-col gap-3">
+        {rows.map((lv) => (
+          <div key={lv.n} className="px-home-card p-4">
+            <div className="font-semibold text-[#E8E6DD]">{lv.name}</div>
+            <div className="text-[14px] text-[#9C9E93] mt-1">{lv.note}</div>
+            <div className="text-[13px] mt-3 text-[#D2D0C6]"><span className="text-[#9C9E93]">New procedures: </span>{lv.procs.length ? lv.procs.join(", ") : "none"}</div>
+            <div className="text-[13px] mt-1 text-[#D2D0C6]"><span className="text-[#9C9E93]">New medications: </span>{lv.drugs.length ? lv.drugs.join(", ") : "none"}</div>
+          </div>
+        ))}
+      </div>
+    </Page>
+  );
+}
+
+function StoryPick({ onBack, onPlay }) {
+  const [slots, setSlots] = useState(() => storySlots());
+  const [path, setPath] = useState(null);
+  if (path) {
+    return (
+      <Page title="How hard is the world on you?" onBack={() => setPath(null)}>
+        <p className="px-tag mb-4">This cannot be changed once the first day passes.</p>
+        <div className="flex flex-col gap-3">
+          {Object.values(DIFFICULTIES).map((d) => (
+            <button key={d.id} className="px-home-card p-4 text-left hover:border-[#9C9E93]" onClick={() => onPlay({ path, difficulty: d.id })}>
+              <div className="font-semibold text-[#E8E6DD]">{d.name}</div>
+              <div className="text-[14px] text-[#A9AB9F] mt-1">{d.desc}</div>
+            </button>
+          ))}
+        </div>
+      </Page>
+    );
+  }
+  return (
+    <Page title="Story Mode: Zero-To-Hero" onBack={onBack}>
+      {slots.lives.length ? (
+        <>
+          <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Continue</h2>
+          <div className="flex flex-col gap-2 mb-8">
+            {slots.lives.map((s) => (
+              <div key={s.id} className="px-home-card p-3 flex items-center justify-between gap-3">
+                <button className="text-left flex-1" onClick={() => onPlay({ saveId: s.id })}>
+                  <div className="font-semibold text-[#E8E6DD]">{s.name}</div>
+                  <div className="text-[13px] text-[#9C9E93]">Day {s.day}{PATHS[s.path] ? `, ${PATHS[s.path].short}` : ""}{s.mode === "2d" ? ", started in 2D" : ""}</div>
+                </button>
+                <button className="px-home-link text-[15px]" onClick={() => {
+                  if (!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
+                  deleteSave(s.id); setSlots(storySlots());
+                }}>Delete</button>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {slots.early ? (
+        <p className="px-tag mb-6">
+          {slots.early === 1 ? "One story is" : `${slots.early} stories are`} still in the opening chapters, which are 2D for now. Continue {slots.early === 1 ? "it" : "them"} from Classic 2D.
+        </p>
+      ) : null}
+      <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">New story: where do you start?</h2>
+      <div className="flex flex-col gap-3">
+        {Object.entries(PATHS).map(([id, p]) => (
+          <button key={id} className="px-home-card p-4 text-left hover:border-[#9C9E93]" onClick={() => setPath(id)}>
+            <div className="font-semibold text-[#E8E6DD]">{p.name}</div>
+            <ul className="mt-2 text-[14px] text-[#A9AB9F] list-disc pl-5">
+              {p.pros.map((t) => <li key={t}>{t}</li>)}
+              {p.cons.map((t) => <li key={t} className="text-[#9C9E93]">{t}</li>)}
+            </ul>
+          </button>
+        ))}
+      </div>
+    </Page>
+  );
+}
+
+const Loading = () => <div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>;
+
+export default function StartMenu3d({ onExit, onClassic }) {
+  const [screen, setScreen] = useState(() => (seenDisclaimer() ? "title" : "disclaimer"));
+  const [story, setStory] = useState(null);
+  const title = () => setScreen("title");
+
+  if (screen === "disclaimer") return <Disclaimer onDone={title} />;
+  if (screen === "credits") return <CreditsScreen onDone={title} />;
+  if (screen === "settings") return <Settings onBack={title} />;
+  if (screen === "how") return <How onBack={title} />;
+  if (screen === "scope") return <ScopePage onBack={title} />;
+  if (screen === "storyPick") return <StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} />;
+  if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode onExit={title} /></Suspense>;
+  if (screen === "story" && story) return <Suspense fallback={<Loading />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
+
+  return (
+    <Page>
+      <div className="flex justify-between items-center mb-10">
+        <button onClick={onExit} className="px-home-link">Home</button>
+        {onClassic ? <button onClick={onClassic} className="px-home-link">Classic 2D</button> : null}
+      </div>
+      <h1 className="px-wordmark">Proximate</h1>
+      <p className="px-tag mt-4">3D early build. Expect rough edges.</p>
+      <div className="mt-9 flex flex-wrap items-stretch gap-3">
+        <button className="px-cta px-cta-go" onClick={() => setScreen("shift")}>Go on shift</button>
+        <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero</button>
+      </div>
+      <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
+        Go on shift is Medical Education Mode: calls one after another, each graded, with a score when you end the shift.
+      </p>
+      <div className="mt-10 flex flex-wrap gap-6">
+        <button className="px-home-link" onClick={() => setScreen("how")}>How it works</button>
+        <button className="px-home-link" onClick={() => setScreen("scope")}>Scope of practice</button>
+        <button className="px-home-link" onClick={() => setScreen("settings")}>Settings</button>
+        <button className="px-home-link" onClick={() => setScreen("credits")}>Credits</button>
+      </div>
+    </Page>
+  );
+}
