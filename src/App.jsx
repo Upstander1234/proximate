@@ -24,6 +24,7 @@ import AvatarMaker from "./avatar/AvatarMaker.jsx";
 import { avatarSrc, newAvatar } from "./avatar/index.js";
 import { useAvatarVersion } from "./avatar/useAvatarVersion.js";
 import { physio, critical, arrestWarning, giveDose, roster, setActivePatient, outcomeReport } from "./physiology.js";
+import { registerPatientSource } from "./debug/physioDebug.js";
 import { createCrewTask, limitedItemsActive, consumeStock, scenOf, conditionHas, patientAge, crewGateCtx, crewGateReason, woundsFor, orderTargetState, resolveOrderTarget, NOSTACK, deviceRegionLocked, doseActive } from "./call/crewTask.js";
 import { CONDITIONS } from "./physio/conditions.js";
 import { applyAirwayAttempt, bladeStimulus } from "./physio/airwayAttempt.js";
@@ -1500,6 +1501,8 @@ export default function App({onHome}={}){
   // body) — refs are an escape hatch for effects/event handlers, not something
   // to mutate while rendering.
   const gRef=useRef(g);
+  // F12 console: proximate.help(). Available in production builds too.
+  useEffect(()=>registerPatientSource("2D",()=>({patient:gRef.current?.patient})),[]);
   useEffect(()=>{gRef.current=g;},[g]);
   // Dev-only browser-automation hook (tools/browser/driver.mjs) — lets a
   // headless-Chromium test script jump straight to an arbitrary phase/state

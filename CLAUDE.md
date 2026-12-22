@@ -109,6 +109,21 @@ its background.
   "mos"` saves still run the manual setup wizard).
 - New art/audio assets get a spec `.md` under `src/assets/<category>/` first.
 
+## Known bugs, not yet fixed
+
+- **3D character: black patches on the chest.** Two dark vertical slivers show
+  through the default T-shirt on Body A (character screen, "T-shirt and
+  jeans"), seen 2026-12-22 on `3d-game` at `b372fcd`. Likely the charcoal base
+  layer poking through the shirt (inferred, not confirmed). Also present before
+  `5b7b404`, so the shoulder fix did not cause it; the introducing commit is not
+  identified. Repro: home, "3D call (early preview)", look at the torso.
+
+## Physiology debug console
+
+F12, Console: `proximate.help()`, `proximate.vitals()`, `proximate.watch(5)`,
+`proximate.all()`. Works in the 2D game and the 3D call, production builds
+included (`src/debug/physioDebug.js`). Read only; it must not call `vitals()`.
+
 ## Verification
 
 Suites live in `src/scripts/`. Run them sequentially, in the background,
