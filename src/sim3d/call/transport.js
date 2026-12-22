@@ -8,6 +8,7 @@
 //   - the debrief recounts the call, it does not grade it.
 
 import { parseRadioReport, hospitalPrep, prepLabels, bayDelay } from "./radioReport.js";
+import { bayStaff, createEdBed } from "./edBay.js";
 
 const PHASES = ["scene", "loading", "transporting", "atHospital", "handoff", "cleared"];
 
@@ -81,9 +82,17 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
     // The patch to the receiving hospital, and what it got them: when the team is assembled and
     // what they have in the bay. Both come from the player's own words (radioReport.js).
     radioAt: null, teamReadyAt: null, prep: [],
+    // The patient is on the bed rather than on our cot. Set by the scene when the move
+    // finishes (edBay.js), and the crew cannot clear before it.
+    onBedAt: null,
   };
   let report = null;
   let radio = null;
+  let bay = null;
+  // The scene's own cot-to-bed move (edBay.js), once the scene has one to give. Until the bay has a
+  // bed in it that the player can actually push the cot up to, clearing cannot wait on a move that
+  // nothing in the world can perform, so the rule below only bites once this is attached.
+  let bedTransfer = null;
   const note = (t, text) => { log.push({ t: t ?? now(), text }); };
   const at = (phase) => state.phase === phase;
 
@@ -92,6 +101,16 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
     get report() { return report; },
     /** The radio report as parsed, or null if none was given. */
     get radio() { return radio; },
+    /** The receiving bay: its bed and whoever is in it. Null until the ambulance arrives. */
+    get bay() { return bay; },
+
+    /**
+     * The scene hands over the move it built from the bay's bed and our cot. Attaching it is what
+     * makes the patient's being on our cot stop the crew clearing: the rule and the thing that
+     * satisfies it arrive together, rather than the rule stranding a player in a bay with no bed.
+     */
+    attachBedTransfer(tr) { bedTransfer = tr ?? null; return !!bedTransfer; },
+    get bedTransfer() { return bedTransfer; },
 
     loadPatient(t) {
       if (!at("scene")) return false;
@@ -123,6 +142,10 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
         const wait = bayDelay(radio);
         state.teamReadyAt = t + wait;
         state.prep = hospitalPrep(radio);
+        // A bay that was told we were coming has the bed down with its rails dropped and a
+        // slide board on it; one that was told nothing has the bed wherever the last patient
+        // left it. That is the patch reaching the move itself and not only the clock.
+        bay = { bed: createEdBed({ prepared: radio != null }), staff: bayStaff(state.prep, wait <= 0) };
         note(t, `At the bay at ${hospital.name}. Transport ${fmt(t - state.departedAt)}.`);
         const have = prepLabels(state.prep);
         note(t, have.length
@@ -145,6 +168,24 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       return true;
     },
 
+    /**
+     * Whoever is in the bay right now. The team that a patch bought is not standing there
+     * the second the doors open; it gathers, and until it has, fewer hands take hold.
+     */
+    staffNow(t) {
+      if (!bay) return [];
+      bay.staff = bayStaff(state.prep, state.teamReadyAt == null || t >= state.teamReadyAt);
+      return bay.staff;
+    },
+
+    /** The move onto the bed finished. Called by the scene, which owns the cot and the bay. */
+    patientToBed(t) {
+      if (!state.patientAboard) return false;
+      state.patientAboard = false; state.onBedAt = t;
+      note(t, "Patient moved onto the bed.");
+      return true;
+    },
+
     giveHandoff(t, text) {
       if (!at("atHospital")) return false;
       state.phase = "handoff"; state.handoffAt = t; report = text ?? null;
@@ -157,6 +198,10 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
 
     clear(t) {
       if (!at("handoff")) return false;
+      // You cannot leave with the patient. This is the one rule in this file that stops the
+      // player rather than costing them, because driving off with somebody still strapped to
+      // our cot is not a worse handoff, it is a different call.
+      if (bedTransfer && state.patientAboard) { note(t, "The patient is still on our cot."); return false; }
       state.phase = "cleared"; state.clearedAt = t;
       note(t, "Clear of the hospital.");
       return true;
@@ -172,6 +217,7 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
         atBay: d(state.arrivedAt, state.handoffAt),
         // How long the patient waited on the team, which is what a patch buys or costs.
         "team waiting": state.teamReadyAt == null ? null : Math.max(0, state.teamReadyAt - state.arrivedAt),
+        "bay to bed": d(state.arrivedAt, state.onBedAt),
         total: d(state.loadedAt, state.clearedAt),
       };
     },

@@ -34,10 +34,25 @@ const copy = (t) => JSON.stringify(t.state);
   const amb = { x: t2.hospital.bay.x, y: t2.hospital.bay.y, vx: 0, vy: 0 };
   check("load, depart, arrive, hand off, clear",
     t2.loadPatient(100) && t2.depart(130) && (t2.update(1, 400, amb), t2.state.phase === "atHospital")
-    && t2.giveHandoff(430, "report") && t2.clear(500) && t2.state.phase === "cleared", t2.state.phase);
-  // Six: the five phases plus what the bay had waiting, which the radio patch decides (radioReport.js).
-  check("each step is in the log", log.length === 6 && log.every((l) => typeof l.text === "string"),
+    && t2.giveHandoff(430, "report") && t2.patientToBed(460) && t2.clear(500) && t2.state.phase === "cleared",
+    t2.state.phase);
+  // Seven: the five phases, what the bay had waiting (radioReport.js), and the move onto the bed,
+  // which clearing now waits for (edBay.js).
+  check("each step is in the log", log.length === 7 && log.every((l) => typeof l.text === "string"),
     log.map((l) => l.text).join(" | "));
+
+  // You cannot drive off with the patient. A run that hands over and then tries to clear with
+  // somebody still on our cot is refused and says so.
+  const t3 = createTransport({ map: SLICE_MAP, log: [] });
+  const amb3 = { x: t3.hospital.bay.x, y: t3.hospital.bay.y, vx: 0, vy: 0 };
+  t3.loadPatient(0); t3.depart(10); t3.update(1, 100, amb3); t3.giveHandoff(120, "report");
+  // The rule only bites once the scene has a bed to move onto, so it is attached here the way the
+  // scene attaches it (edBay.js). Without one, a bay with no bed would strand the player.
+  t3.attachBedTransfer({});
+  const refusedClear = t3.clear(130);
+  check("clearing is refused while the patient is still on the cot",
+    refusedClear === false && t3.state.phase === "handoff" && t3.patientToBed(140) && t3.clear(150),
+    t3.state.phase);
   const T = t2.times();
   check("the times come from the timestamps",
     T["loaded to rolling"] === 30 && T.transport === 270 && T.atBay === 30 && T.total === 400, JSON.stringify(T));
