@@ -13,11 +13,16 @@
 // The menu owns no game state. Providers hand it nodes:
 //   { id, label, children?, run?, disabled?, reason? }
 // label and children may be functions, so a node reads the live state when the
-// ring opens rather than when the provider was registered.
+// ring opens rather than when the provider was registered. Children nest as deep
+// as a provider needs: each open branch stacks its own children in a column one
+// step further out, so a size inside a group inside the ring is still one slide.
+// The patient's own actions come grouped, through ./medicalMenu.js.
 
 const Z = 20;
 const RADIUS = 150;        // px from the crosshair to the root ring
 const CHILD_GAP = 30;      // px between stacked children
+const COL_GAP = 120;       // px from a branch to its children's column
+const EDGE = 90;           // px kept clear of the window edge, so a deep column stays readable
 
 const CSS = {
   wrap: `position:fixed;inset:0;z-index:${Z};font:13px system-ui,sans-serif;color:#eaf1f4;pointer-events:none;display:none`,
@@ -48,8 +53,8 @@ export function createInteraction({ host = document.body, signal } = {}) {
 
   const providers = [];
   // open: the key is down or the ring is pinned. held: the key is still down, so
-  // letting go commits. expanded: the root node whose children are showing.
-  const state = { open: false, held: false, ctx: null, nodes: [], expanded: null, highlight: null, title: "" };
+  // letting go commits. path: the chain of open branches, outermost last.
+  const state = { open: false, held: false, ctx: null, nodes: [], path: [], kids: [], highlight: null, title: "" };
   const pills = [];
 
   function clear() {
@@ -81,25 +86,36 @@ export function createInteraction({ host = document.body, signal } = {}) {
     // the eye already is.
     state.nodes.forEach((node, i) => {
       const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, n);
+      node._depth = 0;
       node._at = { x: cx + Math.cos(a) * RADIUS, y: cy + Math.sin(a) * RADIUS, a };
       pillFor(node, node._at.x, node._at.y);
     });
-    const ex = state.expanded;
-    if (ex) {
+    // Children stack outward from the branch they hang from, away from the
+    // crosshair, so the mouse keeps moving in one direction to reach them. A
+    // column that would run off the window stops at the edge and shares the one
+    // before it, which is cramped but still reachable.
+    const shown = [];
+    for (let level = 0; level < state.path.length; level++) {
+      const ex = state.path[level];
+      if (!ex._at) break;
       const kids = val(ex.children, state.ctx) ?? [];
-      // Children stack outward from the parent, away from the crosshair, so the
-      // mouse keeps moving in one direction to reach them.
       const dir = Math.sign(Math.cos(ex._at.a)) || 1;
+      const x = Math.max(EDGE, Math.min(Math.max(EDGE, wrap.clientWidth - EDGE), ex._at.x + dir * COL_GAP));
       kids.forEach((k, i) => {
-        const x = ex._at.x + dir * 120;
         const y = ex._at.y + (i - (kids.length - 1) / 2) * CHILD_GAP;
+        k._depth = (ex._depth ?? 0) + 1;
         k._at = { x, y, a: ex._at.a };
+        // children may be a function, so each draw hands back fresh objects: carry
+        // the open chain and the highlight over to them by id, or the pill the mouse
+        // is on loses its highlight and a deeper branch stops drawing.
+        if (state.highlight?.id === k.id) state.highlight = k;
+        const at = state.path.findIndex((x2) => x2.id === k.id);
+        if (at > level) state.path[at] = k;
         pillFor(k, x, y);
       });
-      state.kids = kids;
-    } else {
-      state.kids = [];
+      shown.push(...kids);
     }
+    state.kids = shown;
     const h = state.highlight;
     const why = h && val(h.disabled, state.ctx) ? val(h.reason, state.ctx) : null;
     caption.textContent = why ?? state.title;
@@ -107,9 +123,11 @@ export function createInteraction({ host = document.body, signal } = {}) {
 
   function highlight(node) {
     state.highlight = node;
-    // Reaching a branch opens it; reaching a root leaf closes whatever was open.
-    if (node.children) state.expanded = node;
-    else if (state.nodes.includes(node)) state.expanded = null;
+    // Reaching a branch opens it under whatever it hangs from; reaching a leaf
+    // closes anything deeper than it but leaves its own siblings up.
+    const path = state.path.slice(0, node._depth ?? 0);
+    if (node.children) path.push(node);
+    state.path = path;
     draw();
   }
 
@@ -128,15 +146,21 @@ export function createInteraction({ host = document.body, signal } = {}) {
    * The key went down. ctx reaches every provider and every label, so it carries
    * whatever the game knows about what is under the crosshair. Returns false, and
    * shows nothing, when there is nothing here to do.
+   *
+   * held false pins the ring open without a key down, so letting a key go does
+   * not commit anything; expand is the id of a root branch to come back to with
+   * its children already showing (../ui/medicalMenu.js reopens that way).
    */
-  function open(ctx = {}, title = "") {
+  function open(ctx = {}, title = "", { held = true, expand = null } = {}) {
     const nodes = [];
     for (const p of providers) {
       try { nodes.push(...(p(ctx) ?? [])); } catch { /* a provider that throws offers nothing */ }
     }
     if (!nodes.length) return false;
-    state.open = true; state.held = true; state.ctx = ctx; state.nodes = nodes;
-    state.expanded = null; state.highlight = null; state.title = title;
+    state.open = true; state.held = held; state.ctx = ctx; state.nodes = nodes;
+    state.path = []; state.kids = []; state.highlight = null; state.title = title;
+    const back = expand ? nodes.find((x) => x.id === expand && x.children) : null;
+    if (back) { back._depth = 0; state.path = [back]; state.highlight = back; }
     wrap.style.display = "block";
     if (document.pointerLockElement) document.exitPointerLock();
     draw();
@@ -157,7 +181,7 @@ export function createInteraction({ host = document.body, signal } = {}) {
   }
 
   function close() {
-    state.open = false; state.held = false; state.expanded = null; state.highlight = null;
+    state.open = false; state.held = false; state.path = []; state.kids = []; state.highlight = null;
     clear();
     wrap.style.display = "none";
   }
@@ -175,7 +199,7 @@ export function createInteraction({ host = document.body, signal } = {}) {
     labels: () => pills.map((p) => p.textContent.replace(/ {2}>$/, "")),
     /** Put the mouse on the entry whose label starts with `text` (checks only). */
     hover: (text) => {
-      const all = [...state.nodes, ...(state.kids ?? [])];
+      const all = [...state.nodes, ...(state.kids ?? [])];   // every level now open
       const node = all.find((x) => String(val(x.label, state.ctx)).toLowerCase().startsWith(text.toLowerCase()));
       if (node) highlight(node);
       return !!node;
