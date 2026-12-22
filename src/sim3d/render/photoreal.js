@@ -19,8 +19,14 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
   const sky = MeshBuilder.CreateSphere("sky", { diameter: 1800, segments: 24, sideOrientation: 1 }, scene);
   const paint = new StandardMaterial("sky", scene);
   paint.disableLighting = true; paint.fogEnabled = false;
+  // The dome used to flip v (vScale -1, vOffset 1), which turned the sky upside down and put the
+  // quarry floor of the panorama overhead: the call read as dark and overcast at half past ten in
+  // the morning. Traced rather than eyeballed. CreateSphere gives the zenith v = 0 (Babylon's own
+  // UV convention, Compat/compatibilityOptions useOpenGLOrientationForUV is false and nothing here
+  // changes it), and invertY false uploads the image unflipped, so v = 0 is its top row. That row
+  // is the sky: measured on the file, the top eighth means 174 of 255 with the sun at 255, and the
+  // bottom eighth means 110 and tops out at 145, which is the ground. So v needs no flip at all.
   paint.emissiveTexture = new Texture(`${base}textures/sky_kloofendal_4k.jpg`, scene, false, false);
-  paint.emissiveTexture.vScale = -1; paint.emissiveTexture.vOffset = 1;
   sky.material = paint; sky.infiniteDistance = true; sky.isPickable = false; sky.alwaysSelectAsActiveMesh = true;
 
   // Keep the dome inside whichever camera sees least far, or the far plane cuts a hole in it.

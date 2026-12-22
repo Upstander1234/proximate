@@ -1424,7 +1424,25 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       apartment.gaze(look?.kind === "prop" ? look.id : null, dtS);
     }
     const mph = veh.forwardSpeed() / 0.44704;
-    if (hud && devBridge) hud.textContent = `${call ? `[${call.state.phase}] ` : ""}Type ${TYPE}  ${mph.toFixed(0)} mph  ${veh.input.reverse ? "R" : "D"}  contacts ${veh.state.contacts}  ${view}${freeLook ? "  look" : ""}${hover ? "  [hold] " + hover : ""}${menu.isOpen ? "  ring " + (menu.highlighted ?? "open") : selected ? "  at " + selected : ""}${controls ? `  lights ${controls.state.lights ? "on" : "off"}  siren ${controls.state.siren}` : ""}  fps ${engine.getFps().toFixed(0)}`;
+    // The instrument panel: what the driver can read without taking their hands off the wheel. On
+    // foot there is nothing to read, so the box goes away rather than sitting there empty.
+    //
+    // This used to be written only when devBridge was on, so in the app the element the React mount
+    // hands over (Sim3dMode.jsx) stayed in the page with no text in it for the whole call: present
+    // in the DOM, nothing on screen. The developer line is still developer-only; the driving part
+    // below is the player's.
+    if (hud) {
+      const driving = !foot.active;
+      const player = driving
+        ? `${mph.toFixed(0)} mph  ${veh.input.reverse ? "R" : "D"}${controls ? `  lights ${controls.state.lights ? "on" : "off"}  siren ${controls.state.siren}` : ""}`
+        : "";
+      const dev = devBridge
+        ? `${call ? `  [${call.state.phase}]` : ""}  Type ${TYPE}  contacts ${veh.state.contacts}  ${view}${freeLook ? "  look" : ""}${hover ? "  [hold] " + hover : ""}${menu.isOpen ? "  ring " + (menu.highlighted ?? "open") : selected ? "  at " + selected : ""}  fps ${engine.getFps().toFixed(0)}`
+        : "";
+      const line = (player + dev).trim();
+      hud.textContent = line;
+      hud.style.display = line ? "" : "none";
+    }
     if (minimap) {
       const p = foot.active ? foot.position : chassis.position, f = scene.activeCamera.getForwardRay(1).direction;
       const me = { x: p.x, y: p.z, heading: Math.atan2(f.x, f.z) };

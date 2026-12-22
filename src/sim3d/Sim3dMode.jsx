@@ -65,13 +65,22 @@ export default function Sim3dMode({ onExit }) {
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0E100E" }}>
       <canvas ref={canvasRef} style={{ width: "100%", height: "100%", display: "block", outline: "none" }} />
+      {/* The instrument panel, written by the call itself (game/call3d.js) every frame and hidden
+          when there is nothing to read. It carries no React children on purpose: the engine owns
+          its text, and the two of them writing to one node is how it ended up empty before. */}
       <div
         ref={hudRef}
         style={{ position: "fixed", left: 12, bottom: 12, color: "#E8E6DD", font: "500 12px/1.4 'IBM Plex Mono', ui-monospace, monospace",
-          background: "#0E100Ecc", borderRadius: 3, padding: "6px 10px", pointerEvents: "none" }}
-      >
-        {error ? `3D failed to start: ${error}` : ready ? "" : "Loading the scene..."}
-      </div>
+          background: "#0E100Ecc", borderRadius: 3, padding: "6px 10px", pointerEvents: "none", display: "none" }}
+      />
+      {error || !ready ? (
+        <div
+          style={{ position: "fixed", left: 12, bottom: 40, color: "#E8E6DD", font: "500 12px/1.4 'IBM Plex Mono', ui-monospace, monospace",
+            background: "#0E100Ecc", borderRadius: 3, padding: "6px 10px", pointerEvents: "none" }}
+        >
+          {error ? `3D failed to start: ${error}` : "Loading the scene..."}
+        </div>
+      ) : null}
       {ready ? (
         <div style={{ position: "fixed", left: "50%", top: "50%", width: 6, height: 6, margin: -3, borderRadius: 3,
           background: "#fffc", boxShadow: "0 0 0 1px #0008", pointerEvents: "none" }} />
