@@ -86,7 +86,9 @@ const kept = doneAfterBusy({ bpR: { at: 50 } }, { doneKey: "bpR", mishap: true, 
 ok(kept.bpR.at === 20, "fumbled repeat: the entry that existed before the attempt is restored");
 const landed = doneAfterBusy({ "shoe@legR": { at: 5 } }, { doneKey: "shoe@legR", mishap: false, prevDone: null }, 10);
 ok(landed["shoe@legR"].at === 10, "a landed action stays done, re-stamped at completion");
-ok(app.includes("if(dk) n.done=doneAfterBusy(n.done,ended,n.t);") && app.includes("mishap:!!mishap,prevDone:s.done[a.doneKey||a.id]||null"),
+// The timer resolution moved to src/call/hands.js (shared with the 3D call); App.jsx runs it in its tick.
+const handsSrc = readFileSync(new URL("../call/hands.js", import.meta.url), "utf8");
+ok(handsSrc.includes("if(dk) n.done=doneAfterBusy(n.done,ended,n.t);") && app.includes("handsTick(n,dt,physio,{apply})") && app.includes("mishap:!!mishap,prevDone:s.done[a.doneKey||a.id]||null"),
   "busy carries mishap/prevDone and the timer resolution uses doneAfterBusy");
 
 // ── 4. minorSprain ──────────────────────────────────────────────────────────

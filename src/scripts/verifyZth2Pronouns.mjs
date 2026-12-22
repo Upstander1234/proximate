@@ -73,7 +73,8 @@ ok(offends('"Cooling him down."'), "scanner flags a hard-coded pronoun");
 ok(!offends("Cooling {obj} down."), "scanner passes a tokenized line");
 ok(strings('// him\nconst a = <p>to her</p>;').join("|") === "to her", "scanner reads JSX text and skips comments");
 const source = (f) => readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-for (const f of ["gear.js", "actions.js", "App.jsx", "data/customScenario.js"]) {
+// call/*: the tick rules moved out of App.jsx keep their player-facing strings scanned.
+for (const f of ["gear.js", "actions.js", "App.jsx", "data/customScenario.js", "call/sceneEvents.js", "call/hands.js"]) {
   for (const s of strings(source(f))) ok(!offends(s), `${f}: hard-coded pronoun in: ${s.trim().slice(0, 140)}`);
 }
 for (const a of ALLOWED) ok(used.has(a), `stale allowlist entry: ${a}`);

@@ -27,7 +27,9 @@ import { physio, critical, arrestWarning, giveDose, roster, setActivePatient, ou
 import { registerPatientSource } from "./debug/physioDebug.js";
 import { unitArrivalsTick } from "./call/unitArrivals.js";
 import { crewAutonomyTick, MONITOR_DEVICES, exclGroupOf, exclConflict, obstetricOk } from "./call/crewAutonomy.js";
-import { createCrewTask, limitedItemsActive, consumeStock, scenOf, conditionHas, patientAge, crewGateCtx, crewGateReason, woundsFor, orderTargetState, resolveOrderTarget, NOSTACK, deviceRegionLocked, doseActive } from "./call/crewTask.js";
+import { handsTick } from "./call/hands.js";
+import { hazardTick, laypersonHandoffTick, fireScenarioEvents } from "./call/sceneEvents.js";
+import { createCrewTask, limitedItemsActive, scenOf, conditionHas, patientAge, crewGateCtx, crewGateReason, woundsFor, orderTargetState, resolveOrderTarget, NOSTACK, deviceRegionLocked, doseActive } from "./call/crewTask.js";
 import { CONDITIONS } from "./physio/conditions.js";
 import { applyAirwayAttempt, bladeStimulus } from "./physio/airwayAttempt.js";
 import { recordIvMark } from "./access.js";
@@ -35,7 +37,7 @@ import { resolveDoseMg, molOf } from "./physio/pk.js";
 import { woundDef, woundColor, WOUND_TYPES } from "./physio/wounds.js";
 import { CLOTH_LOCK, REGION_LABEL, lockedRegions, initialExposure, initialShoes } from "./clothing.js";
 import { LIB, PROC_ACTS, bpMinigameSite, bpAttemptsKey, bpMinigamePat, manualBpResult, debriefVitalRows, shownSandboxBands,
-  OVERVIEW_LOG_KINDS, zthMishap, doneAfterBusy } from "./actions.js";
+  OVERVIEW_LOG_KINDS, zthMishap } from "./actions.js";
 import { ankleFindingVisible, iceOffered } from "./campaign/ankle.js";
 import { zthStart } from "./campaign/zthStart.js";
 import { MODES, genUnits, myVehicle, seatsFor, totalSeatsFor, topLevel, blsAmbulance, KINDS, VEHICLE_KIND_ORDER, DEFAULT_ALLOWED,
@@ -128,7 +130,7 @@ import GiveMedMinigame from "./components/GiveMedMinigame.jsx";
 import HangMinigame from "./components/HangMinigame.jsx";
 import TwelveLeadPrint from "./components/TwelveLeadPrint.jsx";
 import { MeasuredContext } from "./components/measuredContext.js";
-import { startHold, dropReleasedHolds, visibleDone, doneRowsFor, overviewEntries, isNearBottom } from "./traceRules.js";
+import { startHold, visibleDone, doneRowsFor, overviewEntries, isNearBottom } from "./traceRules.js";
 import { printoutVitals, vitalRowLabel, missingVitalText, monitorStatus, missLine, shockResultLine } from "./displayRules.js";
 import { monitorAlarms, alarmAudible, silenceAlarms } from "./monitorAlarms.js";
 import { monitoringTick } from "./call/monitoring.js";
@@ -1011,7 +1013,6 @@ const stockIdOfAction=(a)=>a?.drug&&CONSUMES_STOCK.has(a.drug)?a.drug:(a?.id&&CO
 // Same lookup from a bare action id — used at the busy-timer completion
 // site (tick loop), which only has `busy.id` (== a.id for both drug and
 // proc actions — medActs never prefixes the drug id) to work with.
-const stockIdForId=(id)=>CONSUMES_STOCK.has(id)?id:null;
 // Decrement one unit of an item's CARRIED stock, floored at 0. Mutates the
 // draft state object in place, matching this file's own convention (see
 // `apply()` above) rather than returning a copy.
@@ -2624,65 +2625,15 @@ export default function App({onHome,onOpen3d}={}){
           log:[...n.log,{t:n.t,kind:"good",
             text:`${n.ch1CallEnding.by} arrives, takes over, and tells you to manage bystanders. Thanks for the good work — call over.`}]};
       }
-      // F7: an unsafe scene (SC.hazard) previously only ever produced a line
-      // of narrative — the flag was read once for flavor and changed nothing
-      // downstream, exactly the "decorative field" pattern the architecture
-      // rules forbid. Now it costs something REAL if it isn't addressed:
-      // once sized up (so the player has actually been told), a hazard that
-      // hasn't been mitigated (police called, per F2, or the scene secured,
-      // per F3) has one chance, ~60s after arrival, to force an interruption
-      // — hands off the patient, the in-progress action lost, logged plainly.
-      // A single roll (hazardEventRolled) so it cannot repeat or be farmed.
-      if(s.phase==="scene"&&S.hazard&&n.sizedUp&&!n.hazardEventRolled&&n.onSceneAt&&(n.t-n.onSceneAt)>=60){
-        n.hazardEventRolled=1;
-        const mitigated=!!n.policeCalled||(n.securedIds||[]).length>0;
-        if(!mitigated&&Math.random()<0.3){
-          n.busy=null;
-          n.log=[...n.log,{t:n.t,kind:"crit",
-            // Bug AA: the player never "flags" anything; the hazard was reported to them at size-up.
-            text:"The hazard noted at size-up interrupts the work. Everyone's attention is pulled off the patient for a moment, and whatever you were doing is lost. Calling police or assigning someone to secure the scene prevents this."}];
-          n.crew=(n.crew||[]).map(c=>({...c,morale:Math.max(0,(c.morale??90)-randRange(3,10))}));
-        }
-      }
-      if(LEVELS[n.level].n===0&&!n.practiceScenarios&&n.pendingHandoffUnit&&n.onSceneAt&&(n.t-n.onSceneAt)>=300&&!n.handoffPending)
-        n.handoffPending=1;
-      if(n.handoffPending) return handoffResolve(n);
-      (S.events||[]).forEach((e,i)=>{ if(n.onSceneAt&&(n.t-n.onSceneAt)>=e.at&&!n.fired[i]){
-        n.fired={...n.fired,[i]:1}; const r=e.fire(n);
-        if(r){n.log=[...n.log,{t:n.t,kind:r.kind,text:r.text}]; if(r.set) Object.assign(n,r.set);
-          // A scenario's own scripted event at kind:"crit" is, by construction,
-          // a visible emergent moment the scenario author chose to call out —
-          // the choking scenario's vomiting beat is the one example today. Feed
-          // it into the same on-screen alert real physiology-driven events use
-          // below, instead of leaving it easy to miss in the scrolling log.
-          if(r.kind==="crit") n.eventAlertQueue=[...(n.eventAlertQueue||[]),{id:`scenEvt_${i}_${Math.round(n.t)}`,text:r.text}];}}});
+      /* The scene's own events: src/call/sceneEvents.js (shared with the 3D call runtime). An unsafe,
+         unmitigated scene can interrupt the work once; a layperson's care passes to EMS after five
+         minutes with the ambulance there; the scenario's scripted events fire on their times. */
+      hazardTick(n,S);
+      if(laypersonHandoffTick(n)) return handoffResolve(n);
+      fireScenarioEvents(n,S);
 
-      if(n.busy){const l=n.busy.left-dt;
-        if(l<=0){const fn=n.busy.fn,cm=n.busy.commit,bid=n.busy.id,dk=n.busy.doneKey,ended=n.busy;n.busy=null;n=apply(n,fn(n,physio(n)));
-          // F5: start() stamps done[key].at at the moment the action is
-          // CLICKED, so it can sit well before the busy timer actually
-          // finishes — for a costly procedure (IV, a long drug push, a
-          // multi-minute assessment) the "DONE — REGION" panel (below,
-          // ~line 9520) would show the wrong instant, disagreeing with the
-          // scrolling log's own t:n.t (which apply() above already stamps
-          // correctly, at completion). Re-stamp here, once the action has
-          // actually landed, so both readouts agree on when it happened.
-          // A fumbled/stumbled attempt instead gives back the entry that existed
-          // before it (doneAfterBusy), so it can be retried.
-          if(dk) n.done=doneAfterBusy(n.done,ended,n.t);
-          // Limited-items: the effect only lands here (not at start()), so a
-          // cancelled action correctly never consumes supply — matching
-          // cancelAction()'s own "the effect only lands when the timer
-          // completes" comment.
-          if(limitedItemsActive(n)) consumeStock(n,stockIdForId(bid));
-          if(n.forcedTask&&n.forcedTask.actId===bid){n.log=[...n.log,{t:n.t,kind:"good",text:`Order complete — command returns to you.`}];n.forcedTask=null;}
-          if(cm) return resolve(n,null);}
-        else n.busy={...n.busy,left:l};}
-      const cb={...n.cBusy};
-      Object.entries(cb).forEach(([cid,b])=>{const l=b.left-dt;
-        if(l<=0){delete cb[cid];n=apply(n,b.fn(n,physio(n)));} else cb[cid]={...b,left:l};});
-      n.cBusy=cb;
-      n.done=dropReleasedHolds(n.done,n.cBusy);
+      /* The player's and the crew's task timers: src/call/hands.js (shared with the 3D call runtime). */
+      {const h=handsTick(n,dt,physio,{apply}); n=h.n; if(h.commit) return resolve(n,null);}
 
       /* Protocol-driven crew direction: src/call/crewAutonomy.js (shared with the 3D call runtime). */
       crewAutonomyTick(n,physio,{crewFn,getProtocol});

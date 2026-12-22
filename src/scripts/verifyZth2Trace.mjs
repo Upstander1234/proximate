@@ -71,7 +71,10 @@ ok(auto.split("startHold(").length - 1 >= 2 && app.includes("crewAutonomyTick(")
 // Unit arrivals moved to src/call/unitArrivals.js too: a pre-assigned task's hold and the once-per-unit arrival.
 const arr = fs.readFileSync(new URL("../call/unitArrivals.js", import.meta.url), "utf8");
 ok(arr.split("startHold(").length - 1 >= 1 && arr.includes("isRepeatArrival(") && app.includes("unitArrivalsTick("), "the shared unit arrivals hold pre-assigned tasks and log each unit once");
-for (const [fn, n] of [["completionLine", 3], ["stampTask", 6], ["startHold", 2], ["dropReleasedHolds", 1], ["visibleDone", 1],
+// The hands' timers moved to src/call/hands.js (shared with the 3D call): holds are released there.
+const hands = fs.readFileSync(new URL("../call/hands.js", import.meta.url), "utf8");
+ok(hands.includes("dropReleasedHolds(") && app.includes("handsTick("), "the shared hand timers release finished holds");
+for (const [fn, n] of [["completionLine", 3], ["stampTask", 6], ["startHold", 2], ["visibleDone", 1],
   ["doneRowsFor", 2], ["overviewEntries", 1], ["recordDeviceReadings", 4]])
   ok(app.split(fn + "(").length - 1 >= n, `App.jsx calls ${fn} at least ${n} times`);
 ok(!/return t\.report\?/.test(app), "no silent null completion path");
