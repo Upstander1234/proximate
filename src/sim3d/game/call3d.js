@@ -62,6 +62,7 @@ import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createMic } from "../../dialogue/voice/mic.js";
 import { createTalkBox } from "../ui/talkBox.js";
 import { PI } from "../../gear.js";
+import { registerPatientSource } from "../../debug/physioDebug.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
 import { createImmersion } from "./immersion.js";
 import { createOnFoot } from "../player/onFoot.js";
@@ -244,6 +245,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
   const patientRt = call ? createPatientRuntime(sc) : null;
+  // F12 console: proximate.help().
+  if (patientRt) ac.signal.addEventListener("abort", registerPatientSource("3D", () => ({ patient: patientRt.patient })));
   // The call's record: what the player measured, gave or saw, in order. The scene UI
   // writes it, the handoff and the debrief read it, and nothing else may.
   const callEvents = [];
