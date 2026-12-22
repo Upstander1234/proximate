@@ -65,7 +65,10 @@ ok(isNearBottom({ scrollHeight: 500, scrollTop: 400, clientHeight: 100 }) && !is
 
 // Source wiring.
 const app = fs.readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
-for (const [fn, n] of [["completionLine", 3], ["stampTask", 6], ["startHold", 5], ["dropReleasedHolds", 1], ["visibleDone", 1],
+// The hands' timers moved to src/call/hands.js (shared with the 3D call): holds are released there.
+const hands = fs.readFileSync(new URL("../call/hands.js", import.meta.url), "utf8");
+ok(hands.includes("dropReleasedHolds(") && app.includes("handsTick("), "the shared hand timers release finished holds");
+for (const [fn, n] of [["completionLine", 3], ["stampTask", 6], ["startHold", 5], ["visibleDone", 1],
   ["doneRowsFor", 2], ["overviewEntries", 1], ["recordDeviceReadings", 4], ["isRepeatArrival", 1]])
   ok(app.split(fn + "(").length - 1 >= n, `App.jsx calls ${fn} at least ${n} times`);
 ok(!/return t\.report\?/.test(app), "no silent null completion path");
