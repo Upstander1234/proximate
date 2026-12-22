@@ -1,0 +1,57 @@
+// shiftPanel.js: the screens between the calls of a Medical Education shift and at its end: the call's
+// grade with what to tighten up, Next call or End shift, and the shift's score (shift/shiftScore.js).
+// Plain DOM in the shared overlay look (ui/look.js).
+import { ensureLook, FONT, INK } from "../ui/look.js";
+import { rateCall, shiftScore, shiftScoreLines } from "./shiftScore.js";
+
+export function createShiftPanel({ mount = document.body } = {}) {
+  ensureLook();
+  const scrim = document.createElement("div");
+  scrim.className = "px-scrim";
+  scrim.dataset.shiftPanel = "";           // the automated checks find it by this
+  const panel = document.createElement("div");
+  panel.className = "px-panel";
+  panel.style.cssText = "padding:20px 22px;min-width:420px;max-width:min(680px,90vw)";
+  scrim.append(panel);
+  mount.append(scrim);
+
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  function open(head, lines, buttons) {
+    panel.replaceChildren(el("div", "px-head", head));
+    const body = el("pre");
+    body.style.cssText = `margin:6px 0 14px;white-space:pre-wrap;font:14px/1.55 ${FONT.body};color:${INK.text};max-height:60vh;overflow:auto`;
+    body.textContent = lines.join("\n");
+    panel.append(body);
+    const row = el("div");
+    row.style.cssText = "display:flex;flex-direction:column;gap:8px";
+    for (const [label, run, go, id] of buttons) {
+      const b = el("button", `px-btn${go ? " px-go" : ""}`, label);
+      b.dataset.shiftAction = id;
+      b.onclick = () => { close(); run(); };
+      row.append(b);
+    }
+    panel.append(row);
+    scrim.style.display = "flex";
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  function close() { scrim.style.display = "none"; }
+
+  return {
+    /** After a call: its grade, and the choice to run another or end the shift. */
+    between(result, n, { onNext, onEnd }) {
+      const r = rateCall(result);
+      const lines = [`${[result.title, result.complaint].filter(Boolean).join(", ")}`, "",
+        `Grade ${r.grade} (${r.overall} of 100): stable ${r.stab}, care ${r.practice}.`, r.line];
+      if (r.gaps.length) lines.push("", "To tighten up:", ...r.gaps.map((g) => `- ${g[0].toUpperCase()}${g.slice(1)}`));
+      open(`Call ${n} done`, lines, [["Next call", onNext, true, "next"], ["End shift", onEnd, false, "end"]]);
+    },
+    /** The end of the shift: its score over every call run. */
+    summary(results, { onDone }) {
+      const score = shiftScore(results);
+      open("End of shift", shiftScoreLines(score), [["Back to the menu", onDone, true, "done"]]);
+      return score;
+    },
+    get open() { return scrim.style.display === "flex"; },
+    dispose() { scrim.remove(); },
+  };
+}

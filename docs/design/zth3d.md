@@ -12,6 +12,9 @@ new. This file is the plan for that move, what is built, and what is left.
 - Names: the implementer's call. Where the 2D place does not exist in 3D, it is added
   to the 3D map.
 - The call-result hook in `game/call3d.js` waits (it is shared with other open work).
+  Later the same day: built, with shift scoring. Medical Education Mode and Co-op get an
+  end-of-shift score (3D first, since everything is moving to 3D); a Zero-To-Hero shift ends
+  with a written QA review like a real one, with no numbers.
 - Zero-To-Hero gets the 3D clothes. Outfits with a reference image are modeled here; the ones with
   only a 2D drawing are the Mac's task (it has the reference images).
 
@@ -76,6 +79,17 @@ The rules run in 3D unchanged. Nothing in `src/campaign/` was edited for this.
   scrubs; IFT, 911 and medic: the EMS uniform; fire jobs: turnout gear; lifeguard: the lifeguard
   outfit). A call from a shift shows the same
   body in the same clothes. Check: `src/scripts/verifyPlayerOutfit.mjs`.
+- Shift scoring (branch `claude/shift-score`): a call reports its result when it ends
+  (`call3d.js` callResult: the true final vitals, what was measured, the impression and its
+  verdict, the handoff, the findings). `src/sim3d/shift/shiftScore.js` rates each call on the 2D
+  sandbox rating's two axes (stable patient, complete care), scores the shift, and writes the
+  Zero-To-Hero QA review: a note from the job's reviewer (the county QA coordinator, the ED
+  charge nurse, the medical director) on what went well, what concerns them and what to do,
+  in words. The 3D call from the home page is now a Medical Education shift: a grade after each
+  call, Next call or End shift, and the shift's score (`Sim3dMode.jsx`, `shift/shiftPanel.js`).
+  In life mode a shift's results are kept until it is over, then the review plays on the story
+  panel (`lifeWorld.js` closeCall, reviewIfShiftOver, dueReview). Checks:
+  `src/scripts/verifyShiftScore.mjs`, `verifyLife3d.mjs`.
 - Check: `src/scripts/verifyLife3d.mjs` (181 checks, Node).
 
 ## Compatibility notes
@@ -130,7 +144,7 @@ The rules run in 3D unchanged. Nothing in `src/campaign/` was edited for this.
 
 ## Left, in order
 
-1. Call outcome hook in `call3d.js` (waiting), then score shift calls.
+1. Co-op in 3D (networked play); the shift score is written so it can use it.
 2. The 30 drawing-only outfits (list in `player_outfits.md`), once the Mac has their
    reference images.
 3. App entry from the save list for "3d" saves.

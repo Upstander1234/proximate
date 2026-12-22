@@ -113,7 +113,7 @@ export function createStoryPanel({ host = document.body, onOpen = () => {}, onCl
       if (line.who) {
         const who = document.createElement("div");
         who.style.cssText = "font-weight:600;margin-bottom:4px;color:" + (line.who === "you" ? "#7fd7ff" : "#ffd28a");
-        who.textContent = speaker(line.who, getG());
+        who.textContent = speaker(line.who, getG()) || line.name || ""; // name: someone outside the cast
         box.append(who);
       }
       const t = document.createElement("div");

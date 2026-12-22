@@ -12,8 +12,8 @@
 //
 // What it does not do (see docs/design/zth3d.md): a shift's calls are handed to the
 // caller through onCall(pending) and the caller runs them (the dev page swaps in
-// game/call3d.js); call3d does not report an outcome yet, so a call closes with its
-// time only. Screens the 3D game lacks (shops, bank, phone) show greyed.
+// game/call3d.js); the call reports what it knows when it ends, and a shift's QA review is written
+// from those once the shift is over. Screens the 3D game lacks (shops, bank, phone) show greyed.
 import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
 import { Engine, Scene, Vector3, HavokPlugin } from "@babylonjs/core";
@@ -34,6 +34,7 @@ import { clothingItems } from "../../campaign/clothing.js";
 import { assignPlaces, placeMap, placeIndex, applyCityGeo } from "../life/places3d.js";
 import {
   newLifeGame, createLifeClock, enterPlace, placeEntries, firePage, closeCall, tripChoices, takeTrip, dueStory, isLifeSave,
+  reviewIfShiftOver, dueReview, reviewRead,
 } from "../life/lifeWorld.js";
 import { createLifeHud, createStoryPanel, createTripPanel } from "../life/lifeHud.js";
 import { furnishApartment } from "../life/apartmentFitOut.js";
@@ -272,6 +273,10 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if (g.life.pendingCall && !calling) runCall();
     const ev = !story.open && dueStory(g);
     if (ev) story.play(ev, () => g, (i) => set(resolveEvent(g, ev.id, i)));
+    // A shift that ended (its last call, or its hours) gets its QA review, read on the story panel.
+    set(reviewIfShiftOver(g));
+    const review = !story.open && dueReview(g);
+    if (review) story.play(review, () => g, () => set(reviewRead(g)));
     // Stream the city round the player.
     if ((streamAcc += n / 60) >= 0.5) {
       streamAcc = 0;

@@ -36,9 +36,11 @@ async function life() {
         const look = lifeLook(state, savedLook() ?? DEFAULT_LOOK); // the save's character, in the job's clothes
         const call = await startCall3d({ canvas, params: callParams(pending), devBridge: true, look,
           onLeave: () => {
+            // The call closes with what it knows (here, where the player left it) and its own length;
+            // the shift's QA review is written from these when the shift is over.
+            const result = call.callResult?.() ?? null;
             call.dispose();
-            // call3d reports no outcome yet: the call closes with its own length.
-            keep(closeCall(g, { callHours: (performance.now() - t0) / 3.6e6 }));
+            keep(closeCall(g, { callHours: (performance.now() - t0) / 3.6e6, result }));
             life();
           } });
       }, 0);
