@@ -148,7 +148,7 @@ function StoryPick({ onBack, onPlay }) {
               <div key={s.id} className="px-home-card p-3 flex items-center justify-between gap-3">
                 <button className="text-left flex-1" onClick={() => onPlay({ saveId: s.id })}>
                   <div className="font-semibold text-[#E8E6DD]">{s.name}</div>
-                  <div className="text-[13px] text-[#9C9E93]">Day {s.day}{PATHS[s.path] ? `, ${PATHS[s.path].short}` : ""}{s.mode === "2d" ? ", started in 2D" : ""}</div>
+                  <div className="text-[13px] text-[#9C9E93]">Day {s.day}{PATHS[s.path] ? `, ${PATHS[s.path].short}` : ""}{s.mode === "2d" ? ", last played in 2D" : ""}</div>
                 </button>
                 <button className="px-home-link text-[15px]" onClick={() => {
                   if (!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
@@ -182,12 +182,13 @@ function StoryPick({ onBack, onPlay }) {
 
 const Loading = () => <div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>;
 
-export default function StartMenu3d({ onExit, onClassic }) {
-  const [screen, setScreen] = useState(() => (seenDisclaimer() ? "title" : "disclaimer"));
-  const [story, setStory] = useState(null);
+export default function StartMenu3d({ onExit, onClassic, startStory = null }) {
+  // startStory: a story the 2D game handed over ("Continue in 3D"), opened straight away.
+  const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : startStory ? "story" : "title"));
+  const [story, setStory] = useState(startStory);
   const title = () => setScreen("title");
 
-  if (screen === "disclaimer") return <Disclaimer onDone={title} />;
+  if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(story ? "story" : "title")} />;
   if (screen === "credits") return <CreditsScreen onDone={title} />;
   if (screen === "settings") return <Settings onBack={title} />;
   if (screen === "how") return <How onBack={title} />;

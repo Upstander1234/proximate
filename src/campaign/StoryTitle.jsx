@@ -4,7 +4,7 @@ import { useState } from "react";
 import { C, MONO } from "../theme.js";
 import { avatarSrc } from "../avatar/index.js";
 import { useAvatarVersion } from "../avatar/useAvatarVersion.js";
-import { listSaves, loadSave } from "../saves.js";
+import { listSaves, loadSave, renderModeOf } from "../saves.js";
 import { displayDay, dayName } from "./life.js";
 
 const BG = "/assets/backgrounds/life/park.jpg";
@@ -26,7 +26,9 @@ function storyLine(st) {
   return { who, when, level: LEVEL[st.level] || "Layperson" };
 }
 
-export default function StoryTitle({ onNew, onContinue, onBack }) {
+// onContinue3d (optional): hand a story to the 3D game. Offered for a story in its open week (the part
+// the 3D city plays); the prologue and chapters are 2D for now.
+export default function StoryTitle({ onNew, onContinue, onContinue3d = null, onBack }) {
   useAvatarVersion();
   const [stories] = useState(storySaves);
   const [loading, setLoading] = useState(false);
@@ -66,6 +68,10 @@ export default function StoryTitle({ onNew, onContinue, onBack }) {
           {latest
             ? item("Continue", () => { setLoading(true); onContinue(latest.meta.id); }, { primary: true,
               sub: (() => { const l = storyLine(latest.st); return `${l.who.toUpperCase()} · ${l.level.toUpperCase()} · ${l.when.toUpperCase()}`; })() })
+            : null}
+          {latest && onContinue3d && latest.st.life?.location
+            ? item("Continue in 3D", () => { setLoading(true); onContinue3d(latest.meta.id); },
+              { sub: renderModeOf(latest.meta) === "3d" ? "LAST PLAYED IN 3D" : "THE SAME STORY, IN THE 3D CITY" })
             : null}
           {item("New Story", onNew, { primary: !latest })}
           {stories.length > 1 && <div style={{ marginTop: 18, marginBottom: 6, fontFamily: MONO, fontSize: 10,

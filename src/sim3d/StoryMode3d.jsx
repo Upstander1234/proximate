@@ -30,7 +30,7 @@ export default function StoryMode3d({ saveId = null, path = "university", diffic
       writeSave(slot.id, state, { name: state.saveName || "Zero-To-Hero (3D)", gmode: "career", level: state.level });
       setSaveRenderMode(slot.id, "3d");
     };
-    if (slot.fresh) keep(g);
+    if (slot.fresh || slot.adopted) keep(g);   // a new life, or an old one given its story identity
     const canvas = canvasRef.current;
 
     async function life() {

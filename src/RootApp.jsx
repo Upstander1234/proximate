@@ -12,6 +12,7 @@ const StartMenu3d = lazy(() => import("./sim3d/StartMenu3d.jsx"));
 
 export default function RootApp() {
   const [mode, setMode] = useState(null); // null | "game" | "education" | "3d"
+  const [story3d, setStory3d] = useState(null); // a 2D story handed to 3D ("Continue in 3D")
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
 
@@ -21,12 +22,16 @@ export default function RootApp() {
     return () => unsub();
   }, []);
 
-  if (mode === "game") return <App onHome={() => setMode(null)} />;
+  if (mode === "game") {
+    return <App onHome={() => setMode(null)}
+      onOpen3d={show3d() ? (story) => { setStory3d(story); setMode("3d"); } : undefined} />;
+  }
   if (mode === "education") return <EducationApp onExit={() => setMode(null)} />;
   if (mode === "3d") {
     return (
       <Suspense fallback={<div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>}>
-        <StartMenu3d onExit={() => setMode(null)} onClassic={() => setMode("game")} />
+        <StartMenu3d onExit={() => { setStory3d(null); setMode(null); }} onClassic={() => { setStory3d(null); setMode("game"); }}
+          startStory={story3d} />
       </Suspense>
     );
   }
