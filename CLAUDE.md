@@ -13,7 +13,8 @@ engine; read its files directly, nothing about it is tracked here.
 History: older changelog entries and the full pre-cleanup version of this file
 (every queue item's detail, measurement notes) are in git history. The
 condition backlog is `docs/condition_backlog.md`; the PK literature plan is
-`docs/pk_literature_review_brief.md`. Consult those only when an item needs
+`docs/pk_literature_review_brief.md`; the standing physiology expansion plan is
+`docs/physiology-expansion-plan.md`. Consult those only when an item needs
 its background.
 
 ## Standing orders
@@ -397,7 +398,7 @@ Full background for each is in git history; search it by subject.
 
 Found by reading `src/physio/` and the 3D airway path on `3d-game` at
 `b372fcd`; none of them is fixed. The full review and the expansion plan that
-came out of it are in the physiology plan written for that read (airway patency
+came out of it are in `docs/physiology-expansion-plan.md` (airway patency
 first, then clearance, then aspiration). Every claim below is a read of the
 code, not a measurement: grep and confirm before building on it.
 
