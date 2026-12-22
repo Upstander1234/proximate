@@ -35,6 +35,7 @@ import { CLOTH_LOCK, REGION_LABEL, lockedRegions, initialExposure, initialShoes 
 import { LIB, PROC_ACTS, bpMinigameSite, bpAttemptsKey, bpMinigamePat, manualBpResult, debriefVitalRows, shownSandboxBands,
   OVERVIEW_LOG_KINDS, zthMishap, doneAfterBusy } from "./actions.js";
 import { ankleFindingVisible, iceOffered } from "./campaign/ankle.js";
+import { zthStart } from "./campaign/zthStart.js";
 import { MODES, genUnits, myVehicle, seatsFor, totalSeatsFor, topLevel, blsAmbulance, KINDS, VEHICLE_KIND_ORDER, DEFAULT_ALLOWED,
   DEPARTMENT_ORDER, DEPARTMENT_KINDS, DEFAULT_ALLOWED_DEPARTMENTS, effectiveAllowedKinds, toAllowedSet, KIND_LEVELS, KIND_MIN_LEVEL_N, bagsForVehicle,
   failChance, effectiveCrewMorale, randRange,
@@ -183,16 +184,6 @@ const ch1Lines=(entries,ctx)=>entries.map(l=>({
 // Autoplay policy means the FIRST play() must be inside a user gesture, so
 // this only starts once `unlocked` flips (set from a click handler), same
 // constraint useSiren/unlockSpeech already work around for the siren/voice.
-// Zero-To-Hero start: the campaign's character is fixed (a Layperson PATROL volunteer in Northwood) and the
-// story opens with the life-path choice. Identity (gender presentation, pronouns, look) is reset so it is
-// chosen on campaignCustomize, the campaign's own "who are you" screen.
-function zthStart(s){
-  const patrol=KINDS.patrol;
-  return {...s,gmode:"career",learningMode:"zth",level:"layperson",department:"Campus PD",
-    myVeh:{transport:false,...patrol.vehicle,kind:"patrol",name:patrol.label},
-    mode:"city",scopeOff:{},scopeOverride:{},phase:"lifePathPick",
-    playerGender:"",playerPronouns:"",campaignAppearance:null};
-}
 const MENU_PHASES=new Set(["title","storyTitle","faq","tut","disclaimer","saves","namesave","loading","gmodePick",
   "campaignDisclaimer","campaignCoincidence","campaignLetter","campaignCustomize","campaignWelcome","campaignReflection",
   "campaignStatsReveal","campaignLaptop","campaignHeatStrokeSim","campaignHeatStrokeAftermath",
@@ -1478,7 +1469,7 @@ function StickyLog({count,children,...props}){
   return <div {...props} ref={ref} onScroll={e=>{pinned.current=isNearBottom(e.currentTarget);}}>{children}</div>;
 }
 
-export default function App({onHome}={}){
+export default function App({onHome,onOpen3d}={}){
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
   const [g,setG]=useState(blank);
   // Free-text "talk to the patient" input (replaces the old fixed SAMPLE/
@@ -1521,7 +1512,7 @@ export default function App({onHome}={}){
     if(!g.saveId) return;
     const iv=setInterval(()=>{const cur=gRef.current;
       if(cur&&cur.saveId){
-        writeSave(cur.saveId,cur,{name:cur.saveName,gmode:cur.gmode,level:cur.level,careerIdx:cur.career?.idx??0});
+        writeSave(cur.saveId,cur,{name:cur.saveName,gmode:cur.gmode,level:cur.level,careerIdx:cur.career?.idx??0,renderMode:"2d"});
         setG(s=>({...s,lastSaveAt:Date.now()}));
       }
     },5*60*1000);
@@ -1612,7 +1603,7 @@ export default function App({onHome}={}){
   useEffect(()=>{
     if(!g.saveId) return;
     if(g.phase==="kit"||g.phase==="debrief"||g.phase==="shiftSummary")
-      writeSave(g.saveId,g,{name:g.saveName,gmode:g.gmode,level:g.level,careerIdx:g.career?.idx??0});
+      writeSave(g.saveId,g,{name:g.saveName,gmode:g.gmode,level:g.level,careerIdx:g.career?.idx??0,renderMode:"2d"});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[g.phase,g.saveId]);
   useEffect(()=>{
@@ -4166,7 +4157,7 @@ export default function App({onHome}={}){
       const gone=merged.phase==="learningMode"||merged.phase==="testerGate";   // removed 2026-12-01
       const resume=merged.phase==="shiftSummary"?"shiftSummary":merged.life?"life":gone?"gmodePick":(MENU_PHASES.has(merged.phase)||/^(campaign|lifePath)/.test(merged.phase||"")?merged.phase:"station");
       setG(()=>({...merged,phase:resume}));};
-    return (<Shell g={g} setG={setG} css={css}><StoryTitle onNew={onNew} onContinue={onContinue} onBack={()=>setG(s=>({...s,phase:"title"}))}/></Shell>);
+    return (<Shell g={g} setG={setG} css={css}><StoryTitle onNew={onNew} onContinue={onContinue} onContinue3d={onOpen3d?(id)=>onOpen3d({saveId:id}):null} onBack={()=>setG(s=>({...s,phase:"title"}))}/></Shell>);
   }
 
   /* ═══ LIABILITY DISCLAIMER — shown before the very first shift this browser

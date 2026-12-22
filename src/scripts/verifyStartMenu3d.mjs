@@ -1,7 +1,8 @@
 // The 3D start menu's logic: which saves Story Mode lists, and which save a story opens.
 // Pure Node, no Babylon. Run: node src/scripts/verifyStartMenu3d.mjs
 import { storySlots, isLifeState, DISCLAIMER_KEY } from "../sim3d/menu/frontDoor.js";
-import { openStory } from "../sim3d/menu/storySlot.js";
+import { openStory, asStory } from "../sim3d/menu/storySlot.js";
+import { readFileSync } from "node:fs";
 import { newLifeGame, isLifeSave } from "../sim3d/life/lifeWorld.js";
 import { PATHS } from "../campaign/life.js";
 
@@ -39,7 +40,7 @@ let n = 0;
 const newId = () => `new${++n}`;
 const load = (id) => saves[id];
 const cont = openStory({ saveId: "b" }, load, newId);
-ok(cont.id === "b" && cont.g === life3d && !cont.fresh, "Continue opens that slot's own save");
+ok(cont.id === "b" && !cont.fresh && cont.g.life === life3d.life && cont.g.lifePath === "workforce", "Continue opens that slot's own life");
 const bad = openStory({ saveId: "c" }, load, newId);
 ok(bad.fresh && bad.id === "new1" && isLifeSave(bad.g), "a slot that is not a life yet starts a fresh life in a new slot, never over it");
 for (const path of Object.keys(PATHS)) {
@@ -49,6 +50,34 @@ for (const path of Object.keys(PATHS)) {
 }
 const plain = openStory({ path: "university" }, load, newId);
 ok(!plain.g.life.difficulty?.picked, "no difficulty chosen leaves it to the life mode's default");
+
+// ── One save, both games ─────────────────────────────────────────────────
+// A story started in 3D carries the identity the 2D game lists and resumes stories by.
+const fresh = openStory({ path: "community" }, load, () => "s42");
+ok(fresh.g.learningMode === "zth" && fresh.g.gmode === "career" && fresh.g.saveId === "s42" && fresh.g.saveName === "Zero-To-Hero",
+  "a new 3D story is a Zero-To-Hero save the 2D game lists (learningMode, gmode, saveId)");
+ok(fresh.g.phase === "life" && fresh.g.ch1Done === 1 && fresh.g.arrivalPromptSeen === true && isLifeSave(fresh.g),
+  "it starts in the open week, past the opening chapters, as the 2D game's own life does");
+ok(fresh.g.level === "layperson" && fresh.g.myVeh?.kind === "patrol" && fresh.g.department === "Campus PD", "with the 2D story's PATROL start");
+ok(Array.isArray(fresh.g.candidatePool) && fresh.g.candidatePool.length > 0 && typeof fresh.g.hospitalStaff === "object" && !!fresh.g.hospitalStaff, "and the crews the 2D game draws partners from");
+// A life saved by the 3D dev page before this had none of it: it is filled in, nothing it has is lost.
+const old = { ...newLifeGame({ path: "university" }), level: "emt", money: 812 };
+ok(!old.learningMode && !old.saveId, "a dev-page life lacks the story identity");
+ok(cont.adopted === true && cont.g.learningMode === "zth" && cont.g.saveId === "b", "Continue fills it in and says so, so the slot is rewritten");
+const fixed = asStory(old, "s7");
+ok(fixed.level === "emt" && fixed.money === 812 && fixed.life === old.life, "a level earned and money saved are kept");
+ok(fixed.learningMode === "zth" && fixed.saveId === "s7" && fixed.myVeh?.kind === "patrol", "the missing identity is added");
+ok(asStory(fixed, "other") === fixed, "a save that already has it is left as it is");
+const metaOf = (g) => ({ ok: g?.learningMode === "zth" });
+ok(metaOf(fresh.g).ok && metaOf(fixed).ok, "both pass the 2D Story Mode's own filter (learningMode zth)");
+
+// The 2D game hands a story to 3D, and marks a save it played as last played in 2D.
+const read = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
+const app = read("../App.jsx"), root = read("../RootApp.jsx"), title = read("../campaign/StoryTitle.jsx");
+ok(app.includes('import { zthStart } from "./campaign/zthStart.js"') && !app.includes("function zthStart("), "the 2D game uses the shared zthStart");
+ok((app.match(/renderMode:"2d"/g) || []).length === 2, "both 2D autosaves mark the save as last played in 2D");
+ok(app.includes("onContinue3d={onOpen3d?(id)=>onOpen3d({saveId:id}):null}") && title.includes('item("Continue in 3D"'), "2D Story Mode offers Continue in 3D");
+ok(root.includes("startStory={story3d}") && root.includes("onOpen3d={show3d() ?"), "the home page passes the story to the 3D menu, only where 3D is shown");
 
 ok(DISCLAIMER_KEY === "proximate_disclaimer_seen", "the notice shares the 2D game's key, so it is accepted once per browser");
 

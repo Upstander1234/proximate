@@ -2,13 +2,34 @@
 import { isLifeSave, newLifeGame } from "../life/lifeWorld.js";
 import { setDifficulty } from "../../campaign/content/difficulty.js";
 import { loadSave, newSaveId } from "../../saves.js";
+import { zthStart } from "../../campaign/zthStart.js";
+import { genCandidatePool, genHospitalStaff } from "../../fleet.js";
+
+/**
+ * The Zero-To-Hero identity the 2D game keys a story on (learningMode, gmode, saveId, the PATROL
+ * unit...), filled in where a save lacks it, without touching anything the save already has. A life
+ * started on the 3D dev page before this existed has none of it, so the 2D game could not list it.
+ */
+export function asStory(g, id, name = "Zero-To-Hero") {
+  if (g.learningMode === "zth" && g.saveId) return g;
+  const z = zthStart({});
+  // Only what is missing: a life that has moved on (a level earned, a unit changed) keeps its own.
+  const defaults = { gmode: z.gmode, level: z.level, department: z.department, myVeh: z.myVeh, mode: z.mode,
+    scopeOff: z.scopeOff, scopeOverride: z.scopeOverride, arrivalPromptSeen: true, ch1Done: 1 };
+  const kept = Object.fromEntries(Object.entries(g).filter(([, v]) => v !== undefined));
+  return { ...defaults, ...kept, learningMode: "zth", saveId: g.saveId || id, saveName: g.saveName || name };
+}
 
 /** The save to play and its slot id: a slot's own save, or a fresh life on the chosen path. */
 export function openStory({ saveId = null, path = "university", difficulty = null } = {}, load = loadSave, newId = newSaveId) {
   const g = saveId ? load(saveId) : null;
-  if (saveId && isLifeSave(g)) return { id: saveId, g, fresh: false };
-  let fresh = newLifeGame({ path });
+  if (saveId && isLifeSave(g)) { const st = asStory(g, saveId); return { id: saveId, g: st, fresh: false, adopted: st !== g }; }
+  const id = newId();
+  // The same start the 2D game's New Story makes (App.jsx), then straight into the open week.
+  // The 2D game enters the open week with the opening chapters behind it (arrivalPromptSeen, ch1Done).
+  let fresh = { ...zthStart({ ...newLifeGame({ path }), saveId: id, saveName: "Zero-To-Hero",
+    candidatePool: genCandidatePool(), hospitalStaff: genHospitalStaff() }), phase: "life", arrivalPromptSeen: true, ch1Done: 1 };
   if (difficulty) fresh = setDifficulty(fresh, difficulty);
-  return { id: newId(), g: fresh, fresh: true };
+  return { id, g: fresh, fresh: true };
 }
 
