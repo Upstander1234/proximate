@@ -2,7 +2,7 @@
 // the slice). Three things: the shared quality rule matches the one the 2D minigame used to carry
 // inline; squeezes the player makes reach the engine as ventilation; and the patient is better off
 // for it, measured on the engine's own saturation over repeated trials, with no bagging as the control.
-import { bvmQuality, VOL_LO } from "../call/bvmQuality.js";
+import { bvmQuality, bvmFio2, ROOM_AIR, VOL_LO } from "../call/bvmQuality.js";
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
 
 let pass = 0, fail = 0;
@@ -63,4 +63,41 @@ rtB.bvm(1, 1);
 check("a bagging push starts the engine's ventilation dose", rtB.state.doses.some((d) => d.id === "bvm") && rtB.patient.bvmVolQ === 1);
 rtB.stopBvm();
 check("taking the mask off ends it", !rtB.state.doses.some((d) => d.id === "bvm"));
+
+// THE SEAL DECIDES THE OXYGEN FRACTION, NOT ONLY THE VOLUME.
+// The leak used to come off the delivered volume alone, so a mask held clean off the face still
+// had the engine breathing the bag's own pure oxygen. Measured on this scenario before the fix:
+// a lifted mask left the patient at a fraction of 1.00 and 100% saturated while PaCO2 climbed to
+// 56 — fully oxygenated by a mask that was not touching him.
+check("a full seal delivers the bag's own fraction", bvmFio2(1, 1) === 1);
+check("no seal delivers room air", bvmFio2(1, 0) === ROOM_AIR);
+check("a half seal sits between the two", Math.abs(bvmFio2(1, 0.5) - 0.605) < 1e-9);
+check("a seal outside 0 to 1 is clamped", bvmFio2(1, 2) === 1 && bvmFio2(1, -1) === ROOM_AIR);
+check("an unknown seal is taken as a good one", bvmFio2(1, undefined) === 1);
+
+const bagged = (seal, volQ) => {
+  const rt = createPatientRuntime("od");
+  let minSat = 100;
+  for (let t = 0; t < 420; t += 0.1) {
+    if (seal != null && t >= 30 && Math.abs((t - 30) % 6) < 0.05) rt.bvm(volQ, 1, seal);
+    rt.update(0.1);
+    if (t > 120) minSat = Math.min(minSat, rt.vitals.spo2 ?? 100);
+  }
+  return { fio2: rt.patient.effectiveFio2, sat: rt.vitals.spo2, minSat, paco2: rt.patient.paco2 };
+};
+const none = bagged(null, 1), sealed = bagged(1, 1), lifted = bagged(0, 0);
+check("a sealed mask puts him on the bag's oxygen", sealed.fio2 > 0.9, `fraction ${sealed.fio2.toFixed(2)}`);
+check("a mask off the face leaves him on room air", Math.abs(lifted.fio2 - ROOM_AIR) < 0.01, `fraction ${lifted.fio2.toFixed(2)}`);
+check("and so does not oxygenate him: no better than no mask at all",
+  lifted.sat <= none.sat + 3, `${lifted.sat}% lifted against ${none.sat}% with no mask`);
+check("a sealed mask still does oxygenate him", sealed.sat >= none.sat + 5, `${sealed.sat}% against ${none.sat}%`);
+
+// Lifting the mask part-way through: the fraction follows within the second, it does not stick.
+const rtL = createPatientRuntime("od");
+for (let t = 0; t < 120; t += 0.1) { if (t >= 30 && Math.abs((t - 30) % 6) < 0.05) rtL.bvm(1, 1, 1); rtL.update(0.1); }
+const held = rtL.patient.effectiveFio2;
+rtL.bvm(0, 1, 0); rtL.update(0.1);
+check("lifting the mask drops the fraction at once", held > 0.9 && Math.abs(rtL.patient.effectiveFio2 - ROOM_AIR) < 0.01,
+  `${held.toFixed(2)} held, ${rtL.patient.effectiveFio2.toFixed(2)} lifted`);
+
 console.log(`${pass} passed, ${fail} failed`);

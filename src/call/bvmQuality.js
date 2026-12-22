@@ -34,3 +34,27 @@ export function bvmQuality(breaths, nowMs, { floor = 0.2 } = {}) {
     rateQ: Math.max(0, Math.min(2, eff / TARGET_RATE)),
   };
 }
+
+/** Room air, the fraction the patient breathes with nothing on their face. */
+export const ROOM_AIR = 0.21;
+
+/**
+ * What a hand-held mask is really delivering, as a fraction of inspired oxygen.
+ *
+ * A bag with its reservoir running 15 L/min holds nearly pure oxygen, but the patient only breathes
+ * it if the cushion is sealed. A squeeze that escapes round the cushion is already taken off the
+ * delivered VOLUME: the 3D scene scores each breath as squeeze x seal, and pat.bvmVolQ carries it.
+ * The fraction is the other half of the same leak. Between squeezes, and on any breath the patient
+ * draws for themselves, an open cushion is a far easier path than the bag's inlet valve, so what
+ * reaches the airway is mostly the room. A mask waving above the face delivers room air however
+ * hard the bag is squeezed, which is what this rule exists to stop the engine from denying.
+ *
+ * Linear in the seal, like the oxygen interaction's own flow rule (sim3d/interact/oxygen.js):
+ * exact at a full seal (the device's own fraction) and exact at none (room air), a straight line
+ * between rather than a measured curve. It is mildly conservative where the bag is winning, since
+ * a seal good enough to out-ventilate the patient is also a seal that keeps the fraction high.
+ */
+export function bvmFio2(deviceFio2, seal) {
+  const s = Math.max(0, Math.min(1, seal ?? 1));
+  return ROOM_AIR + ((deviceFio2 ?? 1) - ROOM_AIR) * s;
+}

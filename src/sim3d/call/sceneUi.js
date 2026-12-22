@@ -357,7 +357,10 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     if (bag.on && bag.breaths.length && now() - bag.lastPush >= 1) {
       bag.lastPush = now();
       const q = bvmQuality(bag.breaths, now() * 1000, { floor: bag.seal ? 0 : 0.2 });
-      if (q) runtime.bvm(q.volQ, q.rateQ);
+      // The seal as it is right now, not as it was at the last squeeze: a mask lifted between
+      // breaths stops delivering oxygen at once, and the engine should hear about it within the
+      // second. Without the hands-on mask there is no seal to read and the ring path keeps 1.
+      if (q) runtime.bvm(q.volQ, q.rateQ, bag.seal ? bag.seal() : 1);
     }
     if (!oxState.on) return;
     const t = now();

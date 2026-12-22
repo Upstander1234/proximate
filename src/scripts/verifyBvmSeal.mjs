@@ -7,6 +7,21 @@ import { createMoves } from "../sim3d/interact/moves.js";
 import { BVM_MASK, sealFraction, FIT_M, OFF_M } from "../sim3d/interact/bvm.js";
 import { bvmQuality } from "../call/bvmQuality.js";
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
+import { SCEN } from "../data/scenarios.js";
+
+// ONE BODY FOR EVERY ARM. The engine draws a fresh patient per runtime, and the per-patient traits
+// include pulmonaryReserve, which scales compliance and airway resistance AT CONSTRUCTION — the two
+// numbers that set how much of a squeeze reaches the chest. Left random, the sealed arm's own PaCO2
+// ranged 44 to 60 across draws, so the comparison between arms was measuring the body as much as
+// the technique and the suite failed about one run in three on its own noise. The traits take an
+// override from the scenario's patient (physio/patient.js), so they are pinned here, before any
+// runtime is built. mechanismWiring.mjs pins the same set after construction, which is too late for
+// this one.
+SCEN.od.patient = {
+  ...SCEN.od.patient,
+  baroreflexGain: 1, metabolicRate: 1, painSensitivity: 1, vascularReactivity: 1,
+  renalReserve: 1, pulmonaryReserve: 1, fluidKinetics: 1, hemorrhageVagalSusceptibility: 0,
+};
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -58,26 +73,36 @@ function bagged(seal, seconds = 420) {
     if (seal != null && t >= 30) {
       if (squeezeAt == null && Math.abs((t - 30) % 6) < 0.05) squeezeAt = t;
       if (squeezeAt != null && t - squeezeAt >= 1.04) { breaths.push({ t: t * 1000, v: 0.65 * seal }); squeezeAt = null; }
-      if (breaths.length && t - lastPush >= 1) { lastPush = t; const q = bvmQuality(breaths, t * 1000, { floor: 0 }); if (q) rt.bvm(q.volQ, q.rateQ); }
+      // The seal goes over with the squeezes, as the scene hands it over: it sets the oxygen
+      // fraction the mask delivers as well as the volume that gets past the cushion.
+      if (breaths.length && t - lastPush >= 1) { lastPush = t; const q = bvmQuality(breaths, t * 1000, { floor: 0 }); if (q) rt.bvm(q.volQ, q.rateQ, seal); }
     }
     rt.update(0.1);
   }
-  return { sat: rt.vitals.spo2, paco2: rt.patient.paco2 };
+  return { sat: rt.vitals.spo2, paco2: rt.patient.paco2, fio2: rt.patient.effectiveFio2 };
 }
 const trials = 5;
 let goodBeatsLeak = 0, goodBeatsNone = 0, leakNoBetterThanHalf = 0;
 const rows = [];
 for (let i = 0; i < trials; i++) {
   const good = bagged(1), leak = bagged(0.15), none = bagged(null);
-  rows.push(`${good.sat}/${good.paco2.toFixed(0)} ${leak.sat}/${leak.paco2.toFixed(0)} ${none.sat}/${none.paco2.toFixed(0)}`);
+  rows.push(`${good.sat}/${good.paco2.toFixed(0)}/${good.fio2.toFixed(2)} ${leak.sat}/${leak.paco2.toFixed(0)}/${leak.fio2.toFixed(2)} ${none.sat}/${none.paco2.toFixed(0)}/${none.fio2.toFixed(2)}`);
   if (good.paco2 < leak.paco2 - 3) goodBeatsLeak++;
   if (good.sat >= none.sat + 3 && good.paco2 < none.paco2 - 3) goodBeatsNone++;
   // A mask that leaks 85% leaves PaCO2 much nearer the unbagged patient than the well-sealed one.
   if (leak.paco2 - good.paco2 > (none.paco2 - good.paco2) * 0.5) leakNoBetterThanHalf++;
 }
-console.log("  sat/PaCO2 per trial: sealed, leaking, not bagged:", rows.join(" | "));
+console.log("  sat/PaCO2/fraction per trial: sealed, leaking, not bagged:", rows.join(" | "));
 check("a sealed mask ventilates: clearly better than no bagging, in most trials", goodBeatsNone >= 4, `${goodBeatsNone} of ${trials}`);
 check("a leaking mask leaves PaCO2 higher than a sealed one, in most trials", goodBeatsLeak >= 4, `${goodBeatsLeak} of ${trials}`);
+// THE OXIMETER HIDES IT. A mask leaking 85% still raises the fraction enough to keep the
+// saturation reassuring (the hypoxia here is hypoventilation, not shunt), while the CO2 stays
+// where an unbagged patient's is. That is the trap the capnograph exists to catch, and it only
+// shows up now that the seal sets the fraction as well as the volume.
+const lastLeak = bagged(0.15), lastNone = bagged(null);
+check("a leaking mask still reads well on the oximeter while the CO2 stays as high as no mask at all",
+  lastLeak.sat >= 97 && lastLeak.paco2 > lastNone.paco2 - 3,
+  `${lastLeak.sat}% at PaCO2 ${lastLeak.paco2.toFixed(0)}, unbagged ${lastNone.sat}% at ${lastNone.paco2.toFixed(0)}`);
 check("a mask leaking 85% gives less than half the sealed mask's CO2 clearance, in most trials", leakNoBetterThanHalf >= 4, `${leakNoBetterThanHalf} of ${trials}`);
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
