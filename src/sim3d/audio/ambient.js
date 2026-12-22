@@ -96,7 +96,8 @@ export function createAmbient(ctx, destination = ctx.destination, { foley = null
   }
 
   /**
-   * s: { speed (m/s), throttle, inCab, onFoot, at: {x, z}, surface (footing.js kind), cars, doors: {name: open} }
+   * s: { speed (m/s), throttle, inCab, onFoot, at: {x, z}, surface (footing.js kind), cars, doors: {name: open},
+ *      indoors (0 outside to 1 inside a shut building; optional) }
    * `at` is the listener. A door sounds when its entry changes; a name seen for
    * the first time is silent, so streamed street doors make no noise on arrival.
    */
@@ -106,7 +107,10 @@ export function createAmbient(ctx, destination = ctx.destination, { foley = null
     for (const { o, mult } of engine) o.frequency.setTargetAtTime(hz * mult, now, 0.08);
     engineLp.frequency.setTargetAtTime(150 + rpm * 0.15, now, 0.08);
     engineGain.gain.setTargetAtTime(hasEngine ? (s.inCab ? 0.1 : 0.06) * (1 + (s.throttle ?? 0) * 0.6) : 0, now, 0.1);
-    const outside = s.inCab ? 0.35 : 1;
+    // Inside a building (indoors 1, set by the caller where it also runs roomTone.js) the walls take
+    // the street bed and traffic; roomTone.js plays what comes through the glass instead, so the street
+    // is not heard twice at once, once at full outdoor level.
+    const outside = (s.inCab ? 0.35 : 1) * (1 - Math.max(0, Math.min(1, s.indoors ?? 0)));
     bedGain.gain.setTargetAtTime(0.07 * outside + (s.inCab ? Math.min(0.06, Math.abs(s.speed ?? 0) * 0.003) : 0), now, 0.2);
     trafficGain.gain.setTargetAtTime(0.18 * outside * trafficLevel(s.cars, s.at), now, 0.2);
 

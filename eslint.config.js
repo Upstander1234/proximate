@@ -5,7 +5,9 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // public/spacedlab is a synced copy of another app (scripts/sync-spacedlab.mjs) with its own
+  // vendored libraries; it is not this project's code.
+  globalIgnores(['dist', 'public/spacedlab']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

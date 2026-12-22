@@ -262,7 +262,9 @@ export function interiorLayout(type, fp, floors = 1, door = null) {
     const wu = walkUpPlan(fp.w / 2, fp.d / 2, Math.max(2, floors));
     if (wu) {
       return { plan: "walkUp", X: wu.X, Z: wu.Z, walls: wu.walls[0], floors: wu.floors[0], rooms: wu.rooms,
-        local: wu.local ?? {}, shellDoors: wu.shellDoors, frontDoor: wu.frontDoor, stair: null,
+        // Its street door is always mid +x (walkUpPlan.js); published like every other plan's so the
+        // readers of layout.streetDoor (signs, aprons, facades, doors.js) see a real value.
+        local: wu.local ?? {}, shellDoors: wu.shellDoors, frontDoor: wu.frontDoor, streetDoor: { side: "px", at: 0 }, stair: null,
         walkUp: wu, floorH: WALK_UP_FLOOR_H };
     }
     type = "residence";

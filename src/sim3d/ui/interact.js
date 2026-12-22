@@ -125,13 +125,18 @@ export function createInteraction({ host = document.body, signal } = {}) {
   }
 
   function highlight(node) {
-    state.highlight = node;
     // Reaching a branch opens it under whatever it hangs from; reaching a leaf
     // closes anything deeper than it but leaves its own siblings up.
     const path = state.path.slice(0, node._depth ?? 0);
     if (node.children) path.push(node);
+    // The pill the mouse is already on: draw() replaces every button, and the fresh
+    // one under a still mouse gets its own pointerenter, so redrawing for it would
+    // rebuild the ring over and over and swap the button out between a press and
+    // its release, which loses the click on a pinned ring.
+    const same = state.highlight?.id === node.id && path.length === state.path.length && path.every((p, i) => p.id === state.path[i]?.id);
+    state.highlight = node;
     state.path = path;
-    draw();
+    if (!same) draw();
   }
 
   /** Do this one thing, if it can be done. A branch only opens. */

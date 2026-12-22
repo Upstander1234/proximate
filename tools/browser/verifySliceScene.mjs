@@ -6,6 +6,7 @@
 // oximeter reading up). Runs the dev drive pad at ?timescale=10.
 // Needs the dev server: PROXIMATE_URL (default http://127.0.0.1:5391).
 import { chromium } from "playwright";
+import { groupOf } from "../../src/sim3d/ui/medicalMenu.js";
 
 const URL = (process.env.PROXIMATE_URL ?? "http://127.0.0.1:5391") + "/sim3d-pad.html?map=slice&cars=0&dispatch=0.5&timescale=10";
 let pass = 0, fail = 0;
@@ -33,13 +34,19 @@ await pg.evaluate(() => {
 await pg.waitForTimeout(600);
 const read = () => pg.evaluate(() => { const R = window.__proximate3d.patientRt; return { ...R.pres, cons: R.vitals._cons, spo2: R.vitals.spo2, t: R.state.t }; });
 const oxText = () => pg.evaluate(() => [...document.querySelectorAll("div")].find((d) => /SpO2/.test(d.textContent) && d.children.length === 0)?.textContent ?? "");
-// Hold the interact key, slide onto the entry, let go: that is what does it.
+// Hold the interact key, slide onto the entry, let go: that is what does it. The patient's actions sit in
+// groups (src/sim3d/ui/medicalMenu.js), so the slide goes through the entry's group first; and the menu
+// comes back on its own after an action, so a fresh hold starts from closed (Escape), not from a press
+// that would only close it.
 const act = async (id) => {
+  if (await pg.evaluate(() => window.__proximate3d.menu?.isOpen)) { await pg.keyboard.press("Escape"); await pg.waitForTimeout(100); }
   await pg.keyboard.down("Meta");
   await pg.waitForTimeout(150);
-  const bx = await pg.locator(`button[data-interact="${id}"]`).boundingBox({ timeout: 5000 });
-  await pg.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
-  await pg.waitForTimeout(100);
+  for (const step of [groupOf(id), id].filter(Boolean)) {
+    const bx = await pg.locator(`button[data-interact="${step}"]`).boundingBox({ timeout: 5000 });
+    await pg.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
+    await pg.waitForTimeout(100);
+  }
   await pg.keyboard.up("Meta");
   await pg.waitForTimeout(150);
 };
