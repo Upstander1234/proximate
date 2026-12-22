@@ -29,16 +29,21 @@ export const MEDICAL_MENU = [
   // Gloves go on before you touch anybody, and it is one press, so it stays on the
   // ring itself rather than costing a slide into a group of one.
   { loose: "gloves" },
-  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "look", "pupils"] },
+  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "avpu", "look", "pupils", "skin"] },
   // Open it, clear what is in it, then hold it open with a device.
   { id: "med_airway", label: "Airway", ids: ["airway", "suction", "adjunct"] },
   // Measure it, then treat it, escalating: the oximeter reads the oxygenation, the
   // cylinder raises it, the bag breathes for somebody who is not breathing enough.
-  { id: "med_breathing", label: "Breathing", ids: ["ox", "oxygen", "bvm"] },
+  { id: "med_breathing", label: "Breathing", ids: ["ox", "listen", "oxygen", "bvm"] },
   // The cuff goes round the arm, then the bell into the crook of the elbow. SpO2
   // sits under breathing and the cuff under circulation because that is where each
   // belongs in the survey, not because of what the device looks like.
   { id: "med_circulation", label: "Circulation", ids: ["cuff", "steth"] },
+  // The detailed exam comes after the primary survey, which is where it sits in
+  // the menu: once airway, breathing and circulation have each been looked at. It
+  // is loose rather than a group, because it already opens into its own regions
+  // and a group around one action costs a slide for nothing.
+  { loose: "sweep" },
   { id: "med_meds", label: "Medications", ids: ["narcan"] },
 ];
 

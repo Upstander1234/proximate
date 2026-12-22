@@ -189,8 +189,20 @@ ring.addProvider((ctx) => {
 function openPatient(opts) { return ring.open({ onFoot: true, distance: 1 }, "The patient", opts); }
 
 openPatient();
-check("the patient ring opens on the groups, not on fifteen actions",
-  ring.labels().join("|") === ["Talk to the patient", "Put on gloves", ...MEDICAL_MENU.filter((s) => !s.loose).map((s) => s.label), "Ask your partner"].join("|"),
+// Built from MEDICAL_MENU in its own order, loose entries and groups alike: a
+// loose entry shows its action's own label and sits where the menu puts it, not
+// first. (This used to hardcode gloves as the one loose entry and put it ahead of
+// every group, which went stale the moment the head-to-toe survey became the
+// second loose entry and landed between circulation and the drugs.)
+const menuLabels = MEDICAL_MENU.map((slot) => {
+  if (slot.loose) {
+    const a = actions.find((x) => x.id === slot.loose);
+    return a ? (typeof a.label === "function" ? a.label({}) : a.label) : null;
+  }
+  return slot.ids.some((x) => ids.includes(x)) ? slot.label : null;
+}).filter(Boolean);
+check("the patient ring opens on the menu's own entries, in the menu's own order",
+  ring.labels().join("|") === ["Talk to the patient", ...menuLabels, "Ask your partner"].join("|"),
   ring.labels().join(", "));
 check("a group opens as soon as the mouse reaches it, without a click",
   ring.hover("Airway") && ring.labels().includes("Suction the airway"), ring.labels().join(", "));
