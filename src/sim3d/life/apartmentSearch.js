@@ -74,7 +74,11 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   crew = () => 1, handsFree = () => true,
   // Where the scenario says this patient was found, and in what posture (call/scenario3d.js).
   // Defaults to the overdose call's own staging, which is what this flat was laid out around.
-  staging = { room: "bathroom", posture: "supine" } } = {}) {
+  staging = { room: "bathroom", posture: "supine" },
+  // Called when the crew's hands go into a place, before anything about it is said. What happens
+  // to a hand that finds a loose needle is the call's business (call/scenePpe.js), not this
+  // layer's: all this knows is that the hands went in and whether the clue says there is one.
+  onHandsInto = () => {} } = {}) {
   const clues = CLUES[scenarioKey] ?? {};
   // A live copy of the plan's pieces: shoving one moves this copy, never the plan.
   const pieces = plan.props.map((q) => ({ ...q, x0: q.x, z0: q.z }));
@@ -150,10 +154,17 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     return yes;
   }
   function finishSearch() {
-    const { slot } = searchJob;
+    const { slot, id } = searchJob;
     searchJob = null;
     searched.add(slot);
     const clue = clues[slot];
+    // The hands are in it at the moment it is found, which is when a needle in it finds them.
+    // Said before the clue, because that is the order it happens in.
+    // bathroomFloor is the one slot with no piece of its own (search() special-cases it the same
+    // way), and its name is the room, so take it from there rather than from where the patient
+    // happens to be lying by then.
+    const q = byId.get(id);
+    onHandsInto({ slot, sharps: !!clue?.sharps, room: q?.room ?? (slot === "bathroomFloor" ? "bathroom" : null) });
     if (!clue) { note("Nothing in there worth anything."); return null; }
     note(clue.text);
     if (clue.what) {
