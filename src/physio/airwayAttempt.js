@@ -52,6 +52,10 @@ function addAirwayFluid(pat, amount, cap) {
 
 // One emesis episode: finite reserve, bounded fluid, and the patient is now
 // at risk of aspiration through the existing airwayFluid consumers.
+// Exported as vomitEpisode so another mechanism that makes a patient vomit
+// (opioidWithdrawal.js) shares this reserve and this cap rather than keeping a
+// second, disagreeing stomach.
+export function vomitEpisode(pat, size) { return vomit(pat, size); }
 function vomit(pat, size) {
   if ((pat._vomitReserve ?? 3) <= 0) return false;
   pat._vomitReserve = (pat._vomitReserve ?? 3) - 1;

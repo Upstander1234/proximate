@@ -12,6 +12,9 @@ import { airwayBlockReason } from "../../orderGates.js";
 import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
 import { interview } from "./interview.js";
+import { reassuresPatient } from "./refusal.js";
+import { reassuresFamily, tellsToStandBack } from "./family.js";
+import { signsLine } from "./patientSigns.js";
 
 const REACH_M = 1.8;
 // The bag fills 0.05 every 80 ms while squeezed, the same as the 2D minigame (0.625 per second).
@@ -24,6 +27,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   const { pr } = runtime.scenario;
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
+  const Poss = runtime.scenario.Poss;
   const css = "position:fixed;font:14px system-ui,sans-serif;color:#e8eef0;z-index:10;";
   const feed = document.createElement("div");
   feed.style.cssText = css + "left:12px;bottom:56px;max-width:46vw;background:#0d161bb0;border-radius:6px;padding:6px 10px;line-height:1.45";
@@ -134,6 +138,13 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   const ACTIONS = [
     { id: "rouse", label: "Tap shoulders and shout", run: () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", text: s }); } },
     { id: "pupils", label: "Penlight: pupils", run: () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); } },
+    // Looking at him: breathing, airway noise, color, skin, posture — every one of them read off
+    // the engine (patientSigns.js), none of them a number and none of them a measurement.
+    { id: "look", label: `Look at ${poss} breathing and color`, run: () => {
+      const line = signsLine(runtime.pres.signs ?? {}, poss);
+      if (!line) return;
+      note(line); record("finding", { what: "appearance", text: line });
+    } },
     { id: "ox", label: () => (oxState.on ? "Remove finger pulse oximeter" : "Finger pulse oximeter on"), run: () => {
       oxState.on = !oxState.on; oxState.at = now();
       if (oxState.on) oxState.offset = oximeterOffset(Math.random);   // the sensor's own error, drawn once per attachment
@@ -288,8 +299,50 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     if (a.children) { const kids = a.children; a.children = () => kids().map((c) => ({ ...c, run: take(c.run) })); }
   }
 
+  // ---- what the patient and the bystander did (A6) ----------------------
+  /** A line somebody says out loud: into the feed, and out of their own mouth if a voice is up. */
+  function speak(line, toBystander = false) {
+    note(line.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
+    talk?.say([{ say: line }], { toBystander });
+  }
+
+  // The runtime works these out from engine state; this turns them into what the player reads and
+  // into the record the handoff and the debrief draw on. Nothing here decides any of it.
+  function drainChanges() {
+    for (const c of runtime.takeChanges?.() ?? []) {
+      if (c.kind === "vomit") {
+        note(`${Subj} turns ${poss} head and vomits.`);
+        record("finding", { what: "vomit", text: `Vomited (${c.cause}). Airway fluid ${c.airwayFluid.toFixed(2)}.` });
+      } else if (c.kind === "woke") {
+        note(c.withdrawal > 0.45
+          ? `${Subj} comes round all at once, eyes wide, soaked, swearing at you.`
+          : `${Subj} opens ${poss} eyes and looks at you.`);
+        record("finding", { what: "response", text: `Woke${c.withdrawal > 0.45 ? " agitated, in withdrawal" : ""}.` });
+      } else if (c.kind === "wentUnder") {
+        note(`${Subj} stops answering you. ${Poss} eyes close again.`);
+        record("finding", { what: "response", text: "Went back under." });
+      } else if (c.kind === "refusal") {
+        if (c.state === "refusing") {
+          note(`${Subj} pushes your hands away.`);
+          speak(`PATIENT: "Get off me. I'm not going anywhere with you."`);
+          record("refusal", { id: "patient refuses care", capacity: c.capacity.has, blockers: c.capacity.blockers, drive: c.drive });
+        } else {
+          note(`${Subj} stops fighting you and sits back.`);
+          speak(`PATIENT: "All right. All right."`);
+          record("refusal", { id: "patient agrees to go", capacity: c.capacity.has, drive: c.drive });
+        }
+      } else if (c.kind === "bystanderSays") {
+        speak(c.say, true);
+      }
+    }
+  }
+
   function update() {
     updateBp();
+    // A6. The one thing patientSigns cannot read off the engine: whether anything is physically
+    // holding the airway open right now (a hand, or a device that is actually in and working).
+    runtime.holdingAirway?.(!!airwayHold || !!api.adjunct3d?.placed);
+    drainChanges();
     // Once a second the bagging so far is judged and handed to the patient.
     // The partner squeezing: one breath every 6 s held for 1 s (0.625 of the bag), the AHA adult
     // rate with a pulse. Their technique is not yet a partner trait, so every squeeze is the same.
@@ -322,7 +375,17 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     if (!q) return [];
     const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     note(`YOU: "${esc(q)}"`);
-    const heard = interview(runtime.state, runtime.vitals, q, runtime.scenario, { toBystander });
+    // A6. The crew's own words are the only thing that settles either of them: no prompt says so,
+    // no entry in the ring offers it, and nothing on screen shows how settled they are. Saying it
+    // twice adds nothing, because each is already at its ceiling.
+    if (toBystander) {
+      if (reassuresFamily(q) && runtime.family?.reassure(1)) record("reassure", { who: "bystander" });
+      if (tellsToStandBack(q) && runtime.family?.standBack()) record("direct", { who: "bystander", what: "stand back" });
+    } else if (reassuresPatient(q) && runtime.refusal?.reassure(1)) {
+      record("reassure", { who: "patient" });
+    }
+    const heard = interview(runtime.state, runtime.vitals, q, runtime.scenario,
+      { toBystander, reassured: runtime.family ? runtime.family.reassured : 1 });
     const deliver = (list) => {
       for (const h of list) {
         if (h.say) note(esc(h.say)); // a model's words are text, never markup

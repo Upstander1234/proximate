@@ -19,6 +19,8 @@ import { updateInflammation } from "./inflammation.js";
 import { updateSensitization } from "./pain.js";
 import { updateOrganInjury, updateCerebral } from "./neuro.js";
 import { updateMortality } from "./mortality.js";
+import { updateOpioidWithdrawal } from "./opioidWithdrawal.js";
+import { vomitEpisode } from "./airwayAttempt.js";
 
 // "female"/"F"/"f"/"woman" -> "female"; anything else -> "male" (the engine's
 // historical default for an unspecified patient).
@@ -402,6 +404,18 @@ export class Patient {
     this.gabaDesens = 0;
     this.beta2Desens = 0;
     this.opioidDesensResp = 0; // queue item 65: respiratory-pathway opioid tolerance, slower/lower-ceiling than opioidDesens
+    // PRECIPITATED OPIOID WITHDRAWAL (opioidWithdrawal.js). opioidDependence is
+    // the condition-declared lesion — how adapted this patient's receptors are
+    // to a standing opioid load — the same "declare the lesion, let the engine
+    // derive the observable" idiom agitationBurden above uses. opioidWithdrawal
+    // is the DERIVED 0-1 intensity, recomputed every tick from how much mu
+    // effect an antagonist has taken away and how fast; it reaches pat.agitation
+    // (neuro.js), the sympathetic drive (cardiovascular.js), pupil diameter
+    // (pupils.js) and the airway (emesis). withdrawalEmesis counts episodes so
+    // the scene can tell a withdrawal vomit from a gag on an airway adjunct.
+    this.opioidDependence = b.opioidDependence ?? 0;
+    this.opioidWithdrawal = 0;
+    this.withdrawalEmesis = 0;
 
     // Baseline vitals
     const vit = this.ageProfile.baselineVitals();
@@ -1268,6 +1282,13 @@ export class Patient {
     }
     applyProcedures(this, s);
     updateDrugs(this, s, dt);
+    // PRECIPITATED OPIOID WITHDRAWAL. Runs here, between updateDrugs and the
+    // substep loop, because it reads this tick's mu-opioid effect net of the
+    // antagonist (pat.opioidMiosis, written by updateDrugs) and is read inside
+    // the loop by updateCerebral's agitation composite and by updateAutonomic's
+    // sympathetic drive — the same once-per-tick slot a condition's own
+    // agitationBurden occupies.
+    updateOpioidWithdrawal(this, dt, vomitEpisode);
     let remaining = dt;
     let stepLimit = MAX_STEP;
     while (remaining > 0) {

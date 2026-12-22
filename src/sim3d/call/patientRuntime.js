@@ -7,6 +7,9 @@ import { physio, activePatient, giveDose, critical } from "../../physiology.js";
 import { loadScenario } from "./scenario3d.js";
 import { pupilState } from "../../physio/pupils.js";
 import { applyAdjunctAttempt } from "../../physio/airwayAttempt.js";
+import { patientSigns } from "./patientSigns.js";
+import { createRefusal } from "./refusal.js";
+import { createFamily } from "./family.js";
 
 const STEP = 0.1;
 
@@ -18,7 +21,17 @@ export function createPatientRuntime(scenario = "od") {
     patientName: sc.name, onSceneAt: null, fired: {}, ...(S.seed?.() ?? {}) };
   let acc = 0, v = physio(s), breath = 0;
   const happened = []; // the scenario's own scripted events, waiting to be told
-  const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1 };
+  const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1, signs: null, retch: 0 };
+  // A6. The patient's own position on going or staying, and the person who called it in. Both read
+  // the engine (through patientSigns) and neither writes to it.
+  const refusal = createRefusal();
+  const family = createFamily({ label: sc.staging.bystander.label, pr });
+  // What the scene has not been told yet: vomiting, waking, going back under, refusing.
+  const changes = [];
+  let seenVomits = 0, wasAwake = null, refusalState = "quiet";
+  // Whether a hand or a device is holding the airway open: the one thing patientSigns needs that
+  // the engine cannot answer (airwayFix is a latch), set by the scene through holdingAirway().
+  let airwayHeld = false;
 
   function update(dt) {
     if (sc.staging.startsAtArrival && s.onSceneAt == null) acc = 0;
@@ -51,6 +64,35 @@ export function createPatientRuntime(scenario = "od") {
     pres.eyesOpen = v._cons === "awake" || (pres._rousedUntil ?? -1) > s.t;
     const pu = pupilState(pat, v);
     pres.pupilMm = pu.L.mm; pres.pupilReact = pu.L.react;
+
+    // A6: everything the body SHOWS, worked out from engine fields only (patientSigns.js).
+    const signs = patientSigns(v, pat, { airwayHeld });
+    pres.signs = signs;
+    // Retching: a short pulse the animation decays, started by the engine's own stomach emptying.
+    pres.retch = Math.max(0, pres.retch - dt / 4);
+    if (signs.vomits > seenVomits) {
+      const fromWithdrawal = signs.withdrawalEmesis > (pres._wdEmesisSeen ?? 0);
+      pres._wdEmesisSeen = signs.withdrawalEmesis;
+      seenVomits = signs.vomits;
+      pres.retch = 1;
+      // An adjunct or a laryngoscopy gag reports itself where it happens (sceneUi.adjunctPlaced), so
+      // only a vomit nothing else is going to mention is handed over here.
+      if (fromWithdrawal) changes.push({ kind: "vomit", cause: "withdrawal", airwayFluid: pat.airwayFluid ?? 0 });
+    }
+    if (wasAwake !== signs.awake) {
+      if (wasAwake !== null) changes.push({ kind: signs.awake ? "woke" : "wentUnder", withdrawal: signs.withdrawal });
+      wasAwake = signs.awake;
+    }
+    // Going or staying. Only a change is handed over; the state itself is readable at any time.
+    const r = refusal.update(v, pat, s.t);
+    if (r.state !== refusalState && (r.changed || r.state === "quiet")) {
+      refusalState = r.state;
+      if (r.state !== "quiet") changes.push({ kind: "refusal", state: r.state, capacity: r.capacity, drive: +r.drive.toFixed(2) });
+    }
+    // The person who called it in, reacting to what they can see.
+    const f = family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld) });
+    pres.family = { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering };
+    if (f.say) changes.push({ kind: "bystanderSays", say: `${family.label.toUpperCase()}: ${f.say}` });
   }
 
   /** Tap and shout. Returns what the player sees, derived from consciousness. */
@@ -175,6 +217,11 @@ export function createPatientRuntime(scenario = "od") {
     arrive() { s.onSceneAt ??= s.t; },
     /** Scripted events that have happened since the last call. */
     takeEvents: () => happened.splice(0),
+    /** A6: what the patient and the bystander have done since the last call. */
+    takeChanges: () => changes.splice(0),
+    /** The player's hands or a device are holding the airway open (patientSigns.js reads it). */
+    holdingAirway: (on) => { airwayHeld = !!on; },
+    refusal, family,
     state: s,
     get vitals() { return v; },
     get patient() { return activePatient(s); },

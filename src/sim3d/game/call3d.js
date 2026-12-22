@@ -716,7 +716,8 @@ export async function startCall3d({ canvas, hud = null, onLeave = null, params =
     if (ctx.self || !ctx.onFoot || !pt || !ctx.mesh || !isUnder(ctx.mesh, pt.root)) return [];
     const talk = talkEntries({ id: "patient", name: "the patient" }, ctx.distance);
     if (ctx.distance > sceneUi.reach) return [{ id: "reach", label: `${Subj} ${be} out of reach`, disabled: true, reason: `Step up to ${pr.obj} first.` }, ...talk];
-    const own = sceneUi.actions().map((a) => (a.id === "rouse" || bagHandy() ? a
+    // Rousing him and looking at him (A6) need nothing out of the bag; everything else does.
+    const own = sceneUi.actions().map((a) => (a.id === "rouse" || a.id === "look" || bagHandy() ? a
       : { ...a, children: undefined, disabled: true, reason: "That is in the kit bag." }));
     const mon = monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorEntries }] : [];
     return [...talk, ...own, ...mon, ...(partner ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];

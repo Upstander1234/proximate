@@ -30,6 +30,9 @@ const REQUIRED = [
   // upper airway obstruction (croup/epiglottitis), sweat capacity and
   // ambient temperature (queue item 26 — heat stroke).
   "pleuralEffusion", "upperAirwayObstruction", "sweatCapacity", "ambientTemp",
+  // A6 (patient waking, family and bystander behavior): the condition-declared opioid dependence,
+  // the derived precipitated-withdrawal intensity, and the count of withdrawal vomits.
+  "opioidDependence", "opioidWithdrawal", "withdrawalEmesis",
   // A5 (3D airway adjuncts, suction and oxygen): a device blocking the pharynx rather than
   // opening it, mask dead space the fresh-gas flow is not clearing, and how hard the back of
   // the pharynx is being stimulated right now.
@@ -319,6 +322,7 @@ const NON_NEGATIVE = [
   "baroreflexGain", "metabolicRate", "painSensitivity", "vascularReactivity",
   "renalReserve", "pulmonaryReserve",
   "deviceAirwayObstruction", "apparatusDeadSpace", "suctionStim",
+  "opioidDependence", "opioidWithdrawal", "withdrawalEmesis",
   "renalDO2", "renalO2Debt", "hepaticDO2", "hepaticO2Debt",
   "hepaticStunning", "gutMucosalStunning",
   "opioidDesens", "gabaDesens", "beta2Desens", "opioidDesensResp",

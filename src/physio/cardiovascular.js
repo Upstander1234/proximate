@@ -257,6 +257,15 @@ export function updateAutonomic(pat, dt) {
   // Laryngoscope blade stimulus (airwayAttempt.js): transient pressor response,
   // already blunted by sedation/opioid when it was set, decayed in updateAirwayAttempt.
   if (pat.laryngoStimulus > 0) sympTarget += 0.3 * pat.laryngoStimulus;
+  // PRECIPITATED OPIOID WITHDRAWAL (opioidWithdrawal.js): locus-coeruleus
+  // disinhibition is a noradrenergic surge, and tachycardia with hypertension
+  // is on the COWS for that reason. Same additive non-baroreflex channel as the
+  // laryngoscopy pressor response above, so it also withdraws vagal tone, which
+  // is right for a central sympathetic drive. Gain 0.35 is a gameplay setting
+  // with no anchor, set a little above the blade response because a full
+  // precipitated withdrawal is a larger and far longer stimulus than one
+  // laryngoscopy; zero for every patient who is not in withdrawal.
+  if (pat.opioidWithdrawal > 0) sympTarget += 0.35 * pat.opioidWithdrawal;
   if (pat.ph < 7.2)    sympTarget += Math.min(0.25, (7.2 - pat.ph) * 0.3);
   // Non-baroreflex sympathoexcitation (chemoreflex/pain/acidosis) above the
   // baroreflex component — this is the "central command" drive that withdraws

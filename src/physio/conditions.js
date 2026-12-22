@@ -3204,7 +3204,16 @@ export const CONDITIONS = {
   // patient (sedation 0.09, SpO2 98, PaCO2 38). Rate stays ~12, not 4-6: see
   // the bradypnea note in CLAUDE.md's 2026-10-05 (c) entry.
   opioidOD: {
-    initial: { hr: 52, sbp: 98, glu: 96, pain: 0, blood: 6, tv: 0.5 },
+    // opioidDependence (opioidWithdrawal.js): the receptor adaptation that makes
+    // a reversal precipitate withdrawal. Declared here, and high, because
+    // tolerance is the reason an overdose dose is an overdose: the amount that
+    // stops a dependent user breathing would kill an opioid-naive person
+    // outright, so the patient an EMS crew finds down on an opioid is, with few
+    // exceptions, a dependent one. A scenario whose own history says otherwise
+    // (a child who got into a relative's patch, a first use) overrides it with
+    // patient: { opioidDependence: 0 } and then no amount of naloxone
+    // precipitates anything, which is correct.
+    initial: { hr: 52, sbp: 98, glu: 96, pain: 0, blood: 6, tv: 0.5, opioidDependence: 0.8 },
     progress(pat, dt, s) {
       if (!pat._opioidOdSeeded) {
         pat._opioidOdSeeded = true;
