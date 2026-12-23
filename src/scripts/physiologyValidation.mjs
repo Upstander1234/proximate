@@ -11,7 +11,19 @@ import { Patient } from "../physio/patient.js";
 import { CONDITIONS } from "../physio/conditions.js";
 import { updateObstetric } from "../physio/obstetric.js";
 
-const S = () => ({ t: 0, doses: [], given: {}, _roster: [] });
+// EVERY ARM'S AIRWAY IS HELD OPEN, as a jaw thrust in the dose record. This suite measures drugs,
+// conditions and organ systems, and until airway patency became continuous state (physio/
+// airwayPatency.js) it measured them on a patient whose airway could never close: pat.airway was a
+// latch only a foreign body ever set. Now a patient who loses consciousness — from a sedative, from
+// shock, from encephalopathy — also loses the pharyngeal tone that holds his airway open, and if
+// nobody opens it, everything measured after that belongs to the obstruction. Measured here before
+// the jaw thrust went in: induction etomidate's peak PaCO2 rise read 113 mmHg against a 4-12 band,
+// the septic patient's cardiac output read 0.00 L/min (he had arrested), the cirrhotic retained no
+// volume, and midazolam no longer terminated a hypoglycemic seizure. Each of those is a real answer
+// to leaving an unconscious patient's airway alone, and none of them is what the arm was asking.
+// So the premise the bands were written against is now stated rather than assumed, and the airway
+// itself is measured where it belongs, in verifyAirwayPatency.mjs.
+const S = () => ({ t: 0, doses: [{ id: "jawThrust", at: 0 }], given: {}, _roster: [] });
 // The engine is designed for ~2-4 s ticks (the closed-loop ODE substeps
 // internally); larger steps are outside its validated range, so the suite uses
 // a game-realistic step and shorter horizons rather than coarse fast-forwarding.
