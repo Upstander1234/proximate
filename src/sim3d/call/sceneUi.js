@@ -218,6 +218,11 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       children: () => (api.oxygen3d?.onFace
         ? [{ id: "o2_off", label: "Take it off", run: () => { const id = api.oxygen3d.takeOff(); note("You take the oxygen off."); if (id) record("detach", { id }); } }]
         : Object.entries(O2_DEVICES).map(([k, d]) => ({ id: `o2_${k}`, label: d.name, run: () => api.oxygen3d?.start(k) }))) },
+    // BLOOD SUGAR. The meter is the one assessment tool that can be wrong: it reads the blood
+    // that reached the fingertip, and in shock that is not the blood that is circulating. Which
+    // finger, where on it, how deep, how hard to squeeze and which drop to use are all the
+    // player's, and none of them is labelled.
+    { id: "gluc", label: "Blood glucose", run: () => api.fingerstick3d?.start() },
     // AVPU. Graded: a tap and a shout is the rouse above, and this is the scale it
     // puts the patient on, down to a painful stimulus for somebody who does not
     // answer to voice.
@@ -295,6 +300,28 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       seconds: Math.round(r.seconds * 10) / 10, tooDeep: r.tooDeep, pushed: Math.round(r.pushedShunt * 1000) / 1000 });
   }
   function suctionOff() { note("You take the catheter out of the mouth."); }
+  /** The lancet has fired. What the player sees is the finger, not a score. */
+  function lanced(r) {
+    if (!r.struck) { note(r.why); return; }
+    const bits = [`The lancet goes into ${poss} ${r.finger} finger${r.onSide ? ", on the side of the ball" : ", in the middle of the pad"}.`];
+    if (!r.broke) bits.push(r.why);
+    if (!r.cleaned) bits.push("That tip was never wiped.");
+    if (r.wet) bits.push("The alcohol is still wet.");
+    if (r.flinch > 0.45) bits.push(`${Subj} pull${pr.plural ? "" : "s"} ${poss} hand back.`);
+    else if (r.pain > 0.5) bits.push(`${Subj} wince${pr.plural ? "" : "s"}.`);
+    note(bits.join(" "));
+  }
+  /** The meter has finished counting. This is the one place a glucose gets charted in 3D. */
+  function fingerstickRead(r) {
+    if (r.error) { note(`The meter shows an error. ${r.why}`); record("procedure", { id: "gluc", error: r.error }); return; }
+    measured.glu = { value: r.mgdl, at: now() };
+    note(`The meter reads ${r.mgdl} milligrams per deciliter.`);
+    record("procedure", { id: "gluc", mgdl: r.mgdl,
+      finger: r.site?.finger ?? null, onSide: !!r.site?.onSide,
+      depthMm: r.site ? Math.round(r.site.depthMm * 10) / 10 : null,
+      milked: !!r.technique?.milked, wet: !!r.technique?.wet, firstDrop: !!r.technique?.firstDrop });
+  }
+  function fingerstickOff(r) { note(r?.shown ? "You put the meter down." : "You put the meter down without a reading."); }
   function oxygenPlaced({ device, flowLpm }) {
     const d = O2_DEVICES[device];
     note(`${d.name} on ${poss} face at ${flowLpm} liters a minute.`);
@@ -439,8 +466,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
 
   const api = { ask, update, note, events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
-    adjunct3d: null, suction3d: null, oxygen3d: null,
-    adjunctPlaced, suctioned, suctionOff, oxygenPlaced, oxygenRemoved,
+    adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null,
+    adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,
     /** The patient's own actions, for the interaction ring to list. */
     actions: () => ACTIONS,
     /** How close the player's hands have to be for those actions. */

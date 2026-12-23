@@ -42,10 +42,14 @@
 //   this engine's two drivers lands near a 0.6 shortfall (see shortfall()); 0.15/0.6 is 0.25 at a
 //   fingertip with no flow at all. Placing their group at 0.6 is this file's estimate, not theirs.
 //
-//   [A] Technique. Milking the finger and reading through wet alcohol both dilute the drop, and
-//   both are taught against for that reason, but no paper gives the size in a form this can use.
-//   The directions are certain and the magnitudes are estimates, kept below the shock term so that
-//   bad technique cannot matter more than a shut-down capillary bed.
+//   [A] Technique. Milking the finger, reading through wet alcohol and using the drop the lancet
+//   raised first all dilute the drop with interstitial fluid, and all three are taught against for
+//   that reason: WHO's "Guidelines on drawing blood" (2010) says to let the alcohol air dry, to
+//   "wipe away the first drop of blood because it may be contaminated with tissue fluid or debris",
+//   and to "avoid squeezing the finger too tightly" because it "dilutes the specimen with tissue
+//   fluid". No paper gives the size of any of them in a form this can use. The directions are
+//   certain and the magnitudes are estimates, kept below the shock term so that bad technique
+//   cannot matter more than a shut-down capillary bed.
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** The engine's own resting figures, measured across the staged scenarios, not assumed. */
@@ -57,6 +61,7 @@ export const TONE_SHUT = 1.0;   // saturates near 1.07 in near-terminal shock
 export const SHORTFALL_FULL_FRAC = 0.25; // [A] fraction low at a fingertip with no flow
 export const MILKED_FRAC = 0.10;         // [A] interstitial fluid in an over-squeezed drop
 export const WET_FRAC = 0.08;            // [A] alcohol still on the skin
+export const FIRST_DROP_FRAC = 0.06;     // [A] tissue fluid in the drop the lancet raised first
 /** Below this the strip has not wicked enough blood and the meter errors instead of reading. */
 export const MIN_DROP = 0.2;
 
@@ -77,13 +82,14 @@ export function shortfall({ map = MAP_NORMAL, alphaTone = TONE_REST } = {}) {
  * `pat` is the live patient: glucose, and the two perfusion signals the engine already publishes.
  * `technique` is what the player's hands did, which for the 2D minigame is the drop it already
  * measures. Left out, it is a clean stick, so nothing that calls this without a minigame is
- * penalized for a technique it never had the chance to get wrong.
+ * penalized for a technique it never had the chance to get wrong, `firstDrop` included: the 2D
+ * minigame has no wipe step, so only the 3D session, which does, ever sets it.
  */
 export function meterReading(pat = {}, technique = {}) {
   const trueMgdl = pat.glucose;
   if (trueMgdl == null) return { mgdl: null, error: "no reading", why: "There is no glucose to read.", trueMgdl: null, bias: 0, shortfall: 0 };
 
-  const { drop = 1, milked = false, wet = false } = technique;
+  const { drop = 1, milked = false, wet = false, firstDrop = false } = technique;
   if (drop < MIN_DROP) {
     return { mgdl: null, error: "insufficient sample", why: "Not enough blood on the strip. The meter throws an error.",
       trueMgdl, bias: 0, shortfall: 0 };
@@ -93,7 +99,8 @@ export function meterReading(pat = {}, technique = {}) {
   const sf = shortfall({ map, alphaTone: pat.alphaTone ?? TONE_REST });
   // Each one reads low, so they add rather than compete, and the total is held under a full
   // dilution: a fingerstick that is wrong is still a fingerstick, not a blank.
-  const frac = clamp(sf * SHORTFALL_FULL_FRAC + (milked ? MILKED_FRAC : 0) + (wet ? WET_FRAC : 0), 0, 0.6);
+  const frac = clamp(sf * SHORTFALL_FULL_FRAC + (milked ? MILKED_FRAC : 0) + (wet ? WET_FRAC : 0)
+    + (firstDrop ? FIRST_DROP_FRAC : 0), 0, 0.6);
   const mgdl = Math.max(0, Math.round(trueMgdl * (1 - frac)));
   return { mgdl, error: null, why: null, trueMgdl, bias: mgdl - trueMgdl, shortfall: sf };
 }

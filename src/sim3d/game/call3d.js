@@ -45,6 +45,7 @@ import { createNaloxoneSession } from "../interact/session.js";
 import { createBvmSession } from "../interact/bvmSession.js";
 import { createAdjunctSession } from "../interact/adjunctSession.js";
 import { createSuctionSession } from "../interact/suctionSession.js";
+import { createFingerstickSession } from "../interact/fingerstickSession.js";
 import { createOxygenSession } from "../interact/oxygenSession.js";
 import { spawnPerson, randomLook, EMS_UNIFORM } from "../people/person.js";
 import { mulberry32 } from "../../mapGraph.js";
@@ -449,9 +450,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const menu = createInteraction({ signal: ac.signal });
   let nasal = null; // naloxone in the player's hands
   let mask = null;  // the bag-valve-mask in the player's hands
-  let adjunct = null, suction = null, oxygen = null; // the airway adjuncts, the catheter, the cylinder
+  let adjunct = null, suction = null, oxygen = null, stick = null; // the airway adjuncts, the catheter, the cylinder, the glucose meter
   /** Any hands-on session that has the player kneeling at the face. */
-  const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active);
+  const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active || stick?.active);
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.isEnabled() && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
   on("keydown", (e) => {
@@ -1190,6 +1191,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       sceneUi.oxygen3d = oxygen;
     }
     oxygen?.update(dt);
+    if (!stick && scenePeople.handsOn && sceneUi) {
+      stick = createFingerstickSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal });
+      sceneUi.fingerstick3d = stick;
+    }
+    stick?.update(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
       kit: [...kits.values()].find((b) => b.where === "carried") ?? null, cot, holdingCot, cotHandle }) : null;
@@ -1582,6 +1588,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => medical.dispose(),
       () => menu.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => monitor?.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
+      () => stick?.dispose?.(),
       () => third.dispose?.(), () => foot.dispose?.(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }
