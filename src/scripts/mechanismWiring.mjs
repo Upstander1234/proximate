@@ -3359,18 +3359,31 @@ console.log("\n[INCREASED ICP / CUSHING REFLEX — queue item 7, Neurologic]");
   // snapshot at a fixed late endpoint therefore misses it entirely — this
   // tracks the PEAK response across the transient window instead, which is
   // what actually confirms the mechanism engaged.
+  // 2026-12-23: this block never pinned its traits, and the response it was
+  // measuring was the one the CPP limb alone produced, which the reflex then
+  // cancelled by raising MAP. Between the two the vagal peak landed anywhere
+  // from 0.168 to 0.275 run to run against a bar of 0.2, so the check passed
+  // on a lucky draw. Traits are pinned now, and with the pressure limb in
+  // (physio/neuro.js) the measurement is stable: alpha 0.45 to 0.46 and vagal
+  // 0.240 to 0.246 across every sampling grid from 2 s down to 0.25 s, pinned
+  // or not. The sustained and oscillation checks below are the real ones.
   {
     const s = { scen: "abdPain", t: 0, doses: [], given: {}, activePatientId: null };
-    for (let T = 2; T <= 6; T += 2) { s.t = T; physio(s); }
+    for (let T = 2; T <= 6; T += 2) { s.t = T; pinTraitsNeutral(activePatient(s)); physio(s); }
     let peakAlpha = 0, peakVagal = 0;
-    for (let T = 8; T <= 30; T += 2) {
+    const trace = [];
+    for (let T = 8; T <= 90; T += 2) {
       s.t = T;
       const p = activePatient(s);
+      pinTraitsNeutral(p);
       p.icpMassEffect = 1;
       physio(s);
       const p2 = activePatient(s);
-      peakAlpha = Math.max(peakAlpha, p2._cushingAlpha || 0);
-      peakVagal = Math.max(peakVagal, p2.vagalSurge || 0);
+      if (T <= 30) {
+        peakAlpha = Math.max(peakAlpha, p2._cushingAlpha || 0);
+        peakVagal = Math.max(peakVagal, p2.vagalSurge || 0);
+      }
+      trace.push({ t: T, alpha: p2._cushingAlpha || 0, map: p2.map, hr: p2.hr, icp: p2.icp });
     }
     const alphaOk = peakAlpha >= 0.3;
     alphaOk ? pass++ : fail++;
@@ -3380,6 +3393,60 @@ console.log("\n[INCREASED ICP / CUSHING REFLEX — queue item 7, Neurologic]");
     vagalOk ? pass++ : fail++;
     if (!vagalOk) failures.push(`severe ICP should engage a real Cushing vagal response, peak vagalSurge=${peakVagal.toFixed(3)}`);
     console.log(`  ${vagalOk ? "PASS" : "FAIL"}  ${"severe ICP -> Cushing vagal (bradycardic) response engages (peak)".padEnd(46)} peak vagalSurge = ${peakVagal.toFixed(3)}`);
+
+    // The response has to OUTLAST its own success. Raising the pressure does
+    // not decompress the brainstem, so a patient sitting at an ICP near 50
+    // stays in the triad until something relieves it.
+    const late = trace.filter((r) => r.t >= 68);
+    const lateMin = Math.min(...late.map((r) => r.alpha));
+    const sustainedOk = lateMin >= 0.3;
+    sustainedOk ? pass++ : fail++;
+    if (!sustainedOk) failures.push(`the Cushing response should outlast its own pressor effect, late alpha low = ${lateMin.toFixed(3)}`);
+    console.log(`  ${sustainedOk ? "PASS" : "FAIL"}  ${"...and is still engaged a minute later, not cancelled".padEnd(46)} lowest late cushingAlpha = ${lateMin.toFixed(3)}`);
+
+    // And it holds steady rather than flickering. The CPP limb on its own ran
+    // a ten-second cycle: engaged, cancelled by the pressure it won, engaged
+    // again. Measured spread across the window is now under 0.05.
+    const after = trace.filter((r) => r.t >= 20);
+    const spread = Math.max(...after.map((r) => r.alpha)) - Math.min(...after.map((r) => r.alpha));
+    const steadyOk = spread <= 0.08;
+    steadyOk ? pass++ : fail++;
+    if (!steadyOk) failures.push(`the Cushing response should not oscillate, alpha spread = ${spread.toFixed(3)}`);
+    console.log(`  ${steadyOk ? "PASS" : "FAIL"}  ${"...and holds steady instead of flickering on and off".padEnd(46)} alpha spread = ${spread.toFixed(3)}`);
+
+    // The triad itself, in the two signs this engine carries: the pressure up
+    // and the rate down, together, which is the pairing that tells this apart
+    // from a bleeding patient at the bedside.
+    const first = trace[0], last = trace[trace.length - 1];
+    const triadOk = last.map - first.map >= 15 && first.hr - last.hr >= 5;
+    triadOk ? pass++ : fail++;
+    if (!triadOk) failures.push(`severe ICP should raise the pressure and drop the rate together, map ${first.map.toFixed(0)}->${last.map.toFixed(0)}, hr ${first.hr.toFixed(0)}->${last.hr.toFixed(0)}`);
+    console.log(`  ${triadOk ? "PASS" : "FAIL"}  ${"...hypertension and bradycardia together, not one or the other".padEnd(46)} map ${first.map.toFixed(0)} -> ${last.map.toFixed(0)}, hr ${first.hr.toFixed(0)} -> ${last.hr.toFixed(0)}`);
+  }
+
+  // Specificity: a low CPP from a low pressure is not a Cushing response. A
+  // bleeding patient's brain is underperfused too, and that patient answers
+  // with a tachycardia, so the reflex stays gated on the intracranial
+  // pressure itself rather than on the perfusion pressure alone.
+  {
+    const s = { scen: "abdPain", t: 0, doses: [], given: {}, activePatientId: null };
+    for (let T = 2; T <= 6; T += 2) { s.t = T; pinTraitsNeutral(activePatient(s)); physio(s); }
+    let worst = 0, lowestCpp = Infinity, startCpp = null;
+    for (let T = 8; T <= 600; T += 10) {
+      s.t = T;
+      const p = activePatient(s);
+      pinTraitsNeutral(p);
+      p.activeBleedRate = 0.06;             // bleeding for real, with a normal head
+      physio(s);
+      const p2 = activePatient(s);
+      if (startCpp === null) startCpp = p2.cpp;
+      worst = Math.max(worst, p2._cushingAlpha || 0);
+      lowestCpp = Math.min(lowestCpp, p2.cpp);
+    }
+    const quietOk = worst === 0 && startCpp - lowestCpp >= 8;
+    quietOk ? pass++ : fail++;
+    if (!quietOk) failures.push(`a falling CPP with a normal head should not fire the Cushing reflex, peak alpha = ${worst.toFixed(3)}, cpp ${startCpp.toFixed(0)}->${lowestCpp.toFixed(0)}`);
+    console.log(`  ${quietOk ? "PASS" : "FAIL"}  ${"a bleeding patient with a normal head mounts no Cushing response".padEnd(46)} peak cushingAlpha = ${worst.toFixed(3)}, cpp ${startCpp.toFixed(0)} -> ${lowestCpp.toFixed(0)}`);
   }
 
   // HEAD-OF-BED ELEVATION — queue item 70. Previously a documented no-op:

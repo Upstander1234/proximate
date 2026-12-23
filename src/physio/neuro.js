@@ -461,6 +461,14 @@ export function updateOrganInjury(pat, dt) {
     pat.svO2Composite = Math.max(0, (pat.sao2 ?? 98) * (1 - weightedER));
 }
 
+/**
+ * The pressure limb of the Cushing reflex: where brainstem compression starts driving it on its
+ * own account, whatever the perfusion pressure achieved, and where it is driving at full strength.
+ * Cushing's triad is taught as a late sign of raised intracranial pressure rather than an early
+ * one, so this band sits above the ~20 to 25 mmHg at which a pressure first counts as raised. [A]
+ */
+export const CUSHING_ICP_ON = 40, CUSHING_ICP_FULL = 70;
+
 export function updateCerebral(pat, dt) {
     // SEIZURE ACTIVITY. `pat.seizing` was READ by metabolic.js — it raises oxygen
     // demand 2.2-fold — but NOTHING IN THE ENGINE EVER SET IT. The read side of
@@ -651,8 +659,26 @@ export function updateCerebral(pat, dt) {
     // as an exogenous pressor drug) and reuses pat.vagalSurge (the same
     // handle a Valsalva manoeuvre drives) for the bradycardic half, rather
     // than inventing a second vagal channel.
+    //
+    // 2026-12-23: the CPP limb alone made this a self-abolishing reflex, and
+    // measurably so. Forcing a severe mass effect (icp 48.5) drove cpp to 56
+    // and the response to alpha 0.52, and then the response raised MAP, which
+    // restored cpp past 70, which switched the response off entirely within
+    // about ten seconds, after which it oscillated: alpha 0.52 -> 0.00 -> 0.28
+    // on a ten-second period, a patient flickering in and out of Cushing's
+    // triad while a 48 mmHg ICP sat there unchanged. That is not what the
+    // triad does. Defending the pressure does not decompress the brainstem,
+    // and the stimulus is the compression, so the response persists until the
+    // ICP is relieved. The drive is now the larger of the two limbs: the CPP
+    // limb above, and an ICP limb that does not care what the pressure
+    // achieved. Its band is set where the triad is taught as a late sign,
+    // appearing as ICP approaches 40 and above rather than at the ~20 to 25
+    // where a pressure first counts as raised, and reaching its full strength
+    // by 70. [A]
     if (pat.icp > 25) {
-      const cushingSeverity = Math.max(0, Math.min(1, (70 - pat.cpp) / 40));
+      const perfusionLimb = Math.max(0, Math.min(1, (70 - pat.cpp) / 40));
+      const pressureLimb = Math.max(0, Math.min(1, (pat.icp - CUSHING_ICP_ON) / (CUSHING_ICP_FULL - CUSHING_ICP_ON)));
+      const cushingSeverity = Math.max(perfusionLimb, pressureLimb);
       pat._cushingAlpha = cushingSeverity * 1.5;
       pat.vagalSurge = Math.max(pat.vagalSurge || 0, cushingSeverity * 0.8);
     } else {
