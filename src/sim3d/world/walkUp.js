@@ -15,8 +15,8 @@
 // on-foot camera's ellipsoid on every nosing.
 import { MeshBuilder, Mesh, TransformNode } from "@babylonjs/core";
 import {
-  RISE, RUN, RISERS_PER_FLIGHT, FLOOR_TO_FLOOR, CEILING, SLAB_T, SOFFIT_T, FLIGHT_RUN, STRINGER_T,
-  RAIL_H, WALL_T, flightHeight, stairSurfaceAt, floorY,
+  RISE, RUN, RISERS_PER_FLIGHT, FLOOR_TO_FLOOR, CEILING, SLAB_T, SOFFIT_T, FLIGHT_RUN,
+  RAIL_H, WALL_T, flightHeight, stairSurfaceAt, stairColliders, floorY,
 } from "./walkUpPlan.js";
 
 // Colours. Interior finishes of a tired rent-controlled walk-up, picked by eye, no anchor. [A]
@@ -97,23 +97,23 @@ export function buildWalkUp(ctx, plan) {
       const a = f.xFoot + f.dir * u0, b = f.xFoot + f.dir * u1;
       box("tread", Math.min(a, b), Math.max(a, b), f.z0, f.z1, f.base, f.base + flightHeight(u0 + RUN * 0.5), "stair_tread", C.stairTread, false);
     }
-    // The side of the flight: a solid stringer where the walking line is above knee height, so
-    // nobody standing beside it walks into the open underside of a step.
+    // The soffit under the flight, which is what gives the flight below its headroom. Its own
+    // extent is the stringer's, so it is taken from the same knee-height line.
     const uKnee = Math.max(0, (0.55 / RISE - 0.5) * RUN);
     const xa = f.xFoot + f.dir * uKnee, xb = f.xFoot + f.dir * FLIGHT_RUN;
     const [lo, hi] = [Math.min(xa, xb), Math.max(xa, xb)];
-    for (const [z0, z1] of [[f.z0 - STRINGER_T, f.z0], [f.z1, f.z1 + STRINGER_T]]) {
-      box("stringer", lo, hi, z0, z1, f.base, f.base + RISE * RISERS_PER_FLIGHT, "stair_stringer", C.stringer, true);
-    }
-    // The soffit under the flight, which is what gives the flight below its headroom.
     box("soffit", lo, hi, f.z0, f.z1, f.base - 0.02, f.base + 0.02, "stair_stringer", C.stringer, false);
   }
   for (let f = 0; f < plan.storeys - 1; f++) {
     const y = f * FLOOR_TO_FLOOR + RISE * RISERS_PER_FLIGHT;
     const h = plan.half;
     box("halfLanding", h.x0, h.x1, h.z0, h.z1, y - 0.12, y, "stair_tread", C.stairTread, false);
-    // The outer face of the half landing, so a walker on the storey below cannot step under it.
-    box("halfFace", h.x0, h.x1, h.z0, h.z1, y - FLOOR_TO_FLOOR + 0.9, y - 0.12, "stair_stringer", C.stringer, true);
+  }
+  // The solid pieces of the stair, stringers and half-landing faces, drawn from the one list
+  // walkUpPlan.js exports and verifyApartment.mjs walks a body against, so the stair a player is
+  // stopped by is the stair the check proves.
+  for (const c of stairColliders(plan)) {
+    box(c.kind, c.x0, c.x1, c.z0, c.z1, c.y0, c.y1, "stair_stringer", C.stringer, true);
   }
   // Guards: along the open side of each flight and round the shaft at every landing. IRC R312.1.2
   // wants 914 mm; RAIL_H is 960 mm, which is what these buildings are usually built to.

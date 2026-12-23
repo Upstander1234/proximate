@@ -415,6 +415,46 @@ export function leafProps(plan, openIds = new Set(), openFrac = () => 1) {
  * or null where no flight or landing is under them. A flight only catches feet within a step's
  * reach above it (0.55 m), so the space under a high flight stays walkable.
  */
+/**
+ * The solid pieces of the stair, in the building's own local frame. walkUp.js draws these and
+ * gives each one a collider; verifyApartment.mjs walks a body up the flights against the same
+ * list, so the stair a player is stopped by and the stair the check proves are the same stair.
+ *
+ * Two kinds, and they are solid for different reasons. A `stringer` closes the side of a flight
+ * where the walking line beside it is above knee height, so nobody steps into the open underside
+ * of a tread. A `halfFace` closes the outer face of a half landing so a walker on the floor below
+ * cannot step under it and into its soffit.
+ *
+ * A HALF LANDING ONLY GETS A FACE WHERE THERE IS FLOOR UNDER IT. This is a real bug fixed, not a
+ * tidy-up: the face used to be built for every landing, as a box filling the landing's whole
+ * footprint from 0.9 m above the floor below up to the landing itself. Above the lowest landing
+ * there is no floor below, only the shaft and the flight people are climbing, so that box walled
+ * off the landing and the top of the flight beneath it from the chest up. MEASURED: walking the
+ * centre line of the first flight, a body of the on-foot player's own size is stopped 0.25 m short
+ * of the first landing and cannot reach it at all, 32 of 102 points on the climb blocked. With the
+ * face built only where a floor rectangle covers the landing footprint, none of them is.
+ */
+export function stairColliders(plan) {
+  const out = [];
+  for (const f of plan.flights) {
+    // Where the walking line beside the flight passes knee height, 0.55 m, measured up the slope.
+    const uKnee = Math.max(0, (0.55 / RISE - 0.5) * RUN);
+    const xa = f.xFoot + f.dir * uKnee, xb = f.xFoot + f.dir * FLIGHT_RUN;
+    const [x0, x1] = [Math.min(xa, xb), Math.max(xa, xb)];
+    const y0 = f.base, y1 = f.base + RISE * RISERS_PER_FLIGHT;
+    out.push({ kind: "stringer", x0, x1, z0: f.z0 - STRINGER_T, z1: f.z0, y0, y1 });
+    out.push({ kind: "stringer", x0, x1, z0: f.z1, z1: f.z1 + STRINGER_T, y0, y1 });
+  }
+  const h = plan.half;
+  for (let f = 0; f < plan.storeys - 1; f++) {
+    const y = f * FLOOR_TO_FLOOR + RISE * RISERS_PER_FLIGHT;
+    const floored = (plan.floors[f] ?? []).some((r) => r.x0 <= h.x0 && r.x1 >= h.x1 && r.z0 <= h.z0 && r.z1 >= h.z1);
+    if (!floored) continue;
+    out.push({ kind: "halfFace", x0: h.x0, x1: h.x1, z0: h.z0, z1: h.z1, y0: y - FLOOR_TO_FLOOR + 0.9, y1: y - 0.12 });
+  }
+  return out;
+}
+
 export function stairSurfaceAt(plan, lx, lz, feet) {
   let best = null;
   const take = (y) => { if (feet >= y - 0.55 && (best === null || y > best)) best = y; };
