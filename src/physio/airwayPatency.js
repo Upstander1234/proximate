@@ -17,7 +17,7 @@
 //       who has lost the reflex that protects the airway has also lost the
 //       muscle tone that holds it open.
 //   pat.airwayManualRelief, pat.airwayDeviceRelief, pat.airwayBypassed,
-//   pat.lateralPosition
+//   pat.lateralPosition, pat.lateral
 //       what the crew is doing about it. All four are per-tick device
 //       accumulators reset and re-derived in pk.js::updateDrugs from the
 //       procedures still in effect, exactly as artificialAirway and
@@ -92,11 +92,24 @@ const TONE_FLOOR = 0.7;
 const SEDATION_TONE_WEIGHT = 0.5;
 
 // POSITION. Supine is the worst case; the lateral (recovery) position takes
-// gravity off the tongue and soft palate and lets fluid run out of the mouth,
-// which is exactly what it is taught for. It is not fully protective — a
-// patient deep enough can obstruct on their side too — so it is a large
-// reduction, not an exemption.
+// gravity off the tongue and soft palate, which is half of what it is taught
+// for (the other half is drainage, and that belongs to airwayFluid, not here).
+// It is not fully protective — a patient deep enough obstructs on their side
+// too — so a patient all the way over keeps this fraction of the collapse,
+// and anyone part of the way over gets part of the relief.
 const LATERAL_COLLAPSE_FACTOR = 0.3;
+
+/**
+ * How far onto their side this patient is, 0 flat on the back, 1 fully lateral.
+ * Two sources, deliberately: pat.lateral is the continuous posture whoever is
+ * staging or moving the body writes (src/call/position.js, the 3D roll), and
+ * pat.lateralPosition is the recovery-position PROCEDURE, which is how the 2D
+ * game and anything working through the dose record say the same thing. The
+ * greater of the two wins, so neither has to know about the other.
+ */
+function lateralFraction(pat) {
+  return clamp(Math.max(pat?.lateral || 0, pat?.lateralPosition || 0));
+}
 
 // POSITIVE PRESSURE AS A PNEUMATIC SPLINT. Continuous positive airway pressure
 // holds the collapsible pharynx open: that is the mechanism by which CPAP
@@ -153,7 +166,7 @@ export function updateAirwayPatency(pat) {
   }
 
   const collapseRaw = clamp((TONE_FLOOR - pat.pharyngealTone) / TONE_FLOOR);
-  const position = pat.lateralPosition > 0.5 ? LATERAL_COLLAPSE_FACTOR : 1;
+  const position = 1 - (1 - LATERAL_COLLAPSE_FACTOR) * lateralFraction(pat);
 
   // What is being done about it. The measures combine as independent fractions
   // of the same obstruction rather than as a maximum or a sum: a head tilt and
