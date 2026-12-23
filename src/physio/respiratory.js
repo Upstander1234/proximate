@@ -264,8 +264,11 @@ export function updateVentilation(pat, dt) {
     // pat.ptx). One general handle, 0-1, so both conditions that fill the
     // pleural space with liquid (blood or transudate/exudate) share it
     // rather than each inventing their own compliance term.
+    // gastricComplianceFactor: a stomach full of bagged air splints the
+    // diaphragm (gastric.js), which is one of the two reasons over-ventilating
+    // is self-defeating. The other is the auto-PEEP below.
     const C = pat.compliance * (1 - pat.edema * 0.5) * (1 - hyperinflation) *
-      (1 - (pat.pleuralEffusion || 0) * 0.4);
+      (1 - (pat.pleuralEffusion || 0) * 0.4) * (pat.gastricComplianceFactor ?? 1);
     // SEVERE PULMONARY EDEMA FLOODS THE CONDUCTING AIRWAY TOO, NOT ONLY THE
     // ALVEOLI. `pat.edema` above governs alveolar/interstitial flooding (via
     // compliance and dlco in patient.js); once it is severe the same
@@ -685,6 +688,9 @@ export function updateVentilation(pat, dt) {
     // squeeze, which is why bagging a severe asthmatic is so difficult and why
     // ventilating a patient with poor compliance requires slower, smaller breaths.
     pat.assistedRR = 0;
+    // Zeroed every tick so they stop the moment the bagging does.
+    pat.ventRefusedPerMin = 0;
+    pat.inflationPressure = 0;
     if (pat.assistedVent && pat.airway === "clear") {
       const av = pat.assistedVent;
       // Compliance/resistance limit on the delivered breath, referenced to
@@ -715,6 +721,24 @@ export function updateVentilation(pat, dt) {
         pat.rr = avRate2;
       }
       pat.assistedRR = av.rr;
+      // What the squeeze costs outside the chest (gastric.js reads both). The
+      // volume the chest REFUSED is the air that went somewhere else: out
+      // around the mask, or down the esophagus. A stiff or obstructed chest
+      // refuses more of every squeeze, which is the real reason bagging an
+      // asthmatic or an arrest fills the stomach. The distending pressure is
+      // the one the delivered breath actually generated against this chest.
+      pat.ventRefusedPerMin = Math.max(0, av.vt - deliveredVt) * Math.max(0, avRate2);
+      // Peak pressure at the airway: the elastic term the delivered volume
+      // generates against this chest, plus the resistive term the SQUEEZE
+      // generates, plus any PEEP. The resistive term is where rate comes in.
+      // A bag is taught as a squeeze over about a second, and a rescuer going
+      // faster than about 10 a minute is not taking a second over it, so
+      // inspiratory time is a third of the cycle capped at a second, and the
+      // flow that implies does the rest. This is the quantity gastric.js
+      // compares against the sphincter's opening pressure.
+      const tInsp = Math.max(0.25, Math.min(1, (60 / Math.max(1, avRate2)) / 3));
+      pat.inflationPressure = deliveredVt / Math.max(1e-4, C)
+        + (deliveredVt / tInsp) * R + (pat.appliedPEEP || 0);
     }
     // TRAPPED-VOLUME INPUT MUST BE THE BREATH THAT ACTUALLY HAPPENED
     // (queue item 12). This used to be captured BEFORE the airway-clear

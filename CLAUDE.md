@@ -231,8 +231,10 @@ Fixed 2026-12-01 (A-AB batch); regression checks are
   its own batch with the full suite behind it, not a coefficient nudge.
 - **O.** AI-download pill overlaps other UI; the response-screen "Don PPE"
   button keeps moving. Not yet reproduced in a script.
-- Unrecognized esophageal intubation is scored as a plain failed attempt;
-  gastric insufflation is not modeled.
+- Unrecognized esophageal intubation is scored as a plain failed attempt.
+  (Gastric insufflation itself is modeled as of 2026-12-23, `src/physio/gastric.js`:
+  over-bagging an unprotected airway fills the stomach, splints the diaphragm and
+  comes back up. A tube in the esophagus is still only a failed attempt.)
 - **Suite failures from the full run of 2026-12-21 (134 suites, not yet
   investigated; fix later).** `physiologyValidation` 108/8 (was 114/1): lidocaine
   toxic-level seizure, oxygen demand, myocardial depression and conduction block;

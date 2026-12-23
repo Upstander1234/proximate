@@ -1371,6 +1371,8 @@ export function updateDrugs(pat, s, dt) {
     // step like every other device accumulator so a pulled tube stops acting.
     pat.artificialAirway = 0;
     pat.artificialAirwayRes = 1;
+    // How well the airway in place closes the esophagus (gastric.js reads it).
+    pat.airwaySeal = 0;
     // AIRWAY DEVICES THAT BLOCK RATHER THAN OPEN, and apparatus dead space a
     // mask is not flushing. Both belong to whatever device is physically in
     // place, so both are reset here with the rest of the device accumulators
@@ -2919,6 +2921,9 @@ export function updateDrugs(pat, s, dt) {
         if ((aa.deadSpaceFraction || 0) * intensity > pat.artificialAirway) {
           pat.artificialAirway = (aa.deadSpaceFraction || 0) * intensity;
           pat.artificialAirwayRes = 1 - (1 - (aa.resistanceFactor ?? 1)) * intensity;
+          // Declared on sga (0.7) and ett (1.0) since those airways were
+          // written, and read by nothing until gastric.js.
+          pat.airwaySeal = (aa.seal ?? 0) * intensity;
         }
       }
       // A device in place whose physical result is the wrong one: an airway adjunct that does not
