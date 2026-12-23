@@ -10,8 +10,9 @@ import { createStairChair, pitchDeg, idealTilt, TRACK_TOL_DEG } from "../sim3d/e
 import {
   walkUpPlan, RISE, RUN, RISERS_PER_FLIGHT, FLOOR_TO_FLOOR, CEILING, HEADROOM, STAIR_W, LANDING_D,
   MIN_W, MIN_D, WALK_R, STEP_OVER_H, DOOR_W, flightHeight, stairSurfaceAt, freeAt, reachable,
-  connected, connectedNear, propRect, leafProps, floorY,
+  connected, connectedNear, propRect, leafProps, floorY, stairColliders, SLAB_T, WALL_T, FLIGHT_RUN,
 } from "../sim3d/world/walkUpPlan.js";
+import { EYE_M } from "../sim3d/player/onFoot.js";
 import { createApartmentSearch, CLUES, DRAG_PATH_R, SHOVE_ONE_KG, SHOVE_TWO_KG } from "../sim3d/life/apartmentSearch.js";
 
 let pass = 0, fail = 0;
@@ -364,6 +365,72 @@ for (const [name, w, d] of [["the city's own address", 13.4, 14.7], ["the test m
     if (rx.x0 < ry.x1 - 1e-9 && ry.x0 < rx.x1 - 1e-9 && rx.z0 < ry.z1 - 1e-9 && ry.z0 < rx.z1 - 1e-9) over2.push(`${x.id}/${y.id}`);
   }
   check(`${name}: no two pieces stand in the same place`, over2.length === 0, over2.join(" "));
+}
+
+// ---- a body can actually get up it ----------------------------------------------------------
+// The bug this was written for: the face under a half landing was built for EVERY landing, as a box
+// filling the landing's whole footprint. Above the lowest landing there is no floor below it, only
+// the shaft and the flight people climb, so that box walled off the landing and the top of the
+// flight beneath it from the chest up and the player was stopped 0.25 m short of the first landing.
+// Nothing measured a body against the stair, only feet against the treads, so nothing caught it.
+//
+// The body is the on-foot player's own collider: Babylon gives the camera an ellipsoid of radius
+// 0.25 centred ON the camera, so it reaches from EYE_M/2 above the feet to EYE_M + EYE_M/2. The legs
+// are not collided at all, which is why a stringer only starts where the walking line beside it
+// passes knee height.
+console.log("\n[A BODY ON THE STAIRS]");
+{
+  const R = 0.25, HALF_H = EYE_M / 2;
+  // Everything solid the player can meet in the shaft: the stair's own pieces, the slab at every
+  // storey with the hole cut out of it, and the walls with their door gaps left open.
+  const solids = stairColliders(plan).map((c) => ({ ...c, name: c.kind }));
+  const ring = (h) => h ? [[-plan.X, plan.X, -plan.Z, h.z0], [-plan.X, plan.X, h.z1, plan.Z],
+    [-plan.X, h.x0, h.z0, h.z1], [h.x1, plan.X, h.z0, h.z1]] : [[-plan.X, plan.X, -plan.Z, plan.Z]];
+  for (let k = 1; k < plan.storeys; k++) for (const [x0, x1, z0, z1] of ring(plan.hole))
+    solids.push({ name: "slab", x0, x1, z0, z1, y0: k * FLOOR_TO_FLOOR - SLAB_T, y1: k * FLOOR_TO_FLOOR });
+  for (let fl = 0; fl < plan.storeys; fl++) for (const w of (plan.walls[fl] ?? [])) {
+    const t = (w.thick ?? WALL_T) / 2, y0 = fl * FLOOR_TO_FLOOR, y1 = y0 + CEILING;
+    let cur = w.a; const segs = [];
+    for (const [g0, g1] of (w.gaps ?? []).slice().sort((m, n) => m[0] - n[0])) { if (g0 > cur) segs.push([cur, g0]); cur = Math.max(cur, g1); }
+    if (cur < w.b) segs.push([cur, w.b]);
+    for (const [s0, s1] of segs) solids.push(w.axis === "x"
+      ? { name: "wall", x0: s0, x1: s1, z0: w.fixed - t, z1: w.fixed + t, y0, y1 }
+      : { name: "wall", x0: w.fixed - t, x1: w.fixed + t, z0: s0, z1: s1, y0, y1 });
+  }
+  const caught = (x, z, feet) => {
+    const b0 = feet + EYE_M - HALF_H, b1 = feet + EYE_M + HALF_H;
+    return solids.filter((o) => x + R > o.x0 && x - R < o.x1 && z + R > o.z0 && z - R < o.z1 && b1 > o.y0 && b0 < o.y1);
+  };
+  // The climb: up each flight on its centre line, across the half landing between them.
+  const mid = (f) => (f.z0 + f.z1) / 2;
+  const climb = [];
+  for (let i = 0; i < plan.flights.length; i++) {
+    const f = plan.flights[i];
+    for (let u = 0; u <= FLIGHT_RUN + 1e-9; u += 0.05) climb.push([f.xFoot + f.dir * u, mid(f), f.base + flightHeight(u)]);
+    const next = plan.flights[i + 1];
+    if (!next) continue;
+    const y = f.base + RISE * RISERS_PER_FLIGHT;
+    const lx = (plan.half.x0 + plan.half.x1) / 2;
+    const [za, zb] = mid(f) < mid(next) ? [mid(f), mid(next)] : [mid(next), mid(f)];
+    for (let z = za; z <= zb + 1e-9; z += 0.05) climb.push([lx, z, y]);
+  }
+  const blocked = climb.filter(([x, z, y]) => caught(x, z, y).length > 0);
+  check("a body the player's own size gets from the street door to the top flight",
+    blocked.length === 0,
+    blocked.length ? `${blocked.length} of ${climb.length} stopped, first at x ${blocked[0][0].toFixed(2)} by ${[...new Set(caught(...blocked[0]).map((o) => o.name))].join(",")}`
+      : `${climb.length} points clear`);
+  // And the face that IS built still does its job: a walker on the ground floor cannot get under
+  // the lowest landing, which is the only one with floor beneath it.
+  const under = caught((plan.half.x0 + plan.half.x1) / 2, 0, 0);
+  check("but cannot walk in under the lowest landing", under.some((o) => o.name === "halfFace"),
+    under.map((o) => o.name).join(",") || "nothing solid there");
+  check("and only the landing with floor under it has a face",
+    stairColliders(plan).filter((c) => c.kind === "halfFace").length === 1,
+    `${stairColliders(plan).filter((c) => c.kind === "halfFace").length} of ${plan.storeys - 1} landings`);
+  // The flight is wide enough for that body between its two stringers.
+  const f0 = plan.flights[0];
+  check("and the flight is wide enough to walk up between the stringers",
+    f0.z1 - f0.z0 - 2 * R > 0.3, `${(f0.z1 - f0.z0 - 2 * R).toFixed(2)} m of free width`);
 }
 
 console.log(`${pass} passed, ${fail} failed`);
