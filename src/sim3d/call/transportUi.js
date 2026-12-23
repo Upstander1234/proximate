@@ -7,7 +7,7 @@
 // afterward, in the debrief.
 import { buildHandoff, buildDebrief } from "./transport.js";
 import { gradeRadioReport } from "./radioGrade.js";
-import { reviewCareReport, reviewLines } from "./careReport.js";
+import { reviewCareReport, reviewCareReportJudged, reviewLines } from "./careReport.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // A reading older than this is called out as stale in the report, the same bar the
@@ -220,9 +220,25 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
   function fileChart() {
     chart = entry.value.trim();
-    chartReview = reviewCareReport(chart, recordForReport({ refusal: events.find((e) => e.kind === "refusal") ?? null }));
-    const lines = reviewLines(chartReview);
-    show("chartReview", "Chart review", `${chart}\n\n${lines.join("\n")}`, "Close", () => hide());
+    const rec = recordForReport({ refusal: events.find((e) => e.kind === "refusal") ?? null });
+    chartReview = reviewCareReport(chart, rec);
+    showChartReview();
+    // The word audit is on the screen at once, and a model, where there is one, reads the chart
+    // again behind it: a chart written in prose says things the word audit cannot see. The screen
+    // is only redrawn if the reading actually changed and the player is still looking at it, which
+    // is the same background pattern the patch's own grade uses.
+    if (!judge) return;
+    const before = reviewLines(chartReview).join("\n");
+    reviewCareReportJudged({ text: chart, record: rec, judge })
+      .then((r) => {
+        if (screen !== "chartReview" || reviewLines(r).join("\n") === before) return;
+        chartReview = r;
+        showChartReview();
+      })
+      .catch(() => {});
+  }
+  function showChartReview() {
+    show("chartReview", "Chart review", `${chart}\n\n${reviewLines(chartReview).join("\n")}`, "Close", () => hide());
   }
 
   /** Call once a frame: the bay screen opens when the ambulance has arrived. */

@@ -3,7 +3,8 @@
 //   node src/scripts/verifyCareReport.mjs
 //
 // No browser: this is the audit, not the screen it is typed into.
-import { reviewCareReport, negated, outOfOrder, ORDER_TOL_S, claimName, reviewLines, chartedNumbers, recordNumbers, VITAL_WORDS }
+import { reviewCareReport, reviewCareReportJudged, reviewPrompt, parseReview, negated, outOfOrder, ORDER_TOL_S, claimName,
+  reviewLines, chartedNumbers, recordNumbers, VITAL_WORDS }
   from "../sim3d/call/careReport.js";
 
 let pass = 0, fail = 0;
@@ -234,6 +235,73 @@ console.log("== a chart that says a thing did not happen");
   const bothWays = reviewCareReport(GOOD.replace("Naloxone 4 mg intranasal given.", "No naloxone given."), RECORD);
   check("a chart that denies something that did happen still reads as leaving it out",
     bothWays.missing.some((m2) => /naloxone/i.test(m2.what)), bothWays.missing.map((m2) => m2.what).join(","));
+}
+
+console.log("== a model reading of the chart, which can only be generous");
+{
+  // The same call, charted in words rather than numbers. The audit alone calls the vitals left out
+  // because there is no number beside a name, which is the limitation this asks a model about.
+  const PROSE = `32 year old male found unresponsive in a bathroom by his roommate.
+Pupils pinpoint. Pulse slow, breathing barely there, saturations very low, pressure soft.
+Airway opened and patient bagged with a bag mask on oxygen. Naloxone 4 mg intranasal given.
+Breathing improved. Transported to Valley General Hospital, report to the receiving nurse.`;
+
+  const plain = reviewCareReport(PROSE, RECORD);
+  check("the word audit calls a chart written in prose incomplete", plain.missing.length > 0,
+    `${plain.missing.length} left out: ${plain.missing.map((m) => m.what).join(", ")}`);
+
+  // A model that reads the chart and says it does say those things. It is handed the real prompt
+  // and answers in the real shape; nothing here mocks the audit itself.
+  let sawPrompt = "";
+  const generous = async (prompt) => {
+    sawPrompt = prompt;
+    const n = (prompt.match(/^\d+\. /gm) ?? []).length;
+    return `Looking at it: {"answered": [${Array.from({ length: n }, (_, i) => i + 1).join(", ")}]}`;
+  };
+  const read = await reviewCareReportJudged({ text: PROSE, record: RECORD, judge: generous });
+  check("a model that reads the prose clears them", read.missing.length === 0 && read.by === "model",
+    reviewLines(read).join(" | "));
+  check("and what it cleared is carried, marked as said in words",
+    read.carried.some((c) => /\(in words\)$/.test(c)), read.carried.join(", "));
+  check("the prompt it was given holds the chart and the numbered list",
+    sawPrompt.includes(PROSE.split("\n")[1]) && /^1\. /m.test(sawPrompt), `${sawPrompt.length} characters`);
+
+  // Everything about what happened stays the audit's. A model is never shown these and cannot
+  // clear them, which is the whole reason it is safe to ask one.
+  const lying = reviewCareReport(GOOD.replace("SpO2 71%", "SpO2 98%") + "\nIV established, 18 gauge.", RECORD);
+  const stillLying = await reviewCareReportJudged({
+    text: GOOD.replace("SpO2 71%", "SpO2 98%") + "\nIV established, 18 gauge.", record: RECORD,
+    judge: async () => '{"answered": [1, 2, 3, 4, 5, 6, 7, 8]}',
+  });
+  check("a wrong number stays wrong however generous the model is",
+    stillLying.wrong.length === lying.wrong.length && stillLying.wrong.length > 0,
+    reviewLines(stillLying).join(" | "));
+  check("and a claim the record does not hold stays unsupported",
+    stillLying.unsupported.length === lying.unsupported.length && stillLying.unsupported.length > 0);
+  check("the prompt never shows the model either of them",
+    !reviewPrompt(PROSE, plain).includes("Not supported") && !/\bdisagree/i.test(reviewPrompt(PROSE, plain)));
+
+  // Every way a model can fail to answer leaves the audit as it read the chart.
+  const same = (r) => r.missing.length === plain.missing.length && r.wrong.length === plain.wrong.length;
+  check("no model at all leaves the audit alone", same(await reviewCareReportJudged({ text: PROSE, record: RECORD })));
+  check("a model that throws leaves it alone",
+    same(await reviewCareReportJudged({ text: PROSE, record: RECORD, judge: async () => { throw new Error("offline"); } })));
+  check("prose with no answer in it leaves it alone",
+    same(await reviewCareReportJudged({ text: PROSE, record: RECORD, judge: async () => "Yes, all of them look fine." })));
+  check("an empty answer leaves it alone",
+    same(await reviewCareReportJudged({ text: PROSE, record: RECORD, judge: async () => '{"answered": []}' })));
+
+  check("a number that names no item is not an answer about one",
+    parseReview('{"answered": [1, 9, 0, -2, 2]}', 3) instanceof Set
+    && [...parseReview('{"answered": [1, 9, 0, -2, 2]}', 3)].join(",") === "0,1");
+  check("and a repeated number is counted once",
+    [...parseReview('{"answered": [2, 2, 2]}', 3)].join(",") === "1");
+  check("no answered list is no answer", parseReview('{"score": 80}', 3) === null);
+
+  // Only some of them, which is what a model reading a half-written chart should say.
+  const half = await reviewCareReportJudged({ text: PROSE, record: RECORD, judge: async () => '{"answered": [1]}' });
+  check("a model that clears one clears one", half.missing.length === plain.missing.length - 1,
+    `${half.missing.length} of ${plain.missing.length} left`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

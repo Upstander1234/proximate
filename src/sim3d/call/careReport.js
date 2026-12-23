@@ -26,6 +26,7 @@
 // check for headings, because a heading is not a fact. It checks for the facts.
 
 import { TREATMENT_CLAIMS } from "./radioReport.js";
+import { jsonObjects } from "./radioGrade.js";
 import { measuredNumber } from "../../orderGates.js";
 
 /**
@@ -272,6 +273,81 @@ function claimWords(tag) {
     access: /\b(iv\b|i\.v\.|io\b|intraosseous|line (?:is |was )?(?:in|placed))/i,
     arrest: /\b(cpr|compressions?|defib|shock(?:ed)?)\b/i,
   })[tag] ?? /$^/;
+}
+
+/**
+ * What to ask a model about a chart the audit has already read. It is asked one narrow question,
+ * and it can only take a complaint away: which of these does the chart answer in words, where the
+ * audit wanted a number next to a name? Everything the model is not asked stays exactly as the
+ * audit found it, and a chart with no model behind it is read the way it is today.
+ */
+export function reviewPrompt(text, review) {
+  const items = (review.missing ?? []).map((m, i) => `${i + 1}. ${m.what}: ${m.why}`);
+  return [
+    "You are checking a prehospital care report against a list of things an automatic audit says it",
+    "left out. The audit matches words and numbers, so it marks a thing as left out when the chart",
+    "says it in prose instead. For each numbered item below, say whether the chart genuinely says",
+    "that thing, in any words. Do not judge whether the chart is accurate, complete or well written,",
+    "and do not add anything to the list.",
+    "",
+    "CHART:",
+    text,
+    "",
+    "THE AUDIT SAYS THESE WERE LEFT OUT:",
+    ...items,
+    "",
+    'Answer with JSON only: {"answered": [<the numbers of the items the chart does say>]}',
+  ].join("\n");
+}
+
+/**
+ * The numbers a model said the chart answers, as a set of indexes into the list it was given, or
+ * null if it did not answer with any. Out-of-range and repeated numbers are dropped rather than
+ * clamped, because a number that names no item is not an answer about one.
+ */
+export function parseReview(raw, count = 0) {
+  for (const cand of jsonObjects(raw).reverse()) {
+    let o;
+    try { o = JSON.parse(cand); } catch {
+      try { o = JSON.parse(cand.replace(/,\s*([}\]])/g, "$1")); } catch { continue; }
+    }
+    if (!o || !Array.isArray(o.answered)) continue;
+    const out = new Set();
+    for (const n of o.answered) {
+      const i = Math.round(Number(n));
+      if (Number.isFinite(i) && i >= 1 && i <= count) out.add(i - 1);
+    }
+    return out;
+  }
+  return null;
+}
+
+/**
+ * The audit, read once more by a model where one can be reached. `judge` is the same async
+ * function the patch's own grade takes: a prompt in, the model's raw text out.
+ *
+ * The model can only clear something out of `missing`, and only into `carried` with a note saying
+ * the chart said it in words. It is never shown `wrong` or `unsupported`, because those are facts
+ * about the record rather than questions of wording: a number that disagrees disagrees however
+ * well it is written, and a claim the record does not hold is not made true by prose. So the worst
+ * a model can do here is be generous about what a chart says, never wrong about what happened.
+ */
+export async function reviewCareReportJudged({ text, record = {}, judge = null } = {}) {
+  const review = reviewCareReport(text, record);
+  if (!judge || !review.filed || !(review.missing ?? []).length) return review;
+  let answered = null;
+  try {
+    answered = parseReview(await judge(reviewPrompt(String(text ?? ""), review)), review.missing.length);
+  } catch {
+    // No model, no answer, or an answer that is not one. The audit stands as it read the chart.
+  }
+  if (!answered || !answered.size) return review;
+  const missing = [], carried = [...(review.carried ?? [])];
+  review.missing.forEach((m, i) => {
+    if (answered.has(i)) carried.push(`${m.what} (in words)`);
+    else missing.push(m);
+  });
+  return { ...review, missing, carried, by: "model" };
 }
 
 /**
