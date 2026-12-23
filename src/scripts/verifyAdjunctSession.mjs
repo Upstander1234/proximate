@@ -1,7 +1,8 @@
 // verifyAdjunctSession.mjs: the player's own hands on an airway adjunct
 // (src/sim3d/interact/adjunctSession.js), driven headlessly. Babylon's NullEngine builds a real
 // scene with no GPU, so the REAL session runs here: its camera, its models, its event listeners and
-// its per-frame update, with a stand-in only for the handful of browser objects it reaches for.
+// its per-frame update, with a stand-in only for the handful of browser objects it reaches for
+// (_headlessScene.mjs, which is shared so the mask, suction and oxygen sessions can use it too).
 // That matters because every browser check in this project is blocked on Playwright, and the rules
 // under a session (adjuncts.js) can be right while the session hands them the wrong picture, which
 // is exactly the defect this file was written for.
@@ -9,49 +10,18 @@
 // What it was written for: the session used to hand adjuncts.js `lubricated: 1` unconditionally,
 // so the dry-NPA rule, built and checked in verifyAirwayAdjuncts.mjs, could never fire in play. The
 // device now comes out of the bag dry and L draws the tip through the jelly packet beside it.
-import { NullEngine, Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { headlessScene } from "./_headlessScene.mjs";
 import { createAdjunctSession } from "../sim3d/interact/adjunctSession.js";
 import { insertion, LUBE_MIN, NPA_LEN_MM } from "../sim3d/interact/adjuncts.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
 
-// ---- the browser, as much of it as this session touches ---------------------------------------
-const handlers = new Map();
-globalThis.addEventListener = (type, fn) => { if (!handlers.has(type)) handlers.set(type, []); handlers.get(type).push(fn); };
-globalThis.removeEventListener = () => {};
-// A canvas with no pixels behind it. The adjunct models draw a label atlas on one; nothing is
-// rendered in this check, so every drawing call is a no-op and the few values the atlas reads back
-// are the plausible ones. Anything not named here answers with a no-op function.
-const ctx2d = (c) => new Proxy({
-  canvas: c, measureText: () => ({ width: 8 }),
-  createLinearGradient: () => ({ addColorStop() {} }), createRadialGradient: () => ({ addColorStop() {} }),
-  createPattern: () => null, getImageData: () => ({ data: new Uint8ClampedArray(4) }),
-}, { get: (t, k) => (k in t ? t[k] : () => {}), set: () => true });
-globalThis.document = {
-  pointerLockElement: null,
-  addEventListener() {}, removeEventListener() {},
-  createElement: (tag) => {
-    const el = { tagName: tag, width: 256, height: 256, style: {}, getContext: () => ctx2d(el),
-      toDataURL: () => "data:,", addEventListener() {}, removeEventListener() {} };
-    return el;
-  },
-};
-const fire = (type, ev = {}) => (handlers.get(type) ?? []).forEach((fn) => fn({
-  stopImmediatePropagation() {}, preventDefault() {}, repeat: false, ...ev,
-}));
-
-const engine = new NullEngine();
-// NullEngine has no GL context, and the adjunct models build a reflection cube map. Nothing is
-// rendered here, so the texture is a stand-in for the GPU, which is what NullEngine is for.
-engine.createRawCubeTexture = () => ({ isReady: true, isCube: true, _lodTextureHigh: null, dispose() {} });
-const scene = new Scene(engine);
-const head = new TransformNode("Head", scene);
-head.position = new Vector3(0, 0.2, 0);
+// ---- the session, on a scene with no GPU and no browser -----------------------------------------
+const { scene, head, canvas, fire, dispose } = headlessScene();
 let held = null;
 const session = createAdjunctSession({
-  scene,
-  canvas: { requestPointerLock: () => ({ catch: () => {} }) },
+  scene, canvas,
   patient: { joints: { Head: head } },
   handsOn: { hold: (h) => { held = h; } },
   sceneUi: { adjunctPlaced: () => {} },
@@ -144,7 +114,6 @@ const opa = insertion({ kind: "opa", lenMm: 90, measureMm: 90, depth: 1, roll: 0
 check("and the oral rule does not ask for any", !opa.fault && opa.seated, `fault ${opa.fault ?? "none"}`);
 
 session.dispose();
-scene.dispose();
-engine.dispose();
+dispose();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
