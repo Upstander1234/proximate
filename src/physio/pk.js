@@ -12,7 +12,7 @@
 //         cardiovascular.js's updateAutonomic() folds into alphaTone/
 //         beta1Tone/beta2Tone alongside the patient's own sympathetic tone.
 // Plus the boolean procedure flags handled in applyProcedures():
-// airwayFix, ptxFix, stopsBleed, rhythmFix, drainsChest, sealsChest,
+// airwayOpen, clearsForeignBody, ptxFix, stopsBleed, rhythmFix, drainsChest, sealsChest,
 // shadeFix, icdMagnet.
 import { DRUGS } from "../data/drugs.js";
 import { PROCS } from "../data/procedures.js";
@@ -872,12 +872,19 @@ export function applyProcedures(pat, s) {
     dosesFor(s, pat).forEach(d => {
       const proc = PROCS[d.id] || DRUGS[d.id];
       if (!proc) return;
-      // `noAirwayFix` on the dose: the device is physically in the patient (so the dose stays,
-      // and so does whatever obstruction it is causing) but it is not holding the airway open.
-      // An oropharyngeal airway short of the tongue base, or long enough to sit on the epiglottis,
-      // is in the mouth and doing nothing for the airway; see sim3d/interact/adjuncts.js, which
-      // works out which of those happened from the player's own sizing and technique.
-      if (proc.airwayFix && !d.noAirwayFix) pat.airway = "clear";
+      // AIRWAY PATENCY IS NO LONGER A LATCH. This used to read
+      //     if (proc.airwayFix && !d.noAirwayFix) pat.airway = "clear";
+      // which set the airway open for the rest of the call for ANY procedure carrying airwayFix:
+      // let go of the jaw thrust, pull the oral airway back out, let the patient slump, and the
+      // airway stayed open forever. Soft-tissue patency is now continuous state recomputed every
+      // tick in physio/airwayPatency.js from accumulators rebuilt below in updateDrugs, so what
+      // the crew is doing only counts while they are doing it.
+      //
+      // pat.airway keeps one job and one only: the FOREIGN-BODY channel. An object in the larynx
+      // is not relieved by position, a maneuver, an adjunct or a harder squeeze on the bag, and
+      // only the procedures that physically retrieve or bypass it clear it. fbao writes the same
+      // field from its own session flag each tick, unchanged.
+      if (proc.clearsForeignBody) pat.airway = "clear";
       // Needle/finger decompression relieves AIR under tension. It does
       // nothing for BLOOD (hemothorax, pat.ptx === "hemo") — a real, distinct
       // clinical limitation (needle decompression targets the 2nd
@@ -1381,6 +1388,18 @@ export function updateDrugs(pat, s, dt) {
     // See patient.js for what each one is and respiratory.js for what it does.
     pat.deviceAirwayObstruction = 0;
     pat.apparatusDeadSpace = 0;
+    // AIRWAY OPENING (physio/airwayPatency.js). What is holding this patient's upper airway open
+    // RIGHT NOW: a hand (manual), an adjunct (device), the recovery position (lateral), or a
+    // device that bypasses the pharynx altogether (bypassed). Reset here and re-derived below
+    // from the doses still in effect, exactly like artificialAirway and deviceAirwayObstruction
+    // above, which is the whole point: a maneuver that is not being held, or a device that has
+    // been pulled, stops relieving anything on the very next tick. Manual and device are kept
+    // apart because they combine (a head tilt plus an oral airway leaves less obstruction than
+    // either alone); within each, devices do not stack and the most effective one wins.
+    pat.airwayManualRelief = 0;
+    pat.airwayDeviceRelief = 0;
+    pat.lateralPosition = 0;
+    pat.airwayBypassed = 0;
     // Transcutaneous pacemaker: rate demanded and stimulus strength. Whether the
     // myocardium CAPTURES is decided by cardiovascular.js, not here.
     pat.pacerRate = 0;
@@ -2925,6 +2944,19 @@ export function updateDrugs(pat, s, dt) {
           // written, and read by nothing until gastric.js.
           pat.airwaySeal = (aa.seal ?? 0) * intensity;
         }
+      }
+      // What is being done about the collapsible pharynx (physio/airwayPatency.js). `noAirwayFix`
+      // on the dose means the device is physically in the patient (so the dose stays, and so does
+      // whatever obstruction it is causing) but it is not holding the airway open: an oral airway
+      // short of the tongue base, or long enough to sit on the epiglottis, is in the mouth and
+      // doing nothing for the airway. sim3d/interact/adjuncts.js works out which of those happened
+      // from the player's own sizing and technique.
+      if (dr.drugDef?.airwayOpen && intensity > 0.05 && !dr.doseRef?.noAirwayFix) {
+        const ao = dr.drugDef.airwayOpen;
+        if (ao.manual > 0) pat.airwayManualRelief = Math.max(pat.airwayManualRelief, Math.min(1, ao.manual) * intensity);
+        if (ao.device > 0) pat.airwayDeviceRelief = Math.max(pat.airwayDeviceRelief, Math.min(1, ao.device) * intensity);
+        if (ao.lateral > 0) pat.lateralPosition = Math.max(pat.lateralPosition, Math.min(1, ao.lateral) * intensity);
+        if (ao.bypass > 0) pat.airwayBypassed = Math.max(pat.airwayBypassed, Math.min(1, ao.bypass) * intensity);
       }
       // A device in place whose physical result is the wrong one: an airway adjunct that does not
       // fit or was put in badly (obstruction, 0-1) and a mask the flow is not flushing

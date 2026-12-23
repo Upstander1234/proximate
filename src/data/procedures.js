@@ -18,9 +18,22 @@
 // are left as-is rather than guessed at.
 export const PROCS={
   /* Layperson (0) */
-  headTilt:{pkModel:"curve",name:"Head-tilt / chin-lift",lvl:0,cost:5,onset:0,dur:9999,fx:{},airwayFix:1,
+  // AIRWAY OPENING (physio/airwayPatency.js). `airwayOpen` declares the physical thing the
+  // measure does to a collapsible pharynx, and the engine produces the patency: `manual` and
+  // `device` are the fraction of soft-tissue obstruction relieved WHILE THE MEASURE IS IN PLACE
+  // (both are per-tick accumulators in pk.js, so letting go or pulling the device out ends the
+  // relief on the next tick), `lateral` is the recovery position's change of gravity, and
+  // `bypass` is a device that takes the upper airway out of the conducting path altogether.
+  // It replaced `airwayFix`, which set pat.airway = "clear" once and for the rest of the call.
+  // A head tilt relieves a good deal but not all of it: the obstruction is at the soft palate
+  // and the epiglottis as well as the tongue base (Nandi, Br J Anaesth 1991), which is the
+  // documented reason head tilt alone sometimes fails where a jaw thrust succeeds.
+  headTilt:{pkModel:"curve",name:"Head-tilt / chin-lift",lvl:0,cost:5,onset:0,dur:9999,fx:{},airwayOpen:{manual:.6},
     note:"National Scope: all levels. No trauma. It is the first thing anybody does and it is free."},
-  jawThrust:{pkModel:"curve",name:"Jaw-thrust",lvl:0,cost:5,onset:0,dur:9999,fx:{},airwayFix:1,
+  // The jaw thrust pulls the whole mandible, and with it the tongue base and the hyoid, forward
+  // off the posterior pharyngeal wall: the most effective of the manual measures and the one that
+  // does it without extending the neck.
+  jawThrust:{pkModel:"curve",name:"Jaw-thrust",lvl:0,cost:5,onset:0,dur:9999,fx:{},airwayOpen:{manual:.8},
     note:"National Scope: all levels. The airway maneuver when the c-spine is in question."},
   mouthMask:{pkModel:"curve",name:"Mouth-to-mask (pocket mask)",lvl:0,cost:18,onset:15,dur:9999,fx:{fio2:.17}, ventilation:{rr:9,vt:.35},
     note:"National Scope: all levels. Exhaled air is about 16% oxygen — and it is infinitely more than none."},
@@ -47,7 +60,10 @@ export const PROCS={
   // deviceActs()'s attach_pads / DeviceMinigame.
   aedAnalyze:{pkModel:"curve",name:"AED, analyze rhythm",lvl:0,bag:"monitor",cost:10,onset:0,dur:0,fx:{}},
   aedShock:{pkModel:"curve",name:"AED, deliver shock",lvl:0,bag:"monitor",cost:5,onset:0,dur:0,fx:{},rhythmFix:1},
-  recovery:{pkModel:"curve",name:"Recovery position",lvl:0,cost:10,onset:0,dur:9999,fx:{},airwayFix:1},
+  // Rolling them changes which way gravity pulls the tongue and soft palate, and it keeps that
+  // change without anybody holding anything: `lateral`, not `manual`. See airwayPatency.js for
+  // how much of the collapse it takes away and why it is not all of it.
+  recovery:{pkModel:"curve",name:"Recovery position",lvl:0,cost:10,onset:0,dur:9999,fx:{},airwayOpen:{lateral:1}},
   abdThrust:{pkModel:"curve",name:"Back blows / abdominal thrusts",lvl:0,cost:15,onset:0,dur:0,fx:{}},
   // CLASSIFICATION — LEGITIMATELY DIRECT (audited, not a placeholder).
   // directPressure / pack / splint / traction / pelvicBinder all write `bleed`
@@ -69,7 +85,10 @@ export const PROCS={
   // 20s to reflect that real ordering, not a guessed number.
   pack:{pkModel:"curve",name:"Wound packing",lvl:0,bag:"trauma",cost:20,onset:5,dur:9999,fx:{bleed:-.4}},
   /* EMR (1) */
-  opa:{pkModel:"curve",name:"Oropharyngeal airway",lvl:1,bag:"airway",cost:10,onset:5,dur:9999,fx:{},airwayFix:1,
+  // An oral airway holds the tongue off the posterior wall mechanically, so unlike a hand it
+  // keeps working when the crew need theirs for something else. It still does not reach past the
+  // epiglottis, so it is not the whole obstruction either.
+  opa:{pkModel:"curve",name:"Oropharyngeal airway",lvl:1,bag:"airway",cost:10,onset:5,dur:9999,fx:{},airwayOpen:{device:.75},
     hold:(v)=>v.rr>10&&"They are protecting their own airway. It will be gagged straight back out."},
   bvm:{pkModel:"curve",name:"Bag-valve-mask",lvl:1,bag:"airway",cost:18,onset:20,dur:9999,fx:{fio2:1}, ventilation:{rr:10,vt:.5},
     note:"One breath every 6 seconds, just enough for visible CHEST RISE — then LET THEM EXHALE. Stacking breaths retains CO₂ and kills venous return."},
@@ -107,7 +126,11 @@ export const PROCS={
   cCollar:{pkModel:"curve",name:"Cervical collar",lvl:1,bag:"trauma",cost:15,onset:0,dur:9999,fx:{}},
   splint:{pkModel:"curve",name:"Extremity splinting",lvl:1,bag:"trauma",cost:40,onset:10,dur:9999,fx:{pain:-3,bleed:-.2}},
   /* EMT (2) */
-  npa:{pkModel:"curve",name:"Nasopharyngeal airway",lvl:2,bag:"airway",cost:10,onset:5,dur:9999,fx:{},airwayFix:1,
+  // A nasal airway passes behind the gag-sensitive part of the pharynx (which is why a patient
+  // with a reflex tolerates it, see physio/airwayAttempt.js) and splints the nasopharynx and the
+  // soft palate rather than the tongue base, so it relieves slightly less of a tongue-base
+  // collapse than a well-sized oral airway does.
+  npa:{pkModel:"curve",name:"Nasopharyngeal airway",lvl:2,bag:"airway",cost:10,onset:5,dur:9999,fx:{},airwayOpen:{device:.7},
     note:"National Scope: EMT. Tolerated by a patient with an intact gag — which is the whole point of it."},
   // A supraglottic airway does not "add tidal volume" (the former fx:{tv:.2}
   // wrote 200 mL onto every breath, including a patient who was not being
@@ -121,7 +144,7 @@ export const PROCS={
   // roughly 40% of anatomic dead space — and leaves a partial seal, so the
   // resistance reduction is smaller than a cuffed tube's.
   sga:{pkModel:"curve",name:"Supraglottic airway (i-gel / King LT)",lvl:2,bag:"airway",cost:20,onset:10,dur:9999,fx:{},
-    artificialAirway:{deadSpaceFraction:.40,resistanceFactor:.75,seal:.7},airwayFix:1,
+    artificialAirway:{deadSpaceFraction:.40,resistanceFactor:.75,seal:.7},airwayOpen:{bypass:1},
     note:"Now EMT-level nationally. The PREFERRED advanced airway — intubation is deferred until after ROSC."},
   // CPAP delivers CONTINUOUS positive pressure to a spontaneously breathing
   // patient — it splints alveoli open and offsets the inspiratory threshold load,
@@ -296,12 +319,14 @@ export const PROCS={
   // collapsible pharynx with a fixed-calibre tube. See sga above for why the
   // former fx:{tv:.3} was wrong.
   ett:{pkModel:"curve",name:"Endotracheal intubation",lvl:4,bag:"airway",cost:25,onset:15,dur:9999,fx:{},
-    artificialAirway:{deadSpaceFraction:.50,resistanceFactor:.55,seal:1},airwayFix:1},
-  laryngoscopy:{pkModel:"curve",name:"Direct laryngoscopy (Magill forceps)",lvl:4,bag:"airway",cost:25,onset:0,dur:0,fx:{},airwayFix:1,
+    artificialAirway:{deadSpaceFraction:.50,resistanceFactor:.55,seal:1},airwayOpen:{bypass:1}},
+  // The one procedure that answers a foreign body: `clearsForeignBody` clears pat.airway's own
+  // obstruction channel (pk.js), which no amount of jaw thrust, adjunct or bagging can relieve.
+  laryngoscopy:{pkModel:"curve",name:"Direct laryngoscopy (Magill forceps)",lvl:4,bag:"airway",cost:25,onset:0,dur:0,fx:{},clearsForeignBody:1,
     note:"Visualise the obstruction and pull it out — after compressions, not instead of them."},
   // siteBleed: the neck incision oozes until closed. rate is in the units of
   // activeBleedRate (L/min). No literature anchor: a small steady ooze.
-  cric:{pkModel:"curve",siteBleed:{loc:"cricSite",rate:0.005},name:"Cricothyrotomy",lvl:4,bag:"airway",cost:25,onset:15,dur:9999,fx:{fio2:1}, ventilation:{rr:10,vt:.45},airwayFix:1,
+  cric:{pkModel:"curve",siteBleed:{loc:"cricSite",rate:0.005},name:"Cricothyrotomy",lvl:4,bag:"airway",cost:25,onset:15,dur:9999,fx:{fio2:1}, ventilation:{rr:10,vt:.45},airwayOpen:{bypass:1},clearsForeignBody:1,
     note:"Can't intubate, can't oxygenate. The decision is harder than the procedure."},
   sutureCric:{pkModel:"curve",closesSite:"cricSite",name:"Suture the cric site",lvl:4,bag:"airway",cost:30,onset:0,dur:9999,fx:{}},
   needleD:{pkModel:"curve",name:"Needle decompression",lvl:4,bag:"trauma",cost:20,onset:15,dur:9999,fx:{},ptxFix:1,
