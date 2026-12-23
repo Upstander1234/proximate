@@ -397,7 +397,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     roll = null;
     note(target_note(was, landed));
     record("procedure", { id: "position", to: landed, from: was });
-    // The engine's own `recovery` procedure is the latch that holds the airway open (procedures.js
+    // The engine's own `recovery` procedure carries the lateral airway relief (procedures.js
     // airwayFix), the same one a head tilt sets. Rolling someone is the hands-free way to hold it.
     if (sideOf(runtime.position)) runtime.give("recovery");
   }

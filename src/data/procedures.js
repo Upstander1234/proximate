@@ -18,9 +18,35 @@
 // are left as-is rather than guessed at.
 export const PROCS={
   /* Layperson (0) */
-  headTilt:{pkModel:"curve",name:"Head-tilt / chin-lift",lvl:0,cost:5,onset:0,dur:9999,fx:{},airwayFix:1,
+  // `airwayFix` IS THE FRACTION OF A PHARYNGEAL COLLAPSE THIS RELIEVES, not a
+  // flag. 1 means the pharynx is bypassed altogether: a tube through the cords,
+  // a stoma. physio/airwayPatency.js is the mechanism these feed and says why a
+  // collapsed pharynx costs the breath rather than raising resistance; pk.js's
+  // applyProcedures is where these numbers are read, best-wins, every tick that
+  // the hand or the device is still there.
+  //
+  // [A] All of them are calibrations against a measured ordering, not measured
+  // fractions. What is real: a head tilt and chin lift opens the airway of an
+  // unconscious patient, which is Safar, Escarraga & Chang (J Appl Physiol
+  // 1959;14:760-764), the paper the maneuver comes from; a jaw thrust reaches
+  // patients a head tilt alone does not, by pulling the mandible and the tongue
+  // base with it (Guildner, JACEP 1976;5:588-590); an oropharyngeal airway
+  // holds the tongue off the posterior wall without a hand, which is the whole
+  // reason to place one; and a lateral position is the weakest of them, because
+  // ILCOR's own review of the recovery position rests on very low certainty
+  // evidence. The head tilt is 0.7 and not higher so that a deeply obtunded or
+  // paralyzed pharynx keeps a residual collapse under a hand and loses it to a
+  // jaw thrust or an adjunct. The number was measured against the patient the
+  // game actually ships: the overdose scenario settles at 0.62 of pharyngeal
+  // tone lost, where a head tilt at 0.7 leaves a residual collapse of 0.036 and
+  // one at 0.8 leaves exactly none, so at 0.8 there was no measurable reason
+  // ever to put a hand on the jaw or an airway in the mouth of the one
+  // unresponsive patient in the library. At full atony both values leave a
+  // residual, so this is not the difference between working and not working; it
+  // is where the hand stops being enough.
+  headTilt:{pkModel:"curve",name:"Head-tilt / chin-lift",lvl:0,cost:5,onset:0,dur:9999,fx:{},airwayFix:0.7,
     note:"National Scope: all levels. No trauma. It is the first thing anybody does and it is free."},
-  jawThrust:{pkModel:"curve",name:"Jaw-thrust",lvl:0,cost:5,onset:0,dur:9999,fx:{},airwayFix:1,
+  jawThrust:{pkModel:"curve",name:"Jaw-thrust",lvl:0,cost:5,onset:0,dur:9999,fx:{},airwayFix:0.9,
     note:"National Scope: all levels. The airway maneuver when the c-spine is in question."},
   mouthMask:{pkModel:"curve",name:"Mouth-to-mask (pocket mask)",lvl:0,cost:18,onset:15,dur:9999,fx:{fio2:.17}, ventilation:{rr:9,vt:.35},
     note:"National Scope: all levels. Exhaled air is about 16% oxygen — and it is infinitely more than none."},
@@ -47,7 +73,7 @@ export const PROCS={
   // deviceActs()'s attach_pads / DeviceMinigame.
   aedAnalyze:{pkModel:"curve",name:"AED, analyze rhythm",lvl:0,bag:"monitor",cost:10,onset:0,dur:0,fx:{}},
   aedShock:{pkModel:"curve",name:"AED, deliver shock",lvl:0,bag:"monitor",cost:5,onset:0,dur:0,fx:{},rhythmFix:1},
-  recovery:{pkModel:"curve",name:"Recovery position",lvl:0,cost:10,onset:0,dur:9999,fx:{},airwayFix:1},
+  recovery:{pkModel:"curve",name:"Recovery position",lvl:0,cost:10,onset:0,dur:9999,fx:{},airwayFix:0.55},
   abdThrust:{pkModel:"curve",name:"Back blows / abdominal thrusts",lvl:0,cost:15,onset:0,dur:0,fx:{}},
   // CLASSIFICATION — LEGITIMATELY DIRECT (audited, not a placeholder).
   // directPressure / pack / splint / traction / pelvicBinder all write `bleed`
@@ -69,9 +95,20 @@ export const PROCS={
   // 20s to reflect that real ordering, not a guessed number.
   pack:{pkModel:"curve",name:"Wound packing",lvl:0,bag:"trauma",cost:20,onset:5,dur:9999,fx:{bleed:-.4}},
   /* EMR (1) */
-  opa:{pkModel:"curve",name:"Oropharyngeal airway",lvl:1,bag:"airway",cost:10,onset:5,dur:9999,fx:{},airwayFix:1,
+  opa:{pkModel:"curve",name:"Oropharyngeal airway",lvl:1,bag:"airway",cost:10,onset:5,dur:9999,fx:{},airwayFix:0.85,
     hold:(v)=>v.rr>10&&"They are protecting their own airway. It will be gagged straight back out."},
-  bvm:{pkModel:"curve",name:"Bag-valve-mask",lvl:1,bag:"airway",cost:18,onset:20,dur:9999,fx:{fio2:1}, ventilation:{rr:10,vt:.5},
+  // The mask grip IS an airway maneuver: you cannot hold a seal without the
+  // E-C clamp lifting the mandible, which is a chin lift, so the bag carries the
+  // same relief a head tilt does. Found by measurement, not by reasoning about
+  // it first: with the bag carrying none, a bagged overdose patient with nobody
+  // holding his jaw and no adjunct in sat at 55 to 61 percent through the
+  // bagging, because the collapsed pharynx was taking 47 percent of every
+  // squeeze. That is true of bagging a shut airway and it is why the maneuver is
+  // taught as part of the technique, but it is not true of someone holding a
+  // proper seal. A dedicated two-handed jaw thrust with a second rescuer on the
+  // bag is worth more than this and is not modeled separately yet. `needsSeal`
+  // is why a mask lifted off the face holds nothing: see pk.js.
+  bvm:{pkModel:"curve",name:"Bag-valve-mask",lvl:1,bag:"airway",cost:18,onset:20,dur:9999,fx:{fio2:1},airwayFix:0.7,airwayFixNeedsSeal:1, ventilation:{rr:10,vt:.5},
     note:"One breath every 6 seconds, just enough for visible CHEST RISE — then LET THEM EXHALE. Stacking breaths retains CO₂ and kills venous return."},
   o2nc:{pkModel:"curve",name:"Oxygen, nasal cannula",lvl:1,bag:"airway",cost:10,onset:60,dur:9999,fx:{fio2:.32}},
   o2nrb:{pkModel:"curve",name:"Oxygen, NRB 15 L/min",lvl:1,bag:"airway",cost:12,onset:45,dur:9999,fx:{fio2:.85}},
@@ -107,7 +144,7 @@ export const PROCS={
   cCollar:{pkModel:"curve",name:"Cervical collar",lvl:1,bag:"trauma",cost:15,onset:0,dur:9999,fx:{}},
   splint:{pkModel:"curve",name:"Extremity splinting",lvl:1,bag:"trauma",cost:40,onset:10,dur:9999,fx:{pain:-3,bleed:-.2}},
   /* EMT (2) */
-  npa:{pkModel:"curve",name:"Nasopharyngeal airway",lvl:2,bag:"airway",cost:10,onset:5,dur:9999,fx:{},airwayFix:1,
+  npa:{pkModel:"curve",name:"Nasopharyngeal airway",lvl:2,bag:"airway",cost:10,onset:5,dur:9999,fx:{},airwayFix:0.85,
     note:"National Scope: EMT. Tolerated by a patient with an intact gag — which is the whole point of it."},
   // A supraglottic airway does not "add tidal volume" (the former fx:{tv:.2}
   // wrote 200 mL onto every breath, including a patient who was not being

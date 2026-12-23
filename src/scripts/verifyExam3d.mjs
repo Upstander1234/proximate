@@ -31,7 +31,14 @@ const loc = LIB.find((a) => a.id === "loc");
   const { rt, exam, lines } = at("od");
   const v = rt.vitals;
   check("the overdose patient reads unconscious on the engine's own ladder", v._cons === "unconscious", `_cons=${v._cons}`);
-  check("and his numbers would not have tripped the old proxy", v.spo2 > 75 && v.rr >= 8, `spo2 ${v.spo2.toFixed(0)}, rr ${v.rr.toFixed(0)}`);
+  // His RATE is the half that still shows the old rule up: 17 a minute, which the proxy read as
+  // responsive, in a patient who is not. The saturation clause used to be the other half and no
+  // longer applies to him: since the pharynx can fall shut (physio/airwayPatency.js) an unconscious
+  // overdose patient left on his back genuinely desaturates, 67% here against the 96% this arm used
+  // to settle at, so the proxy would now get him right by accident. The arm below, awake at a rate
+  // under 8, is what carries the saturation half of the point.
+  check("and his rate alone would have read as responsive on the old proxy", v.rr >= 8,
+    `spo2 ${v.spo2.toFixed(0)}, rr ${v.rr.toFixed(0)}`);
   exam.avpu();
   check("so AVPU puts him at P, not A", /pinch/.test(lines[0]) && !/oriented/.test(lines[0]), `"${lines[0]}"`);
   check("and AVPU agrees with the tap and shout", rt.rouse() === "No response." && /Nothing to voice/.test(lines[0]));

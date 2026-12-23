@@ -53,8 +53,21 @@ const copy = (o) => JSON.stringify(o);
   check("an old reading is marked stale", !!old && old.stale === true, `age ${old?.ageSec} s, limit ${STALE}`);
 }
 
-// 4. Naloxone, two sided: the engine's respiratory rate recovers when it is given
-//    and does not when it is not. Repeated trials, because patient traits are drawn.
+// 4. Naloxone, two sided: the patient's ventilation recovers when it is given and
+//    does not when it is not. Repeated trials, because patient traits are drawn.
+//
+//    MEASURED ON RATE ALONE THIS READS BACKWARDS, which is why it is minute
+//    ventilation now. Since the pharynx can fall shut (physio/airwayPatency.js)
+//    the untreated patient's PaCO2 runs to the sixties, and what is left of his
+//    chemoreflex after the opioid pushes his RATE up, to 16 where it used to sit
+//    at 11, while his tidal volume halves. Naloxone fixes the gas exchange, the
+//    drive falls back, and the treated patient breathes SLOWER and much better:
+//    13 to 14 a minute at nearly twice the volume. Rate is not a monotonic
+//    measure of ventilation in a patient whose CO2 is driving him, and minute
+//    ventilation is the endpoint naloxone is titrated to anyway (Kim & Nelson,
+//    J Med Toxicol 2015). That an opioid-suppressed patient becomes tachypneic
+//    as his CO2 climbs at all is its own finding, filed in docs/design/3d.md
+//    rather than fixed here: it belongs to the shared drive-gain term.
 {
   let better = 0; const trials = 5; const rrs = [];
   let quietOk = true; const quiet = [];
@@ -63,18 +76,22 @@ const copy = (o) => JSON.stringify(o);
     run(ctrl, 60); run(tx, 60);
     tx.give("naloxone_in", 4);
     run(ctrl, 240); run(tx, 240);
-    rrs.push(`${ctrl.vitals.rr.toFixed(1)}->${tx.vitals.rr.toFixed(1)}`);
-    // Measured, 2026-12-15: 4 mg intranasal naloxone on `od` takes the engine's
-    // respiratory rate from 11.0 to 13.0 by 240 s, every seed. The step is small
-    // because of the queued per-drug opioid Emax ceiling (the same item behind
-    // `opioidOD` not reaching near-apnea), so the gate is set from that measured
-    // range, not from a literature figure.
-    if (tx.vitals.rr >= ctrl.vitals.rr + 1.5) better++;
-    quiet.push(ctrl.vitals.rr.toFixed(1));
-    if (!(ctrl.vitals.rr < 14)) quietOk = false;
+    const mv = (rt) => (rt.patient.rr || 0) * (rt.patient.vt || 0);
+    const ctrlMv = mv(ctrl), txMv = mv(tx);
+    rrs.push(`${ctrlMv.toFixed(2)}->${txMv.toFixed(2)}`);
+    // MEASURED over 30 trials, 2026-12-23: the untreated arm reads 4.23 to 4.54
+    // L/min and the treated arm 6.26 to 6.72, a ratio of 1.40 to 1.55. Both bounds
+    // are those measured edges with a margin, not literature figures; the step is
+    // still limited by the queued per-drug opioid Emax ceiling (the same item
+    // behind `opioidOD` not reaching near-apnea). The first version of this check
+    // put the untreated bound at 4.5, taken from one reading on a different
+    // fixture, and it flickered on the fourth repeat of the suite. Hence the 30.
+    if (txMv >= ctrlMv * 1.3) better++;
+    quiet.push(ctrlMv.toFixed(2));
+    if (!(ctrlMv < 5)) quietOk = false;
   }
-  check("naloxone raises the respiratory rate", better >= 4, `${better}/${trials}  ${rrs.join(" ")}`);
-  check("without naloxone the rate stays down", quietOk, `control rr ${quiet.join(" ")}`);
+  check("naloxone raises the minute ventilation", better >= 4, `${better}/${trials}  ${rrs.join(" ")}`);
+  check("without naloxone the ventilation stays poor", quietOk, `control MV ${quiet.join(" ")} L/min`);
 }
 
 // 5. A phase change keeps the same patient and the same clock.

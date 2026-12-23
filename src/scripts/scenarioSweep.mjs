@@ -29,6 +29,11 @@ const REQUIRED = [
   // Which way up they are lying (call/position.js). Written by whoever is moving the body and
   // read by respiratory.js, where it is the only thing besides suction that empties the airway.
   "lateral",
+  // The pharynx as a collapsible tube (physio/airwayPatency.js). Both are
+  // derived every tick and never written by a condition: airwayOpening by
+  // pk.js from whatever hand or device is in place, positionalObstruction by
+  // respiratory.js from that and the tone this patient has lost.
+  "airwayOpening", "positionalObstruction",
   // Pleural space compression (queue item 7 — hemothorax/pleuralEffusion),
   // upper airway obstruction (croup/epiglottitis), sweat capacity and
   // ambient temperature (queue item 26 — heat stroke).
@@ -314,7 +319,7 @@ const REQUIRED = [
 // Fields that may never go negative.
 const NON_NEGATIVE = [
   "hr", "rr", "vt", "va", "co", "sv", "totalBloodVol", "plasmaVol", "rbcVol",
-  "sao2", "pao2", "paco2", "glucose", "activeBleedRate", "airwayFluid", "lateral",
+  "sao2", "pao2", "paco2", "glucose", "activeBleedRate", "airwayFluid", "lateral", "airwayOpening", "positionalObstruction",
   "tissueLactate", "cpp", "pleuralEffusion", "upperAirwayObstruction",
   "sweatCapacity", "pvcFrequency", "ectopicFocus", "atrialEctopicFocus",
   "rhythmInstability", "icdShockCount", "torsadesBeatCount",
