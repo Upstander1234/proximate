@@ -157,6 +157,11 @@ const REQUIRED = [
   // metabolicHeatMultiplier and coagulation.js's tissue-factor term. Zero
   // for every condition except pneumoniaSepsis, the first real consumer.
   "pathogenBurden", "cytokineLoad",
+  // The fourth consequence of that same cascade: the microvascular
+  // oxygen-extraction defect (inflammation.js), which caps actualVO2 in
+  // metabolic.js the way cyanide's cytochromeBlock does. Zero for every
+  // condition that never declares a pathogenBurden.
+  "o2ExtractionDefect",
   // Queue items 51/52: pat.agitationBurden (condition-declared source),
   // pat.agitation (derived real-time severity, neuro.js), and
   // pat.antipsychoticEffect (olanzapine's real D2/5-HT2A pathway, pk.js —
@@ -365,6 +370,8 @@ const NON_NEGATIVE = [
   "cl", "unmeasuredAnions",
   // Queue item 46: both are real, always-non-negative 0-1 quantities.
   "pathogenBurden", "cytokineLoad",
+  // Same cascade, same shape: a 0-1 fraction of unmet oxidative demand.
+  "o2ExtractionDefect",
   // Queue items 51/52: all three are real, always-non-negative 0-1
   // quantities (agitationBurden/agitation/antipsychoticEffect).
   "agitationBurden", "agitation", "antipsychoticEffect",

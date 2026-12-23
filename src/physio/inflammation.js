@@ -112,6 +112,69 @@ const INFLAM_FEVER_GAIN = 0.35;       // metabolicHeatMultiplier bonus at cytoki
 // t=0.
 const INFLAM_VASO_CEIL = 0.3;         // vasodilation contribution at cytokineLoad=1
 
+// MICROVASCULAR OXYGEN-EXTRACTION DEFECT — the fourth real consequence of the
+// same cytokine signal, and the one this engine was missing entirely.
+//
+// THE GAP IT CLOSES: before this term, tissue oxygen consumption was a pure
+// function of bulk delivery. metabolic.js computes actualVO2 from do2 against
+// criticalDO2, with exactly one escape hatch — pat.cytochromeBlock, which only
+// cyanide ever sets. So a septic patient whose pressure and cardiac output were
+// adequate had, by construction, fully restored tissue oxygenation: oxygenDebt
+// zero, energyFailure zero, and serum lactate left to a flat risk-factor-gated
+// addition (`if (pat.riskFactors.sepsis) lactateProd += 0.05`) that is a label,
+// not a mechanism. Measured on this engine before the change, septicShock ran
+// do2 1412, energyFailure 0.000 and lactate 1.33 at ten minutes, settling at
+// 1.77 by an hour — a septic shock patient with textbook-normal tissue oxygen
+// use and a lactate below the 2 mmol/L that Sepsis-3 uses to define septic
+// shock in the first place.
+//
+// THE MECHANISM: sepsis is a microcirculatory disease. Capillary
+// derecruitment, glycocalyx injury and heterogeneous flow mean blood passes
+// through some capillary units and not others, so oxygen reaches the vein
+// without reaching the cell. This is why a septic patient carries a HIGH
+// central venous saturation and a high lactate at the same time, and why
+// restoring a pressure does not restore perfusion. It is a different lesion
+// from delivery failure (hemorrhage, cardiogenic shock), which is what the do2
+// branch already models, and mechanistically it is the same cytokine signal
+// that drives leak, fever and vasodilation above.
+//
+// ANCHOR, as an observable rather than a fitted number: De Backer et al.,
+// "Microvascular blood flow is altered in patients with sepsis" (Am J Respir
+// Crit Care Med 2002;166:98-104) measured the proportion of PERFUSED small
+// vessels sublingually at a median 48% (IQR 33-61) in sepsis against 90% (IQR
+// 89-92) in healthy volunteers. That is the documented size of the lesion. The
+// map from "half the capillary units are not perfused" to "this fraction of
+// oxidative demand goes unmet" is NOT in that paper and is a modelling choice:
+// tissue carries real extraction reserve, so the unmet fraction is far smaller
+// than the fall in capillary density. The ceiling below was therefore sized by
+// measurement against the published septic shock cohorts, not by halving 90%.
+//
+// SIZING, measured on this engine (probe run outside the repo; the numbers are
+// quoted here so the choice can be rechecked). The ceiling is the defect at
+// cytokineLoad 1, and septicShock's own cytokineLoad only reaches 0.32-0.39
+// across a call, so the patient sees roughly a fifth of it. Serum lactate for
+// septicShock at 10/20/30/40 minutes:
+//   ceiling 0.55 -> 2.81, 5.52, 8.39, 11.33   (pH 7.17 by an hour: cyanide, not sepsis)
+//   ceiling 0.30 -> 1.84, 3.00, 5.08, ~6.5
+//   ceiling 0.20 -> 1.84, 2.85, 3.86, 4.86    (pH 7.47, svO2 76-80, drowsy not comatose)
+//   ceiling 0.10 -> 1.40, 2.05, 2.69, ~3.3
+// The target band is the one the literature states, not one picked by feel.
+// Sepsis-3 (Singer et al., JAMA 2016;315:801-10) puts the floor at lactate
+// > 2 mmol/L. For the upper end, ProCESS (N Engl J Med 2014;370:1683-93,
+// Table 1) reported a baseline lactate of 4.8-5.0 +/- 3.1-3.6 mmol/L across
+// its three arms — read with the caveat that it enrolled on "refractory
+// hypotension OR lactate >= 4", so that mean is an enrolled-cohort figure and
+// sits high by construction. A patient the crew is meeting therefore belongs
+// above 2 and plausibly up toward 5 while deteriorating. 0.20 crosses 2 at
+// around twelve minutes and runs 2.9 to 4.9 across the twenty-to-forty minute
+// window a call actually occupies, with the saturation signature intact. The
+// steady climb past that window is the engine's existing oxygen-debt-to-lactate
+// chain doing what it already does for any sustained unmet demand (the
+// histotoxic ladder behaves the same way), not a separate claim of this term:
+// nothing in a prehospital call lowers pathogenBurden, so an untreated septic
+// patient is meant to keep deteriorating.
+const INFLAM_EXTRACT_CEIL = 0.20;     // extraction defect at cytokineLoad=1
+
 export function updateInflammation(pat, dt) {
   const burden = Math.max(0, Math.min(1, pat.pathogenBurden || 0));
   // First-order relaxation toward the current declared burden — the real
@@ -145,4 +208,11 @@ export function updateInflammation(pat, dt) {
   // only a condition with pathogenBurden but no dedicated vasodilation
   // writer of its own gets a real, new, non-zero value here.
   pat.vasodilation = Math.max(pat.vasodilation || 0, INFLAM_VASO_CEIL * pat.cytokineLoad);
+
+  // Microvascular oxygen-extraction defect — see the comment block above this
+  // function. Same Math.max ratchet as every other consequence here, so a
+  // condition that sets its own higher value (none do yet) is untouched, and a
+  // patient with no pathogenBurden never reaches this line at all.
+  pat.o2ExtractionDefect = Math.max(pat.o2ExtractionDefect || 0,
+    INFLAM_EXTRACT_CEIL * pat.cytokineLoad);
 }

@@ -460,6 +460,23 @@ export function updateMetabolism(pat, dt) {
     // worse of the two rather than double-penalizing.
     const cytochromeBlock = Math.min(1, Math.max(0, pat.cytochromeBlock ?? 0));
     if (cytochromeBlock > 0) actualVO2 = Math.min(actualVO2, vo2Demand * (1 - cytochromeBlock));
+    // MICROVASCULAR EXTRACTION FAILURE — the same shape as the histotoxic term
+    // above, and for the same reason: oxygen that reaches the capillary bed but
+    // not the cell is oxygen the tissue cannot use, however much is delivered.
+    // The difference is where the block sits. Cyanide stops the mitochondrion;
+    // heterogeneous capillary flow in sepsis and other cytokine-driven states
+    // means blood bypasses whole capillary units, so it is a DISTRIBUTION
+    // failure inside an organ rather than a cellular one. Both compose by MIN
+    // with each other and with the delivery-limited branch, so the worst of the
+    // three binds and a patient with two of them is not penalized twice.
+    // pat.o2ExtractionDefect is written by inflammation.js from cytokineLoad;
+    // see that file for the mechanism, the De Backer anchor and the
+    // measurement. The consequence chain is the one that already exists:
+    // oxygenDebt -> energyFailure -> tissue lactate, plus a RISING svO2
+    // (respiratory.js derives it as sao2 * (1 - actualVO2/do2)), which is the
+    // real bedside signature of this lesion and needs no write of its own.
+    const extractionDefect = Math.min(1, Math.max(0, pat.o2ExtractionDefect ?? 0));
+    if (extractionDefect > 0) actualVO2 = Math.min(actualVO2, vo2Demand * (1 - extractionDefect));
     pat.actualVO2 = actualVO2;
     const oxygenDebt = Math.max(0, vo2Demand - actualVO2);
     // CELLULAR ENERGY FAILURE, published as the fraction of oxidative demand
