@@ -31,8 +31,9 @@ export function createPatientRuntime(scenario = "od") {
   // What the scene has not been told yet: vomiting, waking, going back under, refusing.
   const changes = [];
   let seenVomits = 0, wasAwake = null, refusalState = "quiet";
-  // Whether a hand or a device is holding the airway open: the one thing patientSigns needs that
-  // the engine cannot answer (airwayFix is a latch), set by the scene through holdingAirway().
+  // Whether the crew's hands are on the patient right now, which the bystander reacts to. The
+  // AIRWAY is no longer part of this: how open it is is engine state the scene can read
+  // (pat.airwayObstruction, physio/airwayPatency.js), not a flag the scene has to report.
   let airwayHeld = false;
 
   function update(dt) {
@@ -68,7 +69,7 @@ export function createPatientRuntime(scenario = "od") {
     pres.pupilMm = pu.L.mm; pres.pupilReact = pu.L.react;
 
     // A6: everything the body SHOWS, worked out from engine fields only (patientSigns.js).
-    const signs = patientSigns(v, pat, { airwayHeld });
+    const signs = patientSigns(v, pat);
     pres.signs = signs;
     // Retching: a short pulse the animation decays, started by the engine's own stomach emptying.
     pres.retch = Math.max(0, pres.retch - dt / 4);
@@ -178,6 +179,21 @@ export function createPatientRuntime(scenario = "od") {
   /** Taken out again: the dose goes, and with it the obstruction and the airway it was holding. */
   function adjunctOut() { return dropDose((d) => d.id === "opa" || d.id === "npa"); }
 
+  /**
+   * A manual airway maneuver, held. `id` is the engine's own procedure ("headTilt" | "jawThrust"),
+   * and it relieves the patient's pharyngeal obstruction FOR AS LONG AS THE DOSE IS THERE
+   * (physio/airwayPatency.js, through pk.js's per-tick accumulators). One pair of hands, so taking
+   * the other hold is taking this one off.
+   */
+  function holdAirway(id) {
+    releaseAirway();
+    s.given[id] = (s.given[id] ?? 0) + 1;
+    s.done[id] = 1;
+    return giveDose(s, { id, at: s.t });
+  }
+  /** Hands off the head. The airway is the patient's own again on the very next tick. */
+  function releaseAirway() { return dropDose((d) => d.id === "headTilt" || d.id === "jawThrust"); }
+
   /** One completed suction pass (sim3d/interact/suction.js `pass`). */
   function suctionPass({ cleared = 0, pushedShunt = 0, traumaFluid = 0 } = {}) {
     giveDose(s, { id: "suction", at: s.t, cleared, pushedShunt, traumaFluid });
@@ -235,7 +251,7 @@ export function createPatientRuntime(scenario = "od") {
     get vitals() { return v; },
     get patient() { return activePatient(s); },
     pres, update, rouse, pupils, bvm, stopBvm,
-    adjunctIn, adjunctOut, suctionPass, suctionStimulus, oxygenOn, oxygenOff,
+    adjunctIn, adjunctOut, holdAirway, releaseAirway, suctionPass, suctionStimulus, oxygenOn, oxygenOff,
     /** Whether this patient tolerates the adjunct that just went in. The engine's call. */
     adjunctAttempt: (kind, detail) => applyAdjunctAttempt(activePatient(s), kind, detail),
     give: (id, amount) => { const d = giveDose(s, { id, at: s.t, ...(amount != null ? { amount } : {}) }); s.given[id] = (s.given[id] ?? 0) + 1; return d; },

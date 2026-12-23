@@ -183,7 +183,8 @@ function withAdjunct(obstruction, { seconds = 420, bag = false } = {}) {
     rt.update(0.1);
   }
   const p = rt.patient;
-  return { vt: p.vt, paco2: p.paco2, wob: p.workOfBreathing, res: p.deviceAirwayObstruction, airway: p.airway };
+  return { vt: p.vt, paco2: p.paco2, wob: p.workOfBreathing, res: p.deviceAirwayObstruction,
+    obstruction: p.airwayObstruction };
 }
 const fitted = withAdjunct(0), tooLong = withAdjunct(OBSTRUCTION.long);
 const fittedBag = withAdjunct(0, { bag: true }), tooLongBag = withAdjunct(OBSTRUCTION.long, { bag: true });
@@ -191,7 +192,8 @@ console.log(`  spontaneous  fitted vt/PaCO2/WOB ${fitted.vt.toFixed(3)}/${fitted
 console.log(`               too long            ${tooLong.vt.toFixed(3)}/${tooLong.paco2.toFixed(0)}/${tooLong.wob.toFixed(4)}`);
 console.log(`  bagged       fitted vt/PaCO2     ${fittedBag.vt.toFixed(3)}/${fittedBag.paco2.toFixed(0)}`);
 console.log(`               too long            ${tooLongBag.vt.toFixed(3)}/${tooLongBag.paco2.toFixed(0)}`);
-check("a fitted adjunct leaves the pharynx alone", fitted.res === 0 && fitted.airway === "clear");
+check("a fitted adjunct leaves the pharynx alone and holds it open",
+  fitted.res === 0 && fitted.obstruction < 0.15, fitted.obstruction.toFixed(2));
 check("one that is too long is blocking the pharynx for as long as it is in",
   Math.abs(tooLong.res - OBSTRUCTION.long) < 1e-6, tooLong.res.toFixed(2));
 check("breathing for himself, he works harder for his air",
@@ -213,22 +215,26 @@ const pulled = (() => {
 })();
 check("pull it out and the obstruction goes with it", pulled === 0);
 
-// A device that does not open the airway must not open it: give one to a patient whose airway is
-// occluded and check the engine does not quietly clear it.
+// A device that does not open the airway must not open it. Patency is continuous state now
+// (physio/airwayPatency.js), so the question is asked of the obstruction the patient's own pharynx
+// is producing, not of a latch: an unconscious patient's airway falls shut, a fitted adjunct holds
+// it open for as long as it is in, and one that went in badly does not.
 const gate = (() => {
   const rt = pinNeutral(createPatientRuntime("od"));
-  rt.patient.airway = "occluded";
+  for (let i = 0; i < 600; i++) rt.update(0.1);   // let the overdose take him down
+  const unsupported = rt.patient.airwayObstruction;
   rt.adjunctIn("opa", { obstruction: OBSTRUCTION.short, opensAirway: false });
-  rt.update(0.1);
-  const blocked = rt.patient.airway;
+  for (let i = 0; i < 100; i++) rt.update(0.1);
+  const badly = rt.patient.airwayObstruction;
   rt.adjunctOut();
-  rt.patient.airway = "occluded";
   rt.adjunctIn("opa", { obstruction: 0, opensAirway: true });
-  rt.update(0.1);
-  return { blocked, opened: rt.patient.airway };
+  for (let i = 0; i < 100; i++) rt.update(0.1);
+  return { unsupported, badly, fitted: rt.patient.airwayObstruction };
 })();
-check("an adjunct that does not fit does not open an occluded airway", gate.blocked === "occluded");
-check("one that does fit opens it", gate.opened === "clear");
+check("an adjunct that does not fit does not open an airway that has fallen shut",
+  gate.badly > gate.unsupported * 0.9 && gate.badly > 0.1,
+  `${gate.badly.toFixed(2)} against an unsupported ${gate.unsupported.toFixed(2)}`);
+check("one that does fit opens it", gate.fitted < gate.unsupported / 2, gate.fitted.toFixed(2));
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
