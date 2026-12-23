@@ -10,6 +10,7 @@ import { gradeRadioReport } from "./radioGrade.js";
 import { reviewCareReport, reviewLines } from "./careReport.js";
 import { parseRadioReport, reportGaps } from "./radioReport.js";
 import { bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
+import { judgeReportGaps } from "./radioGrade.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // A reading older than this is called out as stale in the report, the same bar the
@@ -186,14 +187,25 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
   function giveReport() {
     const said = entry.value.trim();
-    // What the team says back: the gaps in what was just said, in the voice of whoever is standing
-    // there. Worked out here because this is where the record and the bay's own staff both are.
+    if (!said || !transport.giveHandoff(now(), said)) return; // nothing said is not a handover
+    askAtBay(said);
+    openDebrief();
+  }
+  /**
+   * What the team says back: the gaps in what was just said, in the voice of whoever is standing
+   * there. Worked out here because this is where the record and the bay's own staff both are, and
+   * said a moment after the handoff rather than with it, because a model reads the report first and
+   * pressing the button must not wait on one. Without a judge the keyword reading stands and the
+   * questions are the same ones, so the bay still speaks with no model at all.
+   */
+  function askAtBay(said) {
     const gaps = reportGaps(parseRadioReport(said), recordForReport());
+    const staff = transport.staffNow(now());
     // No `ease` here: the move onto the bed happens after the handoff, so how it went is not known
     // yet. The line about it is wired where the move finishes, once a scene performs one.
-    const asked = bayVoiceLines(bayQuestions({ gaps, staff: transport.staffNow(now()) }));
-    if (!said || !transport.giveHandoff(now(), said, asked)) return; // nothing said is not a handover
-    openDebrief();
+    const say = (g) => transport.sayAtBay(now(), bayVoiceLines(bayQuestions({ gaps: g, staff })));
+    if (!judge) { say(gaps); return; }
+    judgeReportGaps({ said, gaps, judge }).then(say).catch(() => say(gaps));
   }
   function openDebrief() {
     const d = buildDebrief({ events, times: transport.times(), handoff: transport.report });
