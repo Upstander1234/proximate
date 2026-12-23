@@ -240,7 +240,10 @@ Fixed 2026-12-01 (A-AB batch); regression checks are
   toxic-level seizure, oxygen demand, myocardial depression and conduction block;
   midazolam and magnesium seizure suppression; a drug's SVR and systolic rise.
   `mechanismWiring` 804/11 (was 779/8): new-looking are croup paCO2, severe ICP
-  Cushing pressor and vagal responses, midazolam heart rate; others partly known
+  Cushing pressor and vagal responses (FIXED 2026-12-23: the reflex was driven
+  by perfusion pressure alone, so raising the pressure cancelled it, and the
+  block never pinned its traits; see docs/design/3d.md), midazolam heart rate;
+  others partly known
   flakes. Also `verifyTemplateBuckets` (2), `verifyZth2Monitor`,
   `verifyZth2Targets`, `verifyZth2Trace`. `conservationAudit` is the known one.
   `scenarioSweep` 188/0. Engine files changed before these runs
