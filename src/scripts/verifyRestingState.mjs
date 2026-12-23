@@ -7,8 +7,17 @@ import { Patient } from "../physio/patient.js";
 const STEP = 4;
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log(`  ${ok ? "PASS" : "FAIL"}  ${name.padEnd(62)} ${detail}`); };
+// Every trait is pinned, not three of them. This suite asks whether the ENGINE holds a resting
+// state, so the body has to be the same one every run: a patient dealt a low vascularReactivity
+// settles at a genuinely lower renal perfusion, and an 80-year-old woman dealt one crossed the GFR
+// band below (gfr 46 against a baseline of 70 at 0.84, measured one trait at a time, every other
+// trait exactly neutral). pulmonaryReserve and renalReserve also scale a baseline inside the
+// constructor, so they can only be pinned here, through the patient, and not afterwards.
 function rest(over, minutes) {
-  const p = new Patient({ baroreflexGain: 1, painSensitivity: 1, hemorrhageVagalSusceptibility: 0, ...over }, 0);
+  const p = new Patient({
+    baroreflexGain: 1, painSensitivity: 1, hemorrhageVagalSusceptibility: 0, fluidKinetics: 1,
+    metabolicRate: 1, vascularReactivity: 1, renalReserve: 1, pulmonaryReserve: 1, ...over,
+  }, 0);
   const s = { t: 0, doses: [], given: {}, _roster: [] };
   const at = {};
   for (let T = STEP; T <= minutes * 60; T += STEP) {
