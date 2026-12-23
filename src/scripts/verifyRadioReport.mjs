@@ -7,7 +7,7 @@
 // the grade comes from the in-browser model when it answers and from the deterministic rule when it
 // does not; and a dictated patch is judged more gently than a typed one.
 import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, reportGaps, BAY_DELAY_S } from "../sim3d/call/radioReport.js";
-import { referenceReport, gradePrompt, parseGrade, jsonObjects, normalizeScore, ruleGrade, gradeRadioReport, SPEECH_ALLOWANCE } from "../sim3d/call/radioGrade.js";
+import { referenceReport, gradePrompt, parseGrade, jsonObjects, normalizeScore, ruleGrade, gradeRadioReport, judgeReportGaps, gapPrompt, SPEECH_ALLOWANCE } from "../sim3d/call/radioGrade.js";
 import { createTransport } from "../sim3d/call/transport.js";
 import { SLICE_MAP } from "../sim3d/world/maps/sliceMap.js";
 
@@ -193,6 +193,70 @@ const RECORD = {
   cold.giveHandoff(210, "38 year old male, opioid overdose.");
   check("the handoff still happens before the team is assembled", cold.state.phase === "handoff");
   check("and the record says the team was still arriving", coldLog.some((l) => /one nurse/.test(l.text)), coldLog.at(-1)?.text);
+}
+
+// --- A model reads the gaps, where a gap is about to be said out loud ---------------------------
+// The keyword table cannot carry every way a medic words a thing. Where a gap only costs points
+// that is tolerable; where the receiving team is about to ask about it, it means asking about what
+// the crew plainly said. judgeReportGaps clears those and nothing else.
+{
+  const REC = {
+    observed: { HR: { value: "48" } },
+    treatments: [{ id: "bvm" }, { id: "naloxoneIN" }, { id: "iv" }],
+    age: 32, sex: "male",
+  };
+  const gapsFor = (t) => reportGaps(parseRadioReport(t), REC);
+  const yes = (nums) => async () => JSON.stringify({ said: nums });
+
+  // Measured: the table has "bagging" and "bag mask", so this real wording misses the ventilation,
+  // and "pulse 48" misses the vitals because the table carries "pulse of".
+  const plain = "32 year old male, out cold from an overdose, we have been breathing for him the whole way, pulse 48, gave him Narcan, five out.";
+  const raw = gapsFor(plain);
+  check("the keyword reading misses a plainly worded breath",
+    raw.missed.includes("ventilating") && raw.missed.includes("vitals"), raw.missed.join(","));
+
+  const read = await judgeReportGaps({ said: plain, gaps: raw, judge: yes([1, 4]) });
+  check("a model clears the ones it finds in the words",
+    !read.missed.includes("ventilating") && !read.missed.includes("vitals"), read.missed.join(","));
+  check("and leaves the rest alone", read.missed.includes("airway") && read.missed.includes("access"),
+    read.missed.join(","));
+  check("what it cleared moves to what was said",
+    (read.said ?? []).includes("ventilating") && read.by === "model", (read.said ?? []).join(","));
+
+  const prompt = gapPrompt(plain, raw.missed);
+  check("the prompt numbers the gaps and asks for numbers back",
+    /1\. that the patient was being ventilated/.test(prompt) && /"said":\[numbers\]/.test(prompt));
+
+  // A claim the record does not hold is never put to it: that is a fact about the record.
+  // The record holds no line here, so the claim is genuinely unsupported and there is something to
+  // leave alone: with the iv in the record it would pass on an empty list, for the wrong reason.
+  const liarRec = { ...REC, treatments: [{ id: "bvm" }, { id: "naloxoneIN" }] };
+  const liarText = "32 year old male, unresponsive, HR 48, we got a line in, five out.";
+  const liar = reportGaps(parseRadioReport(liarText), liarRec);
+  check("a claim the record does not hold is on the unsupported list",
+    liar.unsupported.includes("access"), liar.unsupported.join(","));
+  const afterLiar = await judgeReportGaps({ said: liarText, gaps: liar, judge: yes([1, 2, 3, 4, 5]) });
+  check("the unsupported list is untouched whatever it answers",
+    afterLiar.unsupported.join(",") === liar.unsupported.join(","), afterLiar.unsupported.join(","));
+
+  // With no model, or a model that says nothing usable, the keyword reading stands exactly as it was.
+  const none = await judgeReportGaps({ said: plain, gaps: raw, judge: null });
+  check("no model leaves the gaps as they were",
+    none.missed.join(",") === raw.missed.join(",") && none.by === undefined, none.missed.join(","));
+  for (const [what, answer] of [
+    ["prose with no JSON", async () => "The medic did mention the breathing."],
+    ["a number out of range", async () => '{"said":[9]}'],
+    ["an answer that is not a list", async () => '{"said":"the first one"}'],
+    ["a judge that throws", async () => { throw new Error("no model"); }],
+  ]) {
+    const back = await judgeReportGaps({ said: plain, gaps: raw, judge: answer });
+    check(`${what} leaves the gaps as they were`, back.missed.join(",") === raw.missed.join(","), back.missed.join(","));
+  }
+  const empty = await judgeReportGaps({ said: plain, gaps: raw, judge: yes([]) });
+  check("an empty answer leaves the gaps as they were", empty.missed.join(",") === raw.missed.join(","));
+
+  const blank = await judgeReportGaps({ said: "   ", gaps: raw, judge: yes([1]) });
+  check("a blank report is not put to a model", blank.missed.join(",") === raw.missed.join(","));
 }
 
 console.log(`${pass} passed, ${fail} failed`);

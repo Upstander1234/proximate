@@ -139,6 +139,81 @@ export const WEIGHTS = { who: 15, problem: 30, severity: 15, treatment: 25, vita
 export const SPEECH_ALLOWANCE = 8;
 
 /**
+ * The words a model is asked to check the patch's gaps against. Each gap is numbered so the answer
+ * can be a list of numbers rather than a restatement, which is the one thing a small model does
+ * reliably. Same shape as the chart's own review prompt, for the same reason.
+ */
+export function gapPrompt(said, missed = []) {
+  return [
+    "A paramedic gave this radio report to a hospital. Some things look like they were left out, but",
+    "the check only knows a fixed list of words. Say which of them the report does convey, in any",
+    "words. Judge the content, not the wording.",
+    "",
+    `REPORT: ${said}`,
+    "",
+    ...missed.map((m, i) => `${i + 1}. ${GAP_WORDS[m] ?? m}`),
+    "",
+    'Answer with one line of JSON only: {"said":[numbers]}. An empty list is a fine answer.',
+  ].join("\n");
+}
+
+/** What each gap tag is, in words a model can match against a report. */
+export const GAP_WORDS = {
+  naloxoneGiven: "that naloxone was given",
+  ventilating: "that the patient was being ventilated or bagged",
+  oxygen: "that the patient is on oxygen",
+  airway: "that an airway was managed, held or suctioned",
+  access: "that intravenous or intraosseous access is in",
+  arrest: "that the patient arrested",
+  vitals: "any vital signs",
+  age: "the patient's age",
+  sex: "the patient's sex",
+  eta: "an ETA",
+};
+
+/** The numbers a model answered with, as a set of indices into the list it was shown. */
+export function parseGapAnswer(raw, count) {
+  for (const text of jsonObjects(String(raw ?? "")).reverse()) {
+    let o;
+    try { o = JSON.parse(text); } catch { try { o = JSON.parse(text.replace(/,\s*([}\]])/g, "$1")); } catch { continue; } }
+    const list = o?.said ?? o?.answered ?? o?.conveyed;
+    if (!Array.isArray(list)) continue;
+    const out = new Set();
+    for (const n of list) {
+      const i = Math.round(Number(n)) - 1;
+      if (Number.isInteger(i) && i >= 0 && i < count) out.add(i);
+    }
+    return out;
+  }
+  return null;
+}
+
+/**
+ * The same gaps, with the ones a model can find in the player's own words taken out. Used where a
+ * gap is about to be SAID OUT LOUD to the player, so the receiving team does not ask about what the
+ * crew plainly told them in words the table does not carry.
+ *
+ * Deliberately not used for the bay's own preparation (hospitalPrep reads the tags directly), which
+ * must not depend on a model being there, nor for the fallback grade, which is the answer for when
+ * there is no model at all. Without a judge, or if it answers with nothing usable, the keyword
+ * reading stands unchanged.
+ *
+ * The model can only move a gap out of `missed`. It is never shown `unsupported`, because a claim
+ * the record does not hold is a fact about the record and not a question of wording.
+ */
+export async function judgeReportGaps({ said = "", gaps = {}, judge = null } = {}) {
+  const missed = gaps.missed ?? [];
+  if (!judge || !missed.length || !String(said).trim()) return gaps;
+  let answered = null;
+  try { answered = parseGapAnswer(await judge(gapPrompt(String(said), missed)), missed.length); }
+  catch { /* the keyword reading stands */ }
+  if (!answered || !answered.size) return gaps;
+  const kept = [], said2 = [...(gaps.said ?? [])];
+  missed.forEach((m, i) => { if (answered.has(i)) said2.push(m); else kept.push(m); });
+  return { ...gaps, missed: kept, said: said2, by: "model" };
+}
+
+/**
  * The deterministic grade, used when the model cannot be reached or does not answer with one. It
  * reads the same three-way split the report module already produces: what was said, what the record
  * holds that was left out, and what was claimed with nothing behind it.

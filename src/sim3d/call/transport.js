@@ -202,6 +202,17 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       return true;
     },
 
+    /**
+     * What the team says a moment after taking the patient, once somebody has read the report
+     * rather than only matched words in it (call/radioGrade.js judgeReportGaps). Kept apart from
+     * the handoff itself so pressing the button never waits on a model.
+     */
+    sayAtBay(t, lines = []) {
+      if (!at("handoff") && !at("clear")) return false;
+      for (const line of lines ?? []) note(t, line);
+      return (lines ?? []).length > 0;
+    },
+
     clear(t) {
       if (!at("handoff")) return false;
       // You cannot leave with the patient. This is the one rule in this file that stops the
