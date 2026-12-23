@@ -28,6 +28,9 @@ export function bodySites(patient) {
     eyeL: on(j.Head, ...(f?.eye ?? [0.035, 0.07, 0.095])), eyeR: on(j.Head, -(f?.eye[0] ?? 0.035), ...(f?.eye.slice(1) ?? [0.07, 0.095])),
     shoulderL: on(j.UpperArm_L, 0, -0.03, 0.05), shoulderR: on(j.UpperArm_R, 0, -0.03, 0.05),
     armL: mid("UpperArm_L", "LowerArm_L"), elbowL: on(j.LowerArm_L, 0, 0, 0.05),
+    // Where a hand goes to roll somebody: the point of the hip, not the waist. Pulling on a waist
+    // folds them; pulling on the hip and the shoulder together brings the whole body over.
+    hipL: on(j.Thigh_L, 0, 0.03, 0.04), hipR: on(j.Thigh_R, 0, 0.03, 0.04),
     fingerR: on(j.Hand_R, 0, -0.075, 0.005), chest: on(j.Spine, 0, 0.22, 0.12),
     // Hand places on the head, a little off the skin (head frame: y up the face, z out of it).
     forehead: on(j.Head, 0, 0.125, 0.12), chin: on(j.Head, 0, -0.065, 0.085),
@@ -203,6 +206,14 @@ export function createHandsOn({ scene, patient, skin }) {
     if (h.airway === "headTilt") return { L: s.forehead, R: s.chin, grip: 0.35, gripL: 0.1, pose: "pinch", poseL: "open" };
     // Jaw thrust: from above the head, fingers hooked behind both angles of the jaw.
     if (h.airway === "jawThrust") return { L: s.jawL, R: s.jawR, grip: 0.6, gripL: 0.6 };
+    // Rolling: you reach across to the FAR shoulder and the FAR hip and pull them toward you, so
+    // the hands are on the side opposite the one they are going onto. Both gripping, hard.
+    if (h.rolling) {
+      // `rollSide` is the side in play: the one they are going onto, or the one they are coming off.
+      // The hands are always on the other one, because that is the side you can reach and pull.
+      const far = h.rollSide === "left" ? "R" : "L";
+      return { L: s[`shoulder${far}`], R: s[`hip${far}`], grip: 0.9, gripL: 0.9, pose: "wrap", poseL: "wrap" };
+    }
     if (ctx.sceneUi.bagging) {
       const k = h.squeezing ? 1 : 0, w = taskHands("bvm", s, t, 0, k).hands;
       return { L: w[0], R: w[1], grip: k, gripL: 0.7, bag: k, pose: mixPose(HAND_POSES.open, HAND_POSES.bagSqueeze, 0.45 + 0.55 * k), poseL: "cradle" };

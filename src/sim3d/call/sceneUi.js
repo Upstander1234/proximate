@@ -9,6 +9,7 @@ import { bvmQuality, VOL_LO, VOL_HI } from "../../call/bvmQuality.js";
 import { oximeterOffset, oximeterReading, CUFFS } from "../../call/measurement/biases.js";
 import { createManualBp } from "../../call/manualBp.js";
 import { airwayBlockReason } from "../../orderGates.js";
+import { ROLLABLE, ROLL_S, rollBlocked, sideOf } from "../../call/position.js";
 import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
 import { interview } from "./interview.js";
@@ -30,6 +31,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
   const Poss = runtime.scenario.Poss;
+  const be = pr.plural ? "are" : "is";
   ensureLook();
   const css = `position:fixed;font:14px ${FONT.body};color:${INK.text};z-index:10;`;
   // The running notes: a strip of the call's own log, fading out toward the scene.
@@ -195,6 +197,13 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
       children: () => (airwayHold ? [{ id: "airway_off", label: "Let go", run: () => letGo(true) }]
         : [{ id: "headTilt", label: "Head tilt, chin lift", run: () => holdHead("headTilt") },
           { id: "jawThrust", label: "Jaw thrust", run: () => holdHead("jawThrust") }]) },
+    // Rolling someone is a treatment, not a tidy-up: with the mouth below the pharynx, what is in
+    // the pharynx leaves. Both hands are on them for the whole roll, which is why it sits in the
+    // same let-go-first group as the head hold below.
+    { id: "roll", label: () => (roll ? `Keep rolling ${pr.obj}` : `Move ${pr.obj}`),
+      children: () => (sideOf(runtime.position)
+        ? [{ id: "roll_supine", label: `Onto ${poss} back`, run: () => startRoll("supine") }]
+        : ROLLABLE.map((t) => ({ id: `roll_${t}`, label: `Onto ${poss} ${t} side`, run: () => startRoll(t) }))) },
     // AIRWAY ADJUNCTS. No refusal here on purpose: an oral airway in a patient who still has a
     // gag is not blocked, it is gagged back out, which is the finding. Sizes are what is marked
     // on the devices; which one fits this patient is the player's own measurement to take.
@@ -249,6 +258,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   }
   const ppe = { gloves: false };
   let airwayHold = null;
+  // THE ROLL IN PROGRESS. Which way up they are belongs to the runtime, which is the one that knows
+  // the staging; this is only the roll itself. Both hands are on the far shoulder and the far hip and
+  // the body comes over while they stay there, so letting go part way leaves them part way over,
+  // which the engine reads as a part-sized drain rather than as nothing. src/call/position.js owns
+  // the vocabulary and the honest reading of ILCOR's own evidence for any of it.
+  let roll = null; // { target, done } with done 0-1
 
   // ---- airway adjuncts, suction and oxygen (A5) --------------------------
   // The sessions do the physical work and the rules work out what it came to; this is where it
@@ -339,11 +354,57 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     record("procedure", { id });
   }
   function letGo(said) {
+    if (roll) {
+      // Stopping part way through is a real outcome, not a cancel: the body stays where it was let
+      // go of, and the engine keeps draining it at that reduced rate.
+      record("release", { id: "roll", to: roll.target, done: +roll.done.toFixed(2) });
+      if (said && roll.done < 1) note(`You let go with ${pr.obj} part way over.`);
+      roll = null;
+    }
     if (!airwayHold) return;
     record("release", { id: airwayHold });
     airwayHold = null;
     if (said) note("You let go of the head.");
   }
+
+  /**
+   * Start rolling them. The scene decides the two things position.js asks about: whether this
+   * patient needs to stay flat for compressions, and whether the mechanism was traumatic, which is
+   * exactly the population ILCOR's own review excluded.
+   */
+  function startRoll(target) {
+    const why = rollBlocked({ position: runtime.position, target,
+      arrest: !(runtime.vitals.hr > 0), trauma: runtime.scenario.cat === "trauma" });
+    if (why === "arrest") { note(`${Subj} ${be} in cardiac arrest. ${Subj} ${be} staying flat.`); return; }
+    if (why === "trauma") { note(`Not with this mechanism. Rolling ${pr.obj} single-handed would take the spine with it.`); return; }
+    if (why) return;
+    roll = { target, done: 0 };
+    note(target === "supine" ? `You take ${poss} shoulder and hip and bring ${pr.obj} back down.`
+      : `${Poss} far arm across the chest, far knee up, and you pull the shoulder and the hip toward you.`);
+  }
+
+  /**
+   * Drive the roll. Called every frame by game/call3d.js while the hands are on them. The engine is
+   * told the progress, not just the end state, so half a roll is half a drain.
+   */
+  function rollTick(dt) {
+    if (!roll) return;
+    const was = runtime.position;
+    roll.done = Math.min(1, roll.done + dt / ROLL_S);
+    runtime.setPosition(roll.target, roll.done);
+    if (roll.done < 1) return;
+    const landed = roll.target;
+    roll = null;
+    note(target_note(was, landed));
+    record("procedure", { id: "position", to: landed, from: was });
+    // The engine's own `recovery` procedure is the latch that holds the airway open (procedures.js
+    // airwayFix), the same one a head tilt sets. Rolling someone is the hands-free way to hold it.
+    if (sideOf(runtime.position)) runtime.give("recovery");
+  }
+
+  const target_note = (was, now) => (sideOf(now)
+    ? `${Subj} ${be} on ${poss} ${sideOf(now)} side, head down, mouth the lowest point of the airway.`
+    : `${Subj} ${be} flat on ${poss} back again${sideOf(was) ? ", off the recovery position" : ""}.`);
   // Both hands are on the head while it is held: any other job takes them off it.
   for (const a of ACTIONS) {
     if (a.id === "airway" || a.id === "gloves") continue;
@@ -500,7 +561,24 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     },
     bvm3d: null,
     /** What the hands are doing right now, for the animation. */
-    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, bagHelper: bag.on && bag.helper, gloves: ppe.gloves, airway: airwayHold }; },
+    get hands() { return { ox: oxState.on, cuff: !!cuffState.bp, steth: cuffState.steth, pumping: !!cuffState.bp && held.has("KeyH"), releasing: !!cuffState.bp && held.has("KeyV"), squeezing: bag.on && bag.down != null, bagHelper: bag.on && bag.helper, gloves: ppe.gloves, airway: airwayHold, rolling: roll && roll.target, rollSide: roll && (sideOf(roll.target) ?? sideOf(runtime.position)) }; },
+    /**
+     * Which way up the body is, and how far through a roll. people/peopleAnim.js turns the body by
+     * `lean`; nothing else needs to know. `rollTick` is driven by game/call3d.js each frame.
+     */
+    get posture() {
+      const position = runtime.position;
+      const from = sideOf(position) ? 1 : 0;
+      const to = roll ? (sideOf(roll.target) ? 1 : 0) : from;
+      return {
+        position, rolling: roll && roll.target, done: roll ? roll.done : 0,
+        // 0 flat on the back, 1 fully over. Rolling away from a side counts down, toward one counts up.
+        lean: roll ? from + (to - from) * roll.done : from,
+        // Which side is involved: the one being rolled onto, or the one already down.
+        side: (roll ? sideOf(roll.target) : null) ?? sideOf(position),
+      };
+    },
+    rollTick,
     /** For checks: cuff pressure, what has been marked, and how many sounds have played. */
     get bp() { return cuffState.bp && { pressure: cuffState.bp.pressure, ...cuffState.bp.marks, beats: cuffState.beats }; },
     dispose() { feed.remove(); ox.remove(); dial.remove(); audio?.close(); } };

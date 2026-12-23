@@ -478,6 +478,12 @@ export class Patient {
     // a smaller shunt contribution once fluid reaches deep enough to flood some
     // distal units too); reduced by the suction procedure (pk.js::applyProcedures).
     this.airwayFluid = b.airwayFluid ?? 0;
+    // HOW FAR ONTO THEIR SIDE THEY ARE LYING (0 flat on the back, 1 fully lateral, 1.6 face down).
+    // Written by whoever is staging or moving the body, not by the engine: src/call/position.js owns
+    // the vocabulary and the 3D call sets it when the player rolls someone. Read by respiratory.js,
+    // where it is the ONLY thing besides a suction pass that takes fluid out of airwayFluid: with
+    // the mouth below the pharynx, what is in the pharynx leaves.
+    this.lateral = b.lateral ?? 0;
     // FLUID/BLOOD IN THE PLEURAL SPACE COMPRESSING THE LUNG FROM OUTSIDE
     // (0-1) — pleural effusion, hemothorax. Distinct from airwayFluid (inside
     // the airway lumen) and edema (inside the alveoli/interstitium): this is

@@ -25,7 +25,7 @@ const SAID_AS = {
   bvm: "bag-mask ventilation", mouthMask: "pocket-mask ventilation", vent: "a ventilator",
   o2nc: "oxygen by cannula", o2nrb: "high-flow oxygen", o2mask: "oxygen by mask",
   opa: "an oral airway", npa: "a nasal airway", suction: "suctioning",
-  headTilt: "a head tilt", jawThrust: "a jaw thrust", iv: "an IV", io: "an IO",
+  headTilt: "a head tilt", jawThrust: "a jaw thrust", recovery: "the recovery position", iv: "an IV", io: "an IO",
   cpr: "CPR", lucas: "mechanical CPR", defib: "defibrillation",
 };
 
