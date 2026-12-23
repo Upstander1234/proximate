@@ -10,6 +10,8 @@ import {
 import { createStretcher, HEIGHTS } from "../sim3d/equipment/stretcher.js";
 import { createTransport } from "../sim3d/call/transport.js";
 import { SLICE_MAP } from "../sim3d/world/maps/sliceMap.js";
+import { bayQuestions, bayVoiceLines, MAX_QUESTIONS, HARD_MOVE_EASE } from "../sim3d/call/edStaffTalk.js";
+import { parseRadioReport, reportGaps } from "../sim3d/call/radioReport.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -277,6 +279,79 @@ function readyCot({ heightIndex = 7, strapped = false, brake = true, rail = "dow
   withBed.attachBedTransfer(createBedTransfer({ cot: readyCot({}), bed: withBed.bay.bed, staff: withBed.staffNow(300) }));
   check("with a bed they cannot clear until the patient is on it",
     withBed.clear(330) === false && withBed.patientToBed(340) && withBed.clear(350) === true, withBed.state.phase);
+}
+
+// --- What the receiving team says -------------------------------------------------------------
+// The bay already knows who is standing there and the report already knows what it left out.
+// These are the one or two things they say back (call/edStaffTalk.js).
+{
+  const REC = {
+    observed: { HR: { value: "48" } },
+    treatments: [{ id: "bvm" }, { id: "naloxoneIN" }],
+    age: 32, sex: "male",
+  };
+  const gapsFor = (text) => reportGaps(parseRadioReport(text), REC);
+  const full = "32 year old male, unresponsive opioid overdose, HR 48, bagged and given 4 of naloxone, five minutes out.";
+  const staff = bayStaff(["team", "resus"], true);
+
+  // A handoff that said everything gets no questions. This is the one that matters: a team that
+  // asks about what it was just told is worse than a silent one.
+  const none = bayQuestions({ gaps: gapsFor(full), staff });
+  check("a complete handoff is not questioned", none.length === 0, bayVoiceLines(none).join(" / "));
+
+  // "bagged", not "bagging": the patch's own vocabulary only had the present tense, so a crew who
+  // said the natural thing was marked as having left the airway and the ventilation out.
+  const pastTense = gapsFor("he has been bagged the whole way");
+  check("the past tense of bagging reads as said",
+    !pastTense.missed.includes("ventilating") && !pastTense.missed.includes("airway"),
+    pastTense.missed.join(","));
+
+  const drug = bayQuestions({ gaps: gapsFor("32 year old male, unresponsive opioid overdose, HR 48, we have been bagging him, five minutes out."), staff });
+  check("the drug left out is asked about, by the nurse",
+    drug.length === 1 && drug[0].about === "naloxoneGiven" && drug[0].role === "nurse",
+    bayVoiceLines(drug).join(" / "));
+
+  const bare = bayQuestions({ gaps: gapsFor("32 year old male, unresponsive, five minutes out."), staff });
+  check(`a bare handoff draws no more than ${MAX_QUESTIONS}`, bare.length === MAX_QUESTIONS, bare.length);
+  check("and the drug comes before the vitals", bare[0].about === "naloxoneGiven",
+    bare.map((q) => q.about).join(","));
+  check("the airway question is the physician's where there is one",
+    bare.some((q) => q.role === "physician"), bayVoiceLines(bare).join(" / "));
+
+  // A claim the record does not hold is a correction, not a question, and it is said first.
+  const claimed = bayQuestions({
+    gaps: gapsFor("32 year old male, unresponsive opioid overdose, HR 48, bagged, 4 of naloxone, IV in the left AC, five out."),
+    staff,
+  });
+  check("a line the record does not hold is put to them first",
+    claimed[0].about === "access" && /not seeing one/.test(claimed[0].line), bayVoiceLines(claimed).join(" / "));
+
+  // Nobody asks what they can see. Age, sex and the ETA cost the patch, never the bedside.
+  const seen = bayQuestions({ gaps: { missed: ["age", "sex", "eta"] }, staff });
+  check("nobody asks what is in front of them", seen.length === 0, bayVoiceLines(seen).join(" / "));
+
+  // With one nurse there, she says all of it: there is nobody else to say it.
+  const alone = bayQuestions({ gaps: gapsFor("32 year old male, unresponsive, five minutes out."), staff: bayStaff([], true) });
+  check("one nurse says what the physician would have",
+    alone.length === MAX_QUESTIONS && alone.every((q) => q.role === "nurse"), bayVoiceLines(alone).join(" / "));
+
+  // A move that went badly gets one remark, after the report and counted apart from it.
+  const rough = bayQuestions({ gaps: gapsFor(full), staff, ease: HARD_MOVE_EASE - 0.3 });
+  check("a hard move is remarked on even after a clean report",
+    rough.length === 1 && rough[0].move === true, bayVoiceLines(rough).join(" / "));
+  check("and an easy one is not", bayQuestions({ gaps: gapsFor(full), staff, ease: HARD_MOVE_EASE + 0.3 }).length === 0);
+
+  // The lines name who said them, because a screen prints them as speech.
+  check("each line names its speaker", bayVoiceLines(drug)[0].startsWith("Nurse: "), bayVoiceLines(drug)[0]);
+
+  // And the handoff carries them into the run log, which is where the player reads them.
+  const log = [];
+  const tr = createTransport({ map: SLICE_MAP, log });
+  const amb = { x: tr.hospital.bay.x, y: tr.hospital.bay.y, vx: 0, vy: 0 };
+  tr.loadPatient(0); tr.depart(10); tr.update(1, 300, amb);
+  tr.giveHandoff(320, "report", ["Nurse: Did he get any naloxone? How much, and when?"]);
+  check("the team's reply lands in the run log",
+    log.some((l) => /Did he get any naloxone/.test(l.text)), log.at(-1)?.text);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

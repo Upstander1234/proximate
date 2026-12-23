@@ -8,6 +8,8 @@
 import { buildHandoff, buildDebrief } from "./transport.js";
 import { gradeRadioReport } from "./radioGrade.js";
 import { reviewCareReport, reviewLines } from "./careReport.js";
+import { parseRadioReport, reportGaps } from "./radioReport.js";
+import { bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // A reading older than this is called out as stale in the report, the same bar the
@@ -184,7 +186,13 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
   function giveReport() {
     const said = entry.value.trim();
-    if (!said || !transport.giveHandoff(now(), said)) return; // nothing said is not a handover
+    // What the team says back: the gaps in what was just said, in the voice of whoever is standing
+    // there. Worked out here because this is where the record and the bay's own staff both are.
+    const gaps = reportGaps(parseRadioReport(said), recordForReport());
+    // No `ease` here: the move onto the bed happens after the handoff, so how it went is not known
+    // yet. The line about it is wired where the move finishes, once a scene performs one.
+    const asked = bayVoiceLines(bayQuestions({ gaps, staff: transport.staffNow(now()) }));
+    if (!said || !transport.giveHandoff(now(), said, asked)) return; // nothing said is not a handover
     openDebrief();
   }
   function openDebrief() {

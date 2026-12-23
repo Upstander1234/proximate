@@ -33,8 +33,11 @@ const WORDS = {
   unresponsive: /\b(unresponsive|unconscious|not responding|won'?t wake|obtunded|gcs\s*[3-8]\b)/i,
   opioid: /\b(opioid|opiate|heroin|fentanyl|narcan|naloxone|overdose|od\b|track marks?|needle)/i,
   apneic: /\b(apnei?c|not breathing|no respirations?|agonal|barely breathing|respirations? of [0-5]\b|rr (?:of )?[0-5]\b)/i,
-  airway: /\b(airway|opa\b|npa\b|oral airway|nasal airway|suction|bagging|bag.?mask|bvm\b|ventilat)/i,
-  ventilating: /\b(bagging|bag.?mask|bvm\b|ventilat|assisted (?:his |her |their )?breathing)/i,
+  // "bagged" as well as "bagging": the past tense is the natural one in a handoff ("we bagged him
+  // on the way in"), and leaving it out marked a crew who said so as having left it out. The chart
+  // audit's own vocabulary (careReport.js claimWords) always covered both.
+  airway: /\b(airway|opa\b|npa\b|oral airway|nasal airway|suction|bagg(?:ed|ing)|bag.?mask|bvm\b|ventilat)/i,
+  ventilating: /\b(bagg(?:ed|ing)|bag.?mask|bvm\b|ventilat|assisted (?:his |her |their )?breathing)/i,
   arrest: /\b(cardiac arrest|in arrest|pulseless|cpr|compressions?)\b/i,
   seizure: /\b(seiz|postictal|convuls)/i,
   chestPain: /\b(chest pain|chest pressure|chest tightness)\b/i,

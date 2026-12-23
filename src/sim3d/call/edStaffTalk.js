@@ -1,0 +1,85 @@
+// edStaffTalk.js: what the receiving team says when the report lands. The bay already decides who
+// is standing there (edBay.js bayStaff) and the report already knows what it left out and what it
+// claimed (radioReport.js reportGaps); this turns those two into the one or two things a nurse or a
+// physician actually asks while the patient is being moved across.
+//
+// Boundaries:
+//   - it reads, it never writes. Nothing here changes the record, the audit, the score or the
+//     patient. A question is a question: answering it is the player's own business, out loud.
+//   - no physiology and no judgement of the call. The team asks about what the handoff left out,
+//     not about whether the care was right.
+//   - nobody asks about what they can see. The patient's age and sex are in front of them and the
+//     ETA is moot once the doors are open, so those gaps produce nothing at the bedside even
+//     though the radio patch is marked down for them.
+
+/** Who asks about what. A role asks what that role is about to need. */
+export const WHO_ASKS = {
+  // The nurse is about to chart it and give the next one, so the drugs and the line are hers.
+  naloxoneGiven: "nurse", access: "nurse", vitals: "nurse",
+  // The airway and the breathing belong to whoever is taking them over at the head of the bed.
+  airway: "physician", ventilating: "physician", oxygen: "physician", arrest: "physician",
+};
+
+/** What each one says. Short, because they are saying it while they move the patient across. */
+export const QUESTIONS = {
+  naloxoneGiven: "Did he get any naloxone? How much, and when?",
+  access: "Has he got a line in?",
+  vitals: "What were his numbers on the way in?",
+  airway: "What have you got in his airway?",
+  ventilating: "Has he been breathing for himself?",
+  oxygen: "Is he on anything?",
+  arrest: "Did he arrest on you?",
+};
+
+/** And what they say when the handoff claimed something the record does not hold. */
+export const CHALLENGES = {
+  naloxoneGiven: "You said naloxone. I have nothing on the run sheet for it.",
+  access: "You said a line. I am not seeing one.",
+  ventilating: "You said you were ventilating him. He looks like he has been breathing.",
+  oxygen: "You said oxygen. There is nothing on him.",
+  airway: "You said an airway. His mouth is empty.",
+  arrest: "You said he arrested. Nothing on the strip says so.",
+  vitals: "Those numbers, where did they come from? Nothing is written down.",
+};
+
+/** [G] How many of them speak. A receiving team asks one or two things, not a list. */
+export const MAX_QUESTIONS = 2;
+
+/** [G] Below this the move went badly enough that whoever is lifting says so. */
+export const HARD_MOVE_EASE = 1;
+
+/** Who is in the bay to say it, by role, falling back to the one nurse who is always there. */
+export function speaker(staff = [], role = "nurse") {
+  if (staff.some((p) => p.role === role)) return role;
+  return staff.some((p) => p.role === "nurse") ? "nurse" : (staff[0]?.role ?? "nurse");
+}
+
+/**
+ * What the team says, worst first: a claim the record does not hold before a gap in it, because one
+ * is a correction and the other is a question. Each line is { role, line, about } so a screen can
+ * show who said it without holding a second copy of the reasoning.
+ *
+ * `ease` is the bed transfer's own margin (edBay.js moveEase), passed when there is one: a move
+ * that went badly is the one thing the team remarks on that the handoff has nothing to do with.
+ */
+export function bayQuestions({ gaps = {}, staff = [], ease = null } = {}) {
+  const out = [];
+  const add = (about, line, role) => {
+    if (out.length >= MAX_QUESTIONS || out.some((q) => q.about === about)) return;
+    out.push({ role: speaker(staff, role ?? WHO_ASKS[about] ?? "nurse"), line, about });
+  };
+  for (const tag of gaps.unsupported ?? []) if (CHALLENGES[tag]) add(tag, CHALLENGES[tag]);
+  for (const tag of gaps.missed ?? []) if (QUESTIONS[tag]) add(tag, QUESTIONS[tag]);
+  // Said last and counted separately, because it is about the move and not about the report. The
+  // technician is the one with their hands on the sheet.
+  if (ease != null && ease < HARD_MOVE_EASE) {
+    out.push({ role: speaker(staff, "technician"), about: "move",
+      line: "Let us get more hands on that next time.", move: true });
+  }
+  return out;
+}
+
+/** The same, as lines a screen can print, each with who said it. */
+export function bayVoiceLines(questions = []) {
+  return questions.map((q) => `${q.role === "physician" ? "Doctor" : q.role === "technician" ? "Tech" : "Nurse"}: ${q.line}`);
+}
