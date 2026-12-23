@@ -9,15 +9,20 @@ import { STANDARD_BAG_KEYS } from "../gear.js";
 import { physio } from "../physiology.js";
 import { createCrewTask, crewGateReason } from "./crewTask.js";
 
-/** The crew tasks the 3D scene can show today; `kit` ones need the kit bag beside the patient. */
+/**
+ * The crew tasks the 3D scene can show today. Which bag each one needs is not stated here: it comes
+ * from call/loadCarry.js's table, read off that bag's own contents in gear.js, so the partner and
+ * the player are refused by the same rule. There used to be a `kit: true/false` flag on each of
+ * these and one bag that held everything.
+ */
 export const PARTNER_TASKS = [
-  { id: "vitals", label: "Get a set of vitals", kit: true },
-  { id: "attachPulseOx", label: "Put the pulse ox on", kit: true },
-  { id: "attachBpCuff", label: "Put the BP cuff on", kit: true },
-  { id: "assessPupils", label: "Check the pupils", kit: false },
-  { id: "bvm", label: "Bag him", kit: true },
+  { id: "vitals", label: "Get a set of vitals" },
+  { id: "attachPulseOx", label: "Put the pulse ox on" },
+  { id: "attachBpCuff", label: "Put the BP cuff on" },
+  { id: "assessPupils", label: "Check the pupils" },
+  { id: "bvm", label: "Bag him" },
   // Not a 2D crew task: the scene walks the partner to the ambulance and back, then calls fetched().
-  { id: "fetchMonitor", label: "Bring the monitor in", kit: false, fetch: true },
+  { id: "fetchMonitor", label: "Bring the monitor in", fetch: true },
 ];
 const FETCH = new Map([["fetchMonitor", { name: "Bringing the monitor", readback: '"Getting the monitor."', done: '"Monitor is here."' }]]);
 

@@ -25,7 +25,7 @@ for (const [who, key] of ["you", "partner"].flatMap((w) => (process.env.ONLY ? p
   await page.evaluate(() => {
     const b = window.__proximate3d, at = b.scenePeople.patient.joints.Spine.getAbsolutePosition();
     b.foot.enter({ x: at.x + 0.9, z: at.z + 0.4 }, -Math.PI / 2);
-    b.kit.setDown(at.x + 0.9, at.z + 0.6, b.scenePeople.floorY);
+    b.bagsDown(at.x + 0.9, at.z + 0.6, b.scenePeople.floorY); // each action's gear is in its own bag
   });
   const near = who === "partner" && await wait(() => {
     const b = window.__proximate3d, at = b.scenePeople.patient.joints.Spine.getAbsolutePosition(), p = b.partnerMover.position;

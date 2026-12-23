@@ -28,7 +28,7 @@ check("partner gets out with the player", await page.evaluate(() => window.__pro
 await page.evaluate(() => {
   const b = window.__proximate3d, pt = b.scenePeople.patient, at = pt.joints.Spine.getAbsolutePosition();
   b.foot.enter({ x: at.x + 1.0, z: at.z }, -Math.PI / 2);
-  b.kit.setDown(at.x + 0.9, at.z + 0.6, pt.root.position.y);
+  b.bagsDown(at.x + 0.9, at.z + 0.6, pt.root.position.y); // the monitor and airway bags both matter here
 });
 await wait(() => {
   const b = window.__proximate3d, at = b.scenePeople.patient.joints.Spine.getAbsolutePosition(), p = b.partnerMover.position;
