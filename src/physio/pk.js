@@ -1216,7 +1216,13 @@ export function updateDrugs(pat, s, dt) {
     // real hematoma block's own more targeted effect versus a diffuse
     // peripheral nerve block's average.
     const NERVE_BLOCK_MAX_REDUCTION = 5;
-    const blockedIntrinsicPain = Math.max(0, (pat.intrinsicPain || 0) - NERVE_BLOCK_MAX_REDUCTION * (pat.nerveBlockDepth || 0));
+    // BEING MOVED (movement.js). pat.movementPain is the nociceptive input from a jolt landing on
+    // this tick, written by whatever is carrying the patient. It joins the body's own pain before
+    // the block, so a blocked limb jolted on the stairs hurts less, and before the gain and the
+    // trait below, so a sensitized body hurts more; the analgesic deltas further down blunt the
+    // result like any other pain.
+    const feltPain = (pat.intrinsicPain || 0) + (pat.movementPain || 0);
+    const blockedIntrinsicPain = Math.max(0, feltPain - NERVE_BLOCK_MAX_REDUCTION * (pat.nerveBlockDepth || 0));
     const hyperalgesiaGain = 1 + PAIN_HYPERALGESIA_GAIN_MAX * (pat.centralSensitization || 0) * nmdaSuppression;
     // GATE-CONTROL MODULATION (queue item 62, this batch) — descending
     // affective drive opens the dorsal-horn gate for light-touch/allodynic

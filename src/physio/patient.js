@@ -12,6 +12,7 @@ import { updateHemorrhage, updateHemolysis, updateFluidShifts, updateMetabolism 
 import { updateAutonomic, updateVenousReturn, updateCardiovascular, updateRhythm } from "./cardiovascular.js";
 import { updateVentilation, updateGasExchange } from "./respiratory.js";
 import { updateAcidBase } from "./acidbase.js";
+import { updateMovementInsult } from "./movement.js";
 import { updateRenalEndocrine, updateElectrolytes } from "./renal.js";
 import { updateTemperature } from "./thermo.js";
 import { updateCoagulation } from "./coagulation.js";
@@ -559,6 +560,11 @@ export class Patient {
     // reflex it produces is the engine's own business: see airwayAttempt.js,
     // which builds _pharyngealVagal from it and drives pat.vagalSurge.
     this.suctionStim = 0;
+    // How hard the body is being jolted right now (0-1), written by whatever is carrying it, and
+    // the pain that lands from it. See movement.js, and suctionStim just above for the same
+    // contract on the pharynx.
+    this.moveStim = 0;
+    this.movementPain = 0;
     this._pharyngealVagal = 0;
     // CARBOXYHEMOGLOBIN FRACTION (0-1) — carbon monoxide poisoning. CO binds
     // hemoglobin with ~200-250x the affinity of O2 (Haldane 1895; cited
@@ -1309,6 +1315,10 @@ export class Patient {
       this._clampedTicks = (this._clampedTicks || 0) + 1;
       dt = MAX_TICK;
     }
+    // Before updateDrugs, because pk.js composes this tick's pain from pat.movementPain along with
+    // the patient's own, and because a jolt landing now should be felt on this tick rather than the
+    // next one.
+    updateMovementInsult(this, dt);
     applyProcedures(this, s);
     updateDrugs(this, s, dt);
     // PRECIPITATED OPIOID WITHDRAWAL. Runs here, between updateDrugs and the

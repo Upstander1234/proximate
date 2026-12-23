@@ -39,7 +39,7 @@ const REQUIRED = [
   // A5 (3D airway adjuncts, suction and oxygen): a device blocking the pharynx rather than
   // opening it, mask dead space the fresh-gas flow is not clearing, and how hard the back of
   // the pharynx is being stimulated right now.
-  "deviceAirwayObstruction", "apparatusDeadSpace", "suctionStim",
+  "deviceAirwayObstruction", "apparatusDeadSpace", "suctionStim", "moveStim", "movementPain",
   // Second cardiac-conditions batch (queue item 7): the PVC/PAC ectopy
   // aggregates and handles, the rhythm-instability substrate electricalStorm
   // relies on, and the AICD inappropriate-shock counter.
@@ -334,7 +334,7 @@ const NON_NEGATIVE = [
   "capillaryLeak", "glycocalyxDamage", "intracellularVol", "fluidKinetics", "hemorrhageVagalSusceptibility", "cardiacSympExtra",
   "baroreflexGain", "metabolicRate", "painSensitivity", "vascularReactivity",
   "renalReserve", "pulmonaryReserve",
-  "deviceAirwayObstruction", "apparatusDeadSpace", "suctionStim",
+  "deviceAirwayObstruction", "apparatusDeadSpace", "suctionStim", "moveStim", "movementPain",
   "opioidDependence", "opioidWithdrawal", "withdrawalEmesis",
   "renalDO2", "renalO2Debt", "hepaticDO2", "hepaticO2Debt",
   "hepaticStunning", "gutMucosalStunning",
