@@ -4,6 +4,7 @@
 // rules below cannot place, and can only propose from the same list of jobs.
 import { parseReply } from "../../dialogue/conversation/brain.js";
 import { askModel } from "../../dialogue/conversation/providers.js";
+import { volunteerGapS } from "../../call/partnerTraits.js";
 
 // What can go in a plan. `task` is a job the partner can do with their hands (call/partner.js).
 export const STEPS = [
@@ -149,7 +150,11 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     const said = advance();
     if (said.length || start == null) return said;
     // [G] once a minute and a half at most, never over a job or an offer still waiting
-    if (partner.job || offer || plan.some((s) => !done(s)) || now() - Math.max(start, lastVolunteer) < 90) return [];
+    // How long this partner leaves it before offering something nobody asked for: a green one
+    // waits to be told, a seasoned one speaks up (call/partnerTraits.js). 90 s for the median,
+    // which is the one number this was for everybody before.
+    if (partner.job || offer || plan.some((s) => !done(s))
+      || now() - Math.max(start, lastVolunteer) < volunteerGapS(partner.person)) return [];
     const s = suggestion();
     if (offered.has(s.text)) return [];
     lastVolunteer = now();

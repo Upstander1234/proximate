@@ -8,6 +8,7 @@ import { failChance, effectiveCrewMorale } from "../fleet.js";
 import { STANDARD_BAG_KEYS } from "../gear.js";
 import { physio } from "../physiology.js";
 import { createCrewTask, crewGateReason } from "./crewTask.js";
+import { DEFAULT_PERSON, taskSecs } from "./partnerTraits.js";
 
 /** The crew tasks the 3D scene can show today; `kit` ones need the kit bag beside the patient. */
 export const PARTNER_TASKS = [
@@ -22,8 +23,13 @@ export const PARTNER_TASKS = [
 const FETCH = new Map([["fetchMonitor", { name: "Bringing the monitor", readback: '"Getting the monitor."', done: '"Monitor is here."' }]]);
 
 /** `state` is the patient runtime's own call state, so crew work and player work land in one place. */
-export function createPartner({ state, name = "Sam", level = "emt", rng = Math.random }) {
-  const c = { id: "partner", name, level, morale: 90 };
+export function createPartner({ state, name = "Sam", level = "emt", rng = Math.random,
+  // Who the partner is. fleet.js's failChance reads baseSkill and yearsExp straight off this, and
+  // call/partnerTraits.js turns the same two into a pace and a readiness to speak up. Left out, it
+  // is the median medic the 3D call had before any of this (partnerTraits.js's DEFAULT_PERSON), so
+  // every call already calibrated against that one is unmoved.
+  person = DEFAULT_PERSON } = {}) {
+  const c = { id: "partner", name, level, ...DEFAULT_PERSON, ...person };
   const run = createCrewTask();
   state.crew ??= [c];
   state.cBusy ??= {};
@@ -47,6 +53,9 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
 
   return {
     name,
+    // Who the partner is, for anything that reads their traits (partnerTalk.js's volunteer gap).
+    // The same object fleet.js's failChance sees, so one partner cannot be two different medics.
+    get person() { return c; },
     get job() { return job; },
     refusal,
     order(id) {
@@ -59,8 +68,10 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
         return say(f.readback);
       }
       const task = TASKS.find((x) => x.id === id);
-      job = { task, left: task.dur };
-      state.cBusy = { partner: { name, task: task.name, taskId: id, dur: task.dur, left: task.dur } };
+      // How long it takes in these hands, not the flat number off the task.
+      const secs = taskSecs(task.dur, c);
+      job = { task, left: secs };
+      state.cBusy = { partner: { name, task: task.name, taskId: id, dur: secs, left: secs } };
       return say(task.readback ?? '"Copy."');
     },
     /** Returns the finished task's result once, otherwise null. */

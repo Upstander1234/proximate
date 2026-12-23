@@ -28,6 +28,7 @@ import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
+import { partnerStats } from "../../call/partnerTraits.js";
 import { createPartnerMover } from "../people/partnerMover.js";
 import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
@@ -203,7 +204,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Partner in the passenger seat (curb side, +x in Babylon). Seat cushion top and
   // seat-back front edge per model, in the model's own frame (Blender y negated).
   const SEAT = { I: { top: 0.66 + 0.45, back: 0.92 }, II: { top: 0.55 + 0.45, back: 0.95 }, III: { top: 0.78 + 0.45, back: 0.98 } }[TYPE];
-  const rng = mulberry32(Number(qs.get("seed") ?? 7));
+  const SEED = Number(qs.get("seed") ?? 7);
+  const rng = mulberry32(SEED);
   let partnerPerson = null, seatPartner = null;
   if (model) {
     const partner = await spawnPerson(scene, { ...randomLook(rng), ...EMS_UNIFORM, build: "b", hairStyle: "Hair_Pony" }, { name: "partner" });
@@ -955,7 +957,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   });
   // The partner: gets out when you do, follows your path, and does what you ask with their hands.
-  const partner = patientRt ? createPartner({ state: patientRt.state }) : null;
+  // Who turns up today. Drawn off the seed on its own stream, not the shared one, so the same
+  // seed is the same partner whatever else in the scene has asked for a random number since.
+  const partner = patientRt
+    ? createPartner({ state: patientRt.state, person: partnerStats(mulberry32(SEED + 101)) })
+    : null;
   const passengerPoint = () => Vector3.TransformCoordinates(new Vector3(veh.params.halfExtents.x + 0.7, 0, EYE[2]), chassis.getWorldMatrix());
   // On a PATROL call the figure in the truck is the county's crew, not the player's partner:
   // it stays at the wheel, and nothing on the rings or in the talk box reaches it.
