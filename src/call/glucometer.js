@@ -53,7 +53,7 @@
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 /** The engine's own resting figures, measured across the staged scenarios, not assumed. */
-export const MAP_NORMAL = 88;   // od 89, chronicBackPain 91, bowelObstruction 92, benignFaint 85
+export const MAP_NORMAL = 88;   // chronicBackPain 90, bowelObstruction 93, benignFaint 92
 export const MAP_NO_FLOW = 40;  // renal.js's own zero-flow reference, 0.43 x mapBaseline
 export const TONE_REST = 0.25;  // alphaTone settles at 0.24 to 0.31 in a well-perfused patient
 export const TONE_SHUT = 1.0;   // saturates near 1.07 in near-terminal shock

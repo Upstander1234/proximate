@@ -104,11 +104,23 @@ const S = (scen) => ({ scen, t: 0, log: [], given: {}, done: {}, vitals: {}, cre
 const settle = (scen, secs) => { const s = S(scen); physio(s);
   for (let t = 0; t < secs; t += 1) { s.t = t; physio(s); } return s; };
 
+// THE WELL-PERFUSED ARM IS NO LONGER THE OVERDOSE PATIENT, and that is the collapse reaching the
+// fingertip. It used to be `od`, measured at a shortfall of 0.015 with a MAP of 90 and alphaTone at
+// 0.26. Since the pharynx can fall shut (physio/airwayPatency.js) the same patient, untreated at
+// five minutes, is at 69% saturation with a hypoxic pressor response behind it: MAP 107, alphaTone
+// 0.366, shortfall 0.154. A hypoxic patient shuts his fingers down, and a fingerstick taken from
+// one reads low, which is the whole of what this module is for. So the warm arm is now a patient
+// who is genuinely warm, and the overdose patient is checked for the opposite below.
+const wellState = settle("chronicBackPain", 300);
+const wellPat = activePatient(wellState);
+const odRead = meterReading(wellPat, {});
+check("a well-perfused patient's fingertip has full flow", shortfall({ map: wellPat.map, alphaTone: wellPat.alphaTone }) < 0.02,
+  shortfall({ map: wellPat.map, alphaTone: wellPat.alphaTone }).toFixed(3));
 const odState = settle("od", 300);
 const od = activePatient(odState);
-const odRead = meterReading(od, {});
-check("a real overdose patient is well perfused", shortfall({ map: od.map, alphaTone: od.alphaTone }) < 0.1,
-  shortfall({ map: od.map, alphaTone: od.alphaTone }).toFixed(3));
+check("and an untreated overdose patient's does not, because he is hypoxic and shut down",
+  shortfall({ map: od.map, alphaTone: od.alphaTone }) > 0.1,
+  `shortfall ${shortfall({ map: od.map, alphaTone: od.alphaTone }).toFixed(3)} at ${(od.alphaTone ?? 0).toFixed(3)} of tone`);
 // Within the meter's own precision, not to the digit. The od patient's MAP sits around 89 but
 // moves run to run, and a dip to the mid-80s is a shortfall of a few percent, which rounds the
 // reading down by 1 mg/dL. That is the model working: it is continuous. ISO 15197, the standard
@@ -116,8 +128,8 @@ check("a real overdose patient is well perfused", shortfall({ map: od.map, alpha
 // exact-equality check was asserting more precision than either the model or a real meter claims,
 // and it failed about one run in three.
 const CLOSE_MGDL = 2;
-check("so his meter reads his real sugar", Math.abs(odRead.mgdl - Math.round(od.glucose)) <= CLOSE_MGDL,
-  `${odRead.mgdl} vs ${Math.round(od.glucose)}`);
+check("so his meter reads his real sugar", Math.abs(odRead.mgdl - Math.round(wellPat.glucose)) <= CLOSE_MGDL,
+  `${odRead.mgdl} vs ${Math.round(wellPat.glucose)}`);
 
 // A patient still alive but shut down: respArrest passes through it on the way down.
 const shockState = settle("respArrest", 95);
@@ -147,7 +159,7 @@ const runGlucoseTask = (state) => {
   return { say: out?.say ?? "", kind: out?.kind, charted: m.vitals.Glu?.value ?? null, trueGlu: v.glu };
 };
 
-const odCrew = runGlucoseTask(odState);
+const odCrew = runGlucoseTask(wellState);
 check("the crew charts a number for a well-perfused patient", !!odCrew.charted, String(odCrew.charted));
 check("and it is his real sugar", Math.abs(parseInt(odCrew.charted, 10) - odCrew.trueGlu) <= CLOSE_MGDL,
   `${odCrew.charted} vs ${odCrew.trueGlu} mg/dL`);

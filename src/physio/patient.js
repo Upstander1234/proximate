@@ -518,6 +518,23 @@ export class Patient {
     // updateDrugs and re-derived from whatever adjunct is in place, exactly as
     // artificialAirway/appliedPEEP are. Read by respiratory.js.
     this.deviceAirwayObstruction = 0;
+    // THE BEST THING HOLDING THE PHARYNX OPEN RIGHT NOW (0-1). A hand on the
+    // forehead and chin, a thumb behind the angle of the jaw, an airway in the
+    // mouth or nose, or a tube through the cords. Reset every tick with the
+    // rest of the device accumulators in pk.js's updateDrugs and re-derived
+    // from whatever is actually in place, exactly as deviceAirwayObstruction
+    // and artificialAirway are, so letting go of a jaw or pulling an adjunct
+    // back out costs the patient their airway again on the next tick. The
+    // value is the relief fraction the procedure itself declares (its own
+    // `airwayFix`, which used to be a bare 1). Read by respiratory.js.
+    this.airwayOpening = 0;
+    // HOW MUCH OF THE PHARYNX IS SHUT BY ITS OWN SOFT TISSUE (0-1). Derived
+    // every tick in respiratory.js from the dilator tone this patient has
+    // lost, what is holding the airway open, and how far onto their side they
+    // are lying. Not a ratchet and not condition-owned: nothing in
+    // conditions.js writes it. See physio/airwayPatency.js for why it is a
+    // ceiling on the breath rather than another resistance.
+    this.positionalObstruction = 0;
     // APPARATUS DEAD SPACE (liters). Gas held inside a mask that the fresh-gas
     // flow is not clearing between breaths, and that the patient therefore
     // breathes again: a simple mask run below the flow it needs to flush

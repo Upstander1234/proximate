@@ -4,6 +4,7 @@
 // Writes: pat.rr, pat.vt, pat.va, pat.intrinsicPEEP, pat.paco2, pat.sao2, pat.caO2, pat.pao2, pat.svO2, pat.pvO2, pat.cohb
 import { ATM, PH2O, RQ } from "./constants.js";
 import { updateAirwayAttempt } from "./airwayAttempt.js";
+import { pharyngealToneLoss, positionalObstruction, airwayFlowFraction } from "./airwayPatency.js";
 
 // GRAVITY ON THE UPPER AIRWAY. Until this existed, eight places put fluid INTO pat.airwayFluid (six
 // conditions, severe oedema below, and emesis in airwayAttempt.js) and exactly one place took any
@@ -666,7 +667,28 @@ export function updateVentilation(pat, dt) {
     const effectivePMuscle = Math.min(0, pMuscle + thresholdLoad);
     pat.vt = Math.max(0, -effectivePMuscle / (1/C + R / Ti));
 
+    // THE PHARYNX AS A COLLAPSIBLE TUBE (physio/airwayPatency.js). Derived here
+    // rather than in a condition, because it belongs to no condition: any
+    // patient who loses pharyngeal dilator tone loses their airway, whatever
+    // took the tone away. Consciousness is the previous substep's value, since
+    // updateCerebral runs after this one; that one-tick lag is the same one the
+    // acid-base and bronchospasm reads already rely on.
+    const toneLoss = pharyngealToneLoss(pat);
+    // A tracheostomy or a tube through the cords bypasses the pharynx, so
+    // nothing above the stoma can shut this airway. Same gate croup gets.
+    pat.positionalObstruction = pat.tracheostomy ? 0 : positionalObstruction({
+      toneLoss,
+      opening: pat.airwayOpening || 0,
+      lateral: pat.lateral || 0,
+    });
+
     if (pat.airway !== "clear") pat.vt = 0;
+    // Past its critical closing pressure the collapsible segment sets the flow
+    // and the patient's own effort does not, so this is a ceiling on the breath
+    // that arrives, not a resistance the patient can work against. A fully
+    // collapsed pharynx is apnea with the chest still moving, which is what an
+    // unresponsive patient left flat on their back actually does.
+    else if (pat.positionalObstruction > 0) pat.vt *= airwayFlowFraction(pat.positionalObstruction);
     // Residual positive tidal-volume offsets (e.g. an SGA/ETT improving delivered
     // volume) still add; assisted VENTILATION is handled separately below.
     if (pat.tvDrugOffset > 0) pat.vt += pat.tvDrugOffset;
@@ -706,7 +728,9 @@ export function updateVentilation(pat, dt) {
       // to ITS OWN normal, still accepts less of the squeeze.
       const deliveryFactor = Math.max(0.25, Math.min(1,
         (C / normalC) * (normalR / Math.max(0.1, R))));
-      const deliveredVt = av.vt * deliveryFactor;
+      // You cannot bag through a shut pharynx either, which is the whole reason
+      // the head tilt is step one and not step three. Same ceiling, same term.
+      const deliveredVt = av.vt * deliveryFactor * airwayFlowFraction(pat.positionalObstruction || 0);
       const spontaneousMV = pat.vt * pat.rr;
       const avRate2 = av.rr > 0 ? av.rr : pat.rr;
       const assistedMV = deliveredVt * avRate2;

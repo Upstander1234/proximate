@@ -869,6 +869,14 @@ export function bolusDeliveredFraction(drugDef, pat, d) {
 }
 
 export function applyProcedures(pat, s) {
+    // Reset each tick and re-derived below from the doses that are still
+    // running, the same contract deviceAirwayObstruction has, so letting go of
+    // a jaw or pulling an adjunct out costs the patient their airway on the
+    // next tick. It is reset HERE and not in updateDrugs, where the rest of the
+    // device accumulators are: patient.js calls applyProcedures first and
+    // updateDrugs immediately after, so a reset over there wiped what this
+    // function had just written and the field read 0 forever. Measured.
+    pat.airwayOpening = 0;
     dosesFor(s, pat).forEach(d => {
       const proc = PROCS[d.id] || DRUGS[d.id];
       if (!proc) return;
@@ -877,7 +885,24 @@ export function applyProcedures(pat, s) {
       // An oropharyngeal airway short of the tongue base, or long enough to sit on the epiglottis,
       // is in the mouth and doing nothing for the airway; see sim3d/interact/adjuncts.js, which
       // works out which of those happened from the player's own sizing and technique.
-      if (proc.airwayFix && !d.noAirwayFix) pat.airway = "clear";
+      // `airwayFix` is now the fraction of a pharyngeal collapse this maneuver
+      // or device relieves, not a bare flag (see data/procedures.js and
+      // physio/airwayPatency.js). Best wins, not the sum: a jaw thrust held
+      // over an OPA that is already in is one open airway.
+      if (proc.airwayFix && !d.noAirwayFix) {
+        // A mask only lifts the jaw while it is actually on the face. `needsSeal`
+        // scales the relief by the delivered-volume factor the front end writes
+        // for a hands-on bag (pat.bvmVolQ, 1 when nobody is reporting a seal, so
+        // a 2D bag keeps its nominal grip), which goes to zero for a mask held
+        // off the face. Without this a mask lifted clear of the patient still
+        // held his airway open, which is how two bag-mask checks caught it.
+        const seal = proc.airwayFixNeedsSeal ? Math.max(0, Math.min(1, pat.bvmVolQ ?? 1)) : 1;
+        pat.airwayOpening = Math.max(pat.airwayOpening || 0, Math.min(1, proc.airwayFix) * seal);
+        // The latch itself still means a COMPLETE MECHANICAL obstruction, which
+        // is fbao and nothing else; it is kept because that is a real binary and
+        // because fbao re-derives it from its own `s.cleared` every tick anyway.
+        pat.airway = "clear";
+      }
       // Needle/finger decompression relieves AIR under tension. It does
       // nothing for BLOOD (hemothorax, pat.ptx === "hemo") — a real, distinct
       // clinical limitation (needle decompression targets the 2nd
