@@ -49,6 +49,11 @@ function pinTraitsNeutral(p) {
   // suite's probe()/afibRun() construct a fresh, separately-randomized
   // patient per call, so an unpinned trait breaks the "otherwise identical
   // control" premise assertVersus depends on.
+  // Not a plain assignment: both are baked into compliance, airway and tissue
+  // resistance and baseGfr at construction, so setting the field alone leaves
+  // the derived baseline on the draw (measured 13.5% apart on GFR between two
+  // pinned patients). setReserveTraits rescales those baselines too.
+  p.setReserveTraits?.({ pulmonaryReserve: 1, renalReserve: 1 });
   p.renalReserve = 1; p.pulmonaryReserve = 1;
   // 2026-10-28: fluid-kinetics trait (scales the transcapillary Kf), pinned for the same reason.
   p.fluidKinetics = 1;
