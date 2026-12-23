@@ -48,6 +48,10 @@ check("a hand and an adjunct together leave less than either alone",
 check("rolling him onto his side takes most of it away without anybody holding anything",
   obs({ lateralPosition: 1 }) < unsupported * 0.4 && obs({ lateralPosition: 1 }) > 0,
   obs({ lateralPosition: 1 }).toFixed(2));
+check("half way over is half the relief, and the posture the 3D roll writes counts the same as the procedure",
+  obs({ lateral: 0.5 }) > obs({ lateral: 1 }) && obs({ lateral: 0.5 }) < unsupported &&
+  obs({ lateral: 1 }) === obs({ lateralPosition: 1 }),
+  `${obs({ lateral: 0.5 }).toFixed(2)} at half, ${obs({ lateral: 1 }).toFixed(2)} all the way`);
 check("a tube bypasses the pharynx altogether", obs({ consciousness: "coma", airwayBypassed: 1 }) === 0);
 check("so does a stoma", obs({ consciousness: "coma", tracheostomy: 1 }) === 0);
 check("a paralysed patient nobody is ventilating has a closed airway",
