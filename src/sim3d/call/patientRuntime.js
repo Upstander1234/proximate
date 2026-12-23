@@ -6,6 +6,7 @@
 import { physio, activePatient, giveDose, critical } from "../../physiology.js";
 import { loadScenario } from "./scenario3d.js";
 import { pupilState } from "../../physio/pupils.js";
+import { joltStimulus } from "../../physio/movement.js";
 import { applyAdjunctAttempt } from "../../physio/airwayAttempt.js";
 import { patientSigns } from "./patientSigns.js";
 import { bvmFio2 } from "../../call/bvmQuality.js";
@@ -189,6 +190,17 @@ export function createPatientRuntime(scenario = "od") {
    * Written every tick, exactly as bvm() writes its quality factors, and lapsing as soon as the
    * session stops writing it; the engine decides what reflex this patient can mount.
    */
+  /**
+   * A jolt lands on the body. Wire it from whatever is carrying the patient, which already says
+   * when one happens: `on: (ev, d) => { if (ev === "jolt") runtime.jolted(d.hard); }` on the stair
+   * chair or the bed transfer. physio/movement.js turns it into pain through the mechanisms that
+   * were already there; what it does not reach is written down there.
+   */
+  function jolted(hard = false) {
+    const pat = activePatient(s);
+    pat.moveStim = Math.max(pat.moveStim || 0, joltStimulus(hard));
+  }
+
   function suctionStimulus(level) { activePatient(s).suctionStim = Math.max(0, Math.min(1, level || 0)); }
 
   /** A mask or cannula goes on the face. One dose per device, updated in place while it is on. */
@@ -235,7 +247,7 @@ export function createPatientRuntime(scenario = "od") {
     get vitals() { return v; },
     get patient() { return activePatient(s); },
     pres, update, rouse, pupils, bvm, stopBvm,
-    adjunctIn, adjunctOut, suctionPass, suctionStimulus, oxygenOn, oxygenOff,
+    adjunctIn, adjunctOut, suctionPass, suctionStimulus, jolted, oxygenOn, oxygenOff,
     /** Whether this patient tolerates the adjunct that just went in. The engine's call. */
     adjunctAttempt: (kind, detail) => applyAdjunctAttempt(activePatient(s), kind, detail),
     give: (id, amount) => { const d = giveDose(s, { id, at: s.t, ...(amount != null ? { amount } : {}) }); s.given[id] = (s.given[id] ?? 0) + 1; return d; },
