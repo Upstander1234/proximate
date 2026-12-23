@@ -274,6 +274,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Only the overdose call has clues written for this flat; another scenario gets the room and
     // the furniture with nothing in the drawers, which is honest rather than wrong.
     scenarioKey: SCEN_KEY,
+    // Where this call stages its patient, so they are found in the room the scenario names rather
+    // than always on the bathroom floor (world/walkUpPosture.js works out the point and facing).
+    staging: sc.staging,
     note: (t) => { if (t) call?.log?.(t); },
     // A find reaches the call's own record the same way everything the scene UI writes does: by
     // being pushed onto the one array the handoff and the debrief read (see call/sceneUi.js).
@@ -291,14 +294,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       { on: ["floorLamp"] })
     : null;
   let roomTone = null;
-  // The patient is on the bathroom floor one storey up, which the ground-level staging in
-  // call/callStage.js cannot know. Put them there once now, so they are not standing in the street
-  // for the first frame, and the frame loop keeps them wherever the crew move them to after that.
-  if (apartment && walkUp && scenePeople.patient) {
-    const w0 = walkUp.worldAt(apartment.patient.local.x, apartment.patient.local.z, apartment.patient.floor);
-    scenePeople.patient.root.position.set(w0.x, w0.y, w0.z);
-    scenePeople.patient.root.rotation.y = (house?.rotY ?? 0) + apartment.patient.yaw;
-  }
+  // The patient is one storey up, in the room and the posture the scenario staged them in, which
+  // the ground-level placement in call/callStage.js cannot know. `up` is how high the body's own
+  // root sits above that storey's floor, worked out from the same hip and seat figures callStage
+  // uses, so a sitter is on the cushion and not through it.
+  const placePatient = () => {
+    const q = apartment.patient;
+    const w = walkUp.worldAt(q.local.x, q.local.z, q.floor);
+    scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0), w.z);
+    scenePeople.patient.root.rotation.set(q.lying ? Math.PI / 2 : 0, walkUp.rotY + q.yaw, 0);
+  };
+  if (apartment && walkUp && scenePeople.patient) placePatient();
   // The person who called is on the landing outside the door, not in the room.
   if (walkUp && scenePeople.bystander) {
     const b = walkUp.plan.rooms.landing, w0 = walkUp.worldAt(b.x, b.z, b.floor);
@@ -851,6 +857,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const p = scenePeople.patient;
     if (!p || !ctx.mesh || !isUnder(ctx.mesh, p.root) || ctx.distance > 2.2) return [];
     if (apartment.dragging) return [{ id: "apt_drag_busy", label: "Moving them", disabled: () => true, reason: "You are already moving them." }];
+    // Someone sitting on a sofa or lying on a bed has to come off it before anything can be
+    // dragged anywhere, and whether there is floor beside them to lay them on is the floor's
+    // answer, not a given: the coffee table in front of the sofa is often in the way.
+    if (!apartment.patient.onFloor) {
+      return [{ id: "apt_lower", label: () => apartment.lowerLabel(),
+        disabled: () => !!apartment.lowerOk().why,
+        reason: () => apartment.lowerOk().why,
+        run: () => { const r = apartment.lower(); if (r.why) call?.log?.(r.why); } }];
+    }
     const spots = apartment.workSpots();
     if (!spots.length) return [{ id: "apt_drag_none", label: "Move them somewhere you can work", disabled: () => true, reason: "There is nowhere in here with room." }];
     return [{ id: "apt_drag", label: "Move them somewhere you can work",
@@ -1388,9 +1403,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       clueProps?.update(apartment);
       walkUp.update(dtS, apartment.props());
       if (scenePeople.patient && apartment.patient) {
-        const w = walkUp.worldAt(apartment.patient.local.x, apartment.patient.local.z, apartment.patient.floor);
-        scenePeople.patient.root.position.set(w.x, w.y, w.z);
-        scenePeople.patient.root.rotation.y = (house?.rotY ?? 0) + apartment.patient.yaw;
+        placePatient();
+        // Laid flat off a sofa or a bed, the joints have to follow the root: a body still folded
+        // into a seat that is no longer under it reads as a bug, and it is one.
+        if (apartment.patient.lying && scenePeople.body?.anim?.posture !== "supine") {
+          scenePeople.body.anim.setPosture("supine");
+          scenePeople.facing = null;
+        }
       }
     }
     interiorLights?.update(dtS);
