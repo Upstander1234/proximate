@@ -3,6 +3,7 @@
 // joint angles and the bystander's place on the floor.
 import { Vector3, Matrix, Ray } from "@babylonjs/core";
 import { bodyState, patientPose, bystanderPose, basePose } from "./pose.js";
+import { positionForPosture } from "../../call/position.js";
 
 const EYE_M = 1.6;          // standing eye height of the player
 const PERSONAL_M = 0.95;    // closer than this and the bystander gives way
@@ -15,6 +16,14 @@ const STEP_SPEED = 0.9;     // m/s
 // [A] Head-tilt extension at the head joint, about 20 degrees: the sniffing-to-extended range for an
 // adult; no measured anchor for the model's neck split between joints.
 const HEAD_TILT_RAD = -0.35;
+// [A] A quarter turn is "on their side". The patient is staged lying down by rotating the standing
+// model a quarter turn about x (call/callStage.js), which leaves the body's own head-to-toe axis
+// along z and `rotation.y` as the roll: y is applied before x, so it spins the figure about its own
+// spine and the tip then lays it down facing whichever way y left it. Positive y therefore rolls
+// one way and negative the other. WHICH way round is NOT confirmed: nothing in this container can
+// open a browser, so the sign below is reasoned, not seen, and it is listed in docs/design/3d.md
+// as one of the things to look at on a real screen.
+const ROLL_RAD = Math.PI / 2;
 
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -33,6 +42,9 @@ function headTurn(person, world) {
 
 export function createPeopleAnim({ scene, patient, posture, facing, bystander, painAt = null }) {
   const airway = { k: 0, tilt: 0 };
+  // How far over the body is, smoothed. The scene decides the target (call/sceneUi.js posture.lean);
+  // this only keeps the body from snapping when a roll finishes.
+  const roll = { k: 0, base: null };
   // A6: where the bystander wants to stand, in metres from the patient. Null until the runtime
   // publishes one, which is when the scene starts; until then they keep their staged spot.
   let wantDistance = null;
@@ -150,6 +162,16 @@ export function createPeopleAnim({ scene, patient, posture, facing, bystander, p
       h[0] += (airway.tilt - h[0]) * airway.k; h[1] *= 1 - airway.k; h[2] *= 1 - airway.k;
     }
     patient.drive(pose, ease(7, dt));
+    // ROLLING. The joints are posed in the body's own frame, so the roll is the root's, not theirs:
+    // the body comes over as one piece, which is what two hands on a shoulder and a hip actually do.
+    // Only lying patients roll; someone sitting up is laid down first and arrives here supine.
+    const post = ui?.posture;
+    if (post && positionForPosture(posture) === "supine") {
+      if (roll.base == null) roll.base = patient.root.rotation.y;
+      const want = post.lean * (post.side === "left" ? 1 : -1);
+      roll.k += (want - roll.k) * ease(6, dt);
+      patient.root.rotation.y = roll.base + roll.k * ROLL_RAD;
+    }
 
     const crew = [feet, partnerAt].filter(Boolean);
     const moved = moveBystander(dt, crew, ptHead);

@@ -59,7 +59,7 @@ export const TREATMENT_CLAIMS = {
   naloxoneGiven: ["naloxone", "naloxoneIN", "naloxoneIM", "naloxoneIV", "naloxone_iv", "naloxone_in"],
   ventilating: ["bvm", "mouthMask", "mouthMouth", "vent", "cric"],
   oxygen: ["o2nc", "o2nrb", "o2mask"],
-  airway: ["opa", "npa", "adjunct", "headTilt", "jawThrust", "suction", "bvm"],
+  airway: ["opa", "npa", "adjunct", "headTilt", "jawThrust", "recovery", "suction", "bvm"],
   access: ["iv", "io"],
   arrest: ["cpr", "lucas", "defib"],
 };

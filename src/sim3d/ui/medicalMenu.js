@@ -35,7 +35,9 @@ export const MEDICAL_MENU = [
   // menu already rejects below).
   { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "avpu", "look", "pupils", "skin", "gluc"] },
   // Open it, clear what is in it, then hold it open with a device.
-  { id: "med_airway", label: "Airway", ids: ["airway", "suction", "adjunct"] },
+  // In the order you would do them: open it by hand, roll them so it stays open and drains by
+  // itself, suction what will not drain, then an adjunct to hold it without your hands.
+  { id: "med_airway", label: "Airway", ids: ["airway", "roll", "suction", "adjunct"] },
   // Measure it, then treat it, escalating: the oximeter reads the oxygenation, the
   // cylinder raises it, the bag breathes for somebody who is not breathing enough.
   { id: "med_breathing", label: "Breathing", ids: ["ox", "listen", "oxygen", "bvm"] },

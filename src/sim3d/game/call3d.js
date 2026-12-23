@@ -1126,6 +1126,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       sceneUi.fingerstick3d = stick;
     }
     stick?.update(dt);
+    // The roll runs while both hands stay on them: letting go part way leaves them part way over,
+    // and the engine keeps draining the airway at that reduced rate (call/sceneUi.js rollTick).
+    sceneUi?.rollTick(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
       kit: [...kits.values()].find((b) => b.where === "carried") ?? null, cot, holdingCot, cotHandle }) : null;

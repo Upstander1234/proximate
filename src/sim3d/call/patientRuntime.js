@@ -9,6 +9,7 @@ import { pupilState } from "../../physio/pupils.js";
 import { applyAdjunctAttempt } from "../../physio/airwayAttempt.js";
 import { patientSigns } from "./patientSigns.js";
 import { bvmFio2 } from "../../call/bvmQuality.js";
+import { lateralOf, relievesVenaCava, positionForPosture, TILT_AT } from "../../call/position.js";
 import { PROCS } from "../../data/procedures.js";
 import { createRefusal } from "./refusal.js";
 import { createFamily } from "./family.js";
@@ -22,6 +23,14 @@ export function createPatientRuntime(scenario = "od") {
   const s = { scen: sc.key, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
     patientName: sc.name, onSceneAt: null, fired: {}, ...(S.seed?.() ?? {}) };
   let acc = 0, v = physio(s), breath = 0;
+  // Where they were found. Everything the game stages today works out to flat on the back or sitting
+  // up, which is pat.lateral's own default, so this changes nothing yet; it is here so that the day
+  // something is staged on its side the engine hears about it, rather than the chain being
+  // accidentally right. It belongs to the runtime and not to the scene's menu because staging is the
+  // runtime's own knowledge, and because a menu that wrote to the patient as it was built would make
+  // every caller with a partial runtime a trap.
+  let position = positionForPosture(sc.staging?.posture);
+  { const pat0 = activePatient(s); if (pat0) pat0.lateral = lateralOf(position); }
   const happened = []; // the scenario's own scripted events, waiting to be told
   const pres = { breathPhase: 0, chest: 0, eyesOpen: false, pupilMm: 3.5, pupilReact: 1, signs: null, retch: 0 };
   // A6. The patient's own position on going or staying, and the person who called it in. Both read
@@ -230,6 +239,23 @@ export function createPatientRuntime(scenario = "od") {
     takeChanges: () => changes.splice(0),
     /** The player's hands or a device are holding the airway open (patientSigns.js reads it). */
     holdingAirway: (on) => { airwayHeld = !!on; },
+    /**
+     * Which way up the body is lying. Two consumers, both of them already in the engine and neither
+     * of them reachable from 3D before this: pat.lateral, where respiratory.js lets gravity drain
+     * the upper airway, and s.leftLateralTilt, which obstetric.js reads as pat._pregnancy.tilted and
+     * which only the 2D crew task could set. src/call/position.js owns the vocabulary.
+     */
+    get position() { return position; },
+    setPosition: (name, progress = 1) => {
+      const p = Math.max(0, Math.min(1, progress));
+      if (p >= 1) position = name;
+      const pat = activePatient(s);
+      // Part way over drains part as fast: the drain reads pat.lateral continuously, so letting go
+      // half way through a roll is a real half-measure rather than nothing at all.
+      if (pat) pat.lateral = lateralOf(name) * p;
+      s.leftLateralTilt = relievesVenaCava(name) && p >= TILT_AT ? 1 : 0;
+      return name;
+    },
     refusal, family,
     state: s,
     get vitals() { return v; },

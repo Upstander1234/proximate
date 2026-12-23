@@ -5,6 +5,41 @@
 import { ATM, PH2O, RQ } from "./constants.js";
 import { updateAirwayAttempt } from "./airwayAttempt.js";
 
+// GRAVITY ON THE UPPER AIRWAY. Until this existed, eight places put fluid INTO pat.airwayFluid (six
+// conditions, severe oedema below, and emesis in airwayAttempt.js) and exactly one place took any
+// out: a suction pass, in pk.js. So a patient who vomited and was left on their back held that pool
+// for the rest of the call, and rolling someone onto their side drained no better than leaving them
+// flat, which is the entire physical reason the recovery position is taught at all.
+//
+// pat.lateral is written by whoever is moving the body, never by the engine; src/call/position.js
+// owns the vocabulary (which positions exist, which side is down, when rolling someone is the wrong
+// call) and carries the honest reading of ILCOR's own evidence, which is weaker than the teaching
+// implies. The coefficient lives HERE because this is the only consumer and a coefficient with two
+// homes is a coefficient that will disagree with itself.
+//
+// [A] AIRWAY_DRAIN_HALF_S. A fully lateral patient loses half the pool in 40 seconds. No study
+// times this, so it is set against the one quantity it has to stay ordered against: suction clears
+// 0.6 of the pool per pass (procedures.js `reducesAirwayFluid`) and a pass is the 15-second
+// `suction` action, where this drain takes about 23%. Positioning helps; suction is still the
+// treatment. A pharynx is not a tipped glass, so tens of seconds rather than one.
+export const AIRWAY_DRAIN_HALF_S = 40;
+
+/**
+ * What is left in the upper airway after `dtMin` MINUTES at this `lateral` (0 flat on the back, 1
+ * fully on one side, higher face down). First order, because a drain empties in proportion to what
+ * is in it: the last of a pool leaves more slowly than the first of it.
+ *
+ * Minutes, not seconds, because that is the unit every `dt` in this engine carries (patient.js
+ * clamps a substep at MAX_TICK = 1 minute). The half-life is written in seconds because that is the
+ * readable quantity for a drain this quick; the conversion is here, once, rather than at each call.
+ */
+export function drainedAirway(fluid, lateral, dtMin) {
+  const f = Math.max(0, fluid || 0);
+  const k = Math.max(0, lateral || 0);
+  if (!(k > 0) || !(dtMin > 0)) return f;
+  return Math.max(0, f * Math.pow(0.5, (k * dtMin * 60) / AIRWAY_DRAIN_HALF_S));
+}
+
 export function oxySat(po2, ph, paco2, temp, dpgFactor = 1) {
   const safePO2 = Math.max(0, po2); // Math.pow(negative, 2.7) is NaN in JS — severe
                                      // hypoventilation can legitimately drive PAO2 below
@@ -246,6 +281,10 @@ export function updateVentilation(pat, dt) {
     // timescale for a deteriorating flash-pulmonary-oedema patient.
     if (pat.edema > 0.6) {
       pat.airwayFluid = Math.min(1, (pat.airwayFluid || 0) + (pat.edema - 0.6) * 0.15 * dt);
+    }
+    // Gravity takes some back out again, if they are on their side. See drainedAirway above.
+    if ((pat.lateral || 0) > 0 && (pat.airwayFluid || 0) > 0) {
+      pat.airwayFluid = drainedAirway(pat.airwayFluid, pat.lateral, dt);
     }
     // AIRWAY SMOOTH MUSCLE TONE FROM BETA-2 RECEPTOR ACTIVITY.
     // Bronchial smooth muscle is held relaxed by tonic beta-2 stimulation, so

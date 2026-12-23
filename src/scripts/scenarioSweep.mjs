@@ -26,6 +26,9 @@ const REQUIRED = [
   "rr", "vt", "va", "sao2", "paco2", "pao2", "ph", "hco3",
   "coreTemp", "glucose", "k", "na", "hb", "lactate", "tissueLactate", "cpp",
   "totalBloodVol", "plasmaVol", "rbcVol", "airwayFluid",
+  // Which way up they are lying (call/position.js). Written by whoever is moving the body and
+  // read by respiratory.js, where it is the only thing besides suction that empties the airway.
+  "lateral",
   // Pleural space compression (queue item 7 — hemothorax/pleuralEffusion),
   // upper airway obstruction (croup/epiglottitis), sweat capacity and
   // ambient temperature (queue item 26 — heat stroke).
@@ -311,7 +314,7 @@ const REQUIRED = [
 // Fields that may never go negative.
 const NON_NEGATIVE = [
   "hr", "rr", "vt", "va", "co", "sv", "totalBloodVol", "plasmaVol", "rbcVol",
-  "sao2", "pao2", "paco2", "glucose", "activeBleedRate", "airwayFluid",
+  "sao2", "pao2", "paco2", "glucose", "activeBleedRate", "airwayFluid", "lateral",
   "tissueLactate", "cpp", "pleuralEffusion", "upperAirwayObstruction",
   "sweatCapacity", "pvcFrequency", "ectopicFocus", "atrialEctopicFocus",
   "rhythmInstability", "icdShockCount", "torsadesBeatCount",

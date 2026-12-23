@@ -65,6 +65,10 @@ export function loadScenario(key = "od") {
   const sex = scenarioSex(S, S.patient);
   return {
     key, S, staging, pr, sex,
+    // Medical or trauma. Read by the scene before it lets anyone roll a patient: ILCOR scoped the
+    // recovery position to a "non-traumatic etiology", and one person pulling on a hip and a
+    // shoulder does not keep a spine in line.
+    cat: S.cat,
     Subj: cap(pr.subj), Obj: cap(pr.obj), Poss: cap(pr.poss),
     age: S.patient?.age ?? null,
     name: S.patientName ?? drawNameByGender(sex).name,
