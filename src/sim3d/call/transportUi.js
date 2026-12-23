@@ -170,7 +170,9 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   /** The observation record, as both the reference patch and the bedside report are built from. */
   function recordForReport(extra = {}) {
     const o = {};
-    for (const [k, v] of Object.entries(observed() ?? {})) o[k] = { value: v.value };
+    // The time rides with the value. The chart is audited against when things happened as well as
+    // what they were, and this seam used to drop it.
+    for (const [k, v] of Object.entries(observed() ?? {})) o[k] = { value: v.value, at: v.at ?? null };
     return {
       observed: o, treatments: treatments(), age: patient.age ?? null, sex: patient.sex ?? null,
       complaint: patient.chiefComplaint ?? "", hospital: transport.hospital?.name ?? null, ...extra,

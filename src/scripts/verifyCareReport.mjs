@@ -3,7 +3,7 @@
 //   node src/scripts/verifyCareReport.mjs
 //
 // No browser: this is the audit, not the screen it is typed into.
-import { reviewCareReport, reviewLines, chartedNumbers, recordNumbers, VITAL_WORDS }
+import { reviewCareReport, outOfOrder, ORDER_TOL_S, claimName, reviewLines, chartedNumbers, recordNumbers, VITAL_WORDS }
   from "../sim3d/call/careReport.js";
 
 let pass = 0, fail = 0;
@@ -158,6 +158,53 @@ Breathing improved. Transported to Valley General Hospital, report to the receiv
       treatments: [], hospital: "Valley General Hospital" });
   check("one charted rate covers the monitor and the oximeter",
     !has(r.missing, "HR") && !has(r.missing, "PR"), reviewLines(r).join(" | "));
+}
+
+console.log("== the order the chart puts things in");
+{
+  // The same record with the times the events actually carry. Ventilation first, naloxone four
+  // minutes later, which is the order of the call.
+  const TIMED = { ...RECORD, treatments: [{ id: "bvm", t: 300 }, { id: "naloxoneIN", t: 540 }, { id: "o2nrb", t: 290 }] };
+  const asItHappened = GOOD;
+  const backToFront = `32 year old male found unresponsive in a bathroom by his roommate.
+On arrival: unresponsive, pinpoint pupils, HR 48, RR 4, SpO2 71%, BP 88/50.
+Naloxone 4 mg intranasal given. Airway opened and patient bagged with a bag mask on oxygen.
+Breathing improved. Transported to Valley General Hospital, report to the receiving nurse.`;
+
+  const right = reviewCareReport(asItHappened, TIMED);
+  check("a chart written in the order it happened has nothing against it",
+    right.wrong.length === 0, reviewLines(right).join(" | "));
+
+  const back = reviewCareReport(backToFront, TIMED);
+  const order = back.wrong.find((w) => /order/.test(w.what));
+  check("a chart that puts the naloxone before the ventilation is told so", !!order, reviewLines(back).join(" | "));
+  // It names the earliest thing the misplaced sentence jumped, which here is the airway, opened
+  // before the bag went on. Either way the sentence has to say which came first and by how long.
+  check("and it says which came first and by how long",
+    /came first, by 4 minutes/.test(order?.why ?? "") && /puts naloxone before/.test(order?.why ?? ""), order?.why);
+  check("one misplaced sentence is one complaint, not one per thing it jumped",
+    back.wrong.filter((w) => /order/.test(w.what)).length === 1,
+    `${back.wrong.filter((w) => /order/.test(w.what)).length} of them`);
+  check("the sentence calls the drug by its name, not by the vocabulary's key",
+    !/naloxoneGiven/.test(order?.why ?? "") && /naloxone/.test(order?.why ?? ""), order?.why);
+
+  // A record with no times says nothing about order, which is the right default: the audit holds
+  // the chart to what the record knows and no further.
+  check("a record with no times makes no claim about order",
+    reviewCareReport(backToFront, RECORD).wrong.length === 0,
+    reviewLines(reviewCareReport(backToFront, RECORD)).join(" | "));
+
+  check("two things done together can be charted in either order",
+    outOfOrder([{ tag: "a", pos: 0, t: 100 }, { tag: "b", pos: 9, t: 100 - ORDER_TOL_S + 1 }]).length === 0
+    && outOfOrder([{ tag: "a", pos: 0, t: 100 }, { tag: "b", pos: 9, t: 100 - ORDER_TOL_S - 1 }]).length === 1,
+    `tolerance ${ORDER_TOL_S} s`);
+  check("one thing in the wrong place is reported once, not against everything it passed",
+    outOfOrder([{ tag: "late", pos: 0, t: 900 }, { tag: "a", pos: 10, t: 100 }, { tag: "b", pos: 20, t: 200 }])
+      .length === 1, "one entry");
+  check("and a treatment the chart never names cannot be out of order in it",
+    reviewCareReport(GOOD.replace("Naloxone 4 mg intranasal given.", ""), TIMED).wrong.length === 0);
+  check("the readable name covers every tag the sentences use",
+    claimName("naloxoneGiven") === "naloxone" && claimName("ventilating") === "ventilating");
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

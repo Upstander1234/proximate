@@ -105,6 +105,46 @@ export function chartedNumbers(text, re) {
 }
 
 /**
+ * What to call a treatment tag in a sentence the player reads. The tags themselves are the radio
+ * patch's own vocabulary keys, and most of them read as English already; this covers the one that
+ * does not. Found while auditing the chart's order, which puts two of them in one sentence.
+ */
+export const CLAIM_NAME = { naloxoneGiven: "naloxone", ventilating: "ventilating", oxygen: "oxygen", airway: "the airway", access: "IV access", arrest: "the arrest" };
+export const claimName = (tag) => CLAIM_NAME[tag] ?? tag;
+
+/**
+ * [G] How far apart two acts have to be before the chart can be wrong about their order. Two
+ * things done inside half a minute of each other happened together as far as a narrative is
+ * concerned, and a chart is free to write them in either order.
+ */
+export const ORDER_TOL_S = 30;
+
+/**
+ * Where a chart puts two treatments in an order the record contradicts. Each entry carried the
+ * position the chart names it at and the time it happened, so this is a sort against a sort: the
+ * pairs that disagree in both, by more than the tolerance, are the ones a reader months later
+ * would get wrong. Only the first inversion for each treatment is reported, because one thing
+ * written in the wrong place puts it out of order against everything it passed.
+ */
+export function outOfOrder(told = []) {
+  const out = [], seen = new Set();
+  const list = told.filter((x) => x && Number.isFinite(x.pos) && Number.isFinite(x.t)).sort((a, b) => a.pos - b.pos);
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      const first = list[i], later = list[j];
+      if (later.t >= first.t - ORDER_TOL_S) continue;
+      if (seen.has(later.tag)) continue;
+      seen.add(later.tag);
+      const mins = Math.round((first.t - later.t) / 60) || 1;
+      out.push([`the order of ${claimName(later.tag)}`,
+        `The chart puts ${claimName(first.tag)} before ${claimName(later.tag)} and ${claimName(later.tag)} came first, by ${mins} minute${mins === 1 ? "" : "s"}.`]);
+      break;
+    }
+  }
+  return out;
+}
+
+/**
  * Audit a chart against the record.
  *
  * record is the same observation record the handoff and the patch are built from, plus
@@ -178,13 +218,23 @@ export function reviewCareReport(text, record = {}) {
   // What was done, and what was claimed. Both directions, against the same vocabulary the
   // radio patch is checked against.
   const given = new Set((record.treatments ?? []).map((d) => d.id));
+  const told = [];
   for (const [tag, ids] of Object.entries(TREATMENT_CLAIMS)) {
-    const claimed = ids.some((id) => new RegExp(`\\b${id}\\b`, "i").test(s)) || claimWords(tag).test(s);
+    const named = ids.map((id) => s.search(new RegExp(`\\b${id}\\b`, "i"))).filter((i) => i >= 0);
+    const worded = s.search(claimWords(tag));
+    if (worded >= 0) named.push(worded);
+    const claimed = named.length > 0;
     const done = ids.some((id) => given.has(id));
-    if (claimed && !done) add(unsupported, tag, `The chart says ${tag} and the record has no record of it.`);
-    else if (done && !claimed) add(missing, tag, `${tag} was given and is not in the chart.`);
-    else if (done) carried.push(tag);
+    if (claimed && !done) add(unsupported, tag, `The chart says ${claimName(tag)} and the record has no record of it.`);
+    else if (done && !claimed) add(missing, tag, `${claimName(tag)} was given and is not in the chart.`);
+    else if (done) {
+      carried.push(tag);
+      // Where the chart puts it, and when it actually happened, for the order check below.
+      const at = (record.treatments ?? []).filter((d) => ids.includes(d.id) && Number.isFinite(d.t)).map((d) => d.t);
+      if (at.length) told.push({ tag, pos: Math.min(...named), t: Math.min(...at) });
+    }
   }
+  for (const [what, why] of outOfOrder(told)) add(wrong, what, why);
 
   // Where the patient went. A chart with no disposition is not a chart.
   if (record.hospital && !s.toLowerCase().includes(String(record.hospital).toLowerCase().split(" ")[0])) {
