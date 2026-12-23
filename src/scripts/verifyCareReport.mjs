@@ -3,8 +3,8 @@
 //   node src/scripts/verifyCareReport.mjs
 //
 // No browser: this is the audit, not the screen it is typed into.
-import { reviewCareReport, reviewCareReportJudged, reviewPrompt, parseReview, negated, outOfOrder, ORDER_TOL_S, claimName,
-  reviewLines, chartedNumbers, recordNumbers, VITAL_WORDS }
+import { reviewCareReport, chartScore, CHART_FAULTS, reviewCareReportJudged, reviewPrompt, parseReview, negated, outOfOrder,
+  ORDER_TOL_S, claimName, reviewLines, chartedNumbers, recordNumbers, VITAL_WORDS }
   from "../sim3d/call/careReport.js";
 
 let pass = 0, fail = 0;
@@ -302,6 +302,34 @@ Breathing improved. Transported to Valley General Hospital, report to the receiv
   const half = await reviewCareReportJudged({ text: PROSE, record: RECORD, judge: async () => '{"answered": [1]}' });
   check("a model that clears one clears one", half.missing.length === plain.missing.length - 1,
     `${half.missing.length} of ${plain.missing.length} left`);
+}
+
+console.log("== what a chart is worth");
+{
+  check("a true, complete chart is a hundred", chartScore(reviewCareReport(GOOD, RECORD)) === 100);
+  check("nothing filed is nothing, not a chart at a discount",
+    chartScore(reviewCareReport("   ", RECORD)) === 0 && chartScore(null) === 0);
+  const gap = chartScore(reviewCareReport(GOOD.replace("SpO2 71%, ", ""), RECORD));
+  const liar = chartScore(reviewCareReport(GOOD.replace("SpO2 71%", "SpO2 98%"), RECORD));
+  const claim = chartScore(reviewCareReport(GOOD + "\nIV established in the left AC, 18 gauge.", RECORD));
+  check("a gap costs least, a wrong number more, a claim nothing supports most",
+    gap > liar && liar > claim, `${gap} / ${liar} / ${claim}`);
+  check("and each costs what it says it does",
+    gap === 100 - CHART_FAULTS.missing && liar === 100 - CHART_FAULTS.wrong && claim === 100 - CHART_FAULTS.unsupported);
+  const bare = chartScore(reviewCareReport("32 year old male, overdose, taken to Valley General Hospital.", RECORD));
+  check("a bare chart is a long way down without being a zero", bare > 0 && bare < 50, `${bare}`);
+  check("faults do not take a chart below nothing",
+    chartScore({ filed: true, missing: new Array(40).fill({ what: "x", why: "y" }), wrong: [], unsupported: [] }) === 0);
+  // The model reading above is what keeps a chart written in prose from being scored as a bad one.
+  const prose = `32 year old male found unresponsive in a bathroom by his roommate.
+Pupils pinpoint. Pulse slow, breathing barely there, saturations very low, pressure soft.
+Airway opened and patient bagged with a bag mask on oxygen. Naloxone 4 mg intranasal given.
+Breathing improved. Transported to Valley General Hospital, report to the receiving nurse.`;
+  const read = await reviewCareReportJudged({ text: prose, record: RECORD,
+    judge: async (p2) => `{"answered": [${(p2.match(/^\d+\. /gm) ?? []).map((_, i) => i + 1).join(", ")}]}` });
+  check("a chart written in prose scores as itself once a model has read it",
+    chartScore(reviewCareReport(prose, RECORD)) < 80 && chartScore(read) === 100,
+    `${chartScore(reviewCareReport(prose, RECORD))} by words, ${chartScore(read)} once read`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

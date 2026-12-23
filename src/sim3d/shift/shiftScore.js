@@ -19,6 +19,17 @@ export const VITALS_ASKED = [["pr", "pulse"], ["bp", "blood pressure"], ["spo2",
 const ARREST = ["VF", "VT_pulseless", "asystole", "PEA"];
 /** What the radio patch is worth on the care axis, out of that axis's 100. */
 export const RADIO_WEIGHT = 15;
+/**
+ * [G] What the chart is worth on the same axis. Documentation is a competency and the chart is the
+ * permanent record, read months later by people who were not there, so it belongs in the score; it
+ * is written after the call rather than during it, so it belongs on the practice axis and not on
+ * stabilizing the patient. It sits below the patch at 15 because the patch reaches a team who are
+ * about to receive this patient and the chart reaches a reader who is not. Its points were taken
+ * from the other parts rather than added on top, as the patch's were: 5 from the verbal handoff,
+ * which is the spoken half of the same documentation, and 5 off the assessment cap, which now
+ * fills at the same two findings the gap below already asks for.
+ */
+export const CHART_WEIGHT = 10;
 
 export const gradeOf = (score) => (score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F");
 
@@ -43,8 +54,12 @@ export function rateCall(r) {
   // nobody to patch, so it is credited like the handoff is.
   const radioGrade = r.kind === "patrol" ? 100 : (r.radio?.score ?? null);
   const radioPts = radioGrade == null ? 0 : Math.round(RADIO_WEIGHT * (radioGrade / 100));
+  // The patient care report, audited against the record (call/careReport.js). A patrol call files
+  // no chart and has nobody to file it to, so it is credited the way the handoff and the patch are.
+  const chartGrade = r.kind === "patrol" ? 100 : (r.chart?.score ?? null);
+  const chartPts = chartGrade == null ? 0 : Math.round(CHART_WEIGHT * (chartGrade / 100));
   let practice = (r.impression ? 16 : 0) + (r.correct ? 24 : 0) + Math.max(0, 18 - missing.length * 6)
-    + (r.handoff || r.kind === "patrol" ? 12 : 0) + Math.min(15, findings * 5) + radioPts;
+    + (r.handoff || r.kind === "patrol" ? 7 : 0) + Math.min(10, findings * 5) + radioPts + chartPts;
   if (lucky) practice -= 15;
   practice = Math.max(0, Math.min(100, practice));
 
@@ -58,12 +73,14 @@ export function rateCall(r) {
   if (!r.handoff && r.kind !== "patrol") gaps.push("no handoff report");
   if (radioGrade == null) gaps.push("no radio report to the hospital");
   else if (radioGrade < 60) gaps.push("the radio report left the hospital short");
+  if (chartGrade == null) gaps.push("no patient care report filed");
+  else if (chartGrade < 60) gaps.push("the chart does not match the record");
   const line = r.died ? "The patient died. Stabilizing the patient comes first, and it was not done."
     : overall >= 85 ? "Strong call: a stable patient and complete care."
       : overall >= 70 ? "Solid, with room to tighten up."
         : overall >= 55 ? "Shaky. Go back through what was left undone."
           : "Rough call. Work the fundamentals.";
-  return { stab, practice, overall, grade, line, gaps, radio: radioGrade,
+  return { stab, practice, overall, grade, line, gaps, radio: radioGrade, chart: chartGrade,
     outOfRange: bands.filter(([, ok]) => !ok).map(([n]) => n) };
 }
 
