@@ -126,11 +126,30 @@ export function updateOrganInjury(pat, dt) {
 
     // REPERFUSION INJURY. Restoring flow after ischemia is not free: oxidative
     // stress and the no-reflow phenomenon add injury for a period AFTER ROSC,
-    // proportional to the ischemic burden already accrued. pat._rosc is the
-    // rhythm module's post-ROSC perfusion accumulator; while it is winding up
-    // (>0) the brain is freshly reperfused. Scaled by existing brainInjury so a
-    // brain that never became ischemic pays nothing on reperfusion.
-    const reperfusing = (pat._rosc ?? 0) > 0 && brainO2now > 0.6;
+    // proportional to the ischemic burden already accrued. Scaled by existing
+    // brainInjury so a brain that never became ischemic pays nothing on
+    // reperfusion.
+    //
+    // This used to read pat._rosc, which does not mean what the name suggests:
+    // it is a quarter-second confirmation timer inside the PEA branch of
+    // updateRhythm that resets itself to zero on the line that converts the
+    // rhythm. So the window was at most a quarter of a second, only ever opened
+    // on the PEA path, and never opened at all for a patient defibrillated out
+    // of VF. The term was written and read and still inert. It now reads the
+    // real post-arrest state (cardiovascular.js's updatePostArrest), which
+    // survives ROSC and exists however the rhythm came back.
+    //
+    // The window is the early phase of the biphasic cerebral flow pattern:
+    // animal models show a transient global hyperemia of 15 to 30 minutes after
+    // ROSC before delayed hypoperfusion sets in, and the multifocal no-reflow
+    // defects of incomplete reperfusion scale with how long the ischemia
+    // lasted. 30 minutes takes the upper end of that stated range, because
+    // under-running it would put the window inside a single call's transport
+    // leg and hide the term again.
+    const REPERFUSION_WINDOW_MIN = 30;
+    const reperfusing = (pat.arrestStun ?? 0) > 0
+      && (pat.minSinceRosc ?? 0) < REPERFUSION_WINDOW_MIN
+      && brainO2now > 0.6;
     const reperfusionInjury = reperfusing ? 0.0003 * pat.brainInjury * dt * 60 : 0;
 
     const brainStress = o2deficit * tempFactor * 0.0008 * dt * 60 + reperfusionInjury;

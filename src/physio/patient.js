@@ -339,6 +339,21 @@ export class Patient {
     this.vagalBlock = 0;          // atropine effect on HR
     this.venousToneModifier = 1;  // for nitroglycerin
     this.vasodilation = 0;        // arteriolar+venous vasodilation (distributive shock)
+    // POST-CARDIAC-ARREST MYOCARDIAL STUNNING (0-1): how badly the whole
+    // ventricle was stunned by the global ischemia of an arrest, set when a
+    // perfusing rhythm returns from the depth of the myocardial ATP nadir the
+    // engine itself computed during the arrest (cardiovascular.js's
+    // updatePostArrest). Read by updateContractility, which composes it with
+    // pat.acsStun by taking the WORSE of the two rather than multiplying, and
+    // by neuro.js, which uses it to tell a freshly reperfused brain from one
+    // that was never arrested. Unlike acsStun and takotsuboStun, which a
+    // condition declares, this one is produced by what happened in the call.
+    this.arrestStun = b.arrestStun ?? 0;
+    // MINUTES SINCE A PERFUSING RHYTHM LAST RETURNED. Counts up from zero at
+    // ROSC and stays at zero while the patient has never arrested, which is
+    // unambiguous because every reader gates on arrestStun being non-zero
+    // first. Read by neuro.js for the early reperfusion window.
+    this.minSinceRosc = b.minSinceRosc ?? 0;
     // Uterotonic drive (queue item 9) — oxytocin (pharmacologic) or fundal
     // massage (mechanical) stimulating the postpartum myometrium. Read by
     // obstetric.js::updatePostpartumHemostasis, which raises the achievable
