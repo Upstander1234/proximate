@@ -229,6 +229,14 @@ export class Patient {
     // that doesn't opt into it.
     this.pathogenBurden = 0;
     this.cytokineLoad = 0;
+    // MICROVASCULAR OXYGEN-EXTRACTION DEFECT (0-1): the fraction of oxidative
+    // demand the tissue cannot take up even when bulk delivery is adequate,
+    // from heterogeneous capillary flow. Written by inflammation.js from
+    // cytokineLoad (see its own comment block for the mechanism and the
+    // measurement); read by metabolic.js's updateMetabolism, where it caps
+    // actualVO2 the same way cytochromeBlock does. Defaults to 0, so a
+    // condition that never raises pathogenBurden sees no change at all.
+    this.o2ExtractionDefect = b.o2ExtractionDefect ?? 0;
     this.alphaResistance = b.alphaResistanceBase ?? 0;        // 0-1 loss of adrenergic (alpha) responsiveness to exogenous pressors, see cardiovascular.js
     this.alphaResistanceBase = b.alphaResistanceBase ?? 0;    // scenario-initial refractoriness (e.g. prolonged shock), set by a condition
     this.steroidResensitization = 0; // hydrocortisone's partial reversal, set each tick by pk.js
