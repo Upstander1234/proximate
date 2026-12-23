@@ -239,4 +239,27 @@ const loc = LIB.find((a) => a.id === "loc");
   check("two hands is the least a roll can be done with", ROLL_HANDS === 2, ROLL_HANDS);
 }
 
+// ---- The flag that says she is flat on her back -----------------------------
+// Five pregnancy conditions read s.supine to decide whether the uterus is compressing the
+// vena cava, and nothing in the project ever wrote it, so all five were permanently relieved.
+// The posture writes it now. The physiology end of this is in mechanismWiring.mjs.
+{
+  const { rt, exam } = at("od");   // supine
+  check("a patient found lying down is flat on her back as far as the engine is concerned",
+    rt.state.supine === true, `${rt.state.supine}`);
+  exam.sitForward();
+  check("sitting her forward takes the compression off", rt.state.supine === false, `${rt.state.supine}`);
+}
+{
+  const { rt, exam } = at("od");
+  exam.logroll();
+  check("and so does rolling her, while somebody holds her there", rt.state.supine === false, `${rt.state.supine}`);
+  exam.rollBack();
+  check("laying her flat again puts it back", rt.state.supine === true, `${rt.state.supine}`);
+}
+{
+  const { rt } = at("chronicBackPain");   // seated on the sofa
+  check("a patient found sitting up is not flat on her back", rt.state.supine === false, `${rt.state.supine}`);
+}
+
 console.log(`${pass} passed, ${fail} failed`);

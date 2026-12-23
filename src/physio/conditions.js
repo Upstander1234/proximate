@@ -202,7 +202,7 @@ export const CONDITIONS = {
       });
       // Position: left lateral tilt / left uterine displacement by default, so
       // aortocaval compression is relieved.
-      preg.tilted = !(s && s.supine === true);
+      preg.tilted = !!(s && s.leftLateralTilt) || !(s && s.supine === true);
     },
   },
 
@@ -6420,7 +6420,7 @@ export const CONDITIONS = {
         gestation: pat._gestationWeeks ?? 34,
         laborProgress: 0, contractionRate: 0,
       });
-      preg.tilted = !(s && s.supine === true);
+      preg.tilted = !!(s && s.leftLateralTilt) || !(s && s.supine === true);
       // The normal pregnancy adaptation must land FIRST — it is what captures
       // preg._pre and sets the normal-pregnancy baseSVR this condition then
       // overrides. updateObstetric applies it on the tick after the pregnancy
@@ -6607,7 +6607,7 @@ export const CONDITIONS = {
         laborProgress: 0.97, contractionRate: 0.5,
         atonyFactor: 0.8,
       });
-      preg.tilted = !(s && s.supine === true);
+      preg.tilted = !!(s && s.leftLateralTilt) || !(s && s.supine === true);
     },
   },
 
@@ -7889,7 +7889,7 @@ export const CONDITIONS = {
       const preg = establishPregnancy(pat, {
         gestation: 36, laborProgress: 0, contractionRate: 0,
       });
-      preg.tilted = !(s && s.supine === true);
+      preg.tilted = !!(s && s.leftLateralTilt) || !(s && s.supine === true);
       pat.activeBleedRate = clamp((pat.activeBleedRate || 0) + dt * 0.005, 0.06, 0.28);
       pat.intrinsicPain = Math.max(pat.intrinsicPain ?? 8, 8);
       // Placental exchange surface is lost roughly in proportion to how much
@@ -7930,7 +7930,7 @@ export const CONDITIONS = {
       const preg = establishPregnancy(pat, {
         gestation: 34, laborProgress: 0, contractionRate: 0,
       });
-      preg.tilted = !(s && s.supine === true);
+      preg.tilted = !!(s && s.leftLateralTilt) || !(s && s.supine === true);
       pat.activeBleedRate = clamp((pat.activeBleedRate || 0) + dt * 0.003, 0.03, 0.14);
     },
   },
