@@ -182,3 +182,83 @@ export function stepCylinder(c, dt) {
   c.flowLpm = flowing(c);
   return c.flowLpm;
 }
+
+/**
+ * What the crew actually has to run oxygen from: the cylinder the regulator is on, the spare in the
+ * bag, and the onboard cylinder in the ambulance, which is reachable only once the patient is in
+ * the back of it. A portable D at 15 L/min lasts a little over nineteen minutes to the residual
+ * line, so a long call on a non-rebreather genuinely needs the spare, and the onboard M carries
+ * about ten times as much gas as a D, which is why the change on arrival is worth making.
+ *
+ * Changing it is the real step and the real cost: the regulator comes off the empty cylinder, so
+ * nothing is flowing while it is off, the reservoir on a non-rebreather drains into the patient and
+ * then collapses, and the fraction the patient is breathing falls to room air. That reaches the
+ * engine through the FiO2 and dead space the session already carries on the dose, so a change made
+ * too late costs the patient oxygen rather than costing the player a message. The regulator keeps
+ * its dial setting across the change, because it is the same regulator, but the new cylinder's
+ * valve starts shut: a crew that fits a fresh cylinder and forgets to open it delivers nothing, and
+ * the flat bag and the still gauge are the only thing that says so.
+ */
+export const CHANGE_S = 30;   // seconds to swap the regulator over. A feel setting, no anchor.
+
+export function createOxygenSupply({ portable = "D", spares = ["D"], onboard = "M" } = {}) {
+  return {
+    inUse: createCylinder(portable, FULL_PSI),
+    spares: spares.map((k) => createCylinder(k, FULL_PSI)),
+    onboard: onboard ? createCylinder(onboard, FULL_PSI) : null,
+    spent: [],
+    changing: 0,      // seconds left before the new cylinder is on the regulator
+    pending: null,    // the cylinder being fitted
+    changes: 0,
+  };
+}
+
+/** The cylinders that could be fitted right now, newest-looking first. */
+export function available(supply, { aboard = false } = {}) {
+  const out = supply.spares.filter((c) => c.psi > RESIDUAL_PSI);
+  if (aboard && supply.onboard && supply.onboard.psi > RESIDUAL_PSI) out.unshift(supply.onboard);
+  return out;
+}
+
+/**
+ * Start fitting another cylinder. `which` is one of `available()`, or left out for the first of
+ * them. Returns the cylinder being fitted, or null if there is nothing to fit or a change is
+ * already under way.
+ */
+export function startChange(supply, which = null, { aboard = false } = {}) {
+  if (supply.changing > 0) return null;
+  const can = available(supply, { aboard });
+  const next = which ?? can[0] ?? null;
+  if (!next || !can.includes(next)) return null;
+  supply.pending = next;
+  supply.changing = CHANGE_S;
+  return next;
+}
+
+/** What the regulator is passing: nothing at all while it is off the cylinder. */
+export const supplyFlow = (supply) => (supply.changing > 0 ? 0 : flowing(supply.inUse));
+
+/**
+ * One tick of the whole supply. While a change is running nothing flows; when it finishes, the old
+ * cylinder is set aside, the new one is on the regulator with the same dial setting and its valve
+ * shut. Returns what the regulator is passing afterward.
+ */
+export function stepSupply(supply, dt) {
+  if (supply.changing > 0) {
+    supply.changing = Math.max(0, supply.changing - dt);
+    if (supply.changing === 0 && supply.pending) {
+      const old = supply.inUse, next = supply.pending;
+      supply.spent.push(old);
+      supply.spares = supply.spares.filter((c) => c !== next);
+      next.step = old.step;     // the same regulator, with the dial where it was
+      next.open = false;        // but a fresh cylinder's valve is shut
+      next.flowLpm = 0;
+      old.open = false; old.flowLpm = 0;
+      supply.inUse = next;
+      supply.pending = null;
+      supply.changes++;
+    }
+    return 0;
+  }
+  return stepCylinder(supply.inUse, dt);
+}

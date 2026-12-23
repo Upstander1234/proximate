@@ -11,6 +11,7 @@ import {
   CYLINDER_FACTOR, FULL_PSI, RESIDUAL_PSI, FLOW_STEPS, O2_DEVICES,
   minutesLeft, litersLeft, drawDown, delivery, createReservoir, stepReservoir, reservoirBreath,
   freshFraction, createCylinder, flowing, turnFlow, stepCylinder,
+  createOxygenSupply, available, startChange, stepSupply, supplyFlow, CHANGE_S,
 } from "../sim3d/interact/oxygen.js";
 import { PROCS } from "../data/procedures.js";
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
@@ -193,6 +194,52 @@ check("and it costs him alveolar ventilation and keeps CO2",
   `${flushed.va.toFixed(2)} -> ${unflushed.va.toFixed(2)} L/min, PaCO2 ${flushed.paco2.toFixed(1)} -> ${unflushed.paco2.toFixed(1)}`);
 check("a mask run too low is worse for him than no mask at all, which is the point of the flow fitting the device",
   unflushed.paco2 > roomAir.paco2, `${roomAir.paco2.toFixed(1)} -> ${unflushed.paco2.toFixed(1)} mmHg`);
+
+// ---- the rest of the supply: the spare in the bag and the onboard cylinder ----------------------
+// A5b's neighbor: the session used to carry one D cylinder, so a player who reached the residual
+// line had nothing to change to and a call that outran it simply ended with the patient on room
+// air for good.
+console.log("\n[WHAT ELSE THE CREW HAS]");
+{
+  const sup = createOxygenSupply();
+  check("the crew carries a spare as well as the one on the regulator",
+    sup.spares.length === 1 && sup.inUse.kind === "D", `${sup.inUse.kind} in use, ${sup.spares.length} spare`);
+  check("the onboard cylinder is a far bigger one", CYLINDER_FACTOR[sup.onboard.kind] > CYLINDER_FACTOR.D * 5,
+    `${sup.onboard.kind} ${CYLINDER_FACTOR[sup.onboard.kind]} against D ${CYLINDER_FACTOR.D} L/psi`);
+  check("but it is not reachable on the pavement", !available(sup).includes(sup.onboard),
+    `${available(sup).length} to hand`);
+  check("and it is once the patient is in the back", available(sup, { aboard: true })[0] === sup.onboard);
+  check("the onboard one is worth the change", minutesLeft(FULL_PSI, sup.onboard.kind, 15) > minutesLeft(FULL_PSI, "D", 15) * 5,
+    `${minutesLeft(FULL_PSI, sup.onboard.kind, 15).toFixed(0)} against ${minutesLeft(FULL_PSI, "D", 15).toFixed(0)} min at 15 L/min`);
+}
+{
+  // The change itself, on a cylinder run down to the residual line at 15 L/min.
+  const sup = createOxygenSupply();
+  sup.inUse.open = true; sup.inUse.step = FLOW_STEPS.indexOf(15);
+  let t = 0;
+  while (sup.inUse.psi > RESIDUAL_PSI && t < 60 * 60) { stepSupply(sup, 1); t++; }
+  check("a D at 15 L/min reaches the residual line inside twenty minutes", t / 60 > 18 && t / 60 < 20,
+    `${(t / 60).toFixed(1)} min`);
+  check("and it is still passing gas below that line, because the line is practice and not a wall",
+    supplyFlow(sup) === 15, `${supplyFlow(sup)} L/min at ${sup.inUse.psi.toFixed(0)} psi`);
+  const fitting = startChange(sup, null, { aboard: false });
+  check("a spare can be fitted", !!fitting && fitting.kind === "D");
+  check("nothing flows while the regulator is off the cylinder", supplyFlow(sup) === 0);
+  stepSupply(sup, CHANGE_S / 2);
+  check("and nothing flows halfway through it either", supplyFlow(sup) === 0, `${sup.changing.toFixed(0)} s left`);
+  check("a second change cannot be started on top of the first", startChange(sup, null) === null);
+  stepSupply(sup, CHANGE_S / 2);
+  check("the fresh cylinder is on the regulator when the change is done",
+    sup.inUse === fitting && sup.changing === 0 && sup.changes === 1, `${sup.inUse.psi.toFixed(0)} psi`);
+  check("the regulator kept its dial setting", FLOW_STEPS[sup.inUse.step] === 15);
+  check("but a fresh cylinder's valve is shut, so nothing flows until it is opened",
+    !sup.inUse.open && supplyFlow(sup) === 0);
+  sup.inUse.open = true;
+  check("and opening it delivers again", supplyFlow(sup) === 15);
+  check("the empty one is set aside", sup.spent.length === 1 && sup.spares.length === 0);
+  check("with nothing left to change to", startChange(sup, null) === null && available(sup).length === 0);
+  check("until the patient is in the back", available(sup, { aboard: true }).length === 1);
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
