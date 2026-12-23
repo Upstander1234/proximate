@@ -12,7 +12,7 @@ import {
   MIN_W, MIN_D, WALK_R, STEP_OVER_H, DOOR_W, flightHeight, stairSurfaceAt, freeAt, reachable,
   connected, connectedNear, propRect, leafProps, floorY,
 } from "../sim3d/world/walkUpPlan.js";
-import { createApartmentSearch, CLUES, DRAG_PATH_R, SHOVE_ONE_KG, SHOVE_TWO_KG } from "../sim3d/life/apartmentSearch.js";
+import { createApartmentSearch, CLUES, STICK_CHANCE, GLOVE_INOCULUM_DROP, DRAG_PATH_R, SHOVE_ONE_KG, SHOVE_TWO_KG } from "../sim3d/life/apartmentSearch.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -121,6 +121,60 @@ const build = () => {
   const a = createApartmentSearch({ plan, scenarioKey: "od", note: (t) => notes.push(t), record: (k, e) => recs.push({ kind: k, ...e }), crew: () => 2 });
   return { a, notes, recs };
 };
+
+// --- (d2) the needle on the bathroom tile ---------------------------------------------------------
+// A hand going into a place with an uncapped needle in it can get stuck. Gloves are not a barrier to
+// a needle and the checks hold that line: the same roll sticks a gloved hand and a bare one alike,
+// and what the glove changes is the exposure it carries through.
+{
+  const sharpSlots = Object.entries(CLUES.od).filter(([, c]) => c.sharps).map(([k]) => k);
+  check("the scenario puts an uncapped needle somewhere in the flat", sharpSlots.length >= 1, sharpSlots.join(" "));
+
+  // roll() below STICK_CHANCE is a stick; at or above it is a near miss.
+  const run = (opts) => {
+    const notes = [], recs = [];
+    const a = createApartmentSearch({ plan, scenarioKey: "od", note: (t) => notes.push(t),
+      record: (k, e) => recs.push({ kind: k, ...e }), crew: () => 2, ...opts });
+    a.search("bathroomFloor");
+    for (let t = 0; t < 3; t += 0.1) a.update(0.1);
+    return { a, notes, recs, exp: recs.filter((r) => r.kind === "exposure") };
+  };
+
+  const bare = run({ roll: () => 0, gloved: () => false });
+  check("reaching bare-handed into the tile where the syringe is can stick you",
+    bare.exp.length === 1 && bare.exp[0]?.what === "needlestick", JSON.stringify(bare.exp[0] ?? null));
+  check("and the crew feel it rather than read it off a panel",
+    bare.notes.some((n) => /sting/i.test(n) && /bare/i.test(n)), bare.notes.find((n) => /sting/i.test(n)));
+  check("the hazard itself is still on the record beside the stick",
+    bare.recs.some((r) => r.kind === "hazard" && r.what === "sharps"));
+
+  const lucky = run({ roll: () => STICK_CHANCE, gloved: () => false });
+  check("a hand can also come out of there with nothing in it", lucky.exp.length === 0 && lucky.a.stuck().length === 0);
+
+  const gl = run({ roll: () => 0, gloved: () => true });
+  check("a glove does not stop the needle: the same reach sticks a gloved hand too",
+    gl.exp.length === 1 && gl.exp[0]?.gloved === true, JSON.stringify(gl.exp[0] ?? null));
+  const inoc = (r) => r.exp[0]?.inoculum ?? null;
+  check("what the glove changes is how much comes through with it",
+    inoc(gl) != null && inoc(bare) != null && inoc(gl) < inoc(bare)
+      && Math.abs(inoc(bare) - 1) < 1e-9
+      && Math.abs(inoc(gl) - (1 - GLOVE_INOCULUM_DROP)) < 1e-9,
+    `bare ${inoc(bare)}, gloved ${inoc(gl)}`);
+
+  // Every other place in this flat holds no sharps, so nothing in it can draw blood.
+  const clean = (() => {
+    const recs = [];
+    const a = createApartmentSearch({ plan, scenarioKey: "od", record: (k, e) => recs.push({ kind: k, ...e }),
+      crew: () => 2, roll: () => 0, gloved: () => false });
+    a.openPiece("mirrorCab"); a.search("mirrorCab");
+    for (let t = 0; t < 3; t += 0.1) a.update(0.1);
+    return recs;
+  })();
+  check("a drawer with no needle in it cannot stick you, however the roll falls",
+    clean.filter((r) => r.kind === "exposure").length === 0 && clean.some((r) => r.kind === "finding"));
+  check("and a place that has already drawn blood cannot draw it twice",
+    bare.a.stuck().length === 1 && !bare.a.searchOk("bathroomFloor").ok);
+}
 
 // --- (d) clues are found by looking and searching, and not before --------------------------------
 {

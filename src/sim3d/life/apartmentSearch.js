@@ -23,6 +23,10 @@
 // - A kneeling adult takes about 0.6 m across and 0.9 m from knees to toes. [A]
 // - A supine adult takes about 1.9 m by 0.55 m of floor. [A]
 // - Dragging speeds and the time a search takes are gameplay settings with no anchor; each says so.
+// - A nitrile glove is not a barrier to a needle. What it changes is the blood the needle carries
+//   through: Bennett and Howard (J Am Coll Surg 1994) measured a 46 to 86% drop for a solid suture
+//   needle, which does not transfer to a hollow syringe needle carrying blood in its lumen, so the
+//   reduction here is smaller and estimated. The chance of a stick per reach is a game setting. [A, G]
 
 import { freeAt, reachable, connectedNear, STEP_OVER_H, floorY, leafProps } from "../world/walkUpPlan.js";
 
@@ -39,6 +43,23 @@ export const DRAG_PATH_R = 0.32;
 export const GAZE_S = 0.6;
 /** Going through a drawer or a cabinet takes this long. No anchor. */
 export const SEARCH_S = 2.5;
+
+/**
+ * Putting a bare or gloved hand into a place that holds an uncapped needle. The chance of a stick
+ * per reach has no published figure (EMS surveys report sticks per worker per year, not per
+ * search), so this is a game setting chosen to make the lesson land: do not sweep a hand across a
+ * floor where you can see a syringe. [G]
+ */
+export const STICK_CHANCE = 0.35;
+/**
+ * A glove does not stop a needle, and nothing here pretends it does: the chance of a stick is the
+ * same either way. What a glove changes is how much blood arrives with it, because the needle wipes
+ * on the way through. Bennett and Howard (J Am Coll Surg 1994) measured a 46 to 86% drop in the
+ * blood a SUTURE needle carried through a glove, but a syringe needle is hollow and holds its blood
+ * inside the lumen where a glove cannot reach it, so that figure does not transfer and this is a
+ * smaller, estimated reduction. [A]
+ */
+export const GLOVE_INOCULUM_DROP = 0.25;
 
 /**
  * Per scenario: what is in or on each searchable place. `what` is the kind of finding, which is
@@ -70,7 +91,7 @@ const centerOf = (r) => ({ x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 });
  * handsFree(): whether the player's hands are empty enough to take hold of something.
  */
 export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {}, record = () => {},
-  crew = () => 1, handsFree = () => true } = {}) {
+  crew = () => 1, handsFree = () => true, gloved = () => false, roll = Math.random } = {}) {
   const clues = CLUES[scenarioKey] ?? {};
   // A live copy of the plan's pieces: shoving one moves this copy, never the plan.
   const pieces = plan.props.map((q) => ({ ...q, x0: q.x, z0: q.z }));
@@ -78,6 +99,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   const opened = new Set();     // cabinets and drawers standing open
   const searched = new Set();   // places already gone through
   const seen = new Set();       // things already taken in by eye
+  const stuck = new Set();      // places that have already drawn blood
   const found = [];             // what the search turned up, in order
   const openDoors = new Set();
   const gazing = new Map();
@@ -149,9 +171,31 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     if (clue.what) {
       found.push({ slot, ...clue });
       record("finding", { what: `scene:${clue.what}`, text: clue.text });
-      if (clue.sharps) record("hazard", { what: "sharps", text: clue.text });
+      if (clue.sharps) {
+        record("hazard", { what: "sharps", text: clue.text });
+        stick(slot);
+      }
     }
     return clue;
+  }
+
+  /**
+   * A hand has just gone into a place with an uncapped needle in it. Whether it finds the needle is
+   * a roll, and gloves do not change that roll: a nitrile glove is no barrier to a needle. What
+   * gloves change is the exposure, because the needle wipes on the way through. The stick reaches
+   * the call's record as its own kind, so the shift score can see that somebody got hurt on this
+   * scene (shift/shiftScore.js), which it otherwise cannot.
+   */
+  function stick(slot) {
+    if (stuck.has(slot) || roll() >= STICK_CHANCE) return false;
+    stuck.add(slot);
+    const g = gloved();
+    note(g ? "A sting through the glove on the side of your finger. The needle got you."
+      : "A sting in the side of your finger. Bare hand, and the needle got you.");
+    record("exposure", { what: "needlestick", gloved: g,
+      inoculum: Number((1 - (g ? GLOVE_INOCULUM_DROP : 0)).toFixed(2)),
+      text: g ? "Needlestick through a glove while searching." : "Needlestick, bare-handed, while searching." });
+    return true;
   }
 
   // ---- shoving furniture ----------------------------------------------------------------------
@@ -373,6 +417,8 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     freeStations, roomToWork, bodyFits, startDrag, startDragOk, get dragging() { return !!dragJob; },
     /** A piece's name in plain words, for whatever is naming what the crosshair is on. */
     label: (id) => byId.get(id)?.name ?? String(id).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(),
+    /** For the check: the places that have stuck somebody. */
+    stuck: () => [...stuck],
     patient, nameOfPoint, setDoor, doorOpen: (id) => openDoors.has(id), openDoorIds: () => new Set(openDoors),
     entriesFor, update,
     /** For the check: the floor a storey sits at. */

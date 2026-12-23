@@ -275,7 +275,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // being pushed onto the one array the handoff and the debrief read (see call/sceneUi.js).
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
     crew: () => 1 + (partnerPerson ? 1 : 0),
-    handsFree: () => !(sceneUi?.hands?.() ?? []).length,
+    // sceneUi.hands is a getter returning an object of what the hands are doing, not a function
+    // and not a list, so the old `sceneUi?.hands?.()` threw on every call and took searching,
+    // shoving and dragging with it. A hand is spoken for by the cuff bulb, the stethoscope head,
+    // the bag or an airway being held; gloves and a clipped-on probe leave it free, and the bag
+    // the partner is squeezing is not this player's hand.
+    handsFree: () => {
+      const h = sceneUi?.hands;
+      return !(h && (h.cuff || h.steth || h.pumping || h.releasing || h.squeezing || h.airway));
+    },
+    // A glove is no barrier to a needle, but it changes what a stick costs (life/apartmentSearch.js).
+    gloved: () => !!sceneUi?.hands?.gloves,
   }) : null;
   const interiorLights = walkUp
     ? installInteriorLight(scene, walkUp.plan, (lx, lz, f) => walkUp.worldAt(lx, lz, f),
@@ -1219,6 +1229,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       impression: transportUi?.impression ?? null, correct: !!verdict?.correct, died: !!verdict?.died, truth: verdict?.truth ?? null,
       vitals: { ...patientRt.vitals }, measured: Object.keys(sceneUi?.observed() ?? {}),
       handoff: !!transport?.report, findings: kinds("finding").length,
+      // Somebody got hurt on this scene. The score reads it as a safety failure, and whether the
+      // hands were gloved changes how hard (shift/shiftScore.js).
+      stuck: kinds("exposure").map((e) => ({ what: e.what, gloved: !!e.gloved })),
       // The radio patch and its grade, which the shift score weighs (shift/shiftScore.js). Null when
       // nothing was called ahead, which is what the score marks.
       radio: transportUi?.radioGrade ?? null,

@@ -19,6 +19,13 @@ export const VITALS_ASKED = [["pr", "pulse"], ["bp", "blood pressure"], ["spo2",
 const ARREST = ["VF", "VT_pulseless", "asystole", "PEA"];
 /** What the radio patch is worth on the care axis, out of that axis's 100. */
 export const RADIO_WEIGHT = 15;
+/**
+ * What a needlestick on scene costs the call, and the extra it costs bare-handed. Scene safety is
+ * the first thing taught and the score could not see it at all until the apartment could stick
+ * somebody (life/apartmentSearch.js). Gloves do not stop a needle, so the smaller penalty is not a
+ * reward for being protected: it is the smaller exposure a needle carries through a glove. [G]
+ */
+export const STICK_COST = 10, BARE_STICK_EXTRA = 6;
 
 export const gradeOf = (score) => (score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F");
 
@@ -46,6 +53,8 @@ export function rateCall(r) {
   let practice = (r.impression ? 16 : 0) + (r.correct ? 24 : 0) + Math.max(0, 18 - missing.length * 6)
     + (r.handoff || r.kind === "patrol" ? 12 : 0) + Math.min(15, findings * 5) + radioPts;
   if (lucky) practice -= 15;
+  const sticks = r.stuck ?? [];
+  for (const st of sticks) practice -= STICK_COST + (st.gloved ? 0 : BARE_STICK_EXTRA);
   practice = Math.max(0, Math.min(100, practice));
 
   const overall = Math.round(0.55 * stab + 0.45 * practice);
@@ -56,6 +65,10 @@ export function rateCall(r) {
   for (const m of missing) gaps.push(`${m} not measured`);
   if (findings < 2) gaps.push("little assessment on the record");
   if (!r.handoff && r.kind !== "patrol") gaps.push("no handoff report");
+  if (sticks.length) {
+    gaps.push(sticks.some((st) => !st.gloved)
+      ? "a needlestick on scene, bare-handed" : "a needlestick on scene");
+  }
   if (radioGrade == null) gaps.push("no radio report to the hospital");
   else if (radioGrade < 60) gaps.push("the radio report left the hospital short");
   const line = r.died ? "The patient died. Stabilizing the patient comes first, and it was not done."
