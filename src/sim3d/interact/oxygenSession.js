@@ -1,7 +1,7 @@
 // oxygenSession.js: oxygen, with the player's own hands. The cylinder and its regulator are in
 // one hand and the device in the other. F opens and closes the cylinder valve, Q and E step the
-// flow dial through its detents, the mouse carries the device to the face and the left button
-// settles it there, and Escape leaves it on and steps back.
+// flow dial through its detents, C swaps the regulator onto another cylinder, the mouse carries the
+// device to the face and the left button settles it there, and Escape leaves it on and steps back.
 //
 // Nothing prints a target flow and nothing says the reservoir needs filling first. What the player
 // has instead is what is really in front of them: the gauge needle falling as the cylinder empties,
@@ -9,11 +9,13 @@
 // flow is too low for it, and the patient.
 //
 // The cylinder belongs to the call, not to one visit to this screen, so the session is made once
-// and keeps stepping after the player walks away: a mask stays on a face.
+// and keeps stepping after the player walks away: a mask stays on a face. So does the rest of the
+// supply: a spare cylinder in the bag and the onboard one in the ambulance, which is only there to
+// change to once the patient is in the back of it (oxygen.js's own createOxygenSupply).
 import { Vector3, FreeCamera, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
 import {
-  O2_DEVICES, FLOW_STEPS, FULL_PSI, RESIDUAL_PSI, createCylinder, createReservoir,
-  stepCylinder, stepReservoir, reservoirBreath, freshFraction, delivery, flowing, turnFlow,
+  O2_DEVICES, FLOW_STEPS, FULL_PSI, RESIDUAL_PSI, createOxygenSupply, startChange, stepSupply, supplyFlow, available, createReservoir,
+  stepReservoir, reservoirBreath, freshFraction, delivery, flowing, turnFlow,
 } from "./oxygen.js";
 import { HAND_POSES } from "../people/handPoses.js";
 import { mixPose } from "../people/handsOn.js";
@@ -26,11 +28,13 @@ const INSP_FRACTION = 0.4;
 const ON_FACE_M = 0.03;
 
 export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, sceneUi, signal,
-  cylinderKind = "D" } = {}) {
+  cylinderKind = "D", spareKinds = ["D"], onboardKind = "M", aboard = () => false } = {}) {
   const cam = new FreeCamera("o2Head", V(0, 1, 0), scene);
   cam.minZ = 0.02; cam.fov = 0.95;
 
-  const cyl = createCylinder(cylinderKind, FULL_PSI);
+  // The cylinder on the regulator, the spare in the bag, and the onboard cylinder in the ambulance.
+  const supply = createOxygenSupply({ portable: cylinderKind, spares: spareKinds, onboard: onboardKind });
+  const cyl = supply.inUse;
   cyl.step = FLOW_STEPS.indexOf(15);
   let device = null;            // key of O2_DEVICES, once one has been chosen
   let res = createReservoir(0);
@@ -157,9 +161,11 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
   listen("click", () => { if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); });
   listen("keydown", (e) => {
     if (e.code === "Escape") { end(); return; }
-    if (e.code === "KeyF" && !e.repeat) cyl.open = !cyl.open;
-    if (e.code === "KeyQ" && !e.repeat) turnFlow(cyl, -1);
-    if (e.code === "KeyE" && !e.repeat) turnFlow(cyl, 1);
+    if (e.code === "KeyF" && !e.repeat) supply.inUse.open = !supply.inUse.open;
+    // Change the cylinder. The onboard one is only there once the patient is in the back.
+    if (e.code === "KeyC" && !e.repeat) startChange(supply, null, { aboard: !!aboard() });
+    if (e.code === "KeyQ" && !e.repeat) turnFlow(supply.inUse, -1);
+    if (e.code === "KeyE" && !e.repeat) turnFlow(supply.inUse, 1);
     keys.add(e.code);
   });
   listen("keyup", (e) => keys.delete(e.code));
@@ -173,7 +179,7 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
    */
   function update(dt) {
     if (!device) return;
-    const flow = stepCylinder(cyl, dt);
+    const flow = stepSupply(supply, dt);
     const v = runtime.vitals ?? {};
     const rr = Math.max(0, v.rr ?? 0), vt = Math.max(0, v.tv ?? 0);
     const phase = runtime.pres?.breathPhase ?? 0;
@@ -197,7 +203,7 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
 
     // What it looks like. The gauge needle sweeps 240 degrees over the cylinder's range, and the
     // bag deflates as it empties.
-    const frac = clamp(cyl.psi / FULL_PSI, 0, 1);
+    const frac = clamp(supply.inUse.psi / FULL_PSI, 0, 1);
     needle.parent.rotation.y = (-120 + 240 * frac) * Math.PI / 180;
     if (res.capacityL > 0) {
       const fill = clamp(res.level / res.capacityL, 0, 1);
@@ -236,7 +242,13 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
     get device() { return device; },
     get onFace() { return onFace; },
     /** For checks and the record: the cylinder, the dial and what the device is delivering. */
-    get cylinder() { return { kind: cyl.kind, psi: cyl.psi, open: cyl.open, flowLpm: flowing(cyl), residual: RESIDUAL_PSI }; },
+    get cylinder() {
+      const c = supply.inUse;
+      return { kind: c.kind, psi: c.psi, open: c.open, flowLpm: supplyFlow(supply), residual: RESIDUAL_PSI,
+        changing: supply.changing, changes: supply.changes, spares: available(supply, { aboard: !!aboard() }).length };
+    },
+    /** For checks only: the cylinders the crew has. */
+    get supply() { return supply; },
     get reservoir() { return { level: res.level, capacityL: res.capacityL, fresh: freshFraction(res) }; },
     get delivering() { return device && onFace ? delivery(device, flowing(cyl), { fresh: freshFraction(res) }) : null; },
     dispose() {

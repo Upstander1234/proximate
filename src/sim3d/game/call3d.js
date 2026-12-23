@@ -1081,7 +1081,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     suction?.update(dt);
     if (!oxygen && scenePeople.handsOn && sceneUi) {
-      oxygen = createOxygenSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal });
+      oxygen = createOxygenSession({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal,
+        // The onboard cylinder is in the back of the ambulance, so it is only there to change to
+        // once the patient is.
+        aboard: () => !!transport?.state.patientAboard });
       sceneUi.oxygen3d = oxygen;
     }
     oxygen?.update(dt);
