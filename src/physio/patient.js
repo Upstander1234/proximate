@@ -21,6 +21,7 @@ import { updateOrganInjury, updateCerebral } from "./neuro.js";
 import { updateMortality } from "./mortality.js";
 import { updateOpioidWithdrawal } from "./opioidWithdrawal.js";
 import { vomitEpisode } from "./airwayAttempt.js";
+import { updateGastric } from "./gastric.js";
 
 // "female"/"F"/"f"/"woman" -> "female"; anything else -> "male" (the engine's
 // historical default for an unspecified patient).
@@ -478,6 +479,12 @@ export class Patient {
     // a smaller shunt contribution once fluid reaches deep enough to flood some
     // distal units too); reduced by the suction procedure (pk.js::applyProcedures).
     this.airwayFluid = b.airwayFluid ?? 0;
+    // Air forced into the stomach by over-ventilating an unprotected airway
+    // (gastric.js). Splints the diaphragm and comes back up. b.gastricVolume
+    // lets a scenario start a patient already distended.
+    this.gastricVolume = b.gastricVolume ?? 0;
+    this.gastricComplianceFactor = 1;
+    this.airwaySeal = 0;
     // FLUID/BLOOD IN THE PLEURAL SPACE COMPRESSING THE LUNG FROM OUTSIDE
     // (0-1) — pleural effusion, hemothorax. Distinct from airwayFluid (inside
     // the airway lumen) and edema (inside the alveoli/interstitium): this is
@@ -1348,6 +1355,9 @@ export class Patient {
       updateVenousReturn(this, step);
       updateCardiovascular(this, step);
       updateVentilation(this, step);
+      // After the breath that was actually delivered, because it reads what
+      // that breath cost outside the chest.
+      updateGastric(this, step);
       updateGasExchange(this, step);
       updateMetabolism(this, step);
       updateRenalEndocrine(this, step);
