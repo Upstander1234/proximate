@@ -109,7 +109,14 @@ const od = activePatient(odState);
 const odRead = meterReading(od, {});
 check("a real overdose patient is well perfused", shortfall({ map: od.map, alphaTone: od.alphaTone }) < 0.1,
   shortfall({ map: od.map, alphaTone: od.alphaTone }).toFixed(3));
-check("so his meter reads his real sugar", odRead.mgdl === Math.round(od.glucose),
+// Within the meter's own precision, not to the digit. The od patient's MAP sits around 89 but
+// moves run to run, and a dip to the mid-80s is a shortfall of a few percent, which rounds the
+// reading down by 1 mg/dL. That is the model working: it is continuous. ISO 15197, the standard
+// this module's own anchor study scores against, allows a real meter +/-15 mg/dL below 100, so an
+// exact-equality check was asserting more precision than either the model or a real meter claims,
+// and it failed about one run in three.
+const CLOSE_MGDL = 2;
+check("so his meter reads his real sugar", Math.abs(odRead.mgdl - Math.round(od.glucose)) <= CLOSE_MGDL,
   `${odRead.mgdl} vs ${Math.round(od.glucose)}`);
 
 // A patient still alive but shut down: respArrest passes through it on the way down.
@@ -142,7 +149,7 @@ const runGlucoseTask = (state) => {
 
 const odCrew = runGlucoseTask(odState);
 check("the crew charts a number for a well-perfused patient", !!odCrew.charted, String(odCrew.charted));
-check("and it is his real sugar", odCrew.charted === `${odCrew.trueGlu} mg/dL`,
+check("and it is his real sugar", Math.abs(parseInt(odCrew.charted, 10) - odCrew.trueGlu) <= CLOSE_MGDL,
   `${odCrew.charted} vs ${odCrew.trueGlu} mg/dL`);
 check("with nothing said about doubting it", !/would not trust/.test(odCrew.say), odCrew.say);
 
