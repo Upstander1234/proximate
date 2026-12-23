@@ -17,13 +17,18 @@ const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? 
 
 // ---- what the body shows ------------------------------------------------------------------------
 {
-  const deep = patientSigns({ _cons: "unconscious", spo2: 72, rr: 6, tv: 0.2 }, { airwayFluid: 0 });
+  // Snoring is read off the engine's own patency now (physio/airwayPatency.js): the obstructed
+  // fraction of the pharynx, not the obtundation it came from.
+  const deep = patientSigns({ _cons: "unconscious", spo2: 72, rr: 6, tv: 0.2 }, { airwayFluid: 0, airwayObstruction: 0.64 });
   check("a hypoxic patient is visibly cyanosed", deep.cyanosis === "mild", deep.cyanosis);
   check("slow and shallow reads as slow and shallow", deep.rate === "slow" && deep.breathing === "shallow");
-  check("an obtunded patient with a clear airway snores", deep.noise === "snore");
-  const held = patientSigns({ _cons: "unconscious", spo2: 72, rr: 6, tv: 0.2 }, {}, { airwayHeld: true });
+  check("a patient whose pharynx has fallen partly shut snores", deep.noise === "snore");
+  const held = patientSigns({ _cons: "unconscious", spo2: 72, rr: 6, tv: 0.2 }, { airwayObstruction: 0.06 });
   check("a hand holding the airway open stops the snoring", held.noise === null);
-  const wet = patientSigns({ _cons: "unconscious", spo2: 72, rr: 6, tv: 0.2 }, { airwayFluid: 0.5 });
+  const shut = patientSigns({ _cons: "coma", spo2: 40, rr: 12, tv: 0 }, { airwayObstruction: 1 });
+  check("an airway that is shut completely makes no sound at all, because no air is moving",
+    shut.noise === null);
+  const wet = patientSigns({ _cons: "unconscious", spo2: 72, rr: 6, tv: 0.2 }, { airwayFluid: 0.5, airwayObstruction: 0.64 });
   check("fluid in the airway gurgles, and gurgling is the louder of the two", wet.noise === "gurgle");
   const well = patientSigns({ _cons: "awake", spo2: 98, rr: 14, tv: 0.5 }, {});
   check("a well patient shows none of it", well.cyanosis === "none" && well.noise === null && well.rate === "normal");
@@ -43,7 +48,7 @@ const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? 
 }
 
 // ---- the family member --------------------------------------------------------------------------
-const signsOf = (o) => patientSigns(o.v ?? {}, o.pat ?? {}, o.opt ?? {});
+const signsOf = (o) => patientSigns(o.v ?? {}, o.pat ?? {});
 {
   const fam = createFamily({ label: "friend", pr: { subj: "he", obj: "him", poss: "his" } });
   const dying = signsOf({ v: { _cons: "unconscious", spo2: 70, rr: 4, tv: 0.15 }, pat: {} });

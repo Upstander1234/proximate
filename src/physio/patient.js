@@ -512,6 +512,25 @@ export class Patient {
     // updateDrugs and re-derived from whatever adjunct is in place, exactly as
     // artificialAirway/appliedPEEP are. Read by respiratory.js.
     this.deviceAirwayObstruction = 0;
+    // AIRWAY PATENCY (physio/airwayPatency.js). Soft-tissue patency of the upper airway as
+    // continuous state, replacing the old pat.airway string latch for everything except the
+    // foreign-body channel (which pat.airway still carries, see below).
+    //   pharyngealTone      0-1 dilator muscle tone, from the same arousal/sedation/paralysis
+    //                       state the gag reflex is graded on (airwayAttempt.js)
+    //   airwayObstruction   0-1 obstructed fraction, 1 = complete. Read by respiratory.js (airway
+    //                       resistance, and the cutoff at which no air moves at all) and by the
+    //                       3D scene's patientSigns.js for snoring.
+    // Both are recomputed every tick from state that can go away again, so an airway held open by
+    // a hand closes when the hand comes off. The four accumulators they are computed from
+    // (airwayManualRelief, airwayDeviceRelief, lateralPosition, airwayBypassed) belong to whatever
+    // procedure is in effect and are reset every tick with the rest of the device accumulators in
+    // pk.js::updateDrugs, exactly as deviceAirwayObstruction above is.
+    this.pharyngealTone = 1;
+    this.airwayObstruction = 0;
+    this.airwayManualRelief = 0;
+    this.airwayDeviceRelief = 0;
+    this.lateralPosition = 0;
+    this.airwayBypassed = 0;
     // APPARATUS DEAD SPACE (liters). Gas held inside a mask that the fresh-gas
     // flow is not clearing between breaths, and that the patient therefore
     // breathes again: a simple mask run below the flow it needs to flush
@@ -638,6 +657,10 @@ export class Patient {
     // at the same "reflexes" action (actions.js); default 0 so every other
     // patient is unaffected.
     this.nmsRigidity = b.nmsRigidity ?? 0;
+    // THE FOREIGN-BODY CHANNEL, and nothing else any more. Soft-tissue obstruction is
+    // airwayObstruction above; this string is what fbao writes from its own session flag and what
+    // a laryngoscopy or a cricothyrotomy clears (pk.js), because an object wedged in the larynx is
+    // the one upper-airway obstruction that no position, maneuver, adjunct or bag relieves.
     this.airway = b.airway ?? "clear";
     this.ptx = b.ptx ?? null;
     // Which side the pneumothorax and any pleural effusion/hemothorax are on, for

@@ -63,18 +63,23 @@ const copy = (o) => JSON.stringify(o);
     run(ctrl, 60); run(tx, 60);
     tx.give("naloxone_in", 4);
     run(ctrl, 240); run(tx, 240);
-    rrs.push(`${ctrl.vitals.rr.toFixed(1)}->${tx.vitals.rr.toFixed(1)}`);
-    // Measured, 2026-12-15: 4 mg intranasal naloxone on `od` takes the engine's
-    // respiratory rate from 11.0 to 13.0 by 240 s, every seed. The step is small
-    // because of the queued per-drug opioid Emax ceiling (the same item behind
-    // `opioidOD` not reaching near-apnea), so the gate is set from that measured
-    // range, not from a literature figure.
-    if (tx.vitals.rr >= ctrl.vitals.rr + 1.5) better++;
-    quiet.push(ctrl.vitals.rr.toFixed(1));
-    if (!(ctrl.vitals.rr < 14)) quietOk = false;
+    rrs.push(`${ctrl.vitals.spo2}->${tx.vitals.spo2}`);
+    // Measured, 2026-12-15: 4 mg intranasal naloxone on `od` took the engine's respiratory RATE
+    // from 11.0 to 13.0 by 240 s, every seed, and the rate was what this checked.
+    //
+    // Re-measured 2026-12-22, after airway patency became continuous state (physio/
+    // airwayPatency.js): the rate is no longer the sign of recovery on this patient, because the
+    // UNTREATED one is now tachypneic in his own right. His pharynx falls shut as he goes under,
+    // he hypoventilates by VOLUME, and his own CO2 drives his rate up to the same 13 the reversed
+    // patient reaches — so rate separates the two arms by nothing. What the reversal is worth
+    // shows where the hypoventilation was: saturation 82-86% untreated against 98% reversed, every
+    // seed. Same two-sided question, measured where the engine now answers it.
+    if (tx.vitals.spo2 >= ctrl.vitals.spo2 + 6) better++;
+    quiet.push(String(ctrl.vitals.spo2));
+    if (!(ctrl.vitals.spo2 < 95)) quietOk = false;
   }
-  check("naloxone raises the respiratory rate", better >= 4, `${better}/${trials}  ${rrs.join(" ")}`);
-  check("without naloxone the rate stays down", quietOk, `control rr ${quiet.join(" ")}`);
+  check("naloxone brings the saturation back up", better >= 4, `${better}/${trials}  ${rrs.join(" ")}`);
+  check("without naloxone it stays down", quietOk, `control SpO2 ${quiet.join(" ")}`);
 }
 
 // 5. A phase change keeps the same patient and the same clock.
