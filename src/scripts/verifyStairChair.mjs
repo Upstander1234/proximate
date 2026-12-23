@@ -2,7 +2,19 @@
 // each: what the frame refuses and why, seating and straps, a tracked descent laid along the
 // flight against one held too upright or too far back, the tip and the spotter's catch, a two-person
 // carry, and the operator's grip giving out under a load held off the tracks.
-import { createStairChair, idealTilt, pitchDeg, TRACK_TOL_DEG, SUSTAIN_KG, CHAIR_KG } from "../sim3d/equipment/stairChair.js";
+//
+// Then the model itself (tools/blender/stair_chair.py -> public/models/stair_chair.glb), measured
+// out of the .glb with no renderer and held against the figures the other modules already assume:
+// the belts long enough to bridge two nosings of this building's own stair, the open chair narrow
+// enough to leave the operator hands on that stair, every node the spec names present, and each
+// node's origin where the game's own motion starts from.
+import { createStairChair, idealTilt, pitchDeg, TRACK_TOL_DEG, SUSTAIN_KG, CHAIR_KG, NODES, UNFOLD_S }
+  from "../sim3d/equipment/stairChair.js";
+import { RISE, RUN, STAIR_W } from "../sim3d/world/walkUpPlan.js";
+import { nodeBounds, extentOf } from "./_glbBounds.mjs";
+import { existsSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join as joinPath } from "node:path";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -69,5 +81,83 @@ check("the same patient on the tracks does not", !heavyAlong.ev.some((e) => e.ty
 check("on the tracks, an 80 kg patient puts less on the hands than one person's sustainable lift", along.c.state.heldN / 9.81 < SUSTAIN_KG && (80 + CHAIR_KG) * 0.15 < SUSTAIN_KG, (along.c.state.heldN / 9.81).toFixed(1));
 const lift = (() => { const c = ready({ patient: { massKg: 80, cons: "unresponsive" } }); c.set("liftBar", "out"); const r = over(c, 20, 12, { mode: "lift", crew: 2 }); return { r, c, ev: run(c, 40, { rate: 0.5 }) }; })();
 check("two rescuers can carry it down a flight", lift.r.ok && lift.c.state.step === 12 && lift.c.state.jolts === 0);
+
+// How far through a move, for a view that draws a fold part way rather than snapping it.
+const bp = createStairChair();
+check("idle, nothing is part way through", bp.busyPart === 1 && bp.busy === null);
+bp.unfold();
+check("a fold starts at nothing done", bp.busyPart === 0, `${bp.busyPart}`);
+run(bp, UNFOLD_S / 2);
+check("half way through, it is about half done", bp.busyPart > 0.4 && bp.busyPart < 0.6, `${bp.busyPart.toFixed(2)}`);
+run(bp, UNFOLD_S);
+check("and done, it is back to 1", bp.busyPart === 1 && bp.busy === null && bp.state.open === true);
+bp.set("tracks", "deployed");
+check("the tracks name which way they are swinging", bp.busy === "tracks_deployed", `${bp.busy}`);
+
+// ---- the model -------------------------------------------------------------------------------
+// Exported Y up, so the .glb's axes are x across, y up and z front to back, whatever the Blender
+// script's own frame was. Measured, never assumed: the figures below are read out of the file.
+const GLB = joinPath(dirname(fileURLToPath(import.meta.url)), "..", "..", "public", "models", "stair_chair.glb");
+if (!existsSync(GLB)) {
+  check("the model is built", false, "run: blender -b -P tools/blender/stair_chair.py");
+} else {
+  const node = nodeBounds(GLB);
+  const whole = extentOf(GLB);
+  const [W, H] = whole;
+
+  // The spec's own open figures.
+  check("open, it is about half a metre across", W > 0.50 && W < 0.58, `${W.toFixed(3)} m`);
+  check("and about 0.95 m tall with the top handle stowed", H > 0.93 && H < 0.97, `${H.toFixed(3)} m`);
+  const seat = node.get("ChairSeat");
+  check("the seat is at the height a patient transfers onto", seat && seat.hi[1] > 0.46 && seat.hi[1] < 0.50,
+    `${seat?.hi[1].toFixed(3)} m`);
+
+  // THE BELTS AGAINST THIS BUILDING'S OWN STAIR. A belt shorter than two tread diagonals can only
+  // ever touch one nosing at a time, which is a drop at every step rather than a slide. FAILS if
+  // either the model or walkUpPlan.js's stair moves without the other.
+  const diag = Math.hypot(RISE, RUN);
+  const tracks = node.get("ChairTracks");
+  const belt = tracks ? Math.max(...tracks.ext) : 0;
+  check("a belt bridges two nosings of this building's stair", belt >= diag * 2,
+    `belt ${belt.toFixed(3)} m, two treads ${(diag * 2).toFixed(3)} m`);
+  check("and not so long it overhangs a third", belt < diag * 3,
+    `three treads ${(diag * 3).toFixed(3)} m`);
+  check("one tread's worth of belt would not do", diag * 1 < diag * 2 && belt > diag * 1.5,
+    `one tread ${diag.toFixed(3)} m`);
+
+  // THE OPERATOR'S HANDS ON THAT STAIR. FAILS if the chair is widened past what the flight leaves.
+  const perSide = (STAIR_W - W) / 2;
+  check("it leaves the operator hands on a 0.95 m flight", perSide > 0.15,
+    `${(perSide * 1000).toFixed(0)} mm a side`);
+
+  // Every node the view drives, because it drives them by name and a rename is silent on both
+  // sides. NODES lives in the rules module so this can be read under node; equipment/
+  // stairChairView.js imports the same list rather than keeping its own.
+  for (const name of NODES) check(`the model has ${name}`, node.has(name));
+  check("and carries nothing the view does not drive", [...node.keys()].every((n) => NODES.includes(n)),
+    [...node.keys()].filter((n) => !NODES.includes(n)).join(" ") || "none spare");
+
+  // Each origin where its own motion starts, which is what makes rotating or sliding the node
+  // look like the hinge or the slide it stands for.
+  const frame = node.get("ChairFrame");
+  check("the frame's origin is on the floor, the line it tilts about", frame && Math.abs(frame.origin[1]) < 0.002,
+    `y ${frame?.origin[1].toFixed(4)}`);
+  check("the frame stands on the floor and not through it", frame && Math.abs(frame.lo[1]) < 0.005,
+    `lo y ${frame?.lo[1].toFixed(4)}`);
+  check("the seat's origin is at its own hinge, not the floor", seat && Math.abs(seat.origin[1] - seat.lo[1]) < 0.002
+    && seat.origin[1] > 0.4, `y ${seat?.origin[1].toFixed(3)}`);
+  check("the tracks hinge at the top of the back frame", tracks && tracks.origin[1] > 0.8
+    && Math.abs(tracks.origin[1] - tracks.hi[1]) < 0.002, `y ${tracks?.origin[1].toFixed(3)}`);
+  const handle = node.get("ChairTopHandle");
+  check("the top handle starts stowed at the top of the frame", handle && handle.origin[1] > 0.88,
+    `y ${handle?.origin[1].toFixed(3)}`);
+  check("the straps sit at seat height, where they go round a patient",
+    node.get("ChairStraps") && Math.abs(node.get("ChairStraps").origin[1] - 0.48) < 0.01);
+
+  // The budget the spec set, because this is carried into a scene that already holds a building.
+  const kb = statSync(GLB).size / 1024;
+  check("it is inside the spec's size budget", kb < 150, `${kb.toFixed(0)} KB`);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

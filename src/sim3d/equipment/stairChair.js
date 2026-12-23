@@ -27,6 +27,14 @@ export const TRACK_TOL_DEG = 6;
 export const TIP_DEG = 15;
 /** Steps per second the tracks take smoothly; faster and the belts skip a nosing (no anchor). */
 export const SMOOTH_STEPS_PER_S = 0.8;
+/**
+ * The nodes the model carries and the view drives, in the order the spec lists them
+ * (src/assets/equipment/stair_chair.md). Here rather than in the view so a check can hold them
+ * against the model's own node names under node, where Babylon will not import.
+ */
+export const NODES = ["ChairFrame", "ChairSeat", "ChairFootrest", "ChairTopHandle", "ChairLiftBar",
+  "ChairTracks", "ChairStraps"];
+
 /** One rescuer's sustainable share of a lift, kg (NIOSH load constant). */
 export const SUSTAIN_KG = 23;
 const G = 9.81;
@@ -51,7 +59,7 @@ export function createStairChair({ rise = 0.19, run = 0.25 } = {}) {
   };
   const pitch = pitchDeg(rise, run);
   const events = [];
-  let busy = null;       // { what, left }
+  let busy = null;       // { what, left, total }
   const no = (why) => ({ ok: false, why });
   const yes = { ok: true, why: "" };
   const emit = (type, extra) => events.push({ type, ...extra });
@@ -62,7 +70,7 @@ export function createStairChair({ rise = 0.19, run = 0.25 } = {}) {
     if (state.patient) return no("Somebody is sitting in it.");
     if (state.site !== "level") return no("Not on the stairs.");
     if (state.open === on) return no(on ? "It is already open." : "It is already folded.");
-    busy = { what: on ? "unfold" : "fold", left: UNFOLD_S };
+    busy = { what: on ? "unfold" : "fold", left: UNFOLD_S, total: UNFOLD_S };
     return yes;
   }
 
@@ -71,7 +79,7 @@ export function createStairChair({ rise = 0.19, run = 0.25 } = {}) {
     if (!allowed[part]?.includes(value)) return no("No such setting.");
     if (!state.open) return no("The chair is folded.");
     if (state.mode && part !== "footrest") return no("Not while it is being moved.");
-    if (part === "tracks") { if (busy) return no("The chair is still moving."); busy = { what: `tracks_${value}`, left: TRACKS_S }; return yes; }
+    if (part === "tracks") { if (busy) return no("The chair is still moving."); busy = { what: `tracks_${value}`, left: TRACKS_S, total: TRACKS_S }; return yes; }
     state[part] = value;
     return yes;
   }
@@ -193,6 +201,8 @@ export function createStairChair({ rise = 0.19, run = 0.25 } = {}) {
   return {
     state, pitch,
     get busy() { return busy?.what ?? null; },
+    /** How far through the current move, 0 to 1, for a view that draws it part way. 1 when idle. */
+    get busyPart() { return busy ? 1 - Math.max(0, busy.left) / busy.total : 1; },
     unfold: () => unfold(true), fold: () => unfold(false),
     set, seat, unseat, strap, startDown, update,
     /** Events since the last call. */

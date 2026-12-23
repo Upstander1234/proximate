@@ -7,7 +7,8 @@
 // and holds it to walkUpProps.js's own stated limit.
 //
 // No Babylon here: the .glb is parsed straight out of its JSON chunk, so this runs under plain node.
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
+import { boundsOf } from "./_glbBounds.mjs";
 import { walkUpPlan } from "../sim3d/world/walkUpPlan.js";
 import { MODELS, BOXES, MAX_DISTORTION, CLUE_PROPS } from "../sim3d/world/walkUpPropModels.js";
 import { CLUES } from "../sim3d/life/apartmentSearch.js";
@@ -19,68 +20,10 @@ const DIR = new URL("../../public/models/", import.meta.url);
 const file = (f) => new URL(`${f}.glb`, DIR);
 
 // ---- reading a .glb's own bounding box --------------------------------------------------------
-// Only the JSON chunk is needed: every POSITION accessor carries its own min and max, and the node
-// hierarchy carries the transforms above it. The eight corners of each accessor's box are pushed
+// The .glb measuring itself is in _glbBounds.mjs, shared with verifyStairChair.mjs. The corners are
+// pushed
 // through the node's world matrix, so a node that is rotated is measured where it actually sits.
-function glbJson(url) {
-  const buf = readFileSync(url);
-  if (buf.readUInt32LE(0) !== 0x46546c67) throw new Error("not a glb");
-  let off = 12, json = null;
-  while (off < buf.length) {
-    const len = buf.readUInt32LE(off), type = buf.readUInt32LE(off + 4);
-    if (type === 0x4e4f534a) json = JSON.parse(buf.slice(off + 8, off + 8 + len).toString("utf8"));
-    off += 8 + len + ((4 - (len % 4)) % 4);
-  }
-  if (!json) throw new Error("no json chunk");
-  return json;
-}
-const mul = (a, b) => {   // column-major 4x4, as glTF stores them
-  const o = new Array(16).fill(0);
-  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
-    let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
-    o[c * 4 + r] = s;
-  }
-  return o;
-};
-function trs(n) {
-  if (n.matrix) return n.matrix.slice();
-  const [tx, ty, tz] = n.translation ?? [0, 0, 0];
-  const [qx, qy, qz, qw] = n.rotation ?? [0, 0, 0, 1];
-  const [sx, sy, sz] = n.scale ?? [1, 1, 1];
-  const x2 = qx + qx, y2 = qy + qy, z2 = qz + qz;
-  const xx = qx * x2, xy = qx * y2, xz = qx * z2, yy = qy * y2, yz = qy * z2, zz = qz * z2;
-  const wx = qw * x2, wy = qw * y2, wz = qw * z2;
-  return [
-    (1 - (yy + zz)) * sx, (xy + wz) * sx, (xz - wy) * sx, 0,
-    (xy - wz) * sy, (1 - (xx + zz)) * sy, (yz + wx) * sy, 0,
-    (xz + wy) * sz, (yz - wx) * sz, (1 - (xx + yy)) * sz, 0,
-    tx, ty, tz, 1,
-  ];
-}
-const at = (m, p) => [
-  m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12],
-  m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13],
-  m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14],
-];
-function boundsOf(f) {
-  const g = glbJson(file(f));
-  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  const walk = (i, parent) => {
-    const n = g.nodes[i], m = mul(parent, trs(n));
-    if (n.mesh != null) for (const prim of g.meshes[n.mesh].primitives) {
-      const a = g.accessors[prim.attributes.POSITION];
-      if (!a?.min) continue;
-      for (let k = 0; k < 8; k++) {
-        const w = at(m, [k & 1 ? a.max[0] : a.min[0], k & 2 ? a.max[1] : a.min[1], k & 4 ? a.max[2] : a.min[2]]);
-        for (let d = 0; d < 3; d++) { if (w[d] < lo[d]) lo[d] = w[d]; if (w[d] > hi[d]) hi[d] = w[d]; }
-      }
-    }
-    for (const c of n.children ?? []) walk(c, m);
-  };
-  for (const s of g.scenes[g.scene ?? 0].nodes) walk(s, [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
-  return { ext: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], lo, hi };
-}
-const extentOf = (f) => boundsOf(f).ext;
+const extentOf = (f) => boundsOf(file(f)).ext;
 
 /** The three axis scales walkUpProps.js would apply, and how far the worst sits from their mean. */
 function fit(q, [f, yawDeg, tiles]) {
@@ -163,10 +106,10 @@ for (const [slot, rows] of Object.entries(CLUE_PROPS)) {
       `${(Math.max(...ext) * 1000).toFixed(0)} mm, want ${(band?.[0] * 1000).toFixed(0)} to ${(band?.[1] * 1000).toFixed(0)}`);
     // tools/blender/clue_props.py stands every prop on y = 0 with its footprint centered, so a
     // row places it with a position alone. If that ever stops being true the placings all shift.
-    const lo = boundsOf(row.file).lo;
+    const lo = boundsOf(file(row.file)).lo;
     check(`${slot}: ${short} stands on its own base, centered`,
-      Math.abs(lo[1]) < 0.0015 && Math.abs(lo[0] + boundsOf(row.file).hi[0]) < 0.003
-      && Math.abs(lo[2] + boundsOf(row.file).hi[2]) < 0.003,
+      Math.abs(lo[1]) < 0.0015 && Math.abs(lo[0] + boundsOf(file(row.file)).hi[0]) < 0.003
+      && Math.abs(lo[2] + boundsOf(file(row.file)).hi[2]) < 0.003,
       `low corner ${lo.map((v) => (v * 1000).toFixed(1)).join(", ")} mm`);
     check(`${slot}: ${short} says when it can be seen`, ["sight", "found"].includes(row.when));
     const [ax, ay, az] = row.at ?? [0, 0, 0];

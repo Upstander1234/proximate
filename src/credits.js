@@ -122,6 +122,12 @@ export const CREDITS = [
         license: "Original work, CC0 1.0 (public domain)",
         changes: "",
       },
+      {
+        name: "The tracked stair chair, built for this project",
+        source: "tools/blender/stair_chair.py",
+        license: "Original work, CC0 1.0 (public domain)",
+        changes: "A real tracked evacuation chair was reference for shape and motion only",
+      },
     ],
   },
   {
