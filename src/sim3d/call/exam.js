@@ -22,6 +22,7 @@ import { LIB } from "../../actions.js";
 import { examSource } from "../../palpation.js";
 import { scenOf } from "../../call/crewTask.js";
 import { lungSound } from "../../physio/auscultation.js";
+import { crewHands } from "./edBay.js";
 
 /**
  * The survey, in the order it is done, and the body region each step examines.
@@ -72,6 +73,24 @@ export const LUNG_FIELDS = [
 // scenarios, ten sit and five lie, so this genuinely splits the library.
 const SITTING = new Set(["bedSit", "floorSit", "sofaSit", "chairSit"]);
 
+/** The postures with the back of the chest against something. The rest of the library sits. */
+export const LYING = new Set(["supine", "bed", "sofaLie"]);
+
+/**
+ * Where a patient sat forward ends up: onto the edge of the bed, up against the sofa, or up off
+ * the floor. A posture with nowhere to sit keeps the patient where they are.
+ */
+export const SIT_FORWARD = { supine: "floorSit", bed: "bedSit", sofaLie: "sofaSit" };
+
+/**
+ * [G] Hands needed to roll a patient onto their side and hold them there. Two is one rescuer at
+ * the shoulder and hip and one listening, which is the least a roll can be done with; a single
+ * medic cannot hold a patient on their side and work the bell at the same time, which is the real
+ * reason the posterior fields get skipped in the field. Spinal precautions make it three in life
+ * and are not modelled: nothing in the 3D scene tracks them yet.
+ */
+export const ROLL_HANDS = 2;
+
 /** Said when the posterior fields are not on offer, so their absence reads as a reason. */
 export const BACK_OUT_OF_REACH = "The back of the chest is against the bed. You would have to sit them forward to listen there.";
 
@@ -119,11 +138,96 @@ export function createExam({ runtime, note, record, maxLevel = 1 }) {
     return { colour, lips };
   }
 
-  // Can the bell get to the back of the chest right now. Posture is the whole
-  // test, because posture is the whole of what the scene models here: there is
-  // no sit-forward or logroll action yet, so a patient found lying down stays
-  // anterior-only for the call rather than reading a state nothing writes.
-  const backReachable = () => SITTING.has(runtime.scenario?.staging?.posture);
+  // How the patient is lying, which starts as the scenario staged them and is the player's to
+  // change. The scenario's own field stays read-only: this is the live posture.
+  let posture = runtime.scenario?.staging?.posture ?? null;
+  // Held on their side by somebody, for as long as somebody is holding them. A roll is not a
+  // posture: the moment the hands come off, the patient is flat again.
+  let rolled = false;
+
+  /** Hands at the patient, our crew's own. The bay counts the same way (call/edBay.js). */
+  const handsHere = () => crewHands(runtime.crew ?? 2);
+
+  /**
+   * Can the bell get to the back of the chest right now. Either the patient is sitting, or
+   * somebody is holding them on their side.
+   */
+  const backReachable = () => rolled || SITTING.has(posture);
+
+  /**
+   * Sitting a patient forward is theirs to do as much as ours: somebody who cannot hold
+   * themselves up has to be held there, which takes a second pair of hands.
+   */
+  function canSitForward() {
+    if (!LYING.has(posture) || !SIT_FORWARD[posture]) return { ok: false, why: "They are already sitting up." };
+    const holdsSelf = (runtime.vitals?._cons ?? runtime.vitals?.cons) === "alert";
+    if (!holdsSelf && handsHere() < 2) {
+      return { ok: false, why: "They cannot hold themselves up, and you have nobody to hold them there." };
+    }
+    return { ok: true, holdsSelf };
+  }
+
+  /** A roll is hands only: the patient does nothing, which is the point of rolling them. */
+  function canLogroll() {
+    if (!LYING.has(posture)) return { ok: false, why: "They are sitting up. Lean them forward instead." };
+    if (rolled) return { ok: false, why: "They are already on their side." };
+    const hands = handsHere();
+    if (hands < ROLL_HANDS) {
+      return { ok: false, why: "You cannot hold them on their side and listen at the same time." };
+    }
+    return { ok: true, hands };
+  }
+
+  function sitForward() {
+    const can = canSitForward();
+    if (!can.ok) { note(can.why); return can; }
+    const was = posture;
+    posture = SIT_FORWARD[posture];
+    rolled = false;
+    note(can.holdsSelf
+      ? "You help them sit forward. They hold themselves there."
+      : "Your partner holds them forward while you get behind the chest.");
+    record("position", { from: was, to: posture, how: "sitForward", held: !can.holdsSelf });
+    return { ok: true, posture };
+  }
+
+  function logroll() {
+    const can = canLogroll();
+    if (!can.ok) { note(can.why); return can; }
+    rolled = true;
+    note("You roll them towards you and hold them there. The back of the chest is open.");
+    record("position", { how: "logroll", posture, hands: can.hands });
+    return { ok: true };
+  }
+
+  /** Laying them back down. A patient left on their side is a patient nobody is holding. */
+  function rollBack() {
+    if (!rolled) return { ok: false, why: "They are not on their side." };
+    rolled = false;
+    note("You lay them back down.");
+    record("position", { how: "rollBack", posture });
+    return { ok: true };
+  }
+
+  /**
+   * The moves on offer, each one a step the player takes. A move that cannot be made is still
+   * listed, with its reason, because the reason is the teaching: you learn why the back is out of
+   * reach by being told what it would take.
+   */
+  function moves() {
+    const sit = canSitForward(), roll = rolled ? { ok: true } : canLogroll();
+    const out = [];
+    if (LYING.has(posture) && SIT_FORWARD[posture]) {
+      out.push({ id: "sit_forward", label: () => (sit.ok ? "Sit them forward" : `Sit them forward (${sit.why})`),
+        run: sitForward });
+    }
+    if (rolled) out.push({ id: "roll_back", label: () => "Lay them back down", run: rollBack });
+    else if (LYING.has(posture)) {
+      out.push({ id: "logroll", label: () => (roll.ok ? "Roll them onto their side" : `Roll them onto their side (${roll.why})`),
+        run: logroll });
+    }
+    return out;
+  }
 
   /** The listening fields on offer, each one a step the player takes. */
   function fields() {
@@ -166,5 +270,7 @@ export function createExam({ runtime, note, record, maxLevel = 1 }) {
     }).filter(Boolean);
   }
 
-  return { avpu, skin, fields, sweep, listen, backReachable, done, act };
+  return { avpu, skin, fields, sweep, listen, backReachable, done, act,
+    moves, sitForward, logroll, rollBack, canSitForward, canLogroll,
+    get posture() { return posture; }, get rolled() { return rolled; } };
 }

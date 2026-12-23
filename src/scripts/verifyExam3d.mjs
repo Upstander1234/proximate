@@ -4,7 +4,7 @@
 // set; breath sounds are per field, so a gradient across one lung is findable; and
 // the head-to-toe only offers regions that genuinely have something to do.
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
-import { createExam, SWEEP, LUNG_FIELDS, regionActs, BACK_OUT_OF_REACH } from "../sim3d/call/exam.js";
+import { createExam, SWEEP, LUNG_FIELDS, regionActs, BACK_OUT_OF_REACH, LYING, SIT_FORWARD, ROLL_HANDS } from "../sim3d/call/exam.js";
 import { PLAYABLE } from "../sim3d/call/scenario3d.js";
 import { MEDICAL_MENU, groupOf } from "../sim3d/ui/medicalMenu.js";
 import { LIB } from "../actions.js";
@@ -14,9 +14,10 @@ let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
 
 /** One settled patient with an exam bound to it, and the lines and events it produced. */
-function at(key, secs = 60) {
+function at(key, secs = 60, crew = 2) {
   const rt = createPatientRuntime(key);
   for (let i = 0; i < secs * 10; i++) rt.update(0.1);
+  rt.crew = crew;   // how many of our own hands are at the patient; 2 is a medic and a partner
   const lines = [], events = [];
   const exam = createExam({ runtime: rt, note: (t) => lines.push(t), record: (kind, e) => events.push({ kind, ...e }) });
   return { rt, exam, lines, events };
@@ -170,6 +171,72 @@ const loc = LIB.find((a) => a.id === "loc");
   const order = MEDICAL_MENU.map((m) => m.id ?? `loose:${m.loose}`);
   check("and after circulation, before the drugs",
     order.indexOf("loose:sweep") > order.indexOf("med_circulation") && order.indexOf("loose:sweep") < order.indexOf("med_meds"), order.join(" "));
+}
+
+// ---- Getting to the back of the chest ---------------------------------------
+// A patient found lying down used to be anterior-only for the whole call, because posture was the
+// scenario's own read-only field. Sitting them forward or rolling them is the player's to do now.
+{
+  const { exam, lines, events } = at("od");   // supine, unresponsive, medic and partner
+  check("the supine patient starts with the front of the chest only",
+    !exam.backReachable() && exam.fields().length === 6, `${exam.fields().length} fields`);
+  check("and is offered both ways of getting behind it",
+    exam.moves().map((m) => m.id).join(",") === "sit_forward,logroll", exam.moves().map((m) => m.id).join(","));
+
+  // An unresponsive patient cannot hold themselves forward, so the partner holds them.
+  const sat = exam.sitForward();
+  check("sitting them forward works with a pair of hands", sat.ok && sat.posture === "floorSit", sat.posture ?? sat.why);
+  check("and it says somebody is holding them", /holds them forward/.test(lines.at(-1)), lines.at(-1));
+  check("the back is reachable once they are up",
+    exam.backReachable() && exam.fields().length === 8, `${exam.fields().length} fields`);
+  check("the move is on the record, with where they went",
+    events.some((e) => e.kind === "position" && e.to === "floorSit" && e.held === true),
+    JSON.stringify(events.find((e) => e.kind === "position") ?? null));
+  check("and there is nothing left to move them into", exam.moves().length === 0, exam.moves().length);
+}
+{
+  // The roll: the back is open only while somebody is holding them there.
+  const { exam, lines } = at("od");
+  const roll = exam.logroll();
+  check("rolling them works with a pair of hands", roll.ok && exam.rolled === true, roll.why ?? "rolled");
+  check("the back is open while they are held there",
+    exam.backReachable() && exam.fields().length === 8, `${exam.fields().length} fields`);
+  check("the posture itself did not change", exam.posture === "supine", exam.posture);
+  check("laying them back down closes it again",
+    exam.rollBack().ok && !exam.backReachable() && exam.fields().length === 6, `${exam.fields().length} fields`);
+  check("and the roll said what it did", /back of the chest is open/.test(lines[0]), lines[0]);
+}
+{
+  // One pair of hands cannot do either to an unresponsive patient. The reason is the teaching.
+  const { exam, lines } = at("od", 60, 1);
+  const sit = exam.canSitForward(), roll = exam.canLogroll();
+  check("a lone medic cannot sit an unresponsive patient forward",
+    !sit.ok && /nobody to hold them/.test(sit.why), sit.why);
+  check("nor roll them and listen at the same time",
+    !roll.ok && /at the same time/.test(roll.why), roll.why);
+  check("both are still offered, with the reason on the label",
+    exam.moves().length === 2 && exam.moves().every((m) => /\(/.test(m.label())),
+    exam.moves().map((m) => m.label()).join(" | "));
+  check("and trying anyway says why and changes nothing",
+    !exam.sitForward().ok && !exam.backReachable() && /nobody to hold them/.test(lines.at(-1)), lines.at(-1));
+}
+{
+  // Somebody who can hold themselves up needs nobody.
+  const { exam, lines } = at("chronicBackPain", 60, 1);   // sofaSit: already up
+  check("a patient sitting up is told so rather than offered a move",
+    exam.backReachable() && exam.moves().length === 0 && !exam.canSitForward().ok,
+    exam.canSitForward().why);
+  check("and rolling one is refused for the right reason",
+    /Lean them forward/.test(exam.canLogroll().why), exam.canLogroll().why);
+  check("nothing was said, because nothing was done", lines.length === 0, lines.length);
+}
+{
+  // The one posture with nowhere to sit forward to is not offered the move.
+  check("every lying posture has somewhere to sit forward to",
+    [...LYING].every((p) => SIT_FORWARD[p]), [...LYING].join(","));
+  check("and no sitting posture is treated as lying",
+    ![...LYING].some((p) => /Sit$/.test(p)), [...LYING].join(","));
+  check("two hands is the least a roll can be done with", ROLL_HANDS === 2, ROLL_HANDS);
 }
 
 console.log(`${pass} passed, ${fail} failed`);

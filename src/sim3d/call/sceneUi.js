@@ -228,9 +228,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     // gradient is the finding: an effusion is dull at the base and clear at the apex,
     // and a player who only hears "dull on both sides" never learns to find the line.
     { id: "listen", label: `Listen to ${poss} chest`, children: () => {
+      // The moves come after the fields, where the missing ones would have been: a player who
+      // cannot hear the bases is told why and then shown what it would take to get there.
       const fields = exam.fields();
-      return exam.backReachable() ? fields
-        : [...fields, { id: "lung_back", label: "Behind, at the bases", run: () => note(BACK_OUT_OF_REACH) }];
+      const moves = exam.moves();
+      return exam.backReachable() ? [...fields, ...moves]
+        : [...fields, { id: "lung_back", label: "Behind, at the bases", run: () => note(BACK_OUT_OF_REACH) }, ...moves];
     } },
     // HEAD-TO-TOE. The regions in survey order, each holding whatever the library
     // declares for it; a region with nothing to do on this patient is not offered.
