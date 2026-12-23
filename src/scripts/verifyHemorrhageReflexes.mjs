@@ -10,8 +10,18 @@ const STEP = 4;
 let pass = 0, fail = 0;
 const check = (name, ok, detail) => { (ok ? pass++ : fail++); console.log(`  ${ok ? "PASS" : "FAIL"}  ${name.padEnd(66)} ${detail}`); };
 const mk = (o = {}) => new Patient({ age: 35, sex: "male", weight: 70, baroreflexGain: 1, painSensitivity: 1, fluidKinetics: 1, hemorrhageVagalSusceptibility: 0, ...o }, 0);
+// THE AIRWAY IS HELD OPEN THROUGHOUT, so that what this suite measures is the circulation.
+// Since airway patency became continuous state (physio/airwayPatency.js), a patient who loses
+// consciousness from blood loss also loses the pharyngeal tone that holds his airway open, and a
+// class III hemorrhage on his back with nobody managing his airway now obstructs, desaturates and
+// arrests: measured here, the fully susceptible 41%-loss patient reached coma, obstruction 0.93 and
+// HR 0 by 8 minutes, where on the old latch he sat at SpO2 98% indefinitely. That is the right
+// answer to leaving an unconscious patient's airway alone, and it is the wrong patient for a
+// hemorrhage-reflex measurement, because every number after the obstruction belongs to the airway.
+// So these arms get what a crew would be doing: a hand on the jaw, as a held jaw thrust in the dose
+// record, which pk.js rebuilds the relief from every tick.
 function bleed(p, rate, minutes, marks, over = null) {
-  const s = { t: 0, doses: [], given: {}, _roster: [] }, at = {};
+  const s = { t: 0, doses: [{ id: "jawThrust", at: 0 }], given: {}, _roster: [] }, at = {};
   for (let T = STEP; T <= minutes * 60; T += STEP) {
     s.t = T; p.activeBleedRate = T <= 600 ? rate : 0; if (over) over(p, T, s);
     p.lastUpdate = T - STEP; p.update(STEP / 60, s);
