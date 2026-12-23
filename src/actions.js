@@ -6,6 +6,7 @@ import { sideFinding } from "./physio/auscultation.js";
 import { SCEN } from "./data/scenarios.js";
 import { buildCustomScenario } from "./data/customScenario.js";
 import { pron } from "./pronouns.js";
+import { meterReading } from "./call/glucometer.js";
 
 const patientPron=(s)=>pron(s.scen==="custom"?(s.customParams?buildCustomScenario(s.customParams):null):SCEN[s.scen]);
 
@@ -355,9 +356,9 @@ export const LIB=[
         kind:"obs",find:`O2 test: responsive (ΔPaO2 +${delta.toFixed(0)} mmHg).`};
     }},
   {id:"gluc",region:"armR",tab:"assess",label:"Blood glucose",gerund:"Checking glucose",cost:25,once:1,lvl:2,pocket:"glucometer",probe:"glucometer",
-    run:(s,v)=>({say:`${v.glu} mg/dL.`,find:`Glucose ${v.glu}.`,meas:{Glu:`${v.glu}`}})},
+    run:(s,v,a)=>glucoseResult(s.patient,a?._technique||{},v)},
   {id:"gluc",region:"armL",tab:"assess",label:"Blood glucose",gerund:"Checking glucose",cost:25,once:1,lvl:2,pocket:"glucometer",probe:"glucometer",
-    run:(s,v)=>({say:`${v.glu} mg/dL.`,find:`Glucose ${v.glu}.`,meas:{Glu:`${v.glu}`}})},
+    run:(s,v,a)=>glucoseResult(s.patient,a?._technique||{},v)},
   {id:"bpL",region:"armL",tab:"assess",label:"Blood pressure, LEFT arm",gerund:"Left-arm pressure",cost:25,lvl:1,
     run:(s,v)=>{const d=Math.abs(v.sbp-v.sbpL),o={meas:{"BP (L)":`${v.sbpL}/${Math.round(v.sbpL*.62)}`}};
       if(s.vitals["BP (R)"]&&d>=20){o.evid=`Systolic differential of ${d} mmHg between arms.`;
@@ -679,6 +680,27 @@ export function manualBpResult(actionId, sbp, dbp, vitals) {
     o.kind = "warn";
   }
   return o;
+}
+
+// What a glucose check charts: what the METER showed, not what the blood holds.
+// A fingerstick reads the blood that reached the fingertip, so a shut-down
+// capillary bed and a diluted drop both read low (call/glucometer.js). This is
+// the same treatment manualBpResult above already gives a manual pressure: the
+// reading is the player's, and it can be wrong.
+//
+// `technique` is what the hands did, from GlucometerMinigame; empty is a clean
+// stick, so a crew-directed check is not penalized for hands that never got the
+// chance to be wrong. `vitals` is the fallback for a call with no live patient
+// object behind it (the sandbox and a few fixtures).
+export function glucoseResult(pat, technique, vitals) {
+  if (!pat || pat.glucose == null) {
+    const g = vitals?.glu;
+    return g == null ? { say: "The meter will not read.", find: "Glucose unavailable." }
+      : { say: `${g} mg/dL.`, find: `Glucose ${g}.`, meas: { Glu: `${g}` } };
+  }
+  const r = meterReading(pat, technique);
+  if (r.error) return { kind: "warn", say: r.why, find: `Glucose: ${r.error}.` };
+  return { say: `${r.mgdl} mg/dL.`, find: `Glucose ${r.mgdl}.`, meas: { Glu: `${r.mgdl}` } };
 }
 
 // ── SpO2 in the debrief ─────────────────────────────────────────────────────

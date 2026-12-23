@@ -21,6 +21,7 @@ export const PARTNER_TASKS = [
   { id: "attachPulseOx", label: "Put the pulse ox on" },
   { id: "attachBpCuff", label: "Put the BP cuff on" },
   { id: "assessPupils", label: "Check the pupils" },
+  { id: "glucoseCheck", label: "Check the blood sugar" },
   { id: "bvm", label: "Bag him" },
   // Not a 2D crew task: the scene walks the partner to the ambulance and back, then calls fetched().
   { id: "fetchMonitor", label: "Bring the monitor in", fetch: true },

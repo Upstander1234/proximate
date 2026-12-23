@@ -88,6 +88,10 @@ export const BAG_FOR_ACTION = Object.freeze({
 export const NO_BAG = Object.freeze(new Set([
   "rouse", "look", "avpu", "pupils", "skin", "sweep", "listen", "lung_back", "steth",
   "airway", "airway_off", "headTilt", "jawThrust", "gloves", "ppe", "sizeup", "genImp",
+  // The glucometer is carried on the person, which is how 2D already has it
+  // (actions.js gates "gluc" on pocket:"glucometer"). 3D has no pocket inventory yet,
+  // so here it is simply on you. If one is ever built, this is the line to move.
+  "gluc", "glucoseCheck",
 ]));
 
 /** The bag this action's gear is in, or null when it needs none or is not in the table. */

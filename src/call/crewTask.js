@@ -17,6 +17,7 @@ import { IV_GAUGES, DEFAULT_IV_GAUGE, observedLimbWounds, defaultTqLimb, default
 import { buildCustomScenario } from "../data/customScenario.js";
 import { DEVICES } from "../devices.js";
 import { pron } from "../pronouns.js";
+import { meterReading, readingSuspect } from "./glucometer.js";
 import { completionLine, stampTask, recordDeviceReadings } from "../traceRules.js";
 
 export const limitedItemsActive=(s)=>s.gmode==="career"||(s.gmode==="sandbox"&&!!s.limitedItems);
@@ -80,9 +81,23 @@ export function createCrewTask() {
     // County TP 1203, Diabetic Emergencies). Stamps done.gluc so this reads
     // as complete to anything checking the same key the player's own "gluc"
     // action sets (BodyMap's touched-region marker, once-per-call gating).
-    if(t.glucoseCheck){m.vitals={...m.vitals,Glu:{value:`${v.glu} mg/dL`,at:m.t}};
+    if(t.glucoseCheck){
+      // What the METER read, not the engine's true glucose: the same gap the vitals
+      // branch above closed for a pulse ox nobody attached. A fingerstick reads the
+      // blood that reached the fingertip, so a shut-down capillary bed reads low
+      // (call/glucometer.js). A crew member's own technique is clean, so only the
+      // patient's perfusion moves it, and when it is bad enough they say so: they
+      // are holding the hand, so they can feel that it is cold and empty.
+      const g=meterReading(m.patient||{glucose:v.glu},{});
+      if(g.error){m.done=stampTask(m.done,t,m.t);
+        return {say:`${c.name.toUpperCase()}: "${g.why}"`,kind:"warn"};}
+      const shown=g.mgdl??v.glu;
+      m.vitals={...m.vitals,Glu:{value:`${shown} mg/dL`,at:m.t}};
       m.done=stampTask(m.done,t,m.t);
-      return {say:`${c.name.toUpperCase()}: "${v.glu} milligrams per deciliter."`,kind:"good"};}
+      const doubt=readingSuspect(m.patient||{})
+        ?` ${pr.Poss} hand is cold, I would not trust that number.`:"";
+      return {say:`${c.name.toUpperCase()}: "${shown} milligrams per deciliter.${doubt}"`,
+        kind:doubt?"warn":"good"};}
     // Crew AI batch: a generic wrapper around an existing, real player-facing
     // exam action (src/actions.js' LIB) — reuses that action's own `run`/
     // `probe` composition (App.jsx's start(), a.probe&&(scenOf(s).probes||{})
