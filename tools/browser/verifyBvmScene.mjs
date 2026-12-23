@@ -35,7 +35,7 @@ check("F gets out of the ambulance", await pg.evaluate(() => window.__proximate3
 await pg.evaluate(() => {
   const P = window.__proximate3d, f = P.foot, pt = P.scenePeople.patient;
   const bb = pt.root.getHierarchyBoundingVectors(true), mid = bb.min.add(bb.max).scale(0.5);
-  P.kit.setDown(mid.x - 0.9, mid.z + 0.6);
+  P.bagsDown(mid.x - 0.9, mid.z + 0.6); // every bag at his side: the BVM is in the airway one
   f.position.set(mid.x + 0.9, 1.7, mid.z + 0.2); f.yaw = -Math.PI / 2; f.pitch = -1.15;
 });
 await pg.waitForTimeout(600);

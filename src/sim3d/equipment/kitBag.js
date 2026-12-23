@@ -1,26 +1,44 @@
-// kitBag.js: the crew's jump bag. It rides in the ambulance, is carried to the
-// patient, and what is in it can only be used where it is. Stowed, carried or down.
+// kitBag.js: one of the crew's bags. It rides in the ambulance, is carried to the patient, and what
+// is in it can only be used where it is. Stowed, carried or down.
+//
+// There used to be exactly one of these, holding everything (game/call3d.js gated every scene action
+// but "rouse" and "look" on whether it was handy). gear.js has described four real bags all along,
+// each with its own contents and its own carry slot, so this now builds any one of them and
+// call/loadCarry.js decides what fits on one person and which bag a piece of gear is in.
 import { MeshBuilder, TransformNode, Color3, Vector3, Ray } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 
-const STOWED = { x: -0.7, y: 0.86, z: -0.15 }; // inside the curb-side door, in the model's frame
+/**
+ * Each bag's own size, color and stowed spot in the model's frame. Sizes are [A], from the real
+ * article: a trauma jump bag is about 55 x 30 x 30 cm, an airway bag a little shallower, a drug box
+ * a hard case rather than a soft bag. The spots sit on and above the curb-side shelf the single
+ * jump bag already used, within half a metre of it, because that one spot is the only one anybody
+ * has seen in a browser.
+ */
+export const BAG_LOOK = {
+  trauma: { body: { width: 0.55, height: 0.3, depth: 0.3 }, color: "#A32B25", stow: { x: -0.70, y: 0.86, z: -0.15 } },
+  airway: { body: { width: 0.52, height: 0.28, depth: 0.28 }, color: "#1F5F3A", stow: { x: -0.70, y: 1.20, z: -0.15 } },
+  drug: { body: { width: 0.45, height: 0.26, depth: 0.28 }, color: "#C96A1B", stow: { x: -0.70, y: 0.86, z: -0.52 } },
+};
 
-export function createKitBag(scene, host) {
-  const root = new TransformNode("kitBag", scene);
+export function createKitBag(scene, host, kind = "trauma") {
+  const look = BAG_LOOK[kind] ?? BAG_LOOK.trauma;
+  const root = new TransformNode(`kitBag_${kind}`, scene);
   const part = (name, size, y, color) => {
-    const m = MeshBuilder.CreateBox(`kit_${name}`, size, scene);
-    m.parent = root; m.position.y = y; m.material = toonMaterial(scene, `kit_${name}`, color);
+    const m = MeshBuilder.CreateBox(`kit_${kind}_${name}`, size, scene);
+    m.parent = root; m.position.y = y; m.material = toonMaterial(scene, `kit_${kind}_${name}`, color);
     return m;
   };
-  // [A] a trauma jump bag is about 55 x 30 x 30 cm.
-  part("body", { width: 0.55, height: 0.3, depth: 0.3 }, 0.15, Color3.FromHexString("#A32B25"));
-  part("handle", { width: 0.22, height: 0.05, depth: 0.04 }, 0.33, Color3.FromHexString("#1E1E1E"));
-  part("band", { width: 0.56, height: 0.05, depth: 0.31 }, 0.18, Color3.FromHexString("#D9D9D4"));
+  const b = look.body, half = b.height / 2;
+  part("body", b, half, Color3.FromHexString(look.color));
+  part("handle", { width: 0.22, height: 0.05, depth: 0.04 }, b.height + 0.03, Color3.FromHexString("#1E1E1E"));
+  part("band", { width: b.width + 0.01, height: 0.05, depth: b.depth + 0.01 }, half + 0.03, Color3.FromHexString("#D9D9D4"));
   let where = "stowed";
-  function stow() { where = "stowed"; root.parent = host; root.position.set(STOWED.x, STOWED.y, STOWED.z); root.setEnabled(true); }
+  function stow() { where = "stowed"; root.parent = host; root.position.set(look.stow.x, look.stow.y, look.stow.z); root.setEnabled(true); }
   stow();
   return {
     root,
+    kind,
     get where() { return where; },
     stow,
     carry() { where = "carried"; root.parent = null; root.setEnabled(false); },
@@ -30,7 +48,7 @@ export function createKitBag(scene, host) {
   };
 }
 
-// Half the bag's footprint diagonal (0.55 x 0.3 m), plus a finger's width.
+// Half the largest bag's footprint diagonal (0.55 x 0.3 m), plus a finger's width.
 const CLEAR_M = 0.33;
 
 /**

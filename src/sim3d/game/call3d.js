@@ -72,6 +72,7 @@ import { createImmersion } from "./immersion.js";
 import { createOnFoot } from "../player/onFoot.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot } from "../equipment/kitBag.js";
+import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
 import { createMonitor } from "../equipment/monitor.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
@@ -713,43 +714,71 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return atRear(3) ? [door("door_rear", ["rearDriver", "the rear doors"], toggleRearDoors)] : [];
   });
 
-  // The jump bag.
-  const kit = model ? createKitBag(scene, model.host) : null;
+  // The bags. There used to be one, holding everything; gear.js has described four all along, each
+  // with its own contents and its own carry slot, and call/loadCarry.js decides what fits on one
+  // person. The monitor is the fourth and is its own object (equipment/monitor.js), so it is not
+  // built here, only counted against the same two hands.
+  const KIT_KINDS = ["trauma", "airway", "drug"];
+  const kits = model ? new Map(KIT_KINDS.map((k) => [k, createKitBag(scene, model.host, k)])) : new Map();
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   /** Standing at an open module door: the side door, or the rear doors. Not through a wall. */
   const throughOpenDoor = () => !!doors && foot.active
     && ((doors.isOpen("side") && atSideDoor()) || (doors.isOpen("rearDriver") && atRear(2.2)));
-  const bagInReach = () => {
-    if (!kit) return false;
-    if (kit.where === "down") return flat(kit.position(), foot.position) < 2.2;
+  const bagInReach = (bag) => {
+    if (!bag) return false;
+    if (bag.where === "down") return flat(bag.position(), foot.position) < 2.2;
     // Stowed just inside the module: reached through an open curb-side or rear door.
-    return kit.where === "stowed" && throughOpenDoor();
+    return bag.where === "stowed" && throughOpenDoor();
   };
-  /** What is in the bag can be used when it is in your hand or at the patient's side. */
-  const bagHandy = () => !kit || kit.where === "carried"
-    || (kit.where === "down" && !!scenePeople.patient && flat(kit.position(), scenePeople.patient.root.getAbsolutePosition()) < 3);
-  function kitAction() {
-    if (!kit || !foot.active) return false;
-    if (kit.where === "carried") {
+  /** What is in a bag can be used when it is in your hand or at the patient's side. */
+  const bagUsable = (bag) => !!bag && (bag.where === "carried"
+    || (bag.where === "down" && !!scenePeople.patient && flat(bag.position(), scenePeople.patient.root.getAbsolutePosition()) < 3));
+  /** The bags on you right now, for the two hands and one back loadCarry.js counts. */
+  const bagsOnMe = () => [...[...kits].filter(([, b]) => b.where === "carried").map(([k]) => k),
+    ...(monitor && monitor.where === "carried" && !partnerHasMonitor ? ["monitor"] : [])];
+  /** The bags whose contents are within reach: carried, or set down beside the patient. */
+  const bagsHere = () => [...[...kits].filter(([, b]) => bagUsable(b)).map(([k]) => k),
+    ...(monitor && (monitor.where === "carried" || monitorAtPatient()) ? ["monitor"] : [])];
+  function kitAction(key) {
+    const bag = kits.get(key);
+    if (!bag || !foot.active) return false;
+    if (bag.where === "carried") {
       const f = foot.yaw, p = foot.position;
       const floor = world ? world.groundAt(p.x, p.z, p.y - 1.63) ?? 0 : 0;
       const at = clearSpot(scene, p, p.x + Math.sin(f) * 0.8, p.z + Math.cos(f) * 0.8, floor);
-      kit.setDown(at.x, at.z, floor);
-      say("You set the kit bag down.");
+      bag.setDown(at.x, at.z, floor);
+      say(`You set the ${bagName(key).toLowerCase()} down.`);
       return true;
     }
-    if (!bagInReach()) return false;
-    kit.carry(); say("You pick up the kit bag.");
+    if (!bagInReach(bag)) return false;
+    if (!canCarry(bagsOnMe(), key)) { say("Your hands are full."); return false; }
+    bag.carry(); say(`You pick up the ${bagName(key).toLowerCase()}.`);
     return true;
   }
-  on("keydown", (e) => { if (e.code === "KeyJ" && !e.repeat) kitAction(); });
+  /** Every bag down at one spot, spread a bag's width apart. For the dev pages and the checks. */
+  function bagsDown(x, z, y = 0) {
+    let i = 0;
+    for (const bag of kits.values()) { bag.setDown(x + (i % 2 ? 0.6 : 0), z + (i > 1 ? 0.6 : 0), y); i += 1; }
+  }
+  // J still works, on whatever single bag is nearest to hand: carried first, else in reach.
+  on("keydown", (e) => { if (e.code !== "KeyJ" || e.repeat) return;
+    const held = [...kits].find(([, b]) => b.where === "carried");
+    const near = [...kits].find(([, b]) => bagInReach(b));
+    const pick = held ?? near;
+    if (pick) kitAction(pick[0]);
+  });
   // The radio, on the way in. Only while the truck is rolling with the patient aboard, which is when
   // there is a hospital to call. The player opens it; nothing opens it for them.
   on("keydown", (e) => { if (e.code === "KeyH" && !e.repeat) transportUi?.openRadio(); });
-  if (kit) menu.addProvider((ctx) => {
+  if (kits.size) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
-    if (ctx.self) return kit.where === "carried" ? [{ id: "kit_down", label: "Set the kit bag down", run: kitAction }] : [];
-    return kit.where !== "carried" && bagInReach() ? [{ id: "kit_up", label: "Pick up the kit bag", run: kitAction }] : [];
+    const held = bagsOnMe();
+    if (ctx.self) return [...kits].filter(([, b]) => b.where === "carried")
+      .map(([k]) => ({ id: `kit_down_${k}`, label: `Set the ${bagName(k).toLowerCase()} down`, run: () => kitAction(k) }));
+    return [...kits].filter(([, b]) => b.where !== "carried" && bagInReach(b)).map(([k]) => ({
+      id: `kit_up_${k}`, label: `Pick up the ${bagName(k).toLowerCase()}`,
+      ...(canCarry(held, k) ? {} : { disabled: true, reason: "Your hands are full." }),
+      run: () => kitAction(k) }));
   });
 
   // The monitor/defibrillator: carried apart from the jump bag, set down at the patient's side,
@@ -947,9 +976,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ctx.self || !ctx.onFoot || !pt || !ctx.mesh || !isUnder(ctx.mesh, pt.root)) return [];
     const talk = talkEntries({ id: "patient", name: "the patient" }, ctx.distance);
     if (ctx.distance > sceneUi.reach) return [{ id: "reach", label: `${Subj} ${be} out of reach`, disabled: true, reason: `Step up to ${pr.obj} first.` }, ...talk];
-    // Rousing him and looking at him need nothing out of the bag; everything else does.
-    const own = sceneUi.actions().filter((a) => !PATROL || PATROL_KIT.has(a.id)).map((a) => (a.id === "rouse" || a.id === "look" || bagHandy() ? a
-      : { ...a, children: undefined, disabled: true, reason: "That is in the kit bag." }));
+    // What an action needs is in one particular bag (call/loadCarry.js), read off that bag's own
+    // contents in gear.js. Anything that needs no gear, or that the table has never heard of, goes
+    // through: a new action must not be silently locked away in a bag nobody packed.
+    const here = bagsHere();
+    const own = sceneUi.actions().filter((a) => !PATROL || PATROL_KIT.has(a.id)).map((a) => {
+      const miss = missingBagFor(a.id, here);
+      return miss ? { ...a, children: undefined, disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : a;
+    });
     const mon = monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorEntries }] : [];
     return [...talk, ...medical.group(own), ...mon, ...(partner && !PATROL ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
   });
@@ -1060,7 +1094,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const at = patientSpine();
     if (!mover || mover.mode === "seat" || !at || Vector3.Distance(mover.position, at) > 6) return "Your partner is not with the patient.";
     if (sceneUi?.hands.bagHelper) return `${partner.name} is squeezing the bag.`;
-    if (t.kit && !bagHandy()) return "That is in the kit bag.";
+    const miss = bagForAction(t.id);
+    if (miss && !bagsHere().includes(miss)) return `That is in the ${bagName(miss).toLowerCase()}.`;
     if (t.id === "fetchMonitor" && (!monitor || monitor.where !== "stowed")) return "The monitor is not in the ambulance.";
     return partner.refusal(t.id);
   }
@@ -1157,7 +1192,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     oxygen?.update(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
-      kit, cot, holdingCot, cotHandle }) : null;
+      kit: [...kits.values()].find((b) => b.where === "carried") ?? null, cot, holdingCot, cotHandle }) : null;
     if (mover) {
       let work = null;
       if (onPatient && at) {
@@ -1215,7 +1250,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (patrol) {
     const start = patrolStart(MAP, MAP.callAddress);
     foot.enter({ x: start.x, z: start.z }, start.yaw);
-    kit?.carry();
+    // A patrol responder walks in with what one person can carry: the airway bag on the back and
+    // the drug box in a hand. The trauma bag stays with the truck, which is the choice this makes
+    // for them because they never had the truck to choose from.
+    for (const k of ["airway", "drug"]) kits.get(k)?.carry();
     // The county crew drives with the player out of the cab: the seated figure moves to the wheel.
     if (partnerPerson) partnerPerson.root.position.x = -0.46;
   }
@@ -1535,7 +1573,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, orderPartner, rearPoint, doors, kit, kitAction, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();
