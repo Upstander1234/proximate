@@ -46,7 +46,12 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     panic: 0.55,          // they called 911 and are standing in the doorway: not calm to start with
     reassured: 0,
     toldToStandBack: false,
-    seen: { breathing: null, awake: false, vomits: 0, cyanosis: null },
+    // Null is "have not looked yet", not "no": a reaction fires on a CHANGE, so the first look only
+    // sets the baseline. awake and vomits used to start false and 0, which read as "he was not awake
+    // and had not been sick" and fired on the first tick for every patient who was already awake or
+    // had already vomited when the crew were dispatched. Measured: bowelObstruction handed over
+    // "Oh my god. She's awake" at 0.0 s, before the ambulance had moved.
+    seen: { breathing: null, awake: null, vomits: null, cyanosis: null },
     lastSpokeAt: -99,
     lastAskedAt: -99,
     askedBack: 0,         // how many times they have asked the crew the same thing
@@ -84,9 +89,9 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     if (state.seen.breathing !== null && state.seen.breathing !== bre && quiet) {
       say = bre === "none" ? `"${Subj} stopped. ${Subj} stopped breathing, ${pr.subj} was breathing a second ago!"`
         : `"${Subj}'s breathing. Is that ${pr.subj}? Is ${pr.subj} breathing?"`;
-    } else if (!state.seen.awake && signs.awake && quiet) {
+    } else if (state.seen.awake === false && signs.awake && quiet) {
       say = `"Oh my god. ${Subj}'s awake. ${Subj}'s awake, look at ${pr.obj}."`;
-    } else if (signs.vomits > state.seen.vomits && quiet) {
+    } else if (state.seen.vomits !== null && signs.vomits > state.seen.vomits && quiet) {
       say = `"${Subj}'s being sick, ${pr.subj}'s going to choke, do something!"`;
     } else if (state.seen.cyanosis && state.seen.cyanosis !== signs.cyanosis && blue && quiet) {
       say = `"${Subj}'s going gray. Look at ${pr.poss} lips."`;
@@ -102,7 +107,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
             : `"Please. Please do something."`;
     }
     if (say) state.lastSpokeAt = t;
-    state.seen = { breathing: bre, awake: state.seen.awake || signs.awake, vomits: signs.vomits, cyanosis: signs.cyanosis };
+    state.seen = { breathing: bre, awake: !!state.seen.awake || signs.awake, vomits: signs.vomits, cyanosis: signs.cyanosis };
 
     // Where they want to be. Panic pulls them in; being told to stand back pushes them out until
     // something new frightens them.

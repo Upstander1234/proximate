@@ -226,8 +226,18 @@ export function createPatientRuntime(scenario = "od") {
     arrive() { s.onSceneAt ??= s.t; },
     /** Scripted events that have happened since the last call. */
     takeEvents: () => happened.splice(0),
-    /** A6: what the patient and the bystander have done since the last call. */
-    takeChanges: () => changes.splice(0),
+    /**
+     * A6: what the patient and the bystander have done since the last call.
+     *
+     * Nothing is handed over until the crew are at the patient's side. Physiology runs from
+     * dispatch and the transitions are still tracked, so a patient who goes under on the drive is
+     * found under; what is dropped is the TELLING of it, because the crew were in the truck and saw
+     * none of it. Scripted scenario events already wait for arrival the same way (see the event
+     * loop above). Measured before this: the daughter's "Oh my god. She's awake" reached the
+     * observation feed at 0.0 s, and the overdose caller's three pleas at 20 s, 65 s and 110 s,
+     * all while the ambulance was still driving.
+     */
+    takeChanges: () => { if (s.onSceneAt == null) { changes.length = 0; return []; } return changes.splice(0); },
     /** The player's hands or a device are holding the airway open (patientSigns.js reads it). */
     holdingAirway: (on) => { airwayHeld = !!on; },
     refusal, family,
