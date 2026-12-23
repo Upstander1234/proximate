@@ -1332,6 +1332,33 @@ of the code, not a measurement: grep and confirm before building on it.
 
 ---
 
+- **A fibrillating ventricle is scored as nearly quiescent.** Measured, not
+  read: with `pat.rhythm` held at `"VF"`, `updateMyocardialOxygen` reports
+  `coronaryFlow` 0.00 and `myoO2Balance` a flat -0.200 for as long as the arrest
+  lasts, so `pat.atp` drains at 0.03 per minute and takes about 33 minutes of
+  zero coronary flow to reach its floor. The supply side is right, and the
+  demand side is the problem: the balance says a fibrillating myocardium
+  consumes 0.2 against a resting coronary supply near 3.5, about six percent of
+  resting demand. Fibrillation is not a resting state, and the real ischemic
+  fibrillating heart depletes its high-energy phosphates in minutes. Everything
+  downstream of `pat.atp` inherits this: contractility's `atpFactor`, the
+  QRS-width and AV-conduction terms, the ischemic ectopy substrate, the
+  defibrillation-success limb, and now the post-arrest stun in section 5, which
+  is taken from the ATP nadir and is therefore shallow for the same reason. This
+  is the one defect here whose fix changes behaviour in every arrest and every
+  shock in the game, so it wants its own measured pass rather than a coefficient
+  nudge.
+- **The post-ROSC adrenergic surge outweighs everything it is supposed to
+  compete with.** Measured on a patient arrested ten minutes and shocked back:
+  `beta1Tone` sits at 0.88 five minutes after the rhythm returns, against a
+  resting 0.175, and decays slowly from there; `svr` holds near 1500 and the
+  mean pressure runs 116 to 118 while the ventricle is stunned and vasoplegic.
+  So the engine's post-arrest patient is hyperadrenergic, vasoconstricted and
+  high-output, which is the opposite of the post-arrest shock the literature
+  describes. A real early hypertensive phase does exist, so the surge itself is
+  not wrong; its size and its decay are what need measuring against the eight
+  hours of falling cardiac index in section 5's sources.
+
 ## 12. Order
 
 1. Airway patency as continuous state. Unblocks 3.2 to 3.5, the position item

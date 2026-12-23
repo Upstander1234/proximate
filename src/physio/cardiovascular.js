@@ -1044,6 +1044,9 @@ export function updateCardiovascular(pat, dt) {
   pat._edvScale = bodyScale;
 
   // ---- Contractility as a chased state variable ----
+  // Post-arrest stunning and vasoplegia are set before contractility reads them,
+  // so a returned rhythm is weak on the same tick rather than one tick later.
+  updatePostArrest(pat, dt);
   updateContractility(pat, dt);
 
   // ---- Ventricular-arterial coupling (ESPVR / Ea) ----
@@ -2854,6 +2857,92 @@ function updateValves(pat, dt) {
   pat.mitralRegurgStructural = clamp(approach(pat.mitralRegurgStructural ?? 0, mrStructuralTarget, dt, mrsTau), 0, 0.9);
   pat.aorticRegurgStructural = clamp(approach(pat.aorticRegurgStructural ?? 0, arStructuralTarget, dt, arsTau), 0, 0.9);
 }
+// POST-CARDIAC-ARREST SYNDROME — what an arrest leaves behind once a rhythm
+// comes back, which this engine had no state for at all.
+//
+// THE GAP IT CLOSES: the only post-ROSC state here was pat._rosc, and that is
+// not one. It is a quarter-second confirmation timer inside the PEA branch of
+// updateRhythm: it counts up while output holds, converts the rhythm, and
+// resets itself to zero on the same line. Nothing survived it. So a patient
+// resuscitated after twelve minutes down was, the instant the monitor showed
+// sinus, indistinguishable from a patient who had never arrested — full
+// contractility once pat.atp recovered on its six-minute tau, no vasoplegia,
+// and neuro.js's reperfusion-injury term reading a field that had already been
+// zeroed. The engine had the pieces (atp, brainInjury, vasodilation, the
+// stunning idiom acsStun uses) and nothing joining them.
+//
+// THE MECHANISM: Neumar et al., "Post-cardiac arrest syndrome" (Circulation
+// 2008;118:2452-83) describes four components, of which three are in scope for
+// a call: brain injury, myocardial dysfunction, and the systemic
+// ischemia-reperfusion response. The fourth, the precipitating pathology, is
+// whatever condition arrested the patient and is already modelled.
+//
+// MYOCARDIAL DYSFUNCTION. Laurent et al. (JACC 2002;40:2110-6) found 49% of
+// 148 resuscitated patients developed early shock at a median of 8 hours, with
+// a cardiac index of 2.1 L/min/m2 at the 8th hour recovering to 3.2 at 24 and
+// 3.7 at 72, against normal or low filling pressures. It "begins early, within
+// minutes after ROSC". Against a normal index near 3.5 that nadir is a fall of
+// roughly 40%, but part of it is the vasoplegia and preload this engine models
+// on their own axes, so the contractility share is less than the whole. 0.35
+// maximum depression at full stun sits just above the 0.30 acsStun uses for
+// regional post-MI stunning, which is the right ordering: an arrest ischemizes
+// the whole ventricle, an infarct one territory.
+//
+// WHY IT RIDES ON THE ATP NADIR rather than on a downtime curve: the engine
+// already computes what the myocardium actually suffered. During an arrest
+// coronary perfusion pressure collapses, supply goes to zero and
+// updateMyocardialOxygen drains pat.atp at a rate proportional to the
+// shortfall, so the nadir encodes both how long the heart was down and how well
+// it was compressed. Taking the stun from that depth is a mechanism; a curve
+// fitted to minutes of downtime would be a number. It also means better CPR
+// genuinely buys a less stunned heart, which is the thing a medic should be
+// able to feel in the numbers afterwards.
+//
+// VASOPLEGIA. Adrie et al. (Circulation 2002;106:562-8) characterized the
+// post-ROSC state as a "sepsis-like" syndrome, and the same reviews describe
+// severe vasodilation from that generalized inflammatory response, with
+// vasopressors often maintained to 72 hours. That is the lesion pat.vasodilation
+// already represents, so this writes it on the same Math.max ratchet
+// inflammation.js and the anaphylaxis ramp use rather than inventing an axis.
+// 0.25 at full stun keeps it below INFLAM_VASO_CEIL's 0.3 for a fully
+// cytokine-driven septic patient, which is the right ordering for a first hour.
+//
+// RECOVERY. Laurent has the index back to normal by 72 hours and the reviews
+// call the dysfunction completely reversible within 48 to 72. A tau of that
+// scale is flat across any call, which is the point: nothing the crew does in
+// forty minutes un-stuns the ventricle. It is given a real tau anyway rather
+// than being frozen, so a long interfacility leg behaves.
+const ARREST_STUN_DEPRESSION = 0.35;  // contractility depression at full post-arrest stun
+const ARREST_VASO_CEIL = 0.25;        // vasodilation contribution at full post-arrest stun
+const ARREST_STUN_TAU = 3600;         // minutes (~60 h), within the 48-72 h reversal window
+function updatePostArrest(pat, dt) {
+  const arrested = !PERFUSING.includes(pat.rhythm);
+  if (arrested) {
+    // Track the worst the myocardium got, not where it is now: atp climbs back
+    // on its own six-minute tau the moment flow returns, so reading it after
+    // ROSC would miss the insult entirely.
+    pat._arrestAtpNadir = Math.min(pat._arrestAtpNadir ?? 1, pat.atp ?? 1);
+    pat._wasArrested = true;
+    pat.minSinceRosc = 0;
+    return;
+  }
+  if (pat._wasArrested) {
+    // A perfusing rhythm has just returned. Convert the nadir into stunning
+    // once, on the same Math.max ratchet the other stun states use, so a
+    // patient who arrests twice keeps the worse of the two.
+    pat._wasArrested = false;
+    pat.arrestStun = Math.max(pat.arrestStun || 0, Math.max(0, 1 - (pat._arrestAtpNadir ?? 1)));
+    pat._arrestAtpNadir = 1;
+  }
+  if ((pat.arrestStun || 0) > 0) {
+    pat.minSinceRosc = (pat.minSinceRosc || 0) + dt;
+    pat.arrestStun = Math.max(0, pat.arrestStun - (pat.arrestStun / ARREST_STUN_TAU) * dt);
+    // The sepsis-like vasodilation of the systemic ischemia-reperfusion
+    // response, through the handle that already exists for distributive shock.
+    pat.vasodilation = Math.max(pat.vasodilation || 0, ARREST_VASO_CEIL * pat.arrestStun);
+  }
+}
+
 function updateContractility(pat, dt) {
   let base = (pat.contractilityFactor ?? 1);
   if (pat.ageProfile.isNeonate()) base *= 0.75;
@@ -2946,7 +3035,14 @@ function updateContractility(pat, dt) {
   // same slow-tau template takotsuboStun already uses for an analogous,
   // longer-scale phenomenon. 0.3 max depression at full stun, same
   // magnitude takotsubo's own sustained term uses.
-  const stunFactor = 1 - 0.3 * clamp(pat.acsStun ?? 0, 0, 1);
+  // Two stunned-myocardium states can coexist (an infarct that arrested), and
+  // they are the same lesion in different territories, so the WORSE of the two
+  // depressions binds rather than both multiplying — the MIN idiom metabolic.js
+  // uses for its three oxygen ceilings. With no arrest this is identical to
+  // what it was: ARREST_STUN_DEPRESSION * 0 is zero.
+  const stunDepression = Math.max(0.3 * clamp(pat.acsStun ?? 0, 0, 1),
+    ARREST_STUN_DEPRESSION * clamp(pat.arrestStun ?? 0, 0, 1));
+  const stunFactor = 1 - stunDepression;
 
   // Direct pharmacological negative inotropy (see myocardialDepression in
   // pk.js). Separate from the adrenergic term because it acts on the myocyte
