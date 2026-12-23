@@ -1425,6 +1425,36 @@ export class Patient {
     this.lastUpdate = s.t;
   }
 
+  // Re-aim the baselines that pulmonaryReserve and renalReserve scaled at
+  // construction. Both traits are baked into compliance, airway and tissue
+  // resistance and baseGfr BEFORE any condition modifier is applied, so a
+  // suite that sets the trait afterwards leaves the derived baseline sitting
+  // on the drawn value: two supposedly identical pinned patients were
+  // measured 13.5% apart on GFR and 12-14% apart on work of breathing and
+  // airway resistance. Rescaling by the ratio between the old trait and the
+  // new one is exact and keeps every later modifier intact (copd's 1.6 on
+  // compliance, renalDisease's 0.5 on baseGfr), which re-deriving from the
+  // formula would wipe. Nothing in the game calls this; it exists so the
+  // verification suites can pin a patient without copying the formulas out
+  // of this constructor.
+  setReserveTraits({ pulmonaryReserve, renalReserve } = {}) {
+    const root = Math.sqrt(this.massScale ?? 1);
+    if (pulmonaryReserve != null && pulmonaryReserve !== this.pulmonaryReserve) {
+      const old = this.pulmonaryReserve || 1;
+      this.compliance *= pulmonaryReserve / old;
+      const r = Math.max(0.3, root * old) / Math.max(0.3, root * pulmonaryReserve);
+      this.airwayResistance *= r;
+      this.tissueResistance *= r;
+      this.pulmonaryReserve = pulmonaryReserve;
+    }
+    if (renalReserve != null && renalReserve !== this.renalReserve) {
+      const r = renalReserve / (this.renalReserve || 1);
+      this.baseGfr *= r;
+      this.gfr *= r;
+      this.renalReserve = renalReserve;
+    }
+  }
+
   vitals() {
     const filter = (key, raw, range) => {
       if (this._noise[key] == null) this._noise[key] = raw;
