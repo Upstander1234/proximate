@@ -4,7 +4,7 @@
 //
 // No browser: this is the rules, not the bay's geometry, which nothing here has seen.
 import {
-  bayStaff, handsFor, teamCapacity, moveDemandKg, moveEase, createEdBed, createBedTransfer,
+  bayStaff, handsFor, crewHands, crewAtBed, teamCapacity, moveDemandKg, moveEase, createEdBed, createBedTransfer,
   BED_TRAVEL, BED_READY_H, BED_LEFT_H, SLIDE_TOL, FRICTION, TEAM_FACTOR, REFUSE_EASE, SLIDE_S, MAX_GAP,
 } from "../sim3d/call/edBay.js";
 import { createStretcher, HEIGHTS } from "../sim3d/equipment/stretcher.js";
@@ -277,6 +277,65 @@ function readyCot({ heightIndex = 7, strapped = false, brake = true, rail = "dow
   withBed.attachBedTransfer(createBedTransfer({ cot: readyCot({}), bed: withBed.bay.bed, staff: withBed.staffNow(300) }));
   check("with a bed they cannot clear until the patient is on it",
     withBed.clear(330) === false && withBed.patientToBed(340) && withBed.clear(350) === true, withBed.state.phase);
+}
+
+console.log("== hands that are actually free");
+{
+  check("a plain number still means that many free hands, as every caller passed before",
+    crewHands(2) === 2 && crewHands(0) === 0 && crewHands() === 2, `${crewHands(2)} / ${crewHands(0)} / ${crewHands()}`);
+
+  const both = crewAtBed({ crew: 2 });
+  check("two of us with nothing in our hands is two", crewHands(both) === 2, `${crewHands(both)} free of ${both.length}`);
+
+  const held = crewAtBed({ crew: 2, airwayHeld: true });
+  check("a player holding the airway is not on the count of three", crewHands(held) === 1,
+    `${crewHands(held)} free, ${held.find((m) => m.busy)?.busy}`);
+
+  const working = crewAtBed({ crew: 2, partner: { name: "Dana", job: { task: { name: "12-lead" } } } });
+  check("nor is a partner part way through a job", crewHands(working) === 1,
+    `${crewHands(working)} free, ${working.find((m) => m.busy)?.busy}`);
+
+  const fetching = crewAtBed({ crew: 2, fetch: { id: "cot" } });
+  check("nor one away at the truck for something", crewHands(fetching) === 1, `${crewHands(fetching)} free`);
+
+  const neither = crewAtBed({ crew: 2, bagging: true, partner: { name: "Dana", job: { task: { name: "line" } } } });
+  check("and a crew with both pairs of hands full is nobody", crewHands(neither) === 0, `${crewHands(neither)} free`);
+
+  check("the bay's own helpers are counted the same either way",
+    handsFor(bayStaff(["team"], true), both) === handsFor(bayStaff(["team"], true), 2),
+    `${handsFor(bayStaff(["team"], true), both)} hands`);
+  check("and a busy crew takes its hands off that total",
+    handsFor(bayStaff(["team"], true), held) === handsFor(bayStaff(["team"], true), both) - 1,
+    `${handsFor(bayStaff(["team"], true), held)} against ${handsFor(bayStaff(["team"], true), both)}`);
+
+  // The count that matters is the one at the lift, not at the time the transfer was built.
+  let holding = true;
+  const live = () => crewAtBed({ crew: 2, airwayHeld: holding });
+  const before = crewHands(live);
+  holding = false;
+  check("a live count answers for the moment of the lift", before === 1 && crewHands(live) === 2,
+    `${before} with the airway held, ${crewHands(live)} once it is let go`);
+}
+
+console.log("== and fewer hands make a rougher move");
+{
+  const full = crewAtBed({ crew: 2 });
+  const short = crewAtBed({ crew: 2, airwayHeld: true });
+  const level = { weightKg: 85, surface: "sheet", dH: 0 };
+  check("a short-handed crew has less margin on a level slide",
+    moveEase({ ...level, hands: handsFor([], short) }) < moveEase({ ...level, hands: handsFor([], full) }),
+    `${moveEase({ ...level, hands: handsFor([], short) }).toFixed(2)} against ${moveEase({ ...level, hands: handsFor([], full) }).toFixed(2)}`);
+  // A height mismatch is where the lift term bites, and 12 cm is the gap this crew straddles:
+  // measured, both of them clear it and one of them does not. A bigger mismatch is beyond any
+  // number of hands, which is the module's own reason a crew matches the heights first.
+  const step = { weightKg: 85, surface: "sheet", dH: 0.12 };
+  check("and a mismatched height is where being short-handed bites",
+    moveEase({ ...step, hands: handsFor([], short) }) < 1 && moveEase({ ...step, hands: handsFor([], full) }) >= 1,
+    `${moveEase({ ...step, hands: handsFor([], short) }).toFixed(2)} against ${moveEase({ ...step, hands: handsFor([], full) }).toFixed(2)}`);
+  const big = { weightKg: 85, surface: "sheet", dH: 0.20 };
+  check("while a big one is beyond the bay's whole team as well",
+    moveEase({ ...big, hands: handsFor(bayStaff(["team"], true), full) }) < 1,
+    `ease ${moveEase({ ...big, hands: handsFor(bayStaff(["team"], true), full) }).toFixed(2)} on ${handsFor(bayStaff(["team"], true), full)} hands`);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
