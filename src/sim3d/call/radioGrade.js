@@ -65,19 +65,68 @@ export function gradePrompt(player, reference, via = "typed") {
 }
 
 /**
- * The model's answer, or null if it did not give one. Strict on purpose: anything that is not a
- * score in a JSON object is treated as no answer, and the rule below stands in.
+ * Every balanced {...} in a piece of text, in the order they start. Scanned rather than matched,
+ * because a single greedy match from the first brace to the last swallows any prose brace around
+ * the answer and any object the model wrote before it. Braces inside a string are skipped, so a
+ * reason that happens to contain one does not end the object early.
+ */
+export function jsonObjects(raw) {
+  const t = String(raw ?? "");
+  const out = [];
+  let depth = 0, start = -1, inStr = false, esc = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (inStr) {
+      if (esc) esc = false;
+      else if (c === "\\") esc = true;
+      else if (c === '"') inStr = false;
+      continue;
+    }
+    if (c === '"') { inStr = true; continue; }
+    if (c === "{") { if (depth === 0) start = i; depth++; continue; }
+    if (c === "}" && depth > 0) {
+      depth--;
+      if (depth === 0 && start >= 0) { out.push(t.slice(start, i + 1)); start = -1; }
+    }
+  }
+  return out;
+}
+
+/**
+ * The model's answer, or null if it did not give one. It still has to be a score in a JSON object,
+ * and anything else falls to the rule below; what changed is that a usable answer is no longer
+ * thrown away for the shape of what surrounds it. A model reasoning in the open writes its answer
+ * last, so the candidates are tried from the end backwards, and a trailing comma, which models
+ * produce often, is forgiven.
  */
 export function parseGrade(raw) {
   if (!raw) return null;
-  const m = String(raw).match(/\{[\s\S]*\}/);
-  if (!m) return null;
-  let o;
-  try { o = JSON.parse(m[0]); } catch { return null; }
-  const score = Number(o.score);
-  if (!Number.isFinite(score)) return null;
-  const list = (x) => (Array.isArray(x) ? x.filter((s) => typeof s === "string" && s.trim()).slice(0, 6).map((s) => s.trim().slice(0, 80)) : []);
-  return { score: Math.max(0, Math.min(100, Math.round(score))), missing: list(o.missing), good: list(o.good), by: "model" };
+  const cands = jsonObjects(raw);
+  for (let i = cands.length - 1; i >= 0; i--) {
+    let o;
+    try { o = JSON.parse(cands[i]); } catch {
+      try { o = JSON.parse(cands[i].replace(/,\s*([}\]])/g, "$1")); } catch { continue; }
+    }
+    if (!o || typeof o !== "object") continue;
+    const score = normalizeScore(o.score);
+    if (score === null) continue;
+    const list = (x) => (Array.isArray(x) ? x.filter((v) => typeof v === "string" && v.trim()).slice(0, 6).map((v) => v.trim().slice(0, 80)) : []);
+    return { score, missing: list(o.missing), good: list(o.good), by: "model" };
+  }
+  return null;
+}
+
+/**
+ * A score out of 100 from what the model wrote, or null if it wrote nothing usable. [G] A number
+ * that is not whole and sits between 0 and 1 is read as a fraction of 100: the prompt asks for
+ * 0-100, so 0.78 is not a grade anyone means, and reading it as 78 is the only reading under which
+ * it says anything. A whole 0 or 1 is left alone, because a report can genuinely be worth that.
+ */
+export function normalizeScore(raw) {
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return null;
+  const v = n > 0 && n < 1 && !Number.isInteger(n) ? n * 100 : n;
+  return Math.max(0, Math.min(100, Math.round(v)));
 }
 
 /**

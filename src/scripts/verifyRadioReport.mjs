@@ -7,7 +7,7 @@
 // the grade comes from the in-browser model when it answers and from the deterministic rule when it
 // does not; and a dictated patch is judged more gently than a typed one.
 import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, reportGaps, BAY_DELAY_S } from "../sim3d/call/radioReport.js";
-import { referenceReport, gradePrompt, parseGrade, ruleGrade, gradeRadioReport, SPEECH_ALLOWANCE } from "../sim3d/call/radioGrade.js";
+import { referenceReport, gradePrompt, parseGrade, jsonObjects, normalizeScore, ruleGrade, gradeRadioReport, SPEECH_ALLOWANCE } from "../sim3d/call/radioGrade.js";
 import { createTransport } from "../sim3d/call/transport.js";
 import { SLICE_MAP } from "../sim3d/world/maps/sliceMap.js";
 
@@ -114,6 +114,32 @@ const RECORD = {
   check("prose is not a grade", parseGrade("That was a pretty good report, I would say about 80.") === null);
   check("neither is nothing", parseGrade("") === null && parseGrade(null) === null);
   check("a grade with no score is not a grade", parseGrade('{"missing": ["everything"]}') === null);
+
+  // What a real model puts around its answer. Each of these was measured against the old single
+  // greedy match from the first brace to the last: the three with a stray brace or a second object
+  // parsed as nothing and threw a usable grade away.
+  check("a fenced block is read", parseGrade('```json\n{"score": 78, "missing": [], "good": []}\n```')?.score === 78);
+  check("so is one with prose around it", parseGrade('Here is my grade.\n\n{"score": 78}\n\nLet me know.')?.score === 78);
+  check("a brace in the prose before it no longer eats it",
+    parseGrade('The grade {out of 100} is:\n{"score": 78}')?.score === 78);
+  check("nor does one after it", parseGrade('{"score": 78}\nNote: the {ETA} was missing.')?.score === 78);
+  check("a model that thinks in the open is read by its last answer",
+    parseGrade('{"thinking": "they named the age"}\n{"score": 78}')?.score === 78
+    && parseGrade('{"score": 10}\n{"score": 78}')?.score === 78);
+  check("a trailing comma is forgiven", parseGrade('{"score": 78, "missing": [], "good": [],}')?.score === 78);
+  check("a brace inside a reason does not end the object early",
+    parseGrade('{"score": 78, "missing": ["the ETA {never given}"]}')?.missing[0] === "the ETA {never given}");
+  check("a fraction is read as a percentage, which is the only reading it has",
+    normalizeScore(0.78) === 78 && parseGrade('{"score": 0.78}')?.score === 78);
+  check("and a whole 0 or 1 is left alone, because a report can be worth that",
+    normalizeScore(1) === 1 && normalizeScore(0) === 0);
+  check("still nothing out of prose alone, so the rule stands in",
+    parseGrade("The report was good, about 78 out of 100.") === null);
+  check("the scan finds each object and skips a brace in a string",
+    jsonObjects('{"a": 1} and {"b": "{"} tail').length === 2
+    && jsonObjects("none here").length === 0);
+  check("a nested object is one candidate, not two",
+    jsonObjects('{"score": 1, "by": {"model": true}}').length === 1);
   const prompt = gradePrompt(GOOD, referenceReport(RECORD), "speech");
   check("a dictated patch tells the model to judge the content and not the wording",
     /spoken and transcribed/.test(prompt) && /generous/.test(prompt));
