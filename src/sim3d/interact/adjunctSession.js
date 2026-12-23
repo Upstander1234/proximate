@@ -2,8 +2,8 @@
 // hands. They kneel at the crown and look down the face. The mouse carries the device over the
 // mouth or the nose, the left button pushes it in, Q and E roll it in the fingers, W and S pitch
 // the tip (which is what decides whether an NPA runs along the floor of the nose or into the
-// turbinates), T holds a tongue depressor on the tongue, and Escape or the right button takes it
-// back out. Nothing is drawn to aim at and nothing says what size to use: the device is in front
+// turbinates), T holds a tongue depressor on the tongue, L draws the tip through the jelly packet
+// the airway bag carries with it, and Escape or the right button takes it back out. Nothing is drawn to aim at and nothing says what size to use: the device is in front
 // of the face and the player can see both.
 //
 // The clinical rules are in adjuncts.js, the reflex is the engine's (physio/airwayAttempt.js), and
@@ -27,6 +27,9 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const ROLL_PER_S = 130, PITCH_PER_S = 55;
 // Seconds of pushing against something that will not give before it counts as forcing it.
 const FORCE_STALL_S = 1.5;
+// Drawing the tip through the jelly. Feel settings, no anchor: a second or so for a full coat, so
+// a short press leaves a partial one, and the hand can only reach the tip while it is still out.
+const LUBE_FULL_S = 1.2, LUBE_REACH_DEPTH = 0.05;
 
 /** The seat move both devices use: carried to one opening and pushed in. */
 const seatMove = (targets) => ({
@@ -48,6 +51,7 @@ export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi,
   const built = new Map();   // "opa:4" -> the model, built once and reused
   let moves = null, live = false, before = null, locked = false, kind = null, size = null;
   let roll = 0, pitch = 0, rollAtPalate = null, stall = 0, lastDepth = 0, depressor = false;
+  let lube = 0, coating = false;
   let node = null, lastT = 0, placed = null;
 
   let audio = null, noise = null;
@@ -99,10 +103,10 @@ export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi,
       kind, lenMm: (kind === "opa" ? OPA_LEN_MM : NPA_LEN_MM)[size],
       measureMm: kind === "opa" ? f.opaMm : f.npaMm,
       depth: moves?.state.depth ?? 0, roll, rollAtPalate, pitch,
-      // An NPA out of the airway bag is lubricated as it comes: the kit carries the jelly with it.
-      // A dry insertion would need a player who went looking for one without it, which the kit
-      // cannot currently express, so this is 1 and the dry case is rules-only for now.
-      lubricated: 1,
+      // How much jelly is on the tip. It comes out of the bag at 0: the packet is in the bag
+      // beside the device, and coating it is a step of the player's own. An OPA is not lubricated
+      // in practice and adjuncts.js does not read this for one, so 0 is right for both.
+      lubricated: lube,
       peakForce: clamp(stall / FORCE_STALL_S, 0, 1),
       depressor, child: false,
     };
@@ -114,6 +118,7 @@ export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi,
     moves = createMoves(RULES[kind]);
     roll = kind === "opa" ? 180 : 0;   // an OPA comes out of the bag the way it goes in: inverted
     pitch = 0; rollAtPalate = null; stall = 0; lastDepth = 0; depressor = false; placed = null;
+    lube = 0; coating = false;   // a fresh device and a fresh packet
     live = true;
     node = model(kind, size);
     node.setEnabled(true);
@@ -177,6 +182,12 @@ export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi,
     if (keys.has("KeyE")) roll = (roll + ROLL_PER_S * dt) % 360;
     if (keys.has("KeyW")) pitch = clamp(pitch + PITCH_PER_S * dt, -40, 60);
     if (keys.has("KeyS")) pitch = clamp(pitch - PITCH_PER_S * dt, -40, 60);
+    // Jelly on the tip, while the tip is still out where the hand can reach it. A full coat takes
+    // LUBE_FULL_S, so a brief press leaves a partial one and adjuncts.js's own LUBE_MIN decides
+    // whether that was enough; nothing here judges it. Once the tip is in the nose it is too late,
+    // which is the whole of the rule: the step comes before the insertion or not at all.
+    coating = keys.has("KeyL") && s.depth <= LUBE_REACH_DEPTH;
+    if (coating) lube = Math.min(1, lube + dt / LUBE_FULL_S);
     moves.tick(dt);
     // Forcing it: the button held while the device is not going anywhere.
     if (s.grip && s.depth <= lastDepth + 1e-6 && s.depth < 1) stall += dt; else stall = Math.max(0, stall - dt * 0.5);
@@ -216,8 +227,9 @@ export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi,
       : f.nose.add(f.up.scale(0.07)).add(right.scale(-0.1)).add(f.out.scale(-0.06));
     handsOn.hold({
       R: hold, pose: mixPose(HAND_POSES.pinch, HAND_POSES.wrap, s.grip ? 0.5 : 0), grip: 1,
-      L: depressor ? f.mouth.add(f.out.scale(0.035)).add(right.scale(-0.03)) : steady,
-      poseL: depressor ? "pinch" : "cradle",
+      L: coating ? at.add(z2.scale(0.05)).add(x1.scale(-0.02))
+        : depressor ? f.mouth.add(f.out.scale(0.035)).add(right.scale(-0.03)) : steady,
+      poseL: coating || depressor ? "pinch" : "cradle",
     });
   }
 
