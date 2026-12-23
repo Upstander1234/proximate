@@ -1,7 +1,7 @@
 // verifyShiftScore.mjs: the end-of-shift score (Medical Education Mode in 3D) and the Zero-To-Hero QA
 // review (src/sim3d/shift/shiftScore.js). Pure: no browser.
 //   node src/scripts/verifyShiftScore.mjs
-import { rateCall, shiftScore, shiftScoreLines, qaReview, gradeOf } from "../sim3d/shift/shiftScore.js";
+import { rateCall, shiftScore, shiftScoreLines, qaReview, gradeOf, CHART_WEIGHT, RADIO_WEIGHT } from "../sim3d/shift/shiftScore.js";
 import { JOBS } from "../campaign/life.js";
 
 let pass = 0, fail = 0;
@@ -12,7 +12,9 @@ const call = (o = {}) => ({ scen: "od", title: "Maria Lopez", complaint: "found 
   died: false, vitals: stable, measured: ["pr", "bp", "spo2"], handoff: true, findings: 4, treatments: ["naloxone"],
   // A complete call now includes the patch to the receiving hospital, graded against a reference for
   // that call (call/radioGrade.js). A call that transported and never called ahead is not complete.
-  radio: { score: 100, via: "typed" }, ...o });
+  // And the chart, audited against the record (call/careReport.js). A call whose chart does not
+  // match what happened is not complete either, however well the call itself was run.
+  radio: { score: 100, via: "typed" }, chart: { score: 100 }, ...o });
 
 // A call's rating.
 const best = rateCall(call());
@@ -72,6 +74,29 @@ ok(!digits(bad), "no numbers in a hard review either");
 ok(qaReview([], {}).paragraphs.length === 1, "a shift with no closed call has nothing to review");
 const again = qaReview([call(), call({ scen: "x" })], { id: "ift", uniform: "ift" });
 ok(JSON.stringify(again) === JSON.stringify(qaReview([call(), call({ scen: "x" })], { id: "ift", uniform: "ift" })), "the same shift reads the same way twice");
+
+
+// The chart's place in the score.
+{
+  const noChart = rateCall(call({ chart: null }));
+  ok(noChart.practice === 100 - CHART_WEIGHT && noChart.gaps.includes("no patient care report filed"),
+    `a call with no chart loses exactly the chart's weight (${noChart.practice})`);
+  const badChart = rateCall(call({ chart: { score: 40 } }));
+  ok(badChart.practice === 100 - Math.round(CHART_WEIGHT * 0.6)
+    && badChart.gaps.includes("the chart does not match the record"),
+    `a chart that does not match the record costs most of it (${badChart.practice})`);
+  const okChart = rateCall(call({ chart: { score: 80 } }));
+  ok(okChart.practice > badChart.practice && !okChart.gaps.some((g) => /chart/.test(g)),
+    `a chart with a gap in it costs a little and is not called out (${okChart.practice})`);
+  ok(rateCall(call({ kind: "patrol", chart: null, radio: null, handoff: false })).gaps
+    .every((g) => !/chart/.test(g)), "a patrol call files no chart and is not marked down for it");
+  ok(rateCall(call()).chart === 100 && noChart.chart === null,
+    "the rating carries the chart's own score, as it carries the patch's");
+  // The chart is worth less than the patch, which reaches a team about to receive this patient.
+  ok(CHART_WEIGHT < RADIO_WEIGHT, `the chart is worth less than the patch (${CHART_WEIGHT} to ${RADIO_WEIGHT})`);
+  // The axis still adds to exactly 100, which is what makes a part's weight mean anything.
+  ok(rateCall(call()).practice === 100, "and the parts of the practice axis still add to 100");
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

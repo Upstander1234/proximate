@@ -290,6 +290,28 @@ export async function reviewCareReportJudged({ text, record = {}, judge = null }
 }
 
 /**
+ * [G] What each kind of fault costs a chart, out of 100. The ordering is the one `reviewLines`
+ * already states and for the same reason: a gap is incompleteness, a wrong number is a chart that
+ * will be believed and is not true, and a claim the record does not hold is the worst of the three
+ * because the other two are omissions and that one is an assertion. A chart with nothing written is
+ * not a chart at a discount; it is zero.
+ */
+export const CHART_FAULTS = { missing: 7, wrong: 14, unsupported: 20 };
+
+/**
+ * A chart's own score out of 100, from the audit of it. Deductions rather than credit, because the
+ * audit is a list of what is wrong with a chart and says nothing about the quality of one that has
+ * nothing wrong with it: a true, complete chart is a 100 here whether it is well written or bare.
+ */
+export function chartScore(review) {
+  if (!review || !review.filed) return 0;
+  const cost = (review.missing ?? []).length * CHART_FAULTS.missing
+    + (review.wrong ?? []).length * CHART_FAULTS.wrong
+    + (review.unsupported ?? []).length * CHART_FAULTS.unsupported;
+  return Math.max(0, Math.min(100, 100 - cost));
+}
+
+/**
  * The audit as lines a screen can print. Ordered worst first: a wrong number in a chart
  * is a bigger problem than a gap in it, and a claim that nothing supports is bigger than
  * both, because the other two are incompleteness and that one is not.

@@ -72,6 +72,7 @@ import { createMonitor } from "../equipment/monitor.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
 import { createTransportUi } from "../call/transportUi.js";
+import { chartScore } from "../call/careReport.js";
 import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
@@ -1222,6 +1223,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // The radio patch and its grade, which the shift score weighs (shift/shiftScore.js). Null when
       // nothing was called ahead, which is what the score marks.
       radio: transportUi?.radioGrade ?? null,
+      // The chart's own score, from the audit of it against the record, so the shift score can
+      // weigh the written record beside the spoken patch (call/careReport.js).
+      chart: transportUi?.chartReview ? { score: chartScore(transportUi.chartReview) } : null,
       treatments: [...kinds("dose"), ...kinds("procedure")].map((e) => e.id),
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60),
     };
