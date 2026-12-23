@@ -29,7 +29,11 @@ export const MEDICAL_MENU = [
   // Gloves go on before you touch anybody, and it is one press, so it stays on the
   // ring itself rather than costing a slide into a group of one.
   { loose: "gloves" },
-  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "avpu", "look", "pupils", "skin"] },
+  // The blood sugar sits with the exam, not with circulation: the reason anyone reaches for the
+  // meter is the mental status in front of them, which is what the rest of this group is about.
+  // It is not where the blood came from (that would be the cuff-under-circulation reasoning this
+  // menu already rejects below).
+  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "avpu", "look", "pupils", "skin", "gluc"] },
   // Open it, clear what is in it, then hold it open with a device.
   { id: "med_airway", label: "Airway", ids: ["airway", "suction", "adjunct"] },
   // Measure it, then treat it, escalating: the oximeter reads the oxygenation, the
