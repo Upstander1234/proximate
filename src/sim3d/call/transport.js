@@ -186,13 +186,19 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       return true;
     },
 
-    giveHandoff(t, text) {
+    /**
+     * `asked` is what the receiving team says back, already worked out by whoever has the record
+     * (call/edStaffTalk.js bayQuestions, through transportUi). It is noted and nothing more: this
+     * file does not know the vocabulary and should not learn it.
+     */
+    giveHandoff(t, text, asked = []) {
       if (!at("atHospital")) return false;
       state.phase = "handoff"; state.handoffAt = t; report = text ?? null;
       const waited = state.teamReadyAt != null && t < state.teamReadyAt;
       note(t, waited
         ? "You give the report to the one nurse who is there. The rest of the team arrives as you finish."
         : "Handoff given to the receiving team.");
+      for (const line of asked ?? []) note(t, line);
       return true;
     },
 
