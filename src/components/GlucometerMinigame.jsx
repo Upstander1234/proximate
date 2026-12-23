@@ -5,12 +5,18 @@ import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import MinigameVitalsStrip from "./MinigameVitalsStrip.jsx";
 import EquipmentCard from "./EquipmentCard.jsx";
 import HintToggle from "./HintToggleMinigame.jsx";
+import { meterReading } from "../call/glucometer.js";
 
 // Fingerstick glucose: strip in, clean the site and let it dry, lance the side
-// of the fingertip, squeeze a good drop (too little gives an error, too hard
-// dilutes it with tissue fluid), apply it to the strip, wait for the reading.
-// SUCCESS re-enters start() with _skipMinigame, so the real reading still comes
-// from the existing "Blood glucose" action.
+// of the fingertip, squeeze a good drop, apply it to the strip, wait for the
+// reading. Too little blood and the meter errors. Too much squeezing, or a site
+// still wet with alcohol, and the drop is diluted: the meter still reads, and it
+// reads low, which is what call/glucometer.js works out and what the LCD shows.
+// The file used to say "reads falsely low" on both of those and then give no
+// reading at all, so the warning was true of nothing.
+//
+// SUCCESS carries the technique back, the way the manual BP carries the player's
+// own marked pressures, and App.jsx charts what the meter showed.
 const btn = (bg, bd, col) => ({ background: bg, border: `1px solid ${bd}`, color: col, borderRadius: 6, padding: "8px 10px", fontSize: 12, cursor: "pointer", width: "100%" });
 const GO = btn("#122A18", C.hr, C.hr);
 const NEUTRAL = btn("#10151A", C.line, C.text);
@@ -89,10 +95,15 @@ export default function GlucometerMinigame({ open, kind, pat, assist, interrupte
   if (!open || kind !== "gluc") return null;
   const tol = assistToleranceMult(assist);
   const lo = 0.4 - 0.1 * (tol - 1), hi = 0.8 + 0.1 * (tol - 1);
-  // The real glucose value, read the same way MinigameVitalsStrip already
-  // does — shown directly on the drawn meter's own LCD once the read
-  // finishes, instead of only appearing in a separate log line afterward.
-  let meterGlu = null; try { const raw = pat?.vitals?.().glu; meterGlu = raw == null ? null : Math.round(raw); } catch { meterGlu = null; }
+  // What the METER reads, on its own LCD, which is not the engine's true glucose:
+  // a shut-down capillary bed and a diluted drop both read low (call/glucometer.js).
+  // Computed from the technique so far, so the number on the screen is the one the
+  // player earned and the one actions.js charts.
+  const technique = { drop, milked: drop > hi, wet: cleaned && !dry };
+  let meterGlu = null;
+  try { meterGlu = pat?.glucose == null ? (pat?.vitals?.().glu ?? null) : meterReading(pat, technique).mgdl; }
+  catch { meterGlu = null; }
+  if (meterGlu != null) meterGlu = Math.round(meterGlu);
   const fail = (why) => setFlash({ ok: false, why });
   const line = (t) => <><div style={{ fontSize: 12, color: C.faint, marginBottom: 8 }}>{t}</div><HintToggle k="glucometer" /></>;
 
@@ -105,7 +116,7 @@ export default function GlucometerMinigame({ open, kind, pat, assist, interrupte
       <button style={dry ? NEUTRAL : GO} onClick={() => setDry(true)} disabled={!cleaned}>{dry ? "Dry" : "Let it dry"}</button>
       <div style={{ height: 8 }} />
       <button style={GO} onClick={() => (!cleaned ? fail("You never cleaned the site. Residue on the finger, e.g. sugar, gives a false reading.")
-        : !dry ? fail("You lanced through wet alcohol. It dilutes the sample and gives a false reading.") : setStep(2))}>Continue</button></>);
+        : setStep(2))}>Continue</button></>);
     if (step === 2) return (<>{line("The lancet is ready.")}
       <button style={GO} onClick={() => setStep(3)}>Lance the side of the finger</button></>);
     if (step === 3) return (<>{line("Press and hold on the fingertip.")}
@@ -113,7 +124,7 @@ export default function GlucometerMinigame({ open, kind, pat, assist, interrupte
         <div style={{ width: `${drop * 100}%`, height: "100%", background: C.amber, borderRadius: 4 }} />
       </div>
       <button style={NEUTRAL} onClick={() => (drop < lo ? fail("Not enough blood. The meter throws an error.")
-        : drop > hi ? fail("You milked it too hard. Tissue fluid dilutes the drop and reads falsely low.") : setStep(4))}>Use this drop</button></>);
+        : setStep(4))}>Use this drop</button></>);
     if (step === 4) return (<>{line("A drop sits on the fingertip.")}
       <button style={GO} onClick={() => setStep(5)}>Apply the drop to the strip</button></>);
     return (<>{line(wait >= 5 ? "Reading on the meter's own screen." : "Reading...")}
@@ -140,7 +151,7 @@ export default function GlucometerMinigame({ open, kind, pat, assist, interrupte
         {flash && (
           <div style={{ marginTop: 12 }}>
             <div style={{ fontSize: 13, color: flash.ok ? "#7CD68A" : C.red, marginBottom: 10 }}>{flash.why}</div>
-            <button style={NEUTRAL} onClick={() => (flash.ok ? onResolve(PROCEDURE_OUTCOME.SUCCESS) : onResolve(PROCEDURE_OUTCOME.FAILED, flash.why))}>Continue</button>
+            <button style={NEUTRAL} onClick={() => (flash.ok ? onResolve(PROCEDURE_OUTCOME.SUCCESS, technique) : onResolve(PROCEDURE_OUTCOME.FAILED, flash.why))}>Continue</button>
           </div>
         )}
         {!flash && (

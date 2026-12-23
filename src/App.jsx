@@ -3394,7 +3394,11 @@ export default function App({onHome,onOpen3d}={}){
       const flushExtra=(mg.kind==="give"&&detail&&detail.flushMlPerSec>0)?{_flushRate:detail.flushMlPerSec}:{};
       const shockExtra=(mg.kind==="monitor"&&detail?.energyJ)?{_energyJ:detail.energyJ}:{};
       const palpExtra=mg.kind==="palp"?{_palp:detail?.presses||[]}:{};
-      start({...mg.action,_skipMinigame:true,_override:!!(mg.warnings&&mg.warnings.length),cost:POST_MINIGAME_CONFIRM_S,...shockExtra,...leadsExtra,...gaugeExtra,...drawExtra,...flushExtra,...pumpExtra,...valsalvaExtra,...palpExtra});
+      // How the fingerstick was taken rides along the same way, so actions.js's own
+      // gluc run() charts what the METER showed and not the engine's true glucose:
+      // a milked drop or a site still wet with alcohol reads low (call/glucometer.js).
+      const glucExtra=mg.kind==="gluc"&&detail?{_technique:detail}:{};
+      start({...mg.action,_skipMinigame:true,_override:!!(mg.warnings&&mg.warnings.length),cost:POST_MINIGAME_CONFIRM_S,...shockExtra,...leadsExtra,...gaugeExtra,...drawExtra,...flushExtra,...pumpExtra,...valsalvaExtra,...palpExtra,...glucExtra});
       return;
     }
     const key=`${mg.kind}@${mg.site}`;
