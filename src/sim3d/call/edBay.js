@@ -113,9 +113,41 @@ export function bayStaff(prep = [], teamReady = true) {
   return staff;
 }
 
-/** How many pairs of hands are on the patient: our own crew plus whoever helps. */
+/**
+ * Our own hands, counted by what each of us is doing rather than by how many of us there are. A
+ * partner holding an airway open is not a partner on the count of three: the move happens around
+ * them or it waits. A plain number still means that many free hands, which is what every caller
+ * passed before this.
+ */
+export function crewHands(crew = 2) {
+  // A function, so a scene can hand in a live answer: what a partner is doing changes while the
+  // move is being set up, and the count that matters is the one at the moment of the lift.
+  const c = typeof crew === "function" ? crew() : crew;
+  if (typeof c === "number") return Math.max(0, Math.round(c));
+  return (c ?? []).filter((m) => !m?.busy).length;
+}
+
+/**
+ * What the call already knows about our crew, as that list. The job and the fetch come straight
+ * off the partner the game is running; bagging and holding an airway are the player's own hands,
+ * and a player with their hands on the patient's jaw is not lifting either. Kept here so the one
+ * place that counts hands and the one place that knows what they are doing cannot disagree.
+ */
+export function crewAtBed({ partner = null, fetch = null, bagging = false, airwayHeld = false, crew = 2 } = {}) {
+  const out = [{ name: "you", busy: bagging ? "bagging" : airwayHeld ? "holding the airway" : null }];
+  if (crew >= 2) {
+    out.push({
+      name: partner?.name ?? "partner",
+      busy: partner?.job ? (partner.job.task?.name ?? "busy") : fetch ? "fetching" : null,
+    });
+  }
+  for (let i = out.length; i < crew; i++) out.push({ name: `crew ${i + 1}`, busy: null });
+  return out;
+}
+
+/** How many pairs of hands are on the patient: our own free ones plus whoever helps. */
 export function handsFor(staff = [], crew = 2) {
-  return crew + staff.reduce((n, p) => n + (p.hands ?? 0), 0);
+  return crewHands(crew) + staff.reduce((n, p) => n + (p.hands ?? 0), 0);
 }
 
 /** One rescuer's share times the team's own multiple; past three, the multiple stops growing much. */
