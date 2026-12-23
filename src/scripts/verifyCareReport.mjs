@@ -3,7 +3,7 @@
 //   node src/scripts/verifyCareReport.mjs
 //
 // No browser: this is the audit, not the screen it is typed into.
-import { reviewCareReport, outOfOrder, ORDER_TOL_S, claimName, reviewLines, chartedNumbers, recordNumbers, VITAL_WORDS }
+import { reviewCareReport, negated, outOfOrder, ORDER_TOL_S, claimName, reviewLines, chartedNumbers, recordNumbers, VITAL_WORDS }
   from "../sim3d/call/careReport.js";
 
 let pass = 0, fail = 0;
@@ -205,6 +205,35 @@ Breathing improved. Transported to Valley General Hospital, report to the receiv
     reviewCareReport(GOOD.replace("Naloxone 4 mg intranasal given.", ""), TIMED).wrong.length === 0);
   check("the readable name covers every tag the sentences use",
     claimName("naloxoneGiven") === "naloxone" && claimName("ventilating") === "ventilating");
+}
+
+console.log("== a chart that says a thing did not happen");
+{
+  // A careful chart names what it did not do. Reading that as a claim the record cannot support is
+  // the audit calling a good chart a false one, and it is the most expensive kind of false positive
+  // once a score hangs off the audit.
+  const denied = reviewCareReport(`${GOOD}\nWe had no IV access.`, RECORD);
+  check("a denial is not a claim", !denied.unsupported.some((u) => u.what === "access"),
+    denied.unsupported.map((u) => u.what).join(",") || "nothing unsupported");
+  const tried = reviewCareReport(`${GOOD}\nUnable to establish IV access en route.`, RECORD);
+  check("nor is a thing that was tried and failed", !tried.unsupported.some((u) => u.what === "access"));
+  const claimed = reviewCareReport(`${GOOD}\nIV access established in the left AC.`, RECORD);
+  check("and a thing the chart does claim is still unsupported",
+    claimed.unsupported.some((u) => u.what === "access"), claimed.unsupported.map((u) => u.what).join(","));
+
+  // The window is short on purpose: a "no" a sentence away is about something else.
+  // Both of these take the index the audit itself would take, the position of the match.
+  const near = "we had no IV access";
+  check("a no a few words back negates", negated(near, near.search(/\bIV\b/)), `at ${near.search(/\bIV\b/)}`);
+  const far = "No obvious injuries. IV access established in the left AC.";
+  check("a no a sentence back does not", !negated(far, far.search(/\bIV\b/)), `at ${far.search(/\bIV\b/)}`);
+  check("and a denial on its own does not invent a claim",
+    reviewCareReport(`${GOOD}\nNo IV access, no CPR, no shocks.`, RECORD).unsupported.length === 0);
+
+  // What it must not do: hide a thing the record holds and the chart only denies.
+  const bothWays = reviewCareReport(GOOD.replace("Naloxone 4 mg intranasal given.", "No naloxone given."), RECORD);
+  check("a chart that denies something that did happen still reads as leaving it out",
+    bothWays.missing.some((m2) => /naloxone/i.test(m2.what)), bothWays.missing.map((m2) => m2.what).join(","));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

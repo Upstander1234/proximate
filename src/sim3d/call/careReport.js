@@ -220,9 +220,9 @@ export function reviewCareReport(text, record = {}) {
   const given = new Set((record.treatments ?? []).map((d) => d.id));
   const told = [];
   for (const [tag, ids] of Object.entries(TREATMENT_CLAIMS)) {
-    const named = ids.map((id) => s.search(new RegExp(`\\b${id}\\b`, "i"))).filter((i) => i >= 0);
+    const named = ids.map((id) => s.search(new RegExp(`\\b${id}\\b`, "i"))).filter((i) => i >= 0 && !negated(s, i));
     const worded = s.search(claimWords(tag));
-    if (worded >= 0) named.push(worded);
+    if (worded >= 0 && !negated(s, worded)) named.push(worded);
     const claimed = named.length > 0;
     const done = ids.some((id) => given.has(id));
     if (claimed && !done) add(unsupported, tag, `The chart says ${claimName(tag)} and the record has no record of it.`);
@@ -250,6 +250,17 @@ export function reviewCareReport(text, record = {}) {
 
   return { filed, missing, unsupported, wrong, carried };
 }
+
+/**
+ * Whether a match in a chart is a claim or its denial. A chart that says "no IV access" or "unable
+ * to ventilate" names the thing in order to say it did not happen, and reading that as a claim the
+ * record does not support is the audit calling a careful chart a false one. Found while working out
+ * what a chart is worth, where a false positive here is the most expensive kind. The window is
+ * short on purpose: "no" a few words back negates, and "no" a sentence back is about something
+ * else, so it stops at the first sentence end.
+ */
+export const NEGATION = /\b(no|not|none|never|without|unable to|could not|couldn't|denied|declined|refused|failed to|unsuccessful)\b[^.;:\n]{0,24}$/i;
+export const negated = (text, at) => at > 0 && NEGATION.test(String(text).slice(Math.max(0, at - 40), at));
 
 /** How a chart says each treatment, beyond naming the drug or device outright. */
 function claimWords(tag) {
