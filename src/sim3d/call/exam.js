@@ -178,6 +178,18 @@ export function createExam({ runtime, note, record, maxLevel = 1 }) {
     return { ok: true, hands };
   }
 
+  /**
+   * Tell the engine how the patient is lying. Five pregnancy conditions in ../../physio/
+   * conditions.js read `s.supine` to decide whether the uterus is compressing the vena cava
+   * (obstetric.js, aortocaval compression), and nothing in the project wrote it, so every one of
+   * them was permanently relieved. Flat on the back compresses; held on her side does not, because
+   * a roll onto the side IS the left lateral position the tilt procedure exists to reach.
+   */
+  function tellPosture() {
+    s.supine = LYING.has(posture) && !rolled;
+  }
+  tellPosture();
+
   function sitForward() {
     const can = canSitForward();
     if (!can.ok) { note(can.why); return can; }
@@ -187,6 +199,7 @@ export function createExam({ runtime, note, record, maxLevel = 1 }) {
     note(can.holdsSelf
       ? "You help them sit forward. They hold themselves there."
       : "Your partner holds them forward while you get behind the chest.");
+    tellPosture();
     record("position", { from: was, to: posture, how: "sitForward", held: !can.holdsSelf });
     return { ok: true, posture };
   }
@@ -196,6 +209,7 @@ export function createExam({ runtime, note, record, maxLevel = 1 }) {
     if (!can.ok) { note(can.why); return can; }
     rolled = true;
     note("You roll them towards you and hold them there. The back of the chest is open.");
+    tellPosture();
     record("position", { how: "logroll", posture, hands: can.hands });
     return { ok: true };
   }
@@ -205,6 +219,7 @@ export function createExam({ runtime, note, record, maxLevel = 1 }) {
     if (!rolled) return { ok: false, why: "They are not on their side." };
     rolled = false;
     note("You lay them back down.");
+    tellPosture();
     record("position", { how: "rollBack", posture });
     return { ok: true };
   }

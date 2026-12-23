@@ -218,6 +218,17 @@ Fixed 2026-12-01 (A-AB batch); regression checks are
 `src/scripts/verifyTickSize.mjs` (dt=0.1 vs dt=1, 182 scenarios) and
 `tools/browser/verifyOpenBugsDec2026.mjs` (I, A, C, B, L, P, Q, W). Still open:
 
+- **Supine hypotensive syndrome comes out backwards in the mother.** Found
+  2026-12-23 while giving `s.supine` a producer (3D posture, PR 9). The preload
+  limb is right: compression raises `venousResistance` 0.11 to 0.24, drops CVP
+  5.2 to 2.0 and stroke volume 63 to 58. The reflex then answers with +18 bpm
+  and +80 dyn of SVR and more than erases it, so mean pressure RISES 110 to 132
+  when a severe preeclamptic is laid flat. The fetal limb is correct and strong
+  (fetal DO2 1.05 to 0.27, FHR 140 to 69), so the teaching survives on that
+  side. This is the reflex gain and pressor slope already tracked in the queue
+  (realism plan step 3; measured reflex HR slope about 4 to 5x under the
+  0.9-1.2 bpm/mmHg target), seen from the preload direction. Engine-wide: wants
+  its own batch with the full suite behind it, not a coefficient nudge.
 - **O.** AI-download pill overlaps other UI; the response-screen "Don PPE"
   button keeps moving. Not yet reproduced in a script.
 - Unrecognized esophageal intubation is scored as a plain failed attempt;

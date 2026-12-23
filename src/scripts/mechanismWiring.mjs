@@ -84,7 +84,7 @@ function probe({ scen = "abdPain", settle = 180, run = 420, apply = [], reapply 
   // provide (e.g. pacing needs a bradycardic rhythm). `mutate` imposes that
   // substrate on the settled patient; it is held every tick so the engine's own
   // rhythm machine cannot immediately undo it mid-probe.
-  if (mutate) mutate(p);
+  if (mutate) mutate(p, s);   // the session too: some conditions read a session flag, not the patient
   const before = snapshot(p);
   for (const id of apply) s.doses.push({ id, at: s.t });
   for (let T = settle + STEP; T <= run; T += STEP) {
@@ -94,7 +94,7 @@ function probe({ scen = "abdPain", settle = 180, run = 420, apply = [], reapply 
       for (const id of apply) s.doses.push({ id, at: T });
     }
     physio(s);
-    if (mutate) mutate(activePatient(s));
+    if (mutate) mutate(activePatient(s), s);
   }
   p = activePatient(s);
   return { before, after: snapshot(p), patient: p };
@@ -4781,6 +4781,53 @@ console.log("\n[THIRD BATCH — queue item 7, continued: OB/GYN hemorrhage, AAA,
       if (!ok) failures.push(`maternal hemodynamics should be deterministic/unaffected by the fetal HR mechanism, got dSbp=${dSbp}, dHr=${dHr}`);
       console.log(`  ${ok ? "PASS" : "FAIL"}  ${"maternal sbp/hr are unaffected by the new fetal HR mechanism".padEnd(46)} dSbp = ${dSbp.toFixed(3)}, dHr = ${dHr.toFixed(3)}`);
     }
+  }
+
+  // ----- SUPINE POSITION: the flag that says the mother is flat -----
+  // Five pregnancy conditions (healthyPregnancy, preeclampsia, uterineAtony,
+  // placentalAbruption, placentaPrevia) read s.supine to decide whether the
+  // uterus is compressing the vena cava, and NOTHING in the project wrote it,
+  // so every one of them was permanently relieved and the tilt procedure did
+  // nothing for them. The 3D scene's own posture writes it now (sim3d/call/
+  // exam.js), and leftLateralTilt relieves it the same way traumaPregnant has
+  // always read it.
+  //
+  // The fetal consequence is what this checks, because it is the one that
+  // comes out right. Maternal BP RISES when she is laid flat, which is
+  // backwards: the preload chain below is correct, and the engine's own
+  // documented reflex overshoot then more than erases it. Measured and
+  // recorded in section 3 rather than asserted here.
+  {
+    const say = (label, ok, info = "") => {
+      ok ? pass++ : fail++;
+      if (!ok) failures.push(`${label}${info ? `: ${info}` : ""}`);
+      console.log(`  ${ok ? "PASS" : "FAIL"}  ${label.padEnd(74)}${info}`);
+    };
+    const flat = probe({ scen: "severePreeclampsia", settle: 2, run: 600, mutate: (q, sess) => { sess.supine = true; } });
+    const free = probe({ scen: "severePreeclampsia", settle: 2, run: 600 });
+    const a = flat.patient, b = free.patient;
+    const fa = a._pregnancy ?? {}, fb = b._pregnancy ?? {};
+
+    say("the flag reaches the pregnancy, so she is not permanently relieved",
+      fa.tilted === false && fb.tilted === true, `flat ${fa.tilted}, relieved ${fb.tilted}`);
+    // Preload: the chain this mechanism is actually made of, and it is correct.
+    say("lying flat raises venous resistance and empties the filling pressure",
+      a.venousResistance > b.venousResistance * 1.5 && a.cvp < b.cvp * 0.6,
+      `vr ${a.venousResistance.toFixed(3)} vs ${b.venousResistance.toFixed(3)}, cvp ${a.cvp.toFixed(2)} vs ${b.cvp.toFixed(2)}`);
+    say("and takes stroke volume with it", a.sv < b.sv, `sv ${a.sv.toFixed(1)} vs ${b.sv.toFixed(1)}`);
+    // The fetus: the consequence that matters, and the reason this is worth wiring.
+    say("the fetus pays for it: oxygen delivery collapses and the heart rate falls",
+      (fa.fetalDO2Frac ?? 1) < 0.4 && a.fetalHR < 110 && b.fetalHR >= 110,
+      `do2 ${fa.fetalDO2Frac?.toFixed(3)} vs ${fb.fetalDO2Frac?.toFixed(3)}, fhr ${a.fetalHR?.toFixed(0)} vs ${b.fetalHR?.toFixed(0)}`);
+    say("and a hypoxic burden accrues that a tilted mother never accrues",
+      (fa.fetalHypoxicBurden ?? 0) > 0.1 && (fb.fetalHypoxicBurden ?? 0) === 0,
+      `burden ${fa.fetalHypoxicBurden?.toFixed(3)} vs ${fb.fetalHypoxicBurden?.toFixed(3)}`);
+    // The procedure relieves it, which is the whole point of the procedure.
+    const tilt = probe({ scen: "severePreeclampsia", settle: 2, run: 600,
+      mutate: (q, sess) => { sess.supine = true; sess.leftLateralTilt = 1; } });
+    say("displacing the uterus leftward relieves it for these conditions too",
+      (tilt.patient._pregnancy ?? {}).tilted === true && tilt.patient.fetalHR >= 110,
+      `tilted ${(tilt.patient._pregnancy ?? {}).tilted}, fhr ${tilt.patient.fetalHR?.toFixed(0)}`);
   }
 
   // ----- FETAL COMPARTMENT: maternal OXYGENATION and a real hypoxic-burden
