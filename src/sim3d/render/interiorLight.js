@@ -27,6 +27,18 @@ const LAMP_RANGE = 7;                                     // [A] past this a dom
 export const intensityForLux = (lux) => lux / LUX_PER_INTENSITY;
 
 /**
+ * Which fixture a room's switch throws, for the rooms life/apartmentSearch.js names. The names on
+ * the left are that module's own (`nameOfPoint`); the ids on the right are the fixtures `add`
+ * installs below. A room with no fixture has no switch, and that is a real feature of this flat:
+ * the nook off the kitchen is lit by the kitchen, and the half-landings by the stair light.
+ */
+export function lampForRoom(room, floor = 1) {
+  if (room === "hall" || room === "the entry") return "entry";
+  if (room === "landing" || room === "the landing" || room === "half") return `stair${floor}`;
+  return ["kitchen", "bathroom", "living", "bedroom", "closet"].includes(room) ? room : null;
+}
+
+/**
  * Hang the walk-up's fixtures. `at(lx, lz, floor)` turns a point in the building's local frame into
  * a world position, which is what buildWalkUp's own `worldAt` gives. Returns the switches: nothing
  * is lit until something asks for it, because the crew arriving at a dark stair core at night and

@@ -23,7 +23,9 @@
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText } from "../ui/settings.js";
 import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
-import { installInteriorLight } from "../render/interiorLight.js";
+import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
+import { createScenePpe } from "../call/scenePpe.js";
+import { floorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
@@ -269,6 +271,21 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const o = house.toW(0, 0);
     return (x, z) => ({ x: (x - o.x) * cos - (z - o.y) * sin, z: (x - o.x) * sin + (z - o.y) * cos });
   })();
+  // What the crew have on, and what is on the floor waiting for a bare hand (call/scenePpe.js).
+  // `interiorLights` is built a few lines below this, so the light is read when it is asked for,
+  // not now: the flat arrives with one lamp on in the living room and every other fixture off.
+  const roomLux = (room) => {
+    if (!interiorLights || !room) return 0;
+    // A lamp is the room's own ceiling fixture, plus the floor lamp for the room it stands in.
+    let lx = interiorLights.isOn(room) ? interiorLights.lux(room) : 0;
+    if (room === "living" && interiorLights.isOn("floorLamp")) lx += interiorLights.lux("floorLamp");
+    return lx;
+  };
+  const ppe = createScenePpe({
+    lux: roomLux, rng,
+    note: (t) => { if (t) call?.log?.(t); },
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
+  });
   const apartment = walkUp ? createApartmentSearch({
     plan: walkUp.plan,
     // Only the overdose call has clues written for this flat; another scenario gets the room and
@@ -283,6 +300,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
     crew: () => 1 + (partnerPerson ? 1 : 0),
     handsFree: () => !(sceneUi?.hands?.() ?? []).length,
+    onHandsInto: (what) => ppe.handsInto(what),
   }) : null;
   // The things the crew are looking for, where the clue lines say they are. Built after the search
   // layer so it can be asked what is open and what has been gone through; see world/walkUpProps.js.
@@ -655,6 +673,29 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (interior && view === "back") out.push({ id: "seatcab", label: "Move to the driver's seat", run: () => { view = "cab"; } });
       if (transport) out.push({ id: "partner", label: () => (partnerDriver ? "Take the wheel back" : "Have your partner drive to the hospital"),
         run: () => togglePartnerDriving() });
+    }
+    return out;
+  });
+
+  // Gloves, and the switch on the wall of whichever room you are standing in. Both take a moment,
+  // counted by call/scenePpe.js, so the ring reports what the hands are doing while it runs. The
+  // switch is here and not on a mesh because there is no switch plate modelled to click: you feel
+  // along the wall by the door, which is what the hunt's own seconds are.
+  if (walkUp && toLocal) menu.addProvider((ctx) => {
+    if (!ctx.self || !ctx.onFoot) return [];
+    const out = [];
+    if (ppe.busy) return [{ id: "ppe_busy", label: () => (ppe.busy === "gloves" ? "Pulling gloves on" : "Feeling for the switch"),
+      disabled: () => true, reason: "Your hands are busy." }];
+    if (!ppe.gloved) out.push({ id: "ppe_don", label: "Pull on gloves and eye protection",
+      run: () => { const r = ppe.donPpe(); if (r.why) call?.log?.(r.why); } });
+    const l = toLocal(foot.position.x, foot.position.z);
+    const floor = floorOfY(foot.position.y);
+    const room = apartment ? apartment.nameOfPoint(l, floor) : null;
+    const lamp = lampForRoom(room, floor);
+    if (lamp && interiorLights?.ids().includes(lamp)) {
+      const on = interiorLights.isOn(lamp);
+      out.push({ id: "light_switch", label: () => `${on ? "Switch off" : "Switch on"} the light`,
+        run: () => { ppe.findSwitch(room, () => interiorLights.set(lamp, !interiorLights.isOn(lamp))); } });
     }
     return out;
   });
@@ -1400,6 +1441,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (l && me) apartment.shove(dtS, l.x - me.x, l.z - me.z);
       }
       apartment.update(dtS);
+      ppe.update(dtS);
       clueProps?.update(apartment);
       walkUp.update(dtS, apartment.props());
       if (scenePeople.patient && apartment.patient) {
