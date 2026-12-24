@@ -6094,10 +6094,14 @@ export const CONDITIONS = {
       // seal (queue item 7, chestSealApplied) also stops it from EVER
       // reaching tension in the first place — it is what a vented seal is
       // actually for, previously undeclared anywhere in the mechanism.
-      if (pat.ptx === "ptx" && !pat.chestSealApplied) {
-        pat._tensionTime = (pat._tensionTime || 0) + dt;
-        if (pat._tensionTime > 2.5) pat.ptx = "tptx";
-      }
+      // The leak RATE this wound carries, in place of the deadline this used to
+      // run. cardiovascular.js's updatePleuralPressure integrates it from the
+      // 4 cmH2O a simple pneumothorax carries to the 18 that reads as tension,
+      // so (18 - 4) / 2.5 keeps the same ~90 s to tension for a patient
+      // breathing on their own while making everything in between real. The
+      // vented-seal gate now lives in that integrator, which is why it is gone
+      // from here.
+      pat.pleuralLeak = 5.6;
       if (pat.ptx === "tptx") pat.shuntFraction = clamp((pat.shuntFraction ?? 0.22) + dt * 0.015, 0.22, 0.5);
       // Head-injury apnea: no spontaneous rescue of the respiratory drive.
       pat.rrBase = clamp(pat.rrBase, 0, 6);
@@ -6265,7 +6269,7 @@ export const CONDITIONS = {
       // A vented chest seal (queue item 7, chestSealApplied) stops this
       // open wound from ever progressing to tension — see polytraumaFall's
       // own comment for the full reasoning; same mechanism, reused here.
-      if (pat.ptx === "ptx" && !pat.chestSealApplied) { pat._tt = (pat._tt || 0) + dt; if (pat._tt > 3) pat.ptx = "tptx"; }
+      pat.pleuralLeak = 4.67;   // (18 - 4) / 3 min, the same deadline this used to run
       if (pat.ptx === "tptx") pat.shuntFraction = clamp((pat.shuntFraction ?? 0.2) + dt * 0.02, 0.2, 0.55);
       // Hemothorax under the tension — permissive-hypotension target, TXA, transport.
       pat.activeBleedRate = clamp((pat.activeBleedRate ?? 0.06) + dt * 0.003, 0.04, 0.2);
@@ -6864,10 +6868,7 @@ export const CONDITIONS = {
     initial: { age: 22, weight: 68, hr: 106, sbp: 122, rr: 22, glu: 100, pain: 5,
       shunt: 0.15, ptx: "ptx" },
     progress(pat, dt) {
-      if (pat.ptx === "ptx") {
-        pat._psTensionTime = (pat._psTensionTime || 0) + dt;
-        if (pat._psTensionTime > 8) pat.ptx = "tptx";
-      }
+      pat.pleuralLeak = 1.75;   // (18 - 4) / 8 min: most of these tension slowly, and a minority do
       if (pat.ptx === "tptx") pat.shuntFraction = clamp((pat.shuntFraction ?? 0.15) + dt * 0.02, 0.15, 0.55);
     },
   },
@@ -6889,10 +6890,7 @@ export const CONDITIONS = {
       torso: { type: "puncture", severity: "minor", note: "3 cm stab wound to the left chest, audibly sucking air with each breath." },
     },
     progress(pat, dt) {
-      if (pat.ptx === "ptx" && !pat.chestSealApplied) {
-        pat._opTensionTime = (pat._opTensionTime || 0) + dt;
-        if (pat._opTensionTime > 3) pat.ptx = "tptx";
-      }
+      pat.pleuralLeak = 4.67;   // (18 - 4) / 3 min, the same deadline this used to run
       if (pat.ptx === "tptx") pat.shuntFraction = clamp((pat.shuntFraction ?? 0.18) + dt * 0.02, 0.18, 0.55);
     },
   },

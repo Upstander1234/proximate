@@ -172,6 +172,11 @@ const REQUIRED = [
   // the minutes since a perfusing rhythm returned. Both zero for every scenario
   // whose patient never arrests.
   "arrestStun", "minSinceRosc",
+  // Tension physiology as a real pressure (cardiovascular.js's
+  // updatePleuralPressure): the cmH2O in the affected pleural space and the
+  // leak rate its condition declares. Both zero for every scenario without a
+  // pneumothorax, and pat.ptx is now the label derived from the first of them.
+  "pleuralPressure", "pleuralLeak",
   // accidentalHypothermia (queue item 7): coagPct already derived from
   // coagulation.js's temperature term for every patient, but had never been
   // added to this sweep before this condition made it central.
@@ -383,6 +388,8 @@ const NON_NEGATIVE = [
   // Post-arrest: a 0-1 stun fraction and an elapsed time, neither of which can
   // be negative.
   "arrestStun", "minSinceRosc",
+  // A pressure and a rate, neither of which can run negative.
+  "pleuralPressure", "pleuralLeak",
   "coagPct",
   // tricyclicOverdose (queue item 7): all three are real, always-non-negative
   // quantities (tcaNaBlock/tcaVagalBlock are 0-1 severity dials, tcaInotropyFactor
