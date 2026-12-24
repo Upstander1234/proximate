@@ -563,6 +563,12 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     /** A piece's name in plain words, for whatever is naming what the crosshair is on. */
     label: (id) => byId.get(id)?.name ?? String(id).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(),
     patient, nameOfPoint, setDoor, doorOpen: (id) => openDoors.has(id), openDoorIds: () => new Set(openDoors),
+    /**
+     * This scenario's own clue row for a slot, or null. The scene reads it to decide whether a clue
+     * prop belongs in this call at all (world/walkUpPropModels.js clueShows), because the props are
+     * keyed by slot and the rows are keyed by scenario.
+     */
+    clueAt: (slot) => clues[slot] ?? null,
     entriesFor, update,
     /** For the check: the floor a storey sits at. */
     floorY,
