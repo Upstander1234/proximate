@@ -89,6 +89,28 @@ export const BOXES = {
  * Nothing here reports a finding or writes to the record: the search rules own that, and these are
  * only the objects. They are not pickable either, so looking at a flat is unchanged.
  */
+/**
+ * Whether a clue prop should be showing. A prop is keyed by SLOT, not by scenario, so the whole
+ * table was being placed for every one of the fifteen calls the house stages: the used syringe on
+ * the bathroom tile and the spoon, lighter and foil under the coffee table stood in the home of a
+ * woman with pneumonia and a man with back pain, both "sight" props and so switched on from the
+ * first frame. The "found" props were only a little better: they came up once the slot had been
+ * gone through, whether or not that scenario had anything there, so searching an empty backpack put
+ * an inhaler and a discharge paper on the floor beside it, and searching a bin whose own text says
+ * "Packaging and peel. Nothing with a label on it" put a blister card in it.
+ *
+ * So a prop shows only where this scenario's own clue row says there is something there: a row with
+ * `what: null` is the house saying the place holds nothing worth reporting, and a prop would be the
+ * scene contradicting the words the player just read.
+ *
+ * Pure, and takes the row rather than reading CLUES, so this module stays free of the life layer
+ * and the check can drive it under plain node (src/scripts/verifyWalkUpProps.mjs).
+ */
+export function clueShows({ when = "sight", clue = null, searched = false } = {}) {
+  if (!clue || !clue.what) return false;
+  return when === "sight" ? true : !!searched;
+}
+
 export const CLUE_PROPS = {
   // "A syringe on the tile by his hip, the plunger down, the cap nowhere." He is lying along z in
   // a 1.7 by 2.1 m bathroom, so this is a hand's width to one side of him and level with his hip.

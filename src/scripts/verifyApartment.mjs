@@ -452,6 +452,19 @@ console.log("\n[A BODY ON THE STAIRS]");
   // The kinds the clue layer uses. A row with a kind outside this set is a typo: it reaches the
   // record and the chart draft as a finding like any other, so nothing breaks loudly, and the
   // reading that sorts clues by kind quietly never sees it.
+  // The scene asks the search which row this call has for a slot, to decide whether a clue prop
+  // belongs in this call at all (world/walkUpPropModels.js clueShows).
+  {
+    const { a: d } = build("od");
+    check("the search can be asked what this call holds in a place",
+      d.clueAt("mirrorCabinet")?.what === "medications", JSON.stringify(d.clueAt("mirrorCabinet")));
+    check("and says nothing for a place this call holds nothing in",
+      d.clueAt("crate") === null && d.clueAt("nowhere") === null);
+    const { a: other } = build("hyperkalemiaMissedDialysis");
+    check("it is this call's own row, not the overdose call's",
+      other.clueAt("kitchenCabinet")?.what === "medications" && other.clueAt("coffeeTable") === null,
+      JSON.stringify(other.clueAt("kitchenCabinet")));
+  }
   const KINDS = new Set(["medications", "paraphernalia", "lastSeen", "treatment", null]);
 
   let badSlot = [], badKind = [], propClash = [], noMiss = [];
