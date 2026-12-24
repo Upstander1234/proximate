@@ -98,5 +98,23 @@ ok(JSON.stringify(again) === JSON.stringify(qaReview([call(), call({ scen: "x" }
   ok(rateCall(call()).practice === 100, "and the parts of the practice axis still add to 100");
 }
 
+// Scene safety. A needlestick in the flat (sim3d/call/scenePpe.js) reaches the score as its
+// own thing, because until it did the score could not see that somebody got hurt on the scene.
+// Gloves are not a barrier to a needle, so the smaller penalty is the smaller exposure a needle
+// carries through a glove, not a reward for being protected.
+{
+  const clean = rateCall(call());
+  const gloveStick = rateCall(call({ stuck: [{ what: "needlestick", gloved: true }] }));
+  const bareStick = rateCall(call({ stuck: [{ what: "needlestick", gloved: false }] }));
+  ok(gloveStick.practice < clean.practice, "a needlestick on scene costs the call");
+  ok(bareStick.practice < gloveStick.practice, "and bare-handed costs more, because more comes through");
+  ok(clean.stab === bareStick.stab, "but it is the crew who got hurt, so the patient reads the same either way");
+  ok(bareStick.gaps.includes("a needlestick on scene, bare-handed"), "the debrief says so plainly");
+  ok(gloveStick.gaps.includes("a needlestick on scene"), "and says it for a gloved stick too");
+  ok(!clean.gaps.some((g) => /needlestick/.test(g)), "a call where nobody was stuck says nothing about needles");
+  ok(rateCall(call({ stuck: [{ gloved: false }, { gloved: false }] })).practice < bareStick.practice,
+    "two sticks cost more than one");
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -177,7 +177,15 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     // what they were, and this seam used to drop it.
     for (const [k, v] of Object.entries(observed() ?? {})) o[k] = { value: v.value, at: v.at ?? null };
     return {
-      observed: o, treatments: treatments(), age: patient.age ?? null, sex: patient.sex ?? null,
+      observed: o, treatments: treatments(),
+      // What the crew saw. buildReport() has carried these to the player's own chart draft since
+      // it was written, but the record the patch and the bay's questions are graded against never
+      // had them, so a crew who searched the apartment and found the bottle got no credit for it
+      // and the team at the bay could not ask about it. Scene clues and exam findings are both
+      // "finding" events; the clues carry a "scene:" prefix, and reportGaps splits on it.
+      findings: events.filter((e) => e.kind === "finding")
+        .map((e) => ({ what: e.what ?? "", text: e.text ?? "", at: e.t ?? null })),
+      age: patient.age ?? null, sex: patient.sex ?? null,
       complaint: patient.chiefComplaint ?? "", hospital: transport.hospital?.name ?? null, ...extra,
     };
   }

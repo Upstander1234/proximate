@@ -21,7 +21,8 @@ const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? 
 const X = 5.5, Z = 7;
 const plan = walkUpPlan(X, Z, 3);
 check("a footprint this size takes a walk-up", !!plan, `${X} x ${Z} m`);
-if (!plan) { console.log(`${pass} passed, ${fail} failed`); process.exit(1); }
+if (!plan) { 
+console.log(`${pass} passed, ${fail} failed`); process.exit(1); }
 check("a footprint under the minimum does not", !walkUpPlan(MIN_W / 2 - 0.6, MIN_D / 2 - 0.6, 3), `min ${MIN_W.toFixed(2)} x ${MIN_D.toFixed(2)} m`);
 check("nor does a single-storey building", !walkUpPlan(X, Z, 1));
 
@@ -117,9 +118,9 @@ const tight = plan.props.filter((q) => (q.floor ?? plan.unitFloor) === plan.unit
 check("the living room is genuinely cluttered", tight.length >= 5, `${tight.length} tall pieces`);
 
 // --- the search layer -----------------------------------------------------------------------------
-const build = () => {
+const build = (scenarioKey = "od") => {
   const notes = [], recs = [];
-  const a = createApartmentSearch({ plan, scenarioKey: "od", note: (t) => notes.push(t), record: (k, e) => recs.push({ kind: k, ...e }), crew: () => 2 });
+  const a = createApartmentSearch({ plan, scenarioKey, note: (t) => notes.push(t), record: (k, e) => recs.push({ kind: k, ...e }), crew: () => 2 });
   return { a, notes, recs };
 };
 
@@ -431,6 +432,69 @@ console.log("\n[A BODY ON THE STAIRS]");
   const f0 = plan.flights[0];
   check("and the flight is wide enough to walk up between the stringers",
     f0.z1 - f0.z0 - 2 * R > 0.3, `${(f0.z1 - f0.z0 - 2 * R).toFixed(2)} m of free width`);
+}
+
+// ---------------------------------------------------------------------------
+// The clue tables for the calls the house stages. Until these existed a player could open every
+// cabinet and drawer on fourteen of the fifteen calls and find nothing, with the search, the props
+// and the clue reading all built. Each check below is a trap somebody would otherwise fall into
+// once, quietly.
+{
+  const slots = new Set(Object.values(walkUpPlan({ floors: 3 }).props ?? {})
+    .map((pc) => pc?.search?.slot).filter(Boolean));
+  // Slots whose prop rules a kind out. A medication clue on the coffee table would put a bent spoon
+  // and a lighter in front of the player, which is a different story than the text is telling, and
+  // the syringe on the bathroom floor is the same. Only these two are listed: a pill bottle or a
+  // blister card can belong to either story, which is why the overdose call's own blister card in
+  // the bin is paraphernalia and not a prescription, and a check that called that a clash was
+  // wrong about the props rather than about the clue.
+  const PROP_PARAPHERNALIA = new Set(["coffeeTable", "bathroomFloor"]);
+  // The kinds the clue layer uses. A row with a kind outside this set is a typo: it reaches the
+  // record and the chart draft as a finding like any other, so nothing breaks loudly, and the
+  // reading that sorts clues by kind quietly never sees it.
+  const KINDS = new Set(["medications", "paraphernalia", "lastSeen", "treatment", null]);
+
+  let badSlot = [], badKind = [], propClash = [], noMiss = [];
+  for (const [key, rows] of Object.entries(CLUES)) {
+    for (const [slot, clue] of Object.entries(rows)) {
+      if (slot !== "bathroomFloor" && !slots.has(slot)) badSlot.push(`${key}.${slot}`);
+      if (!KINDS.has(clue.what ?? null)) badKind.push(`${key}.${slot}=${clue.what}`);
+      if (PROP_PARAPHERNALIA.has(slot) && clue.what && clue.what !== "paraphernalia")
+        propClash.push(`${key}.${slot}: ${clue.what} where the props are drug paraphernalia`);
+      if (!clue.text) badKind.push(`${key}.${slot} has no words`);
+    }
+    // A search that always turns something up teaches the player to search everything once and
+    // stop reading. Every call keeps at least one slot that holds nothing.
+    if (!Object.values(rows).some((c) => (c.what ?? null) === null)) noMiss.push(key);
+  }
+  check("every clue sits in a slot the house can search", badSlot.length === 0, badSlot.join(","));
+  check("every clue is one of the kinds the clue layer uses", badKind.length === 0, badKind.join(","));
+  check("no clue contradicts the prop its slot already shows", propClash.length === 0, propClash.join("; "));
+  check("every call has somewhere that holds nothing", noMiss.length === 0, noMiss.join(","));
+  check("the calls the house stages have clues", Object.keys(CLUES).length >= 5,
+    Object.keys(CLUES).join(","));
+  // Nothing here states a vital or a diagnosis: those belong to the engine and to the player.
+  const said = Object.values(CLUES).flatMap((r) => Object.values(r)).map((c) => c.text ?? "").join(" ");
+  // The tables are data, so the checks above are about the data. This one drives the real search on
+  // one of the new calls, because a table nothing reaches is the same as no table.
+  {
+    const { a: dial, recs } = build("hyperkalemiaMissedDialysis");
+    const piece = dial.props().find((pc) => pc?.search?.slot === "kitchenCabinet");
+    check("a new call's cupboard holds its own clue", !!piece, piece ? piece.id : "no cupboard in the plan");
+    if (piece) {
+      dial.openPiece(piece.id);
+      dial.search(piece.id, 0);
+      dial.update(60, {});
+      const found = dial.found().map((f) => f.what ?? "none");
+      const said = recs.filter((r) => r.kind === "finding").map((r) => r.text ?? "").join(" ");
+      check("searching it turns up the salt substitute", /potassium chloride/i.test(said), found.join(","));
+      check("and it is recorded as a scene finding the report can read",
+        recs.some((r) => r.kind === "finding" && /^scene:/.test(String(r.what ?? ""))));
+    }
+  }
+
+  check("no clue reads out a vital sign", !/\b\d{2,3}\s?(?:over|\/)\s?\d{2,3}\b|\bspo2|\bsats? of\b|%/i.test(said),
+    (said.match(/\b\d{2,3}\s?(?:over|\/)\s?\d{2,3}\b|%/i) ?? [""])[0]);
 }
 
 console.log(`${pass} passed, ${fail} failed`);

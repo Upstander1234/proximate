@@ -43,6 +43,16 @@ export function referenceReport(record = {}) {
   if (obs.length) parts.push(`Vitals: ${obs.map(([k, v]) => `${k} ${v?.value ?? v}`).join(", ")}.`);
   const given = [...new Set((record.treatments ?? []).map((d) => SAID_AS[d.id] ?? d.id))];
   if (given.length) parts.push(`Given: ${given.join(", ")}.`);
+  // What the crew found and what they examined. Left out until the record carried findings at all,
+  // which meant the reference a report is graded against described a patient with no scene around
+  // him: a medic who searched the apartment, found the bottle and said so on the radio was scored
+  // against a reference that never mentioned it. The clue's own words are used rather than a
+  // summary of them, because they are what the medic would relay.
+  const findings = record.findings ?? [];
+  const scene = findings.filter((f) => String(f.what ?? "").startsWith("scene:"));
+  const exam = findings.filter((f) => !String(f.what ?? "").startsWith("scene:"));
+  if (scene.length) parts.push(`On scene: ${scene.map((f) => f.text).filter(Boolean).join(" ")}`);
+  if (exam.length) parts.push(`Exam: ${exam.map((f) => f.text).filter(Boolean).join(" ")}`);
   if (etaMin != null) parts.push(`ETA ${etaMin} minutes.`);
   return parts.join(" ");
 }

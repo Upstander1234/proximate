@@ -67,6 +67,12 @@ const makePpe = (lux, opts = {}) => {
   check("the crew are told", notes.some((t) => /needle/i.test(t)));
   check("and it is kept for the debrief", ppe.sticks().length === 1 && ppe.sticks()[0].slot === "bathroomFloor");
   check("bare means the whole dose", ppe.sticks()[0].inoculum === 1);
+  // Carried from PR 58: once that place has drawn blood, nobody reaches blind into it again.
+  const again = ppe.handsInto({ slot: "bathroomFloor", sharps: true, room: "bathroom" });
+  check("a place that has already drawn blood cannot draw it twice",
+    again.stuck === false && again.known === true && ppe.sticks().length === 1);
+  check("but the next place along still can",
+    ppe.handsInto({ slot: "underBed", sharps: true, room: "bedroom" }).stuck === true);
 }
 {
   // THE LIGHT IS THE LEVER. Same draw, same needle, bathroom light on. FAILS if the chance stops
@@ -89,7 +95,8 @@ const makePpe = (lux, opts = {}) => {
   check("a glove does not stop the needle", r.stuck === true);
   check("the chance is the same with them on as without",
     near(r.chance, stickChance(0)), `${r.chance.toFixed(3)}`);
-  check("what it stops is half of what is on it", r.inoculum === GLOVE_INOCULUM);
+  check("what gets through a glove is most of it, not half: a hollow needle carries its own lumen",
+    r.inoculum === GLOVE_INOCULUM && GLOVE_INOCULUM > 0.5, `${GLOVE_INOCULUM}`);
   check("the record says it went through a glove", recs.some((q) => q.kind === "hazard" && q.gloved === true));
   check("and the crew are told it went through", notes.some((t) => /through the glove/i.test(t)));
 }

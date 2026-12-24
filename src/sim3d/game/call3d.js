@@ -304,7 +304,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // being pushed onto the one array the handoff and the debrief read (see call/sceneUi.js).
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
     crew: () => 1 + (partnerPerson ? 1 : 0),
-    handsFree: () => !(sceneUi?.hands?.() ?? []).length,
+    // sceneUi.hands is a getter returning an object of what the hands are doing, not a function
+    // and not a list, so the old `sceneUi?.hands?.()` threw on every call and took searching,
+    // shoving and dragging with it (PR 58). A hand is spoken for by the cuff bulb, the stethoscope
+    // head, the bag, an airway being held or a roll in progress; gloves and a clipped-on probe leave
+    // it free, and the bag the partner is squeezing is not this player's hand.
+    handsFree: () => {
+      const h = sceneUi?.hands;
+      return !(h && (h.cuff || h.steth || h.pumping || h.releasing || h.squeezing || h.airway || h.rolling));
+    },
+    // Whether a needle is there, and what it does to a hand, is call/scenePpe.js's business: it reads
+    // the light in the room and the gloves (PR 31). This layer only reports that the hands went in.
     onHandsInto: (what) => ppe.handsInto(what),
   }) : null;
   // The things the crew are looking for, where the clue lines say they are. Built after the search
@@ -1340,6 +1350,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       impression: transportUi?.impression ?? null, correct: !!verdict?.correct, died: !!verdict?.died, truth: verdict?.truth ?? null,
       vitals: { ...patientRt.vitals }, measured: Object.keys(sceneUi?.observed() ?? {}),
       handoff: !!transport?.report, findings: kinds("finding").length,
+      // Somebody got hurt on this scene. The score reads it as a safety failure, and whether the
+      // hands were gloved changes how hard (shift/shiftScore.js). The sticks are call/scenePpe.js's,
+      // the one place a needle can go into a hand.
+      stuck: (ppe?.sticks?.() ?? []).map((st) => ({ what: "needlestick", gloved: !!st.gloved })),
       // The radio patch and its grade, which the shift score weighs (shift/shiftScore.js). Null when
       // nothing was called ahead, which is what the score marks.
       radio: transportUi?.radioGrade ?? null,

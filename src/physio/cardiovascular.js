@@ -450,7 +450,79 @@ export function updateAutonomic(pat, dt) {
 //    spinal shock), regional reservoirs with splanchnic mobilised first, and
 //    intrathoracic pressure coupling preload to respiration/ventilation.
 // ---------------------------------------------------------------------------
+// TENSION PNEUMOTHORAX AS A PRESSURE, not a label.
+//
+// THE GAP IT CLOSES: pat.ptx was the string "ptx" or "tptx" and the whole
+// circulatory consequence was two fixed steps in the intrathoracic pressure sum
+// below, `if (pat.ptx === "tptx") itp += 18; else if (pat.ptx === "ptx") itp += 4`.
+// So a chest that had been under tension for twenty seconds and one that had
+// been building for ten minutes were the same chest, and nothing the crew did
+// could move the number except a needle, which removed it entirely. Size and
+// pressure could not come apart, which is exactly backwards: the clinical
+// teaching is that tension is defined by the pressure and its circulatory
+// effects, not by how big the pneumothorax looks.
+//
+// WHAT CHANGES: pat.pleuralPressure is a real cmH2O, integrated from the leak
+// its condition declares, and the intrathoracic pressure term reads it
+// directly. pat.ptx is now the LABEL derived from it, so every existing reader
+// (three protocol files, the ultrasound display, the scenario debriefs,
+// auscultation) keeps working unchanged while the physiology underneath becomes
+// continuous.
+//
+// TIMING IS PRESERVED EXACTLY, by construction. Each condition used to run its
+// own deadline to tension: 2.5 minutes for a penetrating chest wound, 3 for a
+// stab with a hemothorax under it, 3 for an open sucking wound and 8 for a
+// spontaneous pneumothorax, each a documented clinical range those conditions'
+// own comments already explain. Those deadlines are now leak RATES instead:
+// (threshold - simple) / deadline, so a patient breathing on their own crosses
+// into tension at the same minute as before and every existing scenario behaves
+// as it did. What is new is everything in between, and what happens when
+// somebody starts squeezing a bag.
+//
+// POSITIVE PRESSURE DRIVES IT. Air crosses a one-way defect under whatever
+// pressure is driving it. A spontaneous breath draws it in at the
+// transpulmonary swing, a few cmH2O; a bagged breath pushes it in at the peak
+// airway pressure the bag generates, which is several times that. Converting a
+// simple pneumothorax into a tension one by ventilating it is one of the
+// best-known hazards in the field, and it had no expression here at all. The
+// multiplier below is that ratio of driving pressures, stated as the derivation
+// it is rather than fitted: a bagged breath at a normal tidal volume is taken as
+// about four times a spontaneous one, which is the same ratio the delivered
+// positive-pressure term a few lines below already assumes when it adds
+// 3 + vt * 2.5 cmH2O to a chest whose own spontaneous swing is around -5.
+const PLEURAL_SIMPLE_PRESSURE = 4;      // cmH2O, a simple pneumothorax: the old `ptx` step
+const PLEURAL_TENSION_THRESHOLD = 18;   // cmH2O: the old `tptx` step, now the label's boundary
+// The ceiling is the threshold itself, deliberately. A real tension chest keeps
+// accumulating until it equilibrates with whatever airway pressure is driving
+// it, which is higher than this, but 18 cmH2O is the number this engine has
+// always used for an established tension and letting the ramp run past it would
+// make every untreated tension lethal faster than it was before. So the change
+// is exactly what it says it is: the step becomes a ramp with the same two
+// endpoints, and where the true equilibrium sits, above all under positive
+// pressure, is a calibration question of its own and is on the defect list.
+const PLEURAL_PRESSURE_CEIL = PLEURAL_TENSION_THRESHOLD;   // cmH2O
+const PLEURAL_PPV_MULTIPLIER = 4;       // a delivered breath drives air in ~4x as hard
+function updatePleuralPressure(pat, dt) {
+  if (!pat.ptx || pat.ptx === "hemo") return;   // blood, not air: hemothorax has its own handle
+  // A declared pneumothorax starts at the pressure a simple one carries, so a
+  // condition that never declares a leak still behaves exactly as it used to.
+  if (!(pat.pleuralPressure > 0)) pat.pleuralPressure = PLEURAL_SIMPLE_PRESSURE;
+  // A vented chest seal is what stops the accumulation, which is what a vented
+  // seal is for; the conditions used to express this by gating their own timer.
+  const leak = pat.chestSealApplied ? 0 : Math.max(0, pat.pleuralLeak || 0);
+  if (leak > 0) {
+    const vent = pat.assistedVent;
+    const bagging = vent && (vent.rr || 0) > 0 ? Math.min(1, (vent.vt || 0) / 0.5) : 0;
+    const drive = 1 + (PLEURAL_PPV_MULTIPLIER - 1) * bagging;
+    pat.pleuralPressure = Math.min(PLEURAL_PRESSURE_CEIL, pat.pleuralPressure + leak * drive * dt);
+  }
+  // The label follows the pressure, both ways, so a decompressed chest reads as
+  // a simple pneumothorax again rather than staying permanently labelled.
+  pat.ptx = pat.pleuralPressure >= PLEURAL_TENSION_THRESHOLD ? "tptx" : "ptx";
+}
+
 export function updateVenousReturn(pat, dt) {
+  updatePleuralPressure(pat, dt);
   // Intrathoracic pressure: spontaneous breathing is mildly negative; positive-
   // pressure ventilation, intrinsic PEEP (air-trapping) and tension pneumothorax
   // raise it, impeding venous return.
@@ -482,8 +554,7 @@ export function updateVenousReturn(pat, dt) {
     itp += 1.5 * pat.artificialAirway;
   }
   itp += (pat.intrinsicPEEP || 0) * 1.2;                               // dynamic hyperinflation
-  if (pat.ptx === "tptx") itp += 18;                                   // tension pneumothorax
-  else if (pat.ptx === "ptx") itp += 4;
+  itp += pat.pleuralPressure || 0;                                     // pneumothorax, as a real pleural pressure
   pat.intrathoracicP = approach(pat.intrathoracicP, itp, dt, 3 * S);
 
   // Pericardial pressure: a SEPARATE external pressure acting only on the
@@ -3123,7 +3194,54 @@ function updateMyocardialOxygen(pat, dt) {
   // Binds ONLY when the heart is barely working: at any normal beat the pumping
   // term far exceeds 0.2, so healthy and near-normal patients are unchanged.
   const BASAL_MYOCARDIAL_DEMAND = 0.2;
-  const demand = Math.max(BASAL_MYOCARDIAL_DEMAND, pvaDemand);
+  // A FIBRILLATING VENTRICLE IS NOT A QUIESCENT ONE. The basal floor above is
+  // the right number for asystole, where the myocardium is electrically silent
+  // and only housekeeping metabolism runs: 2 mL O2/100 g/min for the arrested
+  // or cardioplegic heart against 8 at rest is 0.25 on this index, which is
+  // what 0.2 represents. Fibrillation was taking that same floor, and it is a
+  // different state entirely. Nothing contracts, so the pumping term above goes
+  // to zero (hr is forced to 0 in VF, sv collapses), but the wall is in
+  // continuous, disorganized, high-frequency activity, and that costs more than
+  // housekeeping, not less.
+  //
+  // THE CONSEQUENCE, measured before this change: with pat.rhythm held at "VF",
+  // myoO2Balance sat at a flat -0.200 and pat.atp drained at 0.03 per minute,
+  // so a fibrillating heart with zero coronary flow took about 33 minutes to
+  // reach its floor. Untreated VF does not leave a shockable, resuscitatable
+  // myocardium for half an hour. Everything downstream of pat.atp inherited
+  // that: contractility's atpFactor, lusitropy, QRS width, AV conduction, the
+  // ischemic ectopy substrate, the asystole trigger, and the post-arrest stun
+  // that is taken from the ATP nadir.
+  //
+  // ANCHOR: Monroe and French, "Ventricular pressure-volume relationships and
+  // oxygen consumption in fibrillation and arrest" (Circ Res 1960;8:260-6),
+  // measured the fibrillating left ventricle directly and found oxygen
+  // consumption rising from 4.6 to 14.6 cc/100 g LV/min as the ventricle was
+  // distended, while the potassium-arrested heart's stayed constant however far
+  // it was distended. Against the 8 mL O2/100 g/min of the resting heart (6 to
+  // 8 in Rooke and Feigl 1982, and this index's own reference point), that is
+  // 0.58 slack and 1.80 distended: a slack fibrillating ventricle burns rather
+  // more than half a working heart, and a distended one burns nearly twice it.
+  // Distension raising the cost is that paper's central finding and is the
+  // mechanism here, not a smoothing curve.
+  //
+  // THE MODELLING CHOICE, stated as one: Monroe and French's distension is in
+  // their own preparation's volumes, which do not transfer, so the span between
+  // the two measured ends is mapped onto this engine's own ventricle, from the
+  // age-appropriate reference EDV to twice it (edvRef is the same 120 *
+  // bodyScale the HOCM preload term already uses). Measured, a fibrillating
+  // ventricle in this engine distends from 120 to about 168 mL against a
+  // reference of 147, which lands near 0.75 on the index, so the term is live
+  // rather than pinned at either end.
+  const VF_DEMAND_SLACK = 0.58;        // 4.6 of 8 mL O2/100 g/min, undistended
+  const VF_DEMAND_DISTENDED = 1.80;    // 14.6 of 8, fully distended
+  let demandFloor = BASAL_MYOCARDIAL_DEMAND;
+  if (pat.rhythm === "VF") {
+    const edvRef = 120 * bodyScale;
+    const distension = Math.max(0, Math.min(1, ((pat.edv ?? edvRef) - edvRef) / edvRef));
+    demandFloor = VF_DEMAND_SLACK + (VF_DEMAND_DISTENDED - VF_DEMAND_SLACK) * distension;
+  }
+  const demand = Math.max(demandFloor, pvaDemand);
 
   // Supply: coronary perfusion happens in diastole; driven by diastolic
   // perfusion pressure (DBP - CVP), arterial O2 content, and autoregulation.
