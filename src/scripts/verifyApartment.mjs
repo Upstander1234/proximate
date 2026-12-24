@@ -14,6 +14,7 @@ import {
 } from "../sim3d/world/walkUpPlan.js";
 import { EYE_M } from "../sim3d/player/onFoot.js";
 import { createApartmentSearch, CLUES, DRAG_PATH_R, SHOVE_ONE_KG, SHOVE_TWO_KG } from "../sim3d/life/apartmentSearch.js";
+import { STAGING } from "../sim3d/call/scenario3d.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -452,6 +453,19 @@ console.log("\n[A BODY ON THE STAIRS]");
   // The kinds the clue layer uses. A row with a kind outside this set is a typo: it reaches the
   // record and the chart draft as a finding like any other, so nothing breaks loudly, and the
   // reading that sorts clues by kind quietly never sees it.
+  // The scene asks the search which row this call has for a slot, to decide whether a clue prop
+  // belongs in this call at all (world/walkUpPropModels.js clueShows).
+  {
+    const { a: d } = build("od");
+    check("the search can be asked what this call holds in a place",
+      d.clueAt("mirrorCabinet")?.what === "medications", JSON.stringify(d.clueAt("mirrorCabinet")));
+    check("and says nothing for a place this call holds nothing in",
+      d.clueAt("crate") === null && d.clueAt("nowhere") === null);
+    const { a: other } = build("hyperkalemiaMissedDialysis");
+    check("it is this call's own row, not the overdose call's",
+      other.clueAt("kitchenCabinet")?.what === "medications" && other.clueAt("coffeeTable") === null,
+      JSON.stringify(other.clueAt("kitchenCabinet")));
+  }
   const KINDS = new Set(["medications", "paraphernalia", "lastSeen", "treatment", null]);
 
   let badSlot = [], badKind = [], propClash = [], noMiss = [];
@@ -490,6 +504,61 @@ console.log("\n[A BODY ON THE STAIRS]");
       check("searching it turns up the salt substitute", /potassium chloride/i.test(said), found.join(","));
       check("and it is recorded as a scene finding the report can read",
         recs.some((r) => r.kind === "finding" && /^scene:/.test(String(r.what ?? ""))));
+    }
+  }
+
+  // Counted against the calls the house actually stages, not against the table's own length: a row
+  // filed under a key no scenario uses is dead, and would otherwise pad the count that says how
+  // furnished the house is.
+  const staged = Object.keys(CLUES).filter((k) => k in STAGING);
+  const stray = Object.keys(CLUES).filter((k) => !(k in STAGING));
+  check("every clue row names a call the house actually stages", stray.length === 0, stray.join(","));
+  check("most of the calls the house stages now have something to find",
+    staged.length >= 10, `${staged.length} of ${Object.keys(STAGING).length}`);
+
+  // The backpack shows an inhaler AND a folded paper, both, whatever the row says. So a row there
+  // only belongs to a call whose own story can account for an inhaler.
+  const packs = Object.entries(CLUES).filter(([, rows]) => rows.backpack).map(([k]) => k);
+  check("only a call that can account for an inhaler puts anything in the backpack",
+    packs.every((k) => k === "od" || k === "copdExacerbationCall"), packs.join(","));
+
+  // The one row that is deliberately at odds with what the patient says about herself. She tells
+  // the crew "no medications"; the drawer has a bottle dispensed five months ago and nearly full.
+  // Checked by driving the real search, so an edit that quietly resolves the disagreement trips it.
+  {
+    const { a: thy, recs } = build("hypothyroidSluggish");
+    const drawer = thy.props().find((pc) => pc?.search?.slot === "dresser");
+    check("the sluggish call has a drawer to go through", !!drawer, drawer ? drawer.id : "none");
+    if (drawer) {
+      thy.openPiece(drawer.id);
+      thy.search(drawer.id, 0);
+      thy.update(60, {});
+      const said = recs.filter((r) => r.kind === "finding").map((r) => r.text ?? "").join(" ");
+      check("and what is in it is at odds with her own account of her medicines",
+        /levothyroxine/i.test(said) && /nearly full/i.test(said), said || "nothing recorded");
+      check("recorded as a scene finding, so the handoff can carry it",
+        recs.some((r) => r.kind === "finding" && String(r.what ?? "") === "scene:medications"),
+        recs.filter((r) => r.kind === "finding").map((r) => r.what).join(","));
+    }
+  }
+
+  // A device the patient is using at home is its own kind, and two more calls have one now.
+  {
+    const treat = Object.entries(CLUES).filter(([k]) => k in STAGING)
+      .filter(([, rows]) => Object.values(rows).some((c) => c.what === "treatment")).map(([k]) => k);
+    check("more than one call has something at home the hospital will ask about",
+      treat.length >= 3, treat.join(","));
+    const { a: cov, recs } = build("covidPneumonia");
+    const crate = cov.props().find((pc) => pc?.search?.slot === "crate");
+    if (crate) {
+      cov.openPiece(crate.id);
+      cov.search(crate.id, 0);
+      cov.update(60, {});
+      check("and searching for it turns up the oximeter her son used",
+        recs.some((r) => r.kind === "finding" && /oximeter/i.test(r.text ?? "")),
+        recs.filter((r) => r.kind === "finding").map((r) => r.text).join(" | ") || "nothing");
+    } else {
+      check("the house has a crate to search", false, "no crate in the plan");
     }
   }
 

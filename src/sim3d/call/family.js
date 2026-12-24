@@ -20,6 +20,18 @@
 // WITHHOLDING is in interview.js, not here, because what is withheld is scenario content and the
 // decision belongs where the content is read. This file only owns `reassured`, which is what the
 // gate opens on.
+//
+// WHAT THEY ARE FRIGHTENED OF, and why it is not one number. `dying` is the fear that the person on
+// the floor is about to die, and only being told that the crew have them answers it. `legal` is the
+// fear that saying what happened puts somebody in handcuffs, and only being told that nobody is in
+// trouble answers it. Which of the two a person carries is the scenario's (scenario3d.js staging):
+// a friend standing over an overdose has both, a daughter watching her father fight for breath has
+// only the first.
+//
+// This was one scalar that any single recognized sentence took straight to 1, which made the
+// comment under REASSURE_FAMILY ("both have to be answered") false where it mattered most: "we've
+// got him" alone opened the history a friend was holding back out of fear of the police. Each fear
+// is now answered on its own and `reassured` is what is left across all of them.
 
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 
@@ -41,10 +53,18 @@ const ASK_AGAIN_PANIC = 0.55;
  * `label` is the scenario's own word for this person ("friend", "family member").
  * `pr` is the patient's pronouns (pronouns.js) so the lines are about the right person.
  */
-export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him", poss: "his" } } = {}) {
+export const FEARS = ["dying", "legal"];
+
+export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him", poss: "his" },
+  fears = ["dying"] } = {}) {
+  // Somebody carrying no fear at all would read as settled on the first tick, which would open any
+  // history their scenario holds back before a word had been said to them. Fall back to the one
+  // fear every bystander on these calls has.
+  const carried = FEARS.filter((f) => fears.includes(f));
   const state = {
     panic: 0.55,          // they called 911 and are standing in the doorway: not calm to start with
-    reassured: 0,
+    fears: Object.fromEntries((carried.length ? carried : ["dying"]).map((f) => [f, 0])),
+    reassured: 0,         // the mean across `fears`: what is left once each has had its answer
     toldToStandBack: false,
     // Null is "have not looked yet", not "no": a reaction fires on a CHANGE, so the first look only
     // sets the baseline. awake and vomits used to start false and 0, which read as "he was not awake
@@ -121,10 +141,19 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     };
   }
 
-  /** The player said something to them that landed. */
-  function reassure(weight = 1) {
+  /**
+   * The player said something to them that landed. `answered` is the fears that line speaks to
+   * (reassuresFamily), so a sentence about the police does nothing for somebody who is only
+   * frightened that their father is dying, and a sentence about the resuscitation does nothing for
+   * somebody who thinks they are about to be arrested. Anything that is not a list means all of
+   * them, which is what a bare call has always meant.
+   */
+  function reassure(answered = FEARS, weight = 1) {
+    const list = Array.isArray(answered) ? answered : FEARS;
     const was = state.reassured;
-    state.reassured = clamp(state.reassured + weight);
+    for (const f of list) if (f in state.fears) state.fears[f] = clamp(state.fears[f] + weight);
+    const vals = Object.values(state.fears);
+    state.reassured = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 1;
     return state.reassured !== was;
   }
   /** The player told them to stand back. */
@@ -144,19 +173,32 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
 // things at once — that he is going to die, and that saying what he took will get one of them
 // arrested — so both have to be answered, and these are the lines that answer them. Patterns are a
 // gameplay setting, not a parser.
+// Each line is tagged with the fear or fears it actually speaks to.
 const REASSURE_FAMILY = [
-  /\bno(body|-?one)?\b.{0,24}\b(police|cops?|arrest|trouble|jail)\b/i,
-  /\b(you'?re|he'?s|she'?s|they'?re)? ?not\b.{0,20}\b(in trouble|getting arrested|under arrest)\b/i,
-  /\bwe'?re not (here )?(to )?(get|call|report)\b/i,
-  /\byou did the right thing\b/i,
-  /\b(calling|you called) (us|911) (was|is) (the )?right\b/i,
-  /\b(we'?ve got|we have) (him|her|them)\b/i,
-  /\bwe'?re (going to|gonna) (help|take care of)\b/i,
-  /\b(it'?s not your fault|you'?re safe|take a breath)\b/i,
+  // Legal exposure. Somebody who believes the police are on their way does not hand over what their
+  // friend took, however well the resuscitation in front of them is going.
+  [["legal"], /\bno(body|-?one)?\b.{0,24}\b(police|cops?|arrest|trouble|jail)\b/i],
+  [["legal"], /\b(you'?re|he'?s|she'?s|they'?re)? ?not\b.{0,20}\b(in trouble|getting arrested|under arrest)\b/i],
+  [["legal"], /\bwe'?re not (here )?(to )?(get|call|report)\b/i],
+  [["legal"], /\b(it'?s not your fault|you'?re safe)\b/i],
+  // That the person on the floor is dying. Only somebody saying the crew have them answers it.
+  [["dying"], /\b(we'?ve got|we have) (him|her|them)\b/i],
+  [["dying"], /\bwe'?re (going to|gonna) (help|take care of)\b/i],
+  // Both at once. Telling somebody that calling was the right thing says in one breath that they
+  // are not in trouble for calling and that calling is what is helping, and "take a breath" is what
+  // gets said to a panicking person whatever it is they are panicking about.
+  [FEARS, /\byou did the right thing\b/i],
+  [FEARS, /\b(calling|you called) (us|911) (was|is) (the )?right\b/i],
+  [FEARS, /\btake a breath\b/i],
 ];
-/** Does this line, said to the family member, reassure them? */
+/**
+ * Which of their fears, if any, this line said something to. An empty list is "nothing landed", so
+ * a caller tests its length: every array is truthy.
+ */
 export function reassuresFamily(text = "") {
-  return REASSURE_FAMILY.some((re) => re.test(text));
+  const out = new Set();
+  for (const [fears, re] of REASSURE_FAMILY) if (re.test(text)) for (const f of fears) out.add(f);
+  return [...out];
 }
 
 const STAND_BACK = [/\b(stand|step|move) (back|aside|away|out of the way)\b/i, /\bgive (us|me) (some )?(room|space)\b/i,

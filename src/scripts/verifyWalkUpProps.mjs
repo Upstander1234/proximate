@@ -10,7 +10,8 @@
 import { existsSync } from "node:fs";
 import { boundsOf } from "./_glbBounds.mjs";
 import { walkUpPlan } from "../sim3d/world/walkUpPlan.js";
-import { MODELS, BOXES, MAX_DISTORTION, CLUE_PROPS } from "../sim3d/world/walkUpPropModels.js";
+import { MODELS, BOXES, MAX_DISTORTION, CLUE_PROPS, clueShows } from "../sim3d/world/walkUpPropModels.js";
+import { STAGING } from "../sim3d/call/scenario3d.js";
 import { CLUES } from "../sim3d/life/apartmentSearch.js";
 
 let pass = 0, fail = 0;
@@ -165,6 +166,67 @@ check("and a sofa squeezed into a chair fails it too", sofaAsChair.spread > MAX_
   const covered = plan.props.filter((q) => Math.abs(q.x - x) < q.w / 2 && Math.abs(q.z - z) < q.d / 2 && !(q.lift > 0.3));
   check("a syringe on the other side of him would land on the bath mat", covered.some((q) => q.id === "bathMat"),
     covered.map((q) => q.id).join(", ") || "clear");
+}
+
+// ---- which call a clue prop belongs in ---------------------------------------------------------
+// The props are keyed by slot and the clue rows by scenario, so the whole table used to be placed
+// in every one of the fifteen calls the house stages. clueShows is the gate; this drives it over
+// every slot and every staged call.
+{
+  const calls = Object.keys(STAGING);
+  check("the house stages the calls this is measured against", calls.length >= 15, `${calls.length} calls`);
+  const shows = (key, slot, when, searched) =>
+    clueShows({ when, clue: CLUES[key]?.[slot] ?? null, searched });
+
+  // Nothing a player can see before they have touched anything, in a call with no row for it.
+  const sightSlots = Object.entries(CLUE_PROPS)
+    .filter(([, rows]) => rows.some((r) => (r.when ?? "sight") === "sight")).map(([slot]) => slot);
+  const strayOnSight = [];
+  for (const key of calls) for (const slot of sightSlots) {
+    if (!CLUES[key]?.[slot]?.what && shows(key, slot, "sight", false)) strayOnSight.push(`${key}.${slot}`);
+  }
+  check("no call shows a clue it has not got, before anything is touched", strayOnSight.length === 0,
+    strayOnSight.join(", "));
+
+  // Drug paraphernalia specifically, because that is the one that changes who the patient reads as.
+  const paraSlots = ["bathroomFloor", "coffeeTable"];
+  const strayPara = calls.filter((k) => k !== "od"
+    && paraSlots.some((slot) => shows(k, slot, "sight", false)));
+  check("the syringe and the spoon are in the overdose call and nowhere else", strayPara.length === 0,
+    strayPara.join(", "));
+  check("and they are still in the overdose call",
+    paraSlots.every((slot) => shows("od", slot, "sight", false)));
+
+  // Going through a place that holds nothing leaves nothing behind.
+  const foundSlots = Object.entries(CLUE_PROPS)
+    .filter(([, rows]) => rows.some((r) => r.when === "found")).map(([slot]) => slot);
+  const strayOnSearch = [];
+  for (const key of calls) for (const slot of foundSlots) {
+    if (!CLUES[key]?.[slot]?.what && shows(key, slot, "found", true)) strayOnSearch.push(`${key}.${slot}`);
+  }
+  check("searching a place a call holds nothing in leaves nothing behind", strayOnSearch.length === 0,
+    strayOnSearch.join(", "));
+
+  // A row that says the place is bare is the house saying so in words. The prop must agree.
+  const bare = [];
+  for (const [key, rows] of Object.entries(CLUES)) for (const [slot, clue] of Object.entries(rows)) {
+    if (!clue.what && CLUE_PROPS[slot] && shows(key, slot, "found", true)) bare.push(`${key}.${slot}`);
+  }
+  check("a row that says a place is bare puts nothing in it", bare.length === 0, bare.join(", "));
+  check("and there is at least one such row with a prop keyed to its slot, so that check can fail",
+    Object.entries(CLUES).some(([, rows]) => Object.entries(rows)
+      .some(([slot, clue]) => !clue.what && CLUE_PROPS[slot])));
+
+  // The gate is not simply off: every call with a real find in a prop slot still shows it.
+  const missing = [];
+  for (const [key, rows] of Object.entries(CLUES)) for (const [slot, clue] of Object.entries(rows)) {
+    if (!clue.what || !CLUE_PROPS[slot]) continue;
+    const when = CLUE_PROPS[slot][0].when ?? "sight";
+    if (!shows(key, slot, when, true)) missing.push(`${key}.${slot}`);
+  }
+  check("every find a call does have still shows its prop", missing.length === 0, missing.join(", "));
+  check("but only once the place has been gone through, where that is how it is found",
+    !shows("od", "mirrorCabinet", "found", false) && shows("od", "mirrorCabinet", "found", true));
 }
 
 console.log(`${pass} passed, ${fail} failed`);

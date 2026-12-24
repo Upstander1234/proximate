@@ -61,6 +61,13 @@ function inverseHill(sat, p50 = 26.6, n = 2.7) {
   return p50 * Math.pow(s / (1 - s), 1 / n);
 }
 
+// Neuromuscular blockade and the rate an observer can count. [A] for the exact
+// numbers, anchored on the NMJ's margin of safety (Waud & Waud, Anesthesiology
+// 1972): occupancy below about 0.75 leaves twitch height, and so the breathing
+// rate, visibly intact; apnea arrives near 0.90 to 0.95.
+const NMB_RATE_FLOOR = 0.75;
+const NMB_RATE_APNEA = 0.92;
+
 export function updateVentilation(pat, dt) {
   // Laryngoscopy aftermath: blade stimulus decay, awake-tube irritation episode.
   updateAirwayAttempt(pat, dt);
@@ -213,7 +220,38 @@ export function updateVentilation(pat, dt) {
       return;
     }
 
-    pat.rr = Math.max(4, Math.min(40, rr));
+    // NEUROMUSCULAR BLOCKADE AND THE COUNTED RATE.
+    // The gate above is the right idea wired to the wrong field. It keys off
+    // tvDrugOffset, which is what rocuronium used to set (fx:{tv:-1}); that
+    // drug was migrated to a real Hill-equation NMJ occupancy
+    // (pat.neuromuscularBlock) to fix a duration bug, and the rate half of the
+    // gate was left behind. Its own entry in data/drugs.js still says
+    // "complete paralysis -> VT = 0, RR = 0" on the line where the old fx used
+    // to be. MEASURED before this fix, rocuroniumOverdose at 40 s: occupancy
+    // 0.80, vt correctly 0, and a published rate of 33 climbing to the 40 cap,
+    // because the chemoreflex kept commanding faster breathing against a chest
+    // that could not move. A crew counting respirations on an apneic patient
+    // read tachypnea.
+    //
+    // The drive IS intact (pMuscle below keeps the "still trying" comment
+    // honest), so this does not touch drive. What it gates is what an observer
+    // can COUNT, which is chest excursion.
+    //
+    // Threshold and shape come from the neuromuscular junction's own margin of
+    // safety, not from fitting a test: roughly 70-75% of postsynaptic receptors
+    // can be occupied before twitch height falls at all, and apnea arrives near
+    // 90-95% occupancy (Waud & Waud, Anesthesiology 1972, on the margin of
+    // safety at the mammalian NMJ; the same relationship underlies why
+    // train-of-four and vital capacity, not rate, are the bedside measures of
+    // partial block). So the counted rate is untouched through the margin and
+    // falls to zero across the narrow band above it.
+    const nmbOcc = Math.max(0, Math.min(1, pat.neuromuscularBlock || 0));
+    if (nmbOcc > NMB_RATE_FLOOR) {
+      const span = (nmbOcc - NMB_RATE_FLOOR) / (NMB_RATE_APNEA - NMB_RATE_FLOOR);
+      rr *= Math.max(0, 1 - span);
+    }
+
+    pat.rr = nmbOcc >= NMB_RATE_APNEA ? 0 : Math.max(4, Math.min(40, rr));
 
     // Inspiratory effort is also blunted by drive suppression: opioids and
     // sedatives shallow the breath as well as slowing it, so minute ventilation

@@ -11,6 +11,22 @@ const PERFUSING_IN_TEST = ["sinus", "stemi", "svt", "afib", "flutter", "peakedT"
 let pass = 0, fail = 0;
 const check = (label, ok, info = "") => { (ok ? pass++ : fail++); console.log(`  ${ok ? "PASS" : "FAIL"}  ${label.padEnd(66)} ${info}`); };
 
+// Pinned for the same reason mechanismWiring.mjs pins them: arrestAndRevive
+// builds a fresh, separately-randomized patient per arm, so an unpinned trait
+// breaks the "nothing differs but the post-arrest state" premise the controlled
+// comparison below depends on. It did not show while a fibrillating ventricle's
+// oxygen demand was scored at 0.2 and the ATP nadir was flat at 0.853 in both
+// arms; once that demand became real the nadir moved with metabolicRate and the
+// two arms measured 0.505 and 0.520, past this file's own 0.01 tolerance.
+function pinTraitsNeutral(p) {
+  if (!p) return;
+  p.baroreflexGain = 1; p.metabolicRate = 1; p.painSensitivity = 1; p.vascularReactivity = 1;
+  p.setReserveTraits?.({ pulmonaryReserve: 1, renalReserve: 1 });
+  p.renalReserve = 1; p.pulmonaryReserve = 1;
+  p.fluidKinetics = 1;
+  p.hemorrhageVagalSusceptibility = 0;
+}
+
 // Arrest the patient for downMin, put a rhythm back the way a shock does, run
 // on for watchMin, and hand back the patient at each stage.
 // `suppress` runs the control arm: the same arrest, the same revival, with the
@@ -20,7 +36,7 @@ const check = (label, ok, info = "") => { (ok ? pass++ : fail++); console.log(` 
 // numbers in the opposite direction.
 function arrestAndRevive(downMin, watchMin, suppress = false) {
   const s = { scen: "abdPain", t: 0, doses: [], given: {}, activePatientId: null };
-  for (let T = 2; T <= 120; T += 2) { s.t = T; physio(s); }
+  for (let T = 2; T <= 120; T += 2) { s.t = T; physio(s); if (T === 2) pinTraitsNeutral(activePatient(s)); }
   const before = { ...activePatient(s) };
   let t = 120;
   for (let i = 0; i < (downMin * 60) / 2; i += 1) {

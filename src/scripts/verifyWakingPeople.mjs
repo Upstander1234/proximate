@@ -4,7 +4,7 @@
 // the REAL createSceneUi runs and the real record() call is what is being measured, not a copy of it.
 // The patient's own physiology is in verifyWaking.mjs.
 import { patientSigns, signsLine } from "../sim3d/call/patientSigns.js";
-import { createFamily, reassuresFamily, tellsToStandBack, STAND_BACK_M, CROWD_M } from "../sim3d/call/family.js";
+import { createFamily, reassuresFamily, tellsToStandBack, STAND_BACK_M, CROWD_M, FEARS } from "../sim3d/call/family.js";
 import { reassuresPatient } from "../sim3d/call/refusal.js";
 import { interview } from "../sim3d/call/interview.js";
 import { loadScenario } from "../sim3d/call/scenario3d.js";
@@ -75,15 +75,58 @@ const signsOf = (o) => patientSigns(o.v ?? {}, o.pat ?? {});
     lines.every(([, l]) => !/\b(took|used|heroin|fentanyl|pills|naloxone|narcan|overdose)\b/i.test(l)),
     lines.map(([t, l]) => `${t}s ${l}`).join(" | "));
   const calm = createFamily({ label: "friend", pr: { subj: "he", obj: "him", poss: "his" } });
-  calm.reassure(1);
+  calm.reassure(FEARS);
   let calmLines = 0;
   for (let t = 0; t < 300; t += 0.5) if (calm.update(out, t).say) calmLines++;
   check("somebody who has been talked to interrupts less", calmLines < lines.length, `${calmLines} vs ${lines.length}`);
 }
 check("the words that settle a frightened friend are recognized",
   ["Nobody is calling the police.", "You did the right thing calling us.", "We've got him.", "We're going to help him."]
-    .every(reassuresFamily));
-check("and ordinary questions are not", !reassuresFamily("What did he take?") && !reassuresFamily("How old is he?"));
+    .every((l) => reassuresFamily(l).length > 0));
+check("and ordinary questions are not",
+  !reassuresFamily("What did he take?").length && !reassuresFamily("How old is he?").length);
+
+// ---- which fear a sentence actually answers --------------------------------------------------
+// The two are not interchangeable: a man who thinks the police are coming is not settled by hearing
+// that the resuscitation is going well, and a man watching his friend go gray is not settled by
+// hearing that he is not under arrest.
+{
+  check("a sentence about the police answers the legal fear and only that",
+    reassuresFamily("Nobody is calling the police.").join(",") === "legal");
+  check("a sentence about the crew having him answers the fear that he is dying and only that",
+    reassuresFamily("We've got him.").join(",") === "dying");
+  check("telling him he did the right thing by calling answers both",
+    FEARS.every((f) => reassuresFamily("You did the right thing calling us.").includes(f)));
+
+  const mk = () => createFamily({ label: "friend", pr: { subj: "he", obj: "him", poss: "his" },
+    fears: ["dying", "legal"] });
+  const legalFirst = mk();
+  legalFirst.reassure(reassuresFamily("Nobody is calling the police."));
+  check("answering one of his two fears settles him part of the way, not all of it",
+    legalFirst.reassured === 0.5, String(legalFirst.reassured));
+  legalFirst.reassure(reassuresFamily("We've got him, we're going to help him."));
+  check("and answering the other one finishes it", legalFirst.reassured === 1);
+
+  const dyingFirst = mk();
+  dyingFirst.reassure(reassuresFamily("We've got him."));
+  dyingFirst.reassure(reassuresFamily("You are not in trouble."));
+  check("the order the two are answered in does not matter", dyingFirst.reassured === 1);
+
+  const saidTwice = mk();
+  saidTwice.reassure(reassuresFamily("Nobody is calling the police."));
+  check("saying the same one again changes nothing",
+    saidTwice.reassure(reassuresFamily("Nobody is calling the police.")) === false);
+
+  // A daughter watching her father fight for breath has no reason to expect the police, so the one
+  // fear she has is the whole of it and one sentence settles her.
+  const daughter = createFamily({ label: "daughter", pr: { subj: "he", obj: "him", poss: "his" } });
+  daughter.reassure(reassuresFamily("We've got him."));
+  check("somebody with only one fear is settled by the sentence that answers it",
+    daughter.reassured === 1, String(daughter.reassured));
+  check("and a sentence about the police does nothing for her, because it answers a fear she has not got",
+    createFamily({ label: "daughter", pr: { subj: "he", obj: "him", poss: "his" } })
+      .reassure(reassuresFamily("Nobody is calling the police.")) === false);
+}
 check("telling them to stand back is recognized",
   ["Step back for me.", "Give us some room.", "I need you to move."].every(tellsToStandBack));
 check("the words that settle the patient are recognized",
@@ -101,6 +144,9 @@ check("and ordinary questions are not", !reassuresPatient("What is your name?") 
     a.length === 1 && a[0].withheld === "sample" && /don'?t know/i.test(a[0].say), a[0]?.say);
   check("and nothing goes on the record while he is holding it", a.every((h) => !h.find));
   check("nothing is marked as heard either, so it is not lost", !held.sampleAsked && !held.sampleHeard);
+  const half = interview(held, v, "Does he have any allergies? What does he take?", sc, { toBystander: true, reassured: 0.5 });
+  check("and half-settled is still holding it, because one fear answered is not both",
+    half.length === 1 && half[0].withheld === "sample", half[0]?.say);
   const b = interview(held, v, "What happened?", sc, { toBystander: true, reassured: 0 });
   check("what he is not holding back he still gives", b.some((h) => /found him like this/i.test(h.say)), b[0]?.say);
   const c = interview(held, v, "Does he have any allergies? What does he take?", sc, { toBystander: true, reassured: 1 });
@@ -170,7 +216,24 @@ check("and ordinary questions are not", !reassuresPatient("What is your name?") 
   const ui2 = createSceneUi({ runtime: rt2, log: [], now: () => rt2.state.t, events: events2 });
   ui2.ask("Nobody has called the police. You did the right thing.", { toBystander: true });
   check("reassuring the friend is recorded", events2.some((e) => e.kind === "reassure" && e.who === "bystander"));
+  check("the record says which of his fears it answered",
+    events2.some((e) => e.kind === "reassure" && /legal/.test(e.eased ?? "")),
+    JSON.stringify(events2.filter((e) => e.kind === "reassure")));
   check("and it opens the history he was holding", rt2.family.reassured === 1);
+
+  // The same sentence typed for real, but only the half of it that answers the wrong fear.
+  const rt3 = createPatientRuntime("od");
+  rt3.arrive();
+  const events3 = [];
+  const ui3 = createSceneUi({ runtime: rt3, log: [], now: () => rt3.state.t, events: events3 });
+  ui3.ask("We've got him. We're going to help him.", { toBystander: true });
+  check("telling him only that the crew have his friend leaves him half-settled",
+    rt3.family.reassured === 0.5, String(rt3.family.reassured));
+  const stillHeld = ui3.ask("Does he have any allergies? What does he take?", { toBystander: true });
+  check("so he is still holding the one paragraph that matters",
+    !events3.some((e) => e.kind === "finding" && /allerg/i.test(e.text ?? "")),
+    JSON.stringify(stillHeld ?? ""));
+  ui3.dispose();
   ui2.ask("You overdosed and we gave you naloxone. Nobody is arresting you.");
   check("reassuring the patient is recorded", events2.some((e) => e.kind === "reassure" && e.who === "patient"));
   ui2.ask("Step back and give us some room.", { toBystander: true });

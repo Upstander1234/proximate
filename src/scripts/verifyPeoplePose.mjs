@@ -1,5 +1,6 @@
 // verifyPeoplePose.mjs: the pure pose rules of the 3D people, with no browser.
-import { bodyState, patientPose, bystanderPose, kneelPose, kneelSpot, hipHeight, reach, armPoints, STAND_HIP } from "../sim3d/people/pose.js";
+import { bodyState, patientPose, bystanderPose, kneelPose, kneelSpot, reach, armPoints, STAND_HIP, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M, KNEEL_AT } from "../sim3d/people/pose.js";
+import { legPoints } from "../sim3d/people/legs.js";
 
 let pass = 0, fail = 0;
 const check = (name, ok, extra = "") => { if (ok) pass++; else { fail++; console.log(`FAIL ${name} ${extra}`); } };
@@ -42,15 +43,61 @@ check("worried bystander raises hands to face at times", Array.from({ length: 16
 check("calm bystander does not", Array.from({ length: 160 }, (_, i) => hands(bystanderPose({ t: i / 4, worry: 0 }))[0][1]).every((y) => y < 0.15));
 for (let t = 0; t < 30; t += 1.3) check("bystander angles sane", finite(bystanderPose({ t, worry: 1, speaking: t % 2 < 1 ? 1 : 0 })));
 
-check("kneel 0 is standing height", Math.abs(kneelPose(0).hips[1]) < 1e-6);
-let prev = 0, mono = true, grounded = true;
-for (let s = 0; s <= 1.0001; s += 0.05) {
-  const p = kneelPose(s);
-  mono &&= p.hips[1] <= prev + 0.02; prev = p.hips[1];
-  grounded &&= Math.abs(hipHeight(p) - STAND_HIP - p.hips[1]) < 1e-9;
-  check(`kneel ${s.toFixed(2)} sane`, finite(p));
-}
-check("kneel goes down smoothly and stays on the floor", mono && grounded && prev < -0.35, prev.toFixed(2));
+// ---- the way down to a half kneel ----
+// Legs in the sagittal plane, from the pose's own joint angles: where each knee, ankle and sole is.
+const legsOf = (p) => {
+  const hy = STAND_HIP + p.hips[1], hz = p.hips[2];
+  const one = (s) => legPoints(hy, hz, p.a[`Thigh_${s}`][0], p.a[`Shin_${s}`][0], p.a[`Foot_${s}`][0]);
+  return { lead: one("L"), rear: one("R"), hy, hz };
+};
+const near = (a, b) => Math.hypot(a.y - b.y, a.z - b.z);
+const stand = kneelPose(0), sit = kneelPose(1);
+check("kneel 0 is standing height and stands where it is", Math.abs(stand.hips[1]) < 1e-6 && Math.abs(stand.hips[2]) < 1e-6);
+check("kneel 0 stands on both feet", legsOf(stand).lead.sole > -0.002 && Math.abs(legsOf(stand).lead.sole) < 0.002 && Math.abs(legsOf(stand).rear.sole) < 0.002);
+const N = 400, frames = Array.from({ length: N + 1 }, (_, i) => { const s = i / N; return { s, p: kneelPose(s), g: legsOf(kneelPose(s)) }; });
+check("kneel poses are all finite", frames.every(({ p }) => finite(p)));
+check("no sole or knee goes through the floor on the way down", frames.every(({ g }) => g.lead.sole > -0.004 && g.rear.sole > -0.004 && g.lead.knee.y > 0.07 && g.rear.knee.y > 0.07),
+  `${Math.min(...frames.map(({ g }) => Math.min(g.lead.sole, g.rear.sole))).toFixed(4)}`);
+// A snap detector, not an anchor: the fastest joint is the swinging knee at about 0.04 rad between two
+// frames 5 ms apart (450 degrees a second), so a jump of three times that is a discontinuity.
+let jump = 0;
+for (let i = 1; i <= N; i++) for (const j of Object.keys(frames[i].p.a)) for (let k = 0; k < 3; k++) jump = Math.max(jump, Math.abs(frames[i].p.a[j][k] - (frames[i - 1].p.a[j]?.[k] ?? 0)));
+check("kneel has no snap in any joint", jump < 0.06, jump.toFixed(4));
+let hipJump = 0;
+for (let i = 1; i <= N; i++) hipJump = Math.max(hipJump, ...[1, 2].map((k) => Math.abs(frames[i].p.hips[k] - frames[i - 1].p.hips[k])));
+check("kneel has no snap in the hips", hipJump < 0.012, hipJump.toFixed(4));
+// A planted foot does not slide: the lead sole from where it lands, the rear toe until the knee is down, the knee once it is.
+const spread = (list, f) => { const ys = list.map(f); return Math.max(...ys.map((v) => v.z)) - Math.min(...ys.map((v) => v.z)); };
+const flatLead = frames.filter(({ s }) => s >= KNEEL_AT.land + 0.15);
+check("lead foot stays where it lands", spread(flatLead, ({ g }) => g.lead.ankle) < 0.006 && Math.max(...flatLead.map(({ g }) => Math.abs(g.lead.ankle.y - 0.085))) < 0.003,
+  spread(flatLead, ({ g }) => g.lead.ankle).toFixed(4));
+const rearOn = frames.filter(({ s }) => s <= KNEEL_AT.down);
+check("rear toe stays planted until the knee is down", spread(rearOn, ({ g }) => g.rear.toe) < 0.006 && Math.max(...rearOn.map(({ g }) => Math.abs(g.rear.sole))) < 0.004);
+const kneeOn = frames.filter(({ s }) => s >= KNEEL_AT.down);
+check("rear knee stays where it lands", spread(kneeOn, ({ g }) => g.rear.knee) < 0.006 && Math.max(...kneeOn.map(({ g }) => Math.abs(g.rear.knee.y - 0.085))) < 0.003);
+const landed = frames.find(({ s }) => s >= KNEEL_AT.land + 0.12).g.lead.ankle.z;
+check("lead foot lands about half a metre ahead", Math.abs(landed - 0.5) < 0.02, landed.toFixed(3));
+// The numbers read off the reference clip (docs/design/animation_reference.md), within the reading's error.
+const sg = legsOf(sit), thigh = sit.a.Thigh_L[0], rearThigh = sit.a.Thigh_R[0];
+check("settled: hips at about 0.46 m", Math.abs(sg.hy - 0.46) < 0.03, sg.hy.toFixed(3));
+check("settled: lead thigh a little above horizontal", -thigh > 1.35 && -thigh < 1.75, thigh.toFixed(2));
+check("settled: lead shin leans forward 25 to 40 degrees", (() => { const lean = Math.atan2(sg.lead.knee.z - sg.lead.ankle.z, sg.lead.knee.y - sg.lead.ankle.y); return lean > 0.43 && lean < 0.7; })());
+check("settled: rear thigh tipped forward 15 to 35 degrees", Math.abs(rearThigh) > 0.26 && Math.abs(rearThigh) < 0.61, rearThigh.toFixed(2));
+check("settled: rear shin lies along the floor", Math.abs(sg.rear.ankle.y - sg.rear.knee.y) < 0.05 && sg.rear.ankle.z < sg.rear.knee.z - 0.38);
+check("settled: rear knee and toe are both on the floor", Math.abs(sg.rear.knee.y - 0.085) < 0.003 && Math.abs(sg.rear.sole) < 0.004);
+check("the hips end KNEEL_LUNGE_M ahead of where they stood", Math.abs(sit.hips[2] - KNEEL_LUNGE_M) < 1e-9 && KNEEL_LUNGE_M > 0.25 && KNEEL_LUNGE_M < 0.4, KNEEL_LUNGE_M.toFixed(3));
+check("the way up is quicker than the way down", KNEEL_UP_S < KNEEL_S && KNEEL_S > 1.5 && KNEEL_S < 2.6);
+check("hips drop first and rise a little after the knee lands", (() => {
+  const hy = frames.map(({ g }) => g.hy), low = Math.min(...hy), at = hy.indexOf(low) / N;
+  return Math.abs(at - KNEEL_AT.down) < 0.02 && hy[N] > low + 0.02 && hy[N] < low + 0.12;
+})());
+check("the trunk leans in on the way down and comes up after the knee lands", (() => {
+  const lean = frames.map(({ p }) => p.a.Spine[0]), top = Math.max(...lean);
+  return top > 0.6 && top < 0.85 && lean[N] < 0.3 && lean[N] > 0.1;
+})());
+const twisted = kneelPose(1, 0, false, 0.9);
+check("a turned kneel twists the torso toward the patient, and only the torso", Math.abs(twisted.a.Spine[1] - 0.9) < 1e-9 && kneelPose(0, 0, false, 0.9).a.Spine[1] === 0
+  && JSON.stringify(twisted.hips) === JSON.stringify(sit.hips) && twisted.a.Thigh_L[0] === sit.a.Thigh_L[0]);
 
 const at = { x: 0, z: 0 }, along = { x: 0, z: 1 };
 for (const [px, pz] of [[0.55, 0], [-0.55, 0], [0, 0.3], [0.1, -0.2], [0.55, 0.45]]) {
