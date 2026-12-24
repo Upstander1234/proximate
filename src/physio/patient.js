@@ -682,6 +682,20 @@ export class Patient {
     this.nmsRigidity = b.nmsRigidity ?? 0;
     this.airway = b.airway ?? "clear";
     this.ptx = b.ptx ?? null;
+    // PRESSURE IN THE AFFECTED PLEURAL SPACE, cmH2O above atmospheric. This is
+    // what tension physiology actually is, and pat.ptx above is now the label
+    // for it rather than the thing itself: cardiovascular.js's updateVenousReturn
+    // derives "tptx" from this crossing PLEURAL_TENSION_THRESHOLD and feeds the
+    // pressure itself to the closed loop, in place of the fixed 18 cmH2O step it
+    // used to add. Cleared by a needle or finger decompression (pk.js's ptxFix).
+    this.pleuralPressure = b.pleuralPressure ?? 0;
+    // HOW FAST AIR CROSSES THE DEFECT, cmH2O per minute at ordinary spontaneous
+    // breathing. The one thing a condition declares, in the same idiom as
+    // pathogenBurden: a penetrating wound leaks fast, a spontaneous
+    // pneumothorax slowly. updateVenousReturn integrates it, scaling it up when
+    // somebody is delivering positive pressure, which is the mechanism behind
+    // bagging a simple pneumothorax into a tension one.
+    this.pleuralLeak = b.pleuralLeak ?? 0;
     // Which side the pneumothorax and any pleural effusion/hemothorax are on, for
     // auscultation ("R" | "L" | "both"). ptx has no side of its own, so an unset
     // side defaults to the right; set it per scenario for a specific side.

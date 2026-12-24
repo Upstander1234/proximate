@@ -1358,6 +1358,20 @@ of the code, not a measurement: grep and confirm before building on it.
   describes. A real early hypertensive phase does exist, so the surge itself is
   not wrong; its size and its decay are what need measuring against the eight
   hours of falling cardiac index in section 5's sources.
+- **A needle cures a pneumothorax outright, and where the pleural pressure
+  equilibrates is unmeasured.** Two loose ends left by making tension a real
+  pressure. `pk.js`'s `ptxFix` sets `pat.ptx` to null and now empties
+  `pat.pleuralPressure` with it, so one needle ends the problem permanently.
+  Real needle decompression converts a tension pneumothorax to a simple one, the
+  lung stays down, and a 14-gauge catheter kinks, clots or is outpaced by the
+  leak often enough that every protocol teaches reassessment; the engine has no
+  way to express a partial or failing vent. Separately, the pressure ramp is
+  capped at the 18 cmH2O this engine has always used for an established tension,
+  which deliberately keeps untreated tension exactly as lethal as it was. A real
+  chest keeps accumulating toward equilibrium with whatever airway pressure is
+  driving it, which under positive-pressure ventilation is well above 18. Both
+  want their own measured pass, and the second changes how lethal every
+  untreated tension is.
 
 ## 12. Order
 

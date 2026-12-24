@@ -885,7 +885,14 @@ export function applyProcedures(pat, s) {
       // needle does not drain it), not an oversight — so this is
       // deliberately narrowed to the two air-filled states rather than any
       // truthy pat.ptx.
-      if (proc.ptxFix && (pat.ptx === "ptx" || pat.ptx === "tptx")) pat.ptx = null;
+      if (proc.ptxFix && (pat.ptx === "ptx" || pat.ptx === "tptx")) {
+        // Clear the pressure as well as the label, or updatePleuralPressure
+        // would read a chest that still held 18 cmH2O and put the label
+        // straight back on the next tick.
+        pat.ptx = null;
+        pat.pleuralPressure = 0;
+        pat.pleuralLeak = 0;
+      }
       // Tube thoracostomy actually DRAINS the pleural space, so unlike needle
       // decompression it clears a hemothorax too (queue item 7 —
       // hemothorax), the real clinical distinction between the two
