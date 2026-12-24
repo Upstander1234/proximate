@@ -2953,8 +2953,11 @@ export function updateDrugs(pat, s, dt) {
       // from the player's own sizing and technique.
       if (dr.drugDef?.airwayOpen && intensity > 0.05 && !dr.doseRef?.noAirwayFix) {
         const ao = dr.drugDef.airwayOpen;
-        if (ao.manual > 0) pat.airwayManualRelief = Math.max(pat.airwayManualRelief, Math.min(1, ao.manual) * intensity);
-        if (ao.device > 0) pat.airwayDeviceRelief = Math.max(pat.airwayDeviceRelief, Math.min(1, ao.device) * intensity);
+        // `needsSeal`: a mask only lifts the jaw while it is actually against the face, so its
+        // relief is scaled by the delivered-volume factor the front end writes for a hands-on bag.
+        const seal = ao.needsSeal ? Math.max(0, Math.min(1, pat.bvmVolQ ?? 1)) : 1;
+        if (ao.manual > 0) pat.airwayManualRelief = Math.max(pat.airwayManualRelief, Math.min(1, ao.manual) * intensity * seal);
+        if (ao.device > 0) pat.airwayDeviceRelief = Math.max(pat.airwayDeviceRelief, Math.min(1, ao.device) * intensity * seal);
         if (ao.lateral > 0) pat.lateralPosition = Math.max(pat.lateralPosition, Math.min(1, ao.lateral) * intensity);
         if (ao.bypass > 0) pat.airwayBypassed = Math.max(pat.airwayBypassed, Math.min(1, ao.bypass) * intensity);
       }

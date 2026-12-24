@@ -90,7 +90,14 @@ export const PROCS={
   // epiglottis, so it is not the whole obstruction either.
   opa:{pkModel:"curve",name:"Oropharyngeal airway",lvl:1,bag:"airway",cost:10,onset:5,dur:9999,fx:{},airwayOpen:{device:.75},
     hold:(v)=>v.rr>10&&"They are protecting their own airway. It will be gagged straight back out."},
-  bvm:{pkModel:"curve",name:"Bag-valve-mask",lvl:1,bag:"airway",cost:18,onset:20,dur:9999,fx:{fio2:1}, ventilation:{rr:10,vt:.5},
+  // THE GRIP IS A CHIN LIFT. A mask held on the face with a C-grip pulls the mandible up into the
+  // mask, so bagging somebody is also holding their airway open, and only while the mask is really
+  // on the face: `needsSeal` scales the relief by the delivered-volume factor the front end writes
+  // for a hands-on bag (pat.bvmVolQ, 1 when nobody is reporting a seal, so a 2D bag keeps its
+  // nominal grip), which goes to zero for a mask lifted clear. Ported from the 3d.md thread's own
+  // build of airway patency, where two bag-mask checks caught a lifted mask still holding an
+  // airway open. Less than a two-handed jaw thrust, because one hand is on the bag.
+  bvm:{pkModel:"curve",name:"Bag-valve-mask",lvl:1,bag:"airway",cost:18,onset:20,dur:9999,fx:{fio2:1},airwayOpen:{device:.7,needsSeal:1}, ventilation:{rr:10,vt:.5},
     note:"One breath every 6 seconds, just enough for visible CHEST RISE — then LET THEM EXHALE. Stacking breaths retains CO₂ and kills venous return."},
   o2nc:{pkModel:"curve",name:"Oxygen, nasal cannula",lvl:1,bag:"airway",cost:10,onset:60,dur:9999,fx:{fio2:.32}},
   o2nrb:{pkModel:"curve",name:"Oxygen, NRB 15 L/min",lvl:1,bag:"airway",cost:12,onset:45,dur:9999,fx:{fio2:.85}},

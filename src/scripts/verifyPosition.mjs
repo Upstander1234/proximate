@@ -89,8 +89,9 @@ check("an unknown posture is on their back", positionForPosture("hammock") === "
 
 console.log("\n[THE ENGINE'S OWN RECOVERY PROCEDURE]");
 check("recovery is a procedure the engine already knows", !!PROCS.recovery);
-check("and it holds the airway open, the same latch a head tilt sets",
-  PROCS.recovery.airwayFix === 1 && PROCS.headTilt.airwayFix === 1);
+check("and it relieves a pharyngeal collapse, as a head tilt does (physio/airwayPatency.js)",
+  PROCS.recovery.airwayOpen?.lateral === 1 && PROCS.headTilt.airwayOpen?.manual > 0,
+  `recovery lateral ${PROCS.recovery.airwayOpen?.lateral}, head tilt manual ${PROCS.headTilt.airwayOpen?.manual}`);
 check("it writes no vital of its own", Object.keys(PROCS.recovery.fx).length === 0);
 check("rolling an adult takes about ten seconds", ROLL_S >= 6 && ROLL_S <= 15, `${ROLL_S}s`);
 
@@ -127,7 +128,12 @@ check("letting go half way through gives half a drain, not none",
 // breathing enough, and the bound below is what keeps a future session from quietly inflating that
 // coefficient to make positioning look like a treatment it is not.
 function satAfter(seconds, lateral) {
-  const s = { t: 0, scen: "od", given: {}, doses: [], fired: [], log: [], probes: {} };
+  // The jaw is held in both arms, because this pair measures the DRAIN and nothing else. Lying on
+  // your side does two things to an airway: it drains what is in the pharynx, which is this file's
+  // term, and it carries the tongue off the posterior wall, which is physio/airwayPatency.js's
+  // lateral relief and has its own checks there. With the airway left to fall shut, the two arms
+  // read 92% against 58% and the limit below would have looked broken when it was not.
+  const s = { t: 0, scen: "od", given: {}, doses: [{ id: "jawThrust", at: 0 }], fired: [], log: [], probes: {} };
   if (SCEN.od.seed) Object.assign(s, SCEN.od.seed());
   physio(s);
   const pat = activePatient(s);
@@ -138,7 +144,7 @@ function satAfter(seconds, lateral) {
 const side = satAfter(300, 1), onBack = satAfter(300, 0);
 check("five minutes on their side empties a flooded airway almost completely",
   side.fluid < 0.02 && onBack.fluid > 0.9, `${side.fluid.toFixed(3)} against ${onBack.fluid.toFixed(3)} left flat`);
-check("and that is NOT an oxygenation treatment: the saturation barely moves",
+check("and draining it is NOT an oxygenation treatment: the saturation barely moves",
   Math.abs(side.spo2 - onBack.spo2) < 3, `${side.spo2.toFixed(0)}% against ${onBack.spo2.toFixed(0)}%`);
 
 console.log("\n[THE REAL RUNTIME]");

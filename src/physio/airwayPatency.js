@@ -51,45 +51,54 @@
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 
 // Obstruction at or above this is complete: no air moves, spontaneously or
-// through a bag. Not 1.0 exactly, because a near-total collapse is clinically
-// a closed airway and the model should not need a perfectly saturated input to
-// say so.
+// through a bag. In practice this is the foreign-body channel's end of the
+// scale, which is what it is for: soft-tissue collapse alone tops out below it
+// (tone lost entirely, nothing relieving it, is 0.85), and a patient that far
+// gone is one a bag can still move air into once somebody holds the jaw, which
+// is the clinical truth of it.
 export const COMPLETE_OBSTRUCTION = 0.95;
 
-// Pharyngeal dilator tone by arousal state. The genioglossus and the other
-// pharyngeal dilators are phasically active in the awake patient and that
-// activity falls with the level of consciousness; the airway closes at the
-// SOFT PALATE and the EPIGLOTTIS rather than simply "the tongue falling back"
-// (Nandi et al., Br J Anaesth 1991 — the site of obstruction under general
-// anaesthesia), which is why a head tilt alone sometimes fails and why a nasal
-// airway reaches past what an oral one cannot.
+// PHARYNGEAL DILATOR TONE LOST, by arousal state. The genioglossus and the
+// other pharyngeal dilators are phasically active in the awake patient, and
+// the occlusion of sleep is that tone failing rather than an anatomic block
+// appearing (Remmers, deGroot, Sauerland & Anch, J Appl Physiol 1978). The
+// airway closes at the SOFT PALATE and the EPIGLOTTIS as much as at the tongue
+// base (Nandi et al., Br J Anaesth 1991 — the site of obstruction under
+// general anaesthesia), which is why a head tilt alone sometimes fails and why
+// a nasal airway reaches past what an oral one cannot. Safar, Escarraga &
+// Chang (J Appl Physiol 1959) found the airway obstructed in every unconscious
+// supine volunteer they measured, and relieved by tilting the head back.
 //
-// The engine's consciousness is still a discrete string (a continuous arousal
-// score is on the queue, and both this and the gag reflex want it), so these
-// are the five states it has. "confused" sits with awake deliberately: a
-// confused patient is still protecting their own airway.
-const AROUSAL_TONE = { awake: 1, confused: 0.9, drowsy: 0.65, unconscious: 0.25, coma: 0.05 };
+// THE VALUES ARE THE LOW EDGE OF EACH OF neuro.js's OWN TIERS, and that is the
+// point rather than caution. That classifier calls a patient drowsy above
+// sedationDepth 0.25 and unconscious above 0.6, so matching those two numbers
+// means tone loss never exceeds sedationDepth itself for a sedated patient:
+// the quantity stays continuous and crossing a tier boundary does not step the
+// breath. This table and the max() rule below are ported from the 3d.md
+// thread's own build of this mechanism (PR 38), which measured the problem:
+// the overdose scenario settles four hundredths over the 0.6 boundary, so its
+// tier flickers under the classifier's own dwell, and the engine's first
+// version of this file turned that flicker into two different tidal volumes.
+// [A] A tier reached by something with no continuous driver of its own
+// (hypoglycemia, hepatic encephalopathy, a rising ICP) steps once on arrival,
+// as every other consumer of pat.consciousness already does.
+const TONE_LOSS_BY_CONSCIOUSNESS = {
+  awake: 0,
+  confused: 0.15,
+  drowsy: 0.25,
+  unconscious: 0.6,
+  coma: 0.8,
+};
 
-// Tone at or above this holds the airway open unaided. Below it, obstruction
-// rises in proportion to how far short the patient falls. Identified from the
-// classic observation rather than chosen: Safar, Escarraga & Chang (J Appl
-// Physiol 1959) found upper-airway obstruction to be the rule, not the
-// exception, in the unconscious supine adult, and relieved by the triple
-// airway maneuver. With the table above, the threshold places an unconscious
-// patient at 0.64 obstructed (partial, snoring, hypoventilating — the state
-// that answers to a jaw thrust), a comatose one at 0.93 (all but closed), and
-// a drowsy one at 0.07 (audible, costing almost nothing), while an awake
-// patient is untouched.
-const TONE_FLOOR = 0.7;
-
-// Sedation on top of arousal. Anaesthetic and benzodiazepine depression of
-// pharyngeal dilator activity is partly independent of the level of
-// consciousness it produces — the dilators are depressed at doses that leave
-// the patient rousable, which is why procedural sedation obstructs airways.
-// Half weight, because neuro.js already routes most of sedationDepth into
-// pat.consciousness and that share is counted in the table above; this is the
-// residual direct muscle effect, not a second copy of the arousal effect.
-const SEDATION_TONE_WEIGHT = 0.5;
+// Below this much tone lost the pharynx is still open enough that nothing is
+// measurably lost, and above it the breath starts paying. Ported with the table
+// above, and subtracted rather than rescaled across the range, which was
+// measured both ways: rescaling put this engine's own overdose patient at 0.44
+// obstructed, past the point where hypoventilation deepens his coma faster than
+// he can compensate, and he arrested inside seven minutes with nobody touching
+// him. Subtracting puts him at 0.37, hypoventilating hard at PaCO2 80 and SpO2
+// 67, which is the patient a crew is actually called to. [A]
+const COLLAPSE_FLOOR = 0.15;
 
 // POSITION. Supine is the worst case; the lateral (recovery) position takes
 // gravity off the tongue and soft palate, which is half of what it is taught
@@ -114,19 +123,11 @@ function lateralFraction(pat) {
 // POSITIVE PRESSURE AS A PNEUMATIC SPLINT. Continuous positive airway pressure
 // holds the collapsible pharynx open: that is the mechanism by which CPAP
 // treats obstructive sleep apnoea (Sullivan et al., Lancet 1981), at pressures
-// in the 5-15 cmH2O range. A bag squeeze is the same pressure applied
-// intermittently, between breaths of nothing, so it splints the airway while
-// it is being delivered and not between squeezes: real, partial, and the
-// reason bagging a patient whose airway nobody has opened half works instead
-// of not working at all.
-//
-// And only the pressure that reaches the airway splints it. A mask held off
-// the face vents the squeeze to the room, which is why the splint is scaled by
-// the breath actually being delivered (pat.assistedVent.vt already carries the
-// seal and squeeze quality, pk.js) against this patient's own resting breath.
-// A well-sealed mask on an adult delivers about vtBase and splints fully; a
-// mask leaking most of the squeeze splints about as little as it ventilates.
-const BAG_SPLINT = 0.5;
+// in the 5-15 cmH2O range. It is applied here only for pressure that is really
+// continuous (pat.appliedPEEP). A BAG is not: its relief comes from the hand
+// holding the mask, which is a chin lift, and that is declared on the bvm
+// procedure itself with the seal it needs (data/procedures.js, ported from the
+// 3d.md thread's build) rather than modeled as pressure here.
 const CPAP_SPLINT_MAX = 0.8, CPAP_SPLINT_FULL_CMH2O = 10;
 
 /** True when nothing can move air through this airway at all. */
@@ -135,15 +136,20 @@ export function airwayClosed(pat) {
 }
 
 /**
- * Pharyngeal dilator tone, 0-1. Exported because it is the same arousal arc
- * the gag reflex runs on and a caller may want to ask about one without the
- * other.
+ * Pharyngeal dilator tone, 1 fully awake and holding its own airway, 0 none at
+ * all. Exported because it is the same arousal arc the gag reflex runs on and a
+ * caller may want to ask about one without the other.
+ *
+ * The greatest of the three, not their sum: a patient who is unconscious
+ * BECAUSE of a sedative has lost one airway, not two, and neuro.js has already
+ * folded sedationDepth into the tier. Blockade is read separately because it
+ * abolishes tone in a patient the tier may still call awake.
  */
 export function pharyngealTone(pat) {
-  const arousal = AROUSAL_TONE[pat?.consciousness] ?? 1;
+  const byCons = TONE_LOSS_BY_CONSCIOUSNESS[pat?.consciousness] ?? 0;
   const sed = clamp(pat?.sedationDepth || 0);
   const nmb = clamp(pat?.neuromuscularBlock || 0);
-  return clamp(arousal * (1 - SEDATION_TONE_WEIGHT * sed) * (1 - nmb));
+  return clamp(1 - Math.max(byCons, sed, nmb));
 }
 
 /**
@@ -165,7 +171,8 @@ export function updateAirwayPatency(pat) {
     return;
   }
 
-  const collapseRaw = clamp((TONE_FLOOR - pat.pharyngealTone) / TONE_FLOOR);
+  const toneLost = 1 - pat.pharyngealTone;
+  const collapseRaw = toneLost <= COLLAPSE_FLOOR ? 0 : toneLost - COLLAPSE_FLOOR;
   const position = 1 - (1 - LATERAL_COLLAPSE_FACTOR) * lateralFraction(pat);
 
   // What is being done about it. The measures combine as independent fractions
@@ -173,12 +180,8 @@ export function updateAirwayPatency(pat) {
   // an oral airway together genuinely leave less obstruction than either does
   // alone (the triple maneuver is additive in exactly this sense), and no
   // combination can relieve more than all of it.
-  const peepSplint = Math.min(CPAP_SPLINT_MAX,
+  const splint = Math.min(CPAP_SPLINT_MAX,
     CPAP_SPLINT_MAX * (pat.appliedPEEP || 0) / CPAP_SPLINT_FULL_CMH2O);
-  const bagSplint = pat.assistedVent
-    ? BAG_SPLINT * clamp((pat.assistedVent.vt || 0) / Math.max(0.05, pat.vtBase ?? 0.5))
-    : 0;
-  const splint = Math.max(peepSplint, bagSplint);
   const residual = (1 - clamp(pat.airwayManualRelief || 0)) *
     (1 - clamp(pat.airwayDeviceRelief || 0)) * (1 - clamp(splint));
 

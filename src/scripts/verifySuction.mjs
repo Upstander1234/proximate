@@ -130,6 +130,12 @@ check("a dial wound past the window puts blood back in the airway it just cleare
 // here writes a heart rate.
 function held(stimulus, { paralytic = false, seconds = 90, holdFrom = 20, holdTo = 70 } = {}) {
   const rt = pinNeutral(createPatientRuntime("od"));
+  // The jaw is held in BOTH arms, which is what a crew with a catheter in somebody's mouth is
+  // doing anyway. Since airway patency became continuous state (physio/airwayPatency.js) this
+  // overdose patient's pharynx falls shut on its own, and the hypoxia and bradycardia that follow
+  // crowd out the reflex this function measures: the drop read 3 bpm against the 4 the assertion
+  // asks for, not because the reflex weakened but because both arms were already failing.
+  rt.holdAirway("jawThrust");
   if (paralytic) rt.give("rocuronium");
   let baseline = null, lowest = Infinity, peakSurge = 0, held = 0;
   for (let i = 0; i < seconds * 10; i++) {

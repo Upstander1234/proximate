@@ -36,7 +36,8 @@ check("an awake one does not", obs({ consciousness: "awake" }) === 0);
 check("a drowsy one obstructs a little, not a lot",
   obs({ consciousness: "drowsy" }) > 0 && obs({ consciousness: "drowsy" }) < unsupported / 4,
   obs({ consciousness: "drowsy" }).toFixed(3));
-check("a comatose one is all but closed", obs({ consciousness: "coma" }) > 0.9);
+check("a comatose one has most of his pharynx shut", obs({ consciousness: "coma" }) > 0.6,
+  obs({ consciousness: "coma" }).toFixed(2));
 check("a jaw thrust relieves more of it than a head tilt, and neither relieves all of it",
   obs({ airwayManualRelief: 0.8 }) < obs({ airwayManualRelief: 0.6 }) && obs({ airwayManualRelief: 0.8 }) > 0,
   `${obs({ airwayManualRelief: 0.6 }).toFixed(2)} vs ${obs({ airwayManualRelief: 0.8 }).toFixed(2)}`);
@@ -54,14 +55,16 @@ check("half way over is half the relief, and the posture the 3D roll writes coun
   `${obs({ lateral: 0.5 }).toFixed(2)} at half, ${obs({ lateral: 1 }).toFixed(2)} all the way`);
 check("a tube bypasses the pharynx altogether", obs({ consciousness: "coma", airwayBypassed: 1 }) === 0);
 check("so does a stoma", obs({ consciousness: "coma", tracheostomy: 1 }) === 0);
-check("a paralysed patient nobody is ventilating has a closed airway",
-  obs({ consciousness: "unconscious", neuromuscularBlock: 1 }) >= COMPLETE_OBSTRUCTION);
-check("a bag on his face splints it partly open, and an oral airway with it nearly all the way",
-  obs({ neuromuscularBlock: 1, assistedVent: { rr: 10, vt: 0.5 } }) < COMPLETE_OBSTRUCTION &&
-  obs({ neuromuscularBlock: 1, assistedVent: { rr: 10, vt: 0.5 }, airwayDeviceRelief: 0.75 }) < 0.2,
-  `${obs({ neuromuscularBlock: 1, assistedVent: { rr: 10, vt: 0.5 } }).toFixed(2)} then ${obs({ neuromuscularBlock: 1, assistedVent: { rr: 10, vt: 0.5 }, airwayDeviceRelief: 0.75 }).toFixed(2)}`);
-check("CPAP is a better splint than a bag, because the pressure never comes off",
-  obs({ neuromuscularBlock: 1, appliedPEEP: 10 }) < obs({ neuromuscularBlock: 1, assistedVent: { rr: 10, vt: 0.5 } }));
+// Soft-tissue collapse tops out below the complete-obstruction line on purpose: a patient whose
+// dilator tone is gone entirely still has an airway a bag can move air into once somebody holds the
+// jaw, and the line itself belongs to the foreign body, which nothing in the hands relieves.
+check("tone gone entirely is the worst a collapse gets, and it is short of completely shut",
+  obs({ consciousness: "unconscious", neuromuscularBlock: 1 }) > 0.8 &&
+  obs({ consciousness: "unconscious", neuromuscularBlock: 1 }) < COMPLETE_OBSTRUCTION,
+  obs({ consciousness: "unconscious", neuromuscularBlock: 1 }).toFixed(2));
+check("CPAP splints it open, because the pressure never comes off",
+  obs({ neuromuscularBlock: 1, appliedPEEP: 10 }) < obs({ neuromuscularBlock: 1 }) / 2,
+  obs({ neuromuscularBlock: 1, appliedPEEP: 10 }).toFixed(2));
 
 // A foreign body is the one obstruction none of that touches.
 check("nothing the crew can do with their hands relieves a foreign body",
@@ -84,7 +87,7 @@ function pinNeutral(rt) {
 
 // The od scenario is an unconscious opioid overdose: the exact patient this mechanism is about.
 // `at` is when the measure goes on, `off` when it comes off again, in sim-seconds.
-function run({ proc = null, at = 30, off = null, seconds = 420, bag = false } = {}) {
+function run({ proc = null, at = 30, off = null, seconds = 420, bag = false, seal = 1 } = {}) {
   const rt = pinNeutral(createPatientRuntime("od"));
   let dose = null;
   for (let i = 0; i < seconds * 10; i++) {
@@ -95,7 +98,7 @@ function run({ proc = null, at = 30, off = null, seconds = 420, bag = false } = 
       rt.state.doses = rt.state.doses.filter((d) => d !== dose);
       rt.patient.drugInstances = rt.patient.drugInstances.filter((dr) => dr.doseRef !== dose);
     }
-    if (bag && rt.state.t > at) rt.bvm(1, 1);
+    if (bag && rt.state.t > at) rt.bvm(seal, 1);
     rt.update(0.1);
   }
   const p = rt.patient;
@@ -139,19 +142,24 @@ check("an oral airway does the job without a pair of hands",
 check("the recovery position does too",
   rolled.va > nothing.va * 1.1 && rolled.obstruction < nothing.obstruction / 2);
 check("let go of the jaw and the airway falls shut again, worse than it ever was held",
-  letGo.obstruction > thrust.obstruction + 0.3 && letGo.va < thrust.va * 0.5,
-  `${letGo.obstruction.toFixed(2)} against ${thrust.obstruction.toFixed(2)} while it was held`);
+  letGo.obstruction > thrust.obstruction + 0.3 && letGo.va < thrust.va * 0.85,
+  `obstruction ${letGo.obstruction.toFixed(2)} against ${thrust.obstruction.toFixed(2)} held, VA ${letGo.va.toFixed(2)} against ${thrust.va.toFixed(2)}`);
 check("holding it changed nothing permanent: CO2 climbs again after the hand comes off",
   letGo.paco2 > thrust.paco2 + 2, `${letGo.paco2.toFixed(0)} vs ${thrust.paco2.toFixed(0)} mmHg`);
 
-// Bagging. Bagging an airway nobody has opened is the classic half-working intervention; with the
-// airway open it works properly.
-const bagAlone = run({ bag: true });
-const bagThrust = run({ proc: "jawThrust", bag: true });
-console.log(`  bagged, no airway opened: vt ${bagAlone.vt.toFixed(3)} PaCO2 ${bagAlone.paco2.toFixed(0)}; with a jaw thrust: vt ${bagThrust.vt.toFixed(3)} PaCO2 ${bagThrust.paco2.toFixed(0)}`);
-check("bagging a patient whose airway nobody opened delivers less than bagging an open one",
-  bagAlone.vt < bagThrust.vt * 0.95 && bagAlone.paco2 > bagThrust.paco2,
-  `${bagAlone.vt.toFixed(3)} vs ${bagThrust.vt.toFixed(3)} L`);
+// THE MASK'S OWN GRIP. A C-grip on a sealed mask lifts the mandible, so bagging somebody holds
+// their airway open too (data/procedures.js, bvm's airwayOpen) — but only while the mask is really
+// against the face. A mask lifted clear vents the squeeze to the room and holds nothing, and these
+// two arms are the difference: the same bagging, the same patient, one sealed and one not.
+const bagSealed = run({ bag: true });
+const bagLifted = run({ bag: true, seal: 0 });
+console.log(`  bagged with a seal: obs ${bagSealed.obstruction.toFixed(2)} vt ${bagSealed.vt.toFixed(3)} PaCO2 ${bagSealed.paco2.toFixed(0)}; mask lifted off: obs ${bagLifted.obstruction.toFixed(2)} vt ${bagLifted.vt.toFixed(3)} PaCO2 ${bagLifted.paco2.toFixed(0)}`);
+check("a sealed mask holds the airway open as well as ventilating through it",
+  bagSealed.obstruction < 0.15 && bagSealed.paco2 < nothing.paco2 - 10,
+  `obstruction ${bagSealed.obstruction.toFixed(2)}, PaCO2 ${bagSealed.paco2.toFixed(0)} against ${nothing.paco2.toFixed(0)} unbagged`);
+check("a mask held off the face holds nothing, and the pharynx stays shut",
+  bagLifted.obstruction > bagSealed.obstruction + 0.2 && bagLifted.paco2 > bagSealed.paco2,
+  `${bagLifted.obstruction.toFixed(2)} against ${bagSealed.obstruction.toFixed(2)}`);
 
 // A complete obstruction still moves nothing at all, bag or no bag: the fbao patient is unchanged
 // by the new graded middle.

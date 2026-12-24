@@ -96,12 +96,18 @@ console.log("  sat/PaCO2/fraction per trial: sealed, leaking, not bagged:", rows
 check("a sealed mask ventilates: clearly better than no bagging, in most trials", goodBeatsNone >= 4, `${goodBeatsNone} of ${trials}`);
 check("a leaking mask leaves PaCO2 higher than a sealed one, in most trials", goodBeatsLeak >= 4, `${goodBeatsLeak} of ${trials}`);
 // THE OXIMETER HIDES IT. A mask leaking 85% still raises the fraction enough to keep the
-// saturation reassuring (the hypoxia here is hypoventilation, not shunt), while the CO2 stays
-// where an unbagged patient's is. That is the trap the capnograph exists to catch, and it only
-// shows up now that the seal sets the fraction as well as the volume.
+// saturation reassuring (the hypoxia here is hypoventilation, not shunt) while the CO2 stays where
+// nobody would accept it. That is the trap the capnograph exists to catch, and it only shows up now
+// that the seal sets the fraction as well as the volume.
+//
+// The comparison was against the UNBAGGED patient until airway patency became continuous state
+// (physio/airwayPatency.js): his pharynx now falls shut, which costs him more than a leaking mask
+// does, so he is no longer the right yardstick for "no better than nothing" (measured: PaCO2 65
+// leaking against 80 unbagged, where before both sat near 65). The trap itself is unchanged and is
+// now asserted on its own terms: a reassuring number on the oximeter over a CO2 this high.
 const lastLeak = bagged(0.15), lastNone = bagged(null);
-check("a leaking mask still reads well on the oximeter while the CO2 stays as high as no mask at all",
-  lastLeak.sat >= 97 && lastLeak.paco2 > lastNone.paco2 - 3,
+check("a leaking mask still reads well on the oximeter while the CO2 stays where nobody would accept it",
+  lastLeak.sat >= 97 && lastLeak.paco2 > 55,
   `${lastLeak.sat}% at PaCO2 ${lastLeak.paco2.toFixed(0)}, unbagged ${lastNone.sat}% at ${lastNone.paco2.toFixed(0)}`);
 check("a mask leaking 85% gives less than half the sealed mask's CO2 clearance, in most trials", leakNoBetterThanHalf >= 4, `${leakNoBetterThanHalf} of ${trials}`);
 console.log(`${pass} passed, ${fail} failed`);

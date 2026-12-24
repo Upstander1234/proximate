@@ -430,23 +430,19 @@ export function updateVentilation(pat, dt) {
     // for a tracheostomy for exactly the reason croup is: a stoma below the larynx does not care
     // what is in the pharynx.
     const deviceTerm = pat.tracheostomy ? 0 : (pat.deviceAirwayObstruction || 0);
-    // SOFT-TISSUE COLLAPSE OF THE PHARYNX (pat.airwayObstruction, physio/airwayPatency.js), the
-    // same Poiseuille narrowing the four terms above describe, from loss of dilator tone instead
-    // of from swelling, fluid, a disease or a device. It takes the steepest coefficient of the
-    // five because it is the only one of them whose extreme is a CLOSED airway: fluid, bronchospasm
-    // and fixed extrathoracic narrowing all top out short of that, while an unsupported pharynx in
-    // a deeply unconscious patient shuts completely (the cutoff below is where it does).
-    //
-    // Coefficient 1.5, the SAME one upperAirwayObstruction carries above, and for the plainest
-    // reason available: it is the same lesion class, a narrowing of the extrathoracic airway
-    // upstream of the glottis, so the engine's own existing threshold is preferred to a new one
-    // (rule 4). What a collapsible pharynx does that a fixed narrowing does not is the flow
-    // limitation applied further down, where the breath is computed.
+    // SOFT-TISSUE COLLAPSE OF THE PHARYNX (pat.airwayObstruction, physio/airwayPatency.js) is
+    // DELIBERATELY NOT ONE OF THESE TERMS, although it is a narrowing of the same airway. A
+    // collapsible segment is flow-limited rather than resistive (see the ceiling where the breath
+    // is computed), so charging it here as well would be the same lesion taken twice. Measured
+    // while porting the 3d.md thread's tone table: with both charges the overdose patient tipped
+    // into the deterioration loop and arrested inside seven minutes, where either charge alone
+    // left him hypoventilating at PaCO2 80 and SpO2 67, which is the state a crew is called to.
+    // The work of breathing still rises, because a smaller breath at a faster rate raises the
+    // duty cycle the tension-time index is built on.
     const collapseTerm = pat.tracheostomy ? 0 : Math.min(1, pat.airwayObstruction || 0);
     const Rairway = pat.airwayResistance * (pat.artificialAirwayRes ?? 1) *
       Math.exp(effBroncho * 1.7) * Math.exp((pat.airwayFluid || 0) * 1.3) *
-      Math.exp(uaoTerm * 1.5) * Math.exp(trachTerm * 1.6) * Math.exp(deviceTerm * 1.5) *
-      Math.exp(collapseTerm * 1.5);
+      Math.exp(uaoTerm * 1.5) * Math.exp(trachTerm * 1.6) * Math.exp(deviceTerm * 1.5);
     const R = Rairway + (pat.tissueResistance ?? 2.2);
 
     // ----- LOAD-DEPENDENT EFFORT AND RESPIRATORY MUSCLE FATIGUE -----
