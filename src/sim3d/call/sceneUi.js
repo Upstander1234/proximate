@@ -499,7 +499,10 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     // no entry in the ring offers it, and nothing on screen shows how settled they are. Saying it
     // twice adds nothing, because each is already at its ceiling.
     if (toBystander) {
-      if (reassuresFamily(q) && runtime.family?.reassure(1)) record("reassure", { who: "bystander" });
+      // reassuresFamily returns WHICH of their fears the line spoke to, and an empty list is
+      // "nothing landed" — tested by length, because every array is truthy.
+      const eased = reassuresFamily(q);
+      if (eased.length && runtime.family?.reassure(eased)) record("reassure", { who: "bystander", eased: eased.join(",") });
       if (tellsToStandBack(q) && runtime.family?.standBack()) record("direct", { who: "bystander", what: "stand back" });
     } else if (reassuresPatient(q) && runtime.refusal?.reassure(1)) {
       record("reassure", { who: "patient" });
