@@ -12,13 +12,24 @@ export const STEPS = [
   { id: "attachPulseOx", task: "attachPulseOx", label: "the pulse ox", re: /pulse ?ox|\bsats?\b.*on|oximeter/i },
   { id: "attachBpCuff", task: "attachBpCuff", label: "the BP cuff", re: /cuff|blood pressure on|take (a |the |his |her )?(bp|pressure)/i },
   { id: "assessPupils", task: "assessPupils", label: "pupils", re: /pupil/i },
+  { id: "glucoseCheck", task: "glucoseCheck", label: "a blood sugar", re: /\bsugar\b|glucose|\bbgl\b|\bcbg\b|finger ?stick|\bdextro/i },
   { id: "bvm", task: "bvm", label: "bagging", re: /\bbag (him|her|them|the patient)|\bbvm\b|start bagging|ventilat/i },
   { id: "fetchMonitor", task: "fetchMonitor", label: "the monitor", re: /(get|grab|bring|fetch).*monitor/i },
+  // No task: suction is the player's hands (interact/suction.js). The partner can see a mouth
+  // full of fluid and say so, and it goes on the plan as the player's job, the way the history does.
+  { id: "suction", label: "suctioning the airway", re: /suction|yankauer|\bsuck/i },
   { id: "history", label: "the history", re: /history|meds|medication|allerg|\bsample\b|\bopqrst\b|talk to/i },
   { id: "load", label: "getting on the cot", re: /cot|stretcher|load/i },
   { id: "transport", label: "transport", re: /transport|hospital|\bgo\b|roll(ing)? out|drive/i },
 ];
-const READINGS = [["bp", /pressure|\bbp\b/i, "Pressure"], ["spo2", /\bsats?\b|spo2|saturation|oxygen level/i, "Sat"], ["pr", /pulse|heart rate|\bhr\b|\brate\b/i, "Pulse"]];
+const READINGS = [["bp", /pressure|\bbp\b/i, "Pressure"], ["spo2", /\bsats?\b|spo2|saturation|oxygen level/i, "Sat"], ["pr", /pulse|heart rate|\bhr\b|\brate\b/i, "Pulse"], ["glu", /\bsugar\b|glucose|\bbgl\b|\bcbg\b/i, "Sugar"]];
+/** What the partner offers when asked for a reading nobody has taken. Keyed by READINGS' own key. */
+const NO_READING = {
+  bp: { id: "attachBpCuff", text: "Don't have one. Want me to put the cuff on?" },
+  spo2: { id: "attachPulseOx", text: "Don't have one. Want me to put the pulse ox on?" },
+  pr: { id: "attachPulseOx", text: "Don't have one. Want me to put the pulse ox on?" },
+  glu: { id: "glucoseCheck", text: "Haven't got a sugar. Want me to check one?" },
+};
 const YES = /^\s*(yes|yeah|yep|sure|ok(ay)?|do it|go ahead|please( do)?|sounds good|agreed|let'?s do (it|that)|copy)\b/i;
 const NO = /^\s*(no|nope|not yet|hold (on|off)|wait|negative|don'?t)\b/i;
 const mins = (s) => (s < 60 ? `${Math.round(s)} seconds` : `${Math.floor(s / 60)} minute${s < 120 ? "" : "s"}`);
@@ -30,7 +41,8 @@ const shown = (v) => (v && typeof v === "object" ? `${v.sys ?? v.sbp ?? "?"} ove
  * @param {function} p.order   gives a job the way the ring does; returns {say, kind}
  * @param {function} p.observed measured readings {vital: {value, at}}
  */
-export function createPartnerTalk({ partner, order, state, observed = () => ({}), now = () => state.t ?? 0, config, ask = askModel }) {
+export function createPartnerTalk({ partner, order, state, observed = () => ({}), now = () => state.t ?? 0,
+  signs = () => null, pr = { subj: "he", obj: "him", poss: "his" }, config, ask = askModel }) {
   let plan = [], offer = null, lastVolunteer = 0, start = null;
   const offered = new Set();
   const name = partner.name.toUpperCase();
@@ -55,10 +67,29 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     return r ? [r] : [];
   }
 
+  /**
+   * What the partner offers when nobody has asked. The first rungs are what they can SEE, in the
+   * order a crew works a patient: the airway, then breathing, then the rest. Before this the ladder
+   * was fixed and started at vitals, so a partner standing over a patient who was barely moving air
+   * offered to take a blood pressure, and three of the jobs they can do (a sugar, the pupils,
+   * bagging) were never offered at all.
+   *
+   * It reads call/patientSigns.js, which is the same thing the family reads: what a person in the
+   * room can see or hear, never a number off the monitor. So an offer here can be wrong about the
+   * cause and never wrong about the patient, and it names no diagnosis.
+   */
   function suggestion() {
     const o = observed(), has = (k) => o[k] != null;
     const sat = o.spo2?.value, sys = o.bp?.value?.sys ?? o.bp?.value?.sbp;
+    const sg = signs() ?? {};
+    const winded = sg.breathing === "none" || sg.breathing === "shallow" || sg.rate === "slow";
+    const blue = sg.cyanosis === "mild" || sg.cyanosis === "severe";
     const options = [
+      sg.noise === "gurgle" && { id: "suction", text: "There's fluid in there. You want to suction that?" },
+      winded && { id: "bvm", text: "Barely moving air. Want me on the bag?" },
+      blue && !has("spo2") && { id: "attachPulseOx", text: "Lips are going. Want the pulse ox on?" },
+      sg.awake === false && !has("glu") && { id: "glucoseCheck", text: `Can't get a word out of ${pr.obj}. Want me to check a sugar?` },
+      sg.awake === false && { id: "assessPupils", text: "Want me to look at the pupils?" },
       !has("bp") && !has("spo2") && { id: "vitals", text: "Want me to get a set of vitals?" },
       !state.sampleAsked && { id: "history", text: "Have we asked about meds and allergies yet? You talk, I'll listen." },
       ((sat != null && sat < 90) || (sys != null && sys < 90)) && { id: "load", text: `${sat != null && sat < 90 ? `Sat's ${sat}.` : `Pressure's ${sys}.`} I'd get them on the cot and get moving.` },
@@ -109,7 +140,9 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
   async function hear(text) {
     const t = text.trim();
     if (offer && YES.test(t)) {
-      const ids = offer.ids ?? [offer.id];
+      // Only ids that are jobs. The model's own path already filters; this one did not, so an
+      // offer naming anything not in STEPS took the whole conversation down on the word "yes".
+      const ids = (offer.ids ?? [offer.id]).filter(step);
       offer = null;
       for (const id of ids) if (!plan.some((s) => s.id === id && !done(s))) plan.push({ id, who: step(id).task ? "partner" : "you" });
       const said = advance();
@@ -128,7 +161,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     const reading = READINGS.find(([, re]) => re.test(t));
     if (reading && asking) {
       const [key, , label] = reading, got = observed()[key];
-      if (!got) return [make({ id: key === "bp" ? "attachBpCuff" : "attachPulseOx", text: `Don't have one. Want me to put ${key === "bp" ? "the cuff" : "the pulse ox"} on?` })];
+      if (!got) return [make(NO_READING[key] ?? NO_READING.spo2)];
       return [line(`${label} was ${shown(got.value)}, ${mins(now() - got.at)} ago.`)];
     }
     const steps = proposed(t);
