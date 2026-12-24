@@ -71,7 +71,9 @@ export const CLUES = {
   // box on diningTable, and the spoon, lighter and foil on coffeeTable. kitchenCabinet and crate
   // carry none, so anything that is not one of those objects goes in those two. A medication clue
   // on coffeeTable would put a bent spoon and a lighter in front of the player, which is a
-  // different story than the one the text is telling.
+  // different story than the one the text is telling. The backpack carries two objects at once, an
+  // inhaler and a folded paper, so a row there has to be able to account for both: that is why only
+  // the overdose and the COPD call use it, and why a cancer patient's clinic letter is not in a bag.
   //
   // Nothing here states a vital sign or a diagnosis. A bottle says what is printed on a bottle and
   // a dial says where it is set, and what any of it means is still the player's problem.
@@ -103,6 +105,61 @@ export const CLUES = {
     mirrorCabinet: { what: "medications", text: "Digoxin, dispensed eight days ago, and the cap is not on it." },
     counter: { what: "lastSeen", text: "A phone on the counter with three missed calls from the same number, all this morning." },
     kitchenCabinet: { what: null, text: "Tea, soup tins, a box of crackers." },
+  },
+
+  // Fever for days, and a 24-year-old who cannot answer for herself. Nothing here says pneumonia.
+  // What it says is how long this has been going on, which is the thing her family's account is
+  // worth checking against.
+  respArrest: {
+    mirrorCabinet: { what: "medications", text: "Paracetamol and ibuprofen, both boxes open on the shelf and nearly through. Nothing prescription." },
+    kitchenBin: { what: "medications", text: "Four blister cards pushed through, on top of the rest of the week." },
+    diningTable: { what: "lastSeen", text: "A delivery from yesterday, the bag still stapled shut, and the receipt under it." },
+    counter: { what: "lastSeen", text: "Her phone face up. The screen wakes: messages from this morning, none of them answered." },
+    kitchenCabinet: { what: null, text: "Tea, a jar of honey, a box of lemon sachets." },
+  },
+
+  // Tired and cold all the time. She says "no medications, haven't seen a doctor in a while", and
+  // the drawer says otherwise: a bottle dispensed five months ago that is still nearly full. That
+  // is not a contradiction of the scenario, it is a contradiction of her own account of herself,
+  // which is what searching a room is for and what a patient who has quietly stopped a tablet
+  // genuinely says. The bottle states what is printed on a bottle; what it means is still the
+  // player's problem.
+  hypothyroidSluggish: {
+    dresser: { what: "medications", text: "Levothyroxine, ninety dispensed five months ago. The bottle is nearly full and there is no newer one behind it." },
+    mirrorCabinet: { what: "medications", text: "A pharmacy bag at the back of the shelf, stapled shut, her name and a date on the label." },
+    diningTable: { what: "lastSeen", text: "A meal brought in and left with the lid still on, and a mug of tea gone cold beside it." },
+    kitchenCabinet: { what: null, text: "Tins, a bag of flour, a half-used box of stock cubes." },
+  },
+
+  // Back pain, worse today, a couple of times a year. The room agrees with him, which is the point:
+  // he says he took ibuprofen this morning and it barely touched it, and that is what is in the
+  // cabinet. A call where the search turns up nothing alarming is a call worth having.
+  chronicBackPain: {
+    mirrorCabinet: { what: "medications", text: "Ibuprofen from the supermarket and a tube of gel squeezed from the middle. Both well used." },
+    dresser: { what: "medications", text: "Cyclobenzaprine, thirty dispensed last year, nine left." },
+    crate: { what: "treatment", text: "A heat pad plugged in beside the couch, the cord running under it, the dial at its highest setting." },
+    kitchenCabinet: { what: null, text: "Shelves of tins and a jar of coffee." },
+  },
+
+  // Known cancer, weeks of getting worse, acutely worse today. The pharmacy labels say where she is
+  // being treated and roughly when, which is the half of her story the hospital will want and the
+  // half her daughter is least likely to have right.
+  pleuralEffusionCall: {
+    mirrorCabinet: { what: "medications", text: "Ondansetron and oxycodone, both from an oncology pharmacy, dispensed three weeks ago." },
+    dresser: { what: "medications", text: "A short course of dexamethasone with two days punched out." },
+    diningTable: { what: "lastSeen", text: "Food brought round and barely touched, pushed to the far side of the table." },
+    kitchenCabinet: { what: null, text: "Tinned soup and crackers, most of it unopened." },
+  },
+
+  // A low reading on the son's own oximeter and a woman who says she did not need anyone called.
+  // The room is five days of not coping, which is the case for taking her in that her appearance
+  // is not going to make.
+  covidPneumonia: {
+    crate: { what: "treatment", text: "A fingertip oximeter on the arm of the chair, still in its box with the leaflet folded back." },
+    mirrorCabinet: { what: "medications", text: "Paracetamol, a cough linctus, and one bottle with a pharmacy label on it: amlodipine, dispensed last month." },
+    kitchenCabinet: { what: "medications", text: "Three test kits on the shelf, two of them used and face up." },
+    diningTable: { what: "lastSeen", text: "Food half eaten and left, and a receipt from three days ago under the box." },
+    kitchenBin: { what: null, text: "Tissues and packaging. Nothing with a label on it." },
   },
 
   // Belly pain and vomiting. An opioid bottle with nothing in the cabinet to go with it, and an old
