@@ -24,13 +24,18 @@
 //       published occupational numbers are per person-year, which says nothing about one search.
 //   [A] SEE_IT_LUX, the illuminance at which a syringe on a floor is simply seen, is set by eye
 //       against render/interiorLight.js's own residential targets (a bathroom is 100-200 lx).
-//   [A] GLOVE_INOCULUM, how much of what is on the needle a single glove keeps out. The mechanism
-//       is real and widely taught; the fraction is this project's own and is not anchored to a
-//       source from here, so it is written as one number rather than dressed up as a measurement.
+//   [A, G] GLOVE_INOCULUM, how much of what is on the needle gets through a single glove. The
+//       mechanism is real and widely taught. Bennett and Howard (J Am Coll Surg 1994) measured a
+//       46 to 86% drop in transferred blood for a SOLID suture needle wiping through a glove; a
+//       syringe needle is hollow and carries blood in its lumen, where a glove cannot reach it, so
+//       that figure does not transfer and the reduction here is deliberately smaller than the
+//       bottom of it: a quarter kept out rather than half or more. (PR 58's reading; PR 31 first
+//       built this lever at half, which sat inside Bennett's solid-needle range rather than below
+//       it.) The fraction is still this project's own, not a measurement.
 
 export const STICK_DARK = 0.35;
 export const SEE_IT_LUX = 80;
-export const GLOVE_INOCULUM = 0.5;
+export const GLOVE_INOCULUM = 0.75;
 /** [A] Feeling along the wall for a switch in a room you have never been in. */
 export const SWITCH_HUNT_S = 4;
 /** [A] Pulling on gloves and eye protection, done properly, off a belt pouch. */
@@ -59,6 +64,10 @@ export function createScenePpe({ lux = () => 0, rng = Math.random, record = () =
    */
   function handsInto({ slot, sharps = false, room = null } = {}) {
     if (!sharps) return { stuck: false };
+    // A place that has already drawn blood does not draw it twice (PR 58's rule, carried over):
+    // once the needle is in your finger you know exactly where it was, and nobody reaches blind
+    // into the same spot again.
+    if (slot != null && sticks.some((st) => st.slot === slot)) return { stuck: false, known: true };
     const lit = lux(room);
     const p = stickChance(lit);
     if (rng() >= p) {
