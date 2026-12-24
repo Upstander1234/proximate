@@ -1281,8 +1281,34 @@ doing with them rather than after.
 
 Moved here from `CLAUDE.md`. Found by reading `src/physio/` and the 3D airway
 path on `3d-game` at `b372fcd`, plus one more found while checking the
-cardiopulmonary coupling in tier 2. None of them is fixed. Every claim is a read
-of the code, not a measurement: grep and confirm before building on it.
+cardiopulmonary coupling in tier 2. Entries that say "measured" were run against
+the engine and quote what came back; every other claim is a read of the code, so
+grep and confirm it before building on it. None of them is fixed unless its own
+entry says so.
+
+- **Compressions generate no coronary perfusion pressure.** Measured from inside
+  `updateMyocardialOxygen` during fibrillation with a real stream of `cpr`
+  doses, so `pat.cprActive` sat at 0.61 and the compressions were genuinely
+  running: `pat.dbp` was 4 to 6 mmHg against a `cvp` of 13 to 15, so
+  `perf = max(0, dbp - cvp)` was exactly zero, `coronaryTarget` was zero and the
+  myocardium received nothing. Oxygen was not the limit, since `sao2` was 98 to
+  100 with ventilation. Real CPR produces an aortic diastolic of roughly 20 to
+  40 mmHg and a coronary perfusion pressure of 15 to 25, with ROSC very unlikely
+  below 15, which is the number the compression-quality teaching is about. As it
+  stands, no quality of CPR buys the heart anything, so the myocardial clock
+  runs the same whether the crew compresses well, badly or not at all. This is
+  item 4.5's own subject and is the companion to the fibrillation-demand fix:
+  the demand side is now right and the supply side is not.
+  Note for whoever measures this: `pk.js` resets `pat.cprActive` to 0 every
+  tick, so a probe that assigns it directly measures nothing. CPR has to be
+  given as repeated `cpr` doses, which is how `pk.js` builds the freshness term.
+- **Fibrillation never becomes asystole.** `updateRhythm` returns early for any
+  of `asystole`, `PEA` or `VF`, and the `pat.atp < 0.1` asystole trigger sits
+  below that return, so it is unreachable for the one rhythm whose energy state
+  it was written for. Measured: a fibrillating heart held at an ATP floor of
+  0.02 for twenty minutes stayed in VF. Untreated VF degenerating to asystole is
+  one of the few things about a long code that every protocol assumes, and the
+  monitor should show it.
 
 - **Airway patency is a binary latch and nothing ever re-closes it.**
   `pat.airway` is the string `"clear" | "occluded"`, and `respiratory.js` does

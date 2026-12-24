@@ -3027,7 +3027,54 @@ function updateMyocardialOxygen(pat, dt) {
   // Binds ONLY when the heart is barely working: at any normal beat the pumping
   // term far exceeds 0.2, so healthy and near-normal patients are unchanged.
   const BASAL_MYOCARDIAL_DEMAND = 0.2;
-  const demand = Math.max(BASAL_MYOCARDIAL_DEMAND, pvaDemand);
+  // A FIBRILLATING VENTRICLE IS NOT A QUIESCENT ONE. The basal floor above is
+  // the right number for asystole, where the myocardium is electrically silent
+  // and only housekeeping metabolism runs: 2 mL O2/100 g/min for the arrested
+  // or cardioplegic heart against 8 at rest is 0.25 on this index, which is
+  // what 0.2 represents. Fibrillation was taking that same floor, and it is a
+  // different state entirely. Nothing contracts, so the pumping term above goes
+  // to zero (hr is forced to 0 in VF, sv collapses), but the wall is in
+  // continuous, disorganized, high-frequency activity, and that costs more than
+  // housekeeping, not less.
+  //
+  // THE CONSEQUENCE, measured before this change: with pat.rhythm held at "VF",
+  // myoO2Balance sat at a flat -0.200 and pat.atp drained at 0.03 per minute,
+  // so a fibrillating heart with zero coronary flow took about 33 minutes to
+  // reach its floor. Untreated VF does not leave a shockable, resuscitatable
+  // myocardium for half an hour. Everything downstream of pat.atp inherited
+  // that: contractility's atpFactor, lusitropy, QRS width, AV conduction, the
+  // ischemic ectopy substrate, the asystole trigger, and the post-arrest stun
+  // that is taken from the ATP nadir.
+  //
+  // ANCHOR: Monroe and French, "Ventricular pressure-volume relationships and
+  // oxygen consumption in fibrillation and arrest" (Circ Res 1960;8:260-6),
+  // measured the fibrillating left ventricle directly and found oxygen
+  // consumption rising from 4.6 to 14.6 cc/100 g LV/min as the ventricle was
+  // distended, while the potassium-arrested heart's stayed constant however far
+  // it was distended. Against the 8 mL O2/100 g/min of the resting heart (6 to
+  // 8 in Rooke and Feigl 1982, and this index's own reference point), that is
+  // 0.58 slack and 1.80 distended: a slack fibrillating ventricle burns rather
+  // more than half a working heart, and a distended one burns nearly twice it.
+  // Distension raising the cost is that paper's central finding and is the
+  // mechanism here, not a smoothing curve.
+  //
+  // THE MODELLING CHOICE, stated as one: Monroe and French's distension is in
+  // their own preparation's volumes, which do not transfer, so the span between
+  // the two measured ends is mapped onto this engine's own ventricle, from the
+  // age-appropriate reference EDV to twice it (edvRef is the same 120 *
+  // bodyScale the HOCM preload term already uses). Measured, a fibrillating
+  // ventricle in this engine distends from 120 to about 168 mL against a
+  // reference of 147, which lands near 0.75 on the index, so the term is live
+  // rather than pinned at either end.
+  const VF_DEMAND_SLACK = 0.58;        // 4.6 of 8 mL O2/100 g/min, undistended
+  const VF_DEMAND_DISTENDED = 1.80;    // 14.6 of 8, fully distended
+  let demandFloor = BASAL_MYOCARDIAL_DEMAND;
+  if (pat.rhythm === "VF") {
+    const edvRef = 120 * bodyScale;
+    const distension = Math.max(0, Math.min(1, ((pat.edv ?? edvRef) - edvRef) / edvRef));
+    demandFloor = VF_DEMAND_SLACK + (VF_DEMAND_DISTENDED - VF_DEMAND_SLACK) * distension;
+  }
+  const demand = Math.max(demandFloor, pvaDemand);
 
   // Supply: coronary perfusion happens in diastole; driven by diastolic
   // perfusion pressure (DBP - CVP), arterial O2 content, and autoregulation.
