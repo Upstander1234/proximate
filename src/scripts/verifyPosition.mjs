@@ -10,7 +10,7 @@ import {
   positionForPosture, POSTURE_POSITION, rollBlocked, relievesVenaCava,
 } from "../call/position.js";
 import { PROCS } from "../data/procedures.js";
-import { physio, activePatient } from "../physiology.js";
+import { physio, activePatient, giveDose } from "../physiology.js";
 import { SCEN } from "../data/scenarios.js";
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
 import { STAGING, loadScenario } from "../sim3d/call/scenario3d.js";
@@ -89,8 +89,13 @@ check("an unknown posture is on their back", positionForPosture("hammock") === "
 
 console.log("\n[THE ENGINE'S OWN RECOVERY PROCEDURE]");
 check("recovery is a procedure the engine already knows", !!PROCS.recovery);
-check("and it holds the airway open, the same latch a head tilt sets",
-  PROCS.recovery.airwayFix === 1 && PROCS.headTilt.airwayFix === 1);
+check("and it relieves a pharyngeal collapse, the way a head tilt does",
+  PROCS.recovery.airwayFix > 0 && PROCS.headTilt.airwayFix > 0);
+// It is worth LESS than a hand on the jaw, which it was not when this check was first written:
+// airwayFix was a bare flag then and both read 1. See physio/airwayPatency.js.
+check("but less of one, because lying over is not a held airway",
+  PROCS.recovery.airwayFix < PROCS.headTilt.airwayFix,
+  `${PROCS.recovery.airwayFix} against ${PROCS.headTilt.airwayFix}`);
 check("it writes no vital of its own", Object.keys(PROCS.recovery.fx).length === 0);
 check("rolling an adult takes about ten seconds", ROLL_S >= 6 && ROLL_S <= 15, `${ROLL_S}s`);
 
@@ -118,14 +123,19 @@ check("and the engine lands where the formula says it should",
 const half = run(60, lateralOf("left") * 0.5);
 check("letting go half way through gives half a drain, not none",
   half < flat - 1e-6 && half > onSide, `half ${half.toFixed(4)} between ${onSide.toFixed(4)} and ${flat.toFixed(4)}`);
-// WHAT IT DOES NOT DO, measured rather than assumed, and the reason this is a check and not a
-// cheerful assertion that rolling someone fixes their oxygen. An overdose patient flooded to 0.95
-// and rolled until the pool is essentially gone (0.005) reads 92% against 93% left flat: the
-// difference is inside the rounding. airwayFluid contributes 0.15 of itself to the shunt
-// (respiratory.js), which is small against the hypoventilation that is the real problem in an
-// opioid overdose. So the drain is a drain. Someone who is not breathing enough still is not
-// breathing enough, and the bound below is what keeps a future session from quietly inflating that
-// coefficient to make positioning look like a treatment it is not.
+// WHAT THE DRAIN ALONE DOES NOT DO, measured rather than assumed. An overdose patient flooded to
+// 0.95 and rolled until the pool is essentially gone (0.005) read 92% against 93% left flat when
+// this was first measured: inside the rounding. airwayFluid contributes 0.15 of itself to the shunt
+// (respiratory.js), which is small against the hypoventilation that is the real problem in an opioid
+// overdose, and the bound here is what keeps a future session from quietly inflating that
+// coefficient to make the DRAIN look like a treatment it is not.
+//
+// THE POSITION IS A DIFFERENT MATTER, and it is why the numbers below moved. Since the pharynx can
+// fall shut (physio/airwayPatency.js) the same two arms read 90% on their side against 49% flat,
+// because lying over carries the tongue off the posterior wall as well as letting the pool run out,
+// and that second thing is most of why the recovery position is taught. So this is now two checks:
+// the drain on its own is still nearly nothing for the saturation, measured with the collapse held
+// out of it, and the position as a whole genuinely rescues this patient.
 function satAfter(seconds, lateral) {
   const s = { t: 0, scen: "od", given: {}, doses: [], fired: [], log: [], probes: {} };
   if (SCEN.od.seed) Object.assign(s, SCEN.od.seed());
@@ -138,8 +148,26 @@ function satAfter(seconds, lateral) {
 const side = satAfter(300, 1), onBack = satAfter(300, 0);
 check("five minutes on their side empties a flooded airway almost completely",
   side.fluid < 0.02 && onBack.fluid > 0.9, `${side.fluid.toFixed(3)} against ${onBack.fluid.toFixed(3)} left flat`);
-check("and that is NOT an oxygenation treatment: the saturation barely moves",
-  Math.abs(side.spo2 - onBack.spo2) < 3, `${side.spo2.toFixed(0)}% against ${onBack.spo2.toFixed(0)}%`);
+check("and rolling them over rescues this patient's saturation",
+  side.spo2 > onBack.spo2 + 20, `${side.spo2.toFixed(0)}% against ${onBack.spo2.toFixed(0)}% left flat`);
+// The drain's own contribution, isolated by holding the pharynx open in BOTH arms with a jaw
+// thrust, so the only difference left between them is the fluid. This is the bound the original
+// check was protecting. Zeroing positionalObstruction between ticks does not isolate it:
+// respiratory.js derives the field and takes the breath inside the same call, so a write from out
+// here lands after the breath it was meant to change. Measured, after trying it that way.
+function satDrainOnly(seconds, lateral) {
+  const s = { t: 0, scen: "od", given: {}, doses: [], fired: [], log: [], probes: {} };
+  if (SCEN.od.seed) Object.assign(s, SCEN.od.seed());
+  physio(s);
+  const pat = activePatient(s);
+  pat.airwayFluid = 0.95;
+  giveDose(s, { id: "jawThrust", at: 0, route: "proc" });
+  for (let i = 0; i < seconds; i++) { s.t += 1; pat.lateral = lateral; physio(s); }
+  return physio(s).spo2;
+}
+const drainSide = satDrainOnly(300, 1), drainBack = satDrainOnly(300, 0);
+check("while the drain on its own is still worth almost nothing to the saturation",
+  Math.abs(drainSide - drainBack) < 3, `${drainSide.toFixed(0)}% against ${drainBack.toFixed(0)}%`);
 
 console.log("\n[THE REAL RUNTIME]");
 // The chain the scene actually uses, end to end. Worth its own section because it has already broken

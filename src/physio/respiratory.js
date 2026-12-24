@@ -1,9 +1,10 @@
 // Respiratory system: ventilation mechanics and gas exchange.
-// Reads: pat.rrBase, pat.drugRr, pat.paco2, pat.pao2, pat.hco3, pat.airway, pat.broncho,
+// Reads: pat.rrBase, pat.drugRr, pat.paco2, pat.pao2, pat.hco3, pat.airwayObstruction, pat.broncho,
 //        pat.edema, pat.compliance, pat.airwayResistance, pat.tvDrugOffset, pat.fio2, pat.drugFio2, pat.ph, pat.coreTemp, pat.dpg, pat.cohb
 // Writes: pat.rr, pat.vt, pat.va, pat.intrinsicPEEP, pat.paco2, pat.sao2, pat.caO2, pat.pao2, pat.svO2, pat.pvO2, pat.cohb
 import { ATM, PH2O, RQ } from "./constants.js";
 import { updateAirwayAttempt } from "./airwayAttempt.js";
+import { updateAirwayPatency, airwayClosed } from "./airwayPatency.js";
 
 // GRAVITY ON THE UPPER AIRWAY. Until this existed, eight places put fluid INTO pat.airwayFluid (six
 // conditions, severe oedema below, and emesis in airwayAttempt.js) and exactly one place took any
@@ -70,6 +71,12 @@ const NMB_RATE_APNEA = 0.92;
 export function updateVentilation(pat, dt) {
   // Laryngoscopy aftermath: blade stimulus decay, awake-tube irritation episode.
   updateAirwayAttempt(pat, dt);
+  // How open the upper airway is, this tick: pharyngeal tone against position, hands, adjuncts
+  // and positive pressure (physio/airwayPatency.js). It runs here, at the top of ventilation,
+  // because pk.js has already rebuilt this tick's device accumulators and everything below
+  // consumes the result — the resistance term, the complete-obstruction cutoff, and the two
+  // assisted-ventilation gates.
+  updateAirwayPatency(pat);
     // 2,3-DPG (queue item 5) — was frozen at its constructor default of 1.0
     // for the patient's entire life, so oxySat()'s dpgFactor argument (right
     // below, and in updateGasExchange) never moved: the oxyhemoglobin curve's
@@ -461,9 +468,23 @@ export function updateVentilation(pat, dt) {
     // for a tracheostomy for exactly the reason croup is: a stoma below the larynx does not care
     // what is in the pharynx.
     const deviceTerm = pat.tracheostomy ? 0 : (pat.deviceAirwayObstruction || 0);
+    // SOFT-TISSUE COLLAPSE OF THE PHARYNX (pat.airwayObstruction, physio/airwayPatency.js), the
+    // same Poiseuille narrowing the four terms above describe, from loss of dilator tone instead
+    // of from swelling, fluid, a disease or a device. It takes the steepest coefficient of the
+    // five because it is the only one of them whose extreme is a CLOSED airway: fluid, bronchospasm
+    // and fixed extrathoracic narrowing all top out short of that, while an unsupported pharynx in
+    // a deeply unconscious patient shuts completely (the cutoff below is where it does).
+    //
+    // Coefficient 1.5, the SAME one upperAirwayObstruction carries above, and for the plainest
+    // reason available: it is the same lesion class, a narrowing of the extrathoracic airway
+    // upstream of the glottis, so the engine's own existing threshold is preferred to a new one
+    // (rule 4). What a collapsible pharynx does that a fixed narrowing does not is the flow
+    // limitation applied further down, where the breath is computed.
+    const collapseTerm = pat.tracheostomy ? 0 : Math.min(1, pat.airwayObstruction || 0);
     const Rairway = pat.airwayResistance * (pat.artificialAirwayRes ?? 1) *
       Math.exp(effBroncho * 1.7) * Math.exp((pat.airwayFluid || 0) * 1.3) *
-      Math.exp(uaoTerm * 1.5) * Math.exp(trachTerm * 1.6) * Math.exp(deviceTerm * 1.5);
+      Math.exp(uaoTerm * 1.5) * Math.exp(trachTerm * 1.6) * Math.exp(deviceTerm * 1.5) *
+      Math.exp(collapseTerm * 1.5);
     const R = Rairway + (pat.tissueResistance ?? 2.2);
 
     // ----- LOAD-DEPENDENT EFFORT AND RESPIRATORY MUSCLE FATIGUE -----
@@ -638,7 +659,7 @@ export function updateVentilation(pat, dt) {
     // bag or mask still does some of the work (only paralysis abolishes it), so
     // a residual fraction of effort remains and full recovery takes time.
     let unloadFraction = 0;
-    if (pat.assistedVent && pat.airway === "clear") {
+    if (pat.assistedVent && !airwayClosed(pat)) {
       const av = pat.assistedVent;
       // Queue item 33: this used to reference the removed flat-adult
       // NORMAL_C/NORMAL_R constants — same bug as loadIndex/restingEffort
@@ -707,7 +728,40 @@ export function updateVentilation(pat, dt) {
     const effectivePMuscle = Math.min(0, pMuscle + thresholdLoad);
     pat.vt = Math.max(0, -effectivePMuscle / (1/C + R / Ti));
 
-    if (pat.airway !== "clear") pat.vt = 0;
+    // THE PHARYNX IS A COLLAPSIBLE SEGMENT, SO PULLING HARDER DOES NOT GET MORE AIR THROUGH IT.
+    // This is what separates soft-tissue collapse from every other obstruction in this module, and
+    // it is why the resistance term above is not the whole mechanism. A narrowed but rigid airway
+    // answers to effort: generate more negative pressure and more air arrives, which is exactly
+    // what the loadIndex/effortRatio compensation above does. The pharynx behaves as a Starling
+    // resistor instead — the collapsing pressure across its walls rises with the same inspiratory
+    // effort that is meant to overcome it, so flow through it is limited by the obstruction and is
+    // independent of how hard the patient pulls. That is the documented reason an obstructed
+    // patient can be making vigorous, even paradoxical, respiratory effort and still moving almost
+    // no air, and measured here it is the difference between a mechanism and a decoration: built
+    // with the resistance term alone (and at twice the coefficient it now carries), the engine's
+    // own effort compensation gave the od scenario's patient MORE alveolar ventilation obstructed
+    // (3.14 L/min) than with a jaw thrust held (3.06), while his work of breathing rose 15%. He
+    // was working harder and the obstruction was costing him nothing. With the ceiling, the same
+    // comparison reads 2.58 against 3.06 L/min and PaCO2 65 against 54 mmHg.
+    //
+    // The ceiling is the obstructed fraction of the patient's own declared resting breath
+    // (vtBase, from ageProfile, the same reference restingEffort is derived from above), which
+    // makes the number identifiable rather than chosen: the fraction of the airway that is shut is
+    // the fraction of a normal breath that cannot get through. It also lands the engine on the
+    // sleep-medicine scoring definitions the mechanism is described by — the AASM manual scores a
+    // 30% or greater fall in airflow as a hypopnea and 90% or more as an apnea, so this engine's
+    // drowsy patient (obstruction 0.07) is audible and no more, its unconscious one (0.64) is a
+    // severe hypopnea, and its comatose one (0.93) is an apnea.
+    //
+    // Only the patient's OWN breath is limited. Positive pressure applied at the mouth splints the
+    // collapsible segment from upstream instead of pulling it shut (airwayPatency.js's splint
+    // terms, the CPAP mechanism), so a delivered breath is bounded by the resistance it meets, in
+    // the assisted-ventilation block below, and not by this ceiling.
+    const collapseCeiling = (pat.vtBase ?? 0.5) * (1 - collapseTerm);
+    if (collapseTerm > 0) pat.vt = Math.min(pat.vt, collapseCeiling);
+    // Complete obstruction is the end of that curve, not a separate branch: no air moves at all,
+    // whoever is squeezing the bag.
+    if (airwayClosed(pat)) pat.vt = 0;
     // Residual positive tidal-volume offsets (e.g. an SGA/ETT improving delivered
     // volume) still add; assisted VENTILATION is handled separately below.
     if (pat.tvDrugOffset > 0) pat.vt += pat.tvDrugOffset;
@@ -729,7 +783,7 @@ export function updateVentilation(pat, dt) {
     // Zeroed every tick so they stop the moment the bagging does.
     pat.ventRefusedPerMin = 0;
     pat.inflationPressure = 0;
-    if (pat.assistedVent && pat.airway === "clear") {
+    if (pat.assistedVent && !airwayClosed(pat)) {
       const av = pat.assistedVent;
       // Compliance/resistance limit on the delivered breath, referenced to
       // THIS patient's own scaled normal chest (normalC/normalR, computed

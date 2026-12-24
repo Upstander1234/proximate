@@ -7,7 +7,7 @@
 //                 cyanosis exam cannot disagree about the same patient
 //   breathing     v.rr and v.tv (depth against a 0.5 L adult breath)
 //   gurgling      pat.airwayFluid, at the same 0.4 the airwayLook exam and the indication list use
-//   snoring       SEE THE LIMITATION BELOW
+//   snoring       pat.airwayObstruction, the engine's own soft-tissue patency
 //   sweat         withdrawal and sympathetic tone (sympathetic cholinergic sweating) plus the same
 //                 core-temperature sweat drive thermo.js computes
 //   pallor        pat.skinDO2, at the same 0.65 the skin exam calls cool and clammy (actions.js)
@@ -17,14 +17,14 @@
 //                 EVERY episode is seen whatever caused it, with withdrawalEmesis beside it so a
 //                 withdrawal vomit can still be told from a gag on an airway adjunct
 //
-// LIMITATION, stated rather than papered over: snoring is partial pharyngeal obstruction by the
-// tongue and soft palate in an obtunded patient, and this engine has no soft-tissue airway-patency
-// mechanism to read — pat.airway is a latch only a foreign body sets, which is the open gap A5a and
-// A2 already filed. So `snore` here is derived from the obtundation itself and from whether anything
-// is actually holding the airway open, which is presentation over real engine state, not a modeled
-// resistance. It costs the patient nothing, because nothing in the engine charges for it. Building
-// the real mechanism means putting a consciousness-driven term into upperAirwayObstruction, which
-// changes the respiratory load of every obtunded patient in the game and belongs in its own batch.
+// SNORING is what partial pharyngeal obstruction sounds like, and it is now read off the mechanism
+// rather than acted: pat.airwayObstruction (physio/airwayPatency.js) is the obstructed fraction of
+// the upper airway, recomputed every tick from dilator tone, position, whatever the crew is holding
+// and whatever device is in. The limitation this file used to carry here, that the engine had no
+// soft-tissue patency to read and that the noise therefore cost the patient nothing, is gone with
+// it: the same number that makes the noise is charging him tidal volume and work of breathing in
+// respiratory.js. Air has to be moving to make the sound, so a patient who has stopped breathing,
+// or whose airway is shut completely, is silent.
 
 import { cyan } from "../../util.js";
 
@@ -42,16 +42,18 @@ const GURGLE_FLUID = 0.4;
 const PALE_DO2 = 0.65;
 // Vasodilation the skin exam calls warm and flushed (actions.js).
 const FLUSH_VASO = 0.15;
+// Obstruction you can hear. Snoring is air moving past a partly collapsed pharynx, so it starts
+// well below the obstruction that threatens the patient. 0.15 is read off the engine's own measured
+// range (verifyAirwayPatency.mjs): an unsupported obtunded patient sits at 0.3 to 0.64 and snores, a
+// head tilt leaves 0.12 and a jaw thrust 0.06, so the noise stops when somebody opens the airway and
+// not before.
+const SNORE_OBSTRUCTION = 0.15;
 
 /**
  * @param {object} v    published vitals (patient.vitals())
  * @param {object} pat  the engine patient, for the fields vitals() does not publish
- * @param {object} o    airwayHeld: whether a hand or a device is physically holding the airway open
- *                      right now. That is the scene reporting its own hands, not the scene deciding
- *                      physiology — it is the one thing the obtundation-derived snore above needs
- *                      and the one thing the engine cannot answer, because airwayFix is a latch.
  */
-export function patientSigns(v = {}, pat = {}, { airwayHeld = false } = {}) {
+export function patientSigns(v = {}, pat = {}) {
   const cons = v._cons ?? pat.consciousness ?? "awake";
   const awake = cons === "awake";
   const out = cons !== "awake" && cons !== "drowsy" && cons !== "confused";
@@ -79,7 +81,8 @@ export function patientSigns(v = {}, pat = {}, { airwayHeld = false } = {}) {
     breathing: rr <= 0 ? "none" : tv < SHALLOW_L ? "shallow" : tv > DEEP_L ? "deep" : "normal",
     rate: rr <= 0 ? "none" : rr < SLOW_RR ? "slow" : rr > FAST_RR ? "fast" : "normal",
     // Fluid wins: a gurgling airway is the louder and the more urgent of the two noises.
-    noise: fluid >= GURGLE_FLUID ? "gurgle" : (!awake && rr > 0 && !airwayHeld) ? "snore" : null,
+    noise: fluid >= GURGLE_FLUID ? "gurgle"
+      : (rr > 0 && tv > 0 && (pat.airwayObstruction ?? 0) >= SNORE_OBSTRUCTION) ? "snore" : null,
     sweat,
     pale: (pat.skinDO2 ?? 1) < PALE_DO2,
     flushed: (pat.vasodilation ?? 0) > FLUSH_VASO,

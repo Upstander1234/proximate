@@ -358,7 +358,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   }
   function holdHead(id) {
     airwayHold = id;
-    runtime.give(id);
+    runtime.holdAirway(id);
     note(id === "headTilt" ? `One hand on ${poss} forehead, two fingers under the chin, and you tip the head back.`
       : `Fingers behind the angles of ${poss} jaw, thumbs on the cheekbones, and you lift the jaw forward.`);
     record("procedure", { id });
@@ -373,6 +373,10 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     }
     if (!airwayHold) return;
     record("release", { id: airwayHold });
+    // And the patient's airway goes with it: the maneuver only relieves the obstruction while it is
+    // being held (physio/airwayPatency.js), so letting go has to take the dose off the patient and
+    // not merely the hands off the model.
+    runtime.releaseAirway();
     airwayHold = null;
     if (said) note("You let go of the head.");
   }
@@ -463,8 +467,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
 
   function update() {
     updateBp();
-    // A6. The one thing patientSigns cannot read off the engine: whether anything is physically
-    // holding the airway open right now (a hand, or a device that is actually in and working).
+    // Whether the crew has hands on this patient, which is what the bystander watching them reacts
+    // to. How open the airway is is the engine's own answer now (pat.airwayObstruction).
     runtime.holdingAirway?.(!!airwayHold || !!api.adjunct3d?.placed);
     drainChanges();
     // Once a second the bagging so far is judged and handed to the patient.
