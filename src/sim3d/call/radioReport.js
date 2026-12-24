@@ -50,6 +50,18 @@ const WORDS = {
   oxygen: /\b(oxygen|o2\b|non.?rebreather|nrb\b|cannula|nasal prongs)\b/i,
   access: /\b(iv\b|i\.v\.|io\b|i\.o\.|intraosseous|line (?:is |was )?in)\b/i,
   naloxoneGiven: /\b(narcan|naloxone)\b/i,
+  // What was taken, named. Separate from `opioid`, which fires on "overdose" alone: the
+  // receiving team can guess the class from the presentation, and what they cannot guess is
+  // the agent, the dose and how long ago. Naming the drug fires both, which is correct.
+  substance: /\b(oxycodone|oxycontin|oxy\b|percocet|hydrocodone|vicodin|morphine|methadone|xanax|benzo|heroin|fentanyl|pill bottle|prescription bottle|empty bottle|blister|syringe|needle|took (?:about )?\d|ingested|\d+\s?mg\b)/i,
+  pupils: /\b(pupils?|pinpoint|constricted|miosis|mydriasis|blown|reactive to light)\b/i,
+  lastSeen: /\b(last seen|last known|found (?:him|her|them|at)|down (?:for|since)|unwitnessed|witnessed)\b/i,
+  // Ongoing treatment at home: the dialysis run, the concentrator beside the chair, the machine at
+  // the bedside. Named apart from `oxygen`, which means oxygen the crew put on, because the two are
+  // different facts and the receiving team wants both. A medic who says "home oxygen" does fire
+  // `oxygen` as well and will be asked to account for it, which is a rough edge this does not fix;
+  // "concentrator" and the rest of these words do not.
+  treatment: /\b(dialysis|dialyzed|dialyzing|concentrator|home oxygen|oxygen at home|nebulizer|cpap|bipap|infusion center|chemo)\b/i,
   age: null, sex: null, eta: null,   // read as numbers below, not as words
 };
 
@@ -140,6 +152,14 @@ export function reportGaps(parsed, record = {}) {
   if (!parsed || parsed.empty) return { said, missed: ["the whole report"], unsupported };
   const given = new Set((record.treatments ?? []).map((d) => d.id));
   const observed = Object.keys(record.observed ?? {});
+  // What the crew saw, which until now never reached this reading at all: the scene search and
+  // the exam both land in the call's record as findings, and the clues carry a "scene:" prefix
+  // (apartmentSearch.js records what: `scene:${clue.what}`). Splitting on the prefix keeps one
+  // field doing both jobs rather than two that can drift apart.
+  const findings = record.findings ?? [];
+  const sceneKinds = new Set(findings.map((f) => String(f.what ?? ""))
+    .filter((w) => w.startsWith("scene:")).map((w) => w.slice(6)));
+  const examined = new Set(findings.map((f) => String(f.what ?? "")).filter((w) => !w.startsWith("scene:")));
 
   for (const tag of parsed.tags) said.push(tag);
 
@@ -160,5 +180,20 @@ export function reportGaps(parsed, record = {}) {
   if (record.age != null && parsed.age == null) missed.push("age");
   if (record.sex && !parsed.sex) missed.push("sex");
   if (parsed.eta == null) missed.push("eta");
+
+  // Scene work the crew did and then kept to themselves. The bottle on the shelf is the one
+  // thing the receiving team cannot work out from the patient in front of them, so a crew who
+  // found it and did not say so has left out the most useful thing they have.
+  if ((sceneKinds.has("medications") || sceneKinds.has("paraphernalia")) && !parsed.tags.has("substance"))
+    missed.push("what they took");
+  if (sceneKinds.has("lastSeen") && !parsed.tags.has("lastSeen")) missed.push("when they were last seen");
+  if (sceneKinds.has("treatment") && !parsed.tags.has("treatment")) missed.push("their treatment at home");
+  if (examined.has("pupils") && !parsed.tags.has("pupils")) missed.push("pupils");
+
+  // Claiming an examination that was never done. One-directional on purpose for the substance:
+  // a player can learn what was taken from the daughter, and interview.js records nothing, so a
+  // named drug with no bottle found is not evidence of invention. Pupils are different, because
+  // the only way to know them is to have looked, and looking is on the record.
+  if (parsed.tags.has("pupils") && !examined.has("pupils")) unsupported.push("pupils");
   return { said, missed, unsupported };
 }

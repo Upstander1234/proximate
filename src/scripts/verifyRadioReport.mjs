@@ -9,6 +9,7 @@
 import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, reportGaps, BAY_DELAY_S } from "../sim3d/call/radioReport.js";
 import { referenceReport, gradePrompt, parseGrade, jsonObjects, normalizeScore, ruleGrade, gradeRadioReport, judgeReportGaps, gapPrompt, SPEECH_ALLOWANCE } from "../sim3d/call/radioGrade.js";
 import { createTransport } from "../sim3d/call/transport.js";
+import { QUESTIONS, BAY_SILENT } from "../sim3d/call/edStaffTalk.js";
 import { SLICE_MAP } from "../sim3d/world/maps/sliceMap.js";
 
 let pass = 0, fail = 0;
@@ -257,6 +258,119 @@ const RECORD = {
 
   const blank = await judgeReportGaps({ said: "   ", gaps: raw, judge: yes([1]) });
   check("a blank report is not put to a model", blank.missed.join(",") === raw.missed.join(","));
+}
+
+
+// ---------------------------------------------------------------------------
+// What the crew found on scene, and whether leaving it out is noticed. Until this was wired the
+// record the patch is graded against held no findings at all, so a player who searched the
+// apartment and found the bottle got nothing for saying so and nothing for keeping it quiet.
+{
+  const BOTTLE = [{ what: "scene:medications", text: "A pharmacy bottle in his name: oxycodone 5 mg." }];
+  const base = { ...RECORD, findings: BOTTLE };
+  const quiet = reportGaps(parseRadioReport(GOOD), base);
+  check("found the bottle and never said what he took", quiet.missed.includes("what they took"),
+    quiet.missed.join(","));
+  const named = reportGaps(parseRadioReport(GOOD + " There was an oxycodone bottle in the cabinet."), base);
+  check("naming the drug closes it", !named.missed.includes("what they took"));
+  // Specificity: a crew who searched nothing is not asked about what they did not find.
+  const nothing = reportGaps(parseRadioReport(GOOD), { ...RECORD, findings: [] });
+  check("nothing found, nothing asked", !nothing.missed.includes("what they took"));
+  // A bottle of tea is not a clue. The table records those with what: null, so no scene finding.
+  const dull = reportGaps(parseRadioReport(GOOD), { ...RECORD, findings: [{ what: "scene:lastSeen",
+    text: "A delivery receipt printed at 6:48 PM." }] });
+  check("the receipt asks about the time, not the drug", !dull.missed.includes("what they took")
+    && dull.missed.includes("when they were last seen"), dull.missed.join(","));
+  const timed = reportGaps(parseRadioReport(GOOD + " Last seen about seven."), { ...RECORD,
+    findings: [{ what: "scene:lastSeen", text: "A receipt printed at 6:48 PM." }] });
+  check("saying when he was last seen closes it", !timed.missed.includes("when they were last seen"));
+
+  // The concentrator beside the chair and the dialysis card are the other thing the team cannot
+  // work out from the patient: what is already running at home.
+  const HOME = [{ what: "scene:treatment", text: "An oxygen concentrator, the dial set at two liters." }];
+  const mute = reportGaps(parseRadioReport(GOOD), { ...RECORD, findings: HOME });
+  check("found the concentrator and never said so", mute.missed.includes("their treatment at home"),
+    mute.missed.join(","));
+  const told = reportGaps(parseRadioReport(GOOD + " He has a concentrator at home."), { ...RECORD, findings: HOME });
+  check("saying what is running at home closes it", !told.missed.includes("their treatment at home"));
+  // And saying it that way is not read as a claim that the crew put him on oxygen.
+  check("a concentrator at home is not a claim that oxygen was given",
+    !told.unsupported.includes("oxygen"), told.unsupported.join(","));
+
+  // Pupils are two-sided, because the only way to know them is to have looked.
+  const looked = [{ what: "pupils", text: "Pinpoint, barely reactive." }];
+  const unsaid = reportGaps(parseRadioReport(GOOD), { ...RECORD, findings: looked });
+  check("checked his pupils and never passed them on", unsaid.missed.includes("pupils"));
+  const said = reportGaps(parseRadioReport(GOOD + " Pupils are pinpoint."), { ...RECORD, findings: looked });
+  check("saying the pupils closes it", !said.missed.includes("pupils") && !said.unsupported.includes("pupils"));
+  const claimed = reportGaps(parseRadioReport(GOOD + " Pupils are pinpoint."), { ...RECORD, findings: [] });
+  check("claiming pupils nobody checked is challenged", claimed.unsupported.includes("pupils"));
+  // One-directional on purpose: the family can say what he took, and nothing writes that down.
+  check("naming a drug with no bottle found is not called a claim out of nothing",
+    !reportGaps(parseRadioReport(GOOD + " The daughter says oxycodone."), { ...RECORD, findings: [] })
+      .unsupported.includes("what they took"));
+
+  // The reference the model grades against has to describe the same scene, or a medic who found
+  // the bottle and correctly said so is marked against a patient who had no apartment around him.
+  const ref = referenceReport({ ...RECORD, findings: [...BOTTLE, ...looked] });
+  check("the reference describes what was found", ref.includes("oxycodone"), ref.slice(-90));
+  check("and what was examined", ref.includes("Pinpoint"), ref.slice(-90));
+  check("a scene nobody searched leaves the reference as it was",
+    !referenceReport({ ...RECORD, findings: [] }).includes("On scene"));
+
+  // Every gap the reader can raise has to have words in the bay, or it is computed and never
+  // spoken. This is the check that would have caught the new labels being dropped there.
+  const raised = new Set();
+  for (const f of [BOTTLE, looked, [{ what: "scene:lastSeen", text: "x" }], []])
+    for (const m of reportGaps(parseRadioReport("Medic 12 inbound."), { ...RECORD, findings: f }).missed)
+      raised.add(m);
+  const noWords = [...raised].filter((m) => !BAY_SILENT.has(m) && !QUESTIONS[m]);
+  check("the bay has words for every gap it raises", noWords.length === 0, noWords.join(","));
+  // What the bay keeps quiet about is a decision, not a gap in the table: the ETA is answered by
+  // the crew standing there, and the age and the sex are on the trolley in front of them.
+  check("what the bay can see or has been told, it does not ask",
+    ["eta", "age", "sex"].every((t) => BAY_SILENT.has(t) && !QUESTIONS[t]));
+}
+
+
+// ---------------------------------------------------------------------------
+// The wiring itself, through the real transport panel rather than the reading underneath it: the
+// record the panel builds is a closure, so the only honest way to see what is in it is to send a
+// patch and read what the grader was handed. A small DOM stands in for the browser, the same way
+// five other checks in this directory do it; nothing here answers a question the panel decides.
+{
+  const el = (tag = "div") => { const o = { tag, style: {}, dataset: {}, classList: { add() {}, remove() {}, toggle() {} },
+    children: [], textContent: "", value: "", disabled: false, hidden: false, className: "",
+    append(...k) { o.children.push(...k); }, appendChild(k) { o.children.push(k); },
+    addEventListener() {}, remove() {}, focus() {}, setAttribute() {}, querySelector: () => null };
+    return o; };
+  globalThis.document = { createElement: (tag) => el(tag), body: el(), head: el(), documentElement: el(),
+    querySelector: () => null };
+  const deep = (node, tag) => node?.tag === tag ? node
+    : (node?.children ?? []).reduce((hit, k) => hit ?? deep(k, tag), null);
+  globalThis.window ??= { addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }) };
+  const { createTransportUi } = await import("../sim3d/call/transportUi.js");
+
+  const events = [
+    { t: 10, kind: "finding", what: "scene:medications", text: "A pharmacy bottle: oxycodone 5 mg." },
+    { t: 20, kind: "finding", what: "pupils", text: "Pinpoint, barely reactive." },
+  ];
+  let handed = null;
+  const mount = el();
+  const t = createTransport({ map: SLICE_MAP, now: () => 0 });
+  const ui = createTransportUi({ transport: t, observed: () => ({}), events, now: () => 300, mount,
+    patient: { age: 38, sex: "male", chiefComplaint: "unresponsive" }, conclude: () => {},
+    judge: async (prompt) => { handed = prompt; return '{"score":70}'; } });
+  t.loadPatient(10); t.depart(20);
+  check("the panel opens the patch on the way in", ui.openRadio() !== false, t.state.phase);
+  const box = deep(mount, "textarea");
+  check("the panel has a box to type the patch into", !!box);
+  if (box) box.value = "Valley General, medic 12 inbound with a 38 year old male, unresponsive. ETA 8.";
+  ui.sendRadio();
+  await new Promise((r) => setTimeout(r, 0));
+  check("the grader is handed the scene the crew searched", !!handed && handed.includes("oxycodone"),
+    handed ? "prompt built" : "nothing handed to the judge");
+  check("and the exam they did", !!handed && handed.includes("Pinpoint"));
 }
 
 console.log(`${pass} passed, ${fail} failed`);
