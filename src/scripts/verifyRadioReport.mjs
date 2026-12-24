@@ -285,6 +285,18 @@ const RECORD = {
     findings: [{ what: "scene:lastSeen", text: "A receipt printed at 6:48 PM." }] });
   check("saying when he was last seen closes it", !timed.missed.includes("when they were last seen"));
 
+  // The concentrator beside the chair and the dialysis card are the other thing the team cannot
+  // work out from the patient: what is already running at home.
+  const HOME = [{ what: "scene:treatment", text: "An oxygen concentrator, the dial set at two liters." }];
+  const mute = reportGaps(parseRadioReport(GOOD), { ...RECORD, findings: HOME });
+  check("found the concentrator and never said so", mute.missed.includes("their treatment at home"),
+    mute.missed.join(","));
+  const told = reportGaps(parseRadioReport(GOOD + " He has a concentrator at home."), { ...RECORD, findings: HOME });
+  check("saying what is running at home closes it", !told.missed.includes("their treatment at home"));
+  // And saying it that way is not read as a claim that the crew put him on oxygen.
+  check("a concentrator at home is not a claim that oxygen was given",
+    !told.unsupported.includes("oxygen"), told.unsupported.join(","));
+
   // Pupils are two-sided, because the only way to know them is to have looked.
   const looked = [{ what: "pupils", text: "Pinpoint, barely reactive." }];
   const unsaid = reportGaps(parseRadioReport(GOOD), { ...RECORD, findings: looked });

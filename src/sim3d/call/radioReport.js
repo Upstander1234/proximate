@@ -56,6 +56,12 @@ const WORDS = {
   substance: /\b(oxycodone|oxycontin|oxy\b|percocet|hydrocodone|vicodin|morphine|methadone|xanax|benzo|heroin|fentanyl|pill bottle|prescription bottle|empty bottle|blister|syringe|needle|took (?:about )?\d|ingested|\d+\s?mg\b)/i,
   pupils: /\b(pupils?|pinpoint|constricted|miosis|mydriasis|blown|reactive to light)\b/i,
   lastSeen: /\b(last seen|last known|found (?:him|her|them|at)|down (?:for|since)|unwitnessed|witnessed)\b/i,
+  // Ongoing treatment at home: the dialysis run, the concentrator beside the chair, the machine at
+  // the bedside. Named apart from `oxygen`, which means oxygen the crew put on, because the two are
+  // different facts and the receiving team wants both. A medic who says "home oxygen" does fire
+  // `oxygen` as well and will be asked to account for it, which is a rough edge this does not fix;
+  // "concentrator" and the rest of these words do not.
+  treatment: /\b(dialysis|dialyzed|dialyzing|concentrator|home oxygen|oxygen at home|nebulizer|cpap|bipap|infusion center|chemo)\b/i,
   age: null, sex: null, eta: null,   // read as numbers below, not as words
 };
 
@@ -181,6 +187,7 @@ export function reportGaps(parsed, record = {}) {
   if ((sceneKinds.has("medications") || sceneKinds.has("paraphernalia")) && !parsed.tags.has("substance"))
     missed.push("what they took");
   if (sceneKinds.has("lastSeen") && !parsed.tags.has("lastSeen")) missed.push("when they were last seen");
+  if (sceneKinds.has("treatment") && !parsed.tags.has("treatment")) missed.push("their treatment at home");
   if (examined.has("pupils") && !parsed.tags.has("pupils")) missed.push("pupils");
 
   // Claiming an examination that was never done. One-directional on purpose for the substance:

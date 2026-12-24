@@ -21,6 +21,7 @@ export const WHO_ASKS = {
   // What was taken and how long they were down both decide what the physician does next, so both
   // are theirs. The pupil check is an assessment the nurse is about to chart.
   "what they took": "physician", "when they were last seen": "physician", pupils: "nurse",
+  "their treatment at home": "physician",
 };
 
 /** What each one says. Short, because they are saying it while they move the patient across. */
@@ -35,6 +36,7 @@ export const QUESTIONS = {
   "what they took": "Any idea what he took? Did you find anything in the apartment?",
   "when they were last seen": "When was he last seen up and talking?",
   pupils: "What were his pupils doing?",
+  "their treatment at home": "What is he on at home for this, and when was the last time?",
 };
 
 /**
