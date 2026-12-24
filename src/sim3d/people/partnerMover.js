@@ -2,15 +2,20 @@
 // walked (so doors and stairs are the ones the player used), or kneeling beside the patient with
 // their hands on the work. Presentation only: what a task does is call/partner.js.
 import { Vector3, Ray } from "@babylonjs/core";
-import { basePose, kneelPose, kneelSpot, leanFor, handsTo } from "./pose.js";
+import { basePose, kneelPose, kneelSpot, leanFor, handsTo, torsoFrame, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
 
 const WALK = 1.5;     // m/s, ordinary walking pace
 const HURRY = 3.0;    // m/s, when left well behind
 const FOLLOW_M = 1.6; // how close they stand to the player
 const SPACING = 0.35; // m between remembered footsteps
 const KNEEL_OFF = 0.55; // m from the patient's midline to the kneeling hips
-const KNEEL_S = 0.9;    // seconds to get down, or up
+// How far the legs' lunge points away from the patient, measured at the hips. The patient is on the
+// floor to the side, so the lead leg runs along them; straight at them it would be through them.
+// Chosen so the lead knee, 0.4 m ahead of the hips, stays about 0.3 m from the patient's midline at
+// the usual 0.55 m kneel distance (a chest is about 0.2 m either side): no anchor beyond that.
+const KNEEL_TURN = 0.9;
 const CLEAR_M = 0.55;   // never closer to the player than this
+const FOLLOW_RATE = 30; // how tightly the body follows a kneel pose: a planted foot must not drift
 
 /**
  * @param {object} o.person   spawned person, already seated
@@ -19,25 +24,29 @@ const CLEAR_M = 0.55;   // never closer to the player than this
  * @param {Function} o.ground (x, z, fromY) => floor height
  */
 export function createPartnerMover({ person, seat, door, ground }) {
-  let mode = "seat", trail = [], phase = 0, workT = 0, kneel = 0, spot = null, high = false;
+  let mode = "seat", trail = [], phase = 0, workT = 0, kneel = 0, spot = null, high = false, turnBy = 0;
   const scene = person.root.getScene();
   /** The kneeling pose, with the hands put on the task's two world points once they are down. */
   function working(work) {
-    const pose = kneelPose(kneel, workT, high);
-    if (!work.hands || kneel < 0.6) return pose;
+    const pose = kneelPose(kneel, workT, high, turnBy);
+    const w = Math.min(1, Math.max(0, (kneel - 0.5) / 0.4));
+    if (!work.hands || w <= 0) return pose;
     const { Spine } = person.joints, V = Vector3;
     person.root.computeWorldMatrix(true);
     const root = person.root.getWorldMatrix().clone().invert();
     Spine.computeWorldMatrix(true);
     const spineAt = V.TransformCoordinates(Spine.getAbsolutePosition(), root);
     const feet = work.hands.map((h) => V.TransformCoordinates(h, root));
-    const lean = leanFor(feet.map((v) => [v.x, v.y, v.z]), spineAt.y);
-    pose.a.Spine = [lean, 0, 0];
-    pose.a.Head = [0.45 - 0.5 * lean, 0, 0];
+    // The torso's own frame: from the spine joint, with the twist toward the patient undone.
+    const yaw = pose.a.Spine[1], from = [spineAt.x, spineAt.y, spineAt.z];
+    const aim = torsoFrame(feet.map((v) => [v.x, v.y, v.z]), from, yaw);
+    const posed = pose.a.Spine[0], lean = posed + (leanFor(aim, spineAt.y) - posed) * w;
+    pose.a.Spine = [lean, yaw, 0];
+    pose.a.Head = [pose.a.Head[0] + (0.45 - 0.5 * lean - pose.a.Head[0]) * w, 0, 0];
     // Spine frame at that lean: the joint turns about its own origin.
     const c = Math.cos(lean), s = Math.sin(lean);
-    const local = feet.map((v) => { const y = v.y - spineAt.y, z = v.z - spineAt.z; return [v.x, y * c + z * s, z * c - y * s]; });
-    return handsTo(pose, local, (kneel - 0.6) / 0.4);
+    const local = aim.map(([x, y, z]) => { const dy = y - spineAt.y; return [x, dy * c + z * s, z * c - dy * s]; });
+    return handsTo(pose, local, w);
   }
   const pos = () => person.root.position;
 
@@ -54,15 +63,17 @@ export function createPartnerMover({ person, seat, door, ground }) {
   }
   /** Drive toward a pose with a short blend, so stand, walk and kneel never snap. */
   const show = (pose, dt, rate = 14) => person.drive(pose, 1 - Math.exp(-rate * dt));
-  const turn = (to, dt) => {
-    const want = Math.atan2(to.x - pos().x, to.z - pos().z), d = want - person.root.rotation.y;
-    person.root.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-8 * dt));
+  /** Turn the body toward a heading; returns how far off it still is. */
+  const turnTo = (want, dt) => {
+    const d = Math.atan2(Math.sin(want - person.root.rotation.y), Math.cos(want - person.root.rotation.y));
+    person.root.rotation.y += d * (1 - Math.exp(-8 * dt));
+    return Math.abs(d);
   };
   /** Gets up if down. True once on their feet: nothing walks before that. */
   function rise(dt) {
     if (kneel <= 0) return true;
-    kneel = Math.max(0, kneel - dt / KNEEL_S);
-    show(kneelPose(kneel, workT, high), dt);
+    kneel = Math.max(0, kneel - dt / KNEEL_UP_S);
+    show(kneelPose(kneel, workT, high, turnBy), dt, FOLLOW_RATE);
     return false;
   }
   const face = (to) => { person.root.rotation.set(0, Math.atan2(to.x - pos().x, to.z - pos().z), 0); };
@@ -113,17 +124,28 @@ export function createPartnerMover({ person, seat, door, ground }) {
           }, work.prefer);
           spot.key = work.key;
         }
-        const there = Math.hypot(spot.x - pos().x, spot.z - pos().z);
+        // The legs lunge along the patient, so the body stands back from the kneel spot by the
+        // length of the lunge, on the line the legs will take, and turns to that heading.
+        const dx = work.at.x - spot.x, dz = work.at.z - spot.z, dn = Math.hypot(dx, dz) || 1;
+        const fx = -work.along.x, fz = -work.along.z;        // toward the patient's feet
+        // Heading: the patient's direction swung toward the feet by KNEEL_TURN. The legs' frame is
+        // turned the other way from there to the patient, and the torso's twist (in the rig's frame,
+        // positive toward its +x) is how far round it has to come back.
+        const way = fx * dz - fz * dx < 0 ? -1 : 1;
+        turnBy = -way * KNEEL_TURN;
+        const heading = Math.atan2(dx / dn, dz / dn) + way * KNEEL_TURN;
+        const stand = { x: spot.x - Math.sin(heading) * KNEEL_LUNGE_M, z: spot.z - Math.cos(heading) * KNEEL_LUNGE_M };
+        const there = Math.hypot(stand.x - pos().x, stand.z - pos().z);
         if (there > 0.08) {
           mode = "going";
-          if (rise(dt)) walkTo(spot, WALK, dt);
+          if (rise(dt)) walkTo(stand, WALK, dt);
           return false;
         }
         high = !!work.off; // up on the bed
-        turn(work.at, dt);
-        kneel = Math.min(1, kneel + dt / KNEEL_S);
+        const off = turnTo(heading, dt);
+        if (off < 0.12 || kneel > 0) kneel = Math.min(1, kneel + dt / KNEEL_S);
         if (kneel >= 1) { workT += dt; mode = "working"; } else mode = "going";
-        show(working(work), dt, 9);
+        show(working(work), dt, kneel > 0 ? FOLLOW_RATE : 9);
         trail = [];
         return mode === "working";
       }

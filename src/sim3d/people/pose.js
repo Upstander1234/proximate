@@ -3,6 +3,8 @@
 // hips: [dx, dy, dz], lift } in the rig frame of person.js (+z forward, +y up, left side at +x;
 // negative x swings a hanging limb forward). Animation reads physiology and never writes it.
 
+import { legIK, ankleOnToe, ANKLE_H, HEEL, TOE, LINK, EPS } from "./legs.js";
+
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
 const TAU = Math.PI * 2;
 // Rig lengths in m, from person_a.glb. The forearm includes the palm.
@@ -106,43 +108,148 @@ function hand(p, side, target, w) {
 
 // ---- kneeling ------------------------------------------------------------------------------
 
-/** Height of the hip joint above the floor that keeps the lowest leg on it, never through it. */
-export function hipHeight(p) {
-  return Math.max(...["L", "R"].map((s) => {
-    const t = p.a[`Thigh_${s}`]?.[0] ?? 0, k = t + (p.a[`Shin_${s}`]?.[0] ?? 0);
-    const knee = THIGH * Math.cos(t);
-    return knee + Math.max(SHIN * Math.cos(k) + FOOT, KNEE_PAD);
-  }));
-}
 export const STAND_HIP = THIGH + SHIN + FOOT;
 
+// The way down is one lunge, timed and shaped from a reference clip (ceLw5yTkG8g 1:16 to 1:20, an
+// EMT dropping to a half kneel beside a seated patient; tracked frame by frame, see
+// docs/design/animation_reference/kneel.md). What the clip shows, and the numbers taken from it:
+// - The lead foot steps out about 0.5 m, lands on its heel and takes the weight. The trailing foot
+//   stays where it was, on its toes with the heel rising, for the whole drop.
+// - The pelvis does not fall straight down. It travels forward over the lead foot as it lowers, the
+//   trunk leaning 35 to 45 degrees while the hands reach out, and the rear knee meets the floor about
+//   1.1 s after the lead foot lands.
+// - After the knee is down the trunk comes upright (about 30 degrees to about 10 over 0.9 s) and the
+//   hips come up and forward over the knee.
+// - Settled: lead thigh a little above horizontal, lead shin leaning forward about 30 degrees, rear
+//   thigh tipped forward about 23 degrees from vertical, rear shin lying along the floor behind it
+//   and the rear foot pointing down and back on its toes, hip height about 0.46 m.
+// Where the clip leaves a choice, the leg lengths decide it: the rear knee lands where a shin's
+// length back from the planted rear ankle puts it, and the hips are then wherever a thigh's length
+// from that knee puts them, so nothing stretches and no planted foot slides.
+// The clip shows the way down only; the way up is the same path run backward.
+export const KNEEL_S = 2.4;      // seconds, standing to settled: 0.35 s of weight shift, then 2.05 s from the lead foot leaving (the clip: about 2 s)
+export const KNEEL_UP_S = 1.5;   // seconds, settled to standing (an inference: faster than down, as a rise is)
+const U_STEP = 0.35, U_LAND = 0.8, U_DOWN = 1.5;  // lead foot leaves the floor, lands, rear knee lands
+export const KNEEL_AT = { step: U_STEP / KNEEL_S, land: U_LAND / KNEEL_S, down: U_DOWN / KNEEL_S };  // the same, as fractions of the way down
+const LEAD_FOOT_Z = 0.5;         // where the lead foot lands, ahead of the standing ankle (clip: about 0.5 m)
+const LEAD_HEEL_STRIKE = -0.12;  // lead foot pitch at landing, toes up: no anchor beyond "lands on the heel"
+const LEAD_CLEAR = 0.09;         // how high the lead ankle rises while swinging: no anchor
+const REST_TOE = -0.01 + TOE;    // z of the standing toe tip
+const PSI_DOWN = 0.77;           // rear foot pitch when the knee lands: heel up, toe planted (about 44 degrees)
+const REAR_FOOT_SETTLED = 2.1;   // rear foot pitch settled: down and a little back (the clip: 120 to 140 degrees from forward)
+const HIP_SETTLED = 0.45;        // hip height settled (the clip: 0.46 m)
+const KNEE_FLOOR = KNEE_PAD;     // the knee's pad rests on the floor, so the joint is this high
+
+const smooth = (x) => x * x * (3 - 2 * x);
 /**
- * s 0..1: standing, down through a half kneel (left foot planted, right knee down) to both knees.
- * `t` is seconds of hand work; `high` is true when the patient is up on a bed.
+ * C1 interpolation through [time, value] keys, flat before the first and after the last. Monotone
+ * between keys (a rising run never dips below its start), so a value that is meant to stay at or
+ * above zero does.
  */
-export function kneelPose(s, t = 0, high = false) {
+function track(keys, u) {
+  const n = keys.length - 1;
+  if (u <= keys[0][0]) return keys[0][1];
+  if (u >= keys[n][0]) return keys[n][1];
+  let i = 0;
+  while (keys[i + 1][0] < u) i++;
+  const [t0, v0] = keys[i], [t1, v1] = keys[i + 1], h = t1 - t0, x = (u - t0) / h;
+  const seg = (j) => (keys[j + 1][1] - keys[j][1]) / (keys[j + 1][0] - keys[j][0]);
+  const slope = (j) => {
+    if (j === 0 || j === n) return 0;
+    const a = seg(j - 1), b = seg(j);
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  };
+  const m0 = slope(i) * h, m1 = slope(i + 1) * h;
+  return (2 * x ** 3 - 3 * x ** 2 + 1) * v0 + (x ** 3 - 2 * x ** 2 + x) * m0 + (-2 * x ** 3 + 3 * x ** 2) * v1 + (x ** 3 - x ** 2) * m1;
+}
+/** Ankle height that rests a foot pitched psi (toes down) on the floor, whichever end touches. */
+const ankleOnFloor = (psi) => ANKLE_H * Math.cos(psi) + Math.max(TOE * Math.sin(psi), -HEEL * Math.sin(psi));
+
+// Where the rear knee lands: a shin's length back from the planted rear ankle.
+const REAR_AT_DOWN = ankleOnToe(PSI_DOWN, REST_TOE);
+const KNEE_Z = REAR_AT_DOWN.z + Math.sqrt(LINK ** 2 - (REAR_AT_DOWN.y - KNEE_FLOOR) ** 2);
+const hipZAt = (hy) => KNEE_Z - Math.sqrt(THIGH ** 2 - (hy - KNEE_FLOOR) ** 2);   // hips a thigh's length from the knee
+/** How far ahead of where the person stood the hips end up. Whoever places the body stands this far back. */
+export const KNEEL_LUNGE_M = hipZAt(HIP_SETTLED);
+const Z_DOWN = 0.26;             // hips' forward travel when the knee lands (a choice; the height follows from the leg lengths)
+const Y_DOWN = KNEE_FLOOR + Math.sqrt(THIGH ** 2 - (KNEE_Z - Z_DOWN) ** 2);
+const PELVIS_Y = [[0, STAND_HIP], [U_STEP, 0.885], [U_LAND, 0.78], [1.15, 0.6], [U_DOWN, Y_DOWN]];
+const PELVIS_Z = [[0, 0], [U_STEP, 0], [U_LAND, 0.13], [1.15, 0.2], [U_DOWN, Z_DOWN]];
+const REAR_PSI = [[0, 0], [0.7, 0], [1.1, 0.3], [U_DOWN, PSI_DOWN]];
+const TRUNK = [[0, 0], [U_STEP, 0.05], [U_LAND, 0.25], [1.2, 0.72], [U_DOWN, 0.7], [1.95, 0.4], [KNEEL_S, 0.18]];
+
+/** The joint angles of one leg from the thigh joint's position, the ankle's, and the foot's absolute pitch. */
+function stanceLeg(hy, hz, ankle, psi) {
+  const l = legIK(hy, hz, ankle.y, ankle.z);
+  return { thigh: l.thigh, shin: l.shin, foot: psi - (l.thigh + l.shin) };
+}
+
+/**
+ * s 0..1: standing, down through a lunge to a half kneel (lead foot planted, the other knee down).
+ * `t` is seconds of hand work; `high` is true when the patient is up on a bed. The hips end
+ * KNEEL_LUNGE_M ahead of where the person stood.
+ * `turn` is how far the upper body ends up turned from the way the legs lunge, positive to the
+ * person's left: the patient lies to the side, so the legs lunge along the patient and the chest
+ * comes round to face them (a lead leg pointed straight at a person on the floor would be in them).
+ */
+export function kneelPose(s, t = 0, high = false, turn = 0) {
+  const u = clamp(s) * KNEEL_S, p = emptyPose();
+  let hy, hz, rear;
+  if (u < U_DOWN) {
+    hy = track(PELVIS_Y, u); hz = track(PELVIS_Z, u);
+    const psi = track(REAR_PSI, u);
+    rear = stanceLeg(hy, hz, ankleOnToe(psi, REST_TOE), psi);       // toe planted, heel rising
+  } else {
+    // Knee on the floor and staying there. The hips rise and come forward over it, the shin settles
+    // along the floor, and the foot rolls from heel-up to pointing back with its toe dragging.
+    const f = smooth((u - U_DOWN) / (KNEEL_S - U_DOWN));
+    hy = Y_DOWN + (HIP_SETTLED - Y_DOWN) * f; hz = hipZAt(hy);
+    const a = PSI_DOWN + (REAR_FOOT_SETTLED - PSI_DOWN) * smooth(clamp((u - U_DOWN) / 0.3));  // the foot rolls in the first 0.3 s
+    const ay = Math.max(ankleOnFloor(a), KNEE_FLOOR + 1e-3);
+    const link = Math.acos(clamp((KNEE_FLOOR - ay) / LINK, -1, 1));     // the knee-to-ankle line's pitch
+    const thigh = Math.atan2(hz - KNEE_Z, hy - KNEE_FLOOR), k = link - EPS;
+    rear = { thigh, shin: k - thigh, foot: a - k };
+  }
+  // The lead foot: still, then swings out and lands on its heel, then the sole comes down flat.
+  let lead;
+  if (u < U_STEP) lead = stanceLeg(hy, hz, { y: ANKLE_H, z: -0.01 }, 0);
+  else {
+    const heel = LEAD_FOOT_Z - HEEL;                                   // the heel's z once planted
+    const pivot = (psi) => ({ y: ANKLE_H * Math.cos(psi) - HEEL * Math.sin(psi), z: heel + ANKLE_H * Math.sin(psi) + HEEL * Math.cos(psi) });
+    if (u < U_LAND) {
+      const e = smooth((u - U_STEP) / (U_LAND - U_STEP));
+      const psi = 0.45 * Math.sin(Math.PI * e) + LEAD_HEEL_STRIKE * e ** 3;
+      const land = pivot(LEAD_HEEL_STRIKE);
+      lead = stanceLeg(hy, hz, { y: ankleOnFloor(psi) + (land.y - ankleOnFloor(LEAD_HEEL_STRIKE)) * e + LEAD_CLEAR * Math.sin(Math.PI * e), z: -0.01 + (land.z + 0.01) * e }, psi);
+    } else {
+      const psi = LEAD_HEEL_STRIKE * (1 - smooth(clamp((u - U_LAND) / 0.25)));
+      lead = stanceLeg(hy, hz, pivot(psi), psi);
+    }
+  }
+  put(p, "Thigh_R", rear.thigh); put(p, "Shin_R", rear.shin); put(p, "Foot_R", rear.foot);
+  put(p, "Thigh_L", lead.thigh); put(p, "Shin_L", lead.shin); put(p, "Foot_L", lead.foot);
+  p.hips[1] = hy - STAND_HIP; p.hips[2] = hz;
+  const lean = track(TRUNK, u), w = smooth(clamp(s));
+  put(p, "Spine", lean, turn * smooth(clamp((u - 0.2) / (U_DOWN - 0.2)))); put(p, "Head", 0.12 - 0.35 * lean * w);
   const stand = basePose("stand");
-  const half = { Thigh_L: -1.5, Shin_L: 1.5, Thigh_R: 0.08, Shin_R: 1.5 };
-  const both = { Thigh_L: 0.03, Shin_L: 1.54, Thigh_R: -0.03, Shin_R: 1.6 };
-  const p = emptyPose();
-  const u = clamp(s) * 2, ease = (x) => x * x * (3 - 2 * x);
-  for (const j of Object.keys(half)) put(p, j, u < 1 ? half[j] * ease(u) : half[j] + (both[j] - half[j]) * ease(u - 1));
-  // The left foot lifts as it is drawn back, or the hips would have to rise over it.
-  if (u > 1) p.a.Shin_L[0] += 0.7 * Math.sin(Math.PI * clamp(u - 1));
-  for (const j of ["Foot_L", "Foot_R"]) put(p, j, 0.9 * ease(clamp(u - 1)));
-  p.hips[1] = hipHeight(p) - STAND_HIP;
-  const w = ease(clamp(s));
-  put(p, "Spine", 0.45 * w); put(p, "Head", 0.1 * w);
   for (const j of ["UpperArm_L", "UpperArm_R", "LowerArm_L", "LowerArm_R"]) put(p, j, ...stand.a[j]);
-  const k = Math.sin(t * TAU * 0.6), l = Math.sin(t * TAU * 0.37 + 1);
-  hand(p, "L", [0.11 + 0.02 * l, (high ? 0.2 : 0.02) + 0.03 * k, 0.4 + 0.02 * k], w);
-  hand(p, "R", [0.09 - 0.02 * k, (high ? 0.18 : 0.04) - 0.03 * l, 0.38 - 0.03 * k], w);
+  const k = Math.sin(t * TAU * 0.6), l = Math.sin(t * TAU * 0.37 + 1), reachW = smooth(clamp((s - 0.4) / 0.35));
+  hand(p, "L", [0.11 + 0.02 * l, (high ? 0.2 : 0.02) + 0.03 * k, 0.4 + 0.02 * k], reachW);
+  hand(p, "R", [0.09 - 0.02 * k, (high ? 0.18 : 0.04) - 0.03 * l, 0.38 - 0.03 * k], reachW);
   return p;
 }
 
 /**
+ * Points given in the body's frame, seen from the torso: relative to the spine joint on x and z,
+ * with the torso's twist about the vertical undone. y stays a height above the feet.
+ */
+export function torsoFrame(points, spineAt, yaw = 0) {
+  return points.map(([x, y, z]) => ry([x - spineAt[0], y, z - spineAt[2]], -yaw));
+}
+
+/**
  * How far the trunk leans so both hands can get to their targets. Targets are in the frame of
- * the body's feet (x left, y up, z forward); spineY is the height of the spine joint.
+ * the torso (see torsoFrame: x left, y up, z forward, from the spine joint); spineY is the height of the spine joint.
  */
 export function leanFor(targets, spineY) {
   let best = 0.45, cost = Infinity;
