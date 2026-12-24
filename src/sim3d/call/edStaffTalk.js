@@ -18,6 +18,9 @@ export const WHO_ASKS = {
   naloxoneGiven: "nurse", access: "nurse", vitals: "nurse",
   // The airway and the breathing belong to whoever is taking them over at the head of the bed.
   airway: "physician", ventilating: "physician", oxygen: "physician", arrest: "physician",
+  // What was taken and how long they were down both decide what the physician does next, so both
+  // are theirs. The pupil check is an assessment the nurse is about to chart.
+  "what they took": "physician", "when they were last seen": "physician", pupils: "nurse",
 };
 
 /** What each one says. Short, because they are saying it while they move the patient across. */
@@ -29,7 +32,23 @@ export const QUESTIONS = {
   ventilating: "Has he been breathing for himself?",
   oxygen: "Is he on anything?",
   arrest: "Did he arrest on you?",
+  "what they took": "Any idea what he took? Did you find anything in the apartment?",
+  "when they were last seen": "When was he last seen up and talking?",
+  pupils: "What were his pupils doing?",
 };
+
+/**
+ * Gaps the reader raises that nobody in the bay asks about, and why. All of these are real gaps in
+ * the radio patch, where the team cannot see the patient and is deciding what to have ready. In the
+ * bay they are not: the ETA is answered by the crew standing there, and the age and the sex are on
+ * the trolley in front of them, which is this file's own rule at the top. Written as a named set
+ * rather than left to the QUESTIONS lookup quietly falling through, so a gap with no words anywhere
+ * is a defect and a deliberate silence is a decision somebody can read.
+ *
+ * Age and sex were briefly given words here and the bay's own check caught it, which is what that
+ * check is for.
+ */
+export const BAY_SILENT = new Set(["eta", "age", "sex", "the whole report"]);
 
 /** And what they say when the handoff claimed something the record does not hold. */
 export const CHALLENGES = {
@@ -40,6 +59,10 @@ export const CHALLENGES = {
   airway: "You said an airway. His mouth is empty.",
   arrest: "You said he arrested. Nothing on the strip says so.",
   vitals: "Those numbers, where did they come from? Nothing is written down.",
+  // No challenge for the substance on purpose: it can be learned from the family, and nothing
+  // writes an interview to the record, so a named drug with no bottle found is not a claim out of
+  // nothing. Pupils are only knowable by looking, and looking is on the record.
+  pupils: "You told me his pupils. There is no pupil check on the sheet.",
 };
 
 /** [G] How many of them speak. A receiving team asks one or two things, not a list. */
