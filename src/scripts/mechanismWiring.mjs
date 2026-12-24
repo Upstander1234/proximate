@@ -22,6 +22,7 @@
 import { physio, activePatient, outcomeReport } from "../physiology.js";
 import { seedPastDose, hillOcc, updateDrugs, infusionRateMgPerMin, PK_PARAMS, weightPkScale, resolveDoseMg } from "../physio/pk.js";
 import { Patient } from "../physio/patient.js";
+import { lungSound } from "../physio/auscultation.js";
 import { updateVenousReturn, updateRhythm } from "../physio/cardiovascular.js";
 import { LIB as ACTIONS } from "../actions.js";
 import { LIM } from "../scope.js";
@@ -3032,10 +3033,11 @@ console.log("\n[UPPER AIRWAY OBSTRUCTION — queue item 7, Respiratory (croup/ep
   // delta is smaller and only visible against a control). Measured: rr
   // +0.44 and paco2 -0.42 vs the held-low control — small but real and
   // correctly signed, matching croup's own "moderate, compensated" design.
-  const croupHeldLow = probe({ scen: "croupToddler", settle: 2, run: 900,
-    mutate: p => { p.upperAirwayObstruction = 0.25; } });
-  assertVersus("croup -> compensatory tachypnea as obstruction worsens", croupUntreated, croupHeldLow, "rr", "up", 0.3);
-  assertVersus("croup -> paco2 stays LOW (compensated, not decompensated)", croupUntreated, croupHeldLow, "paco2", "down", 0.3);
+  const croupHeldLow = probe({ scen: "croupToddler", settle: 2, run: 2400,
+    mutate: p => { p._croupBase = 0.25; } });
+  const croupLong = probe({ scen: "croupToddler", settle: 2, run: 2400 });
+  assertVersus("croup -> compensatory tachypnea as obstruction worsens", croupLong, croupHeldLow, "rr", "up", 0.4);
+  assertVersus("croup -> paco2 stays LOW (compensated, not decompensated)", croupLong, croupHeldLow, "paco2", "down", 0.3);
 
   // NOT beta-2-responsive — the real clinical distinction from
   // bronchospasm. Albuterol reaches beta2Tone (confirming the drug is
@@ -3065,6 +3067,71 @@ console.log("\n[UPPER AIRWAY OBSTRUCTION — queue item 7, Respiratory (croup/ep
   // condition that should actually prove this. Measured: paco2 40 -> 149.7
   // (clamped) over the same 900s run this section already uses — a real,
   // dramatic crossing, not noise; minDelta well below that with margin.
+  // UPSETTING A CHILD WITH STRIDOR. Both conditions have carried a comment since they were
+  // written saying that agitation worsens the obstruction and that keeping the child calm is the
+  // real field skill, and neither read anything of the sort, so the rule cost nothing. The
+  // stimulus is pat._pharyngealVagal, which is what the engine already sets when something goes
+  // into the pharynx: an oral airway, a blade, a suction catheter. Forced here for the length of
+  // the handling, then released, which is what the real decay does.
+  {
+    const handled = (scen, stimSec, run = 420) => {
+      let n = 0;
+      return probe({ scen, settle: 2, run,
+        mutate: (p) => { if (n++ * STEP <= stimSec) p._pharyngealVagal = 1; } });
+    };
+    const alone = (scen, run = 420) => probe({ scen, settle: 2, run });
+
+    const cAlone = alone("croupToddler"), cHandled = handled("croupToddler", 400);
+    const dUao = cHandled.after.upperAirwayObstruction - cAlone.after.upperAirwayObstruction;
+    const worseOk = dUao >= 0.2;
+    worseOk ? pass++ : fail++;
+    if (!worseOk) failures.push(`handling a croup child's throat should worsen the obstruction, ${cAlone.after.upperAirwayObstruction.toFixed(3)} vs ${cHandled.after.upperAirwayObstruction.toFixed(3)}`);
+    console.log(`  ${worseOk ? "PASS" : "FAIL"}  ${"croup: putting something in the throat worsens it".padEnd(46)} uao ${cAlone.after.upperAirwayObstruction.toFixed(3)} (left alone) -> ${cHandled.after.upperAirwayObstruction.toFixed(3)}`);
+
+    // The crew can HEAR it: a croup child left alone sits under the stridor threshold the
+    // auscultation layer reads (physio/auscultation.js), and an upset one crosses it.
+    const heard = (res) => lungSound(res.patient, res.patient, { side: "R", level: "upper" }, { t: 420 })?.finding ?? "none";
+    const aloneHeard = heard(cAlone), handledHeard = heard(cHandled);
+    const audibleOk = handledHeard === "stridor" && aloneHeard !== "stridor";
+    audibleOk ? pass++ : fail++;
+    if (!audibleOk) failures.push(`an upset croup child should be audibly worse, left alone "${aloneHeard}" vs handled "${handledHeard}"`);
+    console.log(`  ${audibleOk ? "PASS" : "FAIL"}  ${"...and the crew can hear the difference".padEnd(46)} "${aloneHeard}" (left alone) -> "${handledHeard}"`);
+
+    // It settles. Being handled must not ratchet the disease itself up a notch, so by the end of
+    // a long run the two arms come back together.
+    const cAloneLong = alone("croupToddler", 900), cHandledLong = handled("croupToddler", 400, 900);
+    const settleOk = Math.abs(cHandledLong.after.upperAirwayObstruction - cAloneLong.after.upperAirwayObstruction) <= 0.05;
+    settleOk ? pass++ : fail++;
+    if (!settleOk) failures.push(`being handled should settle, not ratchet the illness: ${cAloneLong.after.upperAirwayObstruction.toFixed(3)} vs ${cHandledLong.after.upperAirwayObstruction.toFixed(3)}`);
+    console.log(`  ${settleOk ? "PASS" : "FAIL"}  ${"...and settles rather than ratcheting the illness up".padEnd(46)} uao ${cAloneLong.after.upperAirwayObstruction.toFixed(3)} vs ${cHandledLong.after.upperAirwayObstruction.toFixed(3)} at 900s`);
+
+    // THE ANTI-LESSON. Sedating a child with stridor is not the treatment and can be the thing
+    // that closes the airway, so distress here reads the handling rather than pat.agitation,
+    // which pat.sedationDepth discounts to nothing. A dose must not open this airway.
+    let sn = 0;
+    const sedated = probe({ scen: "croupToddler", settle: 2, run: 420,
+      mutate: (p) => { if (sn++ * STEP <= 400) p._pharyngealVagal = 1; p.sedationDepth = 0.9; } });
+    const noRewardOk = Math.abs(sedated.after.upperAirwayObstruction - cHandled.after.upperAirwayObstruction) < 0.02;
+    noRewardOk ? pass++ : fail++;
+    if (!noRewardOk) failures.push(`sedation must not relieve upper airway obstruction, handled ${cHandled.after.upperAirwayObstruction.toFixed(3)} vs sedated ${sedated.after.upperAirwayObstruction.toFixed(3)}`);
+    console.log(`  ${noRewardOk ? "PASS" : "FAIL"}  ${"...and sedating the child buys nothing, correctly".padEnd(46)} uao ${cHandled.after.upperAirwayObstruction.toFixed(3)} (handled) vs ${sedated.after.upperAirwayObstruction.toFixed(3)} (sedated)`);
+
+    // Epiglottitis: the same mechanism, where the rule is the one that kills.
+    const eAlone = alone("epiglottitisChild"), eHandled = handled("epiglottitisChild", 400);
+    const epiOk = eHandled.after.upperAirwayObstruction - eAlone.after.upperAirwayObstruction >= 0.3;
+    epiOk ? pass++ : fail++;
+    if (!epiOk) failures.push(`handling an epiglottitis airway should worsen it harder than croup's, ${eAlone.after.upperAirwayObstruction.toFixed(3)} vs ${eHandled.after.upperAirwayObstruction.toFixed(3)}`);
+    console.log(`  ${epiOk ? "PASS" : "FAIL"}  ${"epiglottitis: handling it pushes toward closing".padEnd(46)} uao ${eAlone.after.upperAirwayObstruction.toFixed(3)} (left alone) -> ${eHandled.after.upperAirwayObstruction.toFixed(3)}`);
+
+    // Specificity: a lower airway is not an upper one, so the same handling invents nothing in a
+    // bronchospastic patient.
+    const aHandled = handled("asthmaAttack", 400);
+    const specOk = (aHandled.after.upperAirwayObstruction || 0) === 0;
+    specOk ? pass++ : fail++;
+    if (!specOk) failures.push(`handling should not invent an upper airway obstruction in asthma, ${(aHandled.after.upperAirwayObstruction || 0).toFixed(3)}`);
+    console.log(`  ${specOk ? "PASS" : "FAIL"}  ${"...and does nothing to a bronchospastic airway".padEnd(46)} uao = ${(aHandled.after.upperAirwayObstruction || 0).toFixed(3)}`);
+  }
+
   assertMoved("epiglottitis -> paco2 rises sharply once obstruction crosses into failure", epi, "paco2", "up", 50);
 }
 

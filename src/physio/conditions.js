@@ -33,6 +33,36 @@ import { seedPastDose } from "./pk.js";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
+/**
+ * UPSETTING A CHILD WITH STRIDOR. Both croup and epiglottitis have carried a comment, since they
+ * were written, saying that agitation worsens upper airway obstruction and that keeping the child
+ * calm is the real field skill. Neither condition read anything of the sort, so the most-taught
+ * rule in the call ("do not look in the throat") cost nothing. This is that rule.
+ *
+ * The stimulus is `pat._pharyngealVagal` (physio/airwayAttempt.js), which is what the engine
+ * already sets when something goes into the pharynx: an oral airway, a laryngoscope blade, a
+ * suction catheter. It decays on its own, and the upset outlasts it, because a frightened toddler
+ * does not stop crying the moment you take your hands away.
+ *
+ * It deliberately does NOT read `pat.agitation`, the derived composite, even though that is the
+ * obvious field for distress. `pat.agitation` is discounted to nothing by `pat.sedationDepth`, so
+ * reading it would mean a dose of midazolam measurably opened a stridorous child's airway. Sedating
+ * a child with stridor is not the treatment and can be the thing that closes the airway, so the
+ * game must not reward it. Distress here is the handling, not a number a drug can buy down.
+ *
+ * Rise and fall: upset follows the handling within seconds and settles over a couple of minutes.
+ * Both are estimates. [A]
+ */
+const UPSET_FALL_TAU = 2.0;
+function airwayUpset(pat, dt) {
+  const stim = Math.max(0, Math.min(1, pat._pharyngealVagal ?? 0));
+  const prev = pat._airwayUpset ?? 0;
+  // Fast on, slow off: the handling is felt at once and the crying outlasts it.
+  const next = stim > prev ? stim : prev + (stim - prev) * Math.min(1, dt / UPSET_FALL_TAU);
+  pat._airwayUpset = next < 1e-4 ? 0 : next;
+  return pat._airwayUpset;
+}
+
 export const CONDITIONS = {
   // Aortic dissection — occult intrathoracic/mediastinal leak. Models as a
   // slow internal bleed: falling volume drags SBP down and HR up on its own,
@@ -7167,12 +7197,21 @@ export const CONDITIONS = {
   // not indicated for upper airway edema. The honest field skill remains
   // recognition, keeping the child calm (agitation/crying measurably
   // worsens upper airway obstruction in real croup), and transport, now
-  // alongside a real drug lever that measurably helps.
+  // alongside a real drug lever that measurably helps. The "keeping the
+  // child calm" half is no longer only prose: airwayUpset() above adds a
+  // real, decaying term to the published obstruction when something goes
+  // into the pharynx, so handling the throat genuinely makes this worse and
+  // the crew can hear it (physio/auscultation.js crosses into stridor).
   croup: {
     initial: { age: 2, weight: 13, hr: 132, rr: 32, glu: 95, pain: 1,
       upperAirwayObstruction: 0.35, temp: 38.2 },
     progress(pat, dt) {
-      pat.upperAirwayObstruction = clamp((pat.upperAirwayObstruction ?? 0.35) + dt * 0.008, 0.25, 0.65);
+      // The disease's own course is tracked apart from the published figure, so that being
+      // upset adds to the obstruction rather than ratcheting the illness itself up a notch.
+      // A gain of 0.35 takes a worsening-but-moderate airway (0.47) to a severe one (0.82),
+      // which is what a crying child with croup actually does. [A]
+      pat._croupBase = clamp((pat._croupBase ?? pat.upperAirwayObstruction ?? 0.35) + dt * 0.008, 0.25, 0.65);
+      pat.upperAirwayObstruction = clamp(pat._croupBase + 0.35 * airwayUpset(pat, dt), 0.25, 1.0);
       pat.coreTemp = clamp((pat.coreTemp ?? 38.2) + dt * 0.002, 37.5, 39);
     },
   },
@@ -7188,7 +7227,10 @@ export const CONDITIONS = {
   // use in practice, but the actual field skill still matters even more
   // sharply here than for croup: recognizing it and NOT agitating the
   // airway (no forced exam, no forced positioning, no attempt to look at
-  // the epiglottis directly) while moving fast toward a facility that can
+  // the epiglottis directly) — which airwayUpset() above now enforces for
+  // real, at roughly twice croup's weight, because here the obstruction is
+  // already near its own complete-closure ceiling — while moving fast
+  // toward a facility that can
   // secure a difficult airway surgically if it closes, since nebEpi is a
   // temporizing bridge, not a cure, for an infectious/structural process.
   //
@@ -7220,7 +7262,11 @@ export const CONDITIONS = {
     initial: { age: 4, weight: 17, hr: 138, rr: 30, glu: 95, pain: 3,
       upperAirwayObstruction: 0.3, temp: 39.6 },
     progress(pat, dt) {
-      pat.upperAirwayObstruction = clamp((pat.upperAirwayObstruction ?? 0.3) + dt * 0.13, 0.3, 2.0);
+      // Same mechanism as croup's, at the severity this disease carries: here the rule is not
+      // just taught, it is the one that kills, so being handled pushes a swollen supraglottis
+      // toward the complete obstruction this condition's own ceiling already allows. [A]
+      pat._epiglottitisBase = clamp((pat._epiglottitisBase ?? pat.upperAirwayObstruction ?? 0.3) + dt * 0.13, 0.3, 2.0);
+      pat.upperAirwayObstruction = clamp(pat._epiglottitisBase + 0.6 * airwayUpset(pat, dt), 0.3, 2.0);
       pat.coreTemp = clamp((pat.coreTemp ?? 39.6) + dt * 0.002, 38.5, 40.2);
       pat.hrBase = clamp(pat.hrBase + dt * 0.3, 110, 160);
     },
