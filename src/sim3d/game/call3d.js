@@ -1089,6 +1089,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const mate = () => ({ id: "partner", name: partner.name });
   const partnerLooked = (ctx) => !!(!PATROL && partner && partnerPerson && ctx.mesh && ctx.distance <= HEARING_M && isUnder(ctx.mesh, partnerPerson.root));
   const partnerTalk = partner ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
+    // What the partner can see of the patient, which is what the family sees: call/patientSigns.js.
+    signs: () => patientRt.pres.signs, pr: sc.pr,
     order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
   function partnerSpeaks(lines) {
     for (const l of lines) {
@@ -1251,6 +1253,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       for (const [k, key] of [["HR", "pr"], ["RR", "rr"], ["SpO₂", "spo2"], ["BP (R)", "bp"]]) if (s.vitals[k]) heard[key] = s.vitals[k].value;
       sceneUi.heard(heard);
     }
+    // The meter's own reading, which crewTask.js wrote into the call's vitals. Without this the
+    // partner takes a sugar, says the number out loud, and then cannot answer for it when asked.
+    if (r.taskId === "glucoseCheck" && s.vitals.Glu) sceneUi.heard({ glu: s.vitals.Glu.value });
   }
   menu.addProvider((ctx) => {
     if (PATROL || !partner || ctx.self || !ctx.onFoot || !partnerPerson || !ctx.mesh || !isUnder(ctx.mesh, partnerPerson.root)) return [];
