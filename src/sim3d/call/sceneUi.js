@@ -26,7 +26,7 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null }) {
   const { pr } = runtime.scenario;
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
@@ -144,18 +144,25 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
   // The hands-on assessment. Every finding is the 2D exam library's, run through
   // the same composition the 2D game uses, so there is one set of findings in the
   // project rather than two (./exam.js).
-  const exam = createExam({ runtime, note, record });
+  const exam = createExam({ runtime, note, record, takes });
+  /**
+   * An assessment the scene declares itself. The act holds the hands for its own seconds
+   * (call/examTime.js) and the finding arrives at the end of it, the way the partner's reading
+   * arrives at the end of theirs. Refused means the hands are already on something, so nothing
+   * happens; with no timer at all the act is instant, which is what every act was before.
+   */
+  const slow = (id, fn) => (!takes || takes(id, fn) === "now" ? fn() : null);
 
   const ACTIONS = [
-    { id: "rouse", label: "Tap shoulders and shout", run: () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", text: s }); } },
-    { id: "pupils", label: "Penlight: pupils", run: () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); } },
+    { id: "rouse", label: "Tap shoulders and shout", run: () => slow("rouse", () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", text: s }); }) },
+    { id: "pupils", label: "Penlight: pupils", run: () => slow("pupils", () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); }) },
     // Looking at him: breathing, airway noise, color, skin, posture — every one of them read off
     // the engine (patientSigns.js), none of them a number and none of them a measurement.
-    { id: "look", label: `Look at ${poss} breathing and color`, run: () => {
+    { id: "look", label: `Look at ${poss} breathing and color`, run: () => slow("look", () => {
       const line = signsLine(runtime.pres.signs ?? {}, poss);
       if (!line) return;
       note(line); record("finding", { what: "appearance", text: line });
-    } },
+    }) },
     { id: "ox", label: () => (oxState.on ? "Remove finger pulse oximeter" : "Finger pulse oximeter on"), run: () => {
       oxState.on = !oxState.on; oxState.at = now();
       if (oxState.on) oxState.offset = oximeterOffset(Math.random);   // the sensor's own error, drawn once per attachment
@@ -235,9 +242,9 @@ export function createSceneUi({ runtime, log, now, events = [], signal }) {
     // AVPU. Graded: a tap and a shout is the rouse above, and this is the scale it
     // puts the patient on, down to a painful stimulus for somebody who does not
     // answer to voice.
-    { id: "avpu", label: "Grade responsiveness (AVPU)", run: () => exam.avpu() },
+    { id: "avpu", label: "Grade responsiveness (AVPU)", run: () => slow("avpu", () => exam.avpu()) },
     // One look and one touch: the back of a hand to the forehead, a glance at the lips.
-    { id: "skin", label: `Skin and lips: color, temperature, moisture`, run: () => exam.skin() },
+    { id: "skin", label: `Skin and lips: color, temperature, moisture`, run: () => slow("skin", () => exam.skin()) },
     // BREATH SOUNDS, field by field rather than one verdict per lung, because the
     // gradient is the finding: an effusion is dull at the base and clear at the apex,
     // and a player who only hears "dull on both sides" never learns to find the line.

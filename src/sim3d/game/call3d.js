@@ -41,6 +41,7 @@ import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleMod
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createInteraction } from "../ui/interact.js";
 import { createMedicalMenu } from "../ui/medicalMenu.js";
+import { createExamTimer } from "../call/examTime.js";
 import { createNaloxoneSession } from "../interact/session.js";
 import { createBvmSession } from "../interact/bvmSession.js";
 import { createAdjunctSession } from "../interact/adjunctSession.js";
@@ -259,7 +260,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The call's record: what the player measured, gave or saw, in order. The scene UI
   // writes it, the handoff and the debrief read it, and nothing else may.
   const callEvents = [];
-  const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal }) : null;
+  // An assessment takes the time it takes (../call/examTime.js). On the sim clock, so it is priced
+  // in the same seconds the patient is deteriorating in, and inside fineWork() below, so the player
+  // cannot walk off or start a second act with their hands on the first.
+  const examHands = createExamTimer({ now: () => clock.simTime });
+  const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
+    takes: (id, fn) => examHands.takes(id, fn) }) : null;
   const isUnder = (m, root) => { for (let p = m; p; p = p.parent) if (p === root) return true; return false; };
   // --- the walk-up (src/sim3d/world/walkUp.js, src/sim3d/life/apartmentSearch.js) ----------------
   // The call address is a three-storey walk-up: its stair is the flight the stair chair's rules were
@@ -463,7 +469,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let mask = null;  // the bag-valve-mask in the player's hands
   let adjunct = null, suction = null, oxygen = null, stick = null; // the airway adjuncts, the catheter, the cylinder, the glucose meter
   /** Any hands-on session that has the player kneeling at the face. */
-  const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active || stick?.active);
+  const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active || stick?.active || examHands.active);
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.isEnabled() && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
   on("keydown", (e) => {
@@ -1475,6 +1481,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const pt = scenePeople.patient?.root.position;
       if (call.state.arrivedAt != null || (pt && foot.active && Math.hypot(foot.position.x - pt.x, foot.position.z - pt.z) < 8)) patientRt.arrive();
       for (const text of patientRt.takeEvents()) sceneUi.note(text);
+      // The act the player's hands are on finishes here, after the patient has moved on in the
+      // seconds it took, so the finding is of the patient as they are now and not as they were.
+      examHands.update();
       sceneUi.update();
     }
     if (monitor && patientRt) {
