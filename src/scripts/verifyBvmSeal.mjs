@@ -97,12 +97,22 @@ check("a sealed mask ventilates: clearly better than no bagging, in most trials"
 check("a leaking mask leaves PaCO2 higher than a sealed one, in most trials", goodBeatsLeak >= 4, `${goodBeatsLeak} of ${trials}`);
 // THE OXIMETER HIDES IT. A mask leaking 85% still raises the fraction enough to keep the
 // saturation reassuring (the hypoxia here is hypoventilation, not shunt), while the CO2 stays
-// where an unbagged patient's is. That is the trap the capnograph exists to catch, and it only
-// shows up now that the seal sets the fraction as well as the volume.
-const lastLeak = bagged(0.15), lastNone = bagged(null);
-check("a leaking mask still reads well on the oximeter while the CO2 stays as high as no mask at all",
-  lastLeak.sat >= 97 && lastLeak.paco2 > lastNone.paco2 - 3,
-  `${lastLeak.sat}% at PaCO2 ${lastLeak.paco2.toFixed(0)}, unbagged ${lastNone.sat}% at ${lastNone.paco2.toFixed(0)}`);
+// frankly bad. That is the trap the capnograph exists to catch, and it only shows up now that
+// the seal sets the fraction as well as the volume.
+//
+// THE COMPARATOR CHANGED, and the claim is now against the sealed mask rather than against no
+// mask at all. This check used to read "the CO2 stays as high as an unbagged patient's", which
+// was only true while an unmanaged airway cost a patient nothing. Since the pharynx can fall
+// shut (physio/airwayPatency.js), this fixture's unbagged arm went from 93% at PaCO2 55 to 68%
+// at 80, because nobody is holding the airway of an unresponsive patient nobody is bagging, and
+// a mask leaking 85% is now genuinely better than that: 98% at 68. Measured both ways. What the
+// check exists to protect is unchanged and is the first clause: the oximeter reads reassuringly
+// while the CO2 is nowhere near adequate, 68 against the sealed mask's 47. The 15 is that
+// measured 21 with a margin.
+const lastLeak = bagged(0.15), lastGood = bagged(1);
+check("a leaking mask still reads well on the oximeter while the CO2 says it is not ventilating",
+  lastLeak.sat >= 97 && lastLeak.paco2 > lastGood.paco2 + 15,
+  `${lastLeak.sat}% at PaCO2 ${lastLeak.paco2.toFixed(0)}, sealed ${lastGood.sat}% at ${lastGood.paco2.toFixed(0)}`);
 check("a mask leaking 85% gives less than half the sealed mask's CO2 clearance, in most trials", leakNoBetterThanHalf >= 4, `${leakNoBetterThanHalf} of ${trials}`);
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

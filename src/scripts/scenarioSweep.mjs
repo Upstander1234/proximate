@@ -40,6 +40,11 @@ const REQUIRED = [
   // opening it, mask dead space the fresh-gas flow is not clearing, and how hard the back of
   // the pharynx is being stimulated right now.
   "deviceAirwayObstruction", "apparatusDeadSpace", "suctionStim", "moveStim", "movementPain",
+  // Airway patency as continuous state (physio/airwayPatency.js): pharyngeal dilator tone, the
+  // obstructed fraction of the upper airway it produces, and the four accumulators for what is
+  // being done about it (a hand, an adjunct, the recovery position, a device that bypasses it).
+  "pharyngealTone", "airwayObstruction", "airwayManualRelief", "airwayDeviceRelief",
+  "lateralPosition", "airwayBypassed",
   // Second cardiac-conditions batch (queue item 7): the PVC/PAC ectopy
   // aggregates and handles, the rhythm-instability substrate electricalStorm
   // relies on, and the AICD inappropriate-shock counter.
@@ -340,6 +345,8 @@ const NON_NEGATIVE = [
   "baroreflexGain", "metabolicRate", "painSensitivity", "vascularReactivity",
   "renalReserve", "pulmonaryReserve",
   "deviceAirwayObstruction", "apparatusDeadSpace", "suctionStim", "moveStim", "movementPain",
+  "pharyngealTone", "airwayObstruction", "airwayManualRelief", "airwayDeviceRelief",
+  "lateralPosition", "airwayBypassed",
   "opioidDependence", "opioidWithdrawal", "withdrawalEmesis",
   "renalDO2", "renalO2Debt", "hepaticDO2", "hepaticO2Debt",
   "hepaticStunning", "gutMucosalStunning",
