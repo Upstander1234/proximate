@@ -4025,16 +4025,58 @@ console.log("\n[ROCURONIUM OVERDOSE — queue item 40]");
   // fully conscious, before hypoxia has had time to compound it. Settle to
   // t=40s (past onset, well before the untreated desaturation curve reaches a
   // hypoxic consciousness threshold — see the calibration below).
-  const early = probe({ scen: "rocuroniumOverdose", settle: 40, run: 42 });
+  // 2026-12-24: this used to settle to 40 s unbagged, on the premise that
+  // hypoxia would not have bitten yet. It has: measured, an unbagged patient is
+  // already unconscious at 38 s (SaO2 70) and the window where blockade is past
+  // 0.5 and the patient is still awake is only t=28 to t=32. Asserting inside a
+  // four-second window is the flake lesson 9 is about. The confounder is
+  // removed instead of dodged, by doing to the patient what the crew would
+  // actually do: bag them. A ventilated, almost completely blocked patient then
+  // holds the teaching point indefinitely rather than for four seconds.
+  // Measured at 0.997 occupancy and SaO2 100: awake at 1, 2, 4 and 7 minutes.
+  const early = probe({ scen: "rocuroniumOverdose", settle: 60, run: 240, apply: ["bvm"] });
   const blockedOk = early.patient.neuromuscularBlock > 0.5;
   blockedOk ? pass++ : fail++;
-  if (!blockedOk) failures.push(`rocuroniumOverdose should show real NMJ blockade by 40s, got neuromuscularBlock=${early.patient.neuromuscularBlock}`);
-  console.log(`  ${blockedOk ? "PASS" : "FAIL"}  ${"real NMJ blockade established by 40s".padEnd(46)} neuromuscularBlock = ${early.patient.neuromuscularBlock.toFixed(3)}`);
+  if (!blockedOk) failures.push(`rocuroniumOverdose should show real NMJ blockade while bagged, got neuromuscularBlock=${early.patient.neuromuscularBlock}`);
+  console.log(`  ${blockedOk ? "PASS" : "FAIL"}  ${"real NMJ blockade established while bagged".padEnd(46)} neuromuscularBlock = ${early.patient.neuromuscularBlock.toFixed(3)}`);
 
   const stillAwakeOk = early.patient.consciousness === "awake";
   stillAwakeOk ? pass++ : fail++;
   if (!stillAwakeOk) failures.push(`rocuroniumOverdose should leave consciousness untouched by pure NMJ blockade at 40s, got ${early.patient.consciousness}`);
   console.log(`  ${stillAwakeOk ? "PASS" : "FAIL"}  ${"...while consciousness is untouched (paralysis != coma)".padEnd(46)} consciousness = ${early.patient.consciousness}`);
+
+  // THE COUNTED RATE. pat.neuromuscularBlock is read by exactly one site, so
+  // the rate the crew counts had no paralysis gate at all: the one in
+  // respiratory.js keys off tvDrugOffset, which this drug stopped setting when
+  // it was migrated to a real Hill-equation occupancy. Measured before the fix,
+  // unbagged at 60 s: occupancy 0.94, tidal volume 0, published rate 40. A crew
+  // counting respirations on an apneic patient read tachypnea.
+  const apneic = probe({ scen: "rocuroniumOverdose", settle: 60, run: 62 });
+  const rateGoneOk = (apneic.patient.rr ?? 99) === 0 && (apneic.patient.neuromuscularBlock ?? 0) > 0.9;
+  rateGoneOk ? pass++ : fail++;
+  if (!rateGoneOk) failures.push(`a paralyzed chest should count zero breaths, got rr=${(apneic.patient.rr ?? 0).toFixed(1)} at occupancy ${(apneic.patient.neuromuscularBlock ?? 0).toFixed(3)}`);
+  console.log(`  ${rateGoneOk ? "PASS" : "FAIL"}  ${"...and the counted rate falls to zero, not 40".padEnd(46)} rr = ${(apneic.patient.rr ?? 0).toFixed(1)} at occupancy ${(apneic.patient.neuromuscularBlock ?? 0).toFixed(3)}`);
+
+  // The margin of safety: below it the rate is untouched, which is why rate is
+  // not the bedside measure of partial block. Measured at 30 s, occupancy 0.598.
+  const partial = probe({ scen: "rocuroniumOverdose", settle: 30, run: 32 });
+  const marginOk = (partial.patient.rr ?? 0) > 10 && (partial.patient.neuromuscularBlock ?? 0) > 0.5;
+  marginOk ? pass++ : fail++;
+  if (!marginOk) failures.push(`inside the NMJ margin of safety the counted rate should be intact, got rr=${(partial.patient.rr ?? 0).toFixed(1)} at occupancy ${(partial.patient.neuromuscularBlock ?? 0).toFixed(3)}`);
+  console.log(`  ${marginOk ? "PASS" : "FAIL"}  ${"...but partial block leaves the rate countable".padEnd(46)} rr = ${(partial.patient.rr ?? 0).toFixed(1)} at occupancy ${(partial.patient.neuromuscularBlock ?? 0).toFixed(3)}`);
+
+  // Bagging a paralyzed chest still moves it, so the counted rate is the bag's.
+  const bagRateOk = (early.patient.rr ?? 0) > 5;
+  bagRateOk ? pass++ : fail++;
+  if (!bagRateOk) failures.push(`a bagged paralyzed patient should count the delivered rate, got rr=${(early.patient.rr ?? 0).toFixed(1)}`);
+  console.log(`  ${bagRateOk ? "PASS" : "FAIL"}  ${"...and a bagged chest counts the bag's own rate".padEnd(46)} rr = ${(early.patient.rr ?? 0).toFixed(1)}`);
+
+  // Specificity: an ordinary patient with no blocker on board is untouched.
+  const noBlocker = probe({ scen: "abdPain", settle: 60, run: 120 });
+  const specOk = (noBlocker.patient.rr ?? 0) > 8 && (noBlocker.patient.neuromuscularBlock || 0) === 0;
+  specOk ? pass++ : fail++;
+  if (!specOk) failures.push(`the rate gate should not touch a patient with no blocker, got rr=${(noBlocker.patient.rr ?? 0).toFixed(1)}`);
+  console.log(`  ${specOk ? "PASS" : "FAIL"}  ${"...and does nothing without a blocker on board".padEnd(46)} rr = ${(noBlocker.patient.rr ?? 0).toFixed(1)}`);
 
   // Untreated: apnea from total paralysis collapses SaO2 on its own, no
   // separate respiratory-drive-suppression mechanism needed (there is no
