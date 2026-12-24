@@ -59,6 +59,60 @@ export const CLUES = {
     counter: { what: "lastSeen", text: "His phone face down. The screen wakes: a missed call at 7:12 PM and messages nobody answered." },
     kitchenCabinet: { what: null, text: "Cough syrup, a pack of antihistamines, half a box of tea. Nothing else." },
   },
+
+  // The rows below are for the other calls the house stages (call/scenario3d.js STAGING). Until
+  // they existed a player could open every cabinet and drawer on fourteen of the fifteen calls and
+  // find nothing at all, while the search, the props and the clue reading were all built.
+  //
+  // Which slot a clue goes in is not free: the clue props are keyed by slot and not by scenario
+  // (world/walkUpPropModels.js), so a slot already carrying a prop shows that prop whatever the
+  // text says. The pill bottle is on mirrorCabinet and dresser, the inhaler and the folded paper on
+  // backpack, the blister card in kitchenBin, the phone on counter, the receipt and the take-out
+  // box on diningTable, and the spoon, lighter and foil on coffeeTable. kitchenCabinet and crate
+  // carry none, so anything that is not one of those objects goes in those two. A medication clue
+  // on coffeeTable would put a bent spoon and a lighter in front of the player, which is a
+  // different story than the one the text is telling.
+  //
+  // Nothing here states a vital sign or a diagnosis. A bottle says what is printed on a bottle and
+  // a dial says where it is set, and what any of it means is still the player's problem.
+
+  // Weakness and a missed dialysis run. The salt substitute is the one that matters: the label says
+  // potassium chloride, and nothing in the kitchen says what that is for.
+  hyperkalemiaMissedDialysis: {
+    mirrorCabinet: { what: "medications", text: "A pharmacy bottle: sevelamer, one with each meal. Ninety dispensed last month, and it is nearly full." },
+    kitchenCabinet: { what: "medications", text: "A tub of salt substitute at the front of the shelf. Potassium chloride, says the label. Three quarters gone." },
+    counter: { what: "treatment", text: "The phone on the counter, screen up. Two missed calls from the dialysis center, both Thursday." },
+    diningTable: { what: "lastSeen", text: "Yesterday's take-out, still in the box, and a glass of orange juice gone warm beside it." },
+    kitchenBin: { what: null, text: "Packaging and peel. Nothing with a label on it." },
+  },
+
+  // Known COPD, worse today. The question the search answers is how much has already been taken at
+  // home, which decides what is left to give.
+  copdExacerbationCall: {
+    backpack: { what: "medications", text: "A blue inhaler in the side pocket, and a discharge paper from a chest admission five weeks ago." },
+    mirrorCabinet: { what: "medications", text: "A prednisone pack with four days punched out, and azithromycin dispensed on Tuesday." },
+    kitchenCabinet: { what: "medications", text: "Three more inhalers pushed to the back of the shelf. All of them rattle empty." },
+    crate: { what: "treatment", text: "An oxygen concentrator beside the chair, hose coiled on top, the dial still set at two liters." },
+    kitchenBin: { what: null, text: "Tins and a cereal box. Nothing else in it." },
+  },
+
+  // Dizzy and weak for two days. Two bottles of the same drug at different strengths, dispensed in
+  // the same month, is the find: somebody changed the dose and both are still in the drawer.
+  symptomaticBradycardia: {
+    dresser: { what: "medications", text: "Metoprolol, dispensed this month. Under it an older bottle of the same drug at half the strength, dispensed three weeks before." },
+    mirrorCabinet: { what: "medications", text: "Digoxin, dispensed eight days ago, and the cap is not on it." },
+    counter: { what: "lastSeen", text: "A phone on the counter with three missed calls from the same number, all this morning." },
+    kitchenCabinet: { what: null, text: "Tea, soup tins, a box of crackers." },
+  },
+
+  // Belly pain and vomiting. An opioid bottle with nothing in the cabinet to go with it, and an old
+  // operation on the discharge paper, are both worth saying out loud at the hospital.
+  bowelObstruction: {
+    mirrorCabinet: { what: "medications", text: "Oxycodone from a shoulder repair, dispensed in the spring and still half full. Nothing beside it for the constipation." },
+    dresser: { what: "medications", text: "An ondansetron packet with two of the eight gone." },
+    diningTable: { what: "lastSeen", text: "A meal barely started and pushed away, and a bowl beside the chair." },
+    kitchenCabinet: { what: null, text: "Shelves of tins and a bag of rice." },
+  },
 };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
