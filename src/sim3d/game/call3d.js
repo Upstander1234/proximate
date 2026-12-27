@@ -1477,6 +1477,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       trafficView.sync();
     }
     if (patientRt && call.state.phase !== "available") {
+      // The caller only asks a crew who could answer (call/family.js).
+      const caller = scenePeople.bystander?.root.getAbsolutePosition();
+      patientRt.hearingCaller(!!caller && foot.active && Vector3.Distance(foot.position, caller) <= HEARING_M);
       patientRt.update(n / 60);
       scenePeople.body?.update(patientRt.pres, n / 60, { rt: patientRt, foot, mover, sceneUi });
       // The truck parked outside, or somebody walking up to the patient however they got there.

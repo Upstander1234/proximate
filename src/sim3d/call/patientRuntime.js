@@ -44,6 +44,9 @@ export function createPatientRuntime(scenario = "od") {
   // Whether a hand or a device is holding the airway open: the one thing patientSigns needs that
   // the engine cannot answer (airwayFix is a latch), set by the scene through holdingAirway().
   let airwayHeld = false;
+  // Whether the crew are close enough to the caller to be asked something and answer it. The scene
+  // knows; with no scene they are, once they have arrived.
+  let crewNear = true;
 
   function update(dt) {
     if (sc.staging.startsAtArrival && s.onSceneAt == null) acc = 0;
@@ -102,7 +105,8 @@ export function createPatientRuntime(scenario = "od") {
       if (r.state !== "quiet") changes.push({ kind: "refusal", state: r.state, capacity: r.capacity, drive: +r.drive.toFixed(2) });
     }
     // The person who called it in, reacting to what they can see.
-    const f = family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld) });
+    const f = family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld),
+      canHear: s.onSceneAt != null && crewNear });
     pres.family = { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering };
     if (f.say) changes.push({ kind: "bystanderSays", say: `${family.label.toUpperCase()}: ${f.say}` });
   }
@@ -261,6 +265,8 @@ export function createPatientRuntime(scenario = "od") {
     takeChanges: () => { if (s.onSceneAt == null) { changes.length = 0; return []; } return changes.splice(0); },
     /** The player's hands or a device are holding the airway open (patientSigns.js reads it). */
     holdingAirway: (on) => { airwayHeld = !!on; },
+    /** The player is, or is not, within earshot of the caller (family.js). */
+    hearingCaller: (on) => { crewNear = !!on; },
     /**
      * Which way up the body is lying. Two consumers, both of them already in the engine and neither
      * of them reachable from 3D before this: pat.lateral, where respiratory.js lets gravity drain

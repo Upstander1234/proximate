@@ -11,6 +11,9 @@
 //   3. Interference. Frightened people get in the way and ask the same question again. That is
 //      modeled as a distance they want to be at, which the animation reads (peopleAnim.js), plus
 //      repeated questions; it is not a scripted cutscene.
+//   4. Their questions want an answer. One that the crew could hear and left unanswered brings them
+//      in close, however calm the rest of the picture is, until somebody answers or tells them to
+//      stand back. The crew answer in their own words and nothing reads the answer for truth.
 //
 // NO INVENTED FACTS. Nothing in this file states anything about the patient's history, what he took,
 // when, or what he has done before. Every one of those comes out of the scenario's own probe text
@@ -42,6 +45,9 @@ export const STAND_BACK_M = 2.2, CROWD_M = 0.8;
 // the crew the same thing again is slower than reacting to something they just saw, or the doorway
 // becomes a stream of talk. Both gameplay settings.
 const SPEAK_COOLDOWN_S = 7, ASK_COOLDOWN_S = 45;
+// How long a question waits, with the crew in earshot, before it counts as ignored. Long enough to
+// finish what your hands are doing and type a line. Gameplay setting.
+export const ANSWER_WAIT_S = 20;
 // Panic moves over seconds, not frames.
 const PANIC_TAU_S = 4;
 // Above this they start asking the crew the same questions. Gameplay setting, placed just under the
@@ -75,14 +81,19 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     lastSpokeAt: -99,
     lastAskedAt: -99,
     askedBack: 0,         // how many times they have asked the crew the same thing
+    pending: null,        // the question still waiting on an answer: { waited, ignored }
+    answered: 0,
+    ignored: 0,           // questions that went past ANSWER_WAIT_S, answered late or never
   };
   const Subj = pr.subj[0].toUpperCase() + pr.subj.slice(1);
 
   /**
-   * One tick. `signs` is patientSigns() output; `t` is the call clock in seconds.
+   * One tick. `signs` is patientSigns() output; `t` is the call clock in seconds. `canHear` is
+   * whether the crew are there to be asked: nothing is asked of a crew that cannot answer, and a
+   * question does not go stale while they are out of earshot.
    * @returns {{say:string|null, panic:number, wantDistance:number, interfering:boolean}}
    */
-  function update(signs, t, { crewWorking = false } = {}) {
+  function update(signs, t, { crewWorking = false, canHear = true } = {}) {
     const dt = Math.max(0, Math.min(1, t - (state._at ?? t)));
     state._at = t;
 
@@ -103,35 +114,50 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     state.panic += (target - state.panic) * (1 - Math.exp(-dt / PANIC_TAU_S));
 
     // The moments. Each fires once, on the change, and only if they have not just spoken.
-    let say = null;
+    let say = null, asks = false;
+    const woke = state.seen.awake === false && signs.awake;
+    if (woke) state.pending = null;   // whether they will be all right has just answered itself
     const quiet = t - state.lastSpokeAt >= SPEAK_COOLDOWN_S;
     const bre = signs.breathing === "none" ? "none" : "some";
     if (state.seen.breathing !== null && state.seen.breathing !== bre && quiet) {
       say = bre === "none" ? `"${Subj} stopped. ${Subj} stopped breathing, ${pr.subj} was breathing a second ago!"`
         : `"${Subj}'s breathing. Is that ${pr.subj}? Is ${pr.subj} breathing?"`;
+      asks = bre !== "none";
     } else if (state.seen.awake === false && signs.awake && quiet) {
       say = `"Oh my god. ${Subj}'s awake. ${Subj}'s awake, look at ${pr.obj}."`;
     } else if (state.seen.vomits !== null && signs.vomits > state.seen.vomits && quiet) {
       say = `"${Subj}'s being sick, ${pr.subj}'s going to choke, do something!"`;
     } else if (state.seen.cyanosis && state.seen.cyanosis !== signs.cyanosis && blue && quiet) {
       say = `"${Subj}'s going gray. Look at ${pr.poss} lips."`;
-    } else if (state.panic > ASK_AGAIN_PANIC && t - state.lastAskedAt >= ASK_COOLDOWN_S && quiet && state.askedBack < 4 && t > 20) {
+    } else if (canHear && state.panic > ASK_AGAIN_PANIC && t - state.lastAskedAt >= ASK_COOLDOWN_S && quiet && state.askedBack < 4 && t > 20) {
       // Asking again, which is what frightened people do and what makes them hard to work around.
       // Every one of these is a question or a plea: none of them states a fact about the patient,
       // the crew, or what anybody has done, because none of that is this file's to say.
       state.askedBack += 1;
       state.lastAskedAt = t;
+      asks = true;
       say = state.askedBack === 1 ? `"Is ${pr.subj} going to be okay? Just tell me if ${pr.subj}'s going to be okay."`
         : state.askedBack === 2 ? `"What's happening? What are you doing to ${pr.obj}?"`
           : state.askedBack === 3 ? `"How long is this going to take?"`
             : `"Please. Please do something."`;
+    }
+    // A question left hanging brings them in close. The first time, they also say why.
+    if (asks && canHear) state.pending = { waited: 0, ignored: false };
+    else if (state.pending && !state.pending.ignored && canHear) {
+      state.pending.waited += dt;
+      if (state.pending.waited >= ANSWER_WAIT_S) {
+        state.pending.ignored = true;
+        state.ignored += 1;
+        state.toldToStandBack = false;
+        if (!say && quiet && state.ignored === 1) say = `"Hey. I'm talking to you. Please, tell me what's going on."`;
+      }
     }
     if (say) state.lastSpokeAt = t;
     state.seen = { breathing: bre, awake: !!state.seen.awake || signs.awake, vomits: signs.vomits, cyanosis: signs.cyanosis };
 
     // Where they want to be. Panic pulls them in; being told to stand back pushes them out until
     // something new frightens them.
-    const crowding = state.panic > 0.7 && !state.toldToStandBack;
+    const crowding = (state.panic > 0.7 || !!state.pending?.ignored) && !state.toldToStandBack;
     if (state.panic > 0.9) state.toldToStandBack = false;   // a new shock overrides being told
     return {
       say,
@@ -156,6 +182,13 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     state.reassured = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 1;
     return state.reassured !== was;
   }
+  /** The player answered what they asked. False if nothing was waiting on an answer. */
+  function answer() {
+    if (!state.pending) return false;
+    state.pending = null;
+    state.answered += 1;
+    return true;
+  }
   /** The player told them to stand back. */
   function standBack() {
     if (state.toldToStandBack) return false;
@@ -163,7 +196,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     return true;
   }
 
-  return { update, reassure, standBack, state, label,
+  return { update, reassure, answer, standBack, state, label,
     get reassured() { return state.reassured; },
     get panic() { return state.panic; } };
 }
@@ -206,4 +239,19 @@ const STAND_BACK = [/\b(stand|step|move) (back|aside|away|out of the way)\b/i, /
 /** Does this line tell them to stand back? */
 export function tellsToStandBack(text = "") {
   return STAND_BACK.some((re) => re.test(text));
+}
+
+// What a line has to be to count as an answer: something said to them that is not the crew's own
+// question or request for information. "What did he take?" leaves theirs hanging, and so does
+// telling them to move (that sends them back, which is a different thing).
+const LEAD_IN = /^\W*((okay|ok|so|and|hey|sir|ma'?am)\b\W*)*/i;
+const CHECK_IN = /[,.]?\s*\b(okay|ok|all right|alright)\s*\?\s*$/i;   // "we've got this, okay?" asks nothing
+const ASKING = /\?\s*$|^(what(?! we)|when|where|who|why|how|which|any|tell me|i need to know|(did|does|do|is|are|was|were|has|have|had|can|could|will|would) (he|she|they|it|you|your|his|her|their|there|the|anyone|anybody)\b)\b/i;
+/** Does this line answer what they asked? Reassurance always does. Truth is never checked. */
+export function answersFamily(text = "") {
+  const q = text.trim();
+  if (!q) return false;
+  if (reassuresFamily(q).length) return true;
+  const said = q.replace(LEAD_IN, "").replace(CHECK_IN, "");
+  return !ASKING.test(said) && !tellsToStandBack(q);
 }
