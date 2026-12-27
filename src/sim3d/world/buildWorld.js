@@ -17,6 +17,8 @@ import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
 import { buildWalkUp } from "./walkUp.js";
+import { planStreet, planYard, hasYard, propPieces, SOLID, CURB_Y } from "./streetscape.js";
+import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
 
 // Curb-to-curb widths when an edge gives none: US lane 3.5 m (AASHTO 3.3-3.6),
 // arterial 2+2 lanes, local 2 lanes plus parking edge. [A]
@@ -80,7 +82,7 @@ function distToSegment(x, y, a, b) {
   return Math.hypot(x - a.x - dx * t, y - a.y - dy * t);
 }
 
-export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, preload = 300 } = {}) {
+export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, preload = 300, parked = false } = {}) {
   const root = new TransformNode(`world_${map.id}`, scene);
   const nodeById = new Map(map.nodes.map((n) => [n.id, n]));
   const mats = new Map();
@@ -255,6 +257,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         add(flatBox("cl", p.x, p.y, 3, 0.12, 0.02 + lift, 0.005, rotY), "yellow", PALETTE.yellow);
       }
     }
+    // The edge of the parking lane.
+    if (parkingOn(r.e.type, width, r.lanes, r.e.bridge)) for (const side of [-1, 1]) {
+      const p = at((s0 + s1) / 2, side * (width / 2 - PARK_W));
+      add(flatBox("pl", p.x, p.y, len, 0.1, 0.02, 0.005, rotY), "white", PALETTE.white);
+    }
     // Sidewalks with curbs, both sides, cut back at each end for the crossing.
     for (const side of [-1, 1]) {
       const off = side * (width / 2 + SIDEWALK_W / 2);
@@ -407,8 +414,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     }
   }
 
-  /** A shop set back from its street has parking in front: asphalt and stall lines. */
-  function apron(rec) {
+  /** A shop set back from its street has parking in front: where it is, or null. */
+  function apronPlan(rec) {
     // Out from the wall with the street door, across its whole length.
     const { pos, rotY, layout } = rec, sd = layout.streetDoor, cos = Math.cos(rotY), sin = Math.sin(rotY);
     const toW = (lx, lz) => ({ x: pos.x + lx * cos + lz * sin, y: pos.y - lx * sin + lz * cos });
@@ -421,13 +428,21 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const x = x0 + ux * (room + 1), y = y0 + uy * (room + 1);
       if (roads.some((r) => distToSegment(x, y, r.a, r.b) < r.width / 2 + SIDEWALK_W)) break;
     }
-    if (room < 5) return; // no depth for a car
-    const width = half * 2, at = (out, along) => ({ x: x0 + ux * out - uy * along, y: y0 + uy * out + ux * along });
-    const c = at(room / 2, 0), turn = { px: 0, pz: -Math.PI / 2, mx: Math.PI, mz: Math.PI / 2 }[sd.side];
-    add(flatBox("apron", c.x, c.y, width, room, 0.004, 0.012, rotY + turn), "apron", PALETTE.asphalt);
-    for (let z = -width / 2 + 0.3; z <= width / 2 - 0.3; z += 2.7) { // [A] a 9 ft stall
-      const p = at(Math.min(room, 5) / 2, z);
-      add(flatBox("stall", p.x, p.y, 0.1, Math.min(room, 5), 0.016, 0.004, rotY + turn), "white", PALETTE.white);
+    if (room < 5) return null; // no depth for a car
+    const at = (out, along) => ({ x: x0 + ux * out - uy * along, y: y0 + uy * out + ux * along });
+    const turn = { px: 0, pz: -Math.PI / 2, mx: Math.PI, mz: Math.PI / 2 }[sd.side];
+    const stalls = [];
+    for (let z = -half + 0.3; z <= half - 0.3; z += 2.7) stalls.push(z); // [A] a 9 ft stall
+    return { room, width: half * 2, at, rot: rotY + turn, stalls, yaw: Math.atan2(ux, uy) };
+  }
+  function apron(rec) {
+    const a = apronPlan(rec);
+    if (!a) return;
+    const c = a.at(a.room / 2, 0);
+    add(flatBox("apron", c.x, c.y, a.width, a.room, 0.004, 0.012, a.rot), "apron", PALETTE.asphalt);
+    for (const z of a.stalls) {
+      const p = a.at(Math.min(a.room, 5) / 2, z);
+      add(flatBox("stall", p.x, p.y, 0.1, Math.min(a.room, 5), 0.016, 0.004, a.rot), "white", PALETTE.white);
     }
   }
 
@@ -604,6 +619,157 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     want.sort((p, q) => p[0] - q[0]);
     let spare = DETAIL_PER_PASS;
     for (const [d, i, j] of want) if (all || d < DETAIL_NOW || spare-- > 0) buildDetail(i, j);
+  }
+
+  // ---- The street's own things (./streetscape.js): lamps, trees, poles, hydrants, benches and
+  // parked cars, drawn near the player per planning cell, like the facade detail. ----
+  const STREET_ON = 160, STREET_OFF = 230, STREET_NOW = 90, STREET_PER_PASS = 2; // m, m, m, cells
+  const STREET_COL_ON = 45, STREET_COL_OFF = 75; // m: solid only round the player, so bodies stay few
+  // Places kept bare: where a call, a crew or a patient has to get in and out.
+  let keepOut = null;
+  function keepOuts() {
+    if (keepOut) return keepOut;
+    keepOut = [];
+    const st = map.station ? nodeById.get(map.station) : null;
+    if (st) keepOut.push({ x: st.x, y: st.y, r: 18, inner: 0 }); // the station's own corner
+    for (const b of map.buildings ?? []) {
+      const emergency = b.type === "hospital" || b.type === "emsStation" || b.type === "fireStation" || b.type === "policeStation";
+      if (b.id !== map.callAddress && !emergency) continue;
+      const pos = b.pos ?? (b.node ? { x: nodeById.get(b.node).x + (b.offset?.dx ?? 0), y: nodeById.get(b.node).y - (b.offset?.dy ?? 0) } : null);
+      if (!pos) continue;
+      const fp = b.footprint ?? BUILDING_DEFAULT[b.type] ?? BUILDING_DEFAULT.business;
+      const size = Math.hypot(fp.w, fp.d) / 2;
+      keepOut.push({ x: pos.x, y: pos.y, r: size + 18, inner: size + 3 }); // [G] m: room to park; clear doors and bays
+    }
+    return keepOut;
+  }
+  /** Is (x, z) within pad of a building, a road other than its own, water or a crossing? walks: how
+   * far past the curb other roads also count (their sidewalks). */
+  function streetBlocked(road, x, z, pad, walks = 0) {
+    for (const o of plansNear(x, z, 80)) {
+      const dx = x - o.pos.x, dz = z - o.pos.y, c = Math.cos(o.rotY), s = Math.sin(o.rotY);
+      if (Math.abs(dx * c - dz * s) <= o.layout.X + pad && Math.abs(dx * s + dz * c) <= o.layout.Z + pad) return true;
+    }
+    for (const r of roadsNear(x, z)) if (r !== road && distToSegment(x, z, r.a, r.b) < r.width / 2 + walks + pad) return true;
+    if (map.region && isWater(x, z, pad)) return true;
+    return !!map.rail?.crossings.some((c) => Math.hypot(c.x - x, c.y - z) < 10);
+  }
+  /** What the district round a road is, by what most of its buildings are. */
+  function zoneAt(x, z) {
+    const count = new Map();
+    for (const o of plansNear(x, z, 60)) if (o.bld.zone) count.set(o.bld.zone, (count.get(o.bld.zone) ?? 0) + 1);
+    let best = null, n = 0;
+    for (const [k, v] of count) if (v > n) { best = k; n = v; }
+    return best;
+  }
+  let streetGrid = null; // "i,j" -> roads that reach into the cell
+  function roadsOfCell(k) {
+    if (!streetGrid) {
+      streetGrid = new Map();
+      for (const r of roads) {
+        if (!r.geom) continue;
+        const pad = r.width / 2 + SIDEWALK_W;
+        for (let i = Math.floor((Math.min(r.a.x, r.b.x) - pad) / CELL); i <= Math.floor((Math.max(r.a.x, r.b.x) + pad) / CELL); i++) {
+          for (let j = Math.floor((Math.min(r.a.y, r.b.y) - pad) / CELL); j <= Math.floor((Math.max(r.a.y, r.b.y) + pad) / CELL); j++) {
+            (streetGrid.get(`${i},${j}`) ?? streetGrid.set(`${i},${j}`, []).get(`${i},${j}`)).push(r);
+          }
+        }
+      }
+    }
+    return streetGrid.get(k) ?? [];
+  }
+  const streetPlans = new Map(); // road -> planStreet's answer, made once
+  function planFor(r) {
+    let p = streetPlans.get(r);
+    if (!p) {
+      const g = r.geom;
+      streetPlans.set(r, p = planStreet({ id: `${r.e.from}|${r.e.to}`, ax: r.a.x, ay: r.a.y, ux: g.ux, uy: g.uy, s0: g.s0, s1: g.s1,
+        width: r.width, lanes: r.lanes, type: r.e.type, bridge: !!r.e.bridge, zone: zoneAt((r.a.x + r.b.x) / 2, (r.a.y + r.b.y) / 2) },
+        { keepOut: keepOuts(), blocked: (x, z, pad) => streetBlocked(r, x, z, pad) }));
+    }
+    return p;
+  }
+  const yards = new Map(); // building record -> planYard's answer, made once
+  function yardFor(rec) {
+    let p = yards.get(rec);
+    if (!p) {
+      yards.set(rec, p = planYard({ id: rec.id, pos: rec.pos, rotY: rec.rotY, X: rec.layout.X, Z: rec.layout.Z, front: siteFor(rec).front, doors: rec.layout.shellDoors },
+        { keepOut: keepOuts(), blocked: (x, z, pad) => streetBlocked(null, x, z, pad, SIDEWALK_W) }));
+    }
+    return p;
+  }
+  const scells = new Map(); // "i,j" -> { i, j, meshes, cols, cars, props }
+  let streetVersion = 0;
+  function buildStreet(i, j) {
+    const key = `${i},${j}`, batch = makeBatch((k) => k, tint), specs = [], cars = [];
+    const here = (p) => Math.floor(p.x / CELL) === i && Math.floor(p.z / CELL) === j;
+    let count = 0;
+    const solid = (...spec) => specs.push(spec);
+    const stand = (p) => {
+      count++;
+      batch.add(propPieces(p), { x: p.x, y: p.z }, p.rotY);
+      const s = SOLID[p.k];
+      if (s) solid(`scol_${p.k}`, p.x + (s[3] ?? 0) * Math.sin(p.rotY), CURB_Y + s[1] / 2, p.z + (s[3] ?? 0) * Math.cos(p.rotY), s[0], s[1], s[2], p.rotY);
+    };
+    for (const r of roadsOfCell(key)) {
+      const plan = planFor(r);
+      for (const p of plan.props) if (here(p)) stand(p);
+      if (parked) cars.push(...plan.cars.filter(here));
+    }
+    // Yards go with their house, so a tree is never in two cells.
+    for (const rec of grid.get(key) ?? []) if (hasYard(rec.bld)) for (const p of yardFor(rec)) stand(p);
+    // Cars in the lots in front of set-back shops.
+    if (parked) for (const rec of grid.get(key) ?? []) {
+      if (rec.bld.zone !== "commercial") continue;
+      const a = apronPlan(rec);
+      if (!a) continue;
+      const rnd = seeded(hashSeed(`lot${rec.id}`)), keep = keepOuts();
+      for (let n = 0; n + 1 < a.stalls.length; n++) {
+        const z = (a.stalls[n] + a.stalls[n + 1]) / 2, roll = rnd(), tintN = Math.floor(rnd() * 1000), kind = ["sedan", "sedan", "suv", "suv2", "truck"][Math.floor(rnd() * 5)];
+        if (roll > 0.4 || Math.abs(z) < 2.6 || a.room < CAR_SIZE[kind].len + 0.4) continue; // the door stays clear
+        const p = a.at(a.room - CAR_SIZE[kind].len / 2 - 0.3, z);
+        if (!keep.some((k) => Math.hypot(k.x - p.x, k.y - p.y) < k.r)) cars.push({ kind, x: p.x, z: p.y, yaw: a.yaw + Math.PI, tint: tintN });
+      }
+    }
+    for (const c of cars) solid("scol_car", c.x, CAR_SIZE[c.kind].h / 2, c.z, CAR_SIZE[c.kind].w, CAR_SIZE[c.kind].h, CAR_SIZE[c.kind].len, c.yaw);
+    const meshes = meshesFrom(batch.lists, `st_${i}_${j}`);
+    for (const m of meshes) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }
+    scells.set(key, { i, j, meshes, specs, cols: null, cars, props: count });
+    if (cars.length) streetVersion++;
+  }
+  function solidify(c, on) {
+    if (on === !!c.cols || !colliders) return;
+    if (!on) { for (const b of c.cols) { b.agg.dispose(); b.mesh.dispose(); } c.cols = null; return; }
+    c.cols = c.specs.map((spec) => {
+      const b = staticBox(...spec);
+      // Its own layer, as the moving cars are: the ambulance hits it, its wheels do not ride on it.
+      b.agg.shape.filterMembershipMask = 4;
+      b.mesh.computeWorldMatrix(true); b.mesh.freezeWorldMatrix();
+      return b;
+    });
+  }
+  function dropStreet(k) {
+    const c = scells.get(k);
+    for (const m of c.meshes) m.dispose(false, false);
+    solidify(c, false);
+    scells.delete(k);
+    if (c.cars.length) streetVersion++;
+  }
+  function streamStreet(x, z, dist = STREET_ON, all = false) {
+    for (const [k, c] of [...scells]) if (cellEdge(c.i, c.j, x, z) > Math.max(dist, STREET_ON) + (STREET_OFF - STREET_ON)) dropStreet(k);
+    const n = Math.ceil(dist / CELL) + 1, ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), want = [];
+    for (let i = ci - n; i <= ci + n; i++) for (let j = cj - n; j <= cj + n; j++) {
+      if (scells.has(`${i},${j}`)) continue;
+      const d = cellEdge(i, j, x, z);
+      if (d < dist && (roadsOfCell(`${i},${j}`).length || grid.has(`${i},${j}`))) want.push([d, i, j]);
+    }
+    want.sort((p, q) => p[0] - q[0]);
+    let spare = STREET_PER_PASS;
+    for (const [d, i, j] of want) if (all || d < STREET_NOW || spare-- > 0) buildStreet(i, j);
+    for (const c of scells.values()) {
+      const d = cellEdge(c.i, c.j, x, z);
+      if (d < STREET_COL_ON) solidify(c, true); else if (d > STREET_COL_OFF) solidify(c, false);
+    }
   }
 
   /**
@@ -876,6 +1042,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     streamColliders(x, z);
     streamSigns(x, z);
     streamDetail(x, z);
+    streamStreet(x, z);
     const edge = (rec) => Math.hypot(rec.pos.x - x, rec.pos.y - z) - Math.max(rec.fp.w, rec.fp.d) / 2;
     for (const id of [...built.keys()]) if (!pinned.has(id) && (!insides || edge(plans.get(id)) > drop)) releaseFitOut(id);
     for (const id of pinned) fitOut(id);
@@ -1200,6 +1367,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const station = map.station ? nodeById.get(map.station) : map.nodes[0];
   // The first chunks, round the station, before the first frame.
   if (station) streamGeometry(station.x, station.y, preload, true);
+  if (station && preload > 0) streamStreet(station.x, station.y, Math.min(preload, STREET_ON), true);
   return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, groundAt, update, setVisible, station, nodeById, rooms: interiorRooms,
     // Which buildings are furnished right now, and who decides.
     doors,
@@ -1219,6 +1387,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       record: (id) => plans.get(id) ?? null,
       styleOf: (id) => (plans.get(id) ? styleFor(plans.get(id)) : null),
       siteOf: (id) => (plans.get(id) ? siteFor(plans.get(id)) : null),
+    },
+    // What stands along the streets near the player. load(x, z, dist) builds every cell in reach at once.
+    street: {
+      get version() { return streetVersion; },
+      get cells() { return scells.size; },
+      get props() { let n = 0; for (const c of scells.values()) n += c.props; return n; },
+      cars: () => [...scells.values()].flatMap((c) => c.cars),
+      load: (x, z, dist = STREET_ON) => streamStreet(x, z, dist, true),
     },
     interiors: {
       ensure: (id) => fitOut(id),

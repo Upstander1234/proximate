@@ -11,6 +11,7 @@ import fs from "node:fs";
 import { NullEngine, Scene, Vector3, Logger } from "@babylonjs/core";
 import { gameMap } from "../../src/sim3d/world/maps/gameMap.js";
 import { buildWorld } from "../../src/sim3d/world/buildWorld.js";
+import { CAR_SIZE } from "../../src/sim3d/world/streetRules.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const [X, Z] = (args.at ?? "0,0").split(",").map(Number), DIST = Number(args.dist ?? 220), OUT = args.out ?? "/tmp/city.bin";
@@ -23,9 +24,10 @@ const engine = new NullEngine();
 const scene = new Scene(engine);
 const map = gameMap(args.map ?? "city");
 const t0 = performance.now();
-const world = buildWorld(scene, map, { colliders: false, lightDir: new Vector3(-0.4, -1, 0.3), preload: 0 });
+const world = buildWorld(scene, map, { colliders: false, lightDir: new Vector3(-0.4, -1, 0.3), preload: 0, parked: true });
 world.chunks.load(X, Z, DIST);
 world.detail?.load(X, Z, Number(args.detail ?? 150)); // facade detail, where the world has it
+world.street?.load(X, Z, Number(args.detail ?? 150)); // lamps, trees, parked cars
 world.interiors.streamTo(X, Z, { radius: Number(args.insides ?? 0), drop: 1e9, insides: !!args.insides });
 world.setVisible?.(X, Z, DIST);
 const ms = performance.now() - t0;
@@ -61,8 +63,10 @@ const P = new Float32Array(vtx * 3), N = new Float32Array(vtx * 3), U = new Floa
 let v = 0, k = 0;
 for (const [p, nn, u, c, ii] of buffers) { P.set(p, v * 3); N.set(nn, v * 3); U.set(u, v * 2); C.set(c, v * 4); I.set(ii, k); v += p.length / 3; k += ii.length; }
 fs.writeFileSync(OUT, Buffer.concat([Buffer.from(P.buffer), Buffer.from(N.buffer), Buffer.from(U.buffer), Buffer.from(C.buffer), Buffer.from(I.buffer)]));
-fs.writeFileSync(`${OUT}.json`, JSON.stringify({ at: [X, Z], dist: DIST, vertices: vtx, indices: idx, parts }));
+// Parked cars are thin instances of model files; the renderer places the models itself.
+const cars = (world.street?.cars() ?? []).map((c) => ({ ...c, ...CAR_SIZE[c.kind] }));
+fs.writeFileSync(`${OUT}.json`, JSON.stringify({ at: [X, Z], dist: DIST, vertices: vtx, indices: idx, parts, cars }));
 const mats = new Set(parts.map((p) => p.material));
 console.log(JSON.stringify({ buildMs: Math.round(ms), meshes: parts.length, materials: mats.size, vertices: vtx, triangles: tris, chunks: world.chunks.live,
-  detailCells: world.detail?.cells ?? 0, detailVertices: world.detail?.vertices ?? 0 }));
+  parkedCars: cars.length, streetProps: world.street?.props ?? 0, detailCells: world.detail?.cells ?? 0, detailVertices: world.detail?.vertices ?? 0 }));
 engine.dispose();

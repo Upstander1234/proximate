@@ -24,6 +24,7 @@ import { createMinimap } from "../ui/minimap.js";
 import { createInteraction } from "../ui/interact.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { buildWorld } from "../world/buildWorld.js";
+import { createParkedCars } from "../world/parkedCars.js";
 import { gameMap } from "../world/maps/gameMap.js";
 import { createOnFoot } from "../player/onFoot.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
@@ -95,7 +96,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   scene.physicsEnabled = false;   // nothing here is simulated; the colliders serve the walking camera
   const look = installPhotoreal(scene, { quality: settings.get().graphicsQuality });
   settings.subscribe((v) => look.setQuality(v.graphicsQuality));
-  const world = buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3) });
+  const world = buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true });
+  const parkedCars = await createParkedCars(scene, world);
 
   // Home: pinned so its rooms stay built, and furnished.
   const homeId = places.get("home").building;
@@ -317,6 +319,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
       for (const c of scene.cameras) c.maxZ = pause.distance + 100;
     }
     world.update(clock.simTime);
+    parkedCars.sync();
     hud.update(g, { where: here ? here.ids.map((id) => places.get(id).display)[0] : null });
     const f = scene.activeCamera.getForwardRay(1).direction;
     minimap.draw(now, { x: foot.position.x, y: foot.position.z, heading: Math.atan2(f.x, f.z) }, [], goal());
