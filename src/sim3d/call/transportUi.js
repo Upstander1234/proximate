@@ -35,7 +35,7 @@ function speechRecognizer() {
   } catch { return null; }
 }
 
-export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, mount = document.body }) {
+export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, mount = document.body }) {
   ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
@@ -171,6 +171,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     if (listening) { try { rec?.stop(); } catch { /* already stopped */ } }
     const via = radioVia;
     hide();
+    speak?.(transport.state.readback);   // the hospital's readback, out loud where voices are on
     // The grade is judged in the background: the truck keeps rolling, and nothing in the call waits
     // on the model. It is read at the end, by the shift score.
     gradeRadioReport({ text: said, via, record: recordForReport(), judge })

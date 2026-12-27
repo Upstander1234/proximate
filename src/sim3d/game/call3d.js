@@ -1276,6 +1276,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // No state is passed: isLocalAiEnabled falls back to the saved preference, which is the player's
     // own setting, and with no model at all the grade falls back to its deterministic rule.
     judge: (prompt) => judgeWithLocalAi(prompt, null),
+    // The receiving nurse's voice on the radio, saying the patch back.
+    speak: (line) => voice?.speaker.say(line, voiceFor(sc.key, "hospital", "female"), { who: transport.hospital?.name ?? "Hospital" }),
   }) : null;
 
   // A PATROL call: the volunteer starts on foot a short walk out with the backpack on, and

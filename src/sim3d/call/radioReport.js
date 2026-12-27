@@ -101,6 +101,113 @@ export function parseRadioReport(text) {
   return { text: s, tags, age, sex, eta, empty: s.trim().length === 0 };
 }
 
+// --- The readback -------------------------------------------------------------------------------
+// The hospital says the patch back so the medic can hear what arrived and key up again if it was
+// wrong. It is built from the player's words alone: nothing from the record, nothing left out is
+// asked for and nothing is corrected. Where the words are doubtful (denied, failed, about home)
+// the item is skipped, because reading back something that was not said is worse than a short one.
+
+const NEGATED_BEFORE = /\b(?:no longer|no|not|denies|denied|without|negative for|never|unable to|failed to|failed|couldn'?t|can'?t|didn'?t|hasn'?t|haven'?t|isn'?t|wasn'?t|ruled out)\s+(?:(?:a|an|the|any|his|her|their|been|being|get|getting|got|give|given|giving|obtain|start|started|establish|on|signs? of|history of|evidence of|complaints? of|complaining of|responding to|response to|obvious)\s+){0,3}$/i;
+const NEGATED_AFTER = /^\s*(?:(?:is|was|has|been)\s+)*(?:not (?:given|established|obtained|in|done|started)|unsuccessful|failed|missed|held|refused)\b/i;
+const HISTORY_BEFORE = /\b(?:history of|hx of|h\/o|past)\s+(?:[a-z]+\s+)?$/i;
+
+/** Every use of `re` in `s` that was not denied, in the order said. */
+function affirmed(s, re) {
+  const out = [];
+  for (const m of s.matchAll(new RegExp(re.source, "gi"))) {
+    const before = s.slice(0, m.index).split(/[.,;:!?]|\bbut\b/i).pop();
+    if (NEGATED_BEFORE.test(before) || NEGATED_AFTER.test(s.slice(m.index + m[0].length))) continue;
+    out.push({ at: m.index, word: m[0], value: m[1], history: HISTORY_BEFORE.test(before) });
+  }
+  return out;
+}
+
+/** The medic's own terms for what is wrong. */
+const PROBLEMS = [
+  /\b(?:unresponsive|unconscious|not responding|won'?t wake|obtunded)\b(?! to\b)/,
+  /\b(?:apn(?:o?e)ic|not breathing|no respirations|agonal(?: (?:breathing|respirations))?|barely breathing)\b/,
+  /\b(?:cardiac arrest|in arrest|pulseless)\b/,
+  /\b(?:overdose|od|heroin|fentanyl|opioid|opiate)\b/,
+  /\bchest (?:pain|pressure|tightness)\b/,
+  /\b(?:seizures?|seizing|seized|postictal|convulsions?|convulsing)\b/,
+  /\b(?:trauma|fall|fell|struck|assault(?:ed)?|stab(?:bed| wound)?|gunshot(?: wound)?|gsw|mva|mvc|collision)\b/,
+  /\b(?:bleeding|ha?emorrhage|ha?emorrhaging|blood loss)\b/,
+];
+const UPPER = { gsw: "GSW", mva: "MVA", mvc: "MVC", od: "overdose" };
+
+/** Treatments, each said one way whichever word the medic used. */
+const TREATMENTS = [
+  [/\b(?:bagg(?:ed|ing)|bag.?(?:valve.?)?mask|bvm|ventilat(?:ed|ing|ion|ions)|assisted (?:his |her |their )?breathing)\b/, "assisted ventilation"],
+  [/\b(?:opa|oral airway)\b/, "oral airway"],
+  [/\b(?:npa|nasal airway)\b/, "nasal airway"],
+  [/\bsuction(?:ed|ing)?\b/, "suction"],
+  [/\b(?:non.?rebreather|nrb)\b/, "non-rebreather"],
+  [/\b(?:nasal cannula|cannula|nasal prongs)\b/, "nasal cannula"],
+  [/(?<!\bhome )\b(?:oxygen|o2)\b(?!\s*(?:sat|at home|concentrator))/, "oxygen"],
+  [/\b(?:iv\b|i\.v\.)(?!\s*(?:drug|abuse|use))/, "IV"],
+  [/\b(?:io\b|i\.o\.|intraosseous)/, "IO"],
+  [/\b(?:cpr|compressions)\b/, "CPR"],
+];
+const GAVE = /\b(?:gave|given|administered|pushed|sprayed|got|received|had)\b[^.,;]{0,25}(?:narcan|naloxone)|(?:narcan|naloxone)\b[^.,;]{0,25}\b(?:given|administered|pushed|on board|in)\b|\d\s*(?:mg|milligrams?)?\s*(?:of )?(?:narcan|naloxone)/i;
+
+const LINK = String.raw`\s*(?:(?:is|was|were|are|of|at|about|now)\s+|:\s*)*`;
+/** Numbers the medic gave, each only where the number follows its own name. */
+const NUMBERS = [
+  [String.raw`\b(?:o2 sats?|sats?|spo2|pulse ox|saturations?)`, "sats"],
+  [String.raw`\b(?:pulse(?! ox)|heart rate|hr)`, "pulse"],
+  [String.raw`\b(?:blood pressure|b\/?p|(?<!chest )pressure)`, "BP"],
+  [String.raw`\b(?:respiratory rate|resp rate|respirations?|rr)`, "respirations"],
+  [String.raw`\b(?:blood sugar|glucose|sugar|bgl)`, "glucose"],
+  [String.raw`\b(?:etco2|end.?tidal(?: co2)?)`, "end-tidal"],
+  [String.raw`\bgcs`, "GCS"],
+].map(([name, say]) => [new RegExp(`${name}${LINK}(\\d{1,3}(?:\\s*(?:\\/|over)\\s*\\d{1,3})?)(?!\\d)`), say]);
+
+const SEVERITY = /\b(?:critical|unstable|stable|deteriorating|getting worse|worsening|improving|priority (?:one|1)|code (?:3|three)|emergent|serious)\b/;
+
+const sentence = (items) => {
+  const s = [...new Set(items)].join(", ");
+  return s ? `${s[0].toUpperCase()}${s.slice(1)}.` : "";
+};
+
+/** What the receiving nurse says back to a patch. Empty string for an empty patch. */
+export function radioReadback(parsed) {
+  if (!parsed || parsed.empty) return "";
+  const s = parsed.text.replace(/\s+/g, " ");
+  const who = [
+    parsed.age != null ? `${parsed.age}-year-old${parsed.sex ? ` ${parsed.sex}` : ""}` : parsed.sex ? `${parsed.sex} patient` : "",
+  ].filter(Boolean);
+
+  const problems = PROBLEMS.flatMap((re) => affirmed(s, re)).sort((a, b) => a.at - b.at)
+    .map(({ word, history }) => {
+      const w = word.toLowerCase();
+      return `${history ? "history of " : ""}${UPPER[w] ?? w}`;
+    });
+
+  const done = [];
+  for (const [re, say] of TREATMENTS) {
+    const hit = affirmed(s, re)[0];
+    if (hit) done.push({ at: hit.at, say });
+  }
+  const nalox = affirmed(s, /\b(?:narcan|naloxone)\b/)[0];
+  if (nalox) done.push({ at: nalox.at, say: GAVE.test(s) ? "naloxone given" : "naloxone" });
+  done.sort((a, b) => a.at - b.at);
+
+  const numbers = [];
+  for (const [re, say] of NUMBERS) {
+    for (const hit of affirmed(s, re)) {
+      numbers.push({ at: hit.at, say: `${say} ${hit.value.replace(/\s*\/\s*/, "/")}` });
+    }
+  }
+  numbers.sort((a, b) => a.at - b.at);
+
+  const lines = [
+    sentence(who), sentence(problems), sentence(done.map((d) => d.say)), sentence(numbers.map((n) => n.say)),
+    sentence(affirmed(s, SEVERITY).map((h) => h.word.toLowerCase())),
+    parsed.eta != null ? `ETA ${parsed.eta} ${parsed.eta === 1 ? "minute" : "minutes"}.` : "",
+  ].filter(Boolean);
+  return lines.length ? `Copy. ${lines.join(" ")}` : "Copy, you're inbound.";
+}
+
 /**
  * What the receiving team puts in the bay, from the report alone. An empty patch gets nothing: they
  * learn about the patient when the doors open.

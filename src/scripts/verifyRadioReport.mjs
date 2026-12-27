@@ -6,7 +6,7 @@
 // receiving team has in the bay, and how long they take to assemble, follows from the patch alone;
 // the grade comes from the in-browser model when it answers and from the deterministic rule when it
 // does not; and a dictated patch is judged more gently than a typed one.
-import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, reportGaps, BAY_DELAY_S } from "../sim3d/call/radioReport.js";
+import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, reportGaps, radioReadback, BAY_DELAY_S } from "../sim3d/call/radioReport.js";
 import { referenceReport, gradePrompt, parseGrade, jsonObjects, normalizeScore, ruleGrade, gradeRadioReport, judgeReportGaps, gapPrompt, SPEECH_ALLOWANCE } from "../sim3d/call/radioGrade.js";
 import { createTransport } from "../sim3d/call/transport.js";
 import { QUESTIONS, BAY_SILENT } from "../sim3d/call/edStaffTalk.js";
@@ -371,6 +371,37 @@ const RECORD = {
   check("the grader is handed the scene the crew searched", !!handed && handed.includes("oxycodone"),
     handed ? "prompt built" : "nothing handed to the judge");
   check("and the exam they did", !!handed && handed.includes("Pinpoint"));
+}
+
+// --- The hospital reads the patch back ----------------------------------------------------------
+{
+  const say = (text) => radioReadback(parseRadioReport(text));
+  const full = say(GOOD);
+  check("a full patch is read back with who, what, treatment, numbers, severity and ETA",
+    ["38-year-old male", "nresponsive", "overdose", "apneic", "ssisted ventilation", "naloxone given",
+      "Sats 97", "pulse 88", "BP 128 over 80", "Critical", "ETA 8 minutes"].every((k) => full.includes(k)), full);
+  check("nothing that was not said is read back",
+    say("Inbound with a 50 year old man, chest pain.") === "Copy. 50-year-old male. Chest pain.", say("Inbound with a 50 year old man, chest pain."));
+  const denied = say("50 year old female, no chest pain, denies trauma, no narcan given, unable to get an IV.");
+  check("what was denied or failed is not read back as present", denied === "Copy. 50-year-old female.", denied);
+  const home = say("On home oxygen, history of seizures, IV drug use.");
+  check("home treatment and history are not read back as ours", home === "Copy. History of seizures.", home);
+  check("a number is only read back beside its own name",
+    say("Sats 82, respirations of 4.") === "Copy. Sats 82, respirations 4.", say("Sats 82, respirations of 4."));
+  check("naloxone that was only mentioned is not read back as given", say("Drawing up narcan.") === "Copy. Naloxone.", say("Drawing up narcan."));
+  check("a change the medic reported is not read back as the old state",
+    say("No longer apneic, not responding to naloxone.") === "Copy, you're inbound.", say("No longer apneic, not responding to naloxone."));
+  check("a patch with nothing about the patient gets a bare copy", say("Medic 12 coming to you.") === "Copy, you're inbound.", say("Medic 12 coming to you."));
+  check("an empty patch gets no readback", say("  ") === "");
+
+  const log = [];
+  const tr = createTransport({ map: SLICE_MAP, log });
+  tr.loadPatient(20); tr.depart(30);
+  tr.radioIn(40, "Inbound with an unresponsive male.");
+  check("the readback reaches the run log under the hospital's name",
+    log.at(-1)?.text === `${tr.hospital.name}: "${tr.state.readback}"` && /nresponsive/.test(tr.state.readback), log.at(-1)?.text);
+  tr.radioIn(60, "Patient has <b>chest pain</b> & is stable.");
+  check("no markup from the player reaches the log", !/[<&]/.test(tr.state.readback), tr.state.readback);
 }
 
 console.log(`${pass} passed, ${fail} failed`);

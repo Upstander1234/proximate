@@ -7,7 +7,7 @@
 //     here may read a patient or call physio();
 //   - the debrief recounts the call, it does not grade it.
 
-import { parseRadioReport, hospitalPrep, prepLabels, bayDelay } from "./radioReport.js";
+import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, radioReadback } from "./radioReport.js";
 import { bayStaff, createEdBed } from "./edBay.js";
 
 const PHASES = ["scene", "loading", "transporting", "atHospital", "handoff", "cleared"];
@@ -81,7 +81,7 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
     handoffAt: null, clearedAt: null, patientAboard: false,
     // The patch to the receiving hospital, and what it got them: when the team is assembled and
     // what they have in the bay. Both come from the player's own words (radioReport.js).
-    radioAt: null, teamReadyAt: null, prep: [],
+    radioAt: null, teamReadyAt: null, prep: [], readback: "",
     // The patient is on the bed rather than on our cot. Set by the scene when the move
     // finishes (edBay.js), and the crew cannot clear before it.
     onBedAt: null,
@@ -165,6 +165,10 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       if (parsed.empty) return false;          // keying the mic and saying nothing is not a report
       radio = parsed; state.radioAt = t;
       note(t, `Patched to ${hospital.name}.`);
+      // Said back at once. Only words the vocabulary holds reach the line, so it is safe in the
+      // log, which is drawn as markup.
+      state.readback = radioReadback(parsed);
+      note(t, `${hospital.name}: "${state.readback}"`);
       return true;
     },
 
