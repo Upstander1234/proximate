@@ -28,7 +28,7 @@
 // looks like and what keeps the distortion down.
 import { LoadAssetContainerAsync, TransformNode, Vector3 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
-import { MODELS, CLUE_PROPS } from "./walkUpPropModels.js";
+import { MODELS, CLUE_PROPS, clueShows } from "./walkUpPropModels.js";
 
 /**
  * Hang a model inside each mapped piece of walk-up furniture. `walkUp` is ./walkUp.js's own api,
@@ -153,7 +153,9 @@ export async function createClueProps(scene, walkUp) {
     if (!apartment) return;
     const searched = new Set(apartment.searched?.() ?? []);
     for (const n of nodes) {
-      const want = n.when === "sight" ? true : searched.has(n.slot);
+      // Per slot AND per scenario: a prop belongs in this call only where this call's own clue row
+      // says something is there. See clueShows for what was wrong before.
+      const want = clueShows({ when: n.when, clue: apartment.clueAt?.(n.slot), searched: searched.has(n.slot) });
       if (want === n.on) continue;
       n.on = want;
       n.node.setEnabled(want);

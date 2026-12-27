@@ -37,5 +37,58 @@ talk = make({ config: { get: () => ({ provider: "server" }) }, ask: async () => 
 partner.job = null; given.length = 0;
 await said("hmm, this is odd"); await said("sure");
 ok("a model's idea waits for a yes, from the list only", given.join() === "assessPupils", given.join());
+// What the partner can SEE, ahead of the fixed ladder. The patient here is the one from
+// call/patientSigns.js: no monitor numbers, only what a person in the room can see or hear.
+const seeing = (sg) => { talk = make({ signs: () => sg }); partner.job = null; given.length = 0; state.t = 0; talk.tick(); state.t = 400; return talk.tick().map((l) => l.say).join(" "); };
+
+for (const k of Object.keys(seen)) delete seen[k];
+state.sampleAsked = state.opqrstAsked = 0;
+
+let v = seeing({ awake: true, breathing: "shallow", rate: "slow", cyanosis: "none", noise: null });
+ok("barely moving air gets the bag offered, not a blood pressure", /bag/i.test(v) && !/cuff|vitals/i.test(v), v);
+
+v = seeing({ awake: true, breathing: "normal", rate: "normal", cyanosis: "none", noise: "gurgle" });
+ok("a gurgling airway comes before the breathing", /suction/i.test(v), v);
+
+v = seeing({ awake: false, breathing: "normal", rate: "normal", cyanosis: "none", noise: null });
+ok("nobody can wake: a sugar is offered", /sugar/i.test(v), v);
+
+v = seeing({ awake: true, breathing: "normal", rate: "normal", cyanosis: "mild", noise: null });
+ok("blue lips get the pulse ox", /pulse ox/i.test(v), v);
+
+v = seeing({ awake: true, breathing: "normal", rate: "normal", cyanosis: "none", noise: null });
+ok("a patient who looks well gets the old ladder", /vitals/i.test(v), v);
+ok("and a scene with no signs at all still works", /vitals/i.test(seeing(null)));
+
+// The offer has to be a job, not just a sentence.
+talk = make({ signs: () => ({ awake: false, breathing: "none", rate: "none", cyanosis: "severe", noise: null }) });
+partner.job = null; given.length = 0; state.t = 0; talk.tick(); state.t = 400; talk.tick();
+await said("yes");
+ok("and taking it up hands over that job", given.join() === "bvm", given.join());
+
+// Two jobs the talk layer could not reach before: one of the partner's own, one of the player's.
+talk = make(); partner.job = null; given.length = 0;
+ok("a sugar can be ordered in words", /Doing glucoseCheck/.test(await said("Get me a blood sugar")) && given.join() === "glucoseCheck", given.join());
+partner.job = null; given.length = 0;
+seen.glu = { value: "48 mg/dL", at: 0 }; state.t = 120;
+ok("and read back once it is taken", /Sugar was 48 mg\/dL/.test(await said("what was his sugar?")), await said("what was his sugar?"));
+delete seen.glu;
+ok("asked with none taken, the offer is the meter and not the pulse ox", /sugar/i.test(await said("do we have a sugar?")));
+partner.job = null; given.length = 0;
+await said("yes");
+ok("which hands over the sugar", given.join() === "glucoseCheck", given.join());
+
+talk = make(); partner.job = null; given.length = 0;
+const plan = await said("I'll suction him, then you get a set of vitals");
+ok("suction goes on the plan as the player's own job", /You've got suctioning the airway/.test(plan) && /I've got a set of vitals/.test(plan), plan);
+
+// The patient is described in the words the scenario uses for them, never guessed.
+v = seeing({ awake: false, breathing: "normal", rate: "normal", cyanosis: "none", noise: null });
+ok("the default words are the same as the family's", /out of him/.test(v), v);
+talk = make({ signs: () => ({ awake: false, breathing: "normal", rate: "normal", cyanosis: "none", noise: null }), pr: { subj: "she", obj: "her", poss: "her" } });
+partner.job = null; given.length = 0; state.t = 0; talk.tick(); state.t = 400;
+v = talk.tick().map((l) => l.say).join(" ");
+ok("and they follow the scenario", /out of her/.test(v) && !/out of him/.test(v), v);
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

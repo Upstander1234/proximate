@@ -8,6 +8,7 @@ import { createExam, SWEEP, LUNG_FIELDS, regionActs, BACK_OUT_OF_REACH, LYING, S
 import { PLAYABLE } from "../sim3d/call/scenario3d.js";
 import { MEDICAL_MENU, groupOf } from "../sim3d/ui/medicalMenu.js";
 import { LIB } from "../actions.js";
+import { createExamTimer, secondsFor, STANDS_FOR, LUNG_FIELDS_IN_A_CHEST, UNPRICED_S } from "../sim3d/call/examTime.js";
 import { SCEN } from "../data/scenarios.js";
 
 let pass = 0, fail = 0;
@@ -262,4 +263,62 @@ const loc = LIB.find((a) => a.id === "loc");
   check("a patient found sitting up is not flat on her back", rt.state.supine === false, `${rt.state.supine}`);
 }
 
-console.log(`${pass} passed, ${fail} failed`);
+// An assessment takes the time it takes (../sim3d/call/examTime.js). The seconds are the 2D
+// library's own `cost` and nothing here invents one; what is checked is that the right act is
+// priced, that the finding arrives at the end rather than the start, and that the hands are not
+// free in between.
+{
+  const now = { t: 0 };
+  const timer = createExamTimer({ now: () => now.t });
+
+  check("the pupils cost what they cost in 2D", secondsFor("pupils") === LIB.find((a) => a.id === "pupils").cost,
+    `${secondsFor("pupils")}`);
+  check("a chest listened to field by field costs the chest, split",
+    Math.abs(secondsFor("lung_rul") * LUNG_FIELDS_IN_A_CHEST - LIB.find((a) => a.id === "lungs").cost) < 1e-9,
+    `${secondsFor("lung_rul")} x ${LUNG_FIELDS_IN_A_CHEST}`);
+  check("a sweep act is priced by the 2D act it is", secondsFor("sweep_palp") === LIB.find((a) => a.id === "palp").cost);
+  check("tapping the shoulders is priced as the 2D consciousness check",
+    secondsFor("rouse") === LIB.find((a) => a.id === "loc").cost && STANDS_FOR.rouse === "loc");
+  check("an act nobody has priced still takes a moment", secondsFor("no_such_act") === UNPRICED_S);
+
+  // The act itself.
+  let ran = 0;
+  check("asking for the hands holds the act", timer.takes("pupils", () => ran++) === "later" && ran === 0);
+  check("and the hands read as busy", timer.active && timer.doing === "pupils");
+  check("nothing has happened a second in", (now.t = 1, timer.update(), ran === 0 && timer.active));
+  check("a second act is refused while they are full", timer.takes("skin", () => ran++) === "refused" && ran === 0);
+  check("the wait is the act's own seconds", Math.abs(timer.left - 9) < 1e-9, `${timer.left}`);
+  check("it happens when the seconds are up", (now.t = 10, timer.update(), ran === 1));
+  check("and the hands come free", !timer.active && timer.doing === null);
+  check("so the next act can start", timer.takes("skin", () => ran++) === "later");
+  check("taking the hands off finds nothing", timer.cancel() === "skin" && ran === 1 && !timer.active);
+  // Nothing in the 2D library is priced at nothing, so the "now" branch is a floor rather than
+  // something a real act reaches. It is checked with a priced-at-nothing act of its own.
+  const free = createExamTimer({ now: () => now.t, seconds: () => 0 });
+  let freeRan = 0;
+  check("an act priced at nothing is the caller's to run now",
+    free.takes("whatever", () => freeRan++) === "now" && freeRan === 0 && !free.active);
+  check("and the cheapest real act is not one of those",
+    Math.min(...LIB.filter((a) => typeof a.cost === "number").map((a) => a.cost)) > 0);
+
+  // Through the real exam, with the real findings at the far end.
+  const now2 = { t: 0 };
+  const t2 = createExamTimer({ now: () => now2.t });
+  const rt = createPatientRuntime("od");
+  for (let i = 0; i < 600; i++) rt.update(0.1);
+  const lines = [];
+  const ex = createExam({ runtime: rt, note: (x) => lines.push(x), record: () => {}, takes: (id, fn) => t2.takes(id, fn) });
+  const field = ex.fields()[0];
+  field.run();
+  check("a real chest field says nothing on the way in", lines.length === 0 && t2.active, `${lines.length}`);
+  now2.t = 60; t2.update();
+  check("and says it on the way out", lines.length === 1 && /:/.test(lines[0]), lines[0] ?? "");
+
+  // Left out, every act is instant: what it was before, and what every other check here runs on.
+  const bare = [];
+  const ex2 = createExam({ runtime: rt, note: (x) => bare.push(x), record: () => {} });
+  ex2.fields()[0].run();
+  check("with no timer the finding is immediate", bare.length === 1, `${bare.length}`);
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);

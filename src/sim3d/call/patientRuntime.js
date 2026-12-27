@@ -37,7 +37,7 @@ export function createPatientRuntime(scenario = "od") {
   // A6. The patient's own position on going or staying, and the person who called it in. Both read
   // the engine (through patientSigns) and neither writes to it.
   const refusal = createRefusal();
-  const family = createFamily({ label: sc.staging.bystander.label, pr });
+  const family = createFamily({ label: sc.staging.bystander.label, pr, fears: sc.staging.fears });
   // What the scene has not been told yet: vomiting, waking, going back under, refusing.
   const changes = [];
   let seenVomits = 0, wasAwake = null, refusalState = "quiet";

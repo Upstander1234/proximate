@@ -10,7 +10,9 @@ import { planAnswer } from "../../dialogue/questionIntents.js";
  * @param {object} v      engine vitals: only whether the patient can talk is read
  * @param {object} sc     a loaded scenario (scenario3d.js)
  * @param {object} o      toBystander: who is being asked. reassured: 0-1, how settled the person
- *                        with the patient is (family.js) — what the withholding gate opens on.
+ *                        with the patient is (family.js): the mean across the fears that person
+ *                        carries, so it only reaches 1 once every one of them has been answered.
+ *                        That is what the withholding gate opens on.
  * @returns {{say:string, find?:string}[]} what is heard, in order
  */
 export function interview(state, v, text, sc, { toBystander = false, reassured = 1 } = {}) {

@@ -20,13 +20,21 @@ import { drawNameByGender } from "../../names.js";
  * out, which is the one thing a 2D scenario never needed to say, exactly like the posture and the
  * room. Before reassurance the answer is an "I don't know", nothing is marked as heard and nothing
  * reaches the record, so the same question asked again afterward gets the whole paragraph.
+ *
+ * fears: what the person with the patient is frightened of (family.js FEARS), which decides what a
+ * sentence has to say before it settles them. Every row that leaves it out carries "dying" alone,
+ * which is the one fear a relative watching somebody not wake up always has. A row adds "legal"
+ * where the call itself gives somebody a reason to expect the police, and then both have to be
+ * answered before anything held back comes out.
  */
 export const STAGING = {
   // The friend holds the SAMPLE paragraph back: the scenario's own words there are "He uses. He's
   // got no allergies I know of..." — one breath that starts with an admission that somebody present
   // was using with him. A man who has just called 911 on his friend and thinks the police are
   // coming does not open with that, and it is the single most useful thing he knows.
-  od: { room: "bathroom", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" }, withhold: ["sample"] },
+  // He is frightened of both things at once, which is why "we've got him" on its own does not buy
+  // the history: it answers the wrong fear.
+  od: { room: "bathroom", posture: "supine", collateral: true, complaint: "found unresponsive with slow breathing", bystander: { label: "friend", room: "hall" }, withhold: ["sample"], fears: ["dying", "legal"] },
   // Untreated she arrests about four minutes from the start the scenario describes, which is the
   // state the crew walks in on. So her clock waits for them.
   respArrest: { startsAtArrival: true, room: "bedroom", posture: "bed", collateral: true, complaint: "found unresponsive, barely breathing", bystander: { label: "family member", room: "hall" } },

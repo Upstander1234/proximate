@@ -110,7 +110,12 @@ const FIELD_SEVERE = new Set(["absent", "diminished", "none", "dull", "stridor"]
  * chart and the handoff can be audited against it (../call/careReport.js), and
  * both are the scene UI's own, handed in rather than reinvented.
  */
-export function createExam({ runtime, note, record, maxLevel = 1 }) {
+/**
+ * `takes(id, run)` is how long the act holds the player's hands (call/examTime.js). It answers
+ * "later" (it has the act and will run it), "refused" (the hands are full, nothing happens) or
+ * "now" (run it). Left out, every act is instant, which is what it was before.
+ */
+export function createExam({ runtime, note, record, maxLevel = 1, takes = null }) {
   const s = runtime.state;
   const probes = () => scenOf(s)?.probes ?? {};
   const done = new Set();
@@ -248,7 +253,8 @@ export function createExam({ runtime, note, record, maxLevel = 1 }) {
   function fields() {
     const back = backReachable();
     return LUNG_FIELDS.filter((f) => !f.back || back).map((f) => ({
-      id: `lung_${f.id}`, label: f.label, run: () => listen(f),
+      id: `lung_${f.id}`, label: f.label,
+      run: () => (!takes || takes(`lung_${f.id}`, () => listen(f)) === "now" ? listen(f) : null),
     }));
   }
 
@@ -279,7 +285,7 @@ export function createExam({ runtime, note, record, maxLevel = 1 }) {
         children: () => acts.map((a) => ({
           id: `sweep_${a.id}`,
           label: () => `${a.label}${done.has(a.id) ? " (done)" : ""}`,
-          run: () => act(a),
+          run: () => (!takes || takes(`sweep_${a.id}`, () => act(a)) === "now" ? act(a) : null),
         })),
       };
     }).filter(Boolean);
