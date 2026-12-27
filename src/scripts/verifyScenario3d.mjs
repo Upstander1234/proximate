@@ -1,4 +1,5 @@
 // verifyScenario3d.mjs: a call loaded as data, and history taking, with no browser.
+import { readFileSync } from "node:fs";
 import { loadScenario, PLAYABLE, STAGING } from "../sim3d/call/scenario3d.js";
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
 import { interview } from "../sim3d/call/interview.js";
@@ -64,6 +65,11 @@ for (const key of PLAYABLE) {
   check("od: nothing scripted before arrival", !rt.takeEvents().length && !rt.state.vomited);
   rt.arrive(); rt.update(151);
   check("od: the vomit event fires after arrival", /vomits/.test(rt.takeEvents().join(" ")) && rt.state.vomited === 1);
+}
+{ // The call's log is an array. Calling it (`call?.log?.(text)`) threw inside the render loop and
+  // froze the game the first time a note was written, on the way up the walk-up's stairs.
+  const src = readFileSync(new URL("../sim3d/game/call3d.js", import.meta.url), "utf8");
+  check("call3d never calls the call log as a function", !/\blog(\?\.)?\(/.test(src.replace(/(console|Math)\.log\(/g, "")));
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
