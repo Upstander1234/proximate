@@ -2986,8 +2986,27 @@ function updateValves(pat, dt) {
 const ARREST_STUN_DEPRESSION = 0.35;  // contractility depression at full post-arrest stun
 const ARREST_VASO_CEIL = 0.25;        // vasodilation contribution at full post-arrest stun
 const ARREST_STUN_TAU = 3600;         // minutes (~60 h), within the 48-72 h reversal window
+// The engine's own criterion for circulation having returned, from the PEA
+// branch of updateRhythm: output at or above 0.35 L/min is genuine output.
+const ARREST_OUTPUT_THRESHOLD = 0.35;
 function updatePostArrest(pat, dt) {
-  const arrested = !PERFUSING.includes(pat.rhythm);
+  // WHETHER THE PATIENT IS ARRESTED IS A QUESTION ABOUT CIRCULATION, NOT ABOUT
+  // THE LABEL ON THE MONITOR. This used to read PERFUSING alone, which was
+  // wrong in both directions and showed up the moment airway patency became
+  // continuous: a post-ROSC patient whose airway is held open comes back in VT
+  // at a cardiac output of 5.09 L/min and a mean pressure of 122, which is a
+  // rhythm with a pulse, and PERFUSING does not list VT. So the clock was
+  // reset every tick and the ATP nadir re-accrued on a patient who plainly had
+  // a circulation. The other direction matters too: a patient under
+  // compressions has an output, and it is not his, so CPR's contribution is
+  // excluded rather than counted as a return of circulation.
+  //
+  // Both conditions have to hold, which keeps the term to what it is for. A
+  // perfusing rhythm with a poor output, cardiogenic shock at 0.3 L/min, is not
+  // an arrest and must not accrue arrest stunning; its myocardial ischemia
+  // already reaches pat.atp through coronary flow.
+  const ownOutput = (pat.cprActive || 0) > 0 ? 0 : (pat.co ?? 0);
+  const arrested = !PERFUSING.includes(pat.rhythm) && ownOutput < ARREST_OUTPUT_THRESHOLD;
   if (arrested) {
     // Track the worst the myocardium got, not where it is now: atp climbs back
     // on its own six-minute tau the moment flow returns, so reading it after
