@@ -26,6 +26,7 @@ import { buildRegion } from "./region.js";
 import { fillLots, rectCorners, rectHitsSegment } from "./fillLots.js";
 import { addSkeleton } from "./skeleton.js";
 import { addSites } from "./sites.js";
+import { addSignals } from "./signals.js";
 import { localLines, fillRegion } from "./fillRegion.js";
 
 export const CITY_BOUNDS = { width: 2400, height: 1900 };
@@ -449,8 +450,8 @@ export function buildCityMap({ seed = 7, lots = true } = {}) {
     // The 100 km^2 city around this core: districts and geography (./region.js).
     region: buildRegion(),
   };
-  if (!lots) return addSites(addSkeleton(base, { extra: localLines() }));
-  return withSkeleton(assignUses(fillLots(base, { seed, zoneOf: zoneAt }), seed));
+  if (!lots) return addSignals(addSites(addSkeleton(base, { extra: localLines() })));
+  return addSignals(withSkeleton(assignUses(fillLots(base, { seed, zoneOf: zoneAt }), seed)));
 }
 
 /**

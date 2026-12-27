@@ -44,6 +44,15 @@ export const toWorld = (p, y = 0) => new Vector3(p.x, y, p.y);
 
 /** Signal phase plan: two phases by approach bearing. Typical urban timing [A]. */
 export const SIGNAL_TIMING = { green: 26, yellow: 4, allRed: 2 };
+const LAMPS = ["red", "yellow", "green"];
+const LAMP_DARK = { red: "#4A1C1A", yellow: "#4D3D1C", green: "#1C4429" };
+/** Enable the lit lens each phase is showing; none while the junction is out of view. */
+function showSignal(signal) {
+  for (const { group, byName } of signal.lit ?? []) {
+    const aspect = signal.heads.find((h) => h.group === group)?.aspect ?? "red";
+    for (const name of LAMPS) byName[name].setEnabled(signal.shown && name === aspect);
+  }
+}
 export function signalState(t, phaseOffset = 0) {
   const { green, yellow, allRed } = SIGNAL_TIMING;
   const half = green + yellow + allRed, cycle = 2 * half;
@@ -285,16 +294,20 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // Intersection pads, stop lines, stop signs and signals.
   const signals = [];
   const stops = [];
-  // Shared lamp materials, lit and dark, per color: a head swaps its lamps between them,
-  // so a city of signals costs six materials, not three per head.
+  // Lit lens materials, one per color, shared by every signal in the city.
   const lampMats = {};
   for (const [name, col] of [["red", "#E0362C"], ["yellow", "#F2B43A"], ["green", "#3FCB6A"]]) {
     const on = toonMaterial(scene, `sig_${name}_on`, hex(col), lightDir ? { lightDir } : {});
     on.setFloat("emissive", 1);
-    const off = toonMaterial(scene, `sig_${name}_off`, hex(col).scale(0.25), lightDir ? { lightDir } : {});
-    off.setFloat("emissive", 0);
-    lampMats[name] = { on, off };
+    lampMats[name] = { on };
   }
+  /** A lens disc on a head's face: lamp i from the top, `out` m toward the driver facing it. */
+  const lens = (name, f, i, ux, uy, rotY, out) => {
+    const m = MeshBuilder.CreateCylinder(name, { diameter: 0.26, height: 0.02, tessellation: 12 }, scene);
+    m.rotation.set(Math.PI / 2, rotY + Math.PI, 0);
+    m.position.set(f.x - ux * out, f.y + 0.33 - i * 0.33, f.z - uy * out);
+    return m;
+  };
   for (const n of map.nodes) {
     const list = touching.get(n.id) ?? [];
     if (list.length < 2) continue;
@@ -305,7 +318,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       add(pad, "intersection", PALETTE.intersection);
     });
     if (!n.control) continue;
-    const heads = [];
+    const heads = [], faces = [];
     for (const r of list) {
       const from = r.a === n ? r.b : r.a;
       const dx = n.x - from.x, dy = n.y - from.y, L = Math.hypot(dx, dy);
@@ -330,40 +343,57 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         });
         stops.push({ node: n.id, from: from.id, stopAt: { x: n.x - ux * sStop, y: n.y - uy * sStop } });
       } else if (n.control === "signal") {
-        // Signal head on a pole at the far-right corner is simplest; here the
-        // near-right corner pole carries a head facing the approach. Lamp centers
-        // ~0.3 m apart (12 in lenses). [MUTCD 4D]
-        const h = { head: null, lamps: null, group: approachGroup(from, n), from: from.id, stopAt: { x: n.x - ux * sStop, y: n.y - uy * sStop } };
-        heads.push(h);
+        // Two faces per approach, both past the intersection so a driver stopped at the line can
+        // see them: one over the lanes on a mast arm, one on the side of its pole. [MUTCD 4D.11,
+        // 4D.14] Lamp centers ~0.3 m apart (12 in lenses).
+        heads.push({ group: approachGroup(from, n), from: from.id, stopAt: { x: n.x - ux * sStop, y: n.y - uy * sStop } });
+        const far = (lat) => ({ x: n.x + ux * (rad + 0.5) + nx * lat, y: n.y + uy * (rad + 0.5) + ny * lat });
+        const polePt = far(half + 0.8), overPt = far(half / 2), sidePt = far(half + 0.45);
+        const face = [{ x: overPt.x, z: overPt.y, y: 5.4 }, { x: sidePt.x, z: sidePt.y, y: 3.6 }];
+        faces.push({ group: heads[heads.length - 1].group, ux, uy, rotY, face });
         later(n.x, n.y, () => {
-          const pole = MeshBuilder.CreateCylinder("spole", { diameter: 0.18, height: 5.2 }, scene);
-          pole.position.set(curbPt.x, 2.6, curbPt.y);
+          const pole = MeshBuilder.CreateCylinder("spole", { diameter: 0.22, height: 6.2 }, scene);
+          pole.position.set(polePt.x, 3.1, polePt.y);
           add(pole, "pole", PALETTE.pole);
-        });
-        // The head is a live object (its lamps change), so it is made after the merge pass.
-        later(n.x, n.y, () => {
-          const head = new TransformNode(`sig_${n.id}_${from.id}`, scene);
-          head.parent = root;
-          head.position.set(curbPt.x - nx * 0.4, 4.6, curbPt.y - ny * 0.4);
-          head.rotation.y = rotY + Math.PI;
-          const box = MeshBuilder.CreateBox("shead", { width: 0.4, height: 1.05, depth: 0.3 }, scene);
-          box.parent = head; box.material = M("signalBox", PALETTE.signalBox);
-          const lamps = {};
-          for (const [i, name] of ["red", "yellow", "green"].entries()) {
-            const lamp = MeshBuilder.CreateCylinder(`lamp_${name}`, { diameter: 0.26, height: 0.04, tessellation: 16 }, scene);
-            lamp.rotation.x = Math.PI / 2;
-            lamp.position.set(0, 0.33 - i * 0.33, 0.16);
-            lamp.parent = head; lamp.isPickable = false;
-            lamp.material = name === h.aspect ? lampMats[name].on : lampMats[name].off;
-            lamps[name] = lamp;
+          // The arm runs from the pole out over the middle of the approach's lanes.
+          const reach = half / 2 + 0.8, mid = far(half / 2 + reach / 2);
+          const arm = MeshBuilder.CreateBox("sarm", { width: reach, height: 0.12, depth: 0.12 }, scene);
+          arm.position.set(mid.x, 6.02, mid.y); arm.rotation.y = rotY;
+          add(arm, "pole", PALETTE.pole);
+          for (const f of face) {
+            const box = MeshBuilder.CreateBox("shead", { width: 0.4, height: 1.05, depth: 0.3 }, scene);
+            box.position.set(f.x, f.y, f.z); box.rotation.y = rotY + Math.PI;
+            add(box, "signalBox", PALETTE.signalBox);
+            for (const [i, name] of LAMPS.entries()) add(lens(`lens_${name}`, f, i, ux, uy, rotY, 0.16), `sigdark_${name}`, LAMP_DARK[name]);
           }
-          h.head = head; h.lamps = lamps;
-          building.owned.push(head);
-          building.onDrop.push(() => { h.head = null; h.lamps = null; });
-        }, true);
+        });
       }
     }
-    if (heads.length) signals.push({ node: n.id, heads, offset: rnd() * 60 });
+    if (!heads.length) continue;
+    const signal = { node: n.id, heads, offset: rnd() * 60, x: n.x, z: n.y, lit: null, shown: true };
+    signals.push(signal);
+    // The lit lenses are the only live parts: one mesh per color for each of the two phases, so
+    // a junction changes by switching which are enabled and costs two draw calls.
+    later(n.x, n.y, () => {
+      const lit = [];
+      for (const group of [0, 1]) {
+        const mine = faces.filter((f) => f.group === group);
+        if (!mine.length) continue;
+        const byName = {};
+        for (const [i, name] of LAMPS.entries()) {
+          const parts = mine.flatMap((a) => a.face.map((f) => lens(`lamp_${name}`, f, i, a.ux, a.uy, a.rotY, 0.175)));
+          const mesh = Mesh.MergeMeshes(parts, true, true);
+          mesh.name = `sig_${n.id}_${group}_${name}`;
+          mesh.material = lampMats[name].on; mesh.parent = root; mesh.isPickable = false;
+          byName[name] = mesh;
+          building.owned.push(mesh);
+        }
+        lit.push({ group, byName });
+      }
+      signal.lit = lit;
+      showSignal(signal);
+      building.onDrop.push(() => { signal.lit = null; });
+    }, true);
   }
 
   // Buildings are hollow: a shell with its doorways cut, and a fit-out inside it
@@ -1324,18 +1354,24 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const on = d < dist && (!path || d < near || path.some((p, i) => i && distToSegment(t.x, t.z, path[i - 1], p) < corridor + t.r));
       t.mesh.setEnabled(on);
     }
+    // The live lenses are outside the tiles, so they are hidden with them by distance.
+    for (const s of signals) {
+      const shown = Math.hypot(s.x - x, s.z - z) < dist;
+      if (s.shown !== shown) { s.shown = shown; showSignal(s); }
+    }
   }
 
   /** Advance signals to time t (s). Returns nothing; read `signals` for state. */
   function update(t) {
     for (const s of signals) {
       const st = signalState(t, s.offset);
+      let changed = false;
       for (const h of s.heads) {
         const aspect = h.group === st.phase ? st.aspect : "red";
         if (h.aspect === aspect) continue;
-        h.aspect = aspect;
-        if (h.lamps) for (const [name, lamp] of Object.entries(h.lamps)) lamp.material = name === aspect ? lampMats[name].on : lampMats[name].off;
+        h.aspect = aspect; changed = true;
       }
+      if (changed) showSignal(s);
     }
   }
 
