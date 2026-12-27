@@ -266,6 +266,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
     takes: (id, fn) => examHands.takes(id, fn) }) : null;
+  // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
+  const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
   const isUnder = (m, root) => { for (let p = m; p; p = p.parent) if (p === root) return true; return false; };
   // --- the walk-up (src/sim3d/world/walkUp.js, src/sim3d/life/apartmentSearch.js) ----------------
   // The call address is a three-storey walk-up: its stair is the flight the stair chair's rules were
@@ -294,7 +296,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   };
   const ppe = createScenePpe({
     lux: roomLux, rng,
-    note: (t) => { if (t) call?.log?.(t); },
+    note: (t) => { if (t) say(t); },
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
   });
   const apartment = walkUp ? createApartmentSearch({
@@ -305,7 +307,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Where this call stages its patient, so they are found in the room the scenario names rather
     // than always on the bathroom floor (world/walkUpPosture.js works out the point and facing).
     staging: sc.staging,
-    note: (t) => { if (t) call?.log?.(t); },
+    note: (t) => { if (t) say(t); },
     // A find reaches the call's own record the same way everything the scene UI writes does: by
     // being pushed onto the one array the handoff and the debrief read (see call/sceneUi.js).
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
@@ -553,7 +555,6 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   // The cot's own steps, done on foot. Nothing here does a step for the player,
   // and a refusal comes back as the cot's own reason in the call log.
-  const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
   /** The point behind the module where the cot comes off and goes back on. */
   const rearPoint = () => Vector3.TransformCoordinates(new Vector3(0, 0, -(veh.params.halfExtents.z + 1.4)), chassis.getWorldMatrix());
   const atRear = (m = 3) => {
@@ -708,7 +709,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ppe.busy) return [{ id: "ppe_busy", label: () => (ppe.busy === "gloves" ? "Pulling gloves on" : "Feeling for the switch"),
       disabled: () => true, reason: "Your hands are busy." }];
     if (!ppe.gloved) out.push({ id: "ppe_don", label: "Pull on gloves and eye protection",
-      run: () => { const r = ppe.donPpe(); if (r.why) call?.log?.(r.why); } });
+      run: () => { const r = ppe.donPpe(); if (r.why) say(r.why); } });
     const l = toLocal(foot.position.x, foot.position.z);
     const floor = floorOfY(foot.position.y);
     const room = apartment ? apartment.nameOfPoint(l, floor) : null;
@@ -954,7 +955,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       return [{ id: "apt_lower", label: () => apartment.lowerLabel(),
         disabled: () => !!apartment.lowerOk().why,
         reason: () => apartment.lowerOk().why,
-        run: () => { const r = apartment.lower(); if (r.why) call?.log?.(r.why); } }];
+        run: () => { const r = apartment.lower(); if (r.why) say(r.why); } }];
     }
     const spots = apartment.workSpots();
     if (!spots.length) return [{ id: "apt_drag_none", label: "Move them somewhere you can work", disabled: () => true, reason: "There is nowhere in here with room." }];
@@ -962,7 +963,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       children: () => spots.map((sp) => ({ id: `apt_drag_${sp.room}`, label: `Onto the ${sp.room} floor`,
         disabled: () => !!apartment.startDragOk(sp, walkUp.plan.unitFloor, sp.yaw).why,
         reason: () => apartment.startDragOk(sp, walkUp.plan.unitFloor, sp.yaw).why,
-        run: () => { const r = apartment.startDrag(sp, walkUp.plan.unitFloor, sp.yaw); if (r.why) call?.log?.(r.why); } })) }];
+        run: () => { const r = apartment.startDrag(sp, walkUp.plan.unitFloor, sp.yaw); if (r.why) say(r.why); } })) }];
   });
 
   // The cot, worked on foot at the back of the ambulance or standing at the cot
