@@ -3,14 +3,19 @@
 // claimed (radioReport.js reportGaps); this turns those two into the one or two things a nurse or a
 // physician actually asks while the patient is being moved across.
 //
+// The player may answer each one (transportUi.js asks them one at a time). The answer is kept in the
+// player's own words and one that never came is counted. Nothing here reads an answer for truth.
+//
 // Boundaries:
 //   - it reads, it never writes. Nothing here changes the record, the audit, the score or the
-//     patient. A question is a question: answering it is the player's own business, out loud.
+//     patient. A question is a question: whether to answer it is the player's own business.
 //   - no physiology and no judgement of the call. The team asks about what the handoff left out,
 //     not about whether the care was right.
 //   - nobody asks about what they can see. The patient's age and sex are in front of them and the
 //     ETA is moot once the doors are open, so those gaps produce nothing at the bedside even
 //     though the radio patch is marked down for them.
+
+import { applyPron, pron } from "../../pronouns.js";
 
 /** Who asks about what. A role asks what that role is about to need. */
 export const WHO_ASKS = {
@@ -24,19 +29,20 @@ export const WHO_ASKS = {
   "their treatment at home": "physician",
 };
 
-/** What each one says. Short, because they are saying it while they move the patient across. */
+/** What each one says. Short, because they are saying it while they move the patient across. The
+ *  braces are the patient's pronouns (pronouns.js applyPron), filled in by bayQuestions. */
 export const QUESTIONS = {
-  naloxoneGiven: "Did he get any naloxone? How much, and when?",
-  access: "Has he got a line in?",
-  vitals: "What were his numbers on the way in?",
-  airway: "What have you got in his airway?",
-  ventilating: "Has he been breathing for himself?",
-  oxygen: "Is he on anything?",
-  arrest: "Did he arrest on you?",
-  "what they took": "Any idea what he took? Did you find anything in the apartment?",
-  "when they were last seen": "When was he last seen up and talking?",
-  pupils: "What were his pupils doing?",
-  "their treatment at home": "What is he on at home for this, and when was the last time?",
+  naloxoneGiven: "Did {subj} get any naloxone? How much, and when?",
+  access: "Have you got a line in {obj}?",
+  vitals: "What were {poss} numbers on the way in?",
+  airway: "What have you got in {poss} airway?",
+  ventilating: "Did {subj} breathe without help on the way in?",
+  oxygen: "Have you got {obj} on anything?",
+  arrest: "Did {subj} arrest on you?",
+  "what they took": "Any idea what {subj} took? Did you find anything in the apartment?",
+  "when they were last seen": "When {was} {subj} last seen up and talking?",
+  pupils: "What were {poss} pupils doing?",
+  "their treatment at home": "What {is} {subj} on at home for this, and when was the last time?",
 };
 
 /**
@@ -56,15 +62,15 @@ export const BAY_SILENT = new Set(["eta", "age", "sex", "the whole report"]);
 export const CHALLENGES = {
   naloxoneGiven: "You said naloxone. I have nothing on the run sheet for it.",
   access: "You said a line. I am not seeing one.",
-  ventilating: "You said you were ventilating him. He looks like he has been breathing.",
-  oxygen: "You said oxygen. There is nothing on him.",
-  airway: "You said an airway. His mouth is empty.",
-  arrest: "You said he arrested. Nothing on the strip says so.",
+  ventilating: "You said you were ventilating {obj}. From here it looks like {subj} {has} been breathing.",
+  oxygen: "You said oxygen. There is nothing on {obj}.",
+  airway: "You said an airway. {Poss} mouth is empty.",
+  arrest: "You said {subj} arrested. Nothing on the strip says so.",
   vitals: "Those numbers, where did they come from? Nothing is written down.",
   // No challenge for the substance on purpose: it can be learned from the family, and nothing
   // writes an interview to the record, so a named drug with no bottle found is not a claim out of
   // nothing. Pupils are only knowable by looking, and looking is on the record.
-  pupils: "You told me his pupils. There is no pupil check on the sheet.",
+  pupils: "You told me {poss} pupils. There is no pupil check on the sheet.",
 };
 
 /** [G] How many of them speak. A receiving team asks one or two things, not a list. */
@@ -87,11 +93,11 @@ export function speaker(staff = [], role = "nurse") {
  * `ease` is the bed transfer's own margin (edBay.js moveEase), passed when there is one: a move
  * that went badly is the one thing the team remarks on that the handoff has nothing to do with.
  */
-export function bayQuestions({ gaps = {}, staff = [], ease = null } = {}) {
+export function bayQuestions({ gaps = {}, staff = [], ease = null, pr = pron({ pronouns: "he" }) } = {}) {
   const out = [];
   const add = (about, line, role) => {
     if (out.length >= MAX_QUESTIONS || out.some((q) => q.about === about)) return;
-    out.push({ role: speaker(staff, role ?? WHO_ASKS[about] ?? "nurse"), line, about });
+    out.push({ role: speaker(staff, role ?? WHO_ASKS[about] ?? "nurse"), line: applyPron(line, pr), about });
   };
   for (const tag of gaps.unsupported ?? []) if (CHALLENGES[tag]) add(tag, CHALLENGES[tag]);
   for (const tag of gaps.missed ?? []) if (QUESTIONS[tag]) add(tag, QUESTIONS[tag]);
@@ -103,6 +109,9 @@ export function bayQuestions({ gaps = {}, staff = [], ease = null } = {}) {
   }
   return out;
 }
+
+/** The ones that want an answer. The remark about the move is said and left there. */
+export function answerable(questions = []) { return questions.filter((q) => !q.move); }
 
 /** The same, as lines a screen can print, each with who said it. */
 export function bayVoiceLines(questions = []) {

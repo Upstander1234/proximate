@@ -64,6 +64,7 @@ for (const key of (process.env.ONLY ? process.env.ONLY.split(",") : PLAYABLE)) {
   await entry.fill("Report.");
   await page.selectOption("[data-transport-impression]", codes[0]);
   await page.locator("[data-transport-action]").click();
+  while (await page.evaluate(() => window.__proximate3d.transportUi.screen === "bay")) await page.locator("[data-transport-action]").click();
   const text = await page.locator("[data-transport-panel] pre").innerText();
   check(`${key}: the debrief judges it`, /Your impression: .+\(correct\)/.test(text) && /What it was:/.test(text), text.match(/Your impression.*/)?.[0] ?? "");
   check(`${key}: no page errors`, !errors.length, errors.join(" | "));

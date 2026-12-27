@@ -37,6 +37,12 @@ export const CHART_WEIGHT = 10;
  * reward for being protected: it is the smaller exposure a needle carries through a glove. [G]
  */
 export const STICK_COST = 10, BARE_STICK_EXTRA = 6;
+/**
+ * [G] What each question from the receiving team costs when it gets no answer. The team asks at most
+ * two, so the most this takes is 6, under the 7 the handoff is worth: a handoff followed by silence
+ * still beats no handoff at all.
+ */
+export const UNANSWERED_COST = 3;
 
 export const gradeOf = (score) => (score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F");
 
@@ -68,6 +74,8 @@ export function rateCall(r) {
   let practice = (r.impression ? 16 : 0) + (r.correct ? 24 : 0) + Math.max(0, 18 - missing.length * 6)
     + (r.handoff || r.kind === "patrol" ? 7 : 0) + Math.min(10, findings * 5) + radioPts + chartPts;
   if (lucky) practice -= 15;
+  const unanswered = r.bayAsked?.unanswered ?? 0;
+  practice -= UNANSWERED_COST * unanswered;
   const sticks = r.stuck ?? [];
   for (const st of sticks) practice -= STICK_COST + (st.gloved ? 0 : BARE_STICK_EXTRA);
   practice = Math.max(0, Math.min(100, practice));
@@ -80,6 +88,7 @@ export function rateCall(r) {
   for (const m of missing) gaps.push(`${m} not measured`);
   if (findings < 2) gaps.push("little assessment on the record");
   if (!r.handoff && r.kind !== "patrol") gaps.push("no handoff report");
+  if (unanswered) gaps.push("a question from the receiving team went unanswered");
   if (sticks.length) {
     gaps.push(sticks.some((st) => !st.gloved)
       ? "a needlestick on scene, bare-handed" : "a needlestick on scene");
@@ -199,6 +208,8 @@ export function qaReview(results, job = {}) {
   if (unstable.length) concerns.push(`On ${which(unstable)} the patient arrived with ${unstable[0].rating.outOfRange.join(" and ")} out of a safe range. What could you have done about that on the way in?`);
   if (thin.length) concerns.push(`The assessment on ${which(thin)} is thin. If it isn't written down, it didn't happen.`);
   if (noReport.length) concerns.push(`There is no handoff report on ${which(noReport)}.`);
+  const ignored = calls.filter((c) => (c.bayAsked?.unanswered ?? 0) > 0);
+  if (ignored.length) concerns.push(`The receiving team asked you something on ${which(ignored)} and got no answer. Answer them, even if the answer is that you don't know.`);
 
   const close = died.length ? "Find me before your next shift. This is about learning from it, not about blame."
     : concerns.length > 2 ? pick(["Pick the two things above that bother you most and focus on them next shift.",
