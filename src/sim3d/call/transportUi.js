@@ -1,7 +1,8 @@
-// transportUi.js: the two screens after the drive. At the hospital bay the player
-// gives their report, and when the call is cleared they get the call's own
-// record back. Both are built by transport.js from the observation record alone,
-// so neither can say anything the player did not measure, give or see.
+// transportUi.js: the screens after the drive. At the hospital bay the player
+// gives their report and answers what the team asks back, and when the call is
+// cleared they get the call's own record. The report and the record are built by
+// transport.js from the observation record alone, so neither can say anything the
+// player did not measure, give or see.
 //
 // The player writes the report; what was measured, given and seen is set beside it
 // afterward, in the debrief.
@@ -9,13 +10,15 @@ import { buildHandoff, buildDebrief } from "./transport.js";
 import { gradeRadioReport } from "./radioGrade.js";
 import { reviewCareReport, reviewCareReportJudged, reviewLines } from "./careReport.js";
 import { parseRadioReport, reportGaps } from "./radioReport.js";
-import { bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
+import { answerable, bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
 import { judgeReportGaps } from "./radioGrade.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // A reading older than this is called out as stale in the report, the same bar the
 // 2D game's monitor uses.
 const STALE_S = 120;
+// [G] How long the bay waits for a model to read the handoff before the word reading stands.
+export const BAY_WAIT_MS = 8000;
 
 /**
  * The browser's own speech recognition, where it has one. The patch may be dictated instead of
@@ -78,7 +81,9 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   panel.append(title, body, entry, pick, talk, act);
   mount.append(panel);
 
-  let screen = null;   // null | "radio" | "handoff" | "debrief" | "chart" | "chartReview"
+  let screen = null;   // null | "radio" | "handoff" | "bay" | "debrief" | "chart" | "chartReview"
+  let bayAsked = [];   // what the team asked, each with the player's answer ("" is none)
+  let bayTimer = null;
   let report = null;
   let radioGrade = null;        // the patch's grade, once it has been given and judged
   let radioVia = "typed";       // how the last patch was given
@@ -90,11 +95,14 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     screen = which;
     title.textContent = head;
     body.textContent = text;
-    const typing = which === "handoff" || which === "radio" || which === "chart";
+    const typing = which === "handoff" || which === "radio" || which === "chart" || which === "bay";
     body.style.display = which === "handoff" || which === "chart" ? "none" : "block";
     entry.style.display = typing ? "block" : "none";
     pick.style.display = which === "handoff" && impressions.length ? "block" : "none";
     talk.style.display = which === "radio" && speechRecognizer() ? "inline-block" : "none";
+    entry.rows = which === "bay" ? 3 : 8;
+    entry.setAttribute("aria-label", which === "bay" ? "Your answer" : "Your report");
+    act.disabled = false;
     act.textContent = button;
     act.onclick = onPress;
     panel.style.display = "block";
@@ -199,23 +207,53 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const said = entry.value.trim();
     if (!said || !transport.giveHandoff(now(), said)) return; // nothing said is not a handover
     askAtBay(said);
-    openDebrief();
   }
   /**
    * What the team says back: the gaps in what was just said, in the voice of whoever is standing
-   * there. Worked out here because this is where the record and the bay's own staff both are, and
-   * said a moment after the handoff rather than with it, because a model reads the report first and
-   * pressing the button must not wait on one. Without a judge the keyword reading stands and the
-   * questions are the same ones, so the bay still speaks with no model at all.
+   * there. Worked out here because this is where the record and the bay's own staff both are.
+   * A handoff that left nothing out goes straight to the debrief. Where there is a model it reads
+   * the report first, so the team does not ask about something that was said in other words; it can
+   * only take questions away, and if it is slow the word reading stands.
    */
   function askAtBay(said) {
     const gaps = reportGaps(parseRadioReport(said), recordForReport());
     const staff = transport.staffNow(now());
     // No `ease` here: the move onto the bed happens after the handoff, so how it went is not known
     // yet. The line about it is wired where the move finishes, once a scene performs one.
-    const say = (g) => transport.sayAtBay(now(), bayVoiceLines(bayQuestions({ gaps: g, staff })));
-    if (!judge) { say(gaps); return; }
-    judgeReportGaps({ said, gaps, judge }).then(say).catch(() => say(gaps));
+    const ask = (g) => bayQuestions({ gaps: g, staff, ...(patient.pr ? { pr: patient.pr } : {}) });
+    const first = ask(gaps);
+    if (!judge || !answerable(first).length) { hearBay(first); return; }
+    let heard = false;
+    const once = (questions) => {
+      if (heard || screen !== "bay") return;
+      heard = true;
+      clearTimeout(bayTimer);
+      hearBay(questions);
+    };
+    entry.value = "";
+    show("bay", title.textContent, "", "Done", () => {});
+    act.disabled = true;   // nobody has said anything to answer yet
+    bayTimer = setTimeout(() => once(first), BAY_WAIT_MS);
+    judgeReportGaps({ said, gaps, judge }).then((g) => once(ask(g))).catch(() => once(first));
+  }
+  /** The team speaks, and each question waits for the player, one at a time. */
+  function hearBay(questions) {
+    transport.sayAtBay(now(), bayVoiceLines(questions.filter((q) => q.move)));
+    const queue = answerable(questions);
+    const next = () => {
+      const q = queue.shift();
+      if (!q) { openDebrief(); return; }
+      const [line] = bayVoiceLines([q]);
+      transport.sayAtBay(now(), [line]);
+      entry.value = "";
+      show("bay", `Handing over at ${transport.hospital?.name ?? "the hospital"}`, line, "Done", () => {
+        const answer = entry.value.trim();
+        transport.answerAtBay(now(), answer);
+        bayAsked.push({ role: q.role, about: q.about, line, answer });
+        next();
+      });
+    };
+    next();
   }
   function openDebrief() {
     const d = buildDebrief({ events, times: transport.times(), handoff: transport.report });
@@ -232,7 +270,10 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
         + `${radioGrade.missing?.length ? `\n  Left out: ${radioGrade.missing.join(", ")}` : ""}`
         + `\n  A full patch for this call: ${radioGrade.reference}\n`
       : "\nNo patch to the hospital.\n";
-    show("debrief", "The call", `Your report:\n${entry.value.trim()}\n\nOn the record:\n${report.text}\n${patch}\n${d.text}\n${verdict}`,
+    const asked = bayAsked.length
+      ? `\nAsked at the bay:\n${bayAsked.map((q) => `  ${q.line}\n    ${q.answer ? `You: ${q.answer}` : "(no answer)"}`).join("\n")}\n`
+      : "";
+    show("debrief", "The call", `Your report:\n${transport.report ?? ""}\n${asked}\nOn the record:\n${report.text}\n${patch}\n${d.text}\n${verdict}`,
       "Close", () => { transport.clear(now()); openChart(); });
   }
 
@@ -277,6 +318,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
 
   return {
     update, openRadio, sendRadio, openHandoff, giveReport, openDebrief, openChart, fileChart,
+    /** How many things the team asked and how many went unanswered, for the shift score. */
+    get bayAsked() { return { asked: bayAsked.length, unanswered: bayAsked.filter((q) => !q.answer).length }; },
     /** The chart the player filed and the audit of it against the record. Null until they file one. */
     get chart() { return chart; },
     get chartReview() { return chartReview; },
@@ -289,6 +332,6 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     /** The impression the player chose and the scenario's verdict on it (shift scoring reads these). */
     get verdict() { return judged; },
     get impression() { return impression; },
-    dispose() { panel.remove(); },
+    dispose() { clearTimeout(bayTimer); panel.remove(); },
   };
 }

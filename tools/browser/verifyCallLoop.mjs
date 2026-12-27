@@ -126,6 +126,8 @@ check("saying nothing is not a handover", await pg.evaluate(() => window.__proxi
 await pg.fill("[data-transport-entry]", "Adult male, opioid overdose, naloxone 4 mg nasal, now breathing.");
 await pg.click("[data-transport-action]");
 await pg.waitForTimeout(400);
+// Whatever the team asks back is left unanswered here; verifyBayAnswers.mjs covers answering.
+while (await pg.evaluate(() => window.__proximate3d.transportUi.screen === "bay")) await pg.click("[data-transport-action]");
 const deb = await pg.evaluate(() => ({ screen: window.__proximate3d.transportUi.screen, phase: window.__proximate3d.transport.state.phase,
   text: document.querySelector("[data-transport-panel] pre")?.textContent ?? "" }));
 check("giving the report moves the call to handoff", deb.screen === "debrief" && deb.phase === "handoff", `${deb.screen} / ${deb.phase}`);

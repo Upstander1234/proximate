@@ -213,6 +213,19 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       return (lines ?? []).length > 0;
     },
 
+    /**
+     * The player's answer to one thing the team asked, in their own words. Blank means it was
+     * left unanswered, which is noted too: the team heard nothing.
+     */
+    answerAtBay(t, text = "") {
+      if (!at("handoff")) return false;
+      const said = String(text ?? "").trim();
+      // The run log is drawn as markup (sceneUi.js), so the player's words are escaped here.
+      const esc = said.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      note(t, said ? `YOU: "${esc}"` : "No answer.");
+      return true;
+    },
+
     clear(t) {
       if (!at("handoff")) return false;
       // You cannot leave with the patient. This is the one rule in this file that stops the
