@@ -14,7 +14,7 @@ import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
 import { interview } from "./interview.js";
 import { reassuresPatient } from "./refusal.js";
-import { reassuresFamily, tellsToStandBack } from "./family.js";
+import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
 import { signsLine } from "./patientSigns.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
@@ -505,17 +505,26 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     // A6. The crew's own words are the only thing that settles either of them: no prompt says so,
     // no entry in the ring offers it, and nothing on screen shows how settled they are. Saying it
     // twice adds nothing, because each is already at its ceiling.
+    let ack = null;
     if (toBystander) {
+      // Whatever they asked is answered by any line that is not a question back (family.js).
+      if (answersFamily(q) && runtime.family?.answer()) ack = `"Okay. Okay."`;
       // reassuresFamily returns WHICH of their fears the line spoke to, and an empty list is
       // "nothing landed" — tested by length, because every array is truthy.
       const eased = reassuresFamily(q);
       if (eased.length && runtime.family?.reassure(eased)) record("reassure", { who: "bystander", eased: eased.join(",") });
-      if (tellsToStandBack(q) && runtime.family?.standBack()) record("direct", { who: "bystander", what: "stand back" });
+      if (eased.length) ack ??= `"Okay. Okay."`;
+      if (tellsToStandBack(q)) {
+        if (runtime.family?.standBack()) record("direct", { who: "bystander", what: "stand back" });
+        ack ??= `"Okay. Sorry."`;
+      }
     } else if (reassuresPatient(q) && runtime.refusal?.reassure(1)) {
       record("reassure", { who: "patient" });
     }
-    const heard = interview(runtime.state, runtime.vitals, q, runtime.scenario,
+    let heard = interview(runtime.state, runtime.vitals, q, runtime.scenario,
       { toBystander, reassured: runtime.family ? runtime.family.reassured : 1 });
+    // A line that was not a history question gets taken in, not met with "I don't know".
+    if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${runtime.scenario.staging.bystander.label.toUpperCase()}: ${ack}` }];
     const deliver = (list) => {
       for (const h of list) {
         if (h.say) note(esc(h.say)); // a model's words are text, never markup
