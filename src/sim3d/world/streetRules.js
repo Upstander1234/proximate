@@ -1,0 +1,29 @@
+// streetRules.js: the facts about a street that the painted lines, the moving cars and the
+// parked cars have to agree on. No imports, so it runs anywhere.
+
+/** Width of a curbside parking lane, m. [A: NACTO Urban Street Design Guide, 7-9 ft] */
+export const PARK_W = 2.4;
+
+const MIN_LANE = 3; // m: [A] the narrowest usual urban travel lane, 10 ft (NACTO)
+
+/**
+ * Does this road have a parking lane at each curb? Arterials and locals wide enough to keep all
+ * their travel lanes beside them; not lanes, shopping streets, highways or bridge decks.
+ */
+export function parkingOn(type, width, lanes, bridge = false) {
+  return !bridge && (type === "arterial" || type === "local") && width - 2 * PARK_W >= MIN_LANE * Math.max(2, lanes);
+}
+
+/** The width left for moving traffic. */
+export const travelWidth = (type, width, lanes, bridge) => (parkingOn(type, width, lanes, bridge) ? width - 2 * PARK_W : width);
+
+/**
+ * Real outside sizes, m: length, width, height. [A: typical mid-size sedan, mid-size SUV,
+ * full-size pickup]. The Kenney models are squat and wide, so each axis is scaled on its own.
+ */
+export const CAR_SIZE = {
+  sedan: { len: 4.8, w: 1.85, h: 1.45 },
+  suv: { len: 4.8, w: 1.95, h: 1.75 },
+  suv2: { len: 4.9, w: 1.95, h: 1.8 },
+  truck: { len: 5.6, w: 2.0, h: 1.9 },
+};

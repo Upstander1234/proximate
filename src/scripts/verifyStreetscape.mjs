@@ -1,0 +1,103 @@
+// verifyStreetscape.mjs: what stands along the streets (world/streetscape.js), the parked cars
+// against the moving lanes (world/streetRules.js) and where the passers-by walk (people/crowd.js).
+//   node src/scripts/verifyStreetscape.mjs
+import { planStreet, planYard, propPieces, HYDRANT_CLEAR, PARK_CORNER, PARK_SPACE } from "../sim3d/world/streetscape.js";
+import { PARK_W, parkingOn, travelWidth, CAR_SIZE } from "../sim3d/world/streetRules.js";
+import { createCrowd, WALK_IN } from "../sim3d/people/crowd.js";
+
+let pass = 0, fail = 0;
+const ok = (name, cond) => { if (cond) pass++; else { fail++; console.log("FAIL", name); } };
+const road = (o = {}) => ({ id: "a|b", ax: 0, ay: 0, ux: 1, uy: 0, s0: 6, s1: 244, width: 11, type: "local", zone: "residential", bridge: false, ...o });
+
+for (const [type, width] of [["local", 11], ["arterial", 22]]) {
+  for (const zone of ["residential", "downtown", "commercial", "industrial", "campus"]) {
+    const r = road({ id: `${type}-${zone}`, type, width, zone }), { props, cars } = planStreet(r);
+    const half = width / 2, label = `${type} ${zone}`;
+    ok(`${label}: something stands on the street`, props.length > 10);
+    ok(`${label}: cars park`, cars.length > 0);
+    ok(`${label}: every prop is on the sidewalk, off the roadway and off the walking line`,
+      props.every((p) => Math.abs(p.z) > half && Math.abs(p.z) < half + WALK_IN - 0.3 - 0.29));
+    ok(`${label}: every car is wholly inside its parking lane`, cars.every((c) => {
+      const w = CAR_SIZE[c.kind].w / 2, off = Math.abs(c.z);
+      return off + w <= half - 0.05 && off - w >= half - PARK_W - 0.2;
+    }));
+    ok(`${label}: no car within reach of a junction`, cars.every((c) => c.x > r.s0 + PARK_CORNER && c.x < r.s1 - PARK_CORNER));
+    ok(`${label}: no car by a hydrant`, props.filter((p) => p.k === "hydrant").every((h) =>
+      cars.every((c) => Math.sign(c.z) !== Math.sign(h.z) || Math.abs(c.x - h.x) >= HYDRANT_CLEAR)));
+    ok(`${label}: cars do not overlap`, cars.every((a, i) => cars.every((b, j) => i === j || Math.sign(a.z) !== Math.sign(b.z) || Math.abs(a.x - b.x) > (CAR_SIZE[a.kind].len + CAR_SIZE[b.kind].len) / 2)));
+    ok(`${label}: right-hand parking`, cars.every((c) => Math.abs(Math.sin(c.yaw) - (c.z < 0 ? 1 : -1)) < 0.01));
+    ok(`${label}: the same road plans the same way twice`, JSON.stringify(planStreet(r)) === JSON.stringify(planStreet(r)));
+  }
+}
+ok("a space is long enough for the longest car", Object.values(CAR_SIZE).every((s) => s.len < PARK_SPACE - 0.4));
+for (const [type, width] of [["lane", 5.5], ["shoppingStreet", 8]]) {
+  const { props, cars } = planStreet(road({ type, width, zone: "tokyo", s1: 64 }));
+  ok(`${type}: no parking`, cars.length === 0);
+  ok(`${type}: still furnished`, props.length > 3);
+}
+ok("a shopping street strings pennants", planStreet(road({ type: "shoppingStreet", width: 8, zone: "tokyo" })).props.some((p) => p.k === "bunting"));
+ok("pennants run across the street", planStreet(road({ type: "shoppingStreet", width: 8, zone: "tokyo" })).props
+  .filter((p) => p.k === "bunting").every((p) => Math.abs(Math.cos(p.rotY)) < 0.01));
+for (const o of [{ bridge: true }, { type: "highway", width: 22 }]) {
+  const { props, cars } = planStreet(road(o));
+  ok(`bare: ${JSON.stringify(o)}`, props.length === 0 && cars.length === 0);
+}
+{
+  const keepOut = [{ x: 120, y: 0, r: 40, inner: 12 }];
+  const { props, cars } = planStreet(road(), { keepOut });
+  ok("no car parks at a kept place", cars.every((c) => Math.hypot(c.x - 120, c.z) >= 40));
+  ok("nothing stands at its door", props.every((p) => Math.hypot(p.x - 120, p.z) >= 12));
+  ok("and the street still parks beyond it", cars.length > 0);
+  const none = planStreet(road(), { blocked: () => true });
+  ok("nothing is put where something already is", none.props.length === 0 && none.cars.length === 0);
+}
+ok("parking only where the travel lanes still fit", parkingOn("local", 11, 2) && parkingOn("arterial", 22, 4) && !parkingOn("local", 9, 2) && !parkingOn("arterial", 14, 4) && !parkingOn("lane", 11, 2) && !parkingOn("arterial", 22, 4, true));
+ok("the moving lanes give up the parking lanes", travelWidth("local", 11, 2) === 11 - 2 * PARK_W && travelWidth("lane", 5.5, 2) === 5.5);
+
+{
+  const house = { id: "h1", pos: { x: 0, y: 0 }, rotY: 0, X: 6, Z: 7, front: "px", doors: { px: [[-0.6, 0.6]] } };
+  const yard = planYard(house);
+  ok("a house has a planted yard", yard.some((p) => p.k === "yardTree") && yard.length >= 5);
+  ok("nothing of the yard is inside the house", yard.every((p) => Math.abs(p.x) > 6 || Math.abs(p.z) > 7));
+  ok("the front door is clear", yard.every((p) => !(p.x > 6 && p.x < 7 && Math.abs(p.z) < 1.5)));
+  ok("trees and sheds keep to the back", yard.filter((p) => p.k !== "shrub").every((p) => p.x < -6));
+  ok("no street, no yard", planYard({ ...house, front: null }).length === 0);
+}
+
+{
+  const kinds = new Set();
+  for (let i = 0; i < 40; i++) for (const zone of ["residential", "downtown", "tokyo", "commercial", "campus"]) {
+    for (const p of planStreet(road({ id: `k${i}${zone}`, zone, type: i % 2 ? "arterial" : "shoppingStreet", width: i % 2 ? 22 : 8 })).props) kinds.add(p.k);
+  }
+  for (const k of [...kinds, "yardTree", "shrub", "shed"]) {
+    const pieces = propPieces({ k, v: 3, len: 9 });
+    ok(`${k}: has a shape made of finite numbers`, pieces.length > 0 && pieces.every((q) => (q.b ?? q.cyl ?? q.cone ?? q.tris.flat()).every(Number.isFinite)));
+  }
+}
+
+{
+  let s = 1;
+  const rng = () => (s = (s * 48271) % 2147483647) / 2147483647;
+  const roads = [];
+  for (let i = -4; i <= 4; i++) for (let j = -4; j < 4; j++) {
+    roads.push({ a: { x: i * 100, y: j * 100 }, b: { x: i * 100, y: (j + 1) * 100 }, width: 11, e: { type: "local" } });
+  }
+  const focus = { x: 0, z: 0 };
+  const crowd = createCrowd({ roads, rng, count: 24, focus });
+  const offRoad = () => crowd.walkers.every((w) => roads.every((r) => Math.abs(w.x - r.a.x) > 5.5 || w.z < r.a.y || w.z > r.b.y));
+  ok("walkers are all out", crowd.walkers.length === 24 && crowd.walkers.every((w) => w.road));
+  ok("on the sidewalk, not the road", offRoad() && crowd.walkers.every((w) => Math.abs(Math.abs(w.x - w.road.a.x) - 5.5 - WALK_IN) <= 0.21));
+  for (let i = 0; i < 600; i++) crowd.step(0.1, focus);
+  ok("still on the sidewalk after a minute", offRoad());
+  const before = crowd.walkers.map((w) => w.z);
+  crowd.step(1, focus);
+  ok("they walk", crowd.walkers.some((w, i) => Math.abs(w.z - before[i]) > 0.5));
+  const away = { x: 300, z: 300 };
+  crowd.step(0.1, away);
+  ok("they follow the eye across town", crowd.walkers.every((w) => Math.hypot(w.x - away.x, w.z - away.z) <= 141));
+  ok("and are not put down in front of it", crowd.walkers.filter((w) => Math.hypot(w.x - away.x, w.z - away.z) < 30).length === 0);
+  ok("no streets, no crash", createCrowd({ roads: [], rng, count: 3, focus }).walkers.length === 3);
+}
+
+console.log(`verifyStreetscape: ${pass}/${pass + fail}`);
+process.exit(fail ? 1 : 0);

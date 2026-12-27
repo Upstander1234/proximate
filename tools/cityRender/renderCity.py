@@ -112,6 +112,35 @@ for p in meta["parts"]:
     ob = bpy.data.objects.new(p["name"], me)
     scene.collection.objects.link(ob)
 
+# Parked cars: each model loaded once, scaled to its real size, then copied to each space.
+models = {}
+def car_model(kind, size):
+    if kind not in models:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, "public/models/vehicles", kind + ".glb"))
+        new = [o for o in bpy.data.objects if o not in before]
+        bpy.context.view_layer.update()
+        parts = [(o.data, o.matrix_world.copy()) for o in new if o.type == "MESH"]
+        pts = [m @ v.co for d, m in parts for v in d.vertices]
+        lo = [min(p[i] for p in pts) for i in range(3)]; hi = [max(p[i] for p in pts) for i in range(3)]
+        for o in new:
+            bpy.data.objects.remove(o)
+        # The model's length runs along Blender y after import.
+        scale = (size["w"] / (hi[0] - lo[0]), size["len"] / (hi[1] - lo[1]), size["h"] / (hi[2] - lo[2]))
+        models[kind] = (parts, scale, lo[2])
+    return models[kind]
+
+from mathutils import Matrix
+for c in meta.get("cars", []):
+    parts, scale, floor = car_model(c["kind"], c)
+    # glTF forward (+z) arrives as -y; yaw is measured from north, clockwise.
+    place = (Matrix.Translation((c["x"], c["z"], 0)) @ Matrix.Rotation(math.pi - c["yaw"], 4, "Z")
+             @ Matrix.Diagonal((*scale, 1)) @ Matrix.Translation((0, 0, -floor)))
+    for data, m in parts:
+        ob = bpy.data.objects.new("parked", data)
+        ob.matrix_world = place @ m
+        scene.collection.objects.link(ob)
+
 # Sky light and sun, as in render/photoreal.js.
 world = bpy.data.worlds.new("sky"); scene.world = world; world.use_nodes = True
 env = world.node_tree.nodes.new("ShaderNodeTexEnvironment")

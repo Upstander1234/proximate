@@ -13,6 +13,7 @@
 // (pull right / freeze / oblivious) applies until the ambulance has passed.
 import { drawDriver, driverParams, idmAccel, drawSirenReaction, accumulateNotice, NOTICE_THRESHOLD } from "./driver.js";
 import { signalState, approachGroup } from "../world/buildWorld.js";
+import { PARK_W, parkingOn, travelWidth } from "../world/streetRules.js";
 
 const MPH = 0.44704;
 const DEFAULT_WIDTH = { highway: 22, freeway: 22, ramp: 7, arterial: 14, shoppingStreet: 8, lane: 5, local: 9, alley: 5 };
@@ -58,7 +59,8 @@ export function route(g, fromId, toId) {
 }
 
 const laneOffset = (r, lane) => {
-  const per = Math.max(1, Math.floor(r.lanes / 2)), w = r.width / Math.max(1, r.lanes);
+  // Where cars park at the curb, the moving lanes share what is left.
+  const per = Math.max(1, Math.floor(r.lanes / 2)), w = travelWidth(r.e.type, r.width, r.lanes, r.e.bridge) / Math.max(1, r.lanes);
   return r.lanes === 1 ? 0 : w * (Math.min(lane, per - 1) + 0.5);
 };
 
@@ -356,7 +358,10 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
       // Lateral: Ornstein-Uhlenbeck lane wander with stationary sd = SDLP, plus a pull-over.
       const tau = 3; // s, wander correlation time; no anchor
       car.lat += (-car.lat / tau) * dt + car.p.sdlp * Math.sqrt((2 * dt) / tau) * gaussLite(rng);
-      const pullTarget = car.yielding && car.reaction === "pullRight" ? PULL_OFFSET_M : 0;
+      // Beside parked cars there is only the gap between them and the lane to pull into.
+      const r = car.edge;
+      const room = r && parkingOn(r.e.type, r.width, r.lanes, r.e.bridge) ? Math.max(0, r.width / 2 - PARK_W - laneOffset(r, car.lane) - 1) : PULL_OFFSET_M;
+      const pullTarget = car.yielding && car.reaction === "pullRight" ? Math.min(PULL_OFFSET_M, room) : 0;
       car.pull += Math.sign(pullTarget - car.pull) * Math.min(Math.abs(pullTarget - car.pull), 1.0 * dt);
 
       // On the last edge of the trip: choose the next destination now and splice it on.

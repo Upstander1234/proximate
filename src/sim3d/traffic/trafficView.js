@@ -3,49 +3,25 @@
 // box so the ambulance collides with it. Every car of a model is a thin instance of
 // ONE merged mesh, so a model costs one draw call however many cars are on the road
 // (the proposal's budget is about 300 draw calls; per-car meshes spent about 14 each). Map x -> Babylon x, map y -> Babylon z.
-import { LoadAssetContainerAsync, Matrix, Mesh, PhysicsAggregate, PhysicsShapeType, PhysicsMotionType, TransformNode, Vector3 } from "@babylonjs/core";
-import "@babylonjs/loaders/glTF";
+import { Matrix, PhysicsAggregate, PhysicsShapeType, PhysicsMotionType, TransformNode, Vector3 } from "@babylonjs/core";
+import { loadCarMesh } from "./carModels.js";
+import { CAR_SIZE } from "../world/streetRules.js";
 
 const MODEL = { sedan: "sedan", suv: "suv", suv2: "suv2", truck: "truck" };
-// Real lengths the models are scaled to: mid-size sedan 4.8 m, mid-size SUV 4.9 m,
-// full-size pickup 5.9 m. [A]
-const LENGTH_M = { sedan: 4.8, suv: 4.9, suv2: 4.9, truck: 5.9 };
 
 export async function createTrafficView(scene, traffic) {
   const root = new TransformNode("traffic", scene);
-  // One merged, scaled mesh per model kind. The Kenney models are 5 meshes each (body and four
-  // wheels) on one material; merging bakes the real-length scale and the wheels-on-y=0 lift in.
+  // One merged, scaled mesh per model kind (./carModels.js).
   const kinds = {};
   for (const k of new Set(Object.values(MODEL))) {
-    const container = await LoadAssetContainerAsync(`/models/vehicles/${k}.glb`, scene);
-    const inst = container.instantiateModelsToScene((n) => `${n}_${k}`, false, { doNotInstantiate: true });
-    const model = inst.rootNodes[0];
-    model.computeWorldMatrix(true);
-    const { min, max } = model.getHierarchyBoundingVectors(true);
-    const len = Math.max(max.z - min.z, max.x - min.x);
-    const s = LENGTH_M[k] / len;
-    const meshes = model.getChildMeshes(false).filter((m) => m.getTotalVertices() > 0);
-    // Bake the scale and lift into each mesh, then detach it from the glTF root (which carries a handedness flip).
-    const lift = -min.y * s;
-    for (const m of meshes) {
-      m.computeWorldMatrix(true);
-      m.bakeTransformIntoVertices(m.getWorldMatrix().multiply(Matrix.Scaling(s, s, s)).multiply(Matrix.Translation(0, lift, 0)));
-      m.parent = null;
-      m.position.setAll(0); m.rotationQuaternion = null; m.rotation.setAll(0); m.scaling.setAll(1);
-    }
-    const merged = Mesh.MergeMeshes(meshes, true, true, undefined, false, false);
-    model.dispose();
-    merged.name = `traffic_${k}`;
-    merged.parent = root;
-    merged.isPickable = false;
-    merged.alwaysSelectAsActiveMesh = true;   // instances span the map; the GPU culls what is off screen
-    const b = merged.getBoundingInfo().boundingBox;
-    kinds[k] = { mesh: merged, w: b.maximum.x - b.minimum.x, h: b.maximum.y - b.minimum.y, cars: [], buf: null };
+    const mesh = await loadCarMesh(scene, k, `traffic_${k}`, root);
+    const b = mesh.getBoundingInfo().boundingBox;
+    kinds[k] = { mesh, w: b.maximum.x - b.minimum.x, h: b.maximum.y - b.minimum.y, cars: [], buf: null };
   }
   const views = traffic.cars.map((car) => {
     const kind = MODEL[car.kind] ?? "sedan";
     const K = kinds[kind];
-    car.len = LENGTH_M[kind];
+    car.len = CAR_SIZE[kind].len;
     // Collider: an animated box the size of the body, on its own collision group so
     // the ambulance's wheel rays (ground mask 1) do not ride on roofs.
     const box = new TransformNode(`car${car.id}_col`, scene);

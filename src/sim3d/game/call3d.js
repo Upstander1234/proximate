@@ -57,6 +57,8 @@ import { createTraffic, buildRoadGraph, route, tripPolyline } from "../traffic/t
 import { createAutoDriver, roadUnder, trimStart } from "../vehicle/autoDriver.js";
 import { createTransport, extendToBay } from "../call/transport.js";
 import { createTrafficView } from "../traffic/trafficView.js";
+import { createParkedCars } from "../world/parkedCars.js";
+import { createCrowd } from "../people/crowd.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { loadScenario } from "../call/scenario3d.js";
 import { spawnCallScene } from "../call/callStage.js";
@@ -146,7 +148,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const TIME_SCALE = Math.max(0.1, Math.min(20, Number(qs.get("timescale") ?? 1)));
   // The city is the default; ?map=slice is the small test map, ?world=lot the flat test lot.
   const MAP = gameMap(qs.get("map") ?? "city");
-  const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3) }) : null;
+  const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true }) : null;
   if (!world) {
     const ground = MeshBuilder.CreateBox("ground", { width: 600, height: 1, depth: 600 }, scene);
     ground.position.y = -0.5; ground.material = mat(0.32, 0.34, 0.33);
@@ -234,6 +236,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const nCars = Number(qs.get("cars") ?? (MAP.id === "slice" ? 24 : 90)); // [G] the city is four times the area
   const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, hour: CALL_HOUR, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
+  const parkedCars = world ? await createParkedCars(scene, world) : null;
   // The call, loaded as data (?scen=, default `od`), at the map's call address: dispatched 15 s in (or press P).
   const SCEN_KEY = qs.get("scen") ?? "od";
   const sc = loadScenario(SCEN_KEY);
@@ -351,35 +354,32 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const b = walkUp.plan.rooms.landing, w0 = walkUp.worldAt(b.x, b.z, b.floor);
     scenePeople.bystander.root.position.set(w0.x, w0.y, w0.z);
   }
-  // Pedestrians walking loops on the lot.
+  // Passers-by: on the sidewalks round the player in the city (?peds=N, default 24), walking
+  // loops on the test lot.
+  const nPeds = world ? Math.max(0, Math.min(60, Number(qs.get("peds") ?? 24))) : 8; // [G]
+  const crowdRng = mulberry32(SEED + 101);
   const peds = [];
-  for (let i = 0; i < 8; i++) {
-    const p = await spawnPerson(scene, randomLook(rng), { name: `ped${i}` });
-    const r = 8 + rng() * 14, a0 = rng() * Math.PI * 2, cx = (rng() - 0.5) * 30, cz = 20 + rng() * 40;
-    peds.push({ p, r, a: a0, cx, cz, v: 1.1 + rng() * 0.4, dir: rng() < 0.5 ? 1 : -1, phase: 0 });
+  for (let i = 0; i < nPeds; i++) {
+    const p = await spawnPerson(scene, randomLook(crowdRng), { name: `ped${i}` });
+    const r = 8 + crowdRng() * 14, a0 = crowdRng() * Math.PI * 2, cx = (crowdRng() - 0.5) * 30, cz = 20 + crowdRng() * 40;
+    peds.push({ p, r, a: a0, cx, cz, v: 1.1 + crowdRng() * 0.4, dir: crowdRng() < 0.5 ? 1 : -1, phase: 0 });
   }
-  // In the world, pedestrians pace the sidewalks of the road the ambulance starts on.
-  const walkway = world ? sidewalkOf(world) : null;
-  function sidewalkOf(w) {
-    const st = w.station, r = w.roads.find((x) => x.e.from === st.id || x.e.to === st.id);
-    const dx = r.b.x - r.a.x, dz = r.b.y - r.a.y, L = Math.hypot(dx, dz);
-    return { a: r.a, ux: dx / L, uz: dz / L, L, off: r.width / 2 + 1.25 };
-  }
-  if (walkway) for (const q of peds) { q.s = 15 + rng() * (walkway.L - 30); q.side = rng() < 0.5 ? 1 : -1; }
+  const crowd = world ? createCrowd({ roads: world.roads, rng: crowdRng, count: nPeds, focus: { x: chassis.position.x, z: chassis.position.z } }) : null;
   function stepPeds(dt) {
-    if (walkway) {
-      const W = walkway;
-      for (const q of peds) {
-        q.s += q.dir * q.v * dt;
-        if (q.s < 10 || q.s > W.L - 10) { q.dir = -q.dir; q.s = Math.min(Math.max(q.s, 10), W.L - 10); }
-        q.phase += (q.v * dt) / 1.4;
+    if (crowd) {
+      const eye = scene.activeCamera?.globalPosition;
+      crowd.step(dt, eye ?? chassis.position);
+      crowd.walkers.forEach((w, i) => {
+        const q = peds[i];
+        q.p.root.setEnabled(!!w.road);
+        if (!w.road) return;
         // Sidewalk top is the curb height (0.15 m).
-        q.p.root.position.set(W.a.x + W.ux * q.s + W.uz * W.off * q.side, 0.15, W.a.y + W.uz * q.s - W.ux * W.off * q.side);
+        q.p.root.position.set(w.x, 0.15, w.z);
         q.p.root.rotationQuaternion = null;
-        q.p.root.rotation.set(0, Math.atan2(W.ux * q.dir, W.uz * q.dir) + Math.PI, 0);
-        q.p.setPose("walk", q.phase);
-        if (scene.activeCamera) q.p.lod(scene.activeCamera.globalPosition, q.phase);
-      }
+        q.p.root.rotation.set(0, w.yaw + Math.PI, 0);
+        q.p.setPose("walk", w.phase);
+        if (eye) q.p.lod(eye, w.phase);
+      });
       return;
     }
     for (const q of peds) {
@@ -1479,6 +1479,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       for (let i = 0; i < n; i++) traffic.step(1 / 60, clock.simTime - (n - 1 - i) / 60, amb);
       trafficView.sync();
     }
+    parkedCars?.sync();
     if (patientRt && call.state.phase !== "available") {
       // The caller only asks a crew who could answer (call/family.js).
       const caller = scenePeople.bystander?.root.getAbsolutePosition();
