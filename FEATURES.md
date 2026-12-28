@@ -8,6 +8,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## 3D call
 
 - A shift starts on foot in EMS Station 1, picked from the city map: day room, bunks, the ambulance in the bay, and 90 seconds to look round before the tones drop.
+- Type I and Type II ambulances rebuilt to real sizes with the Type III's level of detail: Type I a box module on a hooded pickup chassis with dual rear wheels, Type II a high-roof van with a curb-side slider.
 - Sign on in the station before a call: your lockers set your certification (EMR to Unlimited) and the ambulance sets your unit (BLS or ALS). Patient actions above your certification are greyed out.
 - First person looks like body camera footage: a chest-high wide lens, sway from walking, turning and kneeling, auto exposure, grain, compression and a date stamp. Settings turn it off or turn the shake down, and Reduced motion stills it.
 - Stock your bags at the station's supply shelves: turn on limited supplies, set what you carry and the spares on the truck, and top up from the truck at an open door.

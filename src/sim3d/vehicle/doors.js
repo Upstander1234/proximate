@@ -14,7 +14,7 @@ const DOORS = {
 const DEG_PER_S = 140; // [A] an unhurried swing by hand
 const UP = new Vector3(0, 1, 0);
 
-/** Returns null for a model with no door nodes (Types I and II, or the plain box). */
+/** Returns null for a model with no door nodes (the plain box). */
 export function createDoors(scene) {
   const doors = {};
   for (const [id, d] of Object.entries(DOORS)) {
