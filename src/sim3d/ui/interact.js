@@ -22,9 +22,13 @@ import { ensureLook, FONT, INK } from "./look.js";
 
 const Z = 20;
 const RADIUS = 150;        // px from the crosshair to the root ring
-const CHILD_GAP = 30;      // px between stacked children
-const COL_GAP = 120;       // px from a branch to its children's column
-const EDGE = 90;           // px kept clear of the window edge, so a deep column stays readable
+const ROUND_MAX = 8;       // more entries than this overlap on a circle, so they open as two arcs
+const ROW_GAP = 40;        // px between the rows of an arc
+const ARC_IN = 24;         // px from the middle to the inner edge of an arc's end rows
+const ARC_BOW = 100;       // px further out that the middle rows of an arc sit
+const CHILD_GAP = 32;      // px between stacked children
+const COL_GAP = 10;        // px from a branch to its children's column
+const EDGE = 8;            // px kept clear of the window edge, so a deep column stays readable
 
 // The pills themselves are styled by look.js (.px-pill); these place the parts.
 const CSS = {
@@ -78,7 +82,8 @@ export function createInteraction({ host = document.body, signal, list = false }
     pills.length = 0;
   }
 
-  function pillFor(node, x, y) {
+  /** side: 0 centers the pill on x; 1 puts its left edge there, -1 its right edge. */
+  function pillFor(node, x, y, side = 0) {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.interact = node.id;
@@ -86,6 +91,7 @@ export function createInteraction({ host = document.body, signal, list = false }
     const disabled = !!val(node.disabled, state.ctx);
     b.className = "px-pill";
     b.style.left = `${x}px`; b.style.top = `${y}px`;
+    b.style.transform = `translate(${side > 0 ? "0" : side < 0 ? "-100%" : "-50%"},-50%)`;
     if (disabled) b.dataset.off = "1";
     if (state.highlight === node) b.dataset.on = "1";
     if (node.children) b.dataset.branch = "1";
@@ -131,42 +137,85 @@ export function createInteraction({ host = document.body, signal, list = false }
     extra("menu_close", "Close", () => close());
   }
 
+  /** An open column lies over some of the labels behind it: fade those right back, so no two read as one. */
+  function fade(column) {
+    const on = column.map((p) => p.getBoundingClientRect?.()).filter(Boolean);
+    for (const p of pills) {
+      if (column.includes(p) || state.path.some((x) => x.id === p.dataset.interact)) continue;
+      const r = p.getBoundingClientRect?.();
+      if (r && on.some((c) => r.left < c.right && c.left < r.right && r.top < c.bottom && c.top < r.bottom)) p.style.opacity = "0.12";
+    }
+  }
+
   function draw() {
     clear();
     if (column) { drawList(); return; }
-    const cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
+    const W = wrap.clientWidth, H = wrap.clientHeight, cx = W / 2, cy = H / 2;
     const n = state.nodes.length;
-    // The ring starts at the top and goes clockwise, so the first action is where
-    // the eye already is.
-    state.nodes.forEach((node, i) => {
-      const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, n);
-      node._depth = 0;
-      node._at = { x: cx + Math.cos(a) * RADIUS, y: cy + Math.sin(a) * RADIUS, a };
-      pillFor(node, node._at.x, node._at.y);
-    });
+    // _at is where a branch's children hang from: its outer edge, its row and which way is out.
+    const place = (node, x, y, side, dir) => {
+      const w = pillFor(node, x, y, side).offsetWidth || 0;
+      node._at = { x: x + (side ? side * w : dir * w / 2), y, dir };
+    };
+    // The entries start at the top and go clockwise, so the first action is where
+    // the eye already is: round a circle when they fit on one, else down the right
+    // arc and up the left, where no label covers another.
+    let below = 24;
+    if (n <= ROUND_MAX) {
+      state.nodes.forEach((node, i) => {
+        const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, n);
+        node._depth = 0;
+        place(node, cx + Math.cos(a) * RADIUS, cy + Math.sin(a) * RADIUS, 0, Math.sign(Math.cos(a)) || 1);
+      });
+    } else {
+      const half = Math.ceil(n / 2);
+      // Placed in ring order, whichever arc an entry is on, so labels() reads clockwise.
+      state.nodes.forEach((node, k) => {
+        const dir = k < half ? 1 : -1;
+        const count = dir > 0 ? half : n - half;
+        const i = dir > 0 ? k : n - 1 - k; // row from the top: the left arc is filled upward
+        const mid = (count - 1) / 2;
+        const t = mid ? (i - mid) / mid : 0;
+        node._depth = 0;
+        place(node, cx + dir * (ARC_IN + ARC_BOW * Math.sqrt(1 - 0.9 * t * t)), cy + (i - mid) * ROW_GAP, dir, dir);
+      });
+      below = ((half - 1) / 2) * ROW_GAP + 28;
+    }
+    caption.style.top = `calc(50% + ${below}px)`; // under the arcs, so a long reason is not covered
     // Children stack outward from the branch they hang from, away from the
     // crosshair, so the mouse keeps moving in one direction to reach them. A
-    // column that would run off the window stops at the edge and shares the one
+    // column that would run off the window stops at the edge and lies over the one
     // before it, which is cramped but still reachable.
     const shown = [];
     for (let level = 0; level < state.path.length; level++) {
       const ex = state.path[level];
       if (!ex._at) break;
       const kids = val(ex.children, state.ctx) ?? [];
-      const dir = Math.sign(Math.cos(ex._at.a)) || 1;
-      const x = Math.max(EDGE, Math.min(Math.max(EDGE, wrap.clientWidth - EDGE), ex._at.x + dir * COL_GAP));
+      const { dir } = ex._at;
+      const x = ex._at.x + dir * COL_GAP;
+      const tall = (kids.length - 1) * CHILD_GAP;
+      const top = Math.max(20, Math.min(ex._at.y - tall / 2, H - 20 - tall));
+      const column = [];
       kids.forEach((k, i) => {
-        const y = ex._at.y + (i - (kids.length - 1) / 2) * CHILD_GAP;
+        const y = top + i * CHILD_GAP;
         k._depth = (ex._depth ?? 0) + 1;
-        k._at = { x, y, a: ex._at.a };
         // children may be a function, so each draw hands back fresh objects: carry
         // the open chain and the highlight over to them by id, or the pill the mouse
         // is on loses its highlight and a deeper branch stops drawing.
         if (state.highlight?.id === k.id) state.highlight = k;
         const at = state.path.findIndex((x2) => x2.id === k.id);
         if (at > level) state.path[at] = k;
-        pillFor(k, x, y);
+        place(k, x, y, dir, dir);
+        column.push(pills[pills.length - 1]);
       });
+      // Now that the column's width is known, pull it back inside the window.
+      const wide = Math.max(0, ...column.map((p) => p.offsetWidth || 0));
+      const over = dir > 0 ? x + wide - (W - EDGE) : EDGE - (x - wide);
+      if (over > 0 && wide) {
+        column.forEach((p) => { p.style.left = `${x - dir * over}px`; });
+        for (const k of kids) k._at.x -= dir * over;
+      }
+      fade(column);
       shown.push(...kids);
     }
     state.kids = shown;
