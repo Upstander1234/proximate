@@ -40,6 +40,7 @@ import { LIB, PROC_ACTS, bpMinigameSite, bpAttemptsKey, bpMinigamePat, manualBpR
   OVERVIEW_LOG_KINDS, zthMishap } from "./actions.js";
 import { ankleFindingVisible, iceOffered } from "./campaign/ankle.js";
 import { zthStart } from "./campaign/zthStart.js";
+import { EXIT_PHASES } from "./sim3d/story/keys.js";
 import { MODES, genUnits, myVehicle, seatsFor, totalSeatsFor, topLevel, blsAmbulance, KINDS, VEHICLE_KIND_ORDER, DEFAULT_ALLOWED,
   DEPARTMENT_ORDER, DEPARTMENT_KINDS, DEFAULT_ALLOWED_DEPARTMENTS, effectiveAllowedKinds, toAllowedSet, KIND_LEVELS, KIND_MIN_LEVEL_N, bagsForVehicle,
   failChance, effectiveCrewMorale, randRange,
@@ -1343,9 +1344,11 @@ function StickyLog({count,children,...props}){
   return <div {...props} ref={ref} onScroll={e=>{pinned.current=isNearBottom(e.currentTarget);}}>{children}</div>;
 }
 
-export default function App({onHome,onOpen3d}={}){
+// `embed`: the 3D story's screens (sim3d/story/StoryScreens.jsx) run this component on their own save.
+export default function App({onHome,onOpen3d,embed}={}){
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
-  const [g,setG]=useState(blank);
+  const [g,setG]=useState(()=>embed?{...blank(),...embed.state}:blank());
+  useEffect(()=>{embed?.onState(g);if(embed&&EXIT_PHASES.has(g.phase)) embed.onExit();},[g]); // eslint-disable-line react-hooks/exhaustive-deps
   // Free-text "talk to the patient" input (replaces the old fixed SAMPLE/
   // OPQRST buttons — see askPatientFreeText below). Local component state,
   // not part of `g`: it's a draft the player is typing, not something a
@@ -7241,7 +7244,11 @@ export default function App({onHome,onOpen3d}={}){
       exposed:initialExposure(SCEN[scen].clothing),shoesOff:initialShoes(SCEN[scen].clothing)},s.level?LEVELS[s.level].n:0);
   });
   if(g.phase==="life"||(g.phase==="campaignArrivalPrompt"&&g.life&&!g.lifeShiftReady)){
-    return (<Shell g={g} setG={setG} css={css}><LifeHub g={g} setG={setG} onStartCallShift={startCallShift} onRunCall={runLifeCall}/></Shell>);
+    // In the 3D story, a shift after Chapter 1 is paged in the city, and a call the city can play runs there.
+    const startShift=embed&&g.ch1Done?(jobId)=>setG(s=>embed.startShift(s,jobId)):startCallShift;
+    const runCall=()=>{if(!embed?.runIn3d(g)) runLifeCall();};
+    return (<Shell g={g} setG={setG} css={css}><LifeHub g={g} setG={setG} onStartCallShift={startShift} onRunCall={runCall}
+      initialPanel={embed?.panel??null} onPanelsClosed={embed?.close}/></Shell>);
   }
   if(g.phase==="campaignArrivalPrompt"){
     const isDebut=!g.arrivalPromptSeen;

@@ -80,11 +80,12 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Installs to a phone or iPad home screen as an app with its own icon (needs a connection to play).
 - A build finds its models, pictures and sounds when hosted in a subfolder.
 
-## Story mode in 3D (development page only)
+## Story mode in 3D
 
 - Every story location has a place in the city.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
 - One save shared with the 2D game, and a written review after a shift.
+- The phone, shops, car dealer, garage, job and course boards and story minigames open over the 3D city on the same save (the 2D screens for now).
 
 ## 2D game
 

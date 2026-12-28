@@ -406,10 +406,12 @@ function JobBoard({ g, set, onClose }) {
   );
 }
 
-export default function LifeHub({ g, setG, onStartCallShift, onRunCall }) {
+export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialPanel = null, onPanelsClosed = null }) {
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
   const [cat, setCat] = useState("daily");
-  const [panel, setPanel] = useState(null);
+  const [panel, setPanel] = useState(initialPanel);
+  // Opened straight onto one screen (the 3D city's phone, shop or garage): closing it leaves.
+  useEffect(() => { if (initialPanel && panel === null) onPanelsClosed?.(); }, [panel, initialPanel, onPanelsClosed]);
   // The hub fills what is left under the app header, and overlays sit below the measured top bar,
   // so nothing is clipped at the bottom or covered by a wrapped bar.
   const rootRef = useRef(null);
