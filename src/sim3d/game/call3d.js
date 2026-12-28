@@ -110,7 +110,8 @@ import { LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { createBayMove } from "../call/bayMove.js";
 import { crewAtBed } from "../call/edBay.js";
-import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
+import { PATROL_KIT, patrolStart, createPatrolResponse, createStuckWatch, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
+import { atPatrolSite } from "../call/patrolSites.js";
 import { publicUrl } from "../../publicUrl.js";
 import { onSceneSpots, parkedPose } from "../call/onScene.js";
 import { GRAVITY, MPH } from "../../world/units.js";
@@ -180,7 +181,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Dev only: ?timescale=N runs the whole sim N times faster (for automated checks).
   const TIME_SCALE = Math.max(0.1, Math.min(20, Number(qs.get("timescale") ?? 1)));
   // The city is the default; ?map=slice is the small test map, ?world=lot the flat test lot.
-  const MAP = gameMap(qs.get("map") ?? "city");
+  // ?site=N: a PATROL call's address, one of the campus houses (call/patrolSites.js).
+  const CITY = gameMap(qs.get("map") ?? "city");
+  const MAP = PATROL && qs.get("site") != null ? atPatrolSite(CITY, Number(qs.get("site"))) : CITY;
   const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true }) : null;
   if (!world) {
     const ground = MeshBuilder.CreateBox("ground", { width: 600, height: 1, depth: 600 }, scene);
@@ -1548,6 +1551,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   const curb = patrol ? curbStop(MAP, MAP.callAddress) : null;
   const emsRoute = () => { const poly = routeTo(curb.node, null); return poly ? endAtCurb(poly, curb) : null; };
+  const emsStuck = createStuckWatch(); // the crew walk the rest if the truck cannot get there
   const patrolHooks = patrol && {
     onScene: () => call.state.phase === "onScene",
     etaS: () => { const poly = emsRoute(); return poly ? emsEtaS(poly.len) : null; },
@@ -1559,7 +1563,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       partnerDriver = createPartnerDriver(poly);
     },
     arrived: () => {
-      const done = !!partnerDriver?.isDone();
+      if (!partnerDriver) return false;
+      const done = partnerDriver.isDone()
+        || emsStuck(clock.simTime, veh.forwardSpeed(), Math.hypot(chassis.position.x - curb.x, chassis.position.z - curb.y));
       if (done) { partnerDriver = null; if (controls && controls.state.siren !== "OFF") controls.press(controls.state.siren); }
       return done;
     },

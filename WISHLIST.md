@@ -106,7 +106,7 @@ Which list an item sits in is an estimate.
 - Chapters, story scenes and story minigames as 3D (they play on the 2D screens over the city today).
 - Home should follow the player's housing.
 - A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
-- Patrol calls placed where Chapter 1 puts them.
+- Chapter 1's outdoor frequent-flyer calls (the court, the wall by the campus store, the quad benches) staged outside. A PATROL shift swaps an indoor call in for them.
 
 ### Code cleanup
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
