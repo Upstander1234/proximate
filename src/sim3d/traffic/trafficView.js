@@ -15,8 +15,8 @@ export async function createTrafficView(scene, traffic) {
   const kinds = {};
   for (const k of new Set(Object.values(MODEL))) {
     const mesh = await loadCarMesh(scene, k, `traffic_${k}`, root);
-    const b = mesh.getBoundingInfo().boundingBox;
-    kinds[k] = { mesh, w: b.maximum.x - b.minimum.x, h: b.maximum.y - b.minimum.y, cars: [], buf: null };
+    // The body's size, not the mesh's bounds, which take in the mirrors.
+    kinds[k] = { mesh, w: CAR_SIZE[k].w, h: CAR_SIZE[k].h, cars: [], buf: null };
   }
   const views = traffic.cars.map((car) => {
     const kind = MODEL[car.kind] ?? "sedan";

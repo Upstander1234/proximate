@@ -2,7 +2,8 @@
 // against the moving lanes (world/streetRules.js) and where the passers-by walk (people/crowd.js).
 //   node src/scripts/verifyStreetscape.mjs
 import { planStreet, planYard, propPieces, propBounds, HYDRANT_CLEAR, PARK_CORNER, PARK_SPACE } from "../sim3d/world/streetscape.js";
-import { PARK_W, parkingOn, travelWidth, CAR_SIZE } from "../sim3d/world/streetRules.js";
+import { PARK_W, parkingOn, travelWidth, CAR_SIZE, VEHICLE_SIZE } from "../sim3d/world/streetRules.js";
+import { stationRigs, stationKinds } from "../sim3d/world/stationRigs.js";
 import { clipToNeighbors } from "../sim3d/world/facades.js";
 import { createCrowd, WALK_IN } from "../sim3d/people/crowd.js";
 import { slabRuns } from "../sim3d/world/sidewalkCut.js";
@@ -40,6 +41,15 @@ for (const [type, width] of [["local", 11], ["arterial", 22]]) {
   }
   for (const k of ["speed", "hours", "noPark", "cabinet", "bollard", "rack", "manhole", "drain"]) ok(`curb details: ${k} turns up`, seen.has(k));
   for (const face of ["speed", "hours", "noPark"]) ok(`sign ${face}: finite shape`, propPieces({ k: "sign", face, mph: 25, v: 1 }).every((q) => q.b.every(Number.isFinite)));
+}
+{
+  const gap = { px: 7, mx: 20, pz: 7, mz: 2 }, doors = { px: [[-0.5, 0.5]], mx: [[-2.1, 2.1]] };
+  const kinds = stationKinds("fireStation", { engine: 1, truck: 1 });
+  const spots = stationRigs({ kinds, X: 20, Z: 14, doors, gap, sides: ["mz", "px", "mx"] });
+  ok("a fire station parks its engine and aerial", spots.map((s) => s.kind).join() === "engine,ladder");
+  ok("station vehicles skip a side with no room", spots.every((s) => s.side !== "mz"));
+  ok("station vehicles stand off the wall and clear of the door", spots.every((s) => s.x > 20 && Math.abs(s.z) - VEHICLE_SIZE[s.kind].len / 2 >= 0.5));
+  ok("a police station parks two cars at most", stationKinds("policeStation", { patrol: 4 }).length === 2);
 }
 ok("a space is long enough for the longest car", Object.values(CAR_SIZE).every((s) => s.len < PARK_SPACE - 0.4));
 for (const [type, width] of [["lane", 5.5], ["shoppingStreet", 8]]) {

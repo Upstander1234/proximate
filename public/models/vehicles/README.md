@@ -1,5 +1,9 @@
 # Vehicle models — Kenney "Car Kit" (CC0)
 
+The `nw_*.glb` files are this project's own models (`src/assets/vehicles/street_vehicles.md`) and are
+what the 3D city draws. The rest of this page is about the downloaded ones, still used by the story
+showroom, the home garage and the old 2D game.
+
 Real, low-poly GLB vehicle models, sourced this session as the "stretch goal"
 half of the visual-realism pass (CLAUDE.md's item-1 priority: replace the
 primitive box-geometry vehicle exteriors with actual meshes). Downloaded

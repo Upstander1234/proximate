@@ -2,11 +2,12 @@
 // in. Presentation only: what the police mean for the call is call/police.js.
 import { MeshBuilder, StandardMaterial, Color3, TransformNode } from "@babylonjs/core";
 import { loadCarMesh } from "../traffic/carModels.js";
+import { VEHICLE_SIZE } from "../world/streetRules.js";
 import { spawnPerson, randomLook } from "./person.js";
 import { WALK_CYCLE_M } from "./clipPose.js";
 import { standIdle } from "./standIdle.js";
 
-const CAR = { len: 5.0, w: 1.9, h: 1.55 };   // [E] a police pursuit sedan
+const CAR = VEHICLE_SIZE.police;
 const UNIFORM = { role: "police", shoes: "#0F0F12" };
 const DRIVE_FROM_M = 45, DRIVE_S = 6;        // [G] how far back the car is first seen
 const WALK = 1.4, CLIMB = 0.8;               // [G] m/s on the flat and on the stairs
@@ -21,7 +22,7 @@ const IDLE_APART_S = 5.3;                    // [G] s: how far apart two officer
  */
 export async function createPoliceView(scene, { spot, routes, rng, enter = () => {}, arrived = () => {}, blocked = () => false }) {
   const root = new TransformNode("police", scene);
-  const car = await loadCarMesh(scene, "police", "police_car", root, CAR);
+  const car = await loadCarMesh(scene, "police", "police_car", root);
   const holder = new TransformNode("police_body", scene);
   holder.parent = root;
   car.parent = holder;

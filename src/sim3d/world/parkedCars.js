@@ -3,7 +3,7 @@
 // One thin-instanced mesh per model, so a street full of cars costs a few draw calls.
 import { Matrix, TransformNode } from "@babylonjs/core";
 import { loadCarMesh } from "../traffic/carModels.js";
-import { CAR_SIZE } from "./streetRules.js";
+import { VEHICLE_SIZE } from "./streetRules.js";
 
 // Multiplied over the model's own colors, so one model does not read as one car copied.
 const PAINT = [[1, 1, 1], [0.55, 0.62, 0.8], [0.34, 0.35, 0.38], [1, 0.62, 0.55], [0.66, 0.86, 0.72], [0.85, 0.82, 0.74]];
@@ -11,7 +11,7 @@ const PAINT = [[1, 1, 1], [0.55, 0.62, 0.8], [0.34, 0.35, 0.38], [1, 0.62, 0.55]
 export async function createParkedCars(scene, world) {
   const root = new TransformNode("parked", scene);
   const kinds = {};
-  for (const k of Object.keys(CAR_SIZE)) kinds[k] = await loadCarMesh(scene, k, `parked_${k}`, root);
+  for (const k of Object.keys(VEHICLE_SIZE)) kinds[k] = await loadCarMesh(scene, k, `parked_${k}`, root);
   let version = -1;
   const m = new Matrix();
   function sync() {

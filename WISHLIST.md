@@ -31,7 +31,7 @@ Which list an item sits in is an estimate.
 
 ## 2. Looks
 
-- Vehicles, what is left of the realism pass: the Type III cab inside, the Type I and II ambulances (`ambulance_types12.py`, not rebuilt yet; use `vehicle_detail.py`), police and fire vehicles, and better civilian cars.
+- Vehicles, what is left of the realism pass: the Type III cab inside, the Type I and II ambulances (`ambulance_types12.py`, not rebuilt yet; use `vehicle_detail.py`), the other fire apparatus (rescue, hazmat, brush, water tender, airport and lifeguard units), and patrol car interiors. The story showroom and garage still use the old Kenney cars.
 - Body camera look: compare it with the reference footage on a real screen, and measure its frame rate on a real GPU.
 - Photoreal look: every object, the patient body, no placeholders.
 - Photoreal lighting and materials, next: check the porcelain and car paint gloss on a real screen; measure the new contact shading's frame cost on a real graphics card; in a software test browser the road drew as grass from a low camera behind the ambulance, check that on a real screen.

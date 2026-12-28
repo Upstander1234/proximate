@@ -26,7 +26,8 @@ import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
 import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
 import { KNOCKABLE, KNOCK_MPS, inPath } from "../../world/gravity.js";
 import { planFill, FILL_REACH, FILL_VIEW } from "./streetFill.js";
-import { PARK_W, parkingOn, CAR_SIZE, travelWidth, ROAD_Y } from "./streetRules.js";
+import { PARK_W, parkingOn, CAR_SIZE, VEHICLE_SIZE, travelWidth, ROAD_Y } from "./streetRules.js";
+import { stationRigs, stationKinds } from "./stationRigs.js";
 import { slabRuns } from "./sidewalkCut.js";
 import { STEP_GROUP } from "../player/onFoot.js";
 import { SIDEWALK_WIDTH_M, CURB_HEIGHT_M } from "../../world/units.js";
@@ -943,6 +944,35 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // What has been knocked over is no longer part of its street: it lies where it fell.
   const knocked = new Set(), fallen = [];
   const propKey = (p) => `${p.k}:${p.x.toFixed(2)}:${p.z.toFixed(2)}`;
+  /** A fire or police station's vehicles, parked outside it (./stationRigs.js). */
+  function stationCars(rec) {
+    const kinds = stationKinds(rec.bld.type, rec.bld.vehicles);
+    if (!kinds.length) return [];
+    const { pos, rotY, layout: { X, Z, shellDoors, streetDoor } } = rec, cos = Math.cos(rotY), sin = Math.sin(rotY);
+    const site = siteFor(rec);
+    // Where they can be seen from the street: the side nearest one, the street door's, the
+    // apparatus bay's, then any other.
+    const sides = [...new Set([site.front, streetDoor.side, ...(shellDoors.mx?.some(([a, b]) => b - a >= 3) ? ["mx"] : []), ...SIDES])]
+      .filter((s) => s && !site.hidden.has(s));
+    // Not on the player's own corner (keepOuts' first), and not into a neighbor.
+    const mine = map.station ? keepOuts()[0] : null;
+    return stationRigs({ kinds, X, Z, doors: shellDoors, gap: site.gap, sides }).map((s) => {
+      const alongZ = s.side === "px" || s.side === "mx";
+      return {
+        kind: s.kind, x: pos.x + s.x * cos + s.z * sin, z: pos.y - s.x * sin + s.z * cos,
+        yaw: rotY + (alongZ ? 0 : Math.PI / 2) + (s.out < 0 ? Math.PI : 0), tint: 0,
+      };
+    }).filter((c) => {
+      const half = VEHICLE_SIZE[c.kind].len / 2, fx = Math.sin(c.yaw), fz = Math.cos(c.yaw);
+      return [-half, 0, half].every((d) => {
+        const x = c.x + fx * d, y = c.z + fz * d;
+        return (!mine || Math.hypot(mine.x - x, mine.y - y) > mine.r) && plansNear(x, y, 60).every((o) => {
+          const dx = x - o.pos.x, dz = y - o.pos.y, oc = Math.cos(o.rotY), os = Math.sin(o.rotY);
+          return Math.abs(dx * oc - dz * os) > o.layout.X + 1.3 || Math.abs(dx * os + dz * oc) > o.layout.Z + 1.3 || o === rec;
+        });
+      });
+    });
+  }
   function buildStreet(i, j) {
     const key = `${i},${j}`, batch = makeBatch((k) => k, tint), fill = makeBatch((k) => k, tint), specs = [], cars = [];
     const here = (p) => Math.floor(p.x / CELL) === i && Math.floor(p.z / CELL) === j;
@@ -978,7 +1008,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         if (!keep.some((k) => Math.hypot(k.x - p.x, k.y - p.y) < k.r)) cars.push({ kind, x: p.x, z: p.y, yaw: a.yaw + Math.PI, tint: tintN });
       }
     }
-    for (const c of cars) solid("scol_car", c.x, CAR_SIZE[c.kind].h / 2, c.z, CAR_SIZE[c.kind].w, CAR_SIZE[c.kind].h, CAR_SIZE[c.kind].len, c.yaw);
+    if (parked) for (const rec of grid.get(key) ?? []) cars.push(...stationCars(rec));
+    for (const c of cars) solid("scol_car", c.x, VEHICLE_SIZE[c.kind].h / 2, c.z, VEHICLE_SIZE[c.kind].w, VEHICLE_SIZE[c.kind].h, VEHICLE_SIZE[c.kind].len, c.yaw);
     // The lot fill is its own set of meshes, so a far cell can leave it undrawn.
     const filled = meshesFrom(fill.lists, `st_${i}_${j}_fill`);
     const meshes = [...meshesFrom(batch.lists, `st_${i}_${j}`), ...filled];
@@ -1443,6 +1474,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       }
     }
     if (bld.zone === "commercial") later(pos.x, pos.y, () => apron(rec));
+    // Pavement under a station's own vehicles, so they do not stand on the grass.
+    if (parked && stationKinds(bld.type, bld.vehicles).length) later(pos.x, pos.y, () => {
+      for (const c of stationCars(rec)) {
+        const v = VEHICLE_SIZE[c.kind];
+        add(flatBox("apron", c.x, c.z, v.len + 1.4, v.w + 1.6, 0, ROAD_Y, c.yaw), "apron", PALETTE.asphalt);
+      }
+    });
     buildingRecords.push({ id: bld.id, type: bld.type, name: bld.name, pos, height: h, floors,
       get footprint() { return rec.fp; }, get stair() { return rec.layout.stair; }, get plan() { return rec.layout.plan; }, get rotY() { return rec.rotY; } });
   }
