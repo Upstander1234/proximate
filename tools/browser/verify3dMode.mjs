@@ -38,7 +38,12 @@ await pg.waitForTimeout(3000);
 await pg.keyboard.up("KeyW");
 
 await pg.keyboard.press("Escape");
-await pg.getByRole("button", { name: "Leave" }).click();
+const leaveBtn = () => pg.getByRole("button", { name: "Leave", exact: true });
+await leaveBtn().click();
+await pg.getByRole("button", { name: "Stay" }).click();
+check("Leave asks first, and Stay keeps the call", await pg.evaluate(() => !!document.querySelector("canvas")) && await leaveBtn().isVisible());
+await leaveBtn().click();
+await pg.getByRole("button", { name: "Yes, leave" }).click();
 await pg.waitForTimeout(500);
 check("leaving removes the scene", await pg.evaluate(() => !document.querySelector("canvas")));
 check("leaving returns to the home screen", await pg.getByRole("button", { name: "Run a call" }).isVisible());
