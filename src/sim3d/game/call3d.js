@@ -31,7 +31,7 @@ import { createScenePpe, SPLASH_CLOSE_M } from "../call/scenePpe.js";
 import { createPatientLight, signsInLight } from "../call/patientLight.js";
 import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
-import { bodyRoot } from "../world/walkUpPosture.js";
+import { bodyRoot, BODY_HALF, STATURE } from "../world/walkUpPosture.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createTutorial } from "../ui/tutorial.js";
@@ -42,7 +42,7 @@ import { partnerById } from "../../call/partnerRoster.js";
 import { createPartnerMover } from "../people/partnerMover.js";
 import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
-import { Engine, Scene, Vector3, HavokPlugin, MeshBuilder, PhysicsAggregate, PhysicsShapeType, UniversalCamera, StandardMaterial, Color3, Ray } from "@babylonjs/core";
+import { Engine, Scene, Vector3, HavokPlugin, MeshBuilder, PhysicsAggregate, PhysicsShapeType, UniversalCamera, StandardMaterial, Color3, Ray, Quaternion } from "@babylonjs/core";
 import { createRaycastVehicle, AMBULANCE_TYPES } from "../vehicle/raycastVehicle.js";
 import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleModel.js";
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
@@ -230,6 +230,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // them back in. The rules live in stretcher.js, the model only shows them.
   const cot = model ? createStretcher({ site: "mount" }) : null;
   let bayScene = null, bayBusy = false, bayAnchored = false, bayMove = null, onBay = false;
+  let cotDeckH = FLOOR_H;   // the cot deck's height, for the body lying on it (cotView.sync)
   const cotView = cot ? await createStretcherView(scene, { lightDir: new Vector3(-0.4, -1, 0.3) }) : null;
   // Mounted: on the box floor, on the compartment's own cot rails, head end
   // toward the cab. The rails put the cot's centerline at Blender x 0.43, which
@@ -396,7 +397,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // root sits above that storey's floor, worked out from the same hip and seat figures callStage
   // uses, so a sitter is on the cushion and not through it.
   const placePatient = () => {
-    if (onBay) return;   // across to the hospital's bed: the bay owns the body now
+    if (onBay || cot?.state.patient) return;   // on the cot or the hospital's bed: that carries the body now
     const q = apartment.patient;
     const at = bodyRoot(q, sc.sex === "female" ? "b" : "a");
     const w = walkUp.worldAt(at.x, at.z, q.floor);
@@ -671,10 +672,27 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (pt && !cotNear(pt, 6)) { say(`Bring the cot to ${pr.obj} first.`); return false; }
       if (!cot.loadPatient({ id: "patient" })) return false;
       say("You move the patient onto the cot.");
-      if (scenePeople.patient) scenePeople.patient.root.setEnabled(false);
+      lieOnCot();
       return true;
     }
     return false;
+  }
+  /** The body rides the cot: parented to it, so it rolls, loads and drives with it. */
+  function lieOnCot() {
+    const pt = scenePeople.patient;
+    if (!pt) return;
+    scenePeople.facing = null;
+    const anim = scenePeople.body?.anim;
+    if (anim) { anim.hostRolls = true; anim.setPosture("supine"); }
+    pt.root.parent = cotView.host;
+    setOnCot(pt);
+  }
+  /** Feet toward the foot end, head at +z (the model's head end), on whatever height the deck is at. */
+  function setOnCot(pt) {
+    pt.root.position.set(0, cotDeckH + BODY_HALF, -STATURE[sc.sex === "female" ? "b" : "a"] / 2);
+    // A turn onto a side is about the body's own long axis, so it goes on before the lying-down pitch.
+    pt.root.rotationQuaternion = Quaternion.RotationAxis(Vector3.Right(), Math.PI / 2)
+      .multiply(Quaternion.RotationAxis(Vector3.Up(), -(scenePeople.body?.anim?.rollAngle ?? 0)));
   }
   const COT_KEYS = new Set(["KeyU", "BracketLeft", "BracketRight", "KeyR", "KeyT", "KeyG"]);
   on("keydown", (e) => { if (COT_KEYS.has(e.code) && !e.repeat) cotAction(e.code); });
@@ -691,9 +709,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function labelOfMesh(m) {
     if (!m) return "";
     if (isConsole(m)) return "Light and siren head";
-    if (underCot(m)) return "The cot";
     if (monitor && isUnder(m, monitor.root)) return "The monitor";
     if (scenePeople.patient && isUnder(m, scenePeople.patient.root)) return "The patient";
+    if (underCot(m)) return "The cot";
     if (partnerPerson && isUnder(m, partnerPerson.root)) return PATROL ? "The county crew" : "Your partner";
     if (scenePeople.bystander && isUnder(m, scenePeople.bystander.root)) return `${Poss} ${staging.bystander.label}`;
     const inside = walkUp?.labelOf(m);
@@ -1055,7 +1073,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // places offered are scanned off the floor as it stands, so shoving the coffee table out of the
   // way changes what the ring says, and a route a body will not go down is refused with its reason.
   if (apartment && walkUp) menu.addProvider((ctx) => {
-    if (ctx.self || !ctx.onFoot) return [];
+    if (ctx.self || !ctx.onFoot || cot?.state.patient || onBay) return [];
     const p = scenePeople.patient;
     if (!p || !ctx.mesh || !isUnder(ctx.mesh, p.root) || ctx.distance > 2.2) return [];
     if (apartment.dragging) return [{ id: "apt_drag_busy", label: "Moving them", disabled: () => true, reason: "You are already moving them." }];
@@ -1113,7 +1131,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         onBay = true;
         const p = scenePeople.patient?.root;
         if (!p) return;
-        p.setEnabled(true);
+        p.parent = null;
+        p.rotationQuaternion = null;
         p.position.set(bedHost.position.x, transport.bay.bed.height + 0.09, bedHost.position.z);
         p.rotation.set(Math.PI / 2, bedHost.rotation.y, 0);
       },
@@ -1758,7 +1777,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (cot.state.patient && transport?.state.phase === "scene") transport.loadPatient(clock.simTime);
       }
       else if (!wasGround && cot.state.site === "ground") groundTheCot();
-      cotView.sync(cot.state);
+      cotDeckH = cotView.sync(cot.state).h;
+      if (cot.state.patient && !onBay && scenePeople.patient) setOnCot(scenePeople.patient);
     }
     stepPeds(n / 60);
     world?.update(clock.simTime);
@@ -1789,7 +1809,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       patientRt.update(n / 60);
       scenePeople.body?.update(patientRt.pres, n / 60, { rt: patientRt, foot, mover, sceneUi });
       // The truck parked outside, or somebody walking up to the patient however they got there.
-      const pt = scenePeople.patient?.root.position;
+      const pt = scenePeople.patient?.root.getAbsolutePosition();
       if (call.state.arrivedAt != null || (pt && foot.active && Math.hypot(foot.position.x - pt.x, foot.position.z - pt.z) < 8)) patientRt.arrive();
       for (const text of patientRt.takeEvents()) sceneUi.note(text);
       // The act the player's hands are on finishes here, after the patient has moved on in the
