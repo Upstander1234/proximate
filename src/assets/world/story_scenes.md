@@ -43,3 +43,4 @@ and falls back to the 2D picture when it returns null.
 | campus_quad_day | campus_quad_day.glb | first pass: brick halls, main hall, lawns, paths, trees, benches, lamps (one script builds day and night) |
 | campus_quad_night | campus_quad_night.glb | first pass: brick halls with windows glowing at night, lawns, paths, trees, benches, lamp posts |
 | community_college | community_college.glb | first pass: window wall, rows of student desks and chairs, whiteboard, teaching desk, anatomy manikin |
+| volunteer_rescue | volunteer_rescue.glb | first pass: two-bay station and wing with glowing open bays, vans, flagpole, lamp post, trees |
