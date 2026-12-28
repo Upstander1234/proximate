@@ -26,7 +26,7 @@ ok(isInside(room, at(0, 0).x, at(0, 0).z) && !isInside(room, at(X + 1, 0).x, at(
 // furnish.js still puts the bed and stove where the stations are.
 const src = readFileSync(new URL("../sim3d/world/furnish.js", import.meta.url), "utf8");
 ok(src.includes('["bedSingle", -X + 1.1, -Z + 1.2,'), "bed anchor matches furnish.js");
-ok(src.includes('["kitchenStove", X - 1.85, Z - 0.35,'), "stove anchor matches furnish.js");
+ok(src.includes('["kitchenStove", X - 1.85, Z - 0.41,'), "stove anchor matches furnish.js");
 
 const reachAt = (lx, lz) => stationsInReach(room, at(lx, lz).x, at(lx, lz).z);
 ok(reachAt(S.bed.x + 0.9, S.bed.z).includes("bed"), "bed in reach beside it");

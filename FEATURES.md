@@ -186,6 +186,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Story screens at the diner, coffee shop, grocery and library show a modeled 3D room behind them.
 - A new story can start at the opening chapters from the 3D menu, and a story saved partway through them continues there.
 - Getting dressed and clothes shopping are 3D: your own body in the bedroom, the thrift store or the mall, clothes on rails that you click to put on or try on, then buy. Shopping online keeps the same room with its order list.
+- Your home is in the building of your story's housing: the one bedroom apartment from the opening, then a studio, dorm room, rented room, friend's couch or your parents' house after a move.
 
 ## 2D game
 
