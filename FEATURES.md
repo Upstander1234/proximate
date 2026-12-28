@@ -165,6 +165,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
+- Ask your partner to take the other end of the stretcher (menu, or just say so). They walk round to it, hold on while you push, pull and turn, and the two of you move it faster. They let go for another job.
 - Sound of rooms, streets and footsteps, lighting by time of day.
 - The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
