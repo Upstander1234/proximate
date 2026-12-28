@@ -23,6 +23,7 @@ Which list an item sits in is an estimate.
 
 ## Already lined up
 
+- The game focuses only on the fictional city of Northwood. The real-life protocol and scope choices can be removed. Northwood's protocols and scope are based on the real ones, with some creative liberties.
 - **Important:** things in the game should have real and realistic dimensions.
 - Start in the station: pick the spot from our city map, and let the player explore before the tones drop.
 - Test touch and frame rate on real devices (`?3d&onscene` on the web address starts a call already on scene).
