@@ -10,7 +10,7 @@
 import { existsSync } from "node:fs";
 import { boundsOf, trianglesOf } from "./_glbBounds.mjs";
 import { walkUpPlan } from "../sim3d/world/walkUpPlan.js";
-import { MODELS, BOXES, MAX_DISTORTION, CLUE_PROPS, clueShows } from "../sim3d/world/walkUpPropModels.js";
+import { MODELS, BOXES, MAX_DISTORTION, CLUE_PROPS, CABINET, cabinetStockFile, clueShows } from "../sim3d/world/walkUpPropModels.js";
 import { STAGING } from "../sim3d/call/scenario3d.js";
 import { CLUES } from "../sim3d/life/apartmentSearch.js";
 
@@ -295,6 +295,27 @@ for (const [slot, rows] of Object.entries(CLUE_PROPS)) for (const row of rows) {
   check("every find a call does have still shows its prop", missing.length === 0, missing.join(", "));
   check("but only once the place has been gone through, where that is how it is found",
     !shows("od", "mirrorCabinet", "found", false) && shows("od", "mirrorCabinet", "found", true));
+}
+
+// ---- the kitchen cabinet's doors and shelves -----------------------------------------------------
+{
+  const q = byId.get(CABINET.id);
+  check("the cabinet is a piece that opens", !!q?.openable);
+  for (const d of CABINET.doors) check(`${d.file} is on disk`, existsSync(file(d.file)));
+  const rows = Object.entries(CLUES).filter(([, r]) => r.kitchenCabinet);
+  const unnamed = rows.filter(([, r]) => !r.kitchenCabinet.stock).map(([k]) => k);
+  check("every line about the kitchen cabinet names what is on its shelves", unnamed.length === 0, unnamed.join(", "));
+  for (const clue of [null, ...rows.map(([, r]) => r.kitchenCabinet)]) {
+    const f = cabinetStockFile(clue);
+    check(`${f} is on disk`, existsSync(file(f)));
+    if (!existsSync(file(f))) continue;
+    // Built in the case's own frame (origin mid-footprint at its underside), so it must lie inside it.
+    const { lo, hi } = boundsOf(file(f));
+    check(`${f} stays inside the case`,
+      lo[0] > -q.w / 2 && hi[0] < q.w / 2 && lo[1] > 0 && hi[1] < q.h && lo[2] > -q.d / 2 && hi[2] < q.d / 2,
+      `${lo.map((v) => v.toFixed(3))} to ${hi.map((v) => v.toFixed(3))}`);
+    check(`${f} is light enough for a phone`, trianglesOf(file(f)).length <= 2000, `${trianglesOf(file(f)).length} triangles`);
+  }
 }
 
 console.log(`${pass} passed, ${fail} failed`);

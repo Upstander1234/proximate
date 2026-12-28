@@ -43,7 +43,8 @@ export const SEARCH_S = 2.5;
 
 /**
  * Per scenario: what is in or on each searchable place. `what` is the kind of finding, which is
- * what reaches the call's record; `text` is what the crew can see with their own eyes. A place with
+ * what reaches the call's record; `text` is what the crew can see with their own eyes. `stock` names
+ * the shelf contents to draw in the kitchen cabinet (world/walkUpPropModels.js). A place with
  * no row holds nothing worth reporting, which is why searching is not a guaranteed answer.
  */
 export const CLUES = {
@@ -57,7 +58,7 @@ export const CLUES = {
     dresser: { what: "medications", text: "A prescription bottle with somebody else's name on it. Empty." },
     diningTable: { what: "lastSeen", text: "A delivery receipt printed at 6:48 PM, and the food still in the box beside it." },
     counter: { what: "lastSeen", text: "His phone face down. The screen wakes: a missed call at 7:12 PM and messages nobody answered." },
-    kitchenCabinet: { what: null, text: "Cough syrup, a pack of antihistamines, half a box of tea. Nothing else." },
+    kitchenCabinet: { what: null, text: "Cough syrup, a pack of antihistamines, half a box of tea. Nothing else.", stock: "coughAndTea" },
   },
 
   // The rows below are for the other calls the house stages (call/scenario3d.js STAGING). Until
@@ -82,7 +83,7 @@ export const CLUES = {
   // potassium chloride, and nothing in the kitchen says what that is for.
   hyperkalemiaMissedDialysis: {
     mirrorCabinet: { what: "medications", text: "A pharmacy bottle: sevelamer, one with each meal. Ninety dispensed last month, and it is nearly full." },
-    kitchenCabinet: { what: "medications", text: "A tub of salt substitute at the front of the shelf. Potassium chloride, says the label. Three quarters gone." },
+    kitchenCabinet: { what: "medications", text: "A tub of salt substitute at the front of the shelf. Potassium chloride, says the label. Three quarters gone.", stock: "saltSubstitute" },
     counter: { what: "treatment", text: "The phone on the counter, screen up. Two missed calls from the dialysis center, both Thursday." },
     diningTable: { what: "lastSeen", text: "Yesterday's take-out, still in the box, and a glass of orange juice gone warm beside it." },
     kitchenBin: { what: null, text: "Packaging and peel. Nothing with a label on it." },
@@ -93,7 +94,7 @@ export const CLUES = {
   copdExacerbationCall: {
     backpack: { what: "medications", text: "A blue inhaler in the side pocket, and a discharge paper from a chest admission five weeks ago." },
     mirrorCabinet: { what: "medications", text: "A prednisone pack with four days punched out, and azithromycin dispensed on Tuesday." },
-    kitchenCabinet: { what: "medications", text: "Three more inhalers pushed to the back of the shelf. All of them rattle empty." },
+    kitchenCabinet: { what: "medications", text: "Three more inhalers pushed to the back of the shelf. All of them rattle empty.", stock: "emptyInhalers" },
     crate: { what: "treatment", text: "An oxygen concentrator beside the chair, hose coiled on top, the dial still set at two liters." },
     kitchenBin: { what: null, text: "Tins and a cereal box. Nothing else in it." },
   },
@@ -104,7 +105,7 @@ export const CLUES = {
     dresser: { what: "medications", text: "Metoprolol, dispensed this month. Under it an older bottle of the same drug at half the strength, dispensed three weeks before." },
     mirrorCabinet: { what: "medications", text: "Digoxin, dispensed eight days ago, and the cap is not on it." },
     counter: { what: "lastSeen", text: "A phone on the counter with three missed calls from the same number, all this morning." },
-    kitchenCabinet: { what: null, text: "Tea, soup tins, a box of crackers." },
+    kitchenCabinet: { what: null, text: "Tea, soup tins, a box of crackers.", stock: "teaSoupCrackers" },
   },
 
   // Fever for days, and a 24-year-old who cannot answer for herself. Nothing here says pneumonia.
@@ -115,7 +116,7 @@ export const CLUES = {
     kitchenBin: { what: "medications", text: "Four blister cards pushed through, on top of the rest of the week." },
     diningTable: { what: "lastSeen", text: "A delivery from yesterday, the bag still stapled shut, and the receipt under it." },
     counter: { what: "lastSeen", text: "Her phone face up. The screen wakes: messages from this morning, none of them answered." },
-    kitchenCabinet: { what: null, text: "Tea, a jar of honey, a box of lemon sachets." },
+    kitchenCabinet: { what: null, text: "Tea, a jar of honey, a box of lemon sachets.", stock: "teaHoneyLemon" },
   },
 
   // Tired and cold all the time. She says "no medications, haven't seen a doctor in a while", and
@@ -128,7 +129,7 @@ export const CLUES = {
     dresser: { what: "medications", text: "Levothyroxine, ninety dispensed five months ago. The bottle is nearly full and there is no newer one behind it." },
     mirrorCabinet: { what: "medications", text: "A pharmacy bag at the back of the shelf, stapled shut, her name and a date on the label." },
     diningTable: { what: "lastSeen", text: "A meal brought in and left with the lid still on, and a mug of tea gone cold beside it." },
-    kitchenCabinet: { what: null, text: "Tins, a bag of flour, a half-used box of stock cubes." },
+    kitchenCabinet: { what: null, text: "Tins, a bag of flour, a half-used box of stock cubes.", stock: "tinsFlourStock" },
   },
 
   // Back pain, worse today, a couple of times a year. The room agrees with him, which is the point:
@@ -138,7 +139,7 @@ export const CLUES = {
     mirrorCabinet: { what: "medications", text: "Ibuprofen from the supermarket and a tube of gel squeezed from the middle. Both well used." },
     dresser: { what: "medications", text: "Cyclobenzaprine, thirty dispensed last year, nine left." },
     crate: { what: "treatment", text: "A heat pad plugged in beside the couch, the cord running under it, the dial at its highest setting." },
-    kitchenCabinet: { what: null, text: "Shelves of tins and a jar of coffee." },
+    kitchenCabinet: { what: null, text: "Shelves of tins and a jar of coffee.", stock: "tinsCoffee" },
   },
 
   // Known cancer, weeks of getting worse, acutely worse today. The pharmacy labels say where she is
@@ -148,7 +149,7 @@ export const CLUES = {
     mirrorCabinet: { what: "medications", text: "Ondansetron and oxycodone, both from an oncology pharmacy, dispensed three weeks ago." },
     dresser: { what: "medications", text: "A short course of dexamethasone with two days punched out." },
     diningTable: { what: "lastSeen", text: "Food brought round and barely touched, pushed to the far side of the table." },
-    kitchenCabinet: { what: null, text: "Tinned soup and crackers, most of it unopened." },
+    kitchenCabinet: { what: null, text: "Tinned soup and crackers, most of it unopened.", stock: "soupCrackers" },
   },
 
   // A low reading on the son's own oximeter and a woman who says she did not need anyone called.
@@ -157,7 +158,7 @@ export const CLUES = {
   covidPneumonia: {
     crate: { what: "treatment", text: "A fingertip oximeter on the arm of the chair, still in its box with the leaflet folded back." },
     mirrorCabinet: { what: "medications", text: "Paracetamol, a cough linctus, and one bottle with a pharmacy label on it: amlodipine, dispensed last month." },
-    kitchenCabinet: { what: "medications", text: "Three test kits on the shelf, two of them used and face up." },
+    kitchenCabinet: { what: "medications", text: "Three test kits on the shelf, two of them used and face up.", stock: "testKits" },
     diningTable: { what: "lastSeen", text: "Food half eaten and left, and a receipt from three days ago under the box." },
     kitchenBin: { what: null, text: "Tissues and packaging. Nothing with a label on it." },
   },
@@ -168,7 +169,7 @@ export const CLUES = {
     mirrorCabinet: { what: "medications", text: "Oxycodone from a shoulder repair, dispensed in the spring and still half full. Nothing beside it for the constipation." },
     dresser: { what: "medications", text: "An ondansetron packet with two of the eight gone." },
     diningTable: { what: "lastSeen", text: "A meal barely started and pushed away, and a bowl beside the chair." },
-    kitchenCabinet: { what: null, text: "Shelves of tins and a bag of rice." },
+    kitchenCabinet: { what: null, text: "Shelves of tins and a bag of rice.", stock: "tinsRice" },
   },
 };
 
