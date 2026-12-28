@@ -44,6 +44,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Mouse turns you, Option or Alt looks around freely.
 - In a hands-on close-up the mouse or finger works your hands and leaves your body still.
 - Keyboard presses stay inside the game (hold Q for the menu, full screen in the pause menu).
+- Walking keys held while you get out of the cab keep you walking, the truck holds still while you get in or out, and a door is not shut on whoever is standing in it.
 - Pause menu, settings, minimap, captions, start menu.
 - Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
 - Leave in the pause menu asks before it leaves.
