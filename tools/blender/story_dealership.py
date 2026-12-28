@@ -9,7 +9,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, ring, shell  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, ring, shell  # noqa: E402
 
 reset_scene()
 W, D, H = 14.0, 10.0, 4.2
@@ -52,13 +52,19 @@ def sedan(tag, x, y, yaw):
     return car
 
 
+
+# the cars stay our own blockout until the vehicle thread's realistic sedan lands in public/models/vehicles (the Kenney sedan there is a stylized toy next to this room)
 cars = [sedan("CarA", -3.8, 4.6, math.radians(-25)), sedan("CarB", 1.2, 5.4, math.radians(205 - 180 + 20))]
 # sales desk with monitor and plant on the right wall, a counter beyond
 parts.append(box("DeskBody", 3.5, 5.1, 8.0, 8.6, 0, 1.05, m["wood"], 0.01))
 parts.append(box("DeskTop", 3.45, 5.15, 7.95, 8.65, 1.05, 1.08, m["frame"], 0))
 parts.append(box("Monitor", 4.0, 4.5, 8.3, 8.34, 1.2, 1.5, m["dark"], 0))
 parts.append(box("Counter", 5.8, W / 2, 7.4, 8.4, 0, 1.05, m["wood"], 0.01))
-parts.append(cyl("Plant", 6.5, 7.9, 1.05, 1.25, 0.12, m["plant"], 8))
+polyhaven("potted_plant_02", 6.5, 7.9, z=1.05, height=0.4)   # Poly Haven, CC0
+polyhaven("painted_wooden_chair_02", 4.3, 7.2, yaw=math.pi, height=0.9)
+polyhaven("sofa_02", -W / 2 + 0.7, 8.2, yaw=-math.pi / 2, width=1.9)    # a waiting sofa under the glass wall
+polyhaven("CoffeeTable_01", -W / 2 + 2.0, 8.2, yaw=math.pi / 2, width=1.0)
+polyhaven("potted_plant_01", -W / 2 + 0.7, 9.6, height=1.1)
 # balloon bunch on a stand
 for i in range(9):
     a = i * 0.7
