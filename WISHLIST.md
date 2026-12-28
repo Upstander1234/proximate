@@ -46,7 +46,7 @@ Which list an item sits in is an estimate.
 - Hair tips are thin and wispy. Fuller fringe. Eye color.
 - Posture on screen: the patient does not visibly sit up or roll.
 - Patient postures on the wrong furniture, and missing poses (lying on one side, propped in bed, raised leg).
-- The ambulance bay has no room, bed or staff.
+- The ambulance bay has no room: the hospital's bed and staff stand on the open apron, with no canopy or treatment room around them.
 - Streaked sky, airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - 30 outfits that only exist as 2D drawings need 3D versions.
 - People at places (staff at counters, crews at stations) and city sound while walking.
