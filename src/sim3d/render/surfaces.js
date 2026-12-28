@@ -26,13 +26,15 @@ const SETS = {
   corrugated: { id: "FacadeCorrugated", size: 0.76, tint: true },
   brownstone: { id: "FacadeBrownstone", size: 1.2, tint: false },
   facadeTile: { id: "FacadeTile", size: 0.5, tint: true },
+  sidewalk: { id: "Sidewalk", size: 3, tint: false },
 };
 
 // World material name (buildWorld's `w_<key>`) -> set. Order matters: first match wins.
 const RULES = [
   [/^w_ground$/, "grass"],
   [/^w_(asphalt|intersection|apron)$/, "asphalt"],
-  [/^w_(sidewalk|plaza)$/, "paving"],
+  [/^w_sidewalk$/, "sidewalk"],
+  [/^w_plaza$/, "paving"],
   [/^w_curb$/, "concrete"],
   // Building walls, roofs and facade pieces, by surface (buildWorld colors them per vertex).
   [/^w_bld_brick$/, "brickRed"],
