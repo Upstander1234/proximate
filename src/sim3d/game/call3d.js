@@ -76,6 +76,7 @@ import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
+import { createCrewNotice } from "../call/crewNotice.js";
 import { voiceFor, spokenPart } from "../../dialogue/voice/lines.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createMic } from "../../dialogue/voice/mic.js";
@@ -1280,8 +1281,22 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const across = new Vector3(near.z - p.z, 0, p.x - near.x).normalize().scale(0.2);
     return [near.add(across), near.subtract(across)];
   }
+  // The partner remarks on a patient left on their side or on the floor (call/crewNotice.js).
+  const crewNotice = partner ? createCrewNotice({ name: partner.name, pr: sc.pr }) : null;
+  function noticePosition() {
+    if (!sceneUi || patientRt.state.onSceneAt == null) return;
+    const at = scenePeople.patient?.root.getAbsolutePosition(), signs = patientRt.pres.signs;
+    const said = crewNotice({ t: clock.simTime, position: patientRt.position, rolling: !!sceneUi.hands.rolling,
+      breathing: signs?.breathing, gurgle: signs?.noise === "gurgle", onFloor: !!apartment?.patient.onFloor,
+      onCot: !!(cot?.state.patient || transport?.state.patientAboard),
+      cotHere: !!(cot && at && cot.state.site === "ground" && cotNear(at, 6)),
+      bagging: patientRt.state.doses.some((d) => d.id === "bvm"), refusing: patientRt.refusal.refusing,
+      canSpeak: !partnerAway() && clock.simTime >= partnerTalksUntil });
+    if (said) partnerSpeaks([said]);
+  }
   function stepPartner(dt) {
     if (partnerTalk && mover && mover.mode !== "seat") partnerSpeaks(partnerTalk.tick());
+    if (crewNotice && mover && mover.mode !== "seat") noticePosition();
     if (!partner) return;
     const at = patientSpine();
     let handsOn = true;
