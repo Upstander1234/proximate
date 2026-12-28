@@ -5,6 +5,18 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Patrick+Hand&display=swap" />
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Installable on phones and tablets (Add to Home Screen). -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Proximate" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <!-- An install from a ?3d address has to open with ?3d again: an installed app has no address bar. -->
+    <script>
+      if (new URLSearchParams(location.search).has("3d")) {
+        document.querySelector('link[rel="manifest"]').setAttribute("href", "./manifest-3d.webmanifest");
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Proximate: Free EMS Simulator and NREMT Practice Questions</title>
     <meta

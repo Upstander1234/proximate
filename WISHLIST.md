@@ -60,7 +60,6 @@ Which list an item sits in is an estimate.
 - An optional first-call tutorial, off by default.
 
 ### Phone and iPad
-- Installable web app with its own icon.
 - Lighter models and faster loading.
 - Hold-to-talk button.
 - Measure frame rate on a real phone and iPad.
