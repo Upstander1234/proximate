@@ -8,7 +8,7 @@
 // The map must already be drawn and approved (owner directive): this module
 // only renders what the map says, it never invents roads.
 import { furnitureFor } from "./furniture.js";
-import { WIN_W, SILL, HEAD, wallSpans, wallWindows, styleOf, roofPieces, facade, SIDES, sideOf } from "./facades.js";
+import { WIN_W, SILL, HEAD, wallSpans, wallWindows, styleOf, roofPieces, facade, clipToNeighbors, SIDES, sideOf, OUT } from "./facades.js";
 import { makeBatch } from "./detailMesh.js";
 import { isWater } from "./maps/region.js";
 import { VertexData, CreateBoxVertexData, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
@@ -17,7 +17,7 @@ import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
 import { buildWalkUp } from "./walkUp.js";
-import { planStreet, planYard, hasYard, propPieces, SOLID, CURB_Y } from "./streetscape.js";
+import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
 import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
 
 // Curb-to-curb widths when an edge gives none: US lane 3.5 m (AASHTO 3.3-3.6),
@@ -463,10 +463,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     // [G] about one tree to 400 m^2, thinner on a paved plaza.
     const n = Math.min(120, Math.round((w * d) / (bld.park === "plaza" ? 800 : 400)));
     for (let i = 0; i < n; i++) {
-      const p = scatter(), tall = 2.4 + rnd() * 1.4;
+      const p = scatter(), tall = 2.4 + rnd() * 1.4, spread = 1.5 + rnd();
+      if (inBuilding(p.x, p.y, spread)) continue;
       const trunk = MeshBuilder.CreateCylinder("trunk", { diameter: 0.35, height: tall, tessellation: 6 }, scene);
       trunk.position.set(p.x, tall / 2, p.z); add(trunk, "trunk", "#6B4F38");
-      const crown = MeshBuilder.CreateIcoSphere("crown", { radius: 1.5 + rnd(), subdivisions: 1 }, scene);
+      const crown = MeshBuilder.CreateIcoSphere("crown", { radius: spread, subdivisions: 1 }, scene);
       crown.position.set(p.x, tall + 1.2, p.z); add(crown, "leaf", "#4E7A45");
       deferBox("scol_tree", p.x, 1, p.z, 0.35, 2, 0.35, 0);
     }
@@ -615,7 +616,73 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       gap[side] = Math.max(0, d - SIDEWALK_W);
       if (d < best) { best = d; front = side; }
     }
-    return (rec.site = { front, hidden, gap });
+    return (rec.site = { front, hidden, gap, neighbors: neighborsOf(rec) });
+  }
+  // Every building's drawn rectangle on a fine grid, for keeping things out of walls. The drawn
+  // footprint is used, not the settled plan: turning a building does not move it, and settling one is slow.
+  const HIT_CELL = 30, REACH_OUT = 20; // m; REACH_OUT: the furthest a facade piece reaches (a gas station canopy)
+  let hitGrid = null;
+  function rectsIn(x0, z0, x1, z1) {
+    if (!hitGrid) {
+      hitGrid = new Map();
+      for (const o of plans.values()) {
+        const q = o.bld.footprint ?? BUILDING_DEFAULT[o.type] ?? BUILDING_DEFAULT.business, c = Math.cos(q.rot ?? 0), s = Math.sin(q.rot ?? 0);
+        const ex = (Math.abs(q.w * c) + Math.abs(q.d * s)) / 2, ez = (Math.abs(q.w * s) + Math.abs(q.d * c)) / 2;
+        const rect = { id: o.id, x: o.pos.x, z: o.pos.y, c, s, hw: q.w / 2, hd: q.d / 2, x0: o.pos.x - ex, x1: o.pos.x + ex, z0: o.pos.y - ez, z1: o.pos.y + ez, h: o.h };
+        for (let i = Math.floor(rect.x0 / HIT_CELL); i <= Math.floor(rect.x1 / HIT_CELL); i++) {
+          for (let j = Math.floor(rect.z0 / HIT_CELL); j <= Math.floor(rect.z1 / HIT_CELL); j++) {
+            (hitGrid.get(`${i},${j}`) ?? hitGrid.set(`${i},${j}`, []).get(`${i},${j}`)).push(rect);
+          }
+        }
+      }
+    }
+    const out = new Set();
+    for (let i = Math.floor(x0 / HIT_CELL); i <= Math.floor(x1 / HIT_CELL); i++) {
+      for (let j = Math.floor(z0 / HIT_CELL); j <= Math.floor(z1 / HIT_CELL); j++) {
+        for (const r of hitGrid.get(`${i},${j}`) ?? []) if (r.x0 <= x1 && r.x1 >= x0 && r.z0 <= z1 && r.z1 >= z0) out.add(r);
+      }
+    }
+    return out;
+  }
+  /** The buildings close enough to run into, as rectangles in rec's local frame. */
+  const nextDoor = new Map();
+  function neighborsOf(rec) {
+    let out = nextDoor.get(rec);
+    if (out) return out;
+    const { pos, rotY, fp } = rec, cos = Math.cos(rotY), sin = Math.sin(rotY), reach = Math.hypot(fp.w, fp.d) / 2 + REACH_OUT;
+    out = [];
+    for (const o of rectsIn(pos.x - reach, pos.y - reach, pos.x + reach, pos.y + reach)) {
+      if (o.id === rec.id) continue;
+      const xs = [], zs = [];
+      for (const [a, b] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+        const dx = o.x + a * o.hw * o.c - b * o.hd * o.s - pos.x, dz = o.z + a * o.hw * o.s + b * o.hd * o.c - pos.y;
+        xs.push(dx * cos - dz * sin); zs.push(dx * sin + dz * cos);
+      }
+      out.push({ x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), h: o.h + 0.15 });
+    }
+    nextDoor.set(rec, out);
+    return out;
+  }
+  /** Is (x, z) inside a building's walls, or within pad of them? skip: a building id to ignore. */
+  function inBuilding(x, z, pad = 0, skip = null) {
+    const grow = OUT + pad;
+    for (const o of rectsIn(x - grow, z - grow, x + grow, z + grow)) {
+      if (o.id === skip) continue;
+      const dx = x - o.x, dz = z - o.z;
+      if (Math.abs(dx * o.c + dz * o.s) <= o.hw + grow && Math.abs(dz * o.c - dx * o.s) <= o.hd + grow) return true;
+    }
+    return false;
+  }
+  /** Would any part of a street prop, as drawn, stand inside a building? */
+  function propInBuilding(prop, skip = null) {
+    const c = Math.cos(prop.rotY), s = Math.sin(prop.rotY);
+    for (const [x0, x1, z0, z1] of propBounds(prop)) {
+      // Corners and edge middles: no building is narrower than a prop.
+      for (const lx of [x0, (x0 + x1) / 2, x1]) for (const lz of [z0, (z0 + z1) / 2, z1]) {
+        if (inBuilding(prop.x + lx * c + lz * s, prop.z - lx * s + lz * c, 0, skip)) return true;
+      }
+    }
+    return false;
   }
 
   /** Meshes from colored vertex lists (./detailMesh.js), one per list. */
@@ -743,7 +810,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const g = r.geom;
       streetPlans.set(r, p = planStreet({ id: `${r.e.from}|${r.e.to}`, ax: r.a.x, ay: r.a.y, ux: g.ux, uy: g.uy, s0: g.s0, s1: g.s1,
         width: r.width, lanes: r.lanes, type: r.e.type, bridge: !!r.e.bridge, zone: zoneAt((r.a.x + r.b.x) / 2, (r.a.y + r.b.y) / 2) },
-        { keepOut: keepOuts(), blocked: (x, z, pad) => streetBlocked(r, x, z, pad) }));
+        { keepOut: keepOuts(), blocked: (x, z, pad) => streetBlocked(r, x, z, pad), hits: propInBuilding }));
     }
     return p;
   }
@@ -752,7 +819,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     let p = yards.get(rec);
     if (!p) {
       yards.set(rec, p = planYard({ id: rec.id, pos: rec.pos, rotY: rec.rotY, X: rec.layout.X, Z: rec.layout.Z, front: siteFor(rec).front, doors: rec.layout.shellDoors },
-        { keepOut: keepOuts(), blocked: (x, z, pad) => streetBlocked(null, x, z, pad, SIDEWALK_W) }));
+        { keepOut: keepOuts(), blocked: (x, z, pad) => streetBlocked(null, x, z, pad, SIDEWALK_W), hits: propInBuilding }));
     }
     return p;
   }
@@ -852,7 +919,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH });
     }
     // The roof, for a kit with a pitched one: part of the shell, so it is there at any distance.
-    if (st.roof) colored.add(roofPieces(st, X, Z, h), pos, rotY);
+    if (st.roof) colored.add(clipToNeighbors(roofPieces(st, X, Z, h), neighborsOf(rec)), pos, rotY);
     else {
       // A flat roof's membrane on the top slab (the slab itself is the ceiling's plaster).
       const top = layout.stair ? h - 0.6 : h, mc = toW(0, 0);
@@ -1293,10 +1360,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     }
   }
   function tree(x, z, rnd) {
-    const tall = 2.4 + rnd() * 1.4;
+    const tall = 2.4 + rnd() * 1.4, spread = 1.5 + rnd() * 1.5;
+    if (inBuilding(x, z, spread)) return;
     const trunk = MeshBuilder.CreateCylinder("trunk", { diameter: 0.35, height: tall, tessellation: 6 }, scene);
     trunk.position.set(x, tall / 2, z); add(trunk, "trunk", "#6B4F38");
-    const crown = MeshBuilder.CreateIcoSphere("crown", { radius: 1.5 + rnd() * 1.5, subdivisions: 1 }, scene);
+    const crown = MeshBuilder.CreateIcoSphere("crown", { radius: spread, subdivisions: 1 }, scene);
     crown.position.set(x, tall + 1.2, z); add(crown, "leaf", "#4E7A45");
     deferBox("scol_tree", x, 1, z, 0.35, 2, 0.35, 0);
   }

@@ -1,8 +1,9 @@
 // verifyStreetscape.mjs: what stands along the streets (world/streetscape.js), the parked cars
 // against the moving lanes (world/streetRules.js) and where the passers-by walk (people/crowd.js).
 //   node src/scripts/verifyStreetscape.mjs
-import { planStreet, planYard, propPieces, HYDRANT_CLEAR, PARK_CORNER, PARK_SPACE } from "../sim3d/world/streetscape.js";
+import { planStreet, planYard, propPieces, propBounds, HYDRANT_CLEAR, PARK_CORNER, PARK_SPACE } from "../sim3d/world/streetscape.js";
 import { PARK_W, parkingOn, travelWidth, CAR_SIZE } from "../sim3d/world/streetRules.js";
+import { clipToNeighbors } from "../sim3d/world/facades.js";
 import { createCrowd, WALK_IN } from "../sim3d/people/crowd.js";
 
 let pass = 0, fail = 0;
@@ -97,6 +98,31 @@ ok("the moving lanes give up the parking lanes", travelWidth("local", 11, 2) ===
   ok("they follow the eye across town", crowd.walkers.every((w) => Math.hypot(w.x - away.x, w.z - away.z) <= 141));
   ok("and are not put down in front of it", crowd.walkers.filter((w) => Math.hypot(w.x - away.x, w.z - away.z) < 30).length === 0);
   ok("no streets, no crash", createCrowd({ roads: [], rng, count: 3, focus }).walkers.length === 3);
+}
+
+// Keeping out of walls: a wall 1 m behind the curb of a tight street, and a building next door.
+{
+  const width = 11, wall = width / 2 + 1;
+  const inWall = (p) => propBounds(p).some(([x0, x1, z0, z1]) => {
+    const c = Math.cos(p.rotY), s = Math.sin(p.rotY);
+    return [x0, x1].some((x) => [z0, z1].some((z) => Math.abs(p.z - x * s + z * c) > wall));
+  });
+  for (const [zone, k] of [["downtown", "tree"], ["residential", "pole"]]) {
+    const open = planStreet(road({ zone, width })).props, tight = planStreet(road({ zone, width }), { hits: inWall }).props;
+    ok(`${zone}: in the open some ${k} would reach into the wall`, open.some((p) => p.k === k && inWall(p)));
+    ok(`${zone}: nothing reaches into a wall`, !tight.some(inWall));
+    ok(`${zone}: the ${k}s are kept, not just removed`, tight.filter((p) => p.k === k).length >= 0.9 * open.filter((p) => p.k === k).length);
+  }
+  const next = { x0: 5, x1: 12, z0: -4, z1: 4, h: 7 };
+  const [cut, high, awning] = clipToNeighbors([
+    { k: "fx_stone", c: "#fff", b: [-6, 6, 3, 3.4, 3.5, 4.5] },
+    { k: "fx_stone", c: "#fff", b: [-6, 6, 8, 8.4, 3.5, 4.5] },
+    { k: "fx_trim", c: "#fff", b: [4, 6, 2.6, 2.7, 0, 1.3], r: { axis: "x", a: 0.4, o: [0, 2.7, 0] } },
+  ], [next]);
+  ok("a cornice stops at the building next door", cut.b[0] === -6 && Math.abs(cut.b[1] - 5) <= 0.06);
+  ok("one above its roof is left alone", high.b[1] === 6);
+  ok("a tipped awning is only shortened along the wall", Math.abs(awning.b[1] - 5) <= 0.06 && awning.b[4] === 0 && awning.b[5] === 1.3);
+  ok("a post inside the neighbor is dropped", clipToNeighbors([{ k: "fx_metal", c: "#fff", cyl: [6, 0, 0.1, 0, 2] }], [next]).length === 0);
 }
 
 console.log(`verifyStreetscape: ${pass}/${pass + fail}`);
