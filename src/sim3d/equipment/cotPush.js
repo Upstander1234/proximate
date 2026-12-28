@@ -15,10 +15,52 @@ const CATCH_MPS = 6;
 
 /**
  * How fast it turns (rad/s) and how fast it can be walked (m/s). [G] One person steers a loaded
- * cot slowly and cannot run with it.
+ * cot slowly and cannot run with it; with somebody on the other end it turns and rolls faster.
  */
-export function cotPace({ loaded = false } = {}) {
+export function cotPace({ loaded = false, helper = false } = {}) {
+  if (helper) return loaded ? { turn: 2.2, mps: 1.4 } : { turn: 3.0, mps: 2.5 };
   return loaded ? { turn: 1.2, mps: 1.0 } : { turn: 2.0, mps: 1.4 };
+}
+
+/** How far past the end of the cot a second person stands, m. */
+const STAND_OFF = 0.3;
+
+/**
+ * Where a second person can take hold, best first: square behind the end away from `from` (the
+ * one holding it, or whoever asked), then either side of that end, for when the cot is nosed up to
+ * something. Each spot carries the two hand places on the cot, across its end.
+ */
+export function helperSpots(cot, from) {
+  const along = dirOf(cot.yaw);
+  const sign = along.x * (cot.x - from.x) + along.z * (cot.z - from.z) >= 0 ? 1 : -1;
+  const f = { x: along.x * sign, z: along.z * sign }, r = { x: f.z, z: -f.x };
+  const at = (l, w) => ({ x: cot.x + f.x * l + r.x * w, z: cot.z + f.z * l + r.z * w });
+  const end = COT_LEN / 2, side = COT_WID / 2 + STAND_OFF;
+  const hands = (l, w, along) => (along ? [at(l - 0.2, w), at(l + 0.2, w)] : [at(l, w - 0.2), at(l, w + 0.2)]);
+  return [
+    { ...at(end + STAND_OFF, 0), hands: hands(end, 0, false) },
+    { ...at(end - 0.35, side), hands: hands(end - 0.35, COT_WID / 2, true) },
+    { ...at(end - 0.35, -side), hands: hands(end - 0.35, -COT_WID / 2, true) },
+  ];
+}
+
+/** Walking from `a` to `b` without going through the cot: `b`, or a point beside the cot first. */
+export function roundCot(cot, a, b) {
+  const box = { x: cot.x, z: cot.z, yaw: cot.yaw, halfLen: COT_LEN / 2 + 0.05, halfWid: COT_WID / 2 + 0.05 };
+  const crosses = (p, q) => [0.2, 0.35, 0.5, 0.65, 0.8].some((k) =>
+    overlapsBox({ x: p.x + (q.x - p.x) * k, z: p.z + (q.z - p.z) * k, yaw: cot.yaw }, box, 0.05, 0.05));
+  if (!crosses(a, b)) return b;
+  const f = dirOf(cot.yaw), r = { x: f.z, z: -f.x };
+  const side = r.x * (a.x - cot.x) + r.z * (a.z - cot.z) >= 0 ? 1 : -1;
+  const along = f.x * (b.x - cot.x) + f.z * (b.z - cot.z) >= 0 ? 1 : -1;
+  // Beside the cot, level with where someone stands past an end: the target's end if the way there
+  // is clear, else the near end first.
+  const beside = (end) => {
+    const l = end * (COT_LEN / 2 + STAND_OFF);
+    return { x: cot.x + r.x * side * 0.85 + f.x * l, z: cot.z + r.z * side * 0.85 + f.z * l };
+  };
+  const first = beside(along);
+  return crosses(a, first) ? beside(-along) : first;
 }
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -37,9 +79,12 @@ export function footprintSegments(pose) {
   return [[c[0], c[1]], [c[1], c[2]], [c[2], c[3]], [c[3], c[0]], [c[0], c[2]], [c[1], c[3]]];
 }
 
-/** Does the cot at `pose` overlap a flat box { x, z, yaw, halfLen, halfWid }? (Separating axes.) */
-export function overlapsBox(pose, box) {
-  const a = corners(pose), b = corners(box, box.halfLen, box.halfWid);
+/**
+ * Does the cot (or a box of another size) at `pose` overlap a flat box
+ * { x, z, yaw, halfLen, halfWid }? (Separating axes.)
+ */
+export function overlapsBox(pose, box, halfLen, halfWid) {
+  const a = corners(pose, halfLen, halfWid), b = corners(box, box.halfLen, box.halfWid);
   for (const yaw of [pose.yaw, pose.yaw + Math.PI / 2, box.yaw, box.yaw + Math.PI / 2]) {
     const n = dirOf(yaw), span = (pts) => pts.map((p) => p.x * n.x + p.z * n.z);
     const pa = span(a), pb = span(b);

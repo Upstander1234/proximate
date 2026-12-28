@@ -12,7 +12,7 @@ const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? 
 const b = await chromium.launch({ headless: true, executablePath: process.env.PROXIMATE_CHROMIUM || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const pg = await b.newPage({ viewport: { width: 1000, height: 640 } });
 const errs = [];
-pg.on("pageerror", (e) => errs.push(e.message));
+pg.on("pageerror", (e) => errs.push(`${e.message} ${(e.stack ?? "").split("\n").slice(1, 4).join(" ")}`));
 pg.on("console", (m) => m.type() === "error" && errs.push(m.text()));
 await pg.goto(URL, { waitUntil: "load" });
 await pg.waitForFunction(() => window.__proximate3d?.cot, null, { timeout: 180000 });
@@ -144,6 +144,40 @@ const pushed = await pg.evaluate(() => {
 check("a pushed cot stops at the bumper, not inside the ambulance", pushed.fromTruck > 4.4 && pushed.fromTruck < 4.9, `${pushed.fromTruck.toFixed(2)} m from its middle`);
 check("and is close enough there to load", pushed.fromRear < 2, `${pushed.fromRear.toFixed(2)} m`);
 await pg.screenshot({ path: process.env.SHOT ?? "/tmp/cot-push.png" });
+
+// The partner on the other end: asked, walks there, holds on while it moves, and the end frees them.
+await pg.keyboard.press("KeyE");
+await pg.evaluate(() => {
+  const d = window.__proximate3d, t = d.scene.getMeshByName("chassis").position, c = d.cotView.host.position;
+  const out = Math.atan2(c.x - t.x, c.z - t.z);
+  d.cotView.place(t.x + Math.sin(out) * 8, t.z + Math.cos(out) * 8, out);
+  d.foot.camera.position.x = t.x + Math.sin(out) * 9.4; d.foot.camera.position.z = t.z + Math.cos(out) * 9.4;
+  d.foot.yaw = out + Math.PI;
+});
+await pg.waitForFunction(() => { const d = window.__proximate3d, p = d.partnerMover.position, f = d.foot.position; return d.partnerMover.mode !== "seat" && Math.hypot(p.x - f.x, p.z - f.z) < 3; }, null, { timeout: 60000 });
+await pg.keyboard.press("KeyE");
+const asked = await pg.evaluate(() => window.__proximate3d.cotEnd(true));
+check("the partner agrees to take the other end", /other end/.test(asked.say), asked.say);
+await pg.waitForFunction(() => window.__proximate3d.partnerMover.mode === "holding", null, { timeout: 60000 });
+const ends = () => pg.evaluate(() => {
+  const d = window.__proximate3d, c = d.cotView.host.position, p = d.partnerMover.position, f = d.foot.position;
+  const to = (a) => ({ x: a.x - c.x, z: a.z - c.z });
+  const a = to(p), b = to(f);
+  return { mode: d.partnerMover.mode, fromCot: Math.hypot(a.x, a.z), opposite: (a.x * b.x + a.z * b.z) / (Math.hypot(a.x, a.z) * Math.hypot(b.x, b.z)) };
+});
+await pg.waitForTimeout(2000);   // they close the last steps once they have hold
+const held = await ends();
+check("they stand at the far end of it", held.fromCot > 1.0 && held.fromCot < 1.6 && held.opposite < -0.8, JSON.stringify(held));
+await pg.evaluate(() => { window.__proximate3d.foot.pitch = -0.35; });
+await pg.waitForTimeout(800);
+await pg.screenshot({ path: process.env.SHOT2 ?? "/tmp/cot-partner.png" });
+await pg.keyboard.down("KeyS"); await pg.waitForTimeout(3000); await pg.keyboard.up("KeyS");
+await pg.waitForTimeout(1500);
+const pulled = await ends();
+check("and stay with it as it is moved", pulled.mode === "holding" && pulled.fromCot < 1.6 && pulled.opposite < -0.8, JSON.stringify(pulled));
+await pg.evaluate(() => window.__proximate3d.orderPartner("vitals"));
+await pg.waitForFunction(() => window.__proximate3d.partnerMover.mode !== "holding", null, { timeout: 30000 }).catch(() => {});
+check("letting go of the cot for another job", await pg.evaluate(() => window.__proximate3d.partnerMover.mode !== "holding" || !window.__proximate3d.partner.job));
 
 check("no page errors", errs.length === 0, errs.slice(0, 3).join(" | "));
 console.log(refusals.join("\n"));
