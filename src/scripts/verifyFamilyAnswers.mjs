@@ -106,5 +106,31 @@ const { createSceneUi } = await import("../sim3d/call/sceneUi.js");
   check("out of earshot nothing new is asked", !rt.family.state.pending && rt.family.state.ignored === 0);
 }
 
+// What they watched while the crew were not there, told once.
+{
+  const f = createFamily({ label: "friend", pr: { subj: "he", obj: "him", poss: "his" } });
+  const awake = { breathing: "normal", rate: "normal", cyanosis: "none", awake: true, out: false, cons: "awake", vomits: 0 };
+  const worse = { breathing: "none", rate: "none", cyanosis: "severe", awake: false, out: true, cons: "unresponsive", vomits: 1 };
+  f.update(awake, 12, { canHear: false });
+  f.update(worse, 60, { canHear: false });
+  const said = f.recap();
+  check("they say what they saw happen", said === `"He stopped breathing. He passed out. He threw up. His lips went gray."`, String(said));
+  check("only once", f.recap() === null);
+  const g = createFamily({ pr: PR });
+  g.update(OUT, 12, { canHear: false });
+  g.update(OUT, 90, { canHear: false });
+  check("nothing changed is said as such", /Nothing's really changed/.test(g.recap() ?? ""));
+  const h = createFamily({ pr: PR });
+  h.update(OUT, 12, { canHear: false });
+  check("nothing to tell with no wait", h.recap() === null);
+  const rt = createPatientRuntime("od");
+  for (let i = 0; i < 1800; i++) rt.update(0.1);
+  check("silent before the crew arrive", rt.takeChanges().length === 0);
+  rt.arrive();
+  rt.update(0.1);
+  const told = rt.takeChanges().filter((c) => c.kind === "bystanderSays");
+  check("the caller tells them on arrival", told.length === 1, told.map((c) => c.say).join(" | "));
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
