@@ -28,6 +28,7 @@ needs `--ground` off. Round trip on `Walk_Loop`: ankle position within 1.8 cm of
 | clip | pack | used for |
 |---|---|---|
 | `Walk_Loop` | UAL 1 | every walk: pedestrians, the partner, the bystander, the player in third person, the far-LOD bake |
+| `Sitting_Idle_Loop` (`--hips0`) | UAL 1 | the partner seated in the cab (`basePose("sitIdle")`, played by `partnerMover` while they are in the seat) |
 
 Walk numbers: 40 frames at 30 fps (1.33 s), 0.98 m/s, 1.31 m per cycle (the old hand-written walk assumed 1.4 m).
 
@@ -36,3 +37,19 @@ Walk numbers: 40 frames at 30 fps (1.33 s), 0.98 m/s, 1.31 m per cycle (the old 
 `src/scripts/verifyPeoplePose.mjs`: every frame finite, no sole through the floor, each foot planted a quarter of the
 cycle, the planted foot slides at the ground speed (no skating), cycle length in range, loops, left and right half a
 cycle apart, `basePose("walk")` is the clip. Mutating the hips height or the cycle length each fails a check.
+
+## Look before you ship: the clip lab
+
+`/sim3d-clips.html?pose=<name>&n=6` draws a strip of people at evenly spaced phases of any `basePose` name;
+`node tools/browser/shotClips.mjs --pose=<name> --n=6 --out=x.png` screenshots it (needs the dev server).
+
+## Evaluated and not used (2026-12-28, viewed in the lab)
+
+Most of the pack's standing clips are character-game idles (a wide stance with the pelvis turned about 13 degrees and
+one hip dropped), which reads wrong on an EMT, a bystander or a pedestrian. Not shipped: `Idle_Loop`, `Idle_Talking_Loop`,
+`Idle_FoldArms_Loop` (the folded arms read as hands on the shoulders without forearm twist), `Idle_TalkingPhone_Loop`,
+`Idle_No_Loop`, `Yes`, `Interact`, `PickUp_Table`, `Walk_Formal_Loop` (a strut). `Jog_Fwd_Loop` is a 5.4 m/s run
+(`Sprint_Loop` 8 m/s), far above the game's hurry speed of 2.5 m/s, so played by distance it is slow motion.
+`Crouch_Idle_Loop`, `Crouch_Fwd_Loop` and `Push_Loop` are low, hunched, hands-on-knees or braced-on-a-wall movements with
+no matching gameplay moment yet. `Walk_Carry_Loop` holds a big box out in front at chest height, not a bag at the side.
+`Sitting_Talking_Loop` looks right and is the candidate for a seated person who is speaking.
