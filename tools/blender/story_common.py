@@ -72,3 +72,44 @@ def cam_marker(loc, target):
     e.location = loc
     e.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
     return e
+
+
+def bookcase(tag, x, y0, y1, face, m, rng, books, h=2.1, depth=0.3):
+    """A bookcase on the line x, 0.3 m deep, h high, books on 0.3 m shelves; face = +1 or -1 (the side the spines face)."""
+    out = []
+    a, b = (x, x + depth) if face > 0 else (x - depth, x)
+    back = a if face > 0 else b - 0.02
+    out.append(box(f"{tag}Back", back, back + 0.02, y0, y1, 0, h, m["wood"], 0))
+    for yy in (y0, y1 - 0.03):
+        out.append(box(f"{tag}Side", a, b, yy, yy + 0.03, 0, h, m["wood"], 0))
+    k = 0
+    z = 0.05
+    while z < h - 0.1:
+        out.append(box(f"{tag}Shelf{k}", a, b, y0, y1, z, z + 0.025, m["wood"], 0))
+        y = y0 + 0.05
+        while y < y1 - 0.08 and z + 0.3 < h:
+            w = rng.uniform(0.025, 0.05)
+            bh = rng.uniform(0.2, 0.27)
+            sx0, sx1 = (a + 0.04, b - 0.03)
+            out.append(box(f"{tag}Book", sx0, sx1, y, y + w, z + 0.025, z + 0.025 + bh, rng.choice(books), 0))
+            y += w + 0.003
+        z += 0.3
+        k += 1
+    return out
+
+
+def desk(tag, x0, x1, y0, y1, m, h=0.74):
+    out = [box(f"{tag}Top", x0, x1, y0, y1, h - 0.03, h, m["top"], 0.006)]
+    for i, (x, y) in enumerate(((x0 + 0.04, y0 + 0.04), (x1 - 0.04, y0 + 0.04), (x0 + 0.04, y1 - 0.04), (x1 - 0.04, y1 - 0.04))):
+        out.append(box(f"{tag}Leg{i}", x - 0.025, x + 0.025, y - 0.025, y + 0.025, 0, h - 0.03, m["metal"], 0))
+    return out
+
+
+def chair(tag, x, y, facing, m):
+    """A school chair: 0.42 m square seat at 0.45 m, back to 0.85 m. facing = +1 (toward +y) or -1."""
+    out = [box(f"{tag}Seat", x - 0.21, x + 0.21, y - 0.21, y + 0.21, 0.43, 0.46, m["seat"], 0.01)]
+    for i, (dx, dy) in enumerate(((-0.19, -0.19), (0.19, -0.19), (-0.19, 0.19), (0.19, 0.19))):
+        out.append(box(f"{tag}Leg{i}", x + dx - 0.015, x + dx + 0.015, y + dy - 0.015, y + dy + 0.015, 0, 0.43, m["metal"], 0))
+    by = y - facing * 0.2
+    out.append(box(f"{tag}Back", x - 0.2, x + 0.2, by - 0.015, by + 0.015, 0.46, 0.85, m["seat"], 0.01))
+    return out
