@@ -143,7 +143,7 @@ ok(signed.life.course?.id === "firstaid" && signed.money === g.money - 60, "sign
 // A shift whose calls play in 3D.
 ok(playableCalls("eventMedic").length > 0 && playableCalls("ems911").includes("od"), "event medic and County 911 have 3D calls");
 ok(playableCalls("ift").length >= 8 && playableCalls("ift").every((s) => JOBS.ift.calls.includes(s)), "IFT has 3D calls, all from its own list");
-ok(!playableCalls("ift").includes("deliriumFluctuating"), "but not the nursing home call, which the call house cannot stage");
+ok(playableCalls("ift").includes("deliriumFluctuating"), "the nursing home call included");
 ok(playableCalls("patrol").length === CH1_CALL_POOL.length, "every PATROL call (Chapter 1's pool) plays in 3D");
 const job = JOBS.eventMedic, day = (() => { let d = g.life.day; while (!job.days.includes(weekday(d))) d++; return d; })();
 let w = { ...g, level: "emt", life: { ...g.life, day, hour: job.start, location: "arena", jobs: ["eventMedic"], certs: ["firstaid", "emr", "emt"] } };

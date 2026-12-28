@@ -83,6 +83,9 @@ import { createFireView } from "../world/fire.js";
 import { closedEdges } from "../../incident/domains/roads.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
 import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
+import { spawnPlaceScene } from "../world/places/placeScene.js";
+import { PLACES } from "../world/places/registry.js";
+import { frameOf } from "../life/places3d.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
@@ -188,10 +191,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const ON_SCENE = qs.has("onscene") && !PATROL;
   // Dev only: ?timescale=N runs the whole sim N times faster (for automated checks).
   const TIME_SCALE = Math.max(0.1, Math.min(20, Number(qs.get("timescale") ?? 1)));
+  const SCEN_KEY = qs.get("scen") ?? (PLAYABLE.includes(qs.get("onscene")) ? qs.get("onscene") : "od");
+  const sc = loadScenario(SCEN_KEY);
   // The city is the default; ?map=slice is the small test map, ?world=lot the flat test lot.
+  // A case staged somewhere other than the flat is called to that place (../world/places/).
   // ?site=N: a PATROL call's address, one of the campus houses (call/patrolSites.js).
-  const CITY = gameMap(qs.get("map") ?? "city");
-  const MAP = PATROL && qs.get("site") != null ? atPatrolSite(CITY, Number(qs.get("site"))) : CITY;
+  const CITY = gameMap(qs.get("map") ?? "city", sc.staging.place);
+  const MAP = PATROL && qs.get("site") != null && !CITY.callPlace ? atPatrolSite(CITY, Number(qs.get("site"))) : CITY;
   const world = qs.get("world") !== "lot" ? buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true }) : null;
   if (!world) {
     const ground = MeshBuilder.CreateBox("ground", { width: 600, height: 1, depth: 600 }, scene);
@@ -302,10 +308,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, hour: CALL_HOUR, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
   const parkedCars = world ? await createParkedCars(scene, world) : null;
-  // The call, loaded as data (?scen=, default `od`), at the map's call address: dispatched 15 s in, or
+  // The call, loaded as data above (?scen=, default `od`), at the map's call address: dispatched 15 s in, or
   // after 90 s in quarters so there is time to look round the station (?dispatch=, or press P).
-  const SCEN_KEY = qs.get("scen") ?? (PLAYABLE.includes(qs.get("onscene")) ? qs.get("onscene") : "od");
-  const sc = loadScenario(SCEN_KEY);
   const { pr, Subj, Poss, staging } = sc;
   const be = pr.plural ? "are" : "is";
   // What this incident's world, medical and agency sides all know (src/incident/).
@@ -329,7 +333,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // when the player comes near it and dropped again behind them.
   world?.interiors.pin(MAP.callAddress);
   const house = world?.rooms.get(MAP.callAddress);
-  if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
+  const place = MAP.callPlace ? PLACES[MAP.callPlace] : null;
+  if (place) {
+    // A place with an inside uses the built rooms' frame; one outside, its building's on the map.
+    const nodes = new Map(MAP.nodes.map((n) => [n.id, n]));
+    const map2d = frameOf(MAP.buildings.find((b) => b.id === MAP.callAddress), nodes);
+    const frame = place.layout && house ? { X: house.local.X, Z: house.local.Z, rotY: house.rotY, toW: house.toW } : map2d;
+    Object.assign(scenePeople, await spawnPlaceScene(scene, place, frame, sc, { rng, floorAt: (x, z) => world?.pavementAt(x, z) ?? 0 }));
+  } else if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
   const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: peopleMemory?.about(`caller:${casualtyId}`) }) : null;
   if (patientRt) patientRt.hour = CALL_HOUR; // what the patient says when asked the time
@@ -1677,6 +1688,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       let i = 0;
       for (const bag of kits.values()) { const b = at(spots.bags[i++]); bag.setDown(b.x, b.z, b.y); }
       mover?.join(at(spots.partner), pt);
+    } else if (scenePeople.crew) {
+      // A call somewhere else: the place says where the crew stand.
+      const { patient: pt, player: me, partner: mate, monitor: mine, bags } = scenePeople.crew;
+      world.doors.openBuilding(MAP.callAddress);
+      foot.enter({ x: me.x, y: me.y, z: me.z }, Math.atan2(pt.x - me.x, pt.z - me.z));
+      foot.pitch = -Math.atan2(1.4, Math.hypot(pt.x - me.x, pt.z - me.z));
+      foot.aim();
+      monitor?.setDown(mine.x, mine.z, mine.y, pt);
+      let i = 0;
+      for (const bag of kits.values()) { const b = bags[i++]; bag.setDown(b.x, b.z, b.y); }
+      mover?.join(mate, pt);
     }
   }
 

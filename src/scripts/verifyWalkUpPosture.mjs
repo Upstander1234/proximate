@@ -28,7 +28,8 @@ const plan = walkUpPlan(5.5, 7, 3);
 const pieceOf = (id) => plan.props.find((q) => q.id === id);
 
 // ---- the staging table itself ----------------------------------------------------------------
-const stagings = Object.entries(STAGING);
+// Cases with a place of their own are not in the flat (verifyPlaces3d.mjs checks those).
+const stagings = Object.entries(STAGING).filter(([, st]) => !st.place);
 check("there are scenarios staged for this flat at all", stagings.length >= 10, `${stagings.length}`);
 
 for (const [key, st] of stagings) {

@@ -15,6 +15,7 @@
 
 import { walkUpPlan, FLOOR_TO_FLOOR as WALK_UP_FLOOR_H } from "./walkUpPlan.js";
 import { CEILING_HEIGHT_M } from "../../world/units.js";
+import { PLACE_LAYOUTS } from "./places/registry.js";
 
 export const CEILING_H = CEILING_HEIGHT_M;
 export const WALL_T = 0.15;     // [A] 2x4 stud wall with board both sides
@@ -164,6 +165,9 @@ const LAYOUTS = {
     return { walls, floors: [{ x0: -X, x1: X, z0: -Z, z1: Z, mat: "vinyl" }], rooms };
   },
 };
+
+// Places a call can happen in (./places/registry.js) bring their own plans.
+Object.assign(LAYOUTS, PLACE_LAYOUTS);
 
 // ---- Stairs ---------------------------------------------------------------------------------
 // One straight flight per storey, stacked in the same plan rectangle. Numbers are the US
