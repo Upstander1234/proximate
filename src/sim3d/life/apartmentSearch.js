@@ -46,6 +46,8 @@ export const SEARCH_S = 2.5;
  * what reaches the call's record; `text` is what the crew can see with their own eyes. `stock` names
  * the shelf contents to draw in the kitchen or mirrored cabinet (world/walkUpPropModels.js). A place with
  * no row holds nothing worth reporting, which is why searching is not a guaranteed answer.
+ * `sharps` marks a place with something loose in it that goes into a hand, and `sharp` says what,
+ * where it is not a syringe needle (call/scenePpe.js SHARPS).
  */
 export const CLUES = {
   od: {
@@ -53,7 +55,9 @@ export const CLUES = {
     bathroomFloor: { what: "paraphernalia", text: "A syringe on the tile by his hip, the plunger down, the cap nowhere.", sharps: true },
     mirrorCabinet: { what: "medications", text: "A pharmacy bottle in his name: oxycodone 5 mg, sixty dispensed eleven days ago. Four left.", stock: "oxycodone" },
     coffeeTable: { what: "paraphernalia", text: "A bent spoon, a lighter and a square of torn foil, pushed under the edge of the table." },
-    kitchenBin: { what: "paraphernalia", text: "Take-out boxes, and under them an empty blister card with the foil pushed through." },
+    kitchenBin: { what: "paraphernalia", text: "Take-out boxes, and under them an empty blister card with the foil pushed through. A needle with no cap is caught in the side of the bag.", sharps: true },
+    // The bed he sleeps in. Needles in bedding are where a searching hand really meets them.
+    mattress: { what: "paraphernalia", text: "Two more syringes under the loose corner of the sheet, neither of them capped.", sharps: true },
     backpack: { what: "medications", text: "A blue inhaler and a folded hospital discharge paper from two weeks ago." },
     dresser: { what: "medications", text: "A prescription bottle with somebody else's name on it. Empty." },
     diningTable: { what: "lastSeen", text: "A delivery receipt printed at 6:48 PM, and the food still in the box beside it." },
@@ -171,6 +175,29 @@ export const CLUES = {
     diningTable: { what: "lastSeen", text: "A meal barely started and pushed away, and a bowl beside the chair." },
     kitchenCabinet: { what: null, text: "Shelves of tins and a bag of rice.", stock: "tinsRice" },
   },
+
+  // A fall at home and an aide who has already helped her up. The aide tidied, too.
+  firstDegreeAVBlock: {
+    kitchenBin: { what: null, text: "A broken tumbler swept in on top of the packaging, the big pieces edge up.", sharps: true, sharp: "glass" },
+  },
+
+  // The three calls below are not staged by hand, but Medical Education Mode runs them in this flat
+  // (call/scenario3d.js CASES). Each scenario says its patient takes insulin, so the sharps are the
+  // ones that go with it, left out the way people who live alone with them leave them. They go on
+  // the crate because no other free slot draws nothing of its own.
+  severeHypoglycemiaFound: {
+    crate: { what: "treatment", text: "An open box of pen needles on the crate, and a used one lying beside it with no cover on.", sharps: true, sharp: "penNeedle" },
+    diningTable: { what: "lastSeen", text: "Dinner still in its box, not touched, and the receipt from this evening beside it." },
+    kitchenBin: { what: null, text: "Packaging and peel. Nothing with a label on it." },
+  },
+  diabeticKetoacidosisCall: {
+    crate: { what: "treatment", text: "A glucose meter on the crate, and used lancets loose all around it.", sharps: true, sharp: "lancet" },
+    kitchenBin: { what: null, text: "Tissues and empty water bottles." },
+  },
+  maskedBleed: {
+    crate: { what: "treatment", text: "A coffee jar half full of used insulin needles, no lid, and one on the crate that missed.", sharps: true },
+    kitchenBin: { what: null, text: "Tea bags and a bread wrapper." },
+  },
 };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -278,7 +305,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     // way), and its name is the room, so take it from there rather than from where the patient
     // happens to be lying by then.
     const q = byId.get(id);
-    onHandsInto({ slot, sharps: !!clue?.sharps, room: q?.room ?? (slot === "bathroomFloor" ? "bathroom" : null) });
+    onHandsInto({ slot, sharps: !!clue?.sharps, ...(clue?.sharp && { sharp: clue.sharp }), room: q?.room ?? (slot === "bathroomFloor" ? "bathroom" : null) });
     if (!clue) { note("Nothing in there worth anything."); return null; }
     note(clue.text);
     if (clue.what) {

@@ -89,7 +89,10 @@ function sentence(e, pr) {
       if (e.how === "rollBack") return `You rolled ${obj} back.`;
       return "";
     case "ppe": return e.on ? "You put gloves on." : "You took your gloves off.";
-    case "hazard": return e.what === "needlestick" ? e.text ?? "You were stuck by a needle." : "";
+    case "hazard": return e.what === "needlestick" ? e.text ?? "You were stuck by a needle."
+      : e.what === "cut" || e.what === "splash" ? e.text ?? "" : "";
+    case "wash": return e.id === "eyes" ? "You rinsed your eyes under the tap." : "You washed your hands with soap and water.";
+    case "reported": return `You reported the ${e.id}.`;
     case "reassure": return e.who === "patient" ? "You reassured the patient." : "You reassured the bystander.";
     case "direct": return "You asked the bystander to stand back.";
     case "refusal": return /agrees/.test(e.id ?? "") ? `${subj} agreed to go.` : `${subj} refused care.`;

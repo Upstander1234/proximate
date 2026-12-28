@@ -14,7 +14,8 @@ import {
 } from "../sim3d/world/walkUpPlan.js";
 import { EYE_M } from "../sim3d/player/onFoot.js";
 import { createApartmentSearch, CLUES, DRAG_PATH_R, SHOVE_ONE_KG, SHOVE_TWO_KG } from "../sim3d/life/apartmentSearch.js";
-import { STAGING } from "../sim3d/call/scenario3d.js";
+import { SCEN } from "../data/scenarios.js";
+import { STAGING, CASES } from "../sim3d/call/scenario3d.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -511,10 +512,28 @@ console.log("\n[A BODY ON THE STAIRS]");
   // filed under a key no scenario uses is dead, and would otherwise pad the count that says how
   // furnished the house is.
   const staged = Object.keys(CLUES).filter((k) => k in STAGING);
-  const stray = Object.keys(CLUES).filter((k) => !(k in STAGING));
-  check("every clue row names a call the house actually stages", stray.length === 0, stray.join(","));
+  // Medical Education Mode runs every written case in this flat, not only the hand-staged ones.
+  const stray = Object.keys(CLUES).filter((k) => !CASES.includes(k));
+  check("every clue row names a case the house actually runs", stray.length === 0, stray.join(","));
   check("most of the calls the house stages now have something to find",
     staged.length >= 10, `${staged.length} of ${Object.keys(STAGING).length}`);
+
+  // Sharps. Every one of them is a kind the call can name, and the ones that go with insulin are
+  // only in the homes of patients whose own scenario says they take it.
+  {
+    const sharp = Object.entries(CLUES).flatMap(([k, rows]) => Object.entries(rows).filter(([, c]) => c.sharps).map(([slot, c]) => ({ k, slot, c })));
+    check("more than one place in the overdose flat can stick a hand", sharp.filter((q) => q.k === "od").length >= 3,
+      sharp.map((q) => `${q.k}.${q.slot}`).join(","));
+    check("each names a sharp the call knows", sharp.every((q) => [undefined, "penNeedle", "lancet", "glass"].includes(q.c.sharp)));
+    const insulin = sharp.filter((q) => /insulin|pen needle|lancet/i.test(q.c.text));
+    const said = (k) => { const S = SCEN[k]; return [S.bystanders, ...S.dispatch, S.impression, S.title].join(" "); };
+    check("insulin sharps only where the scenario itself says insulin or diabetic",
+      insulin.length >= 3 && insulin.every((q) => /insulin|diabetic/i.test(said(q.k))), insulin.map((q) => q.k).join(","));
+    check("no call without a story for one has a sharp in it", ["chronicBackPain", "covidPneumonia", "respArrest"].every((k) => !sharp.some((q) => q.k === k)));
+    const { a: bed, recs } = build("od");
+    bed.search("mattress"); bed.update(60, {});
+    check("going through the bed turns up the needles in it", recs.some((r) => r.kind === "hazard" && /syringes/.test(r.text ?? "")));
+  }
 
   // The backpack shows an inhaler AND a folded paper, both, whatever the row says. So a row there
   // only belongs to a call whose own story can account for an inhaler.

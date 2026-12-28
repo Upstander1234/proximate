@@ -368,7 +368,8 @@ function props(r) {
       look: "A laundry basket nobody emptied." }),
     // --- bedroom and closet ---------------------------------------------------------------------
     p("mattress", "bedroom", bd.x0 + 1.1, bd.z0 + 0.95, 1.4, 1.9, 0.26,
-      { look: "A mattress on the floor with no frame, the sheet off one corner." }),
+      { look: "A mattress on the floor with no frame, the sheet off one corner.",
+        search: { slot: "mattress" } }),
     p("dresser", "bedroom", bd.x1 - 0.3, bd.z0 + 0.62, 0.5, 0.9, 0.82, { mass: 35, openable: true,
       look: "A dresser with the top drawer out and clothes hanging from it.",
       search: { slot: "dresser" } }),

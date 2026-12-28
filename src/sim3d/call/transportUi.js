@@ -40,7 +40,7 @@ function speechRecognizer() {
   } catch { return null; }
 }
 
-export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, settings = null, mount = document.body }) {
+export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body }) {
   ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
@@ -231,6 +231,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   function sendRadio() {
     const said = entry.value.trim();
     if (!said || !transport.radioIn(now(), said)) return;   // keying the mic and saying nothing is not a patch
+    onSaid?.(said);   // whatever else the hospital was told, like the crew's own exposure
     if (listening) { try { rec?.stop(); } catch { /* already stopped */ } }
     const via = radioVia;
     hide();
@@ -270,6 +271,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   function giveReport() {
     const said = entry.value.trim();
     if (!said || !transport.giveHandoff(now(), said)) return; // nothing said is not a handover
+    onSaid?.(said);
     askAtBay(said);
   }
   /**
@@ -313,6 +315,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
       show("bay", `Handing over at ${transport.hospital?.name ?? "the hospital"}`, line, "Done", () => {
         const answer = entry.value.trim();
         transport.answerAtBay(now(), answer);
+        onSaid?.(answer);
         bayAsked.push({ role: q.role, about: q.about, line, answer });
         next();
       });
@@ -323,7 +326,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     handoffScore = scoreHandoff({ scen: patient.scen, said: transport.report ?? "", asked: bayAsked,
       treatments: treatments(), complaint: patient.chiefComplaint });
     const also = transportMoments(transport.state, transport.hospital?.name);
-    const d = buildDebrief({ events, times: transport.times(), handoff: transport.report, pr: patient.pr, also });
+    const d = buildDebrief({ events, times: transport.times(), handoff: transport.report, pr: patient.pr, also, exposures: exposures() });
     // The scenario's own debrief. The impression is judged here and nowhere earlier.
     const chosen = impressions.find((i) => i.code === pick.value);
     const r = conclude?.(chosen?.code ?? null);
