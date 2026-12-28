@@ -110,7 +110,7 @@ export default function EducationApp({ onExit }) {
         onProfile={() => setShowProfile(true)}
         profileVersion={profileVersion}
       />
-      <nav className="flex flex-nowrap gap-1.5 mb-6 border-b border-slate-800 pb-3 overflow-x-auto [&::-webkit-scrollbar]:h-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-700 [&::-webkit-scrollbar-track]:bg-transparent">
+      <nav className="flex flex-wrap gap-1.5 mb-6 border-b border-slate-800 pb-3">
         {tabs.map((t) => (
           <button
             key={t.key}

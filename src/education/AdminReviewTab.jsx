@@ -553,15 +553,15 @@ function ClipAuditReview() {
             <span className="text-sm font-medium w-48 shrink-0 truncate">{c.category}</span>
             <audio controls src={`${AUSC_BASE}/${c.dir}/${c.id}.wav`} className="h-8 flex-1 min-w-[220px]" />
             <span
-              className={`text-xs w-16 shrink-0 text-right font-mono ${c.susScore > 0 ? "text-amber-400" : "text-slate-600"}`}
+              className={`text-xs w-16 shrink-0 text-right font-mono ${c.susScore > 0 ? "text-amber-400" : "text-slate-500"}`}
               title="Suspicion score — margin toward the other instrument's acoustic profile"
             >
               {c.susScore > 0 ? "+" : ""}
               {c.susScore}
             </span>
             <span className="text-xs text-slate-500 w-28 shrink-0">{c.src}</span>
-            <span className="text-xs text-slate-600 w-16 shrink-0">{c.loc !== "any" ? c.loc : ""}</span>
-            <span className="text-xs text-slate-700 font-mono w-40 shrink-0 truncate" title={c.id}>
+            <span className="text-xs text-slate-500 w-16 shrink-0">{c.loc !== "any" ? c.loc : ""}</span>
+            <span className="text-xs text-slate-500 font-mono w-40 shrink-0 truncate" title={c.id}>
               {c.id}
             </span>
             {reportedIds?.has(c.id) && (

@@ -184,7 +184,7 @@ function QuizMode({
             <span>{clip.kind === "heart" ? "Heart sound" : "Lung sound"}</span>
             {reportingEnabled && (
               <>
-                <span className="text-slate-700">·</span>
+                <span className="text-slate-500">·</span>
                 <button
                   onClick={onReport}
                   className="normal-case tracking-normal text-slate-500 hover:text-amber-400 underline underline-offset-4"
@@ -285,7 +285,7 @@ function BrowseMode({ filter, onFilterChange, onReport }) {
             <span className="text-sm font-medium w-48 shrink-0">{c.category}</span>
             <audio controls src={c.url} className="h-8 flex-1 min-w-[220px]" />
             <span className="text-xs text-slate-500 w-28 shrink-0">{c.src}</span>
-            <span className="text-xs text-slate-600 w-16 shrink-0">{c.loc && c.loc !== "any" ? c.loc : ""}</span>
+            <span className="text-xs text-slate-500 w-16 shrink-0">{c.loc && c.loc !== "any" ? c.loc : ""}</span>
             {reportingEnabled && (
               <button
                 onClick={() => onReport(c)}

@@ -3675,7 +3675,7 @@ export default function App({onHome,onOpen3d}={}){
     <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",minHeight:"calc(100dvh - 48px)",
         position:"relative",backgroundImage:`linear-gradient(${C.bg}ee, ${C.bg}ee), url(${BACKGROUNDS.stationDusk})`,
         backgroundSize:"cover",backgroundPosition:"center",borderRadius:8}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:46,letterSpacing:".44em",paddingLeft:".44em"}}>PROXIMATE</div>
+      <div className="f1" style={{fontFamily:MONO,fontSize:"clamp(24px,7.5vw,46px)",letterSpacing:".44em",paddingLeft:".44em"}}>PROXIMATE</div>
       <div className="f2" style={{width:130,height:1,background:C.line,margin:"24px 0"}}/>
       <div className="f2" style={{fontSize:14.5,color:C.dim,maxWidth:470,lineHeight:1.85}}>
         Nobody is going to tell you what is wrong.<br/>
