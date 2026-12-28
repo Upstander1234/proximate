@@ -112,12 +112,11 @@ its background.
 
 ## Known bugs from the 2026-12-22 click-through (not fixed)
 
-- **3D character: black patches on the chest.** Two dark vertical slivers show
-  through the default T-shirt on Body A (character screen, "T-shirt and
-  jeans"), seen 2026-12-22 on `3d-game` at `b372fcd`. Likely the charcoal base
-  layer poking through the shirt (inferred, not confirmed). Also present before
-  `5b7b404`, so the shoulder fix did not cause it; the introducing commit is not
-  identified. Repro: home, "3D call (early preview)", look at the torso.
+- **3D character: black patches on the chest.** Fixed. It was the camisole
+  (`base_0`) standing through the top; `polish.py` had kept its front for every
+  outfit. The rule is now in `tools/blender/underlayer.py`, the shipped models
+  were rewritten with `tools/blender/fix_underlayer_mask.py`, and
+  `verifyPlayerOutfit.mjs` checks the mask. Not seen in a browser.
 
 Story Mode and question bank (tester click-through, 2026-12-22, `3d-game` at
 `b372fcd`). Each seen once by the tester unless noted.

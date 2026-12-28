@@ -309,21 +309,36 @@ p_eyes()
 def p_base_front():
     """Where a neckline opens down the front, the camisole is what should show. Hidden there with the skin
     (both under a top's margin, while the top itself hangs forward of the skin), the gap showed the inside
-    of the back of the top. Over the front of the chest, between and above the bust, a top lies 9 mm or
-    more off the camisole, so it is kept for every outfit."""
+    of the back of the top. Under a closed neckline it must not be there at all: underlayer.py has the rule."""
     cam = P_.get("base_0")
     if not cam or len(cam.data.uv_layers) < 2:
         return
-    H = max(v.co.z for v in P_BODY.data.vertices)
-    mid_y = sum(v.co.y for v in cam.data.vertices) / len(cam.data.vertices)
+    import json
+    import os
+    import sys
+
+    import numpy as np
+    here = os.path.join(ROOT, "tools", "blender")
+    sys.path.insert(0, here)
+    from underlayer import front_bits
+
+    def triangles(ob):
+        me = ob.data
+        me.calc_loop_triangles()
+        co = np.array([v.co for v in me.vertices])
+        return co[np.array([t.vertices for t in me.loop_triangles])]
+
+    with open(os.path.join(here, "outfits.json")) as f:
+        spec = json.load(f)
+    tops = {name: np.concatenate([triangles(o) for n, o in P_.items() if n.startswith(f"G_{name}_")]) for name in spec}
+    points = np.array([v.co for v in cam.data.vertices])
+    everywhere, bits, front = front_bits(points, spec, tops)
+    by_point = dict(zip(np.flatnonzero(front).tolist(), bits.tolist()))
     layer = cam.data.uv_layers[1]
-    keep = {v.index for v in cam.data.vertices if abs(v.co.x) < 0.1 and v.co.y < mid_y and v.co.z > 0.69 * H}
-    n = 0
     for loop in cam.data.loops:
-        if loop.vertex_index in keep and layer.data[loop.index].uv[0] != 0:
-            layer.data[loop.index].uv = (0, 0)
-            n += 1
-    print("base layer kept at the front:", len(keep), "points")
+        u, v = layer.data[loop.index].uv
+        layer.data[loop.index].uv = (by_point.get(loop.vertex_index, int(round(u))) | everywhere, v)
+    print("base layer mask set at the front:", len(by_point), "points")
 
 
 p_base_front()
