@@ -17,7 +17,7 @@ reset_scene()
 rng = random.Random(41 if WHICH == "campus" else 53)
 m = mats({"grass": "#8DB45A", "lawn": "#9CC66A", "road": "#4A4B50", "line": "#EDEAE0", "walk": "#C9C3B8", "curb": "#A8A49C", "lot": "#6A6B70", "water": "#6FA7C8",
           "brick": "#C4805F", "brick2": "#B26A50", "cream": "#E6D7B4", "white": "#E9E7E2", "roof": "#8A8884", "glass": "#7FA0B8", "trunk": "#5A3E28", "leaf": "#6F9A3E",
-          "leaf2": "#88B04A", "pink": "#E8A9C2", "gold": "#D2B24A", "red": "#D9483A", "blue": "#3E6BC4", "dark": "#26292B", "tire": "#1E1F21", "van": "#F3F2EC", "stripe": "#D9483A",
+          "leaf2": "#88B04A", "pink": "#E8A9C2", "gold": "#D2B24A", "red": "#D9483A", "blue": "#3E6BC4", "dark": "#26292B", "tire": "#1E1F21", "rim": "#B8BCC0", "van": "#F3F2EC", "stripe": "#D9483A",
           "c0": "#E8E6E2", "c1": "#B7BCC2", "c2": "#7B2E2E", "c3": "#2E3A55", "c4": "#E0A21A", "pitch": "#74A877"})
 parts = []
 
@@ -73,7 +73,7 @@ def stalls(tag, x0, y0, n, vertical=True, cars=0.5):
 
 
 if WHICH == "campus":
-    b("Ground", -90, 90, -20, 120, -0.2, 0, m["grass"])
+    b("Ground", -90, 90, -20, 120, -0.3, -0.05, m["grass"])
     # roads: a 7 m through street along the front and a 7 m cross street on the right (two 3.5 m lanes), 3 m sidewalks
     b("RoadFront", -90, 90, 0, 7, 0, 0.02, m["road"])
     b("RoadSide", 40, 47, 7, 120, 0, 0.02, m["road"])
@@ -111,7 +111,7 @@ if WHICH == "campus":
         tree(f"QuadTree{i}", -20 + i * 5, 24 if i % 2 else 53, rng.uniform(7, 9))
     cam = ((20.0, -70.0, 85.0), (0.0, 55.0, 0.0), 26)
 else:
-    b("Ground", -150, 150, -60, 240, -0.2, 0, m["grass"])
+    b("Ground", -150, 150, -20, 216, -0.3, -0.05, m["grass"])
     # street grid: 12 m streets (3.5 m lanes, 2.5 m parking) with 3 m sidewalks, blocks 70 x 55 m
     ys = [0, 67, 134, 201]
     xs = [-110, -28, 54, 136]
@@ -149,14 +149,14 @@ else:
                 bx0 = x0 + k * ((x1 - x0) / n) + 2
                 building(f"Bld{bi}{bj}{k}", bx0, bx0 + w, y0 + 2, y1 - 8, rng.choice((9.6, 12.8, 16.0, 19.2)), rng.choice(("brick", "brick2", "cream", "white")))
     # the pond, 40 x 22 m, in the middle left block
-    b("Pond", -100, -62, 85, 106, 0.16, 0.22, m["water"])
+    b("Pond", -100, -62, 85, 106, 0.17, 0.3, m["water"])
     # cherry trees, plane trees and street cars
     for i in range(34):
-        tree(f"Ch{i}", rng.uniform(-100, 140), rng.uniform(-40, 230), rng.uniform(6, 9), pink=rng.random() < 0.22)
+        tree(f"Ch{i}", rng.uniform(-100, 140), rng.uniform(-10, 210), rng.uniform(6, 9), pink=rng.random() < 0.22)
     for i in range(26):
         x = rng.choice(xs) + (3.0 if rng.random() < 0.5 else 9.0)
-        car(f"St{i}", x, rng.uniform(-40, 225), 0 if rng.random() < 0.5 else math.pi)
-    cam = ((-70.0, -150.0, 170.0), (20.0, 90.0, 0.0), 24)
+        car(f"St{i}", x, rng.uniform(-10, 210), 0 if rng.random() < 0.5 else math.pi)
+    cam = ((-40.0, -60.0, 150.0), (10.0, 105.0, 0.0), 22)
 join(f"Map_{WHICH}", [p for p in parts if p is not None and p.type == "MESH"])
 cam_marker(cam[0], cam[1])
 export(out_path(f"{WHICH}_map"), f"story_{WHICH}_map")
