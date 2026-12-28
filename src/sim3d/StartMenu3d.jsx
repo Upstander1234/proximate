@@ -8,7 +8,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import CreditsScreen from "../components/CreditsScreen.jsx";
 import PartnerPick from "./menu/PartnerPick.jsx";
 import RigRear from "../components/RigRear.jsx";
-import { deleteSave } from "../saves.js";
+import { deleteSave, exportSave } from "../saves.js";
+import { importSaveFile } from "./menu/saveFiles.js";
 import { PATHS } from "../campaign/life.js";
 import { DISCLAIMER_KEY, seenDisclaimer, storySlots } from "./menu/frontDoor.js";
 import { DIFFICULTIES } from "../campaign/content/difficulty.js";
@@ -151,6 +152,18 @@ function ScopePage({ onBack }) {
 function StoryPick({ onBack, onPlay }) {
   const [slots, setSlots] = useState(() => storySlots());
   const [path, setPath] = useState(null);
+  const [note, setNote] = useState("");
+  const importFile = async (e) => {
+    const input = e.target, file = input.files?.[0];
+    if (!file) return;
+    const text = await file.text().catch(() => "");
+    input.value = ""; // the same file can be picked again
+    const said = importSaveFile(text, (q) => confirm(q));
+    if (said) { setNote(said); setSlots(storySlots()); }
+  };
+  const exportButton = (s) => (
+    <button className="px-home-link text-[15px]" onClick={() => { if (!exportSave(s.id)) setNote("That save could not be read."); }}>Export</button>
+  );
   if (path) {
     return (
       <Page title="How hard is the world on you?" onBack={() => setPath(null)}>
@@ -178,6 +191,7 @@ function StoryPick({ onBack, onPlay }) {
                   <div className="font-semibold text-[#E8E6DD]">{s.name}</div>
                   <div className="text-[13px] text-[#9C9E93]">Day {s.day}{PATHS[s.path] ? `, ${PATHS[s.path].short}` : ""}{s.mode === "2d" ? ", last played in 2D" : ""}</div>
                 </button>
+                {exportButton(s)}
                 <button className="px-home-link text-[15px]" onClick={() => {
                   if (!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
                   deleteSave(s.id); setSlots(storySlots());
@@ -192,11 +206,24 @@ function StoryPick({ onBack, onPlay }) {
           <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Still in the opening chapters</h2>
           <div className="flex flex-col gap-2 mb-8">
             {slots.chapters.map((s) => (
-              <button key={s.id} className="px-home-card p-3 text-left font-semibold text-[#E8E6DD]" onClick={() => onPlay({ saveId: s.id })}>{s.name}</button>
+              <div key={s.id} className="px-home-card p-3 flex items-center justify-between gap-3">
+                <button className="text-left flex-1 font-semibold text-[#E8E6DD]" onClick={() => onPlay({ saveId: s.id })}>{s.name}</button>
+                {exportButton(s)}
+              </div>
             ))}
           </div>
         </>
       ) : null}
+      <div className="mb-8">
+        <label className="px-home-link cursor-pointer">
+          Import a save file
+          <input type="file" accept="application/json,.json" onChange={importFile} className="sr-only" />
+        </label>
+        <p className="text-[13px] text-[#9C9E93] mt-2">
+          Saves live in this browser. Export one to keep a copy, or to move it to another computer.
+        </p>
+        {note ? <p role="status" className="text-[14px] text-[#D4EE3C] mt-2">{note}</p> : null}
+      </div>
       <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">New story</h2>
       <button className="px-home-card p-4 text-left w-full mb-8 hover:border-[#9C9E93]" onClick={() => onPlay({ opening: true })}>
         <div className="font-semibold text-[#E8E6DD]">From the beginning</div>
