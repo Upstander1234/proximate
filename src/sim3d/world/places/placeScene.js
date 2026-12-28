@@ -1,5 +1,6 @@
 // placeScene.js: draws a place (./registry.js) for the call that happens there, and puts the
 // patient, whoever is with them and the crew's spots where the place says.
+import { ROAD_PROPS } from "./roadProps.js";
 import { LoadAssetContainerAsync, MeshBuilder, StandardMaterial, Color3, TransformNode, Vector3, Quaternion, Mesh } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { PLACE_FLOOR, standHeight } from "./registry.js";
@@ -65,7 +66,7 @@ function wheelchair(scene, mat, parent) {
   }
   return root;
 }
-const PROPS = { wheelchair, ...COURT_PROPS, ...YARD_PROPS, ...OUTDOOR_PROPS };
+const PROPS = { wheelchair, ...COURT_PROPS, ...YARD_PROPS, ...OUTDOOR_PROPS, ...ROAD_PROPS };
 
 /**
  * spawnPlaceScene(scene, place, frame, sc, { rng, inside, floorAt })

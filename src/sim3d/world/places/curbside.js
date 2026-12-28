@@ -21,7 +21,7 @@ function fence(S, Z) {
 }
 
 /** Sitting on the curb, feet in the gutter, facing the street; the crew are on the sidewalk. */
-function onCurb(S, extra = {}, props = []) {
+export function onCurb(S, extra = {}, props = []) {
   const x = S - SEAT_BACK, z = SPOT;
   return {
     patient: { x, z, face: [1, 0], posture: "floorSit", pose: "curbSit", ...extra },
@@ -35,7 +35,7 @@ function onCurb(S, extra = {}, props = []) {
 }
 
 /** Lying along the sidewalk, head the way `head` says (1 or -1 along z), the crew on the building side. */
-function onPavement(S, x, head, extra = {}, props = []) {
+export function onPavement(S, x, head, extra = {}, props = []) {
   const z = SPOT;
   return {
     patient: { x, z, face: [0, head], posture: "supine", ...extra },

@@ -52,7 +52,8 @@ Which list an item sits in is an estimate.
 - A graphic content option in settings, once the game shows enough blood or vomit for it to change anything.
 
 ### Calls and places
-- Every case now runs in 3D. Cases without hand staging still need places of their own (road crashes, the fall on concrete, the pool and the beach cases still happen in the flat; children are shown adult size).
+- Every case now runs in 3D. Children are shown adult size, and the pileup shows only one of its three patients.
+- A real beach call: no road reaches Northwood Beach, so the jellyfish sting happens on a sand lot near the coast.
 - 3D Medical Education Mode: pick scope and protocols.
 - 65 conditions have no group in the case builder, so neither the call board nor the 2D builder offers them (`data/conditionTaxonomy.js`; 36 of them also have no dispatch line in `data/customScenario.js`).
 

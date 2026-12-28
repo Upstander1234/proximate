@@ -205,6 +205,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A school basketball court in the city: a painted half court with a hoop and fence, bleachers, and a paved yard with park benches along the school wall. Six calls now happen there: the sprained ankle, the chest pain on the bleachers, the bee sting, the sucking chest wound, and Chapter 1's two frequent flyers, one of them pacing until you reach him.
 - Six calls happen on a real sidewalk in front of an apartment building: three sitting on the curb (one in a foil blanket behind race barriers), one down on the pavement, one against a picket fence, one curled up beside a stalled pickup.
 - A front porch on a two-story house in the city (415 Larch Street: deck, steps you can walk up, railings, posts, roof, front door). The prank call, the PACs call and the copperhead bite now happen there: the first two patients stand on the porch, the third sits on the steps holding his leg.
+- The road, fall, water and beach calls now happen outside. On a city street: the three crashes with cars, a motorcycle or a bicycle stopped in the parking lane, the two assaults, the pedestrian struck while pregnant, and the fall from a roof with its ladder still up. In a yard with a pool: the drowning and the diving injury. On a sand lot near the coast: the jellyfish sting.
 
 ## Phone and iPad
 
