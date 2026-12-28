@@ -221,14 +221,17 @@ check("shoving the coffee table changes where they can be laid down",
 // ---- sat forward and laid back (call/exam.js) ---------------------------------------------------
 const flat = made({ room: "bathroom", posture: "supine" });
 const lay = { ...flat.patient.local }, layYaw = flat.patient.yaw;
+const lyingRoot = bodyRoot(flat.patient, "a");
+const hipsAt = { x: lyingRoot.x + Math.sin(lyingRoot.yaw) * HIP.a, z: lyingRoot.z + Math.cos(lyingRoot.yaw) * HIP.a };
 flat.sitUp("floorSit");
-const hips = Math.hypot(flat.patient.local.x - lay.x, flat.patient.local.z - lay.z);
-check("sat forward off the floor they are upright, hips where the hips were",
-  !flat.patient.lying && flat.patient.posture === "floorSit" && near(hips, HIP.a) && flat.patient.yaw === layYaw
-  && near(flat.patient.up + HIP.a, BODY_HALF), `hips ${hips.toFixed(2)} m along from the feet`);
+const satRoot = bodyRoot(flat.patient, "a");
+check("sat forward off the floor they are upright, hips where the hips were, facing their feet",
+  !flat.patient.lying && flat.patient.posture === "floorSit" && near(satRoot.x, hipsAt.x) && near(satRoot.z, hipsAt.z)
+  && near(satRoot.yaw, lyingRoot.yaw) && near(flat.patient.up + HIP.a, BODY_HALF),
+  `(${satRoot.x.toFixed(2)}, ${satRoot.z.toFixed(2)}) against (${hipsAt.x.toFixed(2)}, ${hipsAt.z.toFixed(2)})`);
 flat.layBack();
 check("and laid back they are exactly where they were",
-  flat.patient.lying && flat.patient.posture === "supine" && near(flat.patient.local.x, lay.x) && near(flat.patient.local.z, lay.z));
+  flat.patient.lying && flat.patient.posture === "supine" && flat.patient.yaw === layYaw && near(flat.patient.local.x, lay.x) && near(flat.patient.local.z, lay.z));
 const onSofa = made({ room: "living", posture: "sofaLie" });
 onSofa.sitUp("sofaSit");
 const want = walkUpPosture(plan, { room: "living", posture: "sofaSit" });
