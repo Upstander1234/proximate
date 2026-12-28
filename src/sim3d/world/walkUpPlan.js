@@ -235,8 +235,9 @@ export function walkUpPlan(X, Z, storeys = 3) {
     halfLanding: { x: (half.x0 + half.x1) / 2, z: 0, floor: 0 },
     landing: { ...spot(unitFloor, { x0: coreX1, x1: landX1, z0: zLo, z1: zHi }), floor: unitFloor },
     kitchen: { ...spot(unitFloor, kit), floor: unitFloor },
-    // Where the patient is found: the clear strip of bathroom floor between the basin and the door.
-    bathroom: { x: bath.x0 + 0.42, z: bath.z0 + 0.95, floor: unitFloor },
+    // Where the patient is found: the strip of bathroom floor between the toilet and the tub, feet
+    // at the door and head toward the basin. 0.55 keeps the head beside the bowl rather than in it.
+    bathroom: { x: bath.x0 + 0.55, z: bath.z0 + 0.95, floor: unitFloor },
     living: { ...spot(unitFloor, liv), floor: unitFloor },
     nook: { ...spot(unitFloor, nook), floor: unitFloor },
     bedroom: { ...spot(unitFloor, bed), floor: unitFloor },

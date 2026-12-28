@@ -29,6 +29,7 @@ import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
 import { createScenePpe } from "../call/scenePpe.js";
 import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
+import { bodyRoot } from "../world/walkUpPosture.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createMinimap } from "../ui/minimap.js";
@@ -368,11 +369,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const placePatient = () => {
     if (onBay) return;   // across to the hospital's bed: the bay owns the body now
     const q = apartment.patient;
-    const w = walkUp.worldAt(q.local.x, q.local.z, q.floor);
+    const at = bodyRoot(q, sc.sex === "female" ? "b" : "a");
+    const w = walkUp.worldAt(at.x, at.z, q.floor);
     scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0), w.z);
     const anim = scenePeople.body?.anim;
     if (anim) anim.hostRolls = true;   // this places the root every frame, so the roll is added here and not written by the body
-    scenePeople.patient.root.rotation.set(q.lying ? Math.PI / 2 : 0, walkUp.rotY + q.yaw + (q.lying ? anim?.rollAngle ?? 0 : 0), 0);
+    scenePeople.patient.root.rotation.set(q.lying ? Math.PI / 2 : 0, walkUp.rotY + at.yaw + (q.lying ? anim?.rollAngle ?? 0 : 0), 0);
   };
   if (apartment && walkUp && scenePeople.patient) placePatient();
   // The person who called is on the landing outside the door, not in the room.
