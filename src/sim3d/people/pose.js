@@ -353,15 +353,39 @@ const LEG_HIP = 0.55, LEG_KNEE = 0.12;
 const RETCH_SPINE = 0.35, RETCH_HEAD_Y = 0.9, RETCH_HEAD_X = 0.25;
 
 /**
- * posture: supine | bed | bedProp | bedLegUp | bedLeft | bedRight | bedSit | floorSit. levels: bodyState() values, already smoothed, plus
+ * Sitting on the ground holding the right ankle: that knee drawn up with the foot flat, the trunk
+ * leaned over it and both hands round it. The knee's angles follow from the leg lengths, so the
+ * ankle rests just off the ground. Modeling choices, no anchor.
+ */
+const ANKLE_THIGH = 2.35, ANKLE_LEAN = 0.8, SPINE_UP = 0.18; // SPINE_UP: the spine joint over the hips, m (stairCarry.js)
+function holdAnkle(p, w) {
+  const kneeY = -THIGH * Math.cos(ANKLE_THIGH), kneeZ = THIGH * Math.sin(ANKLE_THIGH);
+  const shin = -Math.acos(clamp(kneeY / SHIN, -1, 1)), ankleZ = kneeZ - SHIN * Math.sin(shin);
+  toward(p, "Thigh_R", [-ANKLE_THIGH, 0, -0.08], w); toward(p, "Shin_R", [ANKLE_THIGH + shin], w); toward(p, "Foot_R", [0.2], w);
+  toward(p, "Spine", [ANKLE_LEAN], w); toward(p, "Head", [-0.35], w);
+  handsTo(p, inLeanedSpine([[-0.04, 0.11, ankleZ - 0.05], [-0.17, 0.08, ankleZ - 0.02]], SPINE_UP, ANKLE_LEAN), w);
+}
+
+/** On their feet, feeling their own left wrist for a pulse, letting go now and then. */
+function checkWrist(p, t, w) {
+  const on = w * clamp(0.5 + 3 * Math.sin(t * 0.7 + 0.6));
+  hand(p, "L", [0.03, 0.1, 0.27], on);
+  hand(p, "R", [-0.07, 0.13, 0.24], on);
+  add(p, "Head", 0.3 * on);
+  add(p, "Spine", 0.05 * on, 0.05 * w * Math.sin(t * 0.9));
+}
+
+/**
+ * posture: supine | bed | bedProp | bedLegUp | bedLeft | bedRight | bedSit | floorSit | stand. levels: bodyState() values, already smoothed, plus
  * `up` (0-1, how far off the floor the trunk is: patientSigns.sitUp) and `retch` (0-1, a pulse the
  * caller decays while the patient is vomiting). t seconds, breath -1..1 (chest), painAt only where
- * the scenario says where it hurts.
+ * the scenario says where it hurts; holds is the same places, for a hand kept there pain or no pain.
  */
-export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false }) {
+export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false, holds = null }) {
   const side = SIDE_DOWN[posture] ?? null, propped = posture === "bedProp", legUp = posture === "bedLegUp";
   const lying = posture === "supine" || posture === "bed" || propped || legUp || !!side, edge = posture === "bedSit";
-  const p = basePose(lying ? "stand" : edge ? "sit" : "floorSit");
+  const upright = posture === "stand";
+  const p = basePose(lying || upright ? "stand" : edge ? "sit" : "floorSit");
   if (propped) {
     // Propped on pillows, the semi-Fowler position taught for breathing trouble: trunk about 45 degrees up
     // off the mattress, head back against the pillow, legs out with the knees a little soft. Modeling choice, no anchor.
@@ -416,8 +440,11 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
     if (lying) add(p, "Head", 0, 0.25 * panic * Math.sin(t * 2.1));
     else { add(p, "Spine", (0.08 + 0.1 * Math.sin(t * TAU * 0.45)) * panic); add(p, "Head", 0.1 * panic); }
   }
-  const at = PAIN_AT[painAt];
-  if (at && pain) { hand(p, "R", [-at[0], at[1], at[2]], pain); if (!lying) add(p, "Spine", 0.12 * pain); }
+  const at = PAIN_AT[holds ?? painAt], hold = holds ? 1 - slump : pain;
+  if (at && hold) hand(p, "R", [-at[0], at[1], at[2]], hold);
+  if (at && pain && !lying) add(p, "Spine", 0.12 * pain);
+  if (holds === "ankle" && posture === "floorSit") holdAnkle(p, 1 - slump);
+  if (upright) checkWrist(p, t, 1 - slump);
   // Coming up off the floor. Only means anything for somebody who is lying down; a patient already
   // sitting on the edge of a bed has nowhere to come up from. The legs draw up under the trunk and
   // one arm goes back to prop on, which is how a man actually gets off a bathroom floor.

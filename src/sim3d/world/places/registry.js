@@ -4,19 +4,42 @@
 //
 // A place is { id, name, building, layout?, items, stage, cases }:
 //   building: which building on the city map it takes: { kind, minW, minD, floors, awayM }.
+//     Outdoors also { curbMin, curbMax }: how far from the wall to the road; anySide: any wall that
+//     far from one will do (a side yard on a corner lot), not only the wall nearest a road.
 //   layout(X, Z): the floor plan (walls, floors, rooms), for a place with an inside. Without one
 //     the building keeps its own plan and the place is outside it, in streetFrame()'s frame: +x is
 //     the side facing the nearest road, so things stand beyond x = X, on the sidewalk or lot.
-//   items(X, Z, frame): furniture and props, in that frame, at real size.
-//   stage(X, Z, frame): where the patient, whoever is with them and the crew are.
+//   items(X, Z, frame, key): furniture and props, in that frame, at real size. key is the scenario,
+//     for a place whose cases need their own. `prop` draws one of ./placeScene.js's PROPS instead of
+//     a box; `walk` is ground people stand on (a pad), `climb` 1 or -1 if it rises along z; `open` is
+//     nothing to walk into; `surface` is one of buildWorld.js's textured ground materials.
+//   stage(X, Z, frame, key): where the patient, whoever is with them and the crew are. A patient
+//     with `pace` (a second point) walks between the two until the crew reach them; `holds` is a
+//     hand kept somewhere: "chest", "ankle".
 //   cases: scenario key -> its staging row (call/scenario3d.js says what the fields mean).
 import careHome from "./careHome.js";
+import court from "./court.js";
 
 /** A place's finished floor. Clear of the ground and land cover under it, which show through a
  * floor only millimeters above them. */
 export const PLACE_FLOOR = 0.03;
 
-export const PLACES = Object.fromEntries([careHome].map((p) => [p.id, p]));
+export const PLACES = Object.fromEntries([careHome, court].map((p) => [p.id, p]));
+
+/**
+ * The height of a place's own ground (its `walk` items) at a point in its frame, or null where it
+ * has none. feet: how high the walker's feet are; a step up of more than 0.45 m is a wall.
+ */
+export function standHeight(items, x, z, feet = Infinity) {
+  let top = null;
+  for (const i of items) {
+    if (!i.walk || Math.abs(x - i.x) > i.w / 2 || Math.abs(z - i.z) > i.d / 2) continue;
+    // Full height is reached a little short of the end, so the feet clear the edge they step onto.
+    const h = i.climb ? Math.min(i.h, i.h * (0.5 + (i.climb * (z - i.z)) / i.d) / 0.85) : i.h;
+    if (h <= feet + 0.45 && (top === null || h > top)) top = h;
+  }
+  return top;
+}
 
 /** Scenario staging rows, each stamped with its place. */
 export const PLACE_STAGING = Object.fromEntries(Object.values(PLACES).flatMap((p) =>
@@ -28,10 +51,11 @@ export const PLACE_LAYOUTS = Object.fromEntries(Object.values(PLACES).filter((p)
 const SIDES = [["px", 0], ["pz", -Math.PI / 2], ["mx", Math.PI], ["mz", Math.PI / 2]];
 
 /**
- * The frame of an outdoor place: its building's, turned so +x is the wall nearest a road.
+ * The frame of an outdoor place: its building's, turned so +x is the wall nearest a road. With
+ * `range` ({ curbMin, curbMax }) only walls that far from one count, if there are any.
  * curb: meters from that wall to the edge of the roadway (the sidewalk is its last 2.5 m).
  */
-export function streetFrame(map, b) {
+export function streetFrame(map, b, range = b.placeRange) {
   const nodes = new Map(map.nodes.map((n) => [n.id, n]));
   const pos = b.pos ?? nodes.get(b.node), fp = b.footprint;
   const roads = map.edges.filter((e) => e.type !== "highway" && e.type !== "ramp")
@@ -48,6 +72,7 @@ export function streetFrame(map, b) {
     const cos = Math.cos(rotY), sin = Math.sin(rotY);
     const toW = (x, z) => ({ x: pos.x + x * cos + z * sin, y: pos.y - x * sin + z * cos });
     const curb = toEdge(toW(X, 0));
+    if (range && (curb < range.curbMin || curb > range.curbMax)) continue;
     if (!best || curb < best.curb) best = { X, Z, rotY, toW, curb };
   }
   return best;
@@ -69,11 +94,13 @@ export function applyPlaces(map, taken = new Set()) {
       && b.footprint.w >= (want.minW ?? 0) && b.footprint.d >= (want.minD ?? 0) && (!want.floors || (b.floors ?? 1) === want.floors))
       .sort((a, c) => off(a) - off(c));
     // Outside a building there has to be a sidewalk between its wall and the road.
-    const open = (b) => { const { curb } = streetFrame(map, b); return curb >= (want.curbMin ?? 2.5) && curb <= (want.curbMax ?? 15); };
+    const range = { curbMin: want.curbMin ?? 2.5, curbMax: want.curbMax ?? 15 };
+    const open = (b) => { const f = streetFrame(map, b, want.anySide ? range : undefined); return !!f && f.curb >= range.curbMin && f.curb <= range.curbMax; };
     const best = p.layout ? fits[0] : fits.find(open);
     if (!best) continue;
     taken.add(best.id);
     map.sites[p.id] = best.id;
+    if (want.anySide) best.placeRange = range;
     // A place with an inside takes the whole building over: its plan and its sign.
     if (p.layout) Object.assign(best, { interior: p.id, kind: p.id, use: p.name, name: p.name });
   }

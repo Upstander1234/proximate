@@ -615,7 +615,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // On foot: F gets out at the driver's door, and back in when standing at it.
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
     invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry });
-  if (world) foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY) ?? world.pavementAt(x, z));
+  if (world) foot.setGround((x, z, feetY) => scenePeople.groundAt?.(x, z, feetY) ?? world.groundAt(x, z, feetY) ?? world.pavementAt(x, z));
   // C while on foot: see yourself from behind (player/thirdPerson.js).
   // look: the player body to show (a life save's own, in its work clothes); by default the browser's, on duty.
   // allowed: third person is for walking about, so every hands-on session at the face takes it away.
@@ -1635,7 +1635,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // it stays at the wheel, and nothing on the rings or in the talk box reaches it.
   // In co-op the second seat is a person (coopSeat moves the figure), so no AI walks or talks in it.
   const mover = partner && partnerPerson && world && !PATROL && !coop ? createPartnerMover({ person: partnerPerson, seat: seatPartner, door: passengerPoint,
-    ground: (x, z, from) => world.groundAt(x, z, from) ?? 0 }) : null;
+    ground: (x, z, from) => scenePeople.groundAt?.(x, z, from) ?? world.groundAt(x, z, from) ?? 0 }) : null;
   // In Medical Education Mode the day room has the call board (../ui/caseBoard.js).
   board = home && onBoard ? createCaseBoard({ scene, home, signal: ac.signal, onPick: onBoard,
     next: qs.get("board") === "wait" ? null : sc,

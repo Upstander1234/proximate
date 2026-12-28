@@ -31,7 +31,7 @@ check("hypoxic: short of breath, not panic", hypoxic.dyspnea === 1 && hypoxic.pa
 const coma = bodyState({ cons: "coma", rr: 37, spo2: 4, etco2: 108, pain: 8 });
 check("coma: nothing but stillness", coma.out && !coma.dyspnea && !coma.panic && !coma.pain);
 
-for (const posture of ["supine", "bed", "bedSit", "floorSit"]) {
+for (const posture of ["supine", "bed", "bedSit", "floorSit", "stand"]) {
   const still = (t) => JSON.stringify(patientPose({ posture, levels: coma, t, breath: 1 }));
   check(`${posture}: unresponsive does not move`, still(0) === still(3.7));
   for (const levels of [well, panic, hypoxic, coma]) check(`${posture}: angles sane`, finite(patientPose({ posture, levels, t: 2, breath: 1, painAt: "chest" })));
@@ -43,6 +43,10 @@ check("shoulders heave only when short of breath", patientPose({ posture: "bedSi
 check("panic brings the hands to the chest", hands(patientPose({ posture: "bedSit", levels: panic })).every((h) => h[1] > 0.12 && Math.abs(h[0]) < 0.17 && h[2] > 0.08));
 const sore = { ...well, pain: 1 };
 check("pain with no site: hands stay put", JSON.stringify(patientPose({ posture: "bedSit", levels: sore })) === JSON.stringify(rest));
+check("a standing patient stands: both legs straight", ["Thigh_L", "Shin_L", "Thigh_R", "Shin_R"].every((j) => !(patientPose({ posture: "stand", levels: well, t: 2 }).a[j]?.[0])));
+check("holding an ankle: that knee is drawn up and the other leg is out, pain or no pain",
+  (({ a }) => a.Shin_R[0] > 1 && a.Shin_L[0] < 0.2 && a.Spine[0] > 0.5)(patientPose({ posture: "floorSit", levels: well, holds: "ankle" })));
+check("a hand kept on the chest stays there without pain", hands(patientPose({ posture: "bedSit", levels: well, holds: "chest" }))[1][1] > 0.12);
 check("pain with a site: a hand goes there", hands(patientPose({ posture: "bedSit", levels: sore, painAt: "chest" }))[1][1] > 0.12);
 
 check("worried bystander raises hands to face at times", Array.from({ length: 160 }, (_, i) => hands(bystanderPose({ t: i / 4, worry: 1 }))[0][1]).some((y) => y > 0.38));

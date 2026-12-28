@@ -16,6 +16,8 @@ const RETURN_M = 1.7;       // and goes back once the crew is this far from wher
 // inside which they stop moving, so they do not jitter on the spot.
 const DISTANCE_BAND_M = 0.25;
 const STEP_SPEED = 0.9;     // m/s
+const PACE_SPEED = 1.2;     // m/s, a restless walk [A]
+const PACE_STOP_M = 2.4;    // the crew this close: a pacing patient stops and turns to them [G]
 // [A] Head-tilt extension at the head joint, about 20 degrees: the sniffing-to-extended range for an
 // adult; no measured anchor for the model's neck split between joints.
 const HEAD_TILT_RAD = -0.35;
@@ -43,7 +45,7 @@ function headTurn(person, world) {
   return [clamp(-Math.atan2(d.y, flat), -0.5, 0.6), clamp(yaw, -1.1, 1.1)];
 }
 
-export function createPeopleAnim({ scene, patient, posture: posture0, facing, bystander, painAt = null, legUp = false }) {
+export function createPeopleAnim({ scene, patient, posture: posture0, facing, bystander, painAt = null, legUp = false, holds = null, pace = null }) {
   // The posture can change mid-call: a patient sitting on a sofa gets laid flat on the floor
   // (life/apartmentSearch.js's lower), and the joints have to follow the root or they stay folded
   // into a sofa that is no longer under them.
@@ -89,6 +91,28 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
   function blocked(from, dir, len) {
     const hit = scene.pickWithRay(new Ray(from.add(new Vector3(0, 0.6, 0)), dir, len), (m) => m.checkCollisions && m.isEnabled());
     return !!hit?.hit;
+  }
+
+  // A patient found pacing ("stand" with two ends): back and forth until the crew reach them, and
+  // on their feet facing the crew from then on.
+  const pacing = { on: !!pace, to: 1, stride: 0, yaw: null };
+  function pacePatient(dt, crew, awake) {
+    const at = patient.root.position;
+    pacing.yaw ??= patient.root.rotation.y;
+    const near = crew.map((c) => ({ c, d: Math.hypot(c.x - at.x, c.z - at.z) })).sort((a, b) => a.d - b.d)[0];
+    if (!awake || near?.d < PACE_STOP_M) pacing.on = false;
+    let to = pacing.on ? pace[pacing.to] : near?.d < 4 ? near.c : null;
+    if (pacing.on && Math.hypot(to.x - at.x, to.z - at.z) < 0.1) { pacing.to = 1 - pacing.to; to = pace[pacing.to]; }
+    if (!to || !awake) return false;
+    const dx = to.x - at.x, dz = to.z - at.z, d = Math.hypot(dx, dz), off = wrap(Math.atan2(-dx, -dz) - pacing.yaw);
+    pacing.yaw += Math.sign(off) * Math.min(Math.abs(off), 4 * dt);
+    patient.root.rotation.y = pacing.yaw;
+    facing?.set(-Math.sin(pacing.yaw), 0, -Math.cos(pacing.yaw));
+    if (!pacing.on || Math.abs(off) > 0.6) return false;       // turned round before walking back
+    const step = Math.min(d, PACE_SPEED * dt);
+    at.x += (dx / d) * step; at.z += (dz / d) * step;
+    pacing.stride += step / WALK_CYCLE_M;
+    return true;
   }
 
   function moveBystander(dt, crew, ptAt) {
@@ -159,7 +183,8 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     const partnerAt = mover && mover.mode !== "seat" ? mover.position : null;
     const ptHead = patient.joints.Head.getAbsolutePosition();
 
-    const pose = patientPose({ posture, levels, t, breath: pres.chest, painAt, legUp });
+    const strolling = !!pace && posture === "stand" && pacePatient(dt, [feet, partnerAt].filter(Boolean), now.awake);
+    const pose = strolling ? basePose("walk", pacing.stride % 1) : patientPose({ posture, levels, t, breath: pres.chest, painAt, legUp, holds });
     const speaker = t < talkUntil ? (talker === "partner" ? mover?.head : eye) : eye && Vector3.Distance(eye, ptHead) < 3 ? eye : null;
     turnHead(patient, pose, look.pt, speaker, now.awake ? 1 - 0.6 * levels.panic : now.drowsy && t < talkUntil ? 0.4 : 0, dt);
     // Hands on the head: brought to midline, and tipped back for a head tilt (a jaw thrust keeps it neutral).
@@ -171,7 +196,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
       h[0] += (airway.tilt - h[0]) * airway.k; h[1] *= 1 - airway.k; h[2] *= 1 - airway.k;
     }
     showArms(pose, pres.show); // asked to hold their arms out (call/strokeCheck.js)
-    patient.drive(pose, ease(levels.jerk > 0.3 ? 30 : 7, dt));
+    patient.drive(pose, ease(strolling ? 18 : levels.jerk > 0.3 ? 30 : 7, dt));
     // ROLLING. The joints are posed in the body's own frame, so the roll is the root's, not theirs:
     // the body comes over as one piece, which is what two hands on a shoulder and a hip actually do.
     // Only lying patients roll; someone sitting up is laid down first and arrives here supine.
@@ -203,7 +228,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
   }
 
   return { update, get levels() { return levels; }, facing, get speaking() { return t < byUntil; },
-    /** The posture the body is in now. pose.js knows supine, bed, bedSit and floorSit. */
+    /** The posture the body is in now. pose.js knows supine, bed, bedSit, floorSit and stand. */
     get posture() { return posture; }, setPosture(p) { posture = p; },
     /** How far the body is turned onto a side, radians about its own long axis. A host that places the root itself every frame adds this to its heading (hostRolls) instead of the body writing it. */
     get rollAngle() { return roll.k * ROLL_RAD; }, set hostRolls(v) { roll.hostRolls = !!v; } };

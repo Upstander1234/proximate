@@ -74,7 +74,7 @@ export const LUNG_FIELDS = [
 // The postures a patient can be auscultated from behind in. Anything else means
 // the back of the chest is against a bed, a sofa or the floor. Of the staged
 // scenarios, ten sit and five lie, so this genuinely splits the library.
-const SITTING = new Set(["bedSit", "floorSit", "sofaSit", "chairSit"]);
+const SITTING = new Set(["bedSit", "floorSit", "sofaSit", "chairSit", "stand"]);
 
 /** The postures with the back of the chest against something. The rest of the library sits. */
 export const LYING = new Set(["supine", "bed", "sofaLie", "bedProp", "bedLegUp", "bedLeft", "bedRight"]);

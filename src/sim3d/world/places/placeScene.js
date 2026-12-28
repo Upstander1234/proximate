@@ -2,7 +2,10 @@
 // patient, whoever is with them and the crew's spots where the place says.
 import { LoadAssetContainerAsync, MeshBuilder, StandardMaterial, Color3, TransformNode, Vector3 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
-import { PLACE_FLOOR } from "./registry.js";
+import { PLACE_FLOOR, standHeight } from "./registry.js";
+import { COURT_PROPS } from "./courtProps.js";
+import { toonMaterial } from "../../render/toon.js";
+import { worldUVs } from "../../render/surfaces.js";
 import { publicUrl } from "../../../publicUrl.js";
 import { finishModel } from "../../render/finishes.js";
 import { spawnPerson, randomLook } from "../../people/person.js";
@@ -18,13 +21,17 @@ const ANIM_POSTURE = { sofaSit: "bedSit", chairSit: "bedSit", sofaLie: "bed" };
 
 function materials(scene) {
   const cache = new Map();
-  return (hex) => {
-    if (!cache.has(hex)) {
+  // layer: for paint on the ground, a depth offset that keeps it over the paving at any distance, as
+  // buildWorld.js's LAYER_DEPTH does.
+  return (hex, layer = 0) => {
+    const key = `${hex}|${layer}`;
+    if (!cache.has(key)) {
       const m = new StandardMaterial(`place_${hex}`, scene);
       m.diffuseColor = Color3.FromHexString(hex); m.specularColor = new Color3(0.08, 0.08, 0.08);
-      cache.set(hex, m);
+      m.zOffsetUnits = -2 * layer;
+      cache.set(key, m);
     }
-    return cache.get(hex);
+    return cache.get(key);
   };
 }
 
@@ -55,7 +62,7 @@ function wheelchair(scene, mat, parent) {
   }
   return root;
 }
-const PROPS = { wheelchair };
+const PROPS = { wheelchair, ...COURT_PROPS };
 
 /**
  * spawnPlaceScene(scene, place, frame, sc, { rng, inside, floorAt })
@@ -66,25 +73,36 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const { X, Z, rotY, toW } = frame;
   const inside = !!place.layout;
   const floorY = (w) => (inside ? PLACE_FLOOR : floorAt(w.x, w.y) ?? 0);
-  const at = (p, up = 0) => { const w = toW(p.x, p.z); return { x: w.x, y: floorY(w) + up, z: w.y }; };
+  const items = place.items(X, Z, frame, sc.key);
+  /** The ground at a point of the frame: the place's own (a dock, a pad), else the floor. */
+  const standY = (p) => standHeight(items, p.x, p.z) ?? floorY(toW(p.x, p.z));
+  const at = (p, up = 0) => { const w = toW(p.x, p.z); return { x: w.x, y: standY(p) + up, z: w.y }; };
   /** World yaw of a model that faces local +z at 0, turned to face the local direction [dx, dz]. */
   const yawTo = ([dx, dz]) => rotY + Math.atan2(dx, dz);
   const mat = materials(scene);
   const root = new TransformNode(`place_${place.id}`, scene);
   const cache = new Map();
 
-  for (const it of place.items(X, Z, frame)) {
-    const w = toW(it.x, it.z), base = floorY(w) + it.lift;
+  for (const it of items) {
+    const w = toW(it.x, it.z), g = floorY(w);
+    // On the ground, or on a pad laid over it; `lift` is measured from the ground itself.
+    const base = it.walk || it.lift ? g + it.lift : standHeight(items, it.x, it.z, g) ?? g;
     // Something to walk into, for anything standing on the floor.
-    if (!it.lift && it.h > 0.2) {
+    if (!it.lift && it.h > 0.2 && !it.open) {
       const col = MeshBuilder.CreateBox("placeCol", { width: it.w, height: it.h, depth: it.d }, scene);
       col.position.set(w.x, base + it.h / 2, w.y); col.rotation.y = rotY; col.parent = root;
       col.isVisible = false; col.isPickable = false; col.checkCollisions = true;
     }
+    if (it.prop) {
+      const n = PROPS[it.prop](scene, mat, root, it);
+      n.position.set(w.x, base, w.y); n.rotation.y = rotY + it.yaw;
+      continue;
+    }
     if (!it.model) {
       const m = MeshBuilder.CreateBox("placeBox", { width: it.w, height: it.h, depth: it.d }, scene);
       m.position.set(w.x, base + it.h / 2, w.y); m.rotation.y = rotY; m.parent = root;
-      m.material = mat(it.color); m.isPickable = false;
+      m.material = it.surface ? toonMaterial(scene, `w_${it.surface}`, Color3.FromHexString(it.color).toLinearSpace()) : mat(it.color); m.isPickable = false;
+      if (it.surface) worldUVs(m);
       continue;
     }
     const url = `/models/library/furniture/${it.model}.glb`;
@@ -104,7 +122,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     for (const mesh of holder.getChildMeshes()) mesh.isPickable = false;
   }
 
-  const stage = place.stage(X, Z, frame);
+  const stage = place.stage(X, Z, frame, sc.key);
   for (const q of stage.props ?? []) {
     const n = PROPS[q.prop](scene, mat, root), p = at(q);
     n.position.set(p.x, p.y, p.z); n.rotation.y = yawTo(q.face);
@@ -128,8 +146,9 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     pt.root.position.set(p.x, p.y, p.z);
     pt.root.rotation.set(Math.PI / 2, rotY + Math.atan2(fx, fz), 0);
   } else {
-    pt.setPose(onFloor ? "floorSit" : "sit");
-    const p = at(spot, seatH + BODY_HALF - HIP[build]);
+    const upright = posture === "stand";
+    pt.setPose(upright ? "stand" : onFloor ? "floorSit" : "sit");
+    const p = at(spot, upright ? 0 : seatH + BODY_HALF - HIP[build]);
     pt.root.position.set(p.x, p.y, p.z);
     pt.root.rotation.set(0, yawTo(spot.face) + Math.PI, 0);
     facing = new Vector3(Math.sin(yawTo(spot.face)), 0, Math.cos(yawTo(spot.face)));
@@ -144,10 +163,15 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const ptAt = at(spot);
   by.root.rotation.y = Math.atan2(ptAt.x - b.x, ptAt.z - b.z) + Math.PI;
 
-  const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null });
+  const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, holds: spot.holds ?? null,
+    pace: spot.pace ? [at(spot), at(spot.pace)] : null });
   const body = { info: face.info, anim, update(pres, dt, ctx) { face.update(pres, dt); anim.update(pres, dt, ctx); } };
   const handsOn = createHandsOn({ scene, patient: pt, skin: (savedLook() ?? DEFAULT_LOOK).skin });
 
+  // World point -> the place's own ground there, for whoever is walking (null off it).
+  const o = toW(0, 0), cos = Math.cos(rotY), sin = Math.sin(rotY);
+  const groundAt = (x, z, feet) => standHeight(items, (x - o.x) * cos - (z - o.y) * sin, (x - o.x) * sin + (z - o.y) * cos, feet);
+
   const crew = { patient: ptAt, player: at(stage.player), partner: at(stage.partner), monitor: at(stage.monitor), bags: stage.bags.map((p) => at(p)) };
-  return { patient: pt, body, handsOn, bystander: by, facing, kneelOff: lying && !onFloor ? 0.8 : undefined, floorY: floorY(toW(spot.x, spot.z)), crew };
+  return { patient: pt, body, handsOn, bystander: by, facing, kneelOff: lying && !onFloor ? 0.8 : undefined, floorY: ptAt.y, groundAt, crew };
 }
