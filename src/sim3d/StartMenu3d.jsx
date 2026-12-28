@@ -19,6 +19,7 @@ import { getScope, effectiveLvl } from "../scopes/index.js";
 import { createSettings, settingsRows, applyPageSettings } from "./ui/settings.js";
 import { ensureLook } from "./ui/look.js";
 import { startPadMenus } from "./ui/gamepad.js";
+import { achievementRows } from "./shift/achievements3d.js";
 
 const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
@@ -99,6 +100,25 @@ function How({ onBack }) {
           <div key={h} className="px-home-card p-4">
             <div className="font-semibold text-[#E8E6DD]">{h}</div>
             <div className="mt-1 text-[15px] leading-relaxed text-[#A9AB9F]">{b}</div>
+          </div>
+        ))}
+      </div>
+    </Page>
+  );
+}
+
+function Achievements({ onBack }) {
+  const rows = useMemo(() => achievementRows(), []);
+  return (
+    <Page title="Achievements" onBack={onBack}>
+      <p className="text-[15px] leading-relaxed text-[#A9AB9F] mb-4">
+        {rows.filter((a) => a.on).length} of {rows.length} earned on this browser. The rest stay hidden until you earn them.
+      </p>
+      <div className="flex flex-col gap-2">
+        {rows.map((a) => (
+          <div key={a.id} className="px-home-card p-3">
+            <div className={a.on ? "font-semibold text-[#D4EE3C]" : "font-semibold text-[#5E6259]"}>{a.on ? a.name : "???"}</div>
+            {a.on ? <div className="text-[14px] text-[#A9AB9F] mt-1">{a.desc}</div> : null}
           </div>
         ))}
       </div>
@@ -215,6 +235,7 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
   if (screen === "settings") return <Settings onBack={title} />;
   if (screen === "how") return <How onBack={title} />;
   if (screen === "scope") return <ScopePage onBack={title} />;
+  if (screen === "achievements") return <Achievements onBack={title} />;
   if (screen === "storyPick") return <StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} />;
   if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d level={level} onLevel={setLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
   if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
@@ -243,6 +264,7 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
           <div className="mt-10 flex flex-wrap gap-6">
             <button className="px-home-link" onClick={() => setScreen("how")}>How it works</button>
             <button className="px-home-link" onClick={() => setScreen("scope")}>Scope of practice</button>
+            <button className="px-home-link" onClick={() => setScreen("achievements")}>Achievements</button>
             <button className="px-home-link" onClick={() => setScreen("settings")}>Settings</button>
             <button className="px-home-link" onClick={() => setScreen("credits")}>Credits</button>
           </div>

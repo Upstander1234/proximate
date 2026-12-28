@@ -28,6 +28,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
+- Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
+- Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
@@ -50,6 +52,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
 ### Menu and controls
+- Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own.
 - Weather in settings (clear, rain, fog, snow, heat): the sky and light change, fog shortens the view, rain and snow fall outdoors, rain can be heard, the truck grips less on a wet or snowy road and a partner at the wheel drives slower.
 - Call speed in settings (0.5x to 4x): how fast the patient changes. Walking and driving keep their own pace.
 - A game controller on desktop does the whole 3D game: walk, look, drive (right trigger gas, left trigger brake and reverse), the interaction menu, close-up hand work, pause and the 3D menus. Typing and the 2D controls panel still need the mouse and keyboard. The pause menu lists the buttons once a controller is connected. Checked with a simulated controller, not yet a real one.

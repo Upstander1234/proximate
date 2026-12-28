@@ -11,6 +11,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { startLife3d } from "./game/life3d.js";
 import { startCall3d } from "./game/call3d.js";
 import { closeCall, callParams, isLifeSave } from "./life/lifeWorld.js";
+import { creditCall, recordCall } from "./shift/achievements3d.js";
+import { showAchievements } from "./ui/achievementToast.js";
 import { openStory } from "./menu/storySlot.js";
 import { lifeLook } from "./life/lifeLook.js";
 import { savedLook, DEFAULT_LOOK } from "./ui/customize.js";
@@ -81,7 +83,10 @@ export default function StoryMode3d({ saveId = null, path = "university", diffic
                 const r = result ?? call?.callResult?.() ?? null;
                 const c = call; call = null;
                 setTimeout(() => c?.dispose(), 0);
-                keep(closeCall(save.current, { callHours: (performance.now() - t0) / 3.6e6, result: r }));
+                const next = closeCall(save.current, { callHours: (performance.now() - t0) / 3.6e6, result: r });
+                // Only a finished call counts toward achievements: in this browser's record and the story's.
+                if (result) showAchievements(recordCall(result));
+                keep(result ? { ...next, ...creditCall(next, result) } : next);
                 setInCall(false);
                 life().catch(fail);
               } });
