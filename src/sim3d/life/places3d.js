@@ -356,7 +356,7 @@ function streetSpot(f, segs) {
  * spotOf(building) -> its street spot; clear(building) -> whether that spot stands
  * outside every other building (a packed lane can put it in a neighbor's wall).
  */
-function spotTools(map) {
+export function spotTools(map) {
   const nodes = new Map(map.nodes.map((n) => [n.id, n]));
   const C = 100, cells = new Map();
   for (const b of map.buildings) {
