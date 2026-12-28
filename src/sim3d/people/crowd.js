@@ -2,6 +2,8 @@
 // looking, turns round at the corner, and once left far behind is moved to a street ahead.
 // Pure logic, no Babylon (call3d.js poses the people), so it checks in Node.
 
+import { WALK_CYCLE_M } from "./clipPose.js";
+
 const WALKABLE = new Set(["arterial", "local", "lane", "shoppingStreet"]);
 export const WALK_IN = 1.75;      // m in from the curb: clear of the lamps, trees and benches (world/streetscape.js)
 const REACH = 100;                // [G] m: streets this near are walked
@@ -58,7 +60,7 @@ export function createCrowd({ roads, rng, count, focus }) {
       if (!w.road) { place(w, f, true, look); continue; }
       w.s += w.dir * w.v * dt;
       if (w.s < w.margin || w.s > w.L - w.margin) { w.dir = -w.dir; w.s = Math.min(Math.max(w.s, w.margin), w.L - w.margin); }
-      w.phase += (w.v * dt) / 1.4; // one gait cycle per ~1.4 m (two 0.7 m steps)
+      w.phase += (w.v * dt) / WALK_CYCLE_M; // one gait cycle per WALK_CYCLE_M (two steps)
       position(w);
       if (Math.hypot(w.x - f.x, w.z - f.z) > FAR) place(w, f, true, look);
     }

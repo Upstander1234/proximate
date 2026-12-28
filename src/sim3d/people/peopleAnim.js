@@ -1,6 +1,7 @@
 // peopleAnim.js: drives the patient and the bystander each frame from pose.js. It reads the
 // patient runtime (vitals, breath), where the crew are and who is speaking, and writes only
 // joint angles and the bystander's place on the floor.
+import { WALK_CYCLE_M } from "./clipPose.js";
 import { Vector3, Matrix, Ray } from "@babylonjs/core";
 import { bodyState, patientPose, bystanderPose, basePose } from "./pose.js";
 import { positionForPosture } from "../../call/position.js";
@@ -109,7 +110,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
       if (dd < 0.04) return false;
       const step = Math.min(dd, STEP_SPEED * dt);
       at.x += ((goal.x - at.x) / dd) * step; at.z += ((goal.z - at.z) / dd) * step;
-      stride += step / 1.4;
+      stride += step / WALK_CYCLE_M;
       return true;
     }
     if (near && near.d < PERSONAL_M) {
@@ -124,7 +125,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     if (d < 0.04) return false;
     const step = Math.min(d, STEP_SPEED * dt);
     at.x += ((goal.x - at.x) / d) * step; at.z += ((goal.z - at.z) / d) * step;
-    stride += step / 1.4;
+    stride += step / WALK_CYCLE_M;
     return true;
   }
 
