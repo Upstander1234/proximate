@@ -305,7 +305,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     // way), and its name is the room, so take it from there rather than from where the patient
     // happens to be lying by then.
     const q = byId.get(id);
-    onHandsInto({ slot, sharps: !!clue?.sharps, ...(clue?.sharp && { sharp: clue.sharp }), room: q?.room ?? (slot === "bathroomFloor" ? "bathroom" : null) });
+    onHandsInto({ slot, sharps: !!clue?.sharps, ...(clue?.sharp && { sharp: clue.sharp }), room: q?.room ?? (slot === "bathroomFloor" ? "hall" : null) });
     if (!clue) { note("Nothing in there worth anything."); return null; }
     note(clue.text);
     if (clue.what) {

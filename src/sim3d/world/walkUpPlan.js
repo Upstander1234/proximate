@@ -230,7 +230,8 @@ export function walkUpPlan(X, Z, storeys = 3) {
   const spot = (floor, rect, r = WALK_R) => freeSpotIn(partial, floor, rect, r, 0.05, reach[floor]);
   const rooms = {
     entry: { ...spot(0, { x0: X - 2.0, x1: X - 0.5, z0: zLo, z1: zHi }), floor: 0 },
-    hall: { ...spot(0, { x0: landX1, x1: X - 2.0, z0: zLo, z1: zHi }), floor: 0 },
+    // Someone lying here lies along the hall (toward the street door), not across it.
+    hall: { ...spot(0, { x0: landX1, x1: X - 2.0, z0: zLo, z1: zHi }), floor: 0, lieYaw: 0 },
     stairFoot: { x: coreX1 - 0.4, z: (slotA[0] + slotA[1]) / 2, floor: 0 },
     // Where a chair has to be set down and turned at the top of the last flight, on the unit floor.
     stairHead: { x: coreX1 + 0.35, z: (slotB[0] + slotB[1]) / 2, floor: unitFloor },

@@ -440,8 +440,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   clueProps?.update(apartment);
   const interiorLights = walkUp
     ? installInteriorLight(scene, walkUp.plan, (lx, lz, f) => walkUp.worldAt(lx, lz, f),
-      // The floor lamp by the couch is on when the crew arrive; the stair core is not.
-      { on: ["floorLamp"] })
+      // The floor lamp by the couch is on when the crew arrive; the stair core is not. The hall light
+      // is on when that is where the patient is.
+      { on: apartment?.patient.floor === 0 ? ["floorLamp", "entry"] : ["floorLamp"] })
     : null;
   // The light on the patient where they are lying now; the hospital's bay is always lit.
   const patientLight = apartment ? createPatientLight({ plan: walkUp.plan, hour: CALL_HOUR, lamps: () => interiorLights.lit(), doorOpen: apartment.doorOpen }) : null;
@@ -463,9 +464,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   };
   if (apartment && walkUp && scenePeople.patient) placePatient();
   let satAs = null;   // the posture the exam has them sat forward in, as last put on the body
-  // The person who called is on the landing outside the door, not in the room.
+  // The person who called is on the landing outside the door, not in the room. With the patient down
+  // in the front hall, they wait just inside the street door.
   if (walkUp && scenePeople.bystander) {
-    const b = walkUp.plan.rooms.landing, w0 = walkUp.worldAt(b.x, b.z, b.floor);
+    const b = walkUp.plan.rooms[apartment?.patient.floor === 0 ? "entry" : "landing"], w0 = walkUp.worldAt(b.x, b.z, b.floor);
     scenePeople.bystander.root.position.set(w0.x, w0.y, w0.z);
   }
   // Passers-by: on the sidewalks round the player in the city (?peds=N, default 24), walking
@@ -1251,7 +1253,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // places offered are scanned off the floor as it stands, so shoving the coffee table out of the
   // way changes what the ring says, and a route a body will not go down is refused with its reason.
   if (apartment && walkUp) menu.addProvider((ctx) => {
-    if (ctx.self || !ctx.onFoot || cot?.state.patient || onBay) return [];
+    // The work spots are the flat's, so there is nothing to offer from the front hall.
+    if (ctx.self || !ctx.onFoot || cot?.state.patient || onBay || apartment.patient.floor !== walkUp.plan.unitFloor) return [];
     const p = scenePeople.patient;
     if (!p || !ctx.mesh || !isUnder(ctx.mesh, p.root) || ctx.distance > 2.2) return [];
     if (apartment.dragging) return [{ id: "apt_drag_busy", label: "Moving them", disabled: () => true, reason: "You are already moving them." }];
