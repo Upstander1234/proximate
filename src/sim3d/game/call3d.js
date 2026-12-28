@@ -79,6 +79,7 @@ import { linkCall } from "../call/incidentLink.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
 import { reactTo, STILL_PHASE } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
+import { createFireView } from "../world/fire.js";
 import { closedEdges } from "../../incident/domains/roads.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
 import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
@@ -1847,13 +1848,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const poly = routeToHospital();
     if (poly) partnerDriver = createPartnerDriver(poly);
   });
+  // Building fires (world/fire.js draws the incident's). ?fire starts one a short way off, already
+  // two minutes old; ?fire=<building id> picks the building.
+  const fireView = world ? createFireView(scene, world, incident, { lite: !!touch, range: () => pause.distance }) : null;
+  if (qs.has("fire")) fireView?.start(qs.get("fire"), { near: { x: chassis.position.x, y: chassis.position.z }, avoid: [MAP.callAddress], t: -120 });
   const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
   let padAt = performance.now();
   let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
   engine.runRenderLoop(() => {
     const now = performance.now();
     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
-    if (pause.open) { last = now; touchUi?.update(); scene.render(); return; }
+    if (pause.open) { last = now; touchUi?.update(); fireView?.freeze(); scene.render(); return; }
     const n = clock.advance(((now - last) / 1000) * TIME_SCALE); last = now;
     const dtS = n / 60;   // simulated seconds this frame, the same unit the cot and the peds take
     touchUi?.update();
@@ -1918,6 +1923,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     stepPartner(n / 60);
     stepPeds(n / 60);
     world?.update(clock.simTime);
+    fireView?.update(clock.simTime, dtS);
     // Buildings near the player get their rooms; ones well behind give them back.
     // Twice a second is often enough: at 25 m/s the truck covers 12 m between
     // passes, well inside the 35 m between the build radius and the drop radius.
@@ -2125,14 +2131,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(),
-      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => monitor?.dispose(),
+      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => fireView?.dispose(), () => monitor?.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => trauma?.dispose?.(),
       () => third.dispose?.(), () => foot.dispose?.(), () => senses.dispose()]) {

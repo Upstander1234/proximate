@@ -80,6 +80,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The hospital's ambulance bay has a concrete apron and a flat canopy with a red fascia over the spot where the ambulance stops.
 - At the receiving bay, standing by the hospital's bed offers raise, lower, rails and "Slide the patient across". The slide follows the bed's own rules (brake, rails, height gap, staff with free hands), and the crew cannot clear while the patient is still on your cot. Once across, the patient lies on the hospital's bed. A move the team had to strain through gets a remark from them.
 - The Zero-To-Hero corner diner story screen has a modeled 3D room (windows onto the street, red booths, counter with display cases, stools), ready for the story frame to plug in through `storyScene("diner")`.
+- Building fires with smoke: a fire grows with its fuel and windows, climbs floor to floor and can be put out with water. Flames show at the windows, a smoke column leans with the wind, smoke indoors cuts how far you can see, and burned windows stay black. Add `&fire` to a `?3d` address to start one near you (`&fire=<building id>` picks the building).
 
 ## Testing
 
