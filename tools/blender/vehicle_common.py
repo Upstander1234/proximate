@@ -13,14 +13,15 @@ def reset_scene():
     return bpy.context.scene
 
 
-def material(name, hexcolor, emit=0.0):
+def material(name, hexcolor, emit=0.0, rough=0.6, metal=0.0):
     r, g, b = (int(hexcolor[i:i + 2], 16) / 255 for i in (1, 3, 5))
     srgb = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     bsdf = m.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = (srgb(r), srgb(g), srgb(b), 1)
-    bsdf.inputs["Roughness"].default_value = 0.6
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
     if emit:
         bsdf.inputs["Emission Color"].default_value = (srgb(r), srgb(g), srgb(b), 1)
         bsdf.inputs["Emission Strength"].default_value = emit
@@ -34,15 +35,29 @@ M = {}
 def init_materials():
     M.clear()
     M.update({
-        "body": material("Body_White", "#F2F1EC"),
-        "stripe": material("Stripe_Red", "#C8312B"),
-        "trim": material("Trim_DarkGray", "#2B2F33"),
-        "tire": material("Tire", "#1C1D1F"),
-        "rim": material("Rim", "#B8BCC0"),
-        "glass": material("Glass", "#26323A"),
+        "body": material("Body_White", "#F2F1EC", rough=0.24),
+        "stripe": material("Stripe_Red", "#C8312B", rough=0.3),
+        "trim": material("Trim_DarkGray", "#2B2F33", rough=0.55),
+        "tire": material("Tire", "#1C1D1F", rough=0.93),
+        "rim": material("Rim", "#C3C7CB", rough=0.3, metal=0.9),
+        "glass": material("Glass", "#26323A", rough=0.05),
         "red": material("Lamp_Red", "#E0362C"),
         "white": material("Lamp_White", "#F5F2E6"),
         "amber": material("Lamp_Amber", "#F2A23A"),
+        # Exterior detail (vehicle_detail.py)
+        "chrome": material("Chrome", "#D8DBDE", rough=0.16, metal=1.0),
+        "alum": material("Alum", "#C4C8CC", rough=0.36, metal=0.9),
+        "diamond": material("Alum_Diamond", "#AEB3B8", rough=0.42, metal=0.9),
+        "rubber": material("Rubber", "#17181A", rough=0.85),
+        "frame": material("Frame_Black", "#141517", rough=0.6),
+        "seam": material("Seam", "#4A4F55", rough=0.6),
+        "gold": material("Stripe_Gold", "#D9A521", rough=0.3),
+        "lime": material("Reflect_Lime", "#D8E63A", rough=0.3),
+        "letters": material("Letters_Navy", "#14305C", rough=0.3),
+        "turn": material("Lens_Turn", "#F0951E", rough=0.15),
+        "tail": material("Lens_Tail", "#8E1512", rough=0.15),
+        "clear": material("Lens_Clear", "#DDE4EA", rough=0.1, metal=0.4),
+        "plate": material("Plate", "#EDEBE3", rough=0.45),
         # Interior
         "dash": material("Int_Dash", "#3A3F45"),
         "seat": material("Int_Seat", "#4A4F57"),
@@ -257,22 +272,71 @@ def add_interior(parts, s):
     return controls
 
 
-def tire(name, x, y, width, wheel_r):
-    bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=wheel_r, depth=width, location=(x, y, wheel_r),
-                                        rotation=(0, math.radians(90), 0))
-    t = bpy.context.active_object
-    t.name = name
-    finish(t, M["tire"], 0.05, 3)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=wheel_r * 0.55, depth=width + 0.02, location=(x, y, wheel_r),
-                                        rotation=(0, math.radians(90), 0))
-    finish(bpy.context.active_object, M["rim"], 0.015)
-    return [t, bpy.context.active_object]
+def revolve(name, profile, x, y, z, mat, segments=40):
+    """A solid of revolution about the X axis. profile: (radius, x offset) pairs."""
+    verts, faces = [], []
+    n = len(profile)
+    for i in range(segments):
+        a = 2 * math.pi * i / segments
+        c, s = math.cos(a), math.sin(a)
+        verts += [(x + dx, y + r * c, z + r * s) for r, dx in profile]
+    for i in range(segments):
+        a, b = i * n, ((i + 1) % segments) * n
+        for j in range(n - 1):
+            faces.append((a + j, b + j, b + j + 1, a + j + 1))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    o = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(o)
+    bpy.context.view_layer.objects.active = o
+    return finish(o, mat)
+
+
+def tire(name, x, y, width, wheel_r, face=None):
+    """One tire and rim centered at (x, y). face: +1 or -1 to dress that side with the
+    rim's dish, hub and lug nuts (the outer side); None dresses the side away from x = 0."""
+    face = face or (1 if x > 0 else -1)
+    h, R, bead = width / 2, wheel_r, wheel_r * 0.60
+    # Sidewalls, rounded shoulders and four tread grooves.
+    tread = [(R, -h + 0.035)]
+    for g in (-0.42, -0.14, 0.14, 0.42):
+        c = g * width
+        tread += [(R, c - 0.008), (R - 0.012, c - 0.005), (R - 0.012, c + 0.005), (R, c + 0.008)]
+    tread += [(R, h - 0.035)]
+    profile = [(bead, -h + 0.02), (bead + 0.04, -h + 0.004), (R - 0.09, -h - 0.006), (R - 0.03, -h + 0.006), (R - 0.008, -h + 0.02)]
+    profile += tread
+    profile += [(R - 0.008, h - 0.02), (R - 0.03, h - 0.006), (R - 0.09, h + 0.006), (bead + 0.04, h - 0.004), (bead, h - 0.02)]
+    parts = [revolve(name, profile, x, y, R, M["tire"])]
+    # Rim barrel, outer flange and dished face.
+    rim = [(bead, -h + 0.02), (bead, face * (h - 0.02)), (bead - 0.015, face * (h - 0.005)), (bead - 0.035, face * (h - 0.02)),
+           (bead - 0.05, face * (h - 0.07)), (R * 0.30, face * (h - 0.085)), (R * 0.24, face * (h - 0.05)), (0.0, face * (h - 0.05))]
+    parts.append(revolve(f"{name}_Rim", rim, x, y, R, M["rim"], 32))
+    # Hub cap and eight lug nuts.
+    cap = [(R * 0.16, face * (h - 0.05)), (R * 0.14, face * (h + 0.01)), (R * 0.07, face * (h + 0.035)), (0.0, face * (h + 0.038))]
+    parts.append(revolve(f"{name}_Hub", cap, x, y, R, M["chrome"], 20))
+    for i in range(8):
+        a = 2 * math.pi * i / 8
+        for nm, r_at, rad, depth, mat in (("Lug", R * 0.21, 0.016, 0.035, M["chrome"]), ("Vent", R * 0.43, 0.030, 0.006, M["frame"])):
+            b = a + (math.pi / 8 if nm == "Vent" else 0)
+            dx = face * (h - 0.05 + depth / 2) if nm == "Lug" else face * (h - 0.078)
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8 if nm == "Lug" else 12, radius=rad, depth=depth,
+                                                location=(x + dx, y + r_at * math.cos(b), R + r_at * math.sin(b)),
+                                                rotation=(0, math.radians(90), 0))
+            parts.append(finish(bpy.context.active_object, mat))
+    return parts
 
 
 def wheel(name, cx, y, offsets, width, wheel_r):
     objs = []
     for i, dx in enumerate(offsets):
-        objs += tire(f"{name}_{i}", cx + dx, y, width, wheel_r)
+        objs += tire(f"{name}_{i}", cx + dx, y, width, wheel_r, 1 if cx > 0 else -1)
     o = join(name, objs)
     bpy.context.scene.cursor.location = (cx, y, wheel_r)
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
@@ -302,29 +366,45 @@ def cab_doors(cab, profile, window, half_w, band_z=(1.30, 1.42)):
         door(name, [leaf,
                     prism(f"{name}_Glass", window, sx * (half_w - 0.03), sx * (half_w - 0.02), M["glass"], 0.0),
                     box(f"{name}_Band", sx * (half_w - 0.005), sx * (half_w + 0.012), front + 0.07, back - 0.01, *band_z, M["stripe"], 0),
-                    box(f"{name}_Handle", sx * half_w, sx * (half_w + 0.03), back - 0.18, back - 0.06, band_z[1] - 0.02 + 0.08, band_z[1] + 0.10, M["trim"], 0.008),
-                    box(f"{name}_Mirror", sx * half_w, sx * (half_w + 0.30), front + 0.18, front + 0.26, 1.55, 1.90, M["trim"], 0.02)],
+                    box(f"{name}_PinTop", sx * (half_w - 0.005), sx * (half_w + 0.012), front + 0.07, back - 0.01, band_z[1] + 0.025, band_z[1] + 0.055, M["gold"], 0),
+                    box(f"{name}_HandleCup", sx * half_w, sx * (half_w + 0.012), back - 0.21, back - 0.05, 1.20, 1.27, M["frame"], 0.006),
+                    box(f"{name}_Handle", sx * (half_w + 0.012), sx * (half_w + 0.038), back - 0.19, back - 0.07, 1.22, 1.25, M["chrome"], 0.008),
+                    # Tow mirror: two arms, the housing and the convex spot glass under it.
+                    box(f"{name}_ArmTop", sx * half_w, sx * (half_w + 0.24), front + 0.19, front + 0.22, 1.80, 1.83, M["frame"], 0.006),
+                    box(f"{name}_ArmLow", sx * half_w, sx * (half_w + 0.24), front + 0.19, front + 0.22, 1.50, 1.53, M["frame"], 0.006),
+                    box(f"{name}_Mirror", sx * (half_w + 0.18), sx * (half_w + 0.36), front + 0.16, front + 0.27, 1.56, 1.96, M["trim"], 0.035),
+                    box(f"{name}_MirrorGlass", sx * (half_w + 0.20), sx * (half_w + 0.34), front + 0.27, front + 0.274, 1.70, 1.93, M["chrome"], 0),
+                    box(f"{name}_SpotGlass", sx * (half_w + 0.20), sx * (half_w + 0.34), front + 0.27, front + 0.274, 1.59, 1.68, M["chrome"], 0)],
              (sx * half_w, front, sill))
 
 
-def rear_doors(body, rear_y, half, z0, z1, band_z, window_z):
-    """Cut the rear doorway into a shell and hang the pair of leaves."""
+def rear_doors(body, rear_y, half, z0, z1, band_z, window_z, extra=None):
+    """Cut the rear doorway into a shell and hang the pair of leaves. extra(sx, name) returns
+    more parts that ride on a leaf (chevrons, lettering)."""
     cut_with(body, cube_cutter(-half, half, rear_y - 0.10, rear_y + 0.10, z0, z1))
     for sx, name in ((1, "Door_Rear_Driver"), (-1, "Door_Rear_Curb")):
         door(name, [box(f"{name}_Leaf", sx * 0.005, sx * half, rear_y - 0.04, rear_y, z0, z1, M["body"], 0.008),
                     box(f"{name}_Window", sx * 0.08, sx * (half - 0.08), rear_y, rear_y + 0.012, *window_z, M["glass"], 0.0),
                     box(f"{name}_Band", sx * 0.01, sx * half, rear_y, rear_y + 0.01, *band_z, M["stripe"], 0),
-                    box(f"{name}_Handle", sx * 0.04, sx * 0.08, rear_y, rear_y + 0.04, 1.62, 1.82, M["trim"], 0.008)],
+                    box(f"{name}_Gasket", sx * (0.08 - 0.02), sx * (half - 0.06), rear_y, rear_y + 0.006, window_z[0] - 0.02, window_z[1] + 0.02, M["rubber"], 0),
+                    box(f"{name}_HandleCup", sx * 0.03, sx * 0.13, rear_y, rear_y + 0.012, 1.58, 1.88, M["chrome"], 0.006),
+                    box(f"{name}_Handle", sx * 0.06, sx * 0.09, rear_y + 0.012, rear_y + 0.045, 1.62, 1.84, M["trim"], 0.008),
+                    *[box(f"{name}_Hinge{i}", sx * (half - 0.05), sx * half, rear_y, rear_y + 0.02, z, z + 0.16, M["chrome"], 0.006)
+                      for i, z in enumerate((z0 + 0.12, (z0 + z1) / 2, z1 - 0.28))],
+                    *(extra(sx, name) if extra else [])],
              (sx * half, rear_y, z0))
 
 
-def side_door(body, x, y0, y1, z0, z1, window_z, band_z):
+def side_door(body, x, y0, y1, z0, z1, window_z, band_z, extra=()):
     """The module's curb-side entry door (on -X), hinged at the front edge."""
     cut_with(body, cube_cutter(x - 0.10, x + 0.10, y0, y1, z0, z1))
     door("Door_Side", [box("Door_Side_Leaf", x, x + 0.04, y0, y1, z0, z1, M["body"], 0.008),
                        box("Door_Side_Window", x - 0.012, x, y0 + 0.2, y1 - 0.2, *window_z, M["glass"], 0.0),
                        box("Door_Side_Band", x - 0.01, x, y0, y1, *band_z, M["stripe"], 0),
-                       box("Door_Side_Handle", x - 0.04, x, y1 - 0.16, y1 - 0.06, 1.62, 1.68, M["trim"], 0.008)],
+                       box("Door_Side_Gasket", x - 0.006, x, y0 + 0.18, y1 - 0.18, window_z[0] - 0.02, window_z[1] + 0.02, M["rubber"], 0),
+                       box("Door_Side_HandleCup", x - 0.012, x, y1 - 0.18, y1 - 0.04, 1.58, 1.74, M["chrome"], 0.006),
+                       box("Door_Side_Handle", x - 0.04, x - 0.012, y1 - 0.15, y1 - 0.07, 1.64, 1.68, M["trim"], 0.008),
+                       *extra],
          (x, y0, z0))
 
 

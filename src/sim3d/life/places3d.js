@@ -26,6 +26,8 @@
 // Every pick is the nearest free building of the right kind to the area's anchor,
 // so the same map always gives the same city.
 
+import { HOMES } from "./homePlans.js";
+
 // Where each 2D district sits in the 3D core (meters, +x east, +y north). The 2D
 // town put campus, downtown, riverside, eastside and industrial in that order
 // across a few kilometers; the 3D core has University Hill, Downtown, the
@@ -309,6 +311,25 @@ export function placeMap(map, places) {
     else if (b.type === "school") b.name = first.name;
   }
   return inside;
+}
+
+/**
+ * Point "home" (and the block it is in) at the building for this kind of housing
+ * (./homePlans.js). `house` is pickHome()'s, where the player lives with parents.
+ */
+export function moveHome(places, kind, house) {
+  const at = HOMES[kind].place ? places.get(HOMES[kind].place).building : house;
+  for (const id of ["home", "block"]) if (places.has(id)) places.set(id, { ...places.get(id), building: at });
+  return at;
+}
+
+/** Give every building that can be home its plan, before buildWorld draws it. */
+export function labelHomes(map, places, house) {
+  const byId = new Map(map.buildings.map((b) => [b.id, b]));
+  for (const { place, plan } of Object.values(HOMES)) {
+    const b = byId.get(place ? places.get(place)?.building : house);
+    if (b) b.interior = plan;
+  }
 }
 
 /**
