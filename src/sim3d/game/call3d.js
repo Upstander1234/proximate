@@ -495,8 +495,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   /** Loose things, after the engine's own steps: the ambulance and passing cars can set them moving. */
   function stepWeight(dt) {
     const v = veh.body.getLinearVelocity();
-    const movers = [{ x: chassis.position.x, z: chassis.position.z, speed: Math.hypot(v.x, v.z), reach: veh.params.halfExtents.z + 1 }];
-    for (const car of traffic?.cars ?? []) movers.push({ x: car.x, z: car.y, speed: car.v, reach: car.len / 2 + 1 });
+    const truck = { x: chassis.position.x, y: chassis.position.y, z: chassis.position.z, yaw: chassisYaw(), vx: v.x, vz: v.z,
+      halfLen: veh.params.halfExtents.z, halfWid: veh.params.halfExtents.x, mass: veh.params.mass };
+    // Signs, bins and racks in the truck's way go over instead of stopping it (world/buildWorld.js).
+    for (const fallen of world?.knock(truck) ?? []) {
+      const thing = physics.item(fallen.root, fallen.spec);
+      thing.drop();
+      thing.strike(truck);
+    }
+    const movers = [truck];
+    for (const car of traffic?.cars ?? []) movers.push({ x: car.x, y: 1, z: car.y, yaw: Math.atan2(car.hx, car.hy), vx: car.hx * car.v, vz: car.hy * car.v, halfLen: car.len / 2, halfWid: 0.95, mass: 1600 });
     physics.step(dt, { near: foot.active ? foot.position : chassis.position, movers });
   }
   // What passers-by make of the player (../people/reactions.js): the truck, and an emergency it is

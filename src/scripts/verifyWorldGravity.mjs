@@ -4,7 +4,7 @@ import fs from "node:fs";
 import HavokPhysics from "@babylonjs/havok";
 import { NullEngine, Scene, Vector3, HavokPlugin, MeshBuilder, PhysicsAggregate, PhysicsShapeType, TransformNode, Logger } from "@babylonjs/core";
 import { createWorldPhysics } from "../sim3d/world/physics.js";
-import { LOOSE, RELEASE_M, fallStep } from "../world/gravity.js";
+import { LOOSE, KNOCKABLE, RELEASE_M, fallStep, inPath, struckVelocity } from "../world/gravity.js";
 
 Logger.LogLevels = Logger.ErrorLogLevel;
 const hk = await HavokPhysics({ wasmBinary: fs.readFileSync(new URL("../../node_modules/@babylonjs/havok/lib/esm/HavokPhysics.wasm", import.meta.url)) });
@@ -60,15 +60,32 @@ console.log("[FALLING AND RESTING]");
   w.run(2.5);
   ok("the one on top falls when the one under it is picked up", b.n.position.y < 0.05, f(b.n.position.y));
 }
+console.log("[KNOCKS]");
 {
+  const truck = (speed, z = -4) => ({ x: 0, y: 1.8, z, yaw: 0, vx: 0, vz: speed, halfLen: 3.5, halfWid: 1.2, mass: 5900 });
+  ok("a parked truck knocks nothing", !inPath(truck(0), 0, 0, 0.3, 0));
+  ok("a driving one reaches what is just ahead", inPath(truck(8), 0, 0, 0.3, 0));
+  ok("but not what is beside it", !inPath(truck(8), 3, 0, 0.3, 0));
+  ok("or a floor upstairs", !inPath(truck(8), 0, 0, 0.3, 6));
+  const light = struckVelocity(truck(10), LOOSE.drugBox.mass), heavy = struckVelocity(truck(10), 1500), car = struckVelocity({ ...truck(10), mass: 80 }, 60);
+  ok("a truck barely notices a bag", light.z > 10, f(light.z));
+  ok("a heavy thing leaves slower", heavy.z < light.z && heavy.z > 7, f(heavy.z));
+  ok("something light moving passes on far less", car.z < 7, f(car.z));
+
   const w = makeWorld();
-  const t = w.thing(LOOSE.monitor, 0, RELEASE_M, 0);
+  for (const [kind, spec] of Object.entries(KNOCKABLE)) {
+    const t = w.thing(spec, 0, 0, 0);
+    t.it.drop(); w.run(1.5);
+    t.it.strike(truck(6));
+    w.run(5);
+    ok(`${kind} is thrown ahead and comes to rest`, t.n.position.z > 1 && !t.it.falling, `z ${f(t.n.position.z)} moving ${t.it.falling}`);
+    ok(`${kind} ends on the ground`, t.n.position.y > -0.1 && t.n.position.y < 0.8, f(t.n.position.y));
+    t.it.dispose();
+  }
+  const t = w.thing(LOOSE.monitor, 0, 0, 0);
   t.it.drop(); w.run(1.5);
-  const truck = [{ x: 0.6, z: 0, speed: 3, reach: 4 }];
-  w.run(1 / 60, { movers: truck });
-  ok("something driving up gives it a body again", t.it.falling);
-  w.run(2);
-  ok("and it settles once that has passed", !t.it.falling);
+  w.run(1 / 60, { movers: [truck(8)] });
+  ok("driving into a thing on the ground sets it moving", t.it.falling);
 }
 
 console.log("[FOLLOWERS]");
