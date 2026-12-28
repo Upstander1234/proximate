@@ -39,6 +39,7 @@ Which list an item sits in is an estimate.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Outfits still only drawn in 2D: police patrol, cropped EMS polo, both parkas, both raincoats, leather jacket, pencil skirt, T-shirt dress, sporty skirt, sports set, rave outfit, two ao dai, gothic dress, scrubs with hijab (needs hair hidden). Accessories and legwear have no 3D yet.
+- The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
 - People at places (staff at counters, crews at stations).
 
 ## 3. Playable for a friend
