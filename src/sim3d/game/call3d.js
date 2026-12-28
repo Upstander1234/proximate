@@ -1168,7 +1168,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function orderPartner(id) {
     const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id });
     const r = why ? { say: why, kind: "warn" } : partner.order(id);
-    partnerSays(r);
+    partnerSpeaks([r]); // the readback is heard, as it is when the order is typed or spoken
     return r;
   }
   // Talking with the partner: orders, questions, ideas both ways and a shared plan.

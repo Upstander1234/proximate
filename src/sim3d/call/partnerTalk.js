@@ -155,6 +155,8 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
       return [line(plan.some((s) => s.who === "partner" && !s.given) && away() ? "Okay. Once I'm with them." : "Okay. That one's yours.")];
     }
     if (offer && NO.test(t)) { offer = null; return [line("Copy, holding off.")]; }
+    // "Don't put the cuff on" names a job but is not an order to do it.
+    if (/^\s*(no,? )?(don'?t|do not|hold off( on)?)\b(?! (forget|wait|stop))/i.test(t)) return [line("Copy, holding off.")];
     if (/\b(never ?mind|cancel|forget|scrap) (that|it|the plan)\b|^\s*stop\b/i.test(t)) {
       plan = []; offer = null;
       if (partner.job) partner.cancel();

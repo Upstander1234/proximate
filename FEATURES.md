@@ -27,6 +27,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
 - Choose your partner on the 3D start menu before a Medical Education call: Sam, Mateo or Ama, who differ in experience, pace, how soon they speak up and looks. The choice is remembered.
 - Talk to your partner from the cab seat; they gesture while they answer.
+- The partner says each order back aloud, including ones picked from the menu, asks "Say again?" when they cannot place what you said, and holds off when told not to do something.
 - From the cab the partner offers nothing for the patient, and a plan made there starts once they are with the patient.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
