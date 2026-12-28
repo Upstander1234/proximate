@@ -73,7 +73,8 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   const by = await spawnPerson(scene, { ...randomLook(rng), build: "a" }, { name: "bystander" });
   by.setPose("stand");
   by.root.rotationQuaternion = null;
-  const spot = house[sc.staging.bystander.room];
+  // A case staged for a place, played on a map without it (?map=slice), has no such room.
+  const spot = house[sc.staging.bystander.room] ?? house.living;
   by.root.position.set(spot.x, FLOOR, spot.y);
   by.root.rotation.y = house.rotY - Math.PI / 2;
 

@@ -170,6 +170,131 @@
       "use": [
         "radio"
       ]
+    },
+    {
+      "file": "holizna_april_showers.mp3",
+      "title": "April Showers",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/spring-at-last-lofi-tape/april-showers/",
+      "use": [
+        "store",
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_kids.mp3",
+      "title": "Kids",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/spring-at-last-lofi-tape/kids/",
+      "use": [
+        "store",
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_sense_of_purpose.mp3",
+      "title": "Sense Of Purpose",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/spring-at-last-lofi-tape/sense-of-purpose/",
+      "use": [
+        "store",
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_spring_at_last.mp3",
+      "title": "Spring At Last",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/spring-at-last-lofi-tape/spring-at-last/",
+      "use": [
+        "store",
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_back_in_the_80s.mp3",
+      "title": "Back In The 80s",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/back-in-the-80s/",
+      "use": [
+        "radio",
+        "store"
+      ]
+    },
+    {
+      "file": "holizna_agoraphobia.mp3",
+      "title": "Agoraphobia",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/agoraphobia-1/",
+      "use": [
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_anxiety.mp3",
+      "title": "Anxiety",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/anxiety/",
+      "use": [
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_boredom.mp3",
+      "title": "Boredom",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/boredom/",
+      "use": [
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_deja_vu.mp3",
+      "title": "Deja Vu",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/deja-vu/",
+      "use": [
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_dreams.mp3",
+      "title": "Dreams",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/dreams-3/",
+      "use": [
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_love.mp3",
+      "title": "Love",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/love-1/",
+      "use": [
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_old_age.mp3",
+      "title": "Old Age",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/only-in-the-milky-way-part-1/old-age/",
+      "use": [
+        "background"
+      ]
     }
   ]
 }

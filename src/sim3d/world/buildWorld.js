@@ -18,6 +18,7 @@ import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
 import { buildWalkUp } from "./walkUp.js";
+import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
 import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
 import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
 import { slabRuns } from "./sidewalkCut.js";
@@ -245,7 +246,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const ground = MeshBuilder.CreateGround("ground", { width: W + 400, height: H + 400 }, scene);
   ground.position.set(W / 2, 0, H / 2);
   ground.material = M("ground", PALETTE.ground); ground.parent = root; ground.checkCollisions = true;
-  worldUVs(ground);
+  // What is drawn is cut into pieces about 100 m across: two triangles across the whole region lose so much
+  // depth precision that the grass shows through floors millimeters above it. Walking still collides with the
+  // two-triangle one, which is not drawn.
+  const turf = MeshBuilder.CreateGround("turf", { width: W + 400, height: H + 400, subdivisions: Math.ceil((Math.max(W, H) + 400) / 100) }, scene);
+  turf.position.copyFrom(ground.position); turf.material = ground.material; turf.parent = root; turf.isPickable = false;
+  worldUVs(turf);
+  ground.isVisible = false;
   if (colliders) new PhysicsAggregate(ground, PhysicsShapeType.BOX, { mass: 0 }, scene).shape.filterMembershipMask = 1;
 
   // Undirected roads.
@@ -1075,6 +1082,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const api = buildWalkUp({ scene, toW, rotY, parent: root,
         material: (key, h) => M(key, h ?? PALETTE.interior),
         collide: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) cols.push(c); return c; },
+        // Solid for things that fall (physics.js), not for the walker, whose feet have their own surface there.
+        solid: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) { c.mesh.checkCollisions = false; cols.push(c); } return c; },
+        // A collider the game has moved: the camera reads the mesh, the physics body has to be laid again.
+        moved: (c) => {
+          c.agg.dispose(); c.mesh.computeWorldMatrix(true);
+          c.agg = new PhysicsAggregate(c.mesh, PhysicsShapeType.BOX, { mass: 0 }, scene);
+          c.agg.shape.filterMembershipMask = 1;
+        },
       }, layout.walkUp);
       api.node.parent = root;
       walkUps.set(id, api);
@@ -1090,9 +1105,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     // tile or a stockroom slab laid over the main floor does not fight it.
     layout.floors.forEach((f, i) => {
       const w = f.x1 - f.x0, d = f.z1 - f.z0;
-      const m = MeshBuilder.CreateBox("floor", { width: Math.max(0.1, w - 0.08), height: FLOOR_TOP + i * 0.0015, depth: Math.max(0.1, d - 0.08) }, scene);
+      // A place's patches stand higher and further apart (./places/registry.js).
+      const top = PLACE_LAYOUTS[layout.plan] ? PLACE_FLOOR + (i - layout.floors.length + 1) * 0.008 : FLOOR_TOP + i * 0.0015;
+      const m = MeshBuilder.CreateBox("floor", { width: Math.max(0.1, w - 0.08), height: top, depth: Math.max(0.1, d - 0.08) }, scene);
       const c = toW((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2);
-      m.position.set(c.x, (FLOOR_TOP + i * 0.0015) / 2, c.y); m.rotation.y = rotY;
+      m.position.set(c.x, top / 2, c.y); m.rotation.y = rotY;
       ctx.emit(m, `floor_${f.mat}`, FLOOR_MAT[f.mat] ?? PALETTE.interior);
     });
     // The call address is furnished by hand (furnish.js); every other building gets its plan's pieces.
@@ -1621,7 +1638,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       ensure: (id) => fitOut(id),
       release: (id) => (pinned.has(id) || kept.has(id) ? false : releaseFitOut(id)),
       keep: (id) => { kept.add(id); return fitOut(id); },
-      pin: (id) => { pinned.add(id); return fitOut(id); },
+      // A place's call draws its own furniture, so a fit-out already up with the plain pieces is redone.
+      pin: (id) => { pinned.add(id); if (PLACE_LAYOUTS[plans.get(id)?.layout.plan]) releaseFitOut(id); return fitOut(id); },
       unpin: (id) => pinned.delete(id),
       streamTo,
       get active() { return [...built.keys()]; },

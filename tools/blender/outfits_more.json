@@ -1575,5 +1575,666 @@
         ]
       }
     ]
+  },
+  "parka": {
+    "label": "Winter parka",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#434049",
+        "ease": 0.012,
+        "details": [
+          "pockets"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#b34848",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.5,
+        "ease": 0.034,
+        "hood": true,
+        "details": [
+          "quilt",
+          "zipper",
+          "hippockets"
+        ]
+      },
+      {
+        "kind": "scarf",
+        "color": "#77747a",
+        "end": 0.74
+      }
+    ]
+  },
+  "parkaq": {
+    "label": "Long winter parka",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#38506a",
+        "ease": 0.01,
+        "details": [
+          "pockets",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#3f4a42",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.55,
+        "ease": 0.032,
+        "hood": true,
+        "details": [
+          "quilt",
+          "zipper"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#3f4a42",
+        "hem": 0.38,
+        "flare": 0.015,
+        "ease": 0.045,
+        "details": [
+          "zipper",
+          "coatpockets"
+        ]
+      },
+      {
+        "kind": "scarf",
+        "color": "#8a3c38",
+        "end": 0.64,
+        "pattern": {
+          "type": "plaid",
+          "color": "#c9b9a6"
+        }
+      }
+    ]
+  },
+  "raincoat": {
+    "label": "Raincoat",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#434351",
+        "ease": 0.01,
+        "details": [
+          "pockets"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#f2e65a",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.5,
+        "ease": 0.024,
+        "hood": true,
+        "rough": 0.35,
+        "details": [
+          "zipper",
+          "snaps",
+          "drawstrings",
+          "hippockets"
+        ]
+      }
+    ]
+  },
+  "raincoatq": {
+    "label": "Long raincoat",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#31323c",
+        "ease": 0.009
+      },
+      {
+        "kind": "top",
+        "color": "#dcaa42",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.56,
+        "ease": 0.026,
+        "hood": true,
+        "rough": 0.35,
+        "details": [
+          "snaps"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#dcaa42",
+        "hem": 0.29,
+        "flare": 0.03,
+        "ease": 0.034,
+        "rough": 0.35,
+        "details": [
+          "snaps",
+          "coatpockets"
+        ]
+      }
+    ]
+  },
+  "leather": {
+    "label": "Leather jacket",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#343339",
+        "ease": 0.008,
+        "details": [
+          "fly",
+          "pockets",
+          "belt:#161618",
+          "denim"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#a7a8a7",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.57,
+        "ease": 0.007
+      },
+      {
+        "kind": "top",
+        "color": "#2a2a2c",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "hem": 0.56,
+        "open": 0.05,
+        "ease": 0.024,
+        "rough": 0.32,
+        "details": [
+          "lapels",
+          "hippockets"
+        ]
+      }
+    ]
+  },
+  "patrolq": {
+    "label": "Police uniform",
+    "store": "work",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#2b313d",
+        "ease": 0.016,
+        "details": [
+          "cargo"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#2f3848",
+        "sleeve": 0.3,
+        "neck": "crew",
+        "hem": 0.57,
+        "ease": 0.011,
+        "details": [
+          "collar",
+          "placket",
+          "chestpockets",
+          "epaulettes",
+          "policebadge"
+        ]
+      },
+      {
+        "kind": "belt",
+        "color": "#17181b",
+        "ease": 0.022,
+        "pouches": [
+          [
+            58,
+            0.075,
+            0.1,
+            0.045
+          ],
+          [
+            -58,
+            0.075,
+            0.1,
+            0.045
+          ],
+          [
+            125,
+            0.08,
+            0.09,
+            0.04
+          ],
+          [
+            -125,
+            0.11,
+            0.075,
+            0.04
+          ],
+          [
+            180,
+            0.09,
+            0.08,
+            0.035
+          ]
+        ]
+      }
+    ]
+  },
+  "emscrop": {
+    "label": "EMS polo, cropped",
+    "store": "work",
+    "cover": "file",
+    "noBase": ["base_0"],
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#2d334e",
+        "ease": 0.014,
+        "details": [
+          "cargo"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#2b314c",
+        "sleeve": 0.27,
+        "neck": "crew",
+        "hem": 0.665,
+        "ease": 0.008,
+        "details": [
+          "collar",
+          "placket",
+          "badge",
+          "policebadge"
+        ]
+      },
+      {
+        "kind": "belt",
+        "color": "#1b1b1e",
+        "ease": 0.02,
+        "pouches": [
+          [
+            58,
+            0.075,
+            0.1,
+            0.045
+          ],
+          [
+            -58,
+            0.075,
+            0.1,
+            0.045
+          ],
+          [
+            125,
+            0.08,
+            0.09,
+            0.04
+          ]
+        ]
+      }
+    ]
+  },
+  "pencilskirt": {
+    "label": "Blouse and pencil skirt",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#f7f6f8",
+        "sleeve": 0.97,
+        "neck": "crew",
+        "hem": 0.585,
+        "ease": 0.007,
+        "details": [
+          "collar",
+          "placket"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#313031",
+        "hem": 0.24,
+        "flare": 0.0,
+        "ease": 0.016,
+        "details": [
+          "belt:#141414"
+        ]
+      }
+    ]
+  },
+  "teedress": {
+    "label": "T-shirt dress",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#94949b",
+        "sleeve": 0.3,
+        "neck": "crew",
+        "hem": 0.57,
+        "ease": 0.01
+      },
+      {
+        "kind": "skirt",
+        "color": "#94949b",
+        "hem": 0.31,
+        "flare": 0.04,
+        "ease": 0.018,
+        "pleats": 14
+      },
+      {
+        "kind": "belt",
+        "color": "#4a3226",
+        "ease": 0.028,
+        "tall": 0.035,
+        "at": 0.6
+      }
+    ]
+  },
+  "aodaibrocade": {
+    "label": "Brocade ao dai",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#efe6d6",
+        "ease": 0.005
+      },
+      {
+        "kind": "top",
+        "color": "#774b46",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.55,
+        "ease": 0.009,
+        "pattern": {
+          "type": "floral",
+          "color": "#b99b6b",
+          "size": 0.9,
+          "density": 0.45
+        },
+        "details": [
+          "sleeves:#2f5250"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#774b46",
+        "hem": 0.1,
+        "flare": 0.035,
+        "ease": 0.028,
+        "slits": 0.045,
+        "pattern": {
+          "type": "floral",
+          "color": "#b99b6b",
+          "size": 0.9,
+          "density": 0.45
+        }
+      }
+    ]
+  },
+  "aodaifloral": {
+    "label": "Floral ao dai",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#e8c25c",
+        "ease": 0.005
+      },
+      {
+        "kind": "top",
+        "color": "#cfe3cf",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.55,
+        "ease": 0.009,
+        "pattern": {
+          "type": "floral",
+          "color": "#e9a9b4",
+          "colors": [
+            "#e9a9b4",
+            "#f2b476",
+            "#8fbf9d",
+            "#ffffff"
+          ],
+          "size": 1.0,
+          "density": 0.35
+        },
+        "details": [
+          "sleeves:#bfe0e0"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#cfe3cf",
+        "hem": 0.1,
+        "flare": 0.035,
+        "ease": 0.028,
+        "slits": 0.045,
+        "pattern": {
+          "type": "floral",
+          "color": "#e9a9b4",
+          "colors": [
+            "#e9a9b4",
+            "#f2b476",
+            "#8fbf9d",
+            "#ffffff"
+          ],
+          "size": 1.0,
+          "density": 0.35
+        }
+      }
+    ]
+  },
+  "gothicdress": {
+    "label": "Gothic dress",
+    "store": "mall",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#252527",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.57,
+        "ease": 0.008,
+        "details": [
+          "net:#8b7f7e"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#2b2b2e",
+        "hem": 0.1,
+        "flare": 0.17,
+        "ease": 0.022,
+        "pleats": 12,
+        "details": [
+          "tiers"
+        ]
+      }
+    ]
+  },
+  "sportyskirt": {
+    "label": "Sports top, skirt and jacket",
+    "store": "mall",
+    "cover": "file",
+    "noBase": ["base_0"],
+    "parts": [
+      {
+        "kind": "top",
+        "color": "#2f3346",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.69,
+        "ease": 0.004
+      },
+      {
+        "kind": "skirt",
+        "color": "#3d3e4d",
+        "hem": 0.33,
+        "flare": 0.07,
+        "ease": 0.015,
+        "pleats": 16
+      },
+      {
+        "kind": "top",
+        "color": "#b39a9f",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "hem": 0.6,
+        "open": 0.085,
+        "ease": 0.024,
+        "details": [
+          "ribbing"
+        ]
+      }
+    ]
+  },
+  "sportsset": {
+    "label": "Sports bra and shorts",
+    "store": "mall",
+    "cover": "file",
+    "noBase": ["base_0", "base_1"],
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#a0a3a3",
+        "rise": 0.56,
+        "length": 0.43,
+        "brief": true,
+        "ease": 0.003
+      },
+      {
+        "kind": "top",
+        "color": "#a0a3a3",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.69,
+        "ease": 0.004,
+        "details": [
+          "ribbing"
+        ]
+      }
+    ]
+  },
+  "rave": {
+    "label": "Festival outfit",
+    "store": "mall",
+    "cover": "file",
+    "noBase": ["base_0", "base_1"],
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#2b2429",
+        "rise": 0.565,
+        "length": 0.425,
+        "brief": true,
+        "ease": 0.004,
+        "details": [
+          "piping:#d77fe0"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#c87fe8",
+        "sleeve": 0.0,
+        "neck": "scoop",
+        "hem": 0.705,
+        "ease": 0.004,
+        "rough": 0.25,
+        "pattern": {
+          "type": "blotch",
+          "color": "#75ddf5",
+          "colors": [
+            "#75ddf5",
+            "#e07fd0",
+            "#9a7cf0",
+            "#f4a6e4"
+          ]
+        }
+      },
+      {
+        "kind": "belt",
+        "color": "#c87fe8",
+        "ease": 0.012,
+        "tall": 0.035,
+        "at": 0.55,
+        "pouches": [
+          [
+            -22,
+            0.19,
+            0.095,
+            0.055
+          ]
+        ],
+        "rough": 0.3,
+        "pattern": {
+          "type": "blotch",
+          "color": "#75ddf5",
+          "colors": [
+            "#75ddf5",
+            "#e07fd0",
+            "#9a7cf0",
+            "#f4a6e4"
+          ]
+        }
+      }
+    ]
+  },
+  "scrubshijab": {
+    "label": "Scrubs with hijab",
+    "store": "work",
+    "cover": "file",
+    "hidesHair": true,
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#9bafbd",
+        "ease": 0.012,
+        "details": [
+          "pockets"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#9db3be",
+        "sleeve": 0.97,
+        "neck": "crew",
+        "hem": 0.5,
+        "ease": 0.014,
+        "details": [
+          "hippockets",
+          "badge",
+          "stethoscope"
+        ]
+      },
+      {
+        "kind": "hijab",
+        "color": "#7f98a8",
+        "ease": 0.022,
+        "hem": 0.77
+      }
+    ]
   }
 }

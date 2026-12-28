@@ -51,7 +51,7 @@ export default function StoryScreens({ state, panel = null, onState, onClose, on
   const closeScene = inner ? () => setInner(null) : onClose;
   // On the body: the city's HUD, map and touch controls live there and would otherwise draw over it.
   return createPortal((
-    <div data-story-screens="" style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "auto", background: "#0E100E" }}>
+    <div data-story-screens="" style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "auto", background: scene?.overCity ? "transparent" : "#0E100E" }}>
       {scene ? createElement(scene, { g, setG, close: closeScene, exit: onExit, sceneKey: key })
         : <CprViewContext.Provider value={CPR_VIEWS}><App embed={{ ...embed, onPanel, state: g }} /></CprViewContext.Provider>}
       {canClose ? (

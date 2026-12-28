@@ -7,7 +7,7 @@ import { tintEyes } from "../people/irisTint.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
 import { createOutfitSlot } from "../people/playerOutfit.js";
-import { BASE_OUTFITS, MORE_OUTFITS, MORE_INDEX, SAME_AS, CARRIED, coversMore, coverBits } from "../people/outfitIds.js";
+import { BASE_OUTFITS, MORE_OUTFITS, MORE_INDEX, SAME_AS, CARRIED, HIDES_HAIR, coversMore, coverBits } from "../people/outfitIds.js";
 import { ensureLook, FONT, INK } from "./look.js";
 import { publicUrl } from "../../publicUrl.js";
 
@@ -64,7 +64,7 @@ export function applyLook(meshes, root, look, outfits = null) {
   for (const m of meshes) {
     if (outfits?.meshes.includes(m)) continue;
     const part = /(?:^|_)(G|H)_([a-z0-9]+)/.exec(m.name); // a two-material hair mesh loads as H_x_primitive0 and 1
-    if (part) m.setEnabled(part[1] === "H" ? part[2] === look.hair : part[2] === look.outfit);
+    if (part) m.setEnabled(part[1] === "H" ? part[2] === look.hair && !HIDES_HAIR.has(look.outfit) : part[2] === look.outfit);
     const name = m.material?.name ?? "";
     if (/MH_Hair/.test(name)) m.material.albedoColor = Color3.FromHexString(look.hairColor).toLinearSpace();
     if (/MH_skin|MH_Lid$/.test(name)) m.material.albedoColor = Color3.FromHexString(look.skin).toLinearSpace();
@@ -123,6 +123,7 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
     const head = c.transformNodes.find((n) => n.name === "Head");
     if (!slots.has(c)) slots.set(c, createHairSlot(scene, head));
     const worn = await slots.get(c).wear(body, look.hair, look.hairColor);
+    for (const m of slots.get(c).meshes) m.setEnabled(!HIDES_HAIR.has(look.outfit));
     if (current !== c) return;
     swing = worn.length ? createHairSwing(worn, head) : null;
   }

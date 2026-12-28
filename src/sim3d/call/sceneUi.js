@@ -16,6 +16,7 @@ import { O2_DEVICES } from "../interact/oxygen.js";
 import { interview } from "./interview.js";
 import { reassuresPatient } from "./refusal.js";
 import { orientationAsked, orientationAnswer } from "./refusalForm.js";
+import { hasPulse } from "../equipment/monitorLogic.js";
 import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
 import { signsLine } from "./patientSigns.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
@@ -171,6 +172,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       const line = signsLine(runtime.pres.signs ?? {}, poss, { color: seesColor() });
       if (!line) return;
       note(line); record("finding", { what: "appearance", text: line });
+    }) },
+    // Fingers on the neck for ten seconds: whether there is one, and no number.
+    { id: "carotid", label: `Feel for a carotid pulse`, run: () => slow("carotid", () => {
+      const present = hasPulse(runtime.vitals);
+      const text = present ? "You feel a carotid pulse." : "You feel no carotid pulse.";
+      note(text); record("finding", { what: "pulse", present, text });
     }) },
     { id: "ox", label: () => (oxState.on ? "Remove finger pulse oximeter" : "Finger pulse oximeter on"), run: () => {
       oxState.on = !oxState.on; oxState.at = now();

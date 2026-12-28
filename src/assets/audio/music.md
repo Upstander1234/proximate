@@ -18,7 +18,7 @@ Code: `src/sim3d/audio/music.js`. Files: `public/music/`, listed in `public/musi
 ## In the game
 
 Holizna (released as HoliznaCC0) publishes whole albums under CC0 1.0 Universal on the Free
-Music Archive; 16 tracks from Winter Lofi and Power Pop are in `public/music/` (owner downloaded them 2026-12-28, each track page checked for CC0 the same day, re-encoded to 128 kbps). Each album page reads "The songs in this album are licensed under: CC0 1.0
+Music Archive; 28 tracks from Winter Lofi, Power Pop, Spring at last and Only In The Milky Way Part 1 are in `public/music/` (owner downloaded them 2026-12-28, each track page checked for CC0 the same day, re-encoded to 128 kbps). Each album page reads "The songs in this album are licensed under: CC0 1.0
 Universal" (checked 2026-12-21). Free Music Archive asks for a sign-in to download, so the owner downloads them.
 
 | Album | Page | Fits |

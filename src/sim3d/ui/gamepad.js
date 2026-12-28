@@ -36,7 +36,7 @@ function ensureFocusLook(doc) {
 
 const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
 // Front to back: the screen on top is the one the controller works.
-const PANELS = ["[data-pause-menu]", ".px-scrim", "[data-trip-panel]", "[data-story-panel]", "[data-talk-box]", "[data-transport-panel]"];
+const PANELS = ["[data-pause-menu]", ".px-scrim", "[data-trip-panel]", "[data-story-panel]", "[data-talk-box]", "[data-transport-panel]", "[data-twelve-lead-paper]"];
 function topPanel(doc) {
   for (const sel of PANELS) {
     const el = Array.from(doc.querySelectorAll(sel)).find(shown);

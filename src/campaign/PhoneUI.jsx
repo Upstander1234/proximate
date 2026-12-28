@@ -603,7 +603,9 @@ function HomeBar({ onHome }) {
   );
 }
 
-export default function PhoneUI({ g, set, onClose, initialScreen = "home" }) {
+// bare: only what is on the glass, filling its parent, with keys (the 3D city draws the handset,
+// sim3d/story/scenes/Phone.jsx).
+export default function PhoneUI({ g, set, onClose, initialScreen = "home", bare = false }) {
   const [screen, setScreen] = useState(initialScreen);
   const [screenWidth, setScreenWidth] = useState(340);
   const phoneFrameRef = React.useRef(null);
@@ -630,18 +632,45 @@ export default function PhoneUI({ g, set, onClose, initialScreen = "home" }) {
     setScreen("home");
   };
 
+  // Esc and Backspace go home, then put the phone away; P puts it away.
+  useEffect(() => {
+    if (!bare) return undefined;
+    const onKey = (e) => {
+      const back = e.code === "Escape" || e.code === "Backspace";
+      if (e.repeat || e.ctrlKey || e.metaKey || (!back && e.code !== "KeyP")) return;
+      e.preventDefault();
+      if (back && screen !== "home") setScreen("home");
+      else onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [bare, screen, onClose]);
+
   const CurrentScreen = SCREENS[screen] || HomeScreen;
+  const glass = (
+    <>
+      <div style={{ position: "absolute", top: 6, left: "50%", transform: "translateX(-50%)", width: 84, height: 20, borderRadius: 12, background: "#05080b", zIndex: 5 }} />
+      <StatusBar hour={g.life?.hour ?? 12} />
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
+        <CurrentScreen g={g} set={set} onNavigate={onNavigate} onBack={_onBack} screenWidth={screenWidth} onOpenPanel={onOpenPanel} />
+      </div>
+      {screen === "home" ? <Dock activeScreen={screen} onNavigate={onNavigate} /> : <HomeBar onHome={_onBack} />}
+    </>
+  );
+  const wallpaper = "linear-gradient(170deg, #1d3a4a 0%, #14222e 55%, #0b1118 100%)";
+  if (bare) {
+    return (
+      <div ref={phoneFrameRef} style={{ width: "100%", height: "100%", background: wallpaper, borderRadius: 34, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
+        {glass}
+      </div>
+    );
+  }
 
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 50, background: "rgba(4,8,12,0.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }} onClick={onClose}>
       <div style={{ position: "relative", height: "min(92vh, 700px)", aspectRatio: "340 / 680", maxWidth: "100%" }} onClick={(e) => e.stopPropagation()}>
-        <div ref={phoneFrameRef} style={{ width: "100%", height: "100%", background: "linear-gradient(170deg, #1d3a4a 0%, #14222e 55%, #0b1118 100%)", borderRadius: 34, border: "6px solid #05080b", boxShadow: "0 0 0 2px #2a333c, 0 24px 70px rgba(0,0,0,0.7)", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
-          <div style={{ position: "absolute", top: 6, left: "50%", transform: "translateX(-50%)", width: 84, height: 20, borderRadius: 12, background: "#05080b", zIndex: 5 }} />
-          <StatusBar hour={g.life?.hour ?? 12} />
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
-            <CurrentScreen g={g} set={set} onNavigate={onNavigate} onBack={_onBack} screenWidth={screenWidth} onOpenPanel={onOpenPanel} />
-          </div>
-          {screen === "home" ? <Dock activeScreen={screen} onNavigate={onNavigate} /> : <HomeBar onHome={_onBack} />}
+        <div ref={phoneFrameRef} style={{ width: "100%", height: "100%", background: wallpaper, borderRadius: 34, border: "6px solid #05080b", boxShadow: "0 0 0 2px #2a333c, 0 24px 70px rgba(0,0,0,0.7)", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
+          {glass}
         </div>
         <button type="button" onClick={onClose} style={{ position: "absolute", top: -10, right: -10, width: 30, height: 30, borderRadius: 15, background: "#e8eef2", border: "none", color: "#0b1118", fontSize: 16, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 10 }} aria-label="Close phone">×</button>
       </div>

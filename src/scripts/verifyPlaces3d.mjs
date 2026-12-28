@@ -1,0 +1,64 @@
+// verifyPlaces3d.mjs: every place a call can happen (../sim3d/world/places/) gets a building,
+// its pieces stay where they belong, and nobody is put inside one of them. No browser.
+import { gameMap } from "../sim3d/world/maps/gameMap.js";
+import { PLACES, PLACE_STAGING, streetFrame } from "../sim3d/world/places/registry.js";
+import { interiorLayout } from "../sim3d/world/interiors.js";
+import { planDoor, walkWorld } from "../sim3d/world/doors.js";
+import { loadScenario } from "../sim3d/call/scenario3d.js";
+
+let pass = 0, fail = 0;
+const check = (name, ok, extra = "") => { if (ok) pass++; else { fail++; console.log(`FAIL ${name} ${extra}`); } };
+
+const map = gameMap("city");
+const nodes = new Map(map.nodes.map((n) => [n.id, n]));
+const world = walkWorld(map);
+const used = Object.values(map.sites);
+check("no two places share a building, and none takes the flat", new Set(used).size === used.length && !used.includes(map.callAddress));
+
+for (const p of Object.values(PLACES)) {
+  const id = map.sites[p.id];
+  check(`${p.id}: has a building`, !!id);
+  if (!id) continue;
+  const b = map.buildings.find((x) => x.id === id);
+  const st = nodes.get(map.station), pos = b.pos ?? nodes.get(b.node);
+  check(`${p.id}: a short drive from the station`, Math.hypot(pos.x - st.x, pos.y - st.y) < 1200);
+  const called = gameMap("city", p.id);
+  check(`${p.id}: the call goes there`, called.callAddress === id && called.callPlace === p.id);
+
+  // Indoors, the footprint the game builds after the street door is placed; outside, the frame
+  // facing the street.
+  const indoors = !!p.layout;
+  const plan = indoors ? planDoor({ ...b, pos, footprint: b.footprint, floors: b.floors ?? 1 }, world) : null;
+  const fp = plan && !plan.unreached ? plan.footprint : b.footprint;
+  const frame = indoors ? { X: fp.w / 2, Z: fp.d / 2 } : streetFrame(map, b);
+  const { X, Z } = frame;
+  const items = p.items(X, Z, frame), stage = p.stage(X, Z, frame);
+  if (indoors) {
+    const L = interiorLayout(p.id, fp, b.floors ?? 1, plan?.door);
+    const out = items.filter((i) => Math.abs(i.x) + i.w / 2 > L.X + 1e-6 || Math.abs(i.z) + i.d / 2 > L.Z + 1e-6);
+    check(`${p.id}: every piece is inside the walls`, !out.length, JSON.stringify(out[0]));
+  }
+  if (!indoors) {
+    // Outside: past our own wall, inside no other building, and off the roadway unless the call
+    // is in it (inRoad).
+    for (const [who, q, r] of [["the patient", stage.patient, 0.3], ["the other person", stage.bystander, 0.3], ["the player", stage.player, 0.3], ["the partner", stage.partner, 0.3], ...items.map((i, n) => [`piece ${n + 1}`, i, Math.min(i.w, i.d) / 2])]) {
+      const w = frame.toW(q.x, q.z);
+      check(`${p.id}: ${who} is outside every building`, !world.blockedBy(w.x, w.y, null, r - 0.05), `${q.x.toFixed(1)},${q.z.toFixed(1)}`);
+      if (!p.inRoad) check(`${p.id}: ${who} is off the roadway`, q.x + r <= X + frame.curb + 0.05, `${(q.x - X).toFixed(1)} m out, curb ${frame.curb.toFixed(1)}`);
+    }
+  }
+  const solid = items.filter((i) => !i.lift && i.h > 0.2);
+  const inPiece = (q, r) => solid.find((i) => Math.abs(q.x - i.x) < i.w / 2 + r && Math.abs(q.z - i.z) < i.d / 2 + r);
+  for (const [who, q] of [["the other person", stage.bystander], ["the player", stage.player], ["the partner", stage.partner], ["the monitor", stage.monitor], ...stage.bags.map((q, i) => [`bag ${i + 1}`, q])]) {
+    const hit = inPiece(q, 0.15);
+    check(`${p.id}: ${who} stands clear of the furniture`, !hit, JSON.stringify(hit));
+    if (indoors) check(`${p.id}: ${who} is inside`, Math.abs(q.x) < X - 0.2 && Math.abs(q.z) < Z - 0.2);
+    check(`${p.id}: ${who} is in reach of the patient`, Math.hypot(q.x - stage.patient.x, q.z - stage.patient.z) < 3.5);
+  }
+  check(`${p.id}: stages at least one case`, Object.keys(p.cases).length > 0);
+  for (const key of Object.keys(p.cases)) {
+    check(`${p.id}: ${key} is a written case staged here`, loadScenario(key).staging.place === p.id && PLACE_STAGING[key].complaint);
+  }
+}
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

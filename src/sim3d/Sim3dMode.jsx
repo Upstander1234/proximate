@@ -12,6 +12,8 @@ import { createShiftPanel } from "./shift/shiftPanel.js";
 import { openSharedCall } from "./overlay/sharedCall.js";
 import { onSceneRequest } from "./call/onScene.js";
 import { startPadMenus } from "./ui/gamepad.js";
+import { recordCall, recordShift } from "./shift/achievements3d.js";
+import { showAchievements } from "./ui/achievementToast.js";
 
 // One character screen at a time, however often the effect below runs (React runs it twice in development).
 let customizing = null;
@@ -43,8 +45,19 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     const onScene = picked ? null : onSceneRequest(location.search, PLAYABLE);
     const scen = picked ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
     const params = onScene ? { scen, onscene: "1" } : { scen };
+    // ?fire: a building fire near where the call starts (world/fire.js), to see and try it.
+    const fire = new URLSearchParams(location.search).get("fire");
+    if (fire !== null) params.fire = fire;
+    // A call counts toward achievements once, whether it ends in the view or in the controls over it.
+    let counted = false;
+    const count = (result) => {
+      if (counted) return;
+      counted = true;
+      showAchievements(recordCall(result));
+    };
     const finish = () => {
       if (!s.results.length) { leave.current?.(); return; }
+      showAchievements(recordShift(s.results));
       s.panel.summary(s.results, { onDone: () => leave.current?.() });
     };
     // A finished call brings its result; the pause menu's Leave brings none and ends the shift.
@@ -54,6 +67,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       setTimeout(() => { h?.dispose(); controls?.dispose(); }, 0);
       if (!result) { finish(); return; }
       s.results.push(result);
+      count(result);
       if (picked) { finish(); return; } // one picked case: its score, then back to the case list
       s.panel.between(result, s.results.length, { onNext: () => setRound((n) => n + 1), onEnd: finish });
     };
@@ -61,7 +75,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     (onScene ? Promise.resolve() : ensureLook())
       // A picked case carries the 2D controls over the view, on the same patient. Without them the
       // call still runs, on its own.
-      .then(() => (disposed || !picked ? null : openSharedCall({ scen, level, onDone: () => leave.current?.(), onClose: () => canvasRef.current?.focus() })
+      .then(() => (disposed || !picked ? null : openSharedCall({ scen, level, onDebrief: count, onDone: () => leave.current?.(), onClose: () => canvasRef.current?.focus() })
         .catch((e) => { console.warn(e.message); return null; })))
       .then((c) => {
         if (disposed) { c?.dispose(); return null; }

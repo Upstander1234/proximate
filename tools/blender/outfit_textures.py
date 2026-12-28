@@ -91,6 +91,13 @@ def paint(part):
                     d.polygon([(x + n, y), (x + n + n // 2, y), (x + n, y + n // 2)], fill=c)
                     d.polygon([(x, y + n), (x + n // 2, y + n), (x, y + n + n // 2)], fill=c)
                     d.polygon([(x + n + n // 2, y + n), (x + n * 2, y + n // 2), (x + n * 2, y + n)], fill=c)
+        elif pat["type"] == "blotch":
+            # Soft patches of several colors (an iridescent fabric).
+            for _ in range(900):
+                x, y, r = random.randrange(W), random.randrange(H), random.randrange(8, 34)
+                d.ellipse([x - r, y - r * 0.6, x + r, y + r * 0.6], fill=rgb(random.choice(pat["colors"])))
+            im = im.filter(ImageFilter.GaussianBlur(6))
+            d = ImageDraw.Draw(im)
         elif pat["type"] == "bands":
             # Reflective trim: bands round the body at the given heights (and the same height on the sleeves).
             for h in pat["at"]:
@@ -245,6 +252,53 @@ def paint(part):
             for back in (False, True):
                 for s in (1, -1):
                     box(s * 0.085, 0.83, s * 0.165, 0.805, back, fill=(44, 48, 60))
+        elif name == "quilt":
+            # A puffer jacket's channels, about 7 cm apart, down the body and the sleeves.
+            for k in range(10):
+                h = 0.82 - k * 0.042
+                if h < part.get("hem", 0.5):
+                    break
+                for back in (False, True):
+                    line([(-0.5, h), (0.5, h)], back, width=5)
+                    line([(-0.5, h - 0.006), (0.5, h - 0.006)], back, fill=light, width=4)
+        elif name == "snaps":
+            for k in range(7):
+                h = 0.8 - k * 0.075
+                if h > part.get("hem", 0.3):
+                    x, y = px(0.014, h)
+                    d.ellipse([x - 6, y - 5, x + 6, y + 5], fill=rgb(color) if color else seam)
+        elif name == "policebadge":
+            x, y = px(-0.085, 0.748)
+            d.polygon([(x - 17, y - 20), (x + 17, y - 20), (x + 15, y + 6), (x, y + 22), (x - 15, y + 6)], fill=(196, 200, 208), outline=(70, 72, 80))
+            d.ellipse([x - 7, y - 11, x + 7, y + 3], outline=(90, 92, 100), width=3)
+            box(0.045, 0.752, 0.11, 0.737, fill=(190, 196, 206), outline=(70, 72, 80))
+        elif name == "sleeves":
+            # The arms in another cloth (a raglan sleeve): everything past the shoulders.
+            sleeve = Image.new("RGB", (W, H), rgb(color))
+            if pat and pat["type"] == "floral":
+                s_ = ImageDraw.Draw(sleeve)
+                for _ in range(1400):
+                    x, y = random.randrange(W), random.randrange(H)
+                    s_.ellipse([x - 5, y - 5, x + 5, y + 5], fill=rgb(random.choice(pat.get("colors", [pat["color"]])), 0.8))
+            for x0, x1 in ((-0.5, -0.172), (0.172, 0.5)):
+                for back in (False, True):
+                    a, b = px(x0, 0.86, back), px(x1, 0.3, back)
+                    area = (int(min(a[0], b[0])), int(a[1]), int(max(a[0], b[0])), int(b[1]))
+                    im.paste(sleeve.crop(area), area)
+            d = ImageDraw.Draw(im)
+        elif name == "net":
+            # Lace: a dark diamond net over a paler ground, on the sleeves and the yoke.
+            over = Image.new("RGB", (W, H), rgb(color))
+            o = ImageDraw.Draw(over)
+            for k in range(-H, W + H, 13):
+                o.line([k, 0, k + H, H], fill=rgb(part["color"]), width=3)
+                o.line([k, 0, k - H, H], fill=rgb(part["color"]), width=3)
+            for back in (False, True):
+                for x0, h0, x1, h1 in ((-0.5, 0.86, -0.168, 0.3), (0.168, 0.86, 0.5, 0.3), (-0.168, 0.86, 0.168, 0.765)):
+                    a, b = px(x0, h0, back), px(x1, h1, back)
+                    area = (int(min(a[0], b[0])), int(a[1]), int(max(a[0], b[0])), int(b[1]))
+                    im.paste(over.crop(area), area)
+            d = ImageDraw.Draw(im)
         elif name == "wrap":
             line([(0.09, 0.79), (-0.11, 0.625)])
             line([(-0.09, 0.79), (-0.01, 0.705)])

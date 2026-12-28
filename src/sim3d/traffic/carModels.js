@@ -6,13 +6,12 @@ import "@babylonjs/loaders/glTF";
 import { CAR_SIZE } from "../world/streetRules.js";
 import { publicUrl } from "../../publicUrl.js";
 
-export async function loadCarMesh(scene, kind, name, parent) {
+export async function loadCarMesh(scene, kind, name, parent, size = CAR_SIZE[kind]) {
   const container = await LoadAssetContainerAsync(publicUrl(`/models/vehicles/${kind}.glb`), scene);
   const inst = container.instantiateModelsToScene((n) => `${n}_${name}`, false, { doNotInstantiate: true });
   const model = inst.rootNodes[0];
   model.computeWorldMatrix(true);
   const { min, max } = model.getHierarchyBoundingVectors(true);
-  const size = CAR_SIZE[kind];
   const alongX = max.x - min.x > max.z - min.z;
   const sx = size.w / (alongX ? max.z - min.z : max.x - min.x);
   const sy = size.h / (max.y - min.y);

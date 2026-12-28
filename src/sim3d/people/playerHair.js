@@ -22,9 +22,10 @@ export function createHairSlot(scene, head) {
     async wear(body, style, color) {
       const url = publicUrl(`/models/player_${body}_hair_${style}.glb`);
       want = url;
+      const c = worn.has(url) ? null : await load(scene, url);
+      if (head.isDisposed()) return [];
+      // Checked again after the wait: two calls while a style loads must not hang two of it on the head.
       if (!worn.has(url)) {
-        const c = await load(scene, url);
-        if (head.isDisposed()) return [];
         const inst = c.instantiateModelsToScene((n) => `hair_${n}`, false, { doNotInstantiate: true });
         const meshes = inst.rootNodes.flatMap((r) => r.getChildMeshes(false));
         for (const m of meshes) {

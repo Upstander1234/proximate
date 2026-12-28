@@ -1,6 +1,8 @@
 // furniture.js: what stands in the rooms of each floor plan (./interiors.js), as
 // plain boxes in the building's local frame. Sizes are [A] ordinary furniture.
 // Each piece is [x, z, width (x), depth (z), height, color, lift].
+import { PLACES } from "./places/registry.js";
+
 const WOOD = "#8A6A48", CLOTH = "#4F6070", METAL = "#8C9298", WHITE = "#E4E6E2", DARK = "#3A3F45", RED = "#8E3B36";
 
 const PLANS = {
@@ -63,6 +65,12 @@ const PLANS = {
     return out;
   },
 };
+
+// A place's own pieces (./places/registry.js), as boxes. The call that happens there dresses
+// them in models instead (./places/placeScene.js).
+for (const p of Object.values(PLACES)) {
+  if (p.layout) PLANS[p.id] = (X, Z) => p.items(X, Z).map((i) => [i.x, i.z, i.w, i.d, i.h, i.color, i.lift]);
+}
 
 /** The pieces for a layout, leaving out any that would stand on the stair or in a street doorway. */
 export function furnitureFor(layout) {
