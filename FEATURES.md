@@ -205,6 +205,10 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - EMT-B practice questions with spaced repetition, adaptive exams, lectures, daily challenge, Medicdle and question submissions.
 - Medicdle is explained in one line where players first meet it, and its contribution tab reads "Submit a Case".
 
+## Search and link previews
+
+- The front page has a title, description, canonical address, sitemap, structured data and a link preview image (`public/social-card.png`). The first-visit screen names the game and says what it is, so a search engine reads more than the notice.
+
 ## Repo
 
 - Player-facing text outside the physiology engine uses plain punctuation instead of em dashes.
