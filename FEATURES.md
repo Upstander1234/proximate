@@ -45,6 +45,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Cardiac arrest on the monitor: defib pads (two placements), an AED that analyzes and charges, a manual defibrillator with energy, charge and shock keys, synchronized cardioversion, a pacer you dial up until it captures, capnography, and calling "Clear!".
 - A 12-lead with your own hands: ten stickers placed by mouse or finger, ribs found by feel, and a printed tracing that records from wherever you put them (swapped or misplaced wires show).
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
+- In first person your hands stay on the cot's frame or side rail however it is turned, with no crossed arms; facing a wall, putting on gloves stays this side of it; a bag or the monitor set down at the cot goes beside it, not inside it.
 
 ### People
 - Your own character and the story cast have the same realistic face and natural body shape as everyone else, with hair that leaves the face clear (no bangs).

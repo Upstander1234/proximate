@@ -134,7 +134,7 @@ import { chartScore } from "../call/careReport.js";
 import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
-import { createCotPush, cotPace, footprintSegments, helperSpots, overlapsBox, roundCot } from "../equipment/cotPush.js";
+import { createCotPush, cotPace, footprintSegments, gripSpots, helperSpots, offCot, overlapsBox, roundCot } from "../equipment/cotPush.js";
 import { basePose, reach, LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { createBayMove } from "../call/bayMove.js";
@@ -1092,7 +1092,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (bag.where === "carried") {
       const f = foot.yaw, p = foot.position;
       const floor = world ? world.groundAt(p.x, p.z, p.y - 1.63) ?? 0 : 0;
-      const at = clearSpot(scene, p, p.x + Math.sin(f) * 0.8, p.z + Math.cos(f) * 0.8, floor);
+      const want = besideCot({ x: p.x + Math.sin(f) * 0.8, z: p.z + Math.cos(f) * 0.8 }, p);
+      const at = clearSpot(scene, p, want.x, want.z, floor);
       bag.setDown(at.x, at.z, floor, f); // long side across the way you face
       say(`You set the ${bagName(key).toLowerCase()} down.`);
       return true;
@@ -1149,7 +1150,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!monitor || !foot.active) return false;
     if (monitor.where === "carried" && !partnerHasMonitor) {
       const f = foot.yaw, p = foot.position, floor = floorUnder(p);
-      const at = clearSpot(scene, p, p.x + Math.sin(f) * 0.7, p.z + Math.cos(f) * 0.7, floor);
+      const want = besideCot({ x: p.x + Math.sin(f) * 0.7, z: p.z + Math.cos(f) * 0.7 }, p);
+      const at = clearSpot(scene, p, want.x, want.z, floor);
       monitor.setDown(at.x, at.z, floor, p);
       say("You set the monitor down.");
       return true;
@@ -1731,14 +1733,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     fetch = { leg: "last", path: [], i: 0 };
   }
-  /** Two hand places on the end of the cot nearest the player. */
+  /** The player's two hand places on the cot, left then right: on the frame, or on the top of a raised side rail. */
   function cotHandle() {
-    if (!cotView || !foot.position) return null;
-    const { min, max } = cotView.host.getHierarchyBoundingVectors(true);
-    const p = foot.position, near = new Vector3(Math.max(min.x, Math.min(max.x, p.x)), Math.min(max.y, p.y - 0.55), Math.max(min.z, Math.min(max.z, p.z)));
-    const across = new Vector3(near.z - p.z, 0, p.x - near.x).normalize().scale(0.2);
-    return [near.add(across), near.subtract(across)];
+    if (!cot || !cotView || !foot.position) return null;
+    const g = gripSpots(cotPose(), { x: foot.position.x, z: foot.position.z, yaw: foot.yaw });
+    if (!g) return null;
+    const railUp = g.rail && cot.state[`rail${g.rail}`] === "up";
+    const y = cotView.host.getAbsolutePosition().y + cot.height() + (railUp ? 0.37 : 0.06);
+    return g.hands.map((h) => new Vector3(h.x, y, h.z));
   }
+  /** Gear put down where the cot stands goes beside it, not inside it. */
+  const besideCot = (at, from) => (cot && cot.state.site === "ground" ? offCot(cotPose(), at, from) : at);
   // The partner remarks on a patient left on their side or on the floor (call/crewNotice.js).
   const crewNotice = partner && !coop ? createCrewNotice({ name: partner.name, pr: sc.pr }) : null;
   function noticePosition() {

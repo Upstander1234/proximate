@@ -63,6 +63,36 @@ export function roundCot(cot, a, b) {
   return crosses(a, first) ? beside(-along) : first;
 }
 
+const HAND_APART = 0.2; // from the middle of a two-handed grip to each hand, m
+const clamp = (v, max) => Math.max(-max, Math.min(max, v));
+/** A world point in the cot's frame (l along it, w across), and back. */
+const inCot = (cot, p) => { const f = dirOf(cot.yaw); return { l: (p.x - cot.x) * f.x + (p.z - cot.z) * f.z, w: (p.x - cot.x) * f.z - (p.z - cot.z) * f.x }; };
+const fromCot = (cot, l, w) => { const f = dirOf(cot.yaw); return { x: cot.x + f.x * l + f.z * w, z: cot.z + f.z * l - f.x * w }; };
+
+/**
+ * Where the player's two hands take hold: on the end or the side of the frame nearest them, worked
+ * in the cot's own frame so a turned cot keeps the hands on it. `hands` is left then right as they
+ * face it, so the arms never cross. `rail` is "L" or "R" on a long side. Null with the grip behind them.
+ */
+export function gripSpots(cot, player) {
+  const { l, w } = inCot(cot, player), end = COT_LEN / 2, side = COT_WID / 2;
+  const onSide = Math.abs(w) - side > Math.abs(l) - end;
+  const mid = onSide ? [clamp(l, end - 0.6), Math.sign(w || 1) * side] : [Math.sign(l || 1) * end, clamp(w, side - HAND_APART)];
+  const c = fromCot(cot, ...mid), d = { x: c.x - player.x, z: c.z - player.z };
+  if (Math.hypot(d.x, d.z) > 0.15 && d.x * Math.sin(player.yaw) + d.z * Math.cos(player.yaw) < 0) return null;
+  const hands = [-HAND_APART, HAND_APART].map((k) => fromCot(cot, mid[0] + (onSide ? k : 0), mid[1] + (onSide ? 0 : k)));
+  const rightOf = (p) => (p.x - player.x) * d.z - (p.z - player.z) * d.x;
+  if (rightOf(hands[0]) > rightOf(hands[1])) hands.reverse();
+  return { hands, rail: onSide ? (w >= 0 ? "L" : "R") : null };
+}
+
+/** `spot`, or beside the cot on `from`'s side when something `r` across put there would sit inside it. */
+export function offCot(cot, spot, from, r = 0.33) {
+  const at = inCot(cot, spot);
+  if (Math.abs(at.l) >= COT_LEN / 2 + r || Math.abs(at.w) >= COT_WID / 2 + r) return spot;
+  return fromCot(cot, at.l, Math.sign(inCot(cot, from).w || 1) * (COT_WID / 2 + r));
+}
+
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const dirOf = (a) => ({ x: Math.sin(a), z: Math.cos(a) });
 
