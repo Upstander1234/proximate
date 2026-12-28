@@ -90,8 +90,8 @@ Which list an item sits in is an estimate.
 - A bag-mask with a bad seal or head position should matter more. Partner technique as a trait.
 
 ### Living city (later)
-- Many emergency vehicles working background calls, moving crossing gates, trains, freeway interchanges.
-- Calls that follow population, time of day and place.
+- Many emergency vehicles working background calls, freeway interchanges.
+- Calls that follow population, time of day and place: built in the dispatch center; calls on a 3D shift are still picked at random.
 - A desktop download with higher detail (Mac and Windows).
 - Co-op multiplayer in 3D.
 - Easy porting: game mods and other platforms.

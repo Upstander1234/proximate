@@ -12,6 +12,7 @@ import { furnitureFor } from "./furniture.js";
 import { WIN_W, SILL, HEAD, wallSpans, wallWindows, styleOf, roofPieces, facade, clipToNeighbors, SIDES, sideOf, OUT } from "./facades.js";
 import { makeBatch } from "./detailMesh.js";
 import { isWater } from "./maps/region.js";
+import { buildRailTrack } from "../rail/railTrack.js";
 import { VertexData, CreateBoxVertexData, Matrix, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 import { worldUVs, surfaceTints } from "../render/surfaces.js";
@@ -44,7 +45,7 @@ const STOP_LINE_AT = 0.5; // m from the edge of the intersection pad to the stop
 const FIELD_CELL = 60; // m: fields are laid in squares no longer than this
 const LAYER_DEPTH = {
   ground: 64, field: 32, fallow: 32, sand: 32, grass: 32, dirt: 32, plaza: 32,
-  asphalt: 0, apron: 0, intersection: -2, yellow: -4, white: -4,
+  asphalt: 0, apron: 0, intersection: -2, xdeck: -3, yellow: -4, white: -4, xrail: -5,
 };
 // What lies under the roads also steps back with its slant to the eye, as seen edge on from far off.
 const LAYER_SLOPE = { ground: 2, field: 1, fallow: 1, sand: 1, grass: 1, dirt: 1, plaza: 1 };
@@ -60,7 +61,7 @@ const BUILDING_DEFAULT = {
 
 const hex = (h) => Color3.FromHexString(h).toLinearSpace();
 const PALETTE = {
-  ground: "#7E8C6A", water: "#3F6F8C", sand: "#D8C9A3", field: "#7F9450", fallow: "#9C8763", bank: "#7A6E58", channel: "#A7A49C", ballast: "#7D766C", rail: "#5A5550", asphalt: "#3E4247", intersection: "#44484D", sidewalk: "#B9B6AE", curb: "#9C988F",
+  ground: "#7E8C6A", water: "#3F6F8C", sand: "#D8C9A3", field: "#7F9450", fallow: "#9C8763", bank: "#7A6E58", channel: "#A7A49C", rail: "#5A5550", xdeck: "#2F3033", asphalt: "#3E4247", intersection: "#44484D", sidewalk: "#B9B6AE", curb: "#9C988F",
   yellow: "#E6C34A", white: "#F2F0E8", pole: "#5A5E63", stopRed: "#C0392B", signalBox: "#2E3236", glass: "#46606E",
   interior: "#EDE7DC", floorWood: "#9C7652", tile: "#C9CFD2",
 };
@@ -872,7 +873,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     }
     for (const r of roadsNear(x, z)) if (r !== road && distToSegment(x, z, r.a, r.b) < r.width / 2 + walks + pad) return true;
     if (map.region && isWater(x, z, pad)) return true;
-    return !!map.rail?.crossings.some((c) => Math.hypot(c.x - x, c.y - z) < 10);
+    return !!map.rail?.crossings.some((c) => Math.hypot(c.x - x, c.y - z) < 17);
   }
   /** What the district round a road is, by what most of its buildings are. */
   function zoneAt(x, z) {
@@ -1421,58 +1422,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
 
   if (map.region) buildGeography(map.region.geography);
-  if (map.rail) buildRail(map.rail);
-
-  /**
-   * Rail: ballast and two rails at standard gauge, in pieces per chunk; the ballast stops short
-   * of a level crossing so the road runs over flush rails. Crossbuck posts either side of each
-   * crossing and a platform at each station.
-   */
-  function buildRail(rail) {
-    const GAUGE = 1.435, CLEAR = 9; // m: [A] standard gauge; ballast kept off the roadway
-    const near = (x, z) => rail.crossings.some((c) => Math.hypot(c.x - x, c.y - z) < CLEAR);
-    for (const l of rail.lines) for (let i = 1; i < l.line.length; i++) {
-      const [ax, az] = l.line[i - 1], [bx, bz] = l.line[i], L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L;
-      const rotY = Math.atan2(bx - ax, bz - az), STEP = 20;
-      for (let s0 = 0; s0 < L; s0 += STEP * 6) {
-        const s1 = Math.min(L, s0 + STEP * 6), mx = ax + ux * (s0 + s1) / 2, mz = az + uz * (s0 + s1) / 2;
-        later(mx, mz, () => {
-          for (let s = s0; s < s1; s += STEP) {
-            const e = Math.min(s1, s + STEP), cx = ax + ux * (s + e) / 2, cz = az + uz * (s + e) / 2, len = e - s;
-            const flush = near(cx, cz);
-            if (!flush) add(flatBox("ballast", cx, cz, len, 3.6, 0, 0.25, rotY), "ballast", PALETTE.ballast);
-            for (const side of [-1, 1]) {
-              const ox = uz * side * GAUGE / 2, oz = -ux * side * GAUGE / 2;
-              add(flatBox("rail", cx + ox, cz + oz, len, 0.08, flush ? 0 : 0.25, flush ? 0.05 : 0.15, rotY), "rail", PALETTE.rail);
-            }
-          }
-        });
-      }
-    }
-    for (const c of rail.crossings) later(c.x, c.y, () => {
-      for (const side of [-1, 1]) {
-        // Crossbuck on a post on each approach corner. [A: MUTCD 8B.03]
-        const x = c.x + side * 7, z = c.y + side * 7;
-        const post = MeshBuilder.CreateCylinder("xpost", { diameter: 0.12, height: 3.2, tessellation: 8 }, scene);
-        post.position.set(x, 1.6, z); add(post, "xpost", "#E8E8E2");
-        for (const k of [1, -1]) {
-          const arm = MeshBuilder.CreateBox("xbuck", { width: 1.2, height: 0.22, depth: 0.03 }, scene);
-          arm.position.set(x, 2.9, z); arm.rotation.set(0, Math.PI / 4, k * Math.PI / 4); add(arm, "xpost", "#E8E8E2");
-        }
-        deferBox("xpost_col", x, 1.6, z, 0.12, 3.2, 0.12, 0);
-      }
-    });
-    for (const l of rail.lines) for (const st of l.stations) later(st.at[0], st.at[1], () => {
-      const [ax, az] = l.line[0], [bx, bz] = l.line[l.line.length - 1];
-      const rotY = Math.abs(bx - ax) > Math.abs(bz - az) ? Math.PI / 2 : 0, along = rotY ? [1, 0] : [0, 1];
-      for (const side of [-1, 1]) {
-        // Side platforms 120 m by 5 m, about 1.1 m above the rail head. [G]
-        const x = st.at[0] + side * 4.7 * along[1], z = st.at[1] + side * 4.7 * along[0];
-        add(flatBox("platform", x, z, 120, 5, 0, 1.1, rotY), "curb", PALETTE.curb);
-        deferBox("platform_col", x, 0.55, z, 5, 1.1, 120, rotY);
-      }
-    });
-  }
+  if (map.rail) buildRailTrack({ map, later, add, flatBox, colored, deferBox, roadY: ROAD_Y, palette: PALETTE }); // ../rail/railTrack.js; the trains and moving arms are railView.js
 
   /**
    * Geography, chunk by chunk: the ocean and the bay (always there, two planes), and per chunk
