@@ -32,6 +32,7 @@ import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { bodyRoot } from "../world/walkUpPosture.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
+import { createTutorial } from "../ui/tutorial.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
 import { partnerStats } from "../../call/partnerTraits.js";
@@ -1548,6 +1549,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onDistance: () => { streamAcc = 1; } });
   paused = () => pause.open;
   const minimap = world ? createMinimap(world.roads) : null;
+  // The first-call tutorial card (../ui/tutorial.js): keyboard only, and not for a volunteer's walk-in.
+  const tutorial = call && !PATROL && !touch ? createTutorial({ settings }) : null;
   // Phones and tablets (../ui/touchControls.js). The buttons send the keys above; only the
   // stick, the look drag and the menu are wired here.
   const HANDS = { naloxone: () => nasal, bvm: () => mask, adjunct: () => adjunct, suction: () => suction, oxygen: () => oxygen, fingerstick: () => stick };
@@ -1853,6 +1856,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       hud.textContent = line;
       hud.style.display = line ? "" : "none";
     }
+    tutorial?.update({
+      call: call.state.phase, transport: transport?.state.phase ?? null, onFoot: foot.active,
+      hasBag: bagsOnMe().length > 0, cot: cot?.state.site ?? null, cotHasPatient: !!cot?.state.patient, partnerDriving: !!partnerDriver,
+      beside: foot.active && !!scenePeople.patient && foot.position.y > scenePeople.patient.root.getAbsolutePosition().y && Vector3.Distance(foot.position, scenePeople.patient.root.getAbsolutePosition()) < 3,
+      busy: menu.isOpen || !!talk?.open || !!transportUi?.screen || fineWork(),
+    });
     if (minimap) {
       const p = foot.active ? foot.position : chassis.position, f = scene.activeCamera.getForwardRay(1).direction;
       const me = { x: p.x, y: p.z, heading: Math.atan2(f.x, f.z) };
@@ -1870,7 +1879,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     ac.abort();
     engine.stopRenderLoop();
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => micSign.remove(), () => talk?.dispose(), () => pause.dispose(),
-      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => medical.dispose(),
+      () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => monitor?.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(),
