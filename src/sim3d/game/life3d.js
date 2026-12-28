@@ -21,6 +21,7 @@ import { createSettings } from "../ui/settings.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createMinimap } from "../ui/minimap.js";
+import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { createInteraction } from "../ui/interact.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { buildWorld } from "../world/buildWorld.js";
@@ -129,7 +130,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
 
   const hud = createLifeHud();
   const story = createStoryPanel({ onOpen: () => clock.pause(), onClose: () => clock.resume() });
-  const menu = createInteraction({ signal: ac.signal });
+  const touch = isTouchDevice();
+  const menu = createInteraction({ signal: ac.signal, list: touch });
   const say = (text) => hud.toast(text);
 
   // Where the body is, by the campaign's account.
@@ -210,15 +212,19 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     { id: "travel", label: "Go somewhere", disabled: () => !!g.life.onShift, reason: () => (g.life.onShift ? "You're on shift" : ""), run: openTrips },
   ]));
 
+  // The ring, on whatever is under the crosshair or (self) on yourself.
+  function openRing(self, opts) {
+    const hit = self ? null : pickCenter();
+    const title = self ? "Yourself" : here ? here.ids.map((id) => places.get(id).display)[0] : "Here";
+    return menu.open({ self, mesh: hit?.pickedMesh ?? null, point: hit?.pickedPoint ?? null, onFoot: true, distance: hit?.distance ?? Infinity }, title, opts);
+  }
   // Keys: the ring on the Windows/Command key (ctrl for your own), F for street doors.
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable);
   on("keydown", (e) => {
     if ((e.key === "Meta" || e.key === "OS") && !e.repeat && !story.open && !pause.open && !trips.open) {
       e.preventDefault();
       if (menu.isOpen) { menu.close(); return; }
-      const hit = e.ctrlKey ? null : pickCenter();
-      const title = e.ctrlKey ? "Yourself" : here ? here.ids.map((id) => places.get(id).display)[0] : "Here";
-      menu.open({ self: e.ctrlKey, mesh: hit?.pickedMesh ?? null, point: hit?.pickedPoint ?? null, onFoot: true, distance: hit?.distance ?? Infinity }, title);
+      openRing(e.ctrlKey);
     }
     if (e.code === "KeyF" && !e.repeat && !story.open && !pause.open && !trips.open) {
       const d = world.doors.nearest(foot.position.x, foot.position.z);
@@ -232,7 +238,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   // stays as photoreal.js set it: the sky is a daytime photograph, so the time of day waits for a night sky.
   const senses = createImmersion({ scene, look: null, world, third, settings });
   let audio = null, ambient = null, hushed = false;
-  addEventListener("keydown", () => {
+  function startSound() {
+    if (audio) return;
     audio = new AudioContext();
     senses.start(audio);
     ambient = createAmbient(audio, ...senses.ambientOut().map((o, i) => (i === 1 ? { ...o, engine: false } : o)));
@@ -243,7 +250,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
       const r = byId.get(places.get(id)?.building);
       if (r) senses.music.addSource({ id: `store_${id}`, at: { x: r.pos.x, y: 2.6, z: r.pos.y }, kind: "store" });
     }
-  }, { once: true, signal: ac.signal });
+  }
+  addEventListener("keydown", startSound, { once: true, signal: ac.signal });
   settings.subscribe((v) => ambient?.setVolume(ambientGain(v)));
 
   const pause = createPauseMenu({ settings, ai, signal: ac.signal,
@@ -251,6 +259,16 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     onPause: (v) => { if (v) onSave(g); },
     onDistance: () => {} });
   const minimap = createMinimap(world.roads);
+  // Phones and tablets (../ui/touchControls.js).
+  const openMenu = (self) => { if (menu.isOpen) menu.close(); else if (!openRing(self, { held: false })) say("Nothing there to use."); };
+  const touchUi = touch ? createTouchControls({
+    canvas,
+    context: () => ({ blocked: pause.open || story.open || trips.open || calling, ring: menu.isOpen, onFoot: true }),
+    move: (v) => foot.setStick(v),
+    look: (dx, dy) => foot.look(dx, dy),
+    actions: { use: () => openMenu(false), self: () => openMenu(true) },
+    onGesture: () => { startSound(); if (!pause.open && !calling) audio?.resume?.(); },
+  }) : null;
 
   // The next place the day asks for: on shift, the job; otherwise today's shift or class.
   function goal() {
@@ -282,6 +300,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   engine.runRenderLoop(() => {
     const now = performance.now();
     const dtReal = (now - last) / 1000; last = now;
+    touchUi?.update();
     // A call brings its own sound; the life's street goes quiet under it and in the pause menu.
     if (audio && hushed !== (pause.open || calling)) { hushed = pause.open || calling; if (hushed) audio.suspend(); else audio.resume(); }
     if (pause.open || story.open || trips.open || calling) { scene.render(); return; }
@@ -335,7 +354,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     engine.stopRenderLoop();
     try { onSave(g); } catch { /* the caller's store may be gone */ }
     restoreGeo();
-    try { hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); foot.dispose(); } catch { /* already gone */ }
+    try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); foot.dispose(); } catch { /* already gone */ }
     try { ambient?.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
     scene.dispose();
     engine.dispose();

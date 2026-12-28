@@ -36,8 +36,10 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   const css = `position:fixed;font:14px ${FONT.body};color:${INK.text};z-index:10;`;
   // The running notes: a strip of the call's own log, fading out toward the scene.
   const feed = document.createElement("div");
+  feed.dataset.sceneFeed = "1";
   feed.style.cssText = css + "left:12px;bottom:56px;max-width:46vw;background:linear-gradient(90deg,#0e100ed8,#0e100e70);border-radius:3px;padding:6px 12px 7px;line-height:1.5;text-shadow:0 1px 2px #000";
   const ox = document.createElement("div");
+  ox.dataset.sceneOx = "1";
   ox.style.cssText = css + "right:14px;bottom:56px;background:#05090b;border:2px solid #2d3a40;border-radius:10px;padding:8px 14px;font:600 22px ui-monospace,monospace;color:#7CFFB2;display:none";
   // The aneroid gauge in your hand: graduations and a needle, nothing else.
   const dial = document.createElement("div");

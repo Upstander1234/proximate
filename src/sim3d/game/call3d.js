@@ -39,6 +39,7 @@ import { Engine, Scene, Vector3, HavokPlugin, MeshBuilder, PhysicsAggregate, Phy
 import { createRaycastVehicle, AMBULANCE_TYPES } from "../vehicle/raycastVehicle.js";
 import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleModel.js";
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
+import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { createInteraction } from "../ui/interact.js";
 import { createMedicalMenu } from "../ui/medicalMenu.js";
 import { createExamTimer } from "../call/examTime.js";
@@ -107,6 +108,8 @@ export async function startCall3d(opts) {
 
 async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null }, started) {
 
+  // A phone or tablet: on-screen controls, a list for the menu, and a lighter street.
+  const touch = isTouchDevice();
   const settings = createSettings();
   const ai = createAiConfig();
   // Every listener carries this signal, so dispose() takes them all off at once.
@@ -233,7 +236,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     partnerPerson = partner;
   }
   // Civilian traffic (?cars=N, default 24; 0 turns it off).
-  const nCars = Number(qs.get("cars") ?? (MAP.id === "slice" ? 24 : 90)); // [G] the city is four times the area
+  const nCars = Number(qs.get("cars") ?? (MAP.id === "slice" ? 24 : touch ? 36 : 90)); // [G] the city is four times the area
   const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, hour: CALL_HOUR, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
   const parkedCars = world ? await createParkedCars(scene, world) : null;
@@ -356,7 +359,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   // Passers-by: on the sidewalks round the player in the city (?peds=N, default 24), walking
   // loops on the test lot.
-  const nPeds = world ? Math.max(0, Math.min(60, Number(qs.get("peds") ?? 24))) : 8; // [G]
+  const nPeds = world ? Math.max(0, Math.min(60, Number(qs.get("peds") ?? (touch ? 12 : 24)))) : 8; // [G]
   const crowdRng = mulberry32(SEED + 101);
   const peds = [];
   for (let i = 0; i < nPeds; i++) {
@@ -466,7 +469,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Start menu on a lone Windows-key press; preventDefault stops Alt from
   // focusing the browser menu bar.
   let lookYaw = 0, lookPitch = 0, freeLook = false, selected = "", hover = null;
-  const menu = createInteraction({ signal: ac.signal });
+  const menu = createInteraction({ signal: ac.signal, list: touch });
   let nasal = null; // naloxone in the player's hands
   let mask = null;  // the bag-valve-mask in the player's hands
   let adjunct = null, suction = null, oxygen = null, stick = null; // the airway adjuncts, the catheter, the cylinder, the glucose meter
@@ -474,6 +477,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active || stick?.active || examHands.active);
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.isEnabled() && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
+  let drive = { x: 0, y: 0 }; // the touch stick while seated: x steers, y up is the throttle
   on("keydown", (e) => {
     if (e.key === "Alt") {
       e.preventDefault();
@@ -1339,7 +1343,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Escape pauses; render distance is how far out the city is drawn.
   let ambient = null, ownAudio = null;
   const audioOn = () => controls?.audioCtx ?? ownAudio;
-  on("keydown", () => {
+  let soundOn = false;
+  function startSound() {
+    if (soundOn) return;
+    soundOn = true;
     controls?.audioStart();
     const ctx = controls?.audioCtx ?? (ownAudio = new AudioContext());
     senses.start(ctx);
@@ -1347,7 +1354,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     ambient.setVolume(ambientGain(settings.get()));
     // Through the mixer's ambience bus, like the street bed, so it dips under speech with it.
     if (walkUp) { roomTone = createRoomTone(ctx, senses.ambientOut()[0] ?? ctx.destination); roomTone.setVolume(ambientGain(settings.get())); }
-  }, { once: true });
+  }
+  on("keydown", startSound, { once: true });
   let quality = settings.get().graphicsQuality;
   settings.subscribe((v) => { if (v.graphicsQuality !== quality) look.setQuality((quality = v.graphicsQuality)); });
   settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); roomTone?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });
@@ -1386,6 +1394,43 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onDistance: () => { streamAcc = 1; } });
   paused = () => pause.open;
   const minimap = world ? createMinimap(world.roads) : null;
+  // Phones and tablets (../ui/touchControls.js). The buttons send the keys above; only the
+  // stick, the look drag and the menu are wired here.
+  const HANDS = { naloxone: () => nasal, bvm: () => mask, adjunct: () => adjunct, suction: () => suction, oxygen: () => oxygen, fingerstick: () => stick };
+  const openMenu = (self) => {
+    if (menu.isOpen) { menu.close(); return; }
+    if (!openInteraction(self, { held: false })) say(self ? "Nothing to do from here." : "Nothing there to use.");
+  };
+  const touchUi = touch ? createTouchControls({
+    canvas,
+    context: () => {
+      const h = sceneUi?.hands;
+      return {
+        blocked: pause.open || !!talk?.open || !!transportUi?.screen,
+        ring: menu.isOpen,
+        session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
+        onFoot: foot.active,
+        cuff: !!h?.cuff,
+        bag: !!sceneUi?.bagging && !h?.bagHelper,
+        radio: !!transportUi && transport.state.phase === "transporting",
+      };
+    },
+    move: (v) => {
+      foot.setStick(foot.active ? v : { x: 0, y: 0 });
+      drive = foot.active ? { x: 0, y: 0 } : v;
+    },
+    look: (dx, dy) => {
+      if (foot.active) { foot.look(dx, dy); return; }
+      const k = 0.0025 * settings.get().mouseSensitivity;
+      lookYaw = Math.max(-2.4, Math.min(2.4, lookYaw + dx * k));
+      lookPitch = Math.max(-1.25, Math.min(0.6, lookPitch - dy * k));
+    },
+    // At the wheel and rolling, lifting the finger brings the eyes back to the road.
+    lookEnd: () => { if (!foot.active && view === "cab" && veh.speed() > 1.0) { lookYaw = 0; lookPitch = 0; } },
+    actions: { use: () => openMenu(false), self: () => openMenu(true), radio: () => transportUi?.openRadio() },
+    // A phone lets sound start, or start again, only from a finger.
+    onGesture: () => { startSound(); if (!pause.open) { controls?.audioCtx?.resume?.(); ownAudio?.resume?.(); } },
+  }) : null;
   // With the patient aboard the way is to the hospital; before that it is the call's own route.
   let toHospital = null, toHospitalAt = -Infinity;
   const carrying = () => transport && (transport.state.phase === "loading" || transport.state.phase === "transporting");
@@ -1404,9 +1449,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
   engine.runRenderLoop(() => {
     const now = performance.now();
-    if (pause.open) { last = now; scene.render(); return; }
+    if (pause.open) { last = now; touchUi?.update(); scene.render(); return; }
     const n = clock.advance(((now - last) / 1000) * TIME_SCALE); last = now;
     const dtS = n / 60;   // simulated seconds this frame, the same unit the cot and the peds take
+    touchUi?.update();
     const gp = navigator.getGamepads?.()[0];
     if (gp && gp.connected) {
       veh.input.analogSteer = true;
@@ -1418,7 +1464,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       veh.input.steer = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
       // W and S: each brakes while the vehicle rolls the other way, and once it
       // is nearly stopped, drives in its own direction (S = reverse). Space brakes.
-      const v = veh.forwardSpeed(), fwd = keys.has("KeyW"), back = keys.has("KeyS");
+      // The stick's sideways travel steers; past a third of the way up or down it is a pedal.
+      if (drive.x) veh.input.steer = drive.x;
+      const v = veh.forwardSpeed(), fwd = keys.has("KeyW") || drive.y < -0.35, back = keys.has("KeyS") || drive.y > 0.35;
       veh.input.throttle = 0; veh.input.brake = keys.has("Space") ? 1 : 0;
       if (fwd && !back) {
         if (v < -0.5) veh.input.brake = 1; else { veh.input.reverse = false; veh.input.throttle = 1; }
@@ -1625,14 +1673,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => micSign.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => medical.dispose(),
-      () => menu.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => monitor?.dispose(),
+      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => monitor?.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(),
       () => third.dispose?.(), () => foot.dispose?.(), () => senses.dispose()]) {

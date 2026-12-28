@@ -82,6 +82,12 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
   const box = el("div", `position:fixed;inset:0;z-index:1000;display:flex;background:${INK.bg};color:${INK.text};font:14px ${FONT.body}`);
   const canvas = el("canvas", "flex:1;min-width:0;height:100%;touch-action:none;outline:none");
   const panel = el("div", `width:320px;overflow-y:auto;padding:22px 22px 24px;background:${INK.panel};border-left:1px solid ${INK.rule}`);
+  // A screen held upright: the character on top, the choices under it.
+  if (globalThis.matchMedia?.("(max-width: 760px) and (orientation: portrait)").matches) {
+    box.style.flexDirection = "column";
+    canvas.style.cssText += ";flex:none;width:100%;height:44%";
+    panel.style.cssText += ";flex:1;min-height:0;width:auto;border-left:0";
+  } else if (globalThis.matchMedia?.("(max-width: 760px)").matches) panel.style.width = "260px";
   box.append(canvas, panel); parent.append(box);
   const engine = new Engine(canvas, true);
   const scene = new Scene(engine);

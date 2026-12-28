@@ -14,7 +14,17 @@ export function createTalkBox({ canvas, onSay, mount = document.body }) {
   input.type = "text"; input.maxLength = 300;
   input.className = "px-field";
   input.style.cssText = "width:100%;margin-top:7px;font-size:15px";
-  wrap.append(label, input);
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;gap:8px;margin-top:8px;justify-content:flex-end";
+  const button = (text, go) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "px-btn" + (go ? " px-go" : ""); b.textContent = text;
+    b.style.cssText = "width:auto;min-width:96px;justify-content:center";
+    row.append(b);
+    return b;
+  };
+  const cancel = button("Close"), send = button("Say it", true);
+  wrap.append(label, input, row);
   mount.append(wrap);
   let target = null;
 
@@ -22,17 +32,23 @@ export function createTalkBox({ canvas, onSay, mount = document.body }) {
     if (!target) return;
     target = null; wrap.style.display = "none"; input.blur(); canvas?.focus();
   }
+  function say() {
+    const text = input.value, to = target;
+    if (!to) return;
+    if (!text.trim()) { close(); return; }
+    input.value = "";
+    onSay(text, to);
+  }
+  cancel.addEventListener("click", close);
+  send.addEventListener("click", () => { say(); input.focus(); });
   // Keys typed here must not drive, walk, bag or pause. Releases are let through, so a key held
   // when the box opened still lets go.
   input.addEventListener("keydown", (e) => {
     e.stopPropagation();
     if (e.code === "Escape") { e.preventDefault(); close(); return; }
-    if (e.code !== "Enter" && e.code !== "NumpadEnter") return;
+    if (e.key !== "Enter" && e.code !== "Enter" && e.code !== "NumpadEnter") return;
     e.preventDefault();
-    const text = input.value, to = target;
-    if (!text.trim()) { close(); return; }
-    input.value = "";
-    onSay(text, to);
+    say();
   });
 
   return {
