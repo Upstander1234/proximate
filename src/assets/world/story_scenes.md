@@ -34,3 +34,4 @@ and falls back to the 2D picture when it returns null.
 | mall | mall.glb | first pass: glass shopfronts with mannequins and clothes rails, skylights, bench, planters, entrance doors |
 | dealership | dealership.glb | first pass: glass wall showroom with two pearl sedans, sales desk, counter and balloons |
 | thrift | thrift.glb | first pass: clothes rails, folded stacks, window, counter with register and a leaning mirror |
+| station_office | station_office.glb | first pass: desk with monitors, file cabinets, whiteboard, window onto the ambulance bay, clock and corkboard |

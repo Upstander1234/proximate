@@ -83,6 +83,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero mall story screen has a modeled 3D room (glass shopfronts with mannequins and clothes rails, skylights, bench, planters, entrance doors).
 - The Zero-To-Hero dealership story screen has a modeled 3D room (glass wall showroom with two pearl sedans, sales desk, counter and balloons).
 - The Zero-To-Hero thrift story screen has a modeled 3D room (clothes rails, folded stacks, window, counter with register and a leaning mirror).
+- The Zero-To-Hero station_office story screen has a modeled 3D room (desk with monitors, file cabinets, whiteboard, window onto the ambulance bay, clock and corkboard).
 
 ## 3D world
 
