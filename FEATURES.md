@@ -72,3 +72,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## Study platform
 
 - EMT-B practice questions with spaced repetition, adaptive exams, lectures, daily challenge, Medicdle and question submissions.
+
+## Repo
+
+- Stray files removed from the top of the repo (old `CLAUDE.md` backup, one-off scripts, lint output, `temp/`).
