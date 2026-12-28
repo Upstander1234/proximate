@@ -9,6 +9,7 @@ export const KEY_LIST = [
     ["Space", "Brake"],
     ["F", "Get out once stopped"],
     ["C", "Change view"],
+    ["Back seat", "Click the view to look around, hold Q on the patient to treat them"],
     ["Alt / Option", "Hold and move the mouse to look around"],
     ["Tab", "Hold for lights, siren, horn and your partner"],
     ["O", "Partner drives to the hospital, or take the wheel back"],
