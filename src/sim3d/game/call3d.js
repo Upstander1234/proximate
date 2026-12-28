@@ -91,8 +91,10 @@ import { chartScore } from "../call/careReport.js";
 import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
+import { LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
+import { publicUrl } from "../../publicUrl.js";
 
 /**
  * Start the call. `params` takes the same keys the dev page reads from its query
@@ -192,12 +194,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const centerY = veh.restHeight - (veh.params.mass * 9.81) / 4 / veh.params.springRate;
   const eyeLocal = new Vector3(EYE[0], EYE[1] - centerY, EYE[2]);
   const model = qs.get("model") === "0" ? null
-    : await attachVehicleModel(scene, veh, `/models/ambulance_type${{ I: 1, II: 2, III: 3 }[TYPE]}.glb`, { lightDir: new Vector3(-0.4, -1, 0.3) });
+    : await attachVehicleModel(scene, veh, publicUrl(`/models/ambulance_type${{ I: 1, II: 2, III: 3 }[TYPE]}.glb`), { lightDir: new Vector3(-0.4, -1, 0.3) });
 
   // The patient compartment, inside the module shell. Only the Type III has one
   // modeled; ?interior=0 leaves it out.
   const interior = model && TYPE === "III" && qs.get("interior") !== "0"
-    ? await attachVehicleInterior(scene, model.host, "/models/ambulance_type3_interior.glb", { lightDir: new Vector3(-0.4, -1, 0.3) })
+    ? await attachVehicleInterior(scene, model.host, publicUrl("/models/ambulance_type3_interior.glb"), { lightDir: new Vector3(-0.4, -1, 0.3) })
     : null;
   // Attendant's eye in chassis space: the CPR seat at the head of the cot, facing
   // the rear. Model frame x 0.15-0.75 and pan top 1.50 m (the asset spec), mapped
@@ -1632,7 +1634,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         placePatient();
         // Laid flat off a sofa or a bed, the joints have to follow the root: a body still folded
         // into a seat that is no longer under it reads as a bug, and it is one.
-        if (apartment.patient.lying && scenePeople.body?.anim?.posture !== "supine") {
+        const nowPose = scenePeople.body?.anim?.posture;
+        // Off the bed onto the floor, a propped or side-lying patient is flat on their back, as any other is.
+        if (apartment.patient.lying && (!LYING_POSES.has(nowPose) || (apartment.patient.onFloor && nowPose !== "supine" && nowPose !== "bed"))) {
           scenePeople.body.anim.setPosture("supine");
           scenePeople.facing = null;
         }

@@ -296,17 +296,41 @@ const PAIN_AT = { chest: [0.02, 0.2, 0.15], abdomen: [0.03, 0.04, 0.15], head: [
 // reads as sitting up on this rig, not a measured range of motion.
 const UP_SPINE = 0.95, UP_HEAD = -0.35, UP_THIGH = 0.55, UP_SHIN = 0.75;
 // Retching: the head goes to one side and the trunk curls over. Modeling choices.
+/** The anim postures that are already lying down: laid flat from a seat means these are left alone, not reset to supine. */
+export const LYING_POSES = new Set(["supine", "bed", "bedProp", "bedLeft", "bedRight"]);
+// Propped in bed: modeling choices with no anchor (a semi-Fowler head-of-bed angle is about 30 to 45 degrees).
+const PROP_SPINE = 0.75, PROP_HEAD = -0.3, PROP_THIGH = 0.1, PROP_SHIN = 0.2;
+// Lying on a side (recovery position): which side is down for each posture, and the top leg's hip and knee flexion.
+const SIDE_DOWN = { bedLeft: "left", bedRight: "right" };
+const SIDE_HIP = 1.0, SIDE_KNEE = 1.1;
 const RETCH_SPINE = 0.35, RETCH_HEAD_Y = 0.9, RETCH_HEAD_X = 0.25;
 
 /**
- * posture: supine | bed | bedSit | floorSit. levels: bodyState() values, already smoothed, plus
+ * posture: supine | bed | bedProp | bedLeft | bedRight | bedSit | floorSit. levels: bodyState() values, already smoothed, plus
  * `up` (0-1, how far off the floor the trunk is: patientSigns.sitUp) and `retch` (0-1, a pulse the
  * caller decays while the patient is vomiting). t seconds, breath -1..1 (chest), painAt only where
  * the scenario says where it hurts.
  */
 export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null }) {
-  const lying = posture === "supine" || posture === "bed", edge = posture === "bedSit";
+  const side = SIDE_DOWN[posture] ?? null, propped = posture === "bedProp";
+  const lying = posture === "supine" || posture === "bed" || propped || !!side, edge = posture === "bedSit";
   const p = basePose(lying ? "stand" : edge ? "sit" : "floorSit");
+  if (propped) {
+    // Propped on pillows, the semi-Fowler position taught for breathing trouble: trunk about 45 degrees up
+    // off the mattress, head back against the pillow, legs out with the knees a little soft. Modeling choice, no anchor.
+    add(p, "Spine", PROP_SPINE); add(p, "Head", PROP_HEAD);
+    for (const s of ["L", "R"]) { add(p, `Thigh_${s}`, PROP_THIGH); add(p, `Shin_${s}`, PROP_SHIN); }
+  }
+  if (side) {
+    // On one side, the recovery position: the top leg drawn up in front with the knee bent so it holds the body
+    // from rolling onto its face, the top arm forward across the chest, the bottom arm forward under the head.
+    // The body's roll itself is the root's (peopleAnim.js); these are the joints in the body's own frame.
+    const top = side === "left" ? "R" : "L", under = side === "left" ? "L" : "R", k = top === "R" ? -1 : 1;
+    put(p, `Thigh_${top}`, -SIDE_HIP, 0, 0.05 * k); put(p, `Shin_${top}`, SIDE_KNEE);
+    put(p, `UpperArm_${top}`, -0.75, 0, 0.35 * k); put(p, `LowerArm_${top}`, -1.1);
+    put(p, `UpperArm_${under}`, -0.5, 0, -0.25 * k); put(p, `LowerArm_${under}`, -0.9);
+    add(p, "Head", 0, 0, 0.12 * (top === "R" ? 1 : -1));
+  }
   const slump = L.out ?? 0, sleepy = L.drowsy ?? 0;
   // Unresponsive: still. The head falls to one side; a sitter folds.
   if (slump) {

@@ -42,7 +42,7 @@ Which list an item sits in is an estimate.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
 - Hair tips are thin and wispy. Fuller fringe. Eye color.
 - Posture on screen: the patient does not visibly sit up or roll.
-- Patient postures on the wrong furniture, and missing poses (lying on one side, propped in bed, raised leg).
+- Patient postures on the wrong furniture, and a missing pose: a raised leg. (Propped in bed and lying on a side now exist.)
 - The ambulance bay has no room: the hospital's bed and staff stand on the open apron, with no canopy or treatment room around them.
 - Streaked sky, airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - 30 outfits that only exist as 2D drawings need 3D versions.
@@ -184,11 +184,16 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - A cleaner 2D base figure, arm poses that match, a masculine body.
 - 2D outfit pipeline: fix torn outlines, compare against the raw picture, rebuild 116 failing outfits.
 - Old browser test scripts need running and updating; several 3D ones have never run.
-- The `?3d` build breaks if hosted in a subfolder (for example itch.io).
 
 ### Physiology (all engine work)
 
-Detail and sources: `docs/physiology-expansion-plan.md`. Airway draft pull requests 38, 44 and 73 are held.
+Detail and sources: `docs/physiology-expansion-plan.md`.
+
+Airway pull requests: 38 and 44 are closed (branches kept). 73 is a held draft and yours to finish. Claude sessions should not pick it up, because a safety check stopped that work. Left on it:
+- The bag-mask jaw lift from 38.
+- The overdose patient reading more awake as gases worsen.
+- Bring over the arrest fix and settle its two failing checks.
+- Its conflict with 3d-game.
 
 Wrong today:
 - CPR produces no blood flow to the heart, whatever the quality.
@@ -206,7 +211,6 @@ Wrong today:
 
 To add:
 - Airway: cough and swallow, aspiration, tube position, laryngospasm.
-- Bag-mask jaw lift from draft PR 38 is not in PR 73 yet; add it later.
 - Heart and lungs: breathing rate affecting blood pressure, oxygen reserve in the lungs, collapse around intubation, two-phase bleeding response, trauma triad links, lung congestion.
 - Shock as one connected model.
 - Everyday calls: brain sugar supply, fainting, fluid loss, after-seizure state, belly pain, attention, injury mechanics.

@@ -4,9 +4,10 @@
 import { LoadAssetContainerAsync, Matrix, Mesh } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { CAR_SIZE } from "../world/streetRules.js";
+import { publicUrl } from "../../publicUrl.js";
 
 export async function loadCarMesh(scene, kind, name, parent) {
-  const container = await LoadAssetContainerAsync(`/models/vehicles/${kind}.glb`, scene);
+  const container = await LoadAssetContainerAsync(publicUrl(`/models/vehicles/${kind}.glb`), scene);
   const inst = container.instantiateModelsToScene((n) => `${n}_${name}`, false, { doNotInstantiate: true });
   const model = inst.rootNodes[0];
   model.computeWorldMatrix(true);

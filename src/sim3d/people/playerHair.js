@@ -3,6 +3,7 @@
 // frame, so the meshes sit on the Head node with no offset and follow it.
 import { LoadAssetContainerAsync, Quaternion, Vector3, Color3 } from "@babylonjs/core";
 import { dressHair } from "./hairSwing.js";
+import { publicUrl } from "../../publicUrl.js";
 
 const files = new WeakMap(); // scene -> Map(url -> Promise<AssetContainer>)
 
@@ -19,7 +20,7 @@ export function createHairSlot(scene, head) {
   let now = null, want = null;
   return {
     async wear(body, style, color) {
-      const url = `/models/player_${body}_hair_${style}.glb`;
+      const url = publicUrl(`/models/player_${body}_hair_${style}.glb`);
       want = url;
       if (!worn.has(url)) {
         const c = await load(scene, url);

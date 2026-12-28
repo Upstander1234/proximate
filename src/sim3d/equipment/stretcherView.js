@@ -10,6 +10,7 @@ import "@babylonjs/loaders/glTF";
 import { ImportMeshAsync, TransformNode } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
 import { HEIGHTS, TRAVEL_S } from "./stretcher.js";
+import { publicUrl } from "../../publicUrl.js";
 
 /** The deck height the model was built at, in meters. Matches tools/blender/stretcher.py. */
 export const BUILT_H = 0.83;
@@ -20,7 +21,7 @@ const RAIL_DOWN = 1.75;
 /** Rolling into the mount: how far along +z (head first) the cot travels. */
 export const LOAD_TRAVEL = 2.2;
 
-export async function createStretcherView(scene, { url = "/models/stretcher.glb", toon = true, lightDir } = {}) {
+export async function createStretcherView(scene, { url = publicUrl("/models/stretcher.glb"), toon = true, lightDir } = {}) {
   const res = await ImportMeshAsync(url, scene);
   const root = res.meshes[0];                 // glTF __root__
   const host = new TransformNode("stretcher", scene);

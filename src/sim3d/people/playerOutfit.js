@@ -9,6 +9,7 @@ import "@babylonjs/loaders/glTF";
 
 export { MORE_OUTFITS, MORE_INDEX, SAME_AS, coversMore } from "./outfitIds.js";
 import { MORE_INDEX, boneRemap } from "./outfitIds.js";
+import { publicUrl } from "../../publicUrl.js";
 
 // A bone's matrix slot, which skin vertices name: the glTF joint index the loader gave it.
 const slotOf = (bone, i) => (bone._index == null || bone._index === -1 ? i : bone._index);
@@ -34,7 +35,7 @@ export function createOutfitSlot(scene, body, { load: loader = (url) => load(sce
   return {
     async wear(sex, id, shapes = {}) {
       if (!MORE_INDEX.has(id)) { this.hide(); return []; }
-      const url = `/models/player_${sex}_outfit_${id}.glb`;
+      const url = publicUrl(`/models/player_${sex}_outfit_${id}.glb`);
       want = url;
       if (!worn.has(url)) {
         const c = await loader(url);

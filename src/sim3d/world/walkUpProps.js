@@ -30,6 +30,7 @@
 import { LoadAssetContainerAsync, TransformNode, Vector3 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { MODELS, CLUE_PROPS, CABINETS, cabinetStockFile, clueShows } from "./walkUpPropModels.js";
+import { publicUrl } from "../../publicUrl.js";
 
 /**
  * Hang a model inside each mapped piece of walk-up furniture. `walkUp` is ./walkUp.js's own api,
@@ -41,7 +42,7 @@ export async function dressWalkUp(scene, walkUp) {
   if (!walkUp?.plan || !walkUp.propMeshes) return 0;
   const cache = new Map();
   const load = async (f) => {
-    if (!cache.has(f)) cache.set(f, LoadAssetContainerAsync(`/models/${f}.glb`, scene));
+    if (!cache.has(f)) cache.set(f, LoadAssetContainerAsync(publicUrl(`/models/${f}.glb`), scene));
     return cache.get(f);
   };
   const byId = new Map(walkUp.plan.props.map((q) => [q.id, q]));
@@ -110,7 +111,7 @@ export async function createClueProps(scene, walkUp) {
   if (!walkUp?.plan || !walkUp.propMeshes) return { update: () => {} };
   const cache = new Map();
   const load = async (f) => {
-    if (!cache.has(f)) cache.set(f, LoadAssetContainerAsync(`/models/${f}.glb`, scene));
+    if (!cache.has(f)) cache.set(f, LoadAssetContainerAsync(publicUrl(`/models/${f}.glb`), scene));
     return cache.get(f);
   };
   // A clue is keyed by its search slot; unless the row names another piece, it sits on the piece

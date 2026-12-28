@@ -2,10 +2,11 @@
 // directions of a finger pose. Each bone turns by the shortest arc from where its parent left it, so
 // the glove never twists around a finger. Presentation only.
 import { Mesh, VertexData, Vector3, Quaternion, Matrix } from "@babylonjs/core";
+import { publicUrl } from "../../publicUrl.js";
 
 let data = null;
 /** The hand data, fetched once. */
-export const loadGlove = () => (data ??= fetch("/models/glove_hand.json").then((r) => r.json()));
+export const loadGlove = () => (data ??= fetch(publicUrl("/models/glove_hand.json")).then((r) => r.json()));
 
 export function createGlove(scene, glove, side) {
   // side -1 mirrors the right hand into a left one.

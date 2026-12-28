@@ -6,8 +6,9 @@ import { avatarSrc } from "../avatar/index.js";
 import { useAvatarVersion } from "../avatar/useAvatarVersion.js";
 import { listSaves, loadSave, renderModeOf } from "../saves.js";
 import { displayDay, dayName } from "./life.js";
+import { publicUrl } from "../publicUrl.js";
 
-const BG = "/assets/backgrounds/life/park.jpg";
+const BG = publicUrl("/assets/backgrounds/life/park.jpg");
 const LEVEL = { layperson: "Layperson", emr: "EMR", emt: "EMT", aemt: "AEMT", paramedic: "Paramedic" };
 
 // Every saved Zero-To-Hero story, newest first, with enough of its state to draw a card.
