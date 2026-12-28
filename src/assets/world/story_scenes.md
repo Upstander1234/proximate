@@ -40,3 +40,5 @@ and falls back to the 2D picture when it returns null.
 | patrol_station | patrol_station.glb | first pass: sofa and coffee table, blank whiteboard, radio chargers, steel shelving with jump bags and AED, counter, desk |
 | ems_station | ems_station.glb | first pass: two backed-in ambulances, roof trusses, lockers, tool chest, gear shelf, day room doorway |
 | crosswind | crosswind.glb | first pass: lot with parked transfer vans, office building, wash canopy, trees |
+| campus_quad_day | campus_quad_day.glb | first pass: brick halls, main hall, lawns, paths, trees, benches, lamps (one script builds day and night) |
+| campus_quad_night | campus_quad_night.glb | first pass: brick halls with windows glowing at night, lawns, paths, trees, benches, lamp posts |
