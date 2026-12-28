@@ -246,7 +246,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const ground = MeshBuilder.CreateGround("ground", { width: W + 400, height: H + 400 }, scene);
   ground.position.set(W / 2, 0, H / 2);
   ground.material = M("ground", PALETTE.ground); ground.parent = root; ground.checkCollisions = true;
-  worldUVs(ground);
+  // What is drawn is cut into pieces about 100 m across: two triangles across the whole region lose so much
+  // depth precision that the grass shows through floors millimeters above it. Walking still collides with the
+  // two-triangle one, which is not drawn.
+  const turf = MeshBuilder.CreateGround("turf", { width: W + 400, height: H + 400, subdivisions: Math.ceil((Math.max(W, H) + 400) / 100) }, scene);
+  turf.position.copyFrom(ground.position); turf.material = ground.material; turf.parent = root; turf.isPickable = false;
+  worldUVs(turf);
+  ground.isVisible = false;
   if (colliders) new PhysicsAggregate(ground, PhysicsShapeType.BOX, { mass: 0 }, scene).shape.filterMembershipMask = 1;
 
   // Undirected roads.
