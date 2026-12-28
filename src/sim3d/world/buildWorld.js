@@ -790,6 +790,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const [k, v] of count) if (v > n) { best = k; n = v; }
     return best;
   }
+  const parks = (map.buildings ?? []).filter((b) => b.type === "park" && b.pos && b.footprint);
+  /** What sounds round (x, z), for audio/citySound.js: "park" in or beside one, else the district. */
+  function soundZoneAt(x, z) {
+    const inPark = parks.some((p) => Math.abs(x - p.pos.x) <= p.footprint.w / 2 + 15 && Math.abs(z - p.pos.y) <= p.footprint.d / 2 + 15
+      && p.park !== "plaza" && p.park !== "encampment");
+    return inPark ? "park" : zoneAt(x, z);
+  }
   let streetGrid = null; // "i,j" -> roads that reach into the cell
   function roadsOfCell(k) {
     if (!streetGrid) {
@@ -1519,7 +1526,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // The first chunks, round the station, before the first frame.
   if (station) streamGeometry(station.x, station.y, preload, true);
   if (station && preload > 0) streamStreet(station.x, station.y, Math.min(preload, STREET_ON), true);
-  return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, groundAt, update, setVisible, station, nodeById, rooms: interiorRooms,
+  return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, groundAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
     // Which buildings are furnished right now, and who decides.
     doors,
     /** The built walk-up in a building, while its fit-out is up: its doors, props and stairs. */

@@ -3,6 +3,7 @@
 // frame. None of the levels or tones is a measurement of a real vehicle or
 // street: they are set by ear [gameplay].
 import { stepRecipe } from "./footing.js";
+import { createCitySound } from "./citySound.js";
 
 // Step length of an adult: about 0.75 m at a comfortable walk and longer when
 // hurrying (approximation from gait studies; 1.4 m/s at about 110 steps/min).
@@ -63,6 +64,8 @@ export function createAmbient(ctx, destination = ctx.destination, { foley = null
   loop.connect(filter("bandpass", 700, trafficGain));
   loop.start();
 
+  const city = createCitySound(ctx, master, { noise });
+
   let volume = 1, paused = false, last = null, walked = 0;
   const doorState = new Map();
   const applyMaster = () => {
@@ -97,7 +100,8 @@ export function createAmbient(ctx, destination = ctx.destination, { foley = null
 
   /**
    * s: { speed (m/s), throttle, inCab, onFoot, at: {x, z}, surface (footing.js kind), cars, doors: {name: open},
- *      indoors (0 outside to 1 inside a shut building; optional) }
+ *      indoors (0 outside to 1 inside a shut building; optional),
+   *      zone (the district, or a function returning it), hour, shelter (0..1): citySound.js; no zone, no city sounds }
    * `at` is the listener. A door sounds when its entry changes; a name seen for
    * the first time is silent, so streamed street doors make no noise on arrival.
    */
@@ -113,6 +117,8 @@ export function createAmbient(ctx, destination = ctx.destination, { foley = null
     const outside = (s.inCab ? 0.35 : 1) * (1 - Math.max(0, Math.min(1, s.indoors ?? 0)));
     bedGain.gain.setTargetAtTime(0.07 * outside + (s.inCab ? Math.min(0.06, Math.abs(s.speed ?? 0) * 0.003) : 0), now, 0.2);
     trafficGain.gain.setTargetAtTime(0.18 * outside * trafficLevel(s.cars, s.at), now, 0.2);
+
+    if (!paused && s.zone) city.update({ zone: s.zone, hour: s.hour, shelter: Math.max(s.indoors ?? 0, s.shelter ?? 0), inCab: s.inCab });
 
     if (s.onFoot && s.at) {
       if (last) {
@@ -138,6 +144,6 @@ export function createAmbient(ctx, destination = ctx.destination, { foley = null
     update, door, step,
     setVolume(v) { volume = Math.max(0, Math.min(1, v)); applyMaster(); },
     setPaused(v) { paused = !!v; applyMaster(); },
-    dispose() { for (const { o } of engine) o.stop(); loop.stop(); master.disconnect(); if (near !== master) near.disconnect(); },
+    dispose() { for (const { o } of engine) o.stop(); loop.stop(); city.dispose(); master.disconnect(); if (near !== master) near.disconnect(); },
   };
 }

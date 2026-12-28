@@ -313,6 +313,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if (ambient) {
       const d = world.doors.nearest(foot.position.x, foot.position.z);
       ambient.update({ speed: 0, throttle: 0, inCab: false, onFoot: foot.active, at: { x: foot.position.x, z: foot.position.z }, surface: heard.surface,
+        hour: g.life.hour, shelter: heard.room === "open" || heard.room === "street" ? 0 : 1,
+        zone: () => world.soundZoneAt(foot.position.x, foot.position.z),
         doors: d ? { [d.name]: world.doors.isOpen(d.name) } : {} });
     }
     track();
