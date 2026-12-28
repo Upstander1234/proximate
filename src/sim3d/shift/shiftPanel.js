@@ -11,7 +11,7 @@ export function createShiftPanel({ mount = document.body } = {}) {
   scrim.dataset.shiftPanel = "";           // the automated checks find it by this
   const panel = document.createElement("div");
   panel.className = "px-panel";
-  panel.style.cssText = "padding:20px 22px;min-width:420px;max-width:min(680px,90vw)";
+  panel.style.cssText = "padding:20px 22px;min-width:min(420px,92vw);max-width:min(680px,92vw);box-sizing:border-box";
   scrim.append(panel);
   mount.append(scrim);
 

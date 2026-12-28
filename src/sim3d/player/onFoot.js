@@ -2,6 +2,7 @@
 // (Babylon's camera collisions against meshes with checkCollisions), gravity, and
 // walking speeds from gait studies. Mouse look uses pointer lock while on foot.
 import { UniversalCamera, Vector3 } from "@babylonjs/core";
+import { STICK_HURRY } from "../ui/touchMap.js";
 
 // Comfortable walking speed about 1.4 m/s; brisk/jog for an emergency about 2.5 m/s
 // (Bohannon 1997, Age Ageing 26:15; jog threshold about 2.0-2.5 m/s). [A]
@@ -24,12 +25,18 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
   let yaw = 0, pitch = 0, active = false;
   let groundAt = null;  // (x, z, feetY) -> height of a stair under the player, or null
   const keys = new Set();
+  const stick = { x: 0, y: 0 }; // a touch stick (../ui/touchControls.js), y down the screen
   const onKey = (e) => { if (!active) return; if (e.type === "keydown") keys.add(e.code); else keys.delete(e.code); };
   addEventListener("keydown", onKey, { signal }); addEventListener("keyup", onKey, { signal });
+  /** Turn by a mouse-sized movement, in pixels. */
+  const turn = (dx, dy) => {
+    if (!active) return;
+    yaw += dx * 0.0025 * sensitivity();
+    pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * 0.0025 * sensitivity()));
+  };
   const onMove = (e) => {
-    if (!active || document.pointerLockElement !== canvas) return;
-    yaw += e.movementX * 0.0025 * sensitivity();
-    pitch = Math.max(-1.45, Math.min(1.45, pitch - e.movementY * 0.0025 * sensitivity()));
+    if (document.pointerLockElement !== canvas) return;
+    turn(e.movementX, e.movementY);
   };
   addEventListener("mousemove", onMove, { signal });
   canvas.addEventListener("click", () => { if (active && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); }, { signal });
@@ -45,10 +52,16 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
 
   function update(dt) {
     if (!active) return;
-    const speed = keys.has("ShiftLeft") || keys.has("ShiftRight") ? HURRY_MPS : WALK_MPS;
-    const f = (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
-    const r = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
-    const len = Math.hypot(f, r) || 1;
+    let f = (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
+    let r = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
+    let speed = keys.has("ShiftLeft") || keys.has("ShiftRight") ? HURRY_MPS : WALK_MPS;
+    let len = Math.hypot(f, r) || 1;
+    // A stick part way over is a slow walk; pushed to its rim it is a hurried one.
+    const push = Math.min(1, Math.hypot(stick.x, stick.y));
+    if (!f && !r && push > 0) {
+      f = -stick.y; r = stick.x; len = Math.hypot(f, r);
+      speed = push >= STICK_HURRY ? HURRY_MPS : WALK_MPS * (push / STICK_HURRY);
+    }
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     const mx = ((f * fx + r * fz) / len) * speed * dt, mz = ((f * fz - r * fx) / len) * speed * dt;
     // Horizontal move plus gravity, resolved against colliders in one call.
@@ -66,6 +79,8 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
 
   return {
     camera: cam, enter, exit, update,
+    setStick(v) { stick.x = v.x; stick.y = v.y; },
+    look: turn,
     setGround(fn) { groundAt = fn; },
     // The listeners come off with the caller's AbortController; this releases the
     // pointer lock, which outlives the scene.

@@ -2,13 +2,15 @@
 import { settingsRows } from "./settings.js";
 import { aiRows } from "./aiSettings.js";
 import { ensureLook } from "./look.js";
+import { isTouchDevice } from "./touchControls.js";
 
 const KEY = "proximate3d.renderDistance";
 export const RENDER_DISTANCES = [150, 300, 600, 1200]; // m
 const DEFAULT_M = 600;
 
 const load = () => {
-  try { const v = Number(localStorage.getItem(KEY)); return RENDER_DISTANCES.includes(v) ? v : DEFAULT_M; } catch { return DEFAULT_M; }
+  const def = isTouchDevice() ? 300 : DEFAULT_M; // phones and tablets draw less of the city
+  try { const v = Number(localStorage.getItem(KEY)); return RENDER_DISTANCES.includes(v) ? v : def; } catch { return def; }
 };
 
 export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDistance }) {

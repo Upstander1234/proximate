@@ -2,6 +2,8 @@
 // size, reduced motion) and the rows for the pause menu's settings page. Render
 // distance is not here: pauseMenu.js keeps its own.
 
+import { isTouchDevice } from "./touchControls.js";
+
 export const SETTINGS_KEY = "proximate3d.settings";
 
 export const SPEC = {
@@ -35,6 +37,7 @@ const browserStorage = () => { try { return globalThis.localStorage ?? null; } c
 export function createSettings({ storage = browserStorage(), prefersReducedMotion = systemReducedMotion() } = {}) {
   const defaults = Object.fromEntries(Object.entries(SPEC).map(([k, s]) => [k, s.def]));
   defaults.reducedMotion = prefersReducedMotion;
+  if (isTouchDevice()) defaults.graphicsQuality = "low"; // phone and tablet GPUs; the player can raise it
   let saved = {};
   try {
     const raw = JSON.parse(storage?.getItem(SETTINGS_KEY) ?? "{}");

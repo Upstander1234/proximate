@@ -41,7 +41,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   panel.dataset.transportPanel = "";       // the automated checks click through these
   panel.className = "px-panel";
   panel.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;"
-    + "padding:16px 20px 18px;width:min(620px,90vw);box-sizing:border-box;display:none";
+    + "padding:16px 20px 18px;width:min(620px,90vw);max-height:94vh;overflow:auto;box-sizing:border-box;display:none";
   const title = document.createElement("div");
   title.className = "px-head";
   title.style.cssText = "font-size:22px;margin-bottom:10px";
@@ -78,7 +78,18 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   talk.type = "button";
   talk.className = "px-btn";
   talk.style.cssText = "display:none;width:auto;min-width:120px;margin-right:10px";
-  panel.append(title, body, entry, pick, talk, act);
+  // Keying the radio by mistake has a way back, which a phone needs: it has no other key to press.
+  const shut = document.createElement("button");
+  shut.dataset.transportClose = "";
+  shut.type = "button";
+  shut.className = "px-btn px-quiet";
+  shut.textContent = "Close";
+  shut.style.cssText = "display:none;width:auto;min-width:100px;margin-left:10px";
+  shut.onclick = () => {
+    if (listening) { try { rec?.stop(); } catch { /* already stopped */ } }
+    hide();
+  };
+  panel.append(title, body, entry, pick, talk, act, shut);
   mount.append(panel);
 
   let screen = null;   // null | "radio" | "handoff" | "bay" | "debrief" | "chart" | "chartReview"
@@ -102,6 +113,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     talk.style.display = which === "radio" && speechRecognizer() ? "inline-block" : "none";
     entry.rows = which === "bay" ? 3 : 8;
     entry.setAttribute("aria-label", which === "bay" ? "Your answer" : "Your report");
+    shut.style.display = which === "radio" ? "inline-block" : "none";
     act.disabled = false;
     act.textContent = button;
     act.onclick = onPress;

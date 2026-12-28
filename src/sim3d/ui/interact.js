@@ -39,8 +39,10 @@ const val = (v, ctx) => (typeof v === "function" ? v(ctx) : v);
 /**
  * host: where the overlay goes (the page body by default).
  * signal: an AbortSignal that takes the listeners off again.
+ * list: draw one column of large rows that drills into branches, for a finger on a
+ *       phone or tablet, in place of the ring round the crosshair.
  */
-export function createInteraction({ host = document.body, signal } = {}) {
+export function createInteraction({ host = document.body, signal, list = false } = {}) {
   ensureLook();
   const wrap = document.createElement("div");
   wrap.style.cssText = CSS.wrap;
@@ -50,6 +52,17 @@ export function createInteraction({ host = document.body, signal } = {}) {
   caption.style.cssText = CSS.caption;
   caption.dataset.interactCaption = "1";   // what the ring is on, or why an entry cannot run
   wrap.append(dot, caption);
+  // The list form: a scrolling column in the middle, clear of both thumbs.
+  const column = list ? document.createElement("div") : null;
+  if (column) {
+    column.dataset.interactList = "1";
+    column.style.cssText = "position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,88vw);max-height:78vh;"
+      + "overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;display:flex;flex-direction:column;gap:6px;padding:8px;"
+      + "background:#0e100ee6;border:1px solid #30352F;border-radius:6px";
+    caption.style.cssText = `font:500 14px/1.35 ${FONT.body};color:${INK.text};text-align:center;padding:2px 0 4px`;
+    dot.style.display = "none";
+    wrap.append(column);
+  }
   host.append(wrap);
 
   const providers = [];
@@ -74,15 +87,47 @@ export function createInteraction({ host = document.body, signal } = {}) {
     if (disabled) b.dataset.off = "1";
     if (state.highlight === node) b.dataset.on = "1";
     if (node.children) b.dataset.branch = "1";
-    b.addEventListener("pointerenter", () => highlight(node));
+    // A finger has no hover: entering on touch would redraw the menu before the tap lands.
+    b.addEventListener("pointerenter", (e) => { if (!column && e.pointerType !== "touch" && e.pointerType !== "pen") highlight(node); });
     b.addEventListener("click", () => commit(node));
     wrap.append(b);
     pills.push(b);
     return b;
   }
 
+  const ROW = "position:static;transform:none;width:100%;min-height:46px;white-space:normal;flex:none;text-align:left";
+  function row(node) {
+    const b = pillFor(node, 0, 0);
+    b.style.cssText = ROW;
+    column.append(b);
+    return b;
+  }
+  function extra(id, text, run) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "px-pill"; b.dataset.interact = id; b.textContent = text;
+    b.style.cssText = ROW + ";text-align:center";
+    b.addEventListener("click", run);
+    column.append(b);
+    pills.push(b);
+  }
+  /** One level at a time: the root, or the children of the deepest open branch. */
+  function drawList() {
+    const open = state.path[state.path.length - 1];
+    const nodes = open ? val(open.children, state.ctx) ?? [] : state.nodes;
+    const depth = open ? (open._depth ?? 0) + 1 : 0;
+    const h = state.highlight;
+    const why = h && val(h.disabled, state.ctx) ? val(h.reason, state.ctx) : null;
+    caption.textContent = why ?? (open ? val(open.label, state.ctx) : state.title);
+    column.append(caption);
+    for (const node of nodes) { node._depth = depth; row(node); }
+    state.kids = open ? nodes : [];
+    if (open) extra("menu_back", "Back", () => { state.path = state.path.slice(0, -1); state.highlight = null; draw(); });
+    extra("menu_close", "Close", () => close());
+  }
+
   function draw() {
     clear();
+    if (column) { drawList(); return; }
     const cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
     const n = state.nodes.length;
     // The ring starts at the top and goes clockwise, so the first action is where

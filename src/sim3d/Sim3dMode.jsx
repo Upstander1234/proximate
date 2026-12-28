@@ -70,6 +70,7 @@ export default function Sim3dMode({ onExit }) {
           its text, and the two of them writing to one node is how it ended up empty before. */}
       <div
         ref={hudRef}
+        data-call-hud=""
         style={{ position: "fixed", left: 12, bottom: 12, color: "#E8E6DD", font: "500 12px/1.4 'IBM Plex Mono', ui-monospace, monospace",
           background: "#0E100Ecc", borderRadius: 3, padding: "6px 10px", pointerEvents: "none", display: "none" }}
       />
