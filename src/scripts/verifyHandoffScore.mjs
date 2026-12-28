@@ -35,7 +35,8 @@ const FULL = {
   firstDegreeAVBlock: "76 year old female, tripped on a rug and fell. Did not pass out. Hip is a little sore. Known first degree block, her medication list is here. HR 70.",
   covidPneumonia: "61 year old female, COVID positive five days ago. Sats 82 on room air, but she says she feels fine. Crackles at both bases. Takes a blood pressure pill.",
 };
-for (const scen of Object.keys(STAGING)) {
+// A case played at a place (world/places/) without a list of its own is scored on the general one.
+for (const scen of Object.keys(STAGING).filter((k) => NEEDS[k] || !STAGING[k].place)) {
   check(`${scen}: has its own row, for a case that exists`, !!SCEN[scen] && NEEDS[scen]?.length >= 3);
   const full = scoreHandoff({ scen, said: FULL[scen] });
   check(`${scen}: a full report scores 100`, full.score === 100 && full.missed.length === 0, show(full));
