@@ -10,13 +10,14 @@
 //
 // The caller steps the engine at its fixed rate and then calls step(dt). A thing is a moving body
 // only while it moves. At rest it is a still box that others can lie on, which costs the engine
-// nothing, and it moves again if its support goes or the ambulance comes close. Only what is near
+// nothing, and it moves again if its support goes or a vehicle drives into it. Only what is near
 // the player is checked, since buildings' colliders are only built there.
 import { PhysicsBody, PhysicsMaterialCombineMode, PhysicsMotionType, PhysicsShapeBox, PhysicsRaycastResult, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
-import { FRICTION, BOUNCE, REST_SPEED, REST_SPIN, REST_S, SUPPORT_GAP_M, fallStep } from "../../world/gravity.js";
+import { FRICTION, BOUNCE, REST_SPEED, REST_SPIN, REST_S, SUPPORT_GAP_M, fallStep, inPath, struckVelocity } from "../../world/gravity.js";
 
-/** Havok membership bits: the world that holds still, the vehicle, loose things. */
-export const SOLID = 1, VEHICLE = 2, ITEM = 4;
+/** Havok membership bits: the world that holds still, the vehicle, street furniture and other cars
+ * (buildWorld.js, traffic/trafficView.js), loose things. */
+export const SOLID = 1, VEHICLE = 2, SCENERY = 4, ITEM = 8;
 const CHECK_S = 0.5;     // how often a resting thing looks under itself
 const NEAR_M = 30;       // only things this close to the player are checked
 const RAY_M = 60;        // how far down support is looked for
@@ -58,7 +59,7 @@ export function createWorldPhysics(scene) {
       // The thing's own grip counts, whatever the floor says: a soft case on stair edges stays put.
       shape.material = { friction: FRICTION, staticFriction: FRICTION, restitution: BOUNCE, frictionCombine: PhysicsMaterialCombineMode.MAXIMUM };
       shape.filterMembershipMask = ITEM;
-      shape.filterCollideMask = SOLID | VEHICLE | ITEM;
+      shape.filterCollideMask = SOLID | VEHICLE | SCENERY | ITEM;
       body.shape = shape;
       return { host, body, shape, still: 0 };
     }
@@ -74,7 +75,7 @@ export function createWorldPhysics(scene) {
     function clearance() {
       const c = middle(), mine = still?.shape;
       if (mine) mine.filterMembershipMask = 0;
-      const under = surfaceUnder(c.x, c.z, c.y, SOLID | ITEM);
+      const under = surfaceUnder(c.x, c.z, c.y, SOLID | SCENERY | ITEM);
       if (mine) mine.filterMembershipMask = ITEM;
       return under === null ? null : c.y - under;
     }
@@ -85,7 +86,21 @@ export function createWorldPhysics(scene) {
       root.position.copyFrom(live.host.position.subtract(half));
       root.rotationQuaternion.copyFrom(q);
     }
+    let struckUntil = 0;    // one knock to a pass
     const api = {
+      /** Knocked by m (see gravity.js inPath): it leaves with a speed that follows their weights, tumbling. */
+      strike(m) {
+        if (!down || clock < struckUntil) return false;
+        struckUntil = clock + 1;
+        wake();
+        const v = struckVelocity(m, mass);
+        live.body.setLinearVelocity(new Vector3(v.x, v.y, v.z));
+        // Hit low, the top goes toward the bumper: a spin about the level axis across the way it goes.
+        const speed = Math.hypot(v.x, v.z) || 1;
+        live.body.setAngularVelocity(new Vector3(-v.z / speed, 0.5, v.x / speed).scale(Math.min(8, speed)));
+        live.still = 0;
+        return true;
+      },
       /** Let go of it where root now stands. */
       drop() {
         end();
@@ -110,6 +125,8 @@ export function createWorldPhysics(scene) {
       get down() { return down; },
       step(dt, near, movers) {
         if (!down) return;
+        const hit = movers.find((m) => inPath(m, root.position.x, root.position.z, Math.max(w, d) / 2, root.position.y));
+        if (hit) api.strike(hit);
         if (live) {
           follow();
           if (dropped && root.position.y < dropped.y - RAY_M) { // through a floor: back where it was let go
@@ -125,7 +142,6 @@ export function createWorldPhysics(scene) {
           return;
         }
         const p = root.position;
-        if (movers.some((m) => m.speed > 0.2 && Math.hypot(p.x - m.x, p.z - m.z) < m.reach)) { wake(); return; }
         if (clock < nextCheck || rest === null) return;
         nextCheck = clock + CHECK_S;
         if (near && Math.hypot(p.x - near.x, p.z - near.z) > NEAR_M) return;
@@ -159,7 +175,7 @@ export function createWorldPhysics(scene) {
 
   return {
     item, follower, surfaceUnder,
-    /** After the engine's own step. near: the player { x, z }; movers: [{ x, z, speed, reach }]. */
+    /** After the engine's own step. near: the player { x, z }; movers: what drives (gravity.js inPath). */
     step(dt, { near = null, movers = [] } = {}) {
       clock += dt;
       for (const it of items) it.step(dt, near, movers);

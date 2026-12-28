@@ -22,6 +22,7 @@ import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_ST
 import { buildWalkUp } from "./walkUp.js";
 import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
 import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
+import { KNOCKABLE, KNOCK_MPS, inPath } from "../../world/gravity.js";
 import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
 import { slabRuns } from "./sidewalkCut.js";
 import { STEP_GROUP } from "../player/onFoot.js";
@@ -904,12 +905,18 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
   const scells = new Map(); // "i,j" -> { i, j, meshes, cols, cars, props }
   let streetVersion = 0;
+  // What has been knocked over is no longer part of its street: it lies where it fell.
+  const knocked = new Set(), fallen = [];
+  const propKey = (p) => `${p.k}:${p.x.toFixed(2)}:${p.z.toFixed(2)}`;
   function buildStreet(i, j) {
     const key = `${i},${j}`, batch = makeBatch((k) => k, tint), specs = [], cars = [];
     const here = (p) => Math.floor(p.x / CELL) === i && Math.floor(p.z / CELL) === j;
     let count = 0;
     const solid = (...spec) => specs.push(spec);
+    const light = [];
     const stand = (p) => {
+      if (knocked.has(propKey(p))) return;
+      if (KNOCKABLE[p.k]) light.push(p);
       count++;
       batch.add(propPieces(p), { x: p.x, y: p.z }, p.rotY);
       const s = SOLID[p.k];
@@ -938,7 +945,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const c of cars) solid("scol_car", c.x, CAR_SIZE[c.kind].h / 2, c.z, CAR_SIZE[c.kind].w, CAR_SIZE[c.kind].h, CAR_SIZE[c.kind].len, c.yaw);
     const meshes = meshesFrom(batch.lists, `st_${i}_${j}`);
     for (const m of meshes) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }
-    scells.set(key, { i, j, meshes, specs, cols: null, cars, props: count });
+    scells.set(key, { i, j, meshes, specs, cols: null, cars, props: count, light });
     if (cars.length) streetVersion++;
   }
   function solidify(c, on) {
@@ -959,6 +966,40 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     scells.delete(k);
     if (c.cars.length) streetVersion++;
   }
+  /** A knocked prop as its own mesh on a node at the middle of its base, ready to be given weight. */
+  function loosen(p) {
+    const spec = KNOCKABLE[p.k], batch = makeBatch((k) => k, tint);
+    batch.add(propPieces(p), { x: 0, y: 0 }, 0);
+    const node = new TransformNode(`knocked_${p.k}`, scene);
+    node.parent = root;
+    node.position.set(p.x + spec.cx * Math.cos(p.rotY), CURB_Y, p.z - spec.cx * Math.sin(p.rotY));
+    node.rotation.y = p.rotY;
+    for (const m of meshesFrom(batch.lists, `knocked_${p.k}_${knocked.size}`)) {
+      m.parent = node; m.position.set(-spec.cx, -CURB_Y, 0);
+    }
+    fallen.push(node);
+    return { root: node, spec };
+  }
+  /**
+   * Stand-alone copies of the light street things in the way of m (gravity.js inPath), taken out of
+   * their street. The caller gives them weight.
+   */
+  function knock(m) {
+    if (Math.hypot(m.vx, m.vz) < KNOCK_MPS) return [];
+    const out = [], reach = m.halfLen + 4;
+    for (const c of [...scells.values()]) {
+      if (cellEdge(c.i, c.j, m.x, m.z) > reach) continue;
+      const hit = c.light.filter((p) => inPath(m, p.x, p.z, Math.max(KNOCKABLE[p.k].w, KNOCKABLE[p.k].d) / 2, CURB_Y));
+      if (!hit.length) continue;
+      for (const p of hit) { knocked.add(propKey(p)); out.push(loosen(p)); }
+      // The street is one mesh per material: lay it again without them.
+      const solidNow = !!c.cols;
+      dropStreet(`${c.i},${c.j}`);
+      buildStreet(c.i, c.j);
+      if (solidNow) solidify(scells.get(`${c.i},${c.j}`), true);
+    }
+    return out;
+  }
   function streamStreet(x, z, dist = STREET_ON, all = false) {
     for (const [k, c] of [...scells]) if (cellEdge(c.i, c.j, x, z) > Math.max(dist, STREET_ON) + (STREET_OFF - STREET_ON)) dropStreet(k);
     const n = Math.ceil(dist / CELL) + 1, ci = Math.floor(x / CELL), cj = Math.floor(z / CELL), want = [];
@@ -970,6 +1011,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     want.sort((p, q) => p[0] - q[0]);
     let spare = STREET_PER_PASS;
     for (const [d, i, j] of want) if (all || d < STREET_NOW || spare-- > 0) buildStreet(i, j);
+    for (const n of fallen) n.setEnabled(Math.hypot(n.position.x - x, n.position.z - z) < STREET_OFF);
     for (const c of scells.values()) {
       const d = cellEdge(c.i, c.j, x, z);
       if (d < STREET_COL_ON) solidify(c, true); else if (d > STREET_COL_OFF) solidify(c, false);
@@ -1611,7 +1653,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // The first chunks, round the station, before the first frame.
   if (station) streamGeometry(station.x, station.y, preload, true);
   if (station && preload > 0) streamStreet(station.x, station.y, Math.min(preload, STREET_ON), true);
-  return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, inBuilding, groundAt, pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
+  return { knock, root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, inBuilding, groundAt, pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
     // Which buildings are furnished right now, and who decides.
     doors,
     /** The built walk-up in a building, while its fit-out is up: its doors, props and stairs. */
