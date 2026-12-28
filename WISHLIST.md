@@ -50,7 +50,6 @@ Which list an item sits in is an estimate.
 - Let the player get the partner to help with the stretcher.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
 - Stair chair: it is built but not in the call. Needs straps, the two-person carry on the stairs, and a seated patient.
-- A patient moved to the floor stays there, and one left on their side is never noticed.
 - Pick how you review a call: debrief, debrief with timeline replay, or a story with no score.
 - After one call is perfect, vary it: who is in the apartment and what they know.
 
