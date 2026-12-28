@@ -11,6 +11,7 @@ import { openCustomizer, savedLook } from "./ui/customize.js";
 import { createShiftPanel } from "./shift/shiftPanel.js";
 import { openSharedCall } from "./overlay/sharedCall.js";
 import { onSceneRequest } from "./call/onScene.js";
+import { startPadMenus } from "./ui/gamepad.js";
 
 // One character screen at a time, however often the effect below runs (React runs it twice in development).
 let customizing = null;
@@ -77,6 +78,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     return () => { disposed = true; handle?.dispose(); controls?.dispose(); };
   }, [round, picked, level]);
   useEffect(() => () => { shift.current.panel?.dispose(); }, []);
+  useEffect(() => startPadMenus(), []); // a controller on the screens between calls
 
   return (
     <div style={{ position: "fixed", inset: 0, background: "#0E100E" }}>

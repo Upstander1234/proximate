@@ -260,6 +260,46 @@ export function createInteraction({ host = document.body, signal, list = false }
     return false;
   }
 
+  // A controller (./gamepad.js) has no pointer: it steps the mark along the entries of one
+  // level, goes into a branch, and backs out again.
+  const depthOf = () => (column ? state.path.length : state.highlight?._depth ?? 0);
+  function level() {
+    const depth = depthOf();
+    return depth ? val(state.path[depth - 1]?.children, state.ctx) ?? [] : state.nodes;
+  }
+  function mark(node, depth) {
+    node._depth = depth;
+    // The list form drills into a branch on highlight, so only the mark moves there.
+    if (column) { state.highlight = node; draw(); } else highlight(node);
+  }
+  function step(dir) {
+    if (!state.open) return;
+    const nodes = level(), depth = depthOf();
+    if (!nodes.length) return;
+    const i = nodes.findIndex((n) => n.id === state.highlight?.id);
+    const next = i < 0 ? (dir > 0 ? 0 : nodes.length - 1) : (i + dir + nodes.length) % nodes.length;
+    mark(nodes[next], depth);
+  }
+  function confirm() {
+    if (!state.open) return false;
+    const h = state.highlight;
+    if (!h) { step(1); return false; }
+    if (!h.children || val(h.disabled, state.ctx)) return commit(h);
+    const depth = (h._depth ?? depthOf()) + 1;
+    highlight(h);
+    const first = (val(h.children, state.ctx) ?? [])[0];
+    if (first) mark(first, depth);
+    return false;
+  }
+  function back() {
+    if (!state.open) return;
+    const depth = depthOf();
+    const parent = depth ? state.path[depth - 1] : null;
+    if (!parent) { close(); return; }
+    state.path = state.path.slice(0, depth - 1);
+    mark(parent, depth - 1);
+  }
+
   function close() {
     state.open = false; state.held = false; state.path = []; state.kids = []; state.highlight = null;
     clear();
@@ -272,7 +312,7 @@ export function createInteraction({ host = document.body, signal, list = false }
 
   return {
     addProvider: (fn) => { providers.push(fn); return fn; },
-    open, grab, release, close,
+    open, grab, release, close, step, confirm, back,
     get isOpen() { return state.open; },
     get isHeld() { return state.held; },
     /** Labels now on screen, in ring order then children: for checks and the HUD. */

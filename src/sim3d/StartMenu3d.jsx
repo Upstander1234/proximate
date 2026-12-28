@@ -17,6 +17,7 @@ import { DRUGS } from "../data/drugs.js";
 import { getScope, effectiveLvl } from "../scopes/index.js";
 import { createSettings, settingsRows, applyPageSettings } from "./ui/settings.js";
 import { ensureLook } from "./ui/look.js";
+import { startPadMenus } from "./ui/gamepad.js";
 
 const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
@@ -206,6 +207,7 @@ export default function StartMenu3d({ onExit, onClassic, startStory = null, star
   const [scen, setScen] = useState(null);   // the one case picked in Medical Education Mode
   const meded = () => setScreen("meded");
   const [level, setLevel] = useState("paramedic");
+  useEffect(() => startPadMenus(), []); // a controller on these screens (ui/gamepad.js)
 
   if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(story ? "story" : startShift ? "shift" : "title")} />;
   if (screen === "credits") return <CreditsScreen onDone={title} />;

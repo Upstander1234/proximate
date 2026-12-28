@@ -101,7 +101,7 @@ Which list an item sits in is an estimate.
 ### Living city (later)
 - Many emergency vehicles working background calls, moving crossing gates, trains, freeway interchanges.
 - Calls that follow population, time of day and place.
-- A desktop download with higher detail (Mac and Windows), controller support.
+- A desktop download with higher detail (Mac and Windows).
 - Co-op multiplayer in 3D.
 - Easy porting: game mods and other platforms.
 
