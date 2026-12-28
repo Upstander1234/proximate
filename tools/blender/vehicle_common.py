@@ -354,13 +354,14 @@ def door(name, objs, hinge):
     return o
 
 
-def cab_doors(cab, profile, window, half_w, band_z=(1.30, 1.42)):
+def cab_doors(cab, profile, window, half_w, band_z=(1.30, 1.42), mirror_reach=0.0):
     """Cut a doorway each side of a hollowed cab and hang a leaf in it, hinged at the front.
     profile and window are (y, z) outlines. Left-hand drive: the driver's side is +X."""
     ys, zs = [p[0] for p in profile], [p[1] for p in profile]
     front, back, sill = min(ys), max(ys), min(zs)
     for sx, name in ((1, "Door_Driver"), (-1, "Door_Passenger")):
         cut_with(cab, prism(f"{name}_Cut", profile, sx * half_w - 0.10, sx * half_w + 0.10, M["trim"], 0.0))
+        m = half_w + mirror_reach  # mirrors sit this far out; a van's ride closer in
         leaf = prism(f"{name}_Leaf", profile, sx * (half_w - 0.05), sx * half_w, M["body"], 0.008)
         cut_with(leaf, prism(f"{name}_WinCut", window, sx * half_w - 0.15, sx * half_w + 0.15, M["trim"], 0.0))
         door(name, [leaf,
@@ -370,11 +371,11 @@ def cab_doors(cab, profile, window, half_w, band_z=(1.30, 1.42)):
                     box(f"{name}_HandleCup", sx * half_w, sx * (half_w + 0.012), back - 0.21, back - 0.05, 1.20, 1.27, M["frame"], 0.006),
                     box(f"{name}_Handle", sx * (half_w + 0.012), sx * (half_w + 0.038), back - 0.19, back - 0.07, 1.22, 1.25, M["chrome"], 0.008),
                     # Tow mirror: two arms, the housing and the convex spot glass under it.
-                    box(f"{name}_ArmTop", sx * half_w, sx * (half_w + 0.24), front + 0.19, front + 0.22, 1.80, 1.83, M["frame"], 0.006),
-                    box(f"{name}_ArmLow", sx * half_w, sx * (half_w + 0.24), front + 0.19, front + 0.22, 1.50, 1.53, M["frame"], 0.006),
-                    box(f"{name}_Mirror", sx * (half_w + 0.18), sx * (half_w + 0.36), front + 0.16, front + 0.27, 1.56, 1.96, M["trim"], 0.035),
-                    box(f"{name}_MirrorGlass", sx * (half_w + 0.20), sx * (half_w + 0.34), front + 0.27, front + 0.274, 1.70, 1.93, M["chrome"], 0),
-                    box(f"{name}_SpotGlass", sx * (half_w + 0.20), sx * (half_w + 0.34), front + 0.27, front + 0.274, 1.59, 1.68, M["chrome"], 0)],
+                    box(f"{name}_ArmTop", sx * half_w, sx * (m + 0.24), front + 0.19, front + 0.22, 1.80, 1.83, M["frame"], 0.006),
+                    box(f"{name}_ArmLow", sx * half_w, sx * (m + 0.24), front + 0.19, front + 0.22, 1.50, 1.53, M["frame"], 0.006),
+                    box(f"{name}_Mirror", sx * (m + 0.18), sx * (m + 0.36), front + 0.16, front + 0.27, 1.56, 1.96, M["trim"], 0.035),
+                    box(f"{name}_MirrorGlass", sx * (m + 0.20), sx * (m + 0.34), front + 0.27, front + 0.274, 1.70, 1.93, M["chrome"], 0),
+                    box(f"{name}_SpotGlass", sx * (m + 0.20), sx * (m + 0.34), front + 0.27, front + 0.274, 1.59, 1.68, M["chrome"], 0)],
              (sx * half_w, front, sill))
 
 
