@@ -5,6 +5,7 @@
 import math
 import os
 import random
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -77,5 +78,7 @@ parts.append(box("MirrorFrame", W / 2 - 0.14, W / 2 - 0.12, 4.25, 5.15, 0.15, 1.
 join("Thrift", [p for p in parts if p.type == "MESH"])
 cam_marker((0.2, 0.2, 1.5), (0.0, D, 1.2))
 export(out_path("thrift"), "story_thrift")
+# the rails' boxes become modeled garments (needs node)
+subprocess.run(["node", os.path.join(os.path.dirname(__file__), "hang_garments.mjs"), out_path("thrift")], check=True)
 if PREVIEW:
     preview(PREVIEW, "story_thrift", cam_loc=(0.2, 0.2, 1.5), target=(0.0, D, 1.1), lens=14)
