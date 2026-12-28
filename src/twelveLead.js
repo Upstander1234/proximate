@@ -8,6 +8,10 @@
 // rhythm and by the territory of any ST elevation. It is a teaching
 // approximation: there is no vector-cardiogram model behind it, so axis
 // deviation, bundle branch block morphology and QT dispersion are not drawn.
+//
+// snap.electrodes, when given, is where the ten electrodes really are (twelveLeadElectrodes.js):
+// each printed lead then records from there. Without it the placement is taken as correct.
+import { electrodeRecipe } from "./twelveLeadElectrodes.js";
 
 export const LEAD_NAMES = ["I", "aVR", "V1", "V4", "II", "aVL", "V2", "V5", "III", "aVF", "V3", "V6"]; // 3 rows x 4 cols, standard layout
 
@@ -166,11 +170,18 @@ export function twelveLead(snap) {
   const fs = 250;
   const beats = schedule(snap, 10.5, rand);
   const cols = [0, 2.5, 5, 7.5];
+  const recipe = snap.electrodes ? electrodeRecipe(snap.electrodes) : null;
+  const printed = (name, t0, dur) => {
+    const terms = recipe?.leads[name] ?? [[name, 1]];
+    if (!terms.length) return Array.from({ length: dur * fs }, (_, i) => [i / fs, (rand() - 0.5) * 0.012]);
+    const parts = terms.map(([src, k]) => [leadTrace(src, snap, t0, dur, fs, rand, o, beats), k]);
+    return parts[0][0].map(([t], i) => [t, parts.reduce((v, [pts, k]) => v + k * pts[i][1], 0)]);
+  };
   const leads = {};
   LEAD_NAMES.forEach((name, i) => {
-    leads[name] = leadTrace(name, snap, cols[i % 4], 2.5, fs, rand, o, beats);
+    leads[name] = printed(name, cols[i % 4], 2.5);
   });
-  const rhythm = leadTrace("II", snap, 0, 10, fs, rand, o, beats);
+  const rhythm = printed("II", 0, 10);
   const hr = Math.round(snap.hr || 72);
   // No measurable intervals on a chaotic or absent rhythm.
   const chaotic = ["VF", "asystole", "VT", "torsades"].includes(snap.ecg);
@@ -181,7 +192,7 @@ export function twelveLead(snap) {
     qt: chaotic ? "-" : Math.round(o.qt * 1000),
     // Bazett-corrected QT (QT / sqrt(RR)); axes are drawn normal, see header.
     qtc: chaotic ? "-" : Math.round((o.qt / Math.sqrt(60 / Math.max(20, Math.min(260, snap.hr || 72)))) * 1000),
-    axes: chaotic ? "- / - / -" : "50 / 60 / 40",
+    axes: chaotic ? "- / - / -" : recipe?.axes ?? "50 / 60 / 40",
   };
   return { leads, rhythm, meta };
 }

@@ -57,7 +57,6 @@ Which list an item sits in is an estimate.
 
 ### Calls and places
 - Every case now runs in 3D. Cases without hand staging still need places of their own (outdoor cases happen in the flat, children are shown adult size).
-- A care home, so the nursing home transfer call can be staged.
 - 3D Medical Education Mode: pick level, scope and protocols, and build your own case.
 
 ## 4. Everything else
@@ -65,7 +64,7 @@ Which list an item sits in is an estimate.
 ### Procedures not in 3D yet
 - Drugs (draw up and give), IV and IO, fluids.
 - Cardiac arrest: AED, pads, shocks, pacing, capnography, ending resuscitation.
-- 12-lead.
+- 12-lead follow-ups: send it to the hospital for a physician's read (2D has this), show swapped wires on the monitor's own trace, and a chest for women and children.
 - Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
@@ -75,7 +74,6 @@ Which list an item sits in is an estimate.
 - The scope editor from the 2D settings.
 
 ### Radio, handoff and chart
-- The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
 - Radio claims are still judged by keywords. No real local model has been tried on them.
 
 ### People and dialogue

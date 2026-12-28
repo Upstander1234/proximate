@@ -18,6 +18,7 @@ import { blankRefusal, canFile, offerPen, reviewRefusal, refusalLines, ORIENTATI
 import { createFormFields } from "../ui/formFields.js";
 import { DEATH_SIGNS, blankDeath, canPronounce, reviewDeath, deathLines } from "./deathForm.js";
 import { clockHM, clockMinutes } from "./callClock.js";
+import { blankFields, cadLines, firstContact, reviewFields, withFields } from "./reportFields.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // How long the replay holds each moment.
@@ -46,7 +47,8 @@ function speechRecognizer() {
 
 export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body,
   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
-  lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14 }) {
+  lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
+  cad = () => ({}), partnerName = null }) {
   ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
@@ -150,6 +152,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   let rec = null, listening = false;
   let judged = null, impression = null;   // the scenario's judgement, once the debrief has shown it
   let chart = null, chartReview = null;   // the patient care report and the audit of it
+  let fields = blankFields();             // its times, crew and signatures (call/reportFields.js)
   let reviewStyle = settings?.get?.().callReview ?? "debrief";
   let review = null;            // what the review screens draw from, fixed when the call ends
   let step = 0, playing = null; // the replay's moment, and its timer while it plays
@@ -455,12 +458,36 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
    */
   function openChart() {
     entry.value = "";
-    show("chart", "Patient care report", "", "File it", fileChart);
+    fields = blankFields();
+    const transported = !disposition && !!transport.report;
+    const form = createFormFields([
+      { type: "heading", label: "From dispatch" },
+      { type: "note", id: "cad", label: cadLines(cad(), startHour).join("\n") },
+      { id: "contact", type: "text", label: "Patient contact time", value: "" },
+      { id: "crew", type: "text", label: "Crew on this call", value: "" },
+      { id: "signature", type: "text", label: "Your signature", value: "" },
+      ...(transported ? [
+        { type: "note", id: "received", label: "Received by: not signed" },
+        { id: "receive", type: "button", label: "Get the receiving signature", onPress: () => {
+          fields.received = true;
+          form.note("received", `Received by: signed, ${transport.hospital?.name ?? "the hospital"} emergency department`);
+        } },
+      ] : []),
+      { type: "heading", label: "Narrative" },
+    ]);
+    form.node.style.maxHeight = "none";
+    show("chart", "Patient care report", "", "File it", () => { Object.assign(fields, form.values()); fileChart(); }, form);
+    entry.rows = 6;
+  }
+  /** The narrative against the record, and the fields against the clock. */
+  function fieldFaults() {
+    return reviewFields(fields, { contact: firstContact(events), partner: partnerName, transported: !disposition && !!transport.report, startHour });
   }
   function fileChart() {
     chart = entry.value.trim();
     const rec = recordForReport({ refusal: events.find((e) => e.kind === "refusal") ?? null, disposition });
-    chartReview = reviewCareReport(chart, rec);
+    const read = reviewCareReport(chart, rec), faults = fieldFaults();
+    chartReview = withFields(read, faults);
     showChartReview();
     // The word audit is on the screen at once, and a model, where there is one, reads the chart
     // again behind it: a chart written in prose says things the word audit cannot see. The screen
@@ -470,14 +497,17 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const before = reviewLines(chartReview).join("\n");
     reviewCareReportJudged({ text: chart, record: rec, judge })
       .then((r) => {
-        if (screen !== "chartReview" || reviewLines(r).join("\n") === before) return;
-        chartReview = r;
+        const next = withFields(r, faults);
+        if (screen !== "chartReview" || reviewLines(next).join("\n") === before) return;
+        chartReview = next;
         showChartReview();
       })
       .catch(() => {});
   }
   function showChartReview() {
-    show("chartReview", "Chart review", `${chart}\n\n${reviewLines(chartReview).join("\n")}`, "Close", () => finish());
+    const signed = `Patient contact ${fields.contact.trim() || "not written"}. Crew: ${fields.crew.trim() || "not listed"}. `
+      + `Signed: ${fields.signature.trim() || "no"}.`;
+    show("chartReview", "Chart review", `${cadLines(cad(), startHour).join("\n")}\n${signed}\n\n${chart}\n\n${reviewLines(chartReview).join("\n")}`, "Close", () => finish());
   }
 
   // --- a call that ends on scene: a signed refusal or a death (refusalForm.js, deathForm.js) ------

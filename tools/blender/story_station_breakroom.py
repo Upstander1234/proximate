@@ -2,11 +2,12 @@
 #   blender -b -P tools/blender/story_station_breakroom.py -- [--preview out.png]
 # Writes public/models/story/station_breakroom.glb. Real dimensions: room 4.6 x 5.0 x 2.6 m, double locker 0.6 x 0.46 x 1.8 m, three-seat sofa
 # 2.0 x 0.9 m (seat 0.43 m), round table 0.9 m across at 0.74 m, counter 0.9 m x 0.6 m, microwave 0.5 x 0.4 x 0.3 m, 42-inch TV 0.95 x 0.55 m.
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, chair, cyl, export, join, mats, out_path, preview, reset_scene, shell  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, chair, cyl, export, join, mats, out_path, preview, reset_scene, shell  # noqa: E402
 
 reset_scene()
 W, D, H = 4.6, 5.0, 2.6
@@ -26,26 +27,19 @@ parts.append(box("Locker", -W / 2 + 0.05, -W / 2 + 0.51, 1.5, 2.1, 0, 1.8, m["lo
 parts.append(box("LockerSplit", -W / 2 + 0.5, -W / 2 + 0.52, 1.8, 1.82, 0, 1.8, m["black"], 0))
 # sofa: three seats 2.0 x 0.9, seat 0.43, back to 0.85, arms; against the back wall left of the window
 sx0, sx1, sy0, sy1 = -1.5, 0.5, D - 1.0, D - 0.1
-parts.append(box("SofaBase", sx0, sx1, sy0, sy1, 0.1, 0.43, m["sofa"], 0.04))
-parts.append(box("SofaSeat", sx0 + 0.15, sx1 - 0.15, sy0, sy1 - 0.2, 0.43, 0.52, m["sofa"], 0.05))
-parts.append(box("SofaBack", sx0, sx1, sy1 - 0.25, sy1, 0.43, 0.85, m["sofa"], 0.06))
-for i, x in enumerate((sx0, sx1 - 0.15)):
-    parts.append(box(f"SofaArm{i}", x, x + 0.15, sy0, sy1, 0.43, 0.65, m["sofa"], 0.05))
-parts.append(box("Throw", sx0 + 0.1, sx0 + 0.55, sy0 + 0.1, sy1 - 0.2, 0.52, 0.58, m["throw"], 0.03))
-# round table 0.9 m across at 0.74 m with three chairs
-parts.append(cyl("TableTop", 0.6, 2.3, 0.71, 0.74, 0.45, m["table"]))
-parts.append(cyl("TablePole", 0.6, 2.3, 0.03, 0.71, 0.04, m["black"], 10))
-parts.append(cyl("TableBase", 0.6, 2.3, 0, 0.03, 0.3, m["black"]))
-parts += chair("ChairA", 0.6, 1.5, +1, m)
-parts += chair("ChairB", 1.4, 2.5, 0, m)
-parts += chair("ChairC", -0.2, 2.5, 0, m)
+polyhaven("sofa_02", (sx0 + sx1) / 2, D - 0.55, yaw=math.pi, width=2.0)   # Poly Haven, CC0; three-seat sofa 2.0 m wide, back to the wall
+# round table 0.8 m across at 0.75 m with three chairs (Poly Haven, CC0)
+polyhaven("round_wooden_table_02", 0.6, 2.3, width=0.8)
+polyhaven("painted_wooden_chair_02", 0.6, 1.5, yaw=math.pi, height=0.9)
+polyhaven("painted_wooden_chair_02", 1.4, 2.5, yaw=-math.pi / 2, height=0.9)
+polyhaven("painted_wooden_chair_02", -0.2, 2.5, yaw=math.pi / 2, height=0.9)
 # kitchen counter along the right wall: 0.9 m high, 0.6 deep, microwave, two mugs, and a wall-mounted TV
 parts.append(box("CounterBody", W / 2 - 0.6, W / 2, 1.2, D - 0.2, 0, 0.88, m["wood"], 0.01))
 parts.append(box("CounterTop", W / 2 - 0.62, W / 2, 1.2, D - 0.2, 0.88, 0.92, m["counter"], 0.005))
 parts.append(box("Microwave", W / 2 - 0.5, W / 2 - 0.1, 3.2, 3.7, 0.92, 1.22, m["steel"], 0.02))
 for i, y in enumerate((2.3, 2.5)):
     parts.append(cyl(f"Mug{i}", W / 2 - 0.3, y, 0.92, 1.02, 0.045, m["mug"], 10))
-parts.append(box("TV", W / 2 - 0.06, W / 2, 2.0, 3.0, 1.55, 2.1, m["black"], 0.01))
+polyhaven("television_02", W / 2 - 0.2, 2.5, yaw=-math.pi / 2, z=0.92, height=0.5)   # Poly Haven, CC0, on the counter
 parts.append(box("Light0", -0.5, 0.5, 1.5, 2.1, H - 0.02, H, m["counter"], 0))
 join("Breakroom", [p for p in parts if p.type == "MESH"])
 cam_marker((0.2, 0.2, 1.45), (0.2, D, 1.1))

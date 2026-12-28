@@ -28,6 +28,9 @@ const SESSIONS = {
     tap("valve", "Tank valve", "KeyF"), tap("swapTank", "Swap tank", "KeyC"), down],
   fingerstick: [grip(), held("shallow", "Shallower", "KeyQ"), held("deep", "Deeper", "KeyE"),
     tap("wipe", "Wipe drop", "Space"), tap("strip", "Use strip", "Enter"), down],
+  // The 12-lead close-up. For a controller: touch taps its own strip instead (call3d.js hides these).
+  ecg12: [grip("Stick or peel"), tap("lastwire", "Last wire", "KeyQ"), tap("nextwire", "Next wire", "KeyE"),
+    tap("lean", "Lean", "KeyW"), down],
 };
 
 /**

@@ -32,6 +32,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
 - Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
+- A 12-lead with your own hands: ten stickers placed by mouse or finger, ribs found by feel, and a printed tracing that records from wherever you put them (swapped or misplaced wires show).
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
 ### People
@@ -47,6 +48,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
+- The patient care report carries the dispatch times and odometer readings, and you add patient contact time, crew, your signature and the hospital's receiving signature. They are audited with the narrative. Check the time on your watch.
 - Declaring death: feel for a carotid pulse; when there is none, record the death (time off your watch, what you found, your signature). It is audited after filing, and pronouncing someone with a pulse is scored as the failure it is.
 - Refusal of care: when a patient refuses, a form to fill in (orientation, risks explained, patient, witness and crew signatures). It is audited after filing against what was actually asked and true at the signature, and the call ends on scene with no transport.
 - A shift score with a grade after each call.
@@ -54,7 +56,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
 ### Menu and controls
-- Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own.
+- Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own. EMS Station 1 has an awards board in the day room with a plate for each one earned.
 - Story saves can be exported to a file and imported from the Story Mode screen.
 - Weather in settings (clear, rain, fog, snow, heat): the sky and light change, fog shortens the view, rain and snow fall outdoors, rain can be heard, the truck grips less on a wet or snowy road and a partner at the wheel drives slower.
 - Call speed in settings (0.5x to 4x): how fast the patient changes. Walking and driving keep their own pace.
@@ -122,6 +124,11 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The apartment story room is dressed with CC0 Poly Haven furniture (bedside table and lamp, dining table and chairs, shelves, plant), credited on the credits screen.
 - The dorm room story scene is dressed with CC0 Poly Haven models (office desk, lamp, stool, plant, moving boxes).
 - The library story scene has real school chairs and arm desk lamps from Poly Haven (CC0); `polyhaven()` now shares repeated models so they cost little.
+- The coffee shop story scene has Poly Haven (CC0) pedestal tables, wooden chairs and a potted plant at real size.
+- The bar story scene has Poly Haven (CC0) bar stools at the counter and high tables.
+- The diner story scene has Poly Haven (CC0) counter stools.
+- The ED hallway story scene has a Poly Haven (CC0) wheelchair and first aid box at real size.
+- The station breakroom story scene has a Poly Haven (CC0) sofa, table, chairs and television at real size.
 
 ## 3D world
 
@@ -145,6 +152,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits, including doctor coats, nurse scrubs, flight suit, hi-vis jacket, wildland firefighter, chef whites, work shirt, police uniform, parkas, raincoats, leather jacket, dresses, ao dai, sports wear and scrubs with hijab.
 - Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video. A person carrying a stair chair down a flight: feet landing on the treads at 45 steps a minute, arms nearly straight to the handle (the body only; the chair is not in the call yet).
 - Visiting Northwood Credit Union on foot in the story, or choosing to visit it from the week screen, opens a 3D lobby with a cash machine, teller and loan desk. Each screen shows your money, savings and loans, and the bank's actions are done there (click a station or press 1, 2 or 3).
+- Cedar Court Care Home, a one-story nursing home in the city (lobby, day room, nurses' station, corridor with handrails, resident rooms). The nursing home transfer call now happens there, with the patient in a wheelchair and an aide with them.
 
 ## Phone and iPad
 
@@ -201,6 +209,10 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - EMT-B practice questions with spaced repetition, adaptive exams, lectures, daily challenge, Medicdle and question submissions.
 - Medicdle is explained in one line where players first meet it, and its contribution tab reads "Submit a Case".
+
+## Search and link previews
+
+- The front page has a title, description, canonical address, sitemap, structured data and a link preview image (`public/social-card.png`). The first-visit screen names the game and says what it is, so a search engine reads more than the notice.
 
 ## Repo
 
