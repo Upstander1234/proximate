@@ -90,5 +90,18 @@ partner.job = null; given.length = 0; state.t = 0; talk.tick(); state.t = 400;
 v = talk.tick().map((l) => l.say).join(" ");
 ok("and they follow the scenario", /out of her/.test(v) && !/out of him/.test(v), v);
 
+// From a cab seat there is nothing to do for the patient, so nothing is offered.
+let inCab = true;
+talk = make({ seated: () => inCab, away: () => inCab }); partner.job = null; given.length = 0; state.t = 0; state.onSceneAt = null;
+for (const k of Object.keys(seen)) delete seen[k];
+ok("asked what next on the way over, they offer no job", /get there first/.test(await said("what should we do?")));
+ok("and a yes after it orders nothing", /Say again/.test(await said("yes")) && !given.length, given.join());
+ok("a missing reading is not offered to be taken", /Don't have one/.test(await said("What's the pressure?")) && !/want me/i.test(await said("do we have a sugar?")));
+talk.tick(); state.t = 400;
+ok("nor do they speak up with one", !talk.tick().length);
+ok("a plan made on the way is agreed", /Copy/.test(await said("you get a set of vitals and I'll do the history")) && !given.length, given.join());
+inCab = false; state.onSceneAt = 400;
+ok("and starts once they are with the patient", talk.tick().some((l) => /Doing vitals/.test(l.say)) && given.join() === "vitals", given.join());
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

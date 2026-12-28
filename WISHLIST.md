@@ -23,6 +23,7 @@ Which list an item sits in is an estimate.
 
 ## Already lined up
 
+- The game focuses only on the fictional city of Northwood. The real-life protocol and scope choices can be removed. Northwood's protocols and scope are based on the real ones, with some creative liberties.
 - **Important:** things in the game should have real and realistic dimensions.
 - Start in the station: pick the spot from our city map, and let the player explore before the tones drop.
 - Test touch and frame rate on real devices (`?3d&onscene` on the web address starts a call already on scene).
@@ -44,7 +45,7 @@ Which list an item sits in is an estimate.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - 30 outfits that only exist as 2D drawings need 3D versions.
-- People at places (staff at counters, crews at stations) and city sound while walking.
+- People at places (staff at counters, crews at stations).
 
 ## 3. Playable for a friend
 
@@ -92,7 +93,6 @@ Which list an item sits in is an estimate.
 - The team never remarks on a rough bed move (written, but nothing triggers it).
 
 ### People and dialogue
-- Talking to your partner from the cab can still get on-scene offers, like taking vitals on the way over.
 - Callers who describe only what they could see, with different skill and panic levels. Dispatch text should not give away the diagnosis.
 - Partner repeats orders back, asks "say again?", and challenges a bad call.
 - Better local AI dialogue. Never let it invent history or findings.
@@ -310,4 +310,4 @@ If I were choosing only five to add right now:
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others.
-- The other 32 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner is done.
+- The other 31 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.

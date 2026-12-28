@@ -26,6 +26,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ### People
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
 - Talk to your partner from the cab seat; they gesture while they answer.
+- From the cab the partner offers nothing for the patient, and a plan made there starts once they are with the patient.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
@@ -52,6 +53,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - `?3d&onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
 - Medical Education Mode in 3D: pick any written case (grouped by body system, with search and random), or go on shift. Cases not staged by hand are placed in the flat from their own description.
+- The Zero-To-Hero coffee shop story screen has a modeled 3D room (counter with espresso machine, grinders and brewers, menu boards, bar tables, chairs).
 
 ## 3D world
 
@@ -61,6 +63,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - Sound of rooms, streets and footsteps, lighting by time of day.
+- The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
 - Partly cloudy daytime sky from a photograph, with smooth haze at the horizon (no smeared reflection).
 - Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits.

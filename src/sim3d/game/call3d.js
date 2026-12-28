@@ -1170,8 +1170,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const partnerLooked = (ctx) => !!(!PATROL && partner && partnerPerson && ctx.mesh && ctx.distance <= HEARING_M && isUnder(ctx.mesh, partnerPerson.root));
   const partnerTalk = partner ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
     // What the partner can see of the patient, which is what the family sees: call/patientSigns.js.
-    // Nothing from the cab: they cannot see the patient from a seat.
-    signs: () => (mover?.mode === "seat" ? null : patientRt.pres.signs), pr: sc.pr,
+    signs: () => patientRt.pres.signs, pr: sc.pr, seated: () => mover?.mode === "seat", away: () => partnerAway(),
     order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
   function partnerSpeaks(lines) {
     for (const l of lines) {
@@ -1185,9 +1184,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     voice?.speaker.stop();
     partnerTalk.hear(text).then((lines) => { if (!ac.signal.aborted) partnerSpeaks(lines.map((l) => ({ ...l, say: l.say.replace(/</g, "&lt;") }))); });
   }
-  function partnerRefusal(t) {
+  function partnerAway() {
     const at = patientSpine();
-    if (!mover || mover.mode === "seat" || !at || Vector3.Distance(mover.position, at) > 6) return "Your partner is not with the patient.";
+    return !mover || mover.mode === "seat" || !at || Vector3.Distance(mover.position, at) > 6;
+  }
+  function partnerRefusal(t) {
+    if (partnerAway()) return "Your partner is not with the patient.";
     if (sceneUi?.hands.bagHelper) return `${partner.name} is squeezing the bag.`;
     const miss = bagForAction(t.id);
     if (miss && !bagsHere().includes(miss)) return `That is in the ${bagName(miss).toLowerCase()}.`;
@@ -1741,6 +1743,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ambient) {
       const d = world?.doors.nearest(foot.position.x, foot.position.z), at = foot.active ? foot.position : chassis.position;
       ambient.update({ speed: veh.forwardSpeed(), throttle: veh.input.throttle, inCab: earsIn, onFoot: foot.active, indoors,
+        hour: CALL_HOUR, shelter: heard.room === "open" || heard.room === "street" || earsIn ? 0 : 1,
+        zone: world && (() => world.soundZoneAt(at.x, at.z)),
         at: { x: at.x, z: at.z }, surface: heard.surface, cars: traffic?.cars,
         doors: { ...(doors && { driver: doors.isOpen("driver"), side: doors.isOpen("side"), rearDriver: doors.isOpen("rearDriver") }),
           ...(d && { [d.name]: world.doors.isOpen(d.name) }) } });
