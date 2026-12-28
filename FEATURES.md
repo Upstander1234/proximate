@@ -68,6 +68,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero apartment story screen has a modeled 3D room (queen bed, desk, kitchenette, round dining table, window with curtains).
 - The Zero-To-Hero park story screen has a modeled 3D room (riverside path with rail, benches, trees, lamp post, footbridge and a skyline).
 - The Zero-To-Hero bar story screen has a modeled 3D room (back shelves with bottles, bar with stools and foot rail, pendant lamps, high tables).
+- The Zero-To-Hero bikeshop story screen has a modeled 3D room (workbenches, helmet shelves, hung bikes, repair stand and platform bikes).
 
 ## 3D world
 

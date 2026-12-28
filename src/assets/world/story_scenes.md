@@ -23,3 +23,4 @@ and falls back to the 2D picture when it returns null.
 | apartment | apartment.glb | first pass: queen bed, desk, kitchenette, round dining table, window with curtains |
 | park | park.glb | first pass: riverside path with rail, benches, trees, lamp post, footbridge and a skyline |
 | bar | bar.glb | first pass: back shelves with bottles, bar with stools and foot rail, pendant lamps, high tables |
+| bikeshop | bikeshop.glb | first pass: workbenches, helmet shelves, hung bikes, repair stand and platform bikes |
