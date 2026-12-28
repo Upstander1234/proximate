@@ -41,6 +41,16 @@ The partner standing within 1.6 m of the player with no job: on scene while the 
 hall. `partnerMover.update` already received `speaking` for the seated partner; the standing one now uses it too.
 It does not touch a job's pose, the walk, the kneel, the seat or the carry.
 
+## The player's own body
+
+`standIdle(t, { arms: "side" })` is the same stance, breath and weight shift with the arms left as `basePose("stand")` has
+them (nobody gesturing, no clasp: the player is not "standing by"). `player/thirdPerson.js` uses it in the body view when the
+player is still: before, the body froze in a stand pose the moment they stopped (snapping out of the stride), and
+stayed a statue for as long as they stood. It now eases out of the walk (rate 12) and breathes and shifts. The first-person
+body (hands and feet only) is unchanged. `tools/browser/verifyThirdPerson.mjs` checks it in the real game page: the hips go
+5.9 cm over to one foot within a cycle, the feet stay within 0.4 cm, the shoulders rise 2 cm with the breath (all three read 0
+without the change).
+
 ## Checks
 
 `src/scripts/verifyPeoplePose.mjs` ("stand idle": breath rate and travel, the shift's size, length and stillness,
@@ -49,4 +59,4 @@ runs the mover on the work lab (`sim3d-work.html?task=idle`): the feet planted w
 hips' travel and stillness, the breath, the hands, the turn toward a player who moves round them, and the gesture.
 
 Not done: more than one rest posture (hands on the belt, arms folded: the video shows one clinician and one posture),
-a glance away now and then, and the station crew and the bystander on the same body.
+a glance away now and then, and the station crew on the same body (the bystander has its own idle in `pose.js`).

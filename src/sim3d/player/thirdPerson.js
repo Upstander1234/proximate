@@ -9,6 +9,7 @@
 // and free look never meets the head from inside. Its arms
 // fold away while the hands-on arms (people/handsOn.js) are out, so there are never two pairs.
 import { WALK_CYCLE_M } from "../people/clipPose.js";
+import { standIdle } from "../people/standIdle.js";
 import { FreeCamera, Vector3, Ray } from "@babylonjs/core";
 import { spawnPerson } from "../people/person.js";
 import { savedLook, applyLook, bodyMeshOf, DEFAULT_LOOK } from "../ui/customize.js";
@@ -33,7 +34,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
   const cam = new FreeCamera("thirdCam", new Vector3(0, EYE_M, 0), scene);
   cam.minZ = 0.1; // as onFoot.js
   cam.fov = foot.camera.fov;
-  let on = false, person = null, loading = null, phase = 0, last = null, gone = false;
+  let on = false, person = null, loading = null, phase = 0, last = null, gone = false, idleT = 0;
   let chestView = () => false;
   let handsShown = () => false, bodyEye = null, mode = null;
   const own = new Set();
@@ -144,7 +145,11 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     r.rotation.set(0, yaw + Math.PI, 0);
     const moved = last ? Math.hypot(eye.x - last.x, eye.z - last.z) : 0;
     last = { x: eye.x, z: eye.z };
-    if (dt > 0 && moved / dt > 0.2) { phase += moved / STRIDE; person.setPose("walk", phase); } else person.setPose("stand");
+    if (dt > 0 && moved / dt > 0.2) { phase += moved / STRIDE; person.setPose("walk", phase); idleT = 0; }
+    // Standing still in the body view they breathe and shift their weight, and ease out of the stride rather than snap
+    // out of it (standIdle.js); the first-person body is only hands and feet, and stays as it was.
+    else if (mode === "third" && dt > 0) { idleT += dt; person.drive(standIdle(idleT, { arms: "side" }), 1 - Math.exp(-12 * dt)); }
+    else person.setPose("stand");
     if (mode === "first") return;
 
     const pitch = foot.camera.rotation.x; // down is positive

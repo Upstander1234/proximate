@@ -42,8 +42,10 @@ export const CLASP = [[WRIST_X, WRIST_Y - 0.02, WRIST_FWD + 0.04], [-WRIST_X, WR
 /**
  * The pose `t` seconds into the stand. `speaking` 0..1 brings a hand out to gesture; `look` is
  * [pitch, yaw] of the head toward whoever they are attending to (the caller works out where that is).
+ * `arms`: "clasp" (the measured clinician standing by) or "side" (the arms hang as basePose("stand") has them, for a
+ * person who is not standing by: the player's own body waiting between steps. Breath, stance and weight shift stay.)
  */
-export function standIdle(t, { speaking = 0, look = null } = {}) {
+export function standIdle(t, { speaking = 0, look = null, arms = "clasp" } = {}) {
   const p = basePose("stand");
   // The weight shift: the pelvis goes over to one foot and stays, for most of SHIFT_PERIOD_S, then comes back.
   // A smoothstep over about 2 s each way (the measured move), the feet kept where they are by rolling the
@@ -59,9 +61,9 @@ export function standIdle(t, { speaking = 0, look = null } = {}) {
   // Breath: the shoulder line rises and falls (the rig's `lift` moves both shoulder joints).
   p.lift = (BREATH_M / 2) * Math.sin(2 * Math.PI * (BREATH_PER_MIN / 60) * t);
   // Hands clasped low in front; one comes out to gesture while they speak.
-  const [l, r] = CLASP;
-  handsTo(p, [l, r], 1, 0.01);
-  if (speaking > 0.001) {
+  const [l, r] = CLASP, clasp = arms === "clasp";
+  if (clasp) handsTo(p, [l, r], 1, 0.01);
+  if (clasp && speaking > 0.001) {
     const w = clamp(speaking);
     handsTo(p, [[0.2 + 0.05 * Math.sin(t * 4.1), 0.06 * Math.sin(t * 5.3), 0.3], r], w, 0.01);   // the rig's L arm (a person's right, seen from the front) out and moving: a choice
     p.a.Head = [0.05 * Math.sin(t * 6) * w, 0, 0];
