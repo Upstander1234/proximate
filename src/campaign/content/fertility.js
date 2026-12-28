@@ -106,7 +106,7 @@ export default {
 
   locations: {
     familyClinic: {
-      name: "Northwood Family Planning Clinic",
+      name: "Bright Path Family Planning",
       hours: [8, 18],
       blurb: "Contraception counseling, fertility testing, and early prenatal care. Sliding-scale fees.",
       access: () => null,

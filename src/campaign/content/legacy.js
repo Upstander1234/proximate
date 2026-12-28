@@ -710,7 +710,7 @@ function status(g) {
 
 // Locations
 const LOCATIONS = {
-  familyCourt: { name: "Family Court", hours: [8, 17], blurb: "Custody, adoption, and guardianship hearings." },
+  familyCourt: { name: "Northwood Family Court", hours: [8, 17], blurb: "Custody, adoption, and guardianship hearings." },
   elderCare: { name: "Sunrise Senior Living", hours: [8, 20], blurb: "Assisted living and memory care." },
   communityCenter: { name: "Northwood Community Center", hours: [9, 21], blurb: "Parenting classes, family events, and support groups." },
   familyPark: { name: "Heritage Park", hours: [6, 22], blurb: "A quiet place for family gatherings and reunions." },

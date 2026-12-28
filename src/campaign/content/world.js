@@ -196,11 +196,11 @@ const TIES = [
 const STARTING_CASH = 8000; // Business reserve is a game tuning value: no anchor.
 const INITIAL_BUSINESSES = [
   { id: "mara_bakery", name: "Mara's Bakery", placeId: "bakery", owner: "mara_chen", health: BUSINESS_MAX, open: true },
-  { id: "valley_market", name: "Valley Market", placeId: "market", owner: "ben_carter", health: BUSINESS_MAX, open: true },
+  { id: "valley_market", name: "Beacon Street Grocery", placeId: "market", owner: "ben_carter", health: BUSINESS_MAX, open: true },
   { id: "ortiz_garage", name: "Ortiz Repair", placeId: "garage", owner: "rafael_ortiz", health: BUSINESS_MAX, open: true },
   { id: "northwood_clinic", name: "Northwood Family Clinic", placeId: "clinic", owner: "dana_mills", health: BUSINESS_MAX, open: true },
   { id: "town_hall", name: "Northwood Town Hall", placeId: "townhall", owner: "caleb_wright", health: BUSINESS_MAX, open: true },
-  { id: "corner_cafe", name: "Corner Cafe", placeId: "cafe", owner: "nina_patel", health: BUSINESS_MAX, open: true },
+  { id: "corner_cafe", name: "Patel's Cafe", placeId: "cafe", owner: "nina_patel", health: BUSINESS_MAX, open: true },
 ].map((business) => ({ ...business, reserve: STARTING_CASH }));
 
 const MOVERS = [
@@ -619,7 +619,7 @@ const locations = {
     access: (g) => placeOpen(g, "bakery") ? null : "The bakery is closed.",
   },
   market: {
-    name: "Valley Market Outlet",
+    name: "Beacon Street Grocery",
     hours: [SEVEN, TWENTY_TWO],
     blurb: "A local grocery with familiar faces and a careful eye on prices.",
     access: (g) => placeOpen(g, "market") ? null : "The market is closed.",
@@ -643,7 +643,7 @@ const locations = {
     access: (g) => placeOpen(g, "townhall") ? null : "Town Hall is closed.",
   },
   cafe: {
-    name: "Corner Cafe",
+    name: "Patel's Cafe",
     hours: [SEVEN, TWENTY],
     blurb: "A cafe where residents catch up between shifts and errands.",
     access: (g) => placeOpen(g, "cafe") ? null : "The cafe is closed.",

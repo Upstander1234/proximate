@@ -28,13 +28,13 @@ export default {
       access: (g) => null,
     },
     family: {
-      name: "Maple Table",
+      name: "The Long Table",
       hours: [12, 21],
       blurb: "Home-style cooking, booth seating.",
       access: (g) => null,
     },
     bistro: {
-      name: "Bistro",
+      name: "Bistro Alameda",
       hours: [12, 22],
       blurb: "French-inspired small plates, wine list.",
       access: (g) => null,
@@ -46,7 +46,7 @@ export default {
       access: (g) => null,
     },
     venueCafe: {
-      name: "Neighborhood Cafe",
+      name: "Bluebird Cafe",
       hours: [7, 19],
       blurb: "Espresso, pastries, study space.",
       access: (g) => null,

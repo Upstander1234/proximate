@@ -31,7 +31,7 @@ const pack = {
       blurb: "A casual place to hang out with friends.",
     },
     partyHall: {
-      name: "Community hall",
+      name: "Eastside Social Hall",
       travel: 0.75,
       hours: [18, 23],
       blurb: "A roomy space for parties and celebrations.",
