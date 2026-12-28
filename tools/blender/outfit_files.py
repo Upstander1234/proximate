@@ -125,6 +125,8 @@ def neckline(kind, x, front):
 
 
 def margin(part, i):
+    if part["kind"] == "hijab":
+        return hijab_margin(part, i)
     z, x, front = co[i].z, co[i].x, nrm[i].y < 0
     a, bone = abs(x), main[i]
     if part["kind"] == "pants":
@@ -243,6 +245,119 @@ def open_skirt(ob, half):
     bm.free()
 
 
+def slit_skirt(ob, part):
+    """Panels front and back: the sides open below the hip (part["slits"] meters either side of the middle)."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    mid = joint["Hips"].y
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z < 0.55 * H
+                               and abs(f.calc_center_median().y - mid) < part["slits"]], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def around(z, a, gap, tree):
+    """The point gap outside the body at height z, a radians round from the front (toward the wearer's left)."""
+    c = Vector((0, joint["Hips"].y, z))
+    d = Vector((math.sin(a), -math.cos(a), 0))
+    hit = tree.ray_cast(c + d * 0.6, -d, 0.6)[0]
+    return c + d * (((hit - c).length if hit else 0.12) + gap), d
+
+
+def solid(verts, faces, weights, name, material):
+    return G["finish"](name, verts, faces, [weights] * len(verts), material)
+
+
+def box(verts, faces, c, d, w, h, deep):
+    """A pouch: width along the body, height, depth out from it, its inner face centered on c."""
+    side = Vector((-d.y, d.x, 0))
+    base = len(verts)
+    for k in (0, 1):
+        for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            verts.append(c + d * (deep * k) + side * (i * w / 2) + Vector((0, 0, j * h / 2)))
+    for f in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
+        faces.append(tuple(base + i for i in f))
+
+
+def belt(name, part, material):
+    """A duty belt or a fanny pack's strap: a 5.7 cm band round the waist with pouches, at real sizes (meters).
+    part["pouches"]: [degrees round from the front, width, height, depth]."""
+    z, tall, N = part.get("at", 0.595) * H, part.get("tall", 0.057), 48
+    verts, faces = [], []
+    for row in (-0.5, 0.5):
+        for k in range(N):
+            verts.append(around(z + row * tall, k / N * 2 * math.pi, part.get("ease", 0.02), G["tree"])[0])
+    for k in range(N):
+        q = (k + 1) % N
+        faces.append((k, q, q + N, k + N))
+    for deg, w, h, deep in part.get("pouches", []):
+        c, d = around(z, math.radians(deg), part.get("ease", 0.02) - 0.004, G["tree"])
+        box(verts, faces, c, d, w, h, deep)
+    return solid(verts, faces, {"Hips": 1.0}, name, material)
+
+
+def scarf(name, part, material):
+    """A scarf wound once round the neck, one end hanging down the chest."""
+    z, N, M, r = 0.838 * H, 32, 8, 0.026
+    verts, faces = [], []
+    for k in range(N):
+        a = k / N * 2 * math.pi
+        front = max(0.0, math.cos(a))
+        c, d = around(z - 0.022 * front, a, r - 0.006, skin)
+        for j in range(M):
+            t = j / M * 2 * math.pi
+            verts.append(c + d * (math.cos(t) * r) + Vector((0, 0, math.sin(t) * r)))
+    for k in range(N):
+        for j in range(M):
+            a, b = k * M + j, k * M + (j + 1) % M
+            c, d = ((k + 1) % N) * M + (j + 1) % M, ((k + 1) % N) * M + j
+            faces.append((a, d, c, b))
+    base, ROWS = len(verts), 10
+    for j in range(ROWS + 1):
+        zz = z - 0.03 - (z - part.get("end", 0.64) * H) * j / ROWS
+        for x in (0.02, 0.055, 0.09):
+            hit = skin.ray_cast(Vector((x, -0.6, zz)), Vector((0, 1, 0)), 1.0)[0]
+            verts.append(Vector((x, (hit.y if hit else -0.1) - part.get("ease", 0.045), zz)))
+    for j in range(ROWS):
+        for i in range(2):
+            q = base + j * 3 + i
+            faces.append((q, q + 3, q + 4, q + 1))
+    return solid(verts, faces, {"Chest": 0.7, "Spine": 0.3}, name, material)
+
+
+def drape(ob, gap, times=60):
+    """Cloth that stands off what is under it (a head covering): smoothed, then kept gap outside the skin. Over
+    the ears it is only smoothed, so that they do not stand out through it (the skin under it is not drawn)."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    ear = lambda c: 0.885 * H < c.z < 0.97 * H and abs(c.x) > 0.05
+    ears = {v for v in bm.verts if ear(v.co)}
+    for _ in range(times):
+        new = {v: v.co.lerp(sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges), 0.6)
+               for v in bm.verts if v.link_edges and not v.is_boundary}
+        for v, c in new.items():
+            hit, n, _, _ = skin.find_nearest(c, 0.1)
+            if v not in ears and hit is not None and (c - hit).dot(n) < gap:
+                c = c + n * (gap - (c - hit).dot(n))
+            v.co = c
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def hijab_margin(part, i):
+    """A head covering: everything above the chest but the face and the arms."""
+    if ARM[i] is not None:
+        return -0.1
+    z, x = co[i].z, co[i].x
+    m = z - part.get("hem", 0.765) * H
+    if co[i].y < joint["Head"].y - 0.015:  # the face, from the brow to the chin
+        m = min(m, (math.hypot(x / 0.064, (z - 0.916 * H) / 0.08) - 1) * 0.06)
+    return m
+
+
+skin = G["skin_tree"]
+SHELLS = {"pants", "top", "hijab"}
 ring0 = G["ring"]
 
 
@@ -260,9 +375,18 @@ def build(outfit):
         G["ring"] = lambda z, ease, more=more: ring0(z, ease + more)
         # So is a shirt worn under another top: draped, it came through the one over it at the sides.
         under = own and part["kind"] == "top" and any(p["kind"] == "top" for p in MORE[outfit]["parts"][i + 1:])
-        ob = (G["skirt"] if part["kind"] == "skirt" else G["shell"])(("base" + name) if plain or under else name, part, m)
+        if part["kind"] in ("belt", "scarf"):
+            ob = {"belt": belt, "scarf": scarf}[part["kind"]](name, part, m)
+        else:
+            ob = (G["skirt"] if part["kind"] == "skirt" else G["shell"])(("base" + name) if plain or under else name, part, m)
         if part["kind"] == "skirt" and part.get("open"):
             open_skirt(ob, part["open"])
+        if part["kind"] == "skirt" and part.get("slits"):
+            slit_skirt(ob, part)
+        if part["kind"] == "hijab":
+            drape(ob, part["ease"])
+        if "rough" in part:  # leather and rain cloth shine
+            m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = part["rough"]
         ob.name = ob.data.name = name
         fit_shoulders(ob, part)
         obs.append(ob)
@@ -309,11 +433,15 @@ def own_cover(outfit):
             inside = 0.018 if name == "body" or abs(co[p].x) <= 0.1 else -0.012  # as for hide2 below
             if any(covered(p, part, inside) for part in MORE[outfit]["parts"]):
                 bits[i >> 3] |= 1 << (i & 7)
+        if name in MORE[outfit].get("noBase", []):  # the outfit is the underwear: none of that base layer
+            bits = bytearray(b"\xff" * len(bits))
         masks[name] = base64.b64encode(bytes(bits)).decode("ascii")
     return masks
 
 
 def covered(p, part, inside):
+    if part["kind"] in ("belt", "scarf"):
+        return False
     if part["kind"] == "skirt":
         if part.get("open"):  # an open coat: what it hangs over is dressed already, or shows
             return False
