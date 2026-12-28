@@ -35,6 +35,7 @@ const SESSIONS = {
  *   ring      the interaction menu is open
  *   session   a key of SESSIONS while the player's hands are in a close-up, else null
  *   onFoot    walking, as against sitting in the ambulance
+ *   holdingCot the cot is in the player's hands
  *   cuff      a manual BP cuff is on the arm
  *   bag       the mask is on and nobody else is squeezing
  *   radio     the radio patch can be opened now
@@ -54,6 +55,7 @@ export function touchLayout(ctx = {}) {
     tap("view", "View", "KeyC"),
     tap("pause", "Pause", "Escape"),
   ];
+  if (ctx.holdingCot) buttons.push(tap("letgo", "Let go of cot", "KeyE"));
   if (ctx.cuff) {
     buttons.push(held("pump", "Pump cuff", "KeyH"), held("valve", "Open valve", "KeyV"),
       held("dump", "Dump cuff", "KeyV", { also: ["ShiftLeft"] }), tap("markbp", "Note BP", "KeyM"));

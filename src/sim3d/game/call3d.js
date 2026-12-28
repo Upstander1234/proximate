@@ -907,7 +907,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   /** Call after the player has moved: a wall in front of the cot stops both. */
   function pushCot() {
     if (!holdingCot) return;
-    if (!foot.active || cot.state.site !== "ground") { holdingCot = false; return; }
+    // Getting into the cab lets go of it, and it is not left free to roll.
+    if (!foot.active || cot.state.site !== "ground") { holdingCot = false; cot.setBrake(true); return; }
     const f = foot.yaw, p = foot.position, ahead = new Vector3(Math.sin(f), 0, Math.cos(f));
     // The ambulance body counts as a wall: the cot meets the back bumper, it does not go into it.
     const hit = scene.pickWithRay(new Ray(new Vector3(p.x, p.y - 1.1, p.z), ahead, 2.3), (m) => m.checkCollisions && m.isEnabled());
@@ -917,8 +918,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   if (cot) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
-    if (ctx.self) return holdingCot ? [{ id: "cot_hold", label: "Let go of the cot", run: holdCot }] : [];
-    return !holdingCot && cot.state.site === "ground" && cotNear(foot.position, 2.2) ? [{ id: "cot_hold", label: "Take hold of the cot", run: holdCot }] : [];
+    // With the cot in hand, setting it down is offered wherever the player looks, on both rings.
+    if (holdingCot) return [{ id: "cot_hold", label: "Let go of the cot", run: holdCot }];
+    return !ctx.self && cot.state.site === "ground" && cotNear(foot.position, 2.2) ? [{ id: "cot_hold", label: "Take hold of the cot", run: holdCot }] : [];
   });
 
   // Street doors of buildings.
@@ -1411,6 +1413,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         ring: menu.isOpen,
         session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
         onFoot: foot.active,
+        holdingCot,
         cuff: !!h?.cuff,
         bag: !!sceneUi?.bagging && !h?.bagHelper,
         radio: !!transportUi && transport.state.phase === "transporting",
