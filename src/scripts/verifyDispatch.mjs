@@ -85,7 +85,7 @@ const n = s.dispatch.create(call.id, {}, now);
 s.dispatch.assign(n, "medic1", now);
 s.dispatch.send(n, now);
 for (let i = now + 1; i < now + 800; i++) s.step(i);
-check("a session runs a call from ring to on scene", s.dispatch.incidentById(n).status === "onscene", s.dispatch.incidentById(n).status);
+check("a session runs a call from ring to on scene", s.dispatch.incidentById(n).times.onscene != null, s.dispatch.incidentById(n).status);
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
