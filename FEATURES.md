@@ -115,6 +115,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Story progress in the open week is saved as it happens, so a reload keeps it.
 - The unit screen shows once, when an arriving unit first takes command from you. Later arrivals are log lines.
 - The crew never gives a sedating drug (midazolam, ketamine, olanzapine, fentanyl, morphine) without your order. They say they would, then wait, and take that go-ahead even if they outrank you.
+- Call screen panel buttons stay in place while crew work; the crew working list sits under the open panel.
 
 ## Physiology engine
 
