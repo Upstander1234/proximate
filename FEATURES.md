@@ -65,6 +65,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero grocery story screen has a modeled 3D room (two aisle gondolas with stocked shelves, end shelving, a basket).
 - The Zero-To-Hero library story screen has a modeled 3D room (window wall, bookcases, lamp-lit study tables with chairs, computer desks).
 - The Zero-To-Hero apartment story screen has a modeled 3D room (queen bed, desk, kitchenette, round dining table, window with curtains).
+- The Zero-To-Hero park story screen has a modeled 3D room (riverside path with rail, benches, trees, lamp post, footbridge and a skyline).
 
 ## 3D world
 
