@@ -134,7 +134,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Near-duplicate and placeholder place names.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
-- The gear-up button moves.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
 - Public transport not linked to travel; travel time uses straight-line distance.
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.

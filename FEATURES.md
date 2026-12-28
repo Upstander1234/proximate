@@ -122,6 +122,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Call screen panel buttons stay in place while crew work; the crew working list sits under the open panel.
 - The campus library scene's narration agrees with itself when your partner has no name ("they approach").
 - Putting on a dress takes off the coat or jacket too, and you can put it back on over the dress.
+- The button on the gear-up screen stays where it is as you make your picks.
 
 ## Physiology engine
 
