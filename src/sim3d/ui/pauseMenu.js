@@ -4,6 +4,7 @@ import { aiRows } from "./aiSettings.js";
 import { ensureLook } from "./look.js";
 import { isTouchDevice } from "./touchControls.js";
 import { toggleFullScreen } from "../player/keyGuard.js";
+import { KEY_LIST } from "./keyList.js";
 
 const KEY = "proximate3d.renderDistance";
 export const RENDER_DISTANCES = [150, 300, 600, 1200]; // m
@@ -14,7 +15,7 @@ const load = () => {
   try { const v = Number(localStorage.getItem(KEY)); return RENDER_DISTANCES.includes(v) ? v : def; } catch { return def; }
 };
 
-export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDistance, leaveNote = "This call will not be finished." }) {
+export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDistance, showKeys = false, leaveNote = "This call will not be finished." }) {
   let distance = load(), open = false;
   ensureLook();
   const el = document.createElement("div");
@@ -42,15 +43,27 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
   // never fires for it: the menu asks here. Stay sits where Leave was, so a double tap stays.
   const leavePage = () => [head("Leave?"), label(leaveNote), button("Yes, leave", () => onLeave?.()),
     button("Stay", () => show("main"), { go: true })];
+  // The driving and radio keys (keyList.js). Only offered with a keyboard.
+  const keyRow = ([key, does]) => {
+    const row = Object.assign(document.createElement("div"), { className: "px-row" });
+    row.style.justifyContent = "flex-start";
+    const kbd = Object.assign(document.createElement("kbd"), { textContent: key, className: "px-num" });
+    kbd.style.cssText = "text-align:left;min-width:7.5em;flex:none";
+    row.append(kbd, Object.assign(document.createElement("span"), { textContent: does }));
+    return row;
+  };
+  const keysPage = () => [head("Keys"), ...KEY_LIST.flatMap((g) => [label(g.title), ...g.rows.map(keyRow)]),
+    button("Back", () => show("main"))];
   function show(page) {
     const size = settings?.get().textSize ?? 1; // applied per page, so a slider does not move under the finger
     panel.style.zoom = String(size);
     panel.style.maxHeight = `${88 / size}vh`;
     panel.style.width = `min(420px,${90 / size}vw)`;
-    panel.replaceChildren(...(page === "leave" ? leavePage() : page === "settings"
+    panel.replaceChildren(...(page === "leave" ? leavePage() : page === "keys" ? keysPage() : page === "settings"
       ? [head("Settings"), label("Render distance"), distanceRow(), ...(settings ? [...settingsRows(settings), button("Reset to defaults", () => { settings.reset(); show("settings"); })] : []),
         ...(ai ? aiRows(ai, () => show("settings")) : []), button("Back", () => show("main"), { key: "Esc" })]
       : [head("Paused"), button("Resume", () => set(false), { go: true, key: "Esc" }), button("Settings", () => show("settings")),
+        ...(showKeys && !isTouchDevice() ? [button("Keys", () => show("keys"))] : []),
         // Full screen also lets the game keep the close-tab shortcuts (Chrome and Edge).
         ...(document.fullscreenEnabled ? [button(document.fullscreenElement ? "Leave full screen" : "Full screen", () => toggleFullScreen())] : []),
         button("Leave", () => show("leave"))]));
