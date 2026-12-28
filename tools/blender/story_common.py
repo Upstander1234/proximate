@@ -152,3 +152,29 @@ def bicycle(tag, x, y, z0, m, frame, flip=1, lean=0.0):
            tube(f"{tag}Stem", head, (x, head[1] + 0.02 * f, head[2] + 0.1), 0.012, m["tire"]),
            box(f"{tag}Saddle", x - 0.07, x + 0.07, seat[1] - 0.12, seat[1] + 0.1, seat[2] + 0.02, seat[2] + 0.06, m["tire"], 0.01)]
     return out
+
+
+def van(tag, x, y, yaw, m, body="van", stripe="stripe"):
+    """A transfer or ambulance van: 5.9 m long along y (front toward -y), cab, box body, a stripe and four 0.7 m wheels, pivoting at the floor."""
+    parts_ = []
+
+    def b(name, x0, x1, y0, y1, z0, z1, mat, bev=0.05):
+        parts_.append(box(f"{tag}{name}", x0, x1, y0, y1, z0, z1, mat, bev))
+
+    b("Body", -1.05, 1.05, -1.2, 2.9, 0.55, 2.55, m[body], 0.1)
+    b("Cab", -1.0, 1.0, -2.9, -1.2, 0.55, 1.7, m[body], 0.12)
+    b("Windshield", -0.9, 0.9, -2.92, -2.6, 1.15, 1.6, m["dark"], 0.03)
+    b("Grille", -0.8, 0.8, -2.95, -2.88, 0.7, 1.0, m["dark"], 0.02)
+    b("Bumper", -1.0, 1.0, -3.0, -2.85, 0.45, 0.7, m["dark"], 0.04)
+    b("Stripe", -1.06, 1.06, -2.6, 2.9, 1.1, 1.3, m[stripe], 0)
+    b("Lightbar", -0.7, 0.7, -0.3, 0.1, 2.55, 2.68, m["red"], 0.02)
+    for k, (wx, wy) in enumerate(((-1.0, -1.9), (1.0, -1.9), (-1.0, 1.9), (1.0, 1.9))):
+        parts_.append(ring(f"{tag}Tire{k}", wx, wy, 0.35, 0.28, 0.1, m["tire"]))
+        parts_.append(cyl(f"{tag}Rim{k}", wx, wy, 0.2, 0.5, 0.2, m["rim"], 10))
+        parts_[-1].rotation_euler = (0, math.radians(90), 0)
+    car = join(f"{tag}Van", parts_)
+    bpy.context.scene.cursor.location = (0, 0, 0)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+    car.rotation_euler = (0, 0, yaw)
+    car.location = (x, y, 0)
+    return car
