@@ -34,7 +34,6 @@ Which list an item sits in is an estimate.
 - Street names such as "3nd Avenue" and "East 4st Avenue".
 - The sidewalk slab runs under building fronts set back less than 2.5 m.
 - The bathroom mirror cabinet opens onto nothing.
-- Moving the mouse during a hands-on close-up may also turn the body.
 - The 3D game only shows up with `?3d` on the web address. Decide how a friend gets to it.
 
 ## 2. Looks
