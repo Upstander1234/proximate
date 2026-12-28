@@ -57,4 +57,4 @@ A scene can place Poly Haven models (CC0, `polyhaven()` in `tools/blender/story_
 
 ## Our own models
 
-What no CC0 library has is modeled here at real size. `tools/blender/gym_kit.py` (treadmill 0.9 x 2.0 x 1.4 m, four-post power rack with hole lines and a loaded 2.2 m Olympic bar, flat bench, two-tier dumbbell rack, kettlebells, rolled mats) is used by the rec center.
+What no CC0 library has is modeled here at real size. `tools/blender/gym_kit.py` (treadmill 0.9 x 2.0 x 1.4 m, four-post power rack with hole lines and a loaded 2.2 m Olympic bar, flat bench, two-tier dumbbell rack, kettlebells, rolled mats) is used by the rec center. The lecture hall has modeled auditorium seats (cushion, leaning back with headrest, armrests on standards).

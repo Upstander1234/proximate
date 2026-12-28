@@ -140,6 +140,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Station training room: CC0 plastic chairs at the tables
 - EMS station bay: CC0 tool cart, toolbox, extinguisher, first aid box and day room armchair
 - The rec center story scene has modeled gym equipment at real size: treadmills with consoles and rails, a power rack with a loaded barbell, a dumbbell rack, a bench, kettlebells and mats (`tools/blender/gym_kit.py`).
+- The lecture hall story scene has modeled auditorium seats with headrests, armrests and standards.
 
 ## 3D world
 
