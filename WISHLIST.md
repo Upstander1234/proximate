@@ -249,7 +249,7 @@ Rough names only; check the code before building, since some have shipped.
 
 ### People and AI
 - NPCs other than the caller remember previous interactions with the player too (partners, ED staff, patients seen again, neighbors).
-- Civilians should react to emergencies naturally, including helping, panicking, fleeing, filming, interfering or refusing assistance. Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
+- Civilians should also react by helping, panicking, interfering or refusing assistance (passers-by already watch, film, walk off and jump clear). Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
 - NPCs should have individual schedules, jobs, homes, relationships and daily routines.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.
