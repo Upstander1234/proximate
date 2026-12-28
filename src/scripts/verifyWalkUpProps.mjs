@@ -8,7 +8,7 @@
 //
 // No Babylon here: the .glb is parsed straight out of its JSON chunk, so this runs under plain node.
 import { existsSync } from "node:fs";
-import { boundsOf } from "./_glbBounds.mjs";
+import { boundsOf, trianglesOf } from "./_glbBounds.mjs";
 import { walkUpPlan } from "../sim3d/world/walkUpPlan.js";
 import { MODELS, BOXES, MAX_DISTORTION, CLUE_PROPS, clueShows } from "../sim3d/world/walkUpPropModels.js";
 import { STAGING } from "../sim3d/call/scenario3d.js";
@@ -166,6 +166,73 @@ check("and a sofa squeezed into a chair fails it too", sofaAsChair.spread > MAX_
   const covered = plan.props.filter((q) => Math.abs(q.x - x) < q.w / 2 && Math.abs(q.z - z) < q.d / 2 && !(q.lift > 0.3));
   check("a syringe on the other side of him would land on the bath mat", covered.some((q) => q.id === "bathMat"),
     covered.map((q) => q.id).join(", ") || "clear");
+}
+
+// ---- what a clue object is standing on ------------------------------------------------------------
+// A piece's box is as tall as the tallest part of its model, which is not where its top surface is:
+// a sink's box ends at the top of the tap. So a thing set on a piece is held to the model's own
+// triangles, turned and stretched the way walkUpProps.js draws them. A thing within 2 cm of y 0 is on the floor.
+const RESTS_WITHIN = 0.005;
+
+/** The model's triangles in its piece's box: x and z from the middle, y up from the floor. */
+function surfaceOf(q) {
+  const row = MODELS[q.id];
+  if (!row) return null;   // drawn as its box, so the top is the box's height
+  const [f, yawDeg, tiles] = row;
+  const { s } = fit(q, row), { lo, hi } = boundsOf(file(f));
+  const c = Math.cos(yawDeg * Math.PI / 180), n = Math.sin(yawDeg * Math.PI / 180);
+  const out = [];
+  for (const tri of trianglesOf(file(f))) for (let i = 0; i < tiles; i++) {
+    out.push(tri.map(([px, py, pz]) => {
+      // Babylon's glTF root mirrors x.
+      const x = -(px - (lo[0] + hi[0]) / 2) * s[0], y = (py - lo[1]) * s[1], z = (pz - (lo[2] + hi[2]) / 2) * s[2];
+      return [-q.w / 2 + (q.w / tiles) * (i + 0.5) + x * c + z * n, y, -x * n + z * c];
+    }));
+  }
+  return out;
+}
+
+/** The highest surface straight under (x, z), or -Infinity over nothing. */
+function topAt(tris, x, z) {
+  let top = -Infinity;
+  for (const [a, b, c] of tris) {
+    const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if (Math.abs(d) < 1e-12) continue;   // seen edge on: a wall, not something to stand on
+    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d;
+    const w = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d;
+    if (u < -1e-9 || w < -1e-9 || u + w > 1 + 1e-9) continue;
+    top = Math.max(top, u * a[1] + w * b[1] + (1 - u - w) * c[1]);
+  }
+  return top;
+}
+
+/** The highest surface under any part of a thing's footprint. */
+function under(host, row) {
+  const tris = surfaceOf(host);
+  if (!tris) return host.h;
+  const { ext } = boundsOf(file(row.file));
+  const yaw = (row.yaw ?? 0) * Math.PI / 180;
+  const [ax, , az] = row.at;
+  let top = -Infinity;
+  for (let i = -2; i <= 2; i++) for (let k = -2; k <= 2; k++) {
+    const x = (i / 2) * ext[0] * 0.45, z = (k / 2) * ext[2] * 0.45;
+    top = Math.max(top, topAt(tris, ax + x * Math.cos(yaw) + z * Math.sin(yaw), az - x * Math.sin(yaw) + z * Math.cos(yaw)));
+  }
+  return top;
+}
+
+for (const [slot, rows] of Object.entries(CLUE_PROPS)) for (const row of rows) {
+  if (row.room || !(row.at?.[1] > 0.02)) continue;   // on the floor under or beside its piece
+  const host = row.host ? byId.get(row.host) : slotHost(slot);
+  const top = under(host, row);
+  check(`${slot}: ${row.file.split("/").pop()} rests on the ${host.id}, not above or inside it`,
+    Math.abs(row.at[1] - top) <= RESTS_WITHIN, `y ${row.at[1]}, surface ${top.toFixed(3)}`);
+}
+{
+  const atTapHeight = { file: "clues/pillBottle", at: [0.1, byId.get("vanity").h, -0.08] };
+  const top = under(byId.get("vanity"), atTapHeight);
+  check("a bottle at the height of the vanity's box would hang over the basin",
+    atTapHeight.at[1] - top > RESTS_WITHIN, `${((atTapHeight.at[1] - top) * 1000).toFixed(0)} mm of air`);
 }
 
 // ---- which call a clue prop belongs in ---------------------------------------------------------

@@ -80,6 +80,11 @@ export const BOXES = {
  * carrying the slot, for something taken out of one thing and put down on another. `yaw` and
  * `tilt` are degrees.
  *
+ * On a piece drawn as a model, y is the height of the model's surface under the thing, not the
+ * box's height. The box is as tall as the tallest part of the model (a sink's is the top of its
+ * tap), so a thing placed at the box's top hangs in the air. src/scripts/verifyWalkUpProps.mjs
+ * measures every row against the model's own triangles.
+ *
  * `when` is what has to have happened before it can be seen:
  *   sight  in plain view from the moment the crew walk in
  *   found  only once that place has actually been gone through
@@ -126,23 +131,25 @@ export const CLUE_PROPS = {
     { file: "clues/foilSquare", at: [0.14, 0, -0.21], yaw: 35, when: "sight" },
   ],
   // "His phone face down. The screen wakes."
-  counter: [{ file: "clues/phone", at: [0.22, 0.92, -0.06], yaw: 20, when: "sight" }],
+  counter: [{ file: "clues/phone", at: [0.36, 0.79, -0.06], yaw: 20, when: "sight" }],
   // "A delivery receipt printed at 6:48 PM, and the food still in the box beside it."
   diningTable: [
     { file: "clues/receipt", at: [-0.22, 0.74, 0.08], yaw: 8, when: "sight" },
     { file: "clues/takeoutBox", at: [0.15, 0.74, -0.02], yaw: -12, when: "sight" },
   ],
-  // "A pharmacy bottle in his name": out of the mirrored cabinet and stood on the basin below it,
+  // "A pharmacy bottle in his name": out of the mirrored cabinet and stood on the basin's ledge,
   // once somebody has actually gone through the cabinet.
-  mirrorCabinet: [{ file: "clues/pillBottle", host: "vanity", at: [0.1, 0.86, -0.08], yaw: 0, when: "found" }],
-  // "an empty blister card with the foil pushed through", under the take-out boxes: only once
-  // somebody has gone through the bin.
-  kitchenBin: [{ file: "clues/blisterCard", at: [0.04, 0.6, 0.03], yaw: 25, tilt: 12, when: "found" }],
+  mirrorCabinet: [{ file: "clues/pillBottle", host: "vanity", at: [0.11, 0.78, -0.19], yaw: 0, when: "found" }],
+  // "an empty blister card with the foil pushed through": out from under the take-out boxes and
+  // put down on the lid, only once somebody has gone through the bin. The model's top is shut, so
+  // a card any lower is inside it and cannot be seen.
+  kitchenBin: [{ file: "clues/blisterCard", at: [0.04, 0.663, 0.03], yaw: 25, tilt: 12, when: "found" }],
   // "A blue inhaler and a folded hospital discharge paper", out of the bag and put down beside it.
   backpack: [
     { file: "clues/inhaler", at: [0.27, 0, 0.02], yaw: 30, when: "found" },
     { file: "clues/paperFold", at: [0.36, 0, -0.11], yaw: 25, when: "found" },
   ],
-  // "A prescription bottle with somebody else's name on it. Empty." Out of the drawer, on the top.
-  dresser: [{ file: "clues/pillBottle", at: [0, 0.82, 0.2], yaw: 0, when: "found" }],
+  // "A prescription bottle with somebody else's name on it. Empty." Out of the drawer, on the top,
+  // at the front edge.
+  dresser: [{ file: "clues/pillBottle", at: [-0.17, 0.7, 0.2], yaw: 0, when: "found" }],
 };
