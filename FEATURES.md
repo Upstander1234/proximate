@@ -91,6 +91,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
 - One save shared with the 2D game, and a written review after a shift.
 - The phone, shops, car dealer, garage, job and course boards and story minigames open over the 3D city on the same save (the 2D screens for now).
+- A new story can start at the opening chapters from the 3D menu, and a story saved partway through them continues there.
 
 ## 2D game
 

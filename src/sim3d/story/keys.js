@@ -19,5 +19,5 @@ export const screenKey = (g, panel) => (isOpenWeek(g) ? panel || "hub" : g?.phas
 export function resumePhase(g) {
   if (g.phase === "shiftSummary") return "shiftSummary";
   if (g.life) return "life";
-  return /^(campaign|lifePath|lifeDifficulty)/.test(g.phase || "") ? g.phase : "station";
+  return /^(campaign|lifePath|lifeDifficulty|disclaimer)/.test(g.phase || "") ? g.phase : "station";
 }

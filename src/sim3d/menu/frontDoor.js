@@ -10,16 +10,23 @@ export const seenDisclaimer = () => { try { return !!localStorage.getItem(DISCLA
 /** A save the 3D life can open: Zero-To-Hero once the open week has started (the same test as lifeWorld.isLifeSave). */
 export const isLifeState = (g) => !!g?.life?.location && LOCATIONS[g.life.location] != null;
 
-/** The save slots for the Story Mode screen: 3D-ready lives first, newest first, and how many 2D-only stories were left out. */
+/**
+ * The save slots for the Story Mode screen: lives in the open week (3D-played first, then newest),
+ * stories still in their opening chapters (`chapters`), and how many saves are not in the open week.
+ */
 export function storySlots(metas = listSaves(), load = loadSave) {
-  const lives = [];
+  const lives = [], chapters = [];
   let early = 0;
   for (const m of metas) {
     const g = load(m.id);
     if (isLifeState(g)) lives.push({ id: m.id, name: m.name || "Zero-To-Hero", updatedAt: m.updatedAt ?? 0, mode: renderModeOf(m), day: g.life?.day ?? 1, path: g.lifePath });
-    else if (g?.learningMode === "zth" || m.gmode === "career") early++;
+    else if (g?.learningMode === "zth" || m.gmode === "career") {
+      early++;
+      if (g?.learningMode === "zth") chapters.push({ id: m.id, name: m.name || "Zero-To-Hero", updatedAt: m.updatedAt ?? 0 });
+    }
   }
   lives.sort((a, b) => (b.mode === "3d") - (a.mode === "3d") || b.updatedAt - a.updatedAt);
-  return { lives, early };
+  chapters.sort((a, b) => b.updatedAt - a.updatedAt);
+  return { lives, chapters, early };
 }
 
