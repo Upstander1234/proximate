@@ -5,7 +5,8 @@ import { trafficAt } from "./clock.js";
 
 // [A] Lights and siren save roughly a fifth of a drive: traffic costs half as much and the unit
 // runs a little over the limit.
-const SIREN_SPEEDUP = 1.15, SIREN_TRAFFIC_SHARE = 0.5;
+const SIREN_SPEEDUP = 1.15;
+export const SIREN_TRAFFIC_SHARE = 0.5;
 
 const cache = new WeakMap();
 
