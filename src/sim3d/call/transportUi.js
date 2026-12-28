@@ -16,6 +16,8 @@ import { REVIEW_STYLES, callMoments, callStory, clockText, givenText, plain, rea
 import { scoreHandoff, handoffLines } from "./handoffScore.js";
 import { blankRefusal, canFile, offerPen, reviewRefusal, refusalLines, ORIENTATION } from "./refusalForm.js";
 import { createFormFields } from "../ui/formFields.js";
+import { DEATH_SIGNS, blankDeath, canPronounce, reviewDeath, deathLines } from "./deathForm.js";
+import { clockHM, clockMinutes } from "./callClock.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // How long the replay holds each moment.
@@ -43,7 +45,8 @@ function speechRecognizer() {
 }
 
 export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body,
-  refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {} }) {
+  refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
+  lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14 }) {
   ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
@@ -166,11 +169,11 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const typing = which === "handoff" || which === "radio" || which === "chart" || which === "bay";
     body.style.display = which === "handoff" || which === "chart" || form ? "none" : "block";
     entry.style.display = typing ? "block" : "none";
-    pick.style.display = (which === "handoff" || which === "refusal") && impressions.length ? "block" : "none";
+    pick.style.display = (which === "handoff" || which === "refusal" || which === "death") && impressions.length ? "block" : "none";
     talk.style.display = which === "radio" && speechRecognizer() ? "inline-block" : "none";
     entry.rows = which === "bay" ? 3 : 8;
     entry.setAttribute("aria-label", which === "bay" ? "Your answer" : "Your report");
-    shut.style.display = which === "radio" || which === "refusal" ? "inline-block" : "none";
+    shut.style.display = which === "radio" || which === "refusal" || which === "death" ? "inline-block" : "none";
     act.disabled = false;
     act.textContent = label;
     act.onclick = onPress;
@@ -348,7 +351,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   function debriefText() {
     const { d, verdict: r, chosen } = review;
     const sections = [];
-    if (refusalReview) sections.push(refusalLines(refusalReview).join("\n"));
+    if (sceneLines) sections.push(sceneLines.join("\n"));
     if (r) {
       sections.push([`What it was: ${r.truth}`, `Your impression: ${chosen ?? "none declared"}${r.correct ? " (correct)" : ""}`,
         ...(r.died && r.cause ? [plain(r.cause)] : []), ...(r.notes ?? []).map(plain)].join("\n"));
@@ -477,8 +480,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     show("chartReview", "Chart review", `${chart}\n\n${reviewLines(chartReview).join("\n")}`, "Close", () => finish());
   }
 
-  // --- the call that ends on scene: a signed refusal (call/refusalForm.js) -----------------------
-  let disposition = null, refusalReview = null, draft = null;
+  // --- a call that ends on scene: a signed refusal or a death (refusalForm.js, deathForm.js) ------
+  let disposition = null, sceneReview = null, sceneLines = null, draft = null, deathDraft = null;
   const onScene = () => transport.state.phase === "scene" || transport.state.phase === "loading";
   /** The form stays as written if the crew put it down and go back to the patient. */
   function openRefusal() {
@@ -513,15 +516,43 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const { capacity } = refusalNow();
     if (!capacity.has) { note("The patient can no longer follow this well enough to sign. A refusal cannot be taken."); draft.signed = false; hide(); return false; }
     disposition = "refused";
-    refusalReview = reviewRefusal(draft, {
+    sceneReview = reviewRefusal(draft, {
       patientName: patient.name, capacity,
       asked: events.filter((e) => e.kind === "orientation").map((e) => e.id),
       measured: Object.keys(observed() ?? {}),
       naloxone: treatments().some((d) => d.id === "naloxone_in"),
     });
+    sceneLines = refusalLines(sceneReview);
+    closeCall();
+    return true;
+  }
+  function closeCall() {
     events.push({ t: now(), kind: "disposition", id: disposition });
     report = buildReport();
     openDebrief();
+  }
+  function openDeath() {
+    if (screen || disposition || !onScene()) return false;
+    deathDraft ??= blankDeath();
+    const form = createFormFields([
+      { id: "time", type: "text", label: "Time of death", value: deathDraft.time },
+      { type: "heading", label: "Found" },
+      ...DEATH_SIGNS.map((d) => ({ id: d.id, type: "check", label: d.label, value: deathDraft[d.id] })),
+      { type: "heading", label: "Signature" },
+      { id: "crew", type: "text", label: "Crew signature", value: deathDraft.crew },
+    ]);
+    const keep = () => { Object.assign(deathDraft, form.values()); };
+    form.node.addEventListener("input", keep);
+    form.node.addEventListener("change", keep);
+    show("death", "Record of death", "", "Record the death", () => { keep(); fileDeath(); }, form);
+    return true;
+  }
+  function fileDeath() {
+    if (screen !== "death" || !canPronounce(deathDraft)) return false;
+    disposition = "deceased";
+    sceneReview = reviewDeath(deathDraft, { events, at: clockMinutes(startHour, now()), ...lifeNow() });
+    sceneLines = [`Time of death written: ${deathDraft.time.trim()}. Filed at ${clockHM(startHour, now())}.`, ...deathLines(sceneReview)];
+    closeCall();
     return true;
   }
   /** The last screen closed. A call that ended on scene is only over now. */
@@ -538,10 +569,11 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   }
 
   return {
-    update, openRadio, sendRadio, openHandoff, giveReport, openDebrief, openChart, fileChart, openRefusal, fileRefusal,
-    /** How the call ended on scene ("refused"), or null for a transport. */
+    update, openRadio, sendRadio, openHandoff, giveReport, openDebrief, openChart, fileChart, openRefusal, fileRefusal, openDeath, fileDeath,
+    /** How the call ended on scene ("refused" or "deceased"), or null for a transport. */
     get disposition() { return disposition; },
-    get refusalReview() { return refusalReview; },
+    /** The audit of the form that ended it: { faults, score, alive? }. */
+    get sceneReview() { return sceneReview; },
     /** How many things the team asked and how many went unanswered, for the shift score. */
     get bayAsked() { return { asked: bayAsked.length, unanswered: bayAsked.filter((q) => !q.answer).length }; },
     /** The handoff against what mattered for this patient (handoffScore.js). Null until the debrief. */

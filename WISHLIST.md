@@ -68,7 +68,7 @@ Which list an item sits in is an estimate.
 - 12-lead.
 - Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
-- Declaring death, multiple patients, child patients.
+- Multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
 - Skin and stroke exams (the biggest unlocks for more calls).
 - Child bodies.
@@ -146,7 +146,7 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Northwood protocols: missing drugs.
 - Mass casualty with several transport units. Active shooter and rectal foreign body scenarios.
 - Co-op: merge changes made at the same time.
-- Untested: declare death, leaving against advice, abandoning a call, and most of the 188 scenarios.
+- Untested: leaving against advice, abandoning a call, and most of the 188 scenarios.
 - Exam text written from live physiology has never been checked.
 
 ### Art and tools
