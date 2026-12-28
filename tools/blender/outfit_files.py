@@ -10,7 +10,7 @@
 #
 # The garments are cut by garments.py's own code (the same cut, ease, drape and fold fixes), read out of that file
 # so it stays the one copy; margin() and neckline() are extended here for the cuts outfits_more.json adds:
-#   pants: rise, length and brief (shorts, briefs); top: neck turtle, mandarin, halter, offshoulder, bib; sleeveFrom (an
+#   any: snug (not draped: swimwear); pants: rise, length, brief (shorts, briefs) and gusset; top: neck turtle, mandarin, halter, offshoulder, bib; sleeveFrom (an
 #   arm left bare at the shoulder); open (a jacket's front left open this many meters either side of the middle).
 # Body sliders: each garment gets the body's shape keys, from the skin it lies on.
 import base64
@@ -135,6 +135,8 @@ def margin(part, i):
         low = part.get("length", 0.055) * H
         if part.get("brief"):  # a brief's leg opening rises toward the hip
             low += 0.5 * max(0.0, a - 0.03)
+        # "gusset": the middle dips this far (fraction of height), so a short brief closes under the crotch
+        low -= part.get("gusset", 0) * H * (1 - ss(0.025, 0.06, a))
         return min(z - low, part.get("rise", 0.61) * H - z)
     if part["kind"] == "skirt" or bone == "Head":
         return -0.1
@@ -378,7 +380,8 @@ def build(outfit):
         if part["kind"] in ("belt", "scarf"):
             ob = {"belt": belt, "scarf": scarf}[part["kind"]](name, part, m)
         else:
-            ob = (G["skirt"] if part["kind"] == "skirt" else G["shell"])(("base" + name) if plain or under else name, part, m)
+            # (swimwear is "snug": not draped, or it bridges hollows that it should follow)
+            ob = (G["skirt"] if part["kind"] == "skirt" else G["shell"])(("base" + name) if plain or under or part.get("snug") else name, part, m)
         if part["kind"] == "skirt" and part.get("open"):
             open_skirt(ob, part["open"])
         if part["kind"] == "skirt" and part.get("slits"):
@@ -490,7 +493,8 @@ for outfit in NAMES:
     obs = build(outfit)
     made[outfit] = obs
     out = os.path.join(ROOT, "public", "models", f"player_{SEX}_outfit_{outfit}.glb")
-    extras = MORE[outfit].get("cover") == "file"
+    # A masked outfit that drops the base layer carries a mask too: the game reads the file's over hide2.
+    extras = MORE[outfit].get("cover") == "file" or "noBase" in MORE[outfit]
     if extras:
         obs[0]["cover"] = own_cover(outfit)
     export([rig] + obs, out, export_skins=True, export_morph=True, **({"export_extras": True} if extras else {}))

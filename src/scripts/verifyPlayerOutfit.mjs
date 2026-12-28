@@ -130,6 +130,14 @@ for (const sex of ["f", "m"]) {
       ok(out === 0, `${sex} ${id}: hides only ${name} skin its garments reach (${out} outside)`);
     }
   }
+  // Swimwear stays in the hide2 mask but drops the whole base layer through a mask in its own file.
+  const swim = glb(new URL(`public/models/player_${sex}_outfit_bikini.glb`, root)).json.nodes.map((q) => q.extras?.cover).find(Boolean);
+  for (const name of ["base_0", "base_1"]) {
+    const node = player.json.nodes.find((q) => q.name === name);
+    const verts = player.read(player.json.meshes[node.mesh].primitives[0].attributes.POSITION).length / 3;
+    const on = swim && coverBits(swim[name]);
+    ok(!!on && Array.from({ length: verts }, (_, k) => on(k)).every(Boolean), `player_${sex}: no ${name} under the bikini`);
+  }
   ok(count(MORE_INDEX.get("bikini")) < count(MORE_INDEX.get("turnoutq")) / 3, `player_${sex}: a bikini covers far less than turnout gear`);
   ok(count(MORE_INDEX.get("tornshorts")) < count(MORE_INDEX.get("blazer")), `player_${sex}: shorts and a tee cover less than a blazer and slacks`);
   // The face is never covered (y is up in glTF; the head is the top eighth).
