@@ -92,6 +92,10 @@ const MERGE_TILE = 120, COL_TILE = 60, COL_ON = 170, COL_OFF = 230, SIGN_ON = 13
 // the rest are built nearest first, a few per pass, so crossing a chunk edge does not stall.
 const BRIDGE_LIFT = 0.2; // m: deck top above the ground, clear of the 0.15 m water surface
 export const CHUNK = 2 * MERGE_TILE, GEO_MARGIN = 60, GEO_DROP = 180, GEO_PER_PASS = 3; // m, m, m, chunks
+// Ground, paint, flat roofs and poles are a few triangles a tile, so they are merged a whole chunk
+// at a time: a quarter of the draw calls, for next to nothing culled less finely.
+const FLAT = /^(asphalt|sidewalk|curb|white|yellow|intersection|apron|roof_flat|roof_metal|pole)$/;
+const tileKey = (key, x, z) => { const t = FLAT.test(key) ? CHUNK : MERGE_TILE; return `${key}|${Math.floor(x / t)},${Math.floor(z / t)}`; };
 // The planning grid behind the per-building streams (fit-outs, signs): a query looks at nearby
 // cells only, so a pass costs the same in a 100 km^2 city as in this one.
 const CELL = 120; // m
@@ -118,6 +122,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (!mats.has(key)) {
       const m = toonMaterial(scene, `w_${key}`, hex(h), { ...(lightDir ? { lightDir } : {}), alpha: key === "pane" ? 0.25 : 1 });
       m.zOffsetUnits = LAYER_DEPTH[key] ?? 0;
+      // Window glass seen from the street mirrors the sky more than it shows its own color.
+      if (key === "glass") { m.metallic = 0.7; m.roughness = 0.04; }
       mats.set(key, m);
     }
     return mats.get(key);
@@ -126,7 +132,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // trim...) whatever the paint, so a street of differently painted houses is one draw call.
   // [A] roughness and metalness for the class of surface (glassy curtain wall, galvanized metal).
   const FAMILY = /^(bld_|roof_|fx_)/;
-  const FAMILY_RESPONSE = { bld_curtain: [0.12, 0.6], bld_metal: [0.45, 0.45], roof_metal: [0.45, 0.45], fx_metal: [0.42, 0.55], fx_trim: [0.6, 0], bld_tile: [0.35, 0] };
+  const FAMILY_RESPONSE = { bld_curtain: [0.12, 0.6], bld_metal: [0.45, 0.45], roof_metal: [0.45, 0.45], fx_metal: [0.42, 0.55], fx_trim: [0.6, 0], fx_glass: [0.06, 0.75], bld_tile: [0.35, 0] };
   const VM = (key) => {
     if (!mats.has(key)) {
       const m = toonMaterial(scene, `w_${key}`, null, { vertexColors: true });
@@ -148,7 +154,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const buckets = new Map();
   const add = (mesh, key, h) => {
     mesh.material = M(key, h); // no parent yet: reparenting thousands of boxes is quadratic
-    const k = `${key}|${Math.floor(mesh.position.x / MERGE_TILE)},${Math.floor(mesh.position.z / MERGE_TILE)}`;
+    const k = tileKey(key, mesh.position.x, mesh.position.z);
     (buckets.get(k) ?? buckets.set(k, []).get(k)).push(mesh);
     return mesh;
   };
@@ -157,7 +163,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const boxes = new Map(); // bucket -> { key, hex, positions, normals, indices }
   const unit = CreateBoxVertexData({ size: 1 });
   function batchBox(cx, cy, cz, w, h, d, rotY, key, hex) {
-    const k = `${key}|${Math.floor(cx / MERGE_TILE)},${Math.floor(cz / MERGE_TILE)}`;
+    const k = tileKey(key, cx, cz);
     let b = boxes.get(k);
     if (!b) boxes.set(k, b = { key, hex, positions: [], normals: [], indices: [] });
     const c = Math.cos(rotY), s = Math.sin(rotY), base = b.positions.length / 3;

@@ -18,6 +18,7 @@ import { PROCS } from "../data/procedures.js";
 import { DRUGS } from "../data/drugs.js";
 import { getScope, effectiveLvl } from "../scopes/index.js";
 import { createSettings, settingsRows, applyPageSettings } from "./ui/settings.js";
+import { readSetup, writeSetup } from "./shift/shiftSetup.js";
 import { ensureLook } from "./ui/look.js";
 import { startPadMenus } from "./ui/gamepad.js";
 import { achievementRows } from "./shift/achievements3d.js";
@@ -25,6 +26,7 @@ import { achievementRows } from "./shift/achievements3d.js";
 const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
 const MedEd3d = lazy(() => import("./MedEd3d.jsx"));
+const DispatchCenter = lazy(() => import("../dispatch/ui/DispatchCenter.jsx"));
 
 /** What each certification level adds, under the Northwood scope (the 2D "Scope of practice" page). */
 function scopeTable(scope = getScope("northwood")) {
@@ -254,22 +256,27 @@ const Loading = () => <div className="px-home min-h-screen p-8"><p className="px
 
 export default function StartMenu3d({ account = null, onStudy, startStory = null, startShift = false }) {
   // startStory: a story the 2D game handed over ("Continue in 3D"), opened straight away.
-  const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : startStory ? "story" : startShift ? "shift" : "title"));
+  // ?ecc on the web address goes straight to the dispatch center.
+  const first = () => (startStory ? "story" : startShift ? "shift" : new URLSearchParams(location.search).has("ecc") ? "dispatch" : "title");
+  const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : first()));
   const [story, setStory] = useState(startStory);
   const title = () => setScreen("title");
   const [scen, setScen] = useState(null);   // the one case picked in Medical Education Mode
-  const meded = () => setScreen("meded");
-  const [level, setLevel] = useState("paramedic");
+  // The certification is the one signed on with at the station's lockers (shift/shiftSetup.js).
+  const [level, setLevel] = useState(() => readSetup().level);
+  const meded = () => { setLevel(readSetup().level); setScreen("meded"); };
+  const pickLevel = (k) => setLevel(writeSetup({ level: k }).level);
   useEffect(() => startPadMenus(), []); // a controller on these screens (ui/gamepad.js)
 
-  if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(story ? "story" : startShift ? "shift" : "title")} />;
+  if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(first())} />;
+  if (screen === "dispatch") return <Suspense fallback={<Loading />}><DispatchCenter onExit={title} /></Suspense>;
   if (screen === "credits") return <CreditsScreen onDone={title} />;
   if (screen === "settings") return <Settings onBack={title} />;
   if (screen === "how") return <How onBack={title} />;
   if (screen === "scope") return <ScopePage onBack={title} />;
   if (screen === "achievements") return <Achievements onBack={title} />;
   if (screen === "storyPick") return <StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} />;
-  if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d level={level} onLevel={setLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
+  if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d level={level} onLevel={pickLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
   if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
   if (screen === "story" && story) return <Suspense fallback={<Loading />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
 
@@ -288,6 +295,7 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
           <div className="mt-9 flex flex-wrap items-stretch gap-3">
             <button className="px-cta px-cta-go" onClick={meded}>Medical Education Mode</button>
             <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero</button>
+            <button className="px-cta" onClick={() => setScreen("dispatch")}>Dispatch Center</button>
           </div>
           <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
             Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.

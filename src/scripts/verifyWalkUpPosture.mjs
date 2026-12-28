@@ -39,9 +39,9 @@ for (const [key, st] of stagings) {
   if (!p) continue;
 
   // Inside the flat, on the storey the flat is on.
-  check(`${key}: inside the flat and on its own storey`,
-    Math.abs(p.x) < plan.X && Math.abs(p.z) < plan.Z && p.floor === plan.unitFloor,
-    `floor ${p.floor} of ${plan.unitFloor}`);
+  check(`${key}: inside the building, on its room's storey`,
+    Math.abs(p.x) < plan.X && Math.abs(p.z) < plan.Z && p.floor === plan.rooms[st.room].floor,
+    `floor ${p.floor} of ${plan.rooms[st.room].floor}`);
 
   // The posture decides whether they are on the floor and whether they are flat, and nothing else.
   const onPiece = !!POSTURE_PIECE[st.posture];
@@ -114,8 +114,8 @@ for (const id of ["couch", "diningChair"]) {
 const od = walkUpPosture(plan, STAGING.od);
 const elsewhere = stagings.filter(([k]) => k !== "od")
   .map(([k, st]) => [k, walkUpPosture(plan, st)]);
-check("the overdose call is still the one found on the bathroom floor",
-  od.onFloor && od.lying && od.piece === null, `(${od.x.toFixed(2)}, ${od.z.toFixed(2)})`);
+check("the overdose call is found lying at street level, so there are no stairs to get him down",
+  od.onFloor && od.lying && od.piece === null && od.floor === 0, `floor ${od.floor} (${od.x.toFixed(2)}, ${od.z.toFixed(2)})`);
 check("and no other call is staged on top of it",
   elsewhere.every(([, p]) => Math.hypot(p.x - od.x, p.z - od.z) > 0.5),
   `nearest ${Math.min(...elsewhere.map(([, p]) => Math.hypot(p.x - od.x, p.z - od.z))).toFixed(2)} m away`);
@@ -147,12 +147,16 @@ for (const [key, st] of stagings) {
   check(`${key}: head and feet are both ${q ? `on the ${q.id}` : `inside the ${st.room}`}`, inside(feet) && inside(head),
     `feet (${feet.x.toFixed(2)}, ${feet.z.toFixed(2)}) head (${head.x.toFixed(2)}, ${head.z.toFixed(2)})`);
 }
-const onTile = bodyRoot(createApartmentSearch({ plan, staging: STAGING.od }).patient, "a");
-const tub = pieceOf("tub"), toilet = pieceOf("toilet");
-// [A] An adult's shoulders are about 0.45 m across and the head about 0.18.
-check("the overdose patient lies clear of the tub, with the head beside the toilet and not in it",
-  onTile.x + 0.22 < tub.x - tub.w / 2 && onTile.x - 0.09 > toilet.x + toilet.w / 2,
-  `body x ${onTile.x.toFixed(2)}, toilet to ${(toilet.x + toilet.w / 2).toFixed(2)}, tub from ${(tub.x - tub.w / 2).toFixed(2)}`);
+// Along the front hall: clear of what stands in it.
+{
+  const st = STAGING.od, root = bodyRoot(createApartmentSearch({ plan, staging: st }).patient, "a");
+  const head = { x: root.x + Math.sin(root.yaw) * STATURE.a, z: root.z + Math.cos(root.yaw) * STATURE.a };
+  // [A] An adult's shoulders are about 0.45 m across.
+  const body = { x0: Math.min(root.x, head.x), x1: Math.max(root.x, head.x), z0: root.z - 0.22, z1: root.z + 0.22 };
+  const hit = plan.props.filter((q) => q.room === st.room && !q.pass
+    && q.x - q.w / 2 < body.x1 && q.x + q.w / 2 > body.x0 && q.z - q.d / 2 < body.z1 && q.z + q.d / 2 > body.z0);
+  check("the overdose patient lies clear of the things in the hall", hit.length === 0, hit.map((q) => q.id).join(", ") || "clear");
+}
 
 // ---- getting them off it -----------------------------------------------------------------------
 const recorded = [];

@@ -34,20 +34,20 @@ Which list an item sits in is an estimate.
 - The world still looks too empty.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
-- More animations: the two-person lift of a patient from the floor onto the cot, the second rescuer at the foot bar of the stair chair and the player's own hands on it. They need reference video (the stair chair carry has it; a supine lift does not).
+- More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
 - First person hands and gear still need checking for clipping at the cot, the kit bags and against walls.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
-- People at places (staff at counters, crews at stations).
+- People at places: crews at stations.
 
 ## 3. Playable for a friend
 
 ### Feel of a call
 - Let the player get the partner to help with the stretcher.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
-- Stair chair: it is built but not in the call. Needs straps, the second rescuer on the stairs, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it (docs/design/animation_reference/stair_carry.md).
+- Stair chair: it is built but not in the call. Needs straps, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it. The real chair sits about 17 degrees from vertical on a 37 degree flight with its tracks at the lower rear; the model hangs them from the top of the back frame, so the model's tracks and `TRACK_RAKE_DEG` need to change together (docs/design/animation_reference/stair_carry.md). Both rescuers' bodies are done (carrier and foot end).
 - After one call is perfect, vary it: who is in the apartment and what they know.
 
 ### Phone and iPad
@@ -65,7 +65,7 @@ Which list an item sits in is an estimate.
 - Drugs (draw up and give), IV and IO, fluids.
 - Cardiac arrest: your own chest compressions, and a partner who keeps compressing between shocks. A pacer rate you can set (the engine only paces at 70).
 - 12-lead follow-ups: send it to the hospital for a physician's read (2D has this), show swapped wires on the monitor's own trace, and a chest for women and children.
-- Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
+- Trauma: splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
@@ -100,7 +100,6 @@ Which list an item sits in is an estimate.
 ### Story mode (Zero-To-Hero) in 3D
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
-- Home should follow the player's housing.
 - A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
 - Chapter 1's outdoor frequent-flyer calls (the court, the wall by the campus store, the quad benches) staged outside. A PATROL shift swaps an indoor call in for them.
 - The credit union's checking and savings are a separate ledger from the money you spend, so moving or saving there never changes what you can buy.
@@ -118,7 +117,7 @@ Which list an item sits in is an estimate.
 ### Only the 2D game has (open it with `?2d` on the web address)
 - Co-op.
 - The custom scenario builder.
-- Choosing your level, department, vehicles, partners and bag loadout for a shift.
+- Choosing your department and bag loadout for a shift.
 - Saves for 2D shifts.
 
 ### 2D game and classic story mode (being replaced by 3D)

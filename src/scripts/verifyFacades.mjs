@@ -56,9 +56,9 @@ function doorway(F, [g0, g1]) {
   return F.axis === "z" ? [lo, hi, 0.06, 2.0, g0 + 0.03, g1 - 0.03] : [g0 + 0.03, g1 - 0.03, 0.06, 2.0, lo, hi];
 }
 /** How far a piece stands out past a side's wall face. */
-const beyond = (F, b) => (F.axis === "z" ? (F.sign > 0 ? b[1] - F.fixed : -F.fixed - b[0]) : (F.sign > 0 ? b[5] - F.fixed : -F.fixed - b[4])) - OUT;
+const beyond = (F, b) => (F.axis === "z" ? (F.sign > 0 ? b[1] - F.fixed : F.fixed - b[0]) : (F.sign > 0 ? b[5] - F.fixed : F.fixed - b[4])) - OUT;
 
-const KNOWN_KEYS = /^(bld_(brick|stone|siding|metal|tile|stucco|concrete|curtain)|roof_(shingle|clay|metal|flat)|fx_(trim|stone|metal)|glass|pane|sidewalk)$/;
+const KNOWN_KEYS = /^(bld_(brick|stone|siding|metal|tile|stucco|concrete|curtain)|roof_(shingle|clay|metal|flat)|fx_(trim|stone|metal|glass)|glass|pane|sidewalk)$/;
 const BUDGET_ONE = 70000, BUDGET_KIND = 25000; // vertices: [G] one building; the mean of a kind
 
 const byKind = new Map();

@@ -73,13 +73,19 @@ const s = createDispatchSession({ map });
 for (let i = 1; i <= 10; i++) s.step(i);
 const call = s.dispatch.calls()[0];
 s.dispatch.answer(call.id, 10);
-s.caller.say(call.id, "What is the address?", 11);
-s.caller.say(call.id, "Tell me what happened.", 12);
-const n = s.dispatch.create(call.id, {}, 13);
-s.dispatch.assign(n, "medic1", 14);
-s.dispatch.send(n, 15);
-for (let i = 16; i < 800; i++) s.step(i);
-check("a session runs a call from ring to on scene", s.dispatch.incidentById(n).status === "onscene", s.dispatch.incidentById(n).status);
+// A rattled or unsure caller may need asking again, or have to go and find the number.
+let now = 11;
+for (let k = 0; k < 8 && !s.dispatch.call(call.id).reported.address; k++) {
+  s.caller.say(call.id, "What is the address?", now);
+  for (let j = 0; j < 8; j++) s.step(++now);
+}
+s.caller.say(call.id, "Repeat the address for me.", now);
+s.caller.say(call.id, "Tell me what happened.", now);
+const n = s.dispatch.create(call.id, {}, now);
+s.dispatch.assign(n, "medic1", now);
+s.dispatch.send(n, now);
+for (let i = now + 1; i < now + 800; i++) s.step(i);
+check("a session runs a call from ring to on scene", s.dispatch.incidentById(n).times.onscene != null, s.dispatch.incidentById(n).status);
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

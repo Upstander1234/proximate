@@ -3,9 +3,9 @@
 // their hands on the work. Presentation only: what a task does is call/partner.js.
 import { WALK_CYCLE_M, SIT_IDLE, SIT_TALK } from "./clipPose.js";
 import { Vector3, Ray, Matrix } from "@babylonjs/core";
-import { basePose, kneelPose, kneelSpot, leanFor, lockedLean, inLeanedSpine, handsTo, torsoFrame, ARM_REACH_M, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
+import { basePose, kneelPose, kneelSpot, leanFor, lockedLean, inLeanedSpine, handsTo, handTo, torsoFrame, ARM_REACH_M, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
 import { CPR_ARM_STRAIGHT, CPR_MAX_LEAN } from "./cprStroke.js";
-import { descent, stairCarryPose } from "./stairCarry.js";
+import { descent, stairCarryPose, stairBackPose } from "./stairCarry.js";
 import { standIdle } from "./standIdle.js";
 
 const WALK = 1.5;     // m/s, ordinary walking pace
@@ -24,6 +24,8 @@ const FOLLOW_RATE = 30; // how tightly the body follows a kneel pose: a planted 
 // rate k keeps 1 / sqrt(1 + (2 pi f / k)^2) of it, 93 percent at 30 and 98 percent at 80.
 const STROKE_RATE = 80;
 const STAND_TURN_RATE = 2.5; // how fast a partner standing by turns to face the player: a quarter turn in about a second (a choice)
+const HOLD_GAIN = 0.4;    // of the palm's miss fed back each frame (a first-order loop: stable below about 0.8)
+const HOLD_RATE = 80;     // while something is held by its handle, the pose is followed tightly enough that the hand stays on it
 const CARRY_RATE = 200;   // how fast the pose is followed on a flight: tight enough that a planted foot does not slide on its tread
 
 /**
@@ -91,17 +93,18 @@ export function createPartnerMover({ person, seat, door, ground }) {
    * Down a flight behind a stair chair (stairCarry.js). The caller owns where the flight is and how
    * far down it the carry has got; this puts the body there and shows it stepping.
    * @param {object} c  { origin: the first tread's middle on the pitch line, yaw: the way down, steps: how far
-   *   into the flight (fractional), rise, run, hands: the two world points the hands go to }
+   *   into the flight (fractional), rise, run, hands: the two world points the hands go to, back: true for the
+   *   rescuer at the foot end, who faces up the flight and backs down it }
    */
   function carrying(c, dt) {
     const d = descent(c.steps, c), dx = Math.sin(c.yaw), dz = Math.cos(c.yaw);
     pos().set(c.origin.x + dx * d.root.fwd, c.origin.y + d.root.up, c.origin.z + dz * d.root.fwd);
-    person.root.rotation.set(0, c.yaw, 0);
+    person.root.rotation.set(0, c.back ? c.yaw + Math.PI : c.yaw, 0);
     person.root.computeWorldMatrix(true);
     const into = person.root.getWorldMatrix().clone().invert();
     const hands = c.hands?.map((h) => { const v = Vector3.TransformCoordinates(h, into); return [v.x, v.y, v.z]; }) ?? null;
     mode = "carrying";
-    show(stairCarryPose(c.steps, { hands, rise: c.rise, run: c.run }).pose, dt, CARRY_RATE);
+    show((c.back ? stairBackPose : stairCarryPose)(c.steps, { hands, rise: c.rise, run: c.run }).pose, dt, CARRY_RATE);
     return true;
   }
 
@@ -128,8 +131,31 @@ export function createPartnerMover({ person, seat, door, ground }) {
     person.setPose("stand");
     mode = "out";
   }
+  // Something held in the right hand by its handle (a case): `held()` is the handle's place in the world. The arm
+  // does not swing with the walk then; it hangs from the shoulder to the handle, solved against the spine joint as the
+  // rig has it this frame (one frame behind, which the pose blend hides), so the hand stays on a handle that is fixed
+  // to the body while the trunk bobs and turns. The arm model in pose.js is a few centimeters off the rig (the rig's
+  // upper arm rests about 4 degrees out, and the build b arms are 5 percent shorter), more than a hand on a handle
+  // can be, so the aim is corrected by where the palm actually is: each frame the miss is read off the rig's own
+  // joints and fed back (anti-windup at 8 cm, so an unreachable handle settles at the nearest reach, not a runaway).
+  let held = null;
+  const corr = new Vector3();
+  const PALM = 0.05;   // the solver's forearm is 0.3 with the palm; the rig's elbow-to-wrist joint distance is 0.25 (person_a.glb)
+  function holdOn(pose) {
+    const { Spine, LowerArm_L, Hand_L } = person.joints;
+    person.root.computeWorldMatrix(true);
+    for (const j of [Spine, LowerArm_L, Hand_L]) j.computeWorldMatrix(true);
+    const into = Spine.getWorldMatrix().clone().invert();
+    const want = Vector3.TransformCoordinates(held(), into);
+    const wrist = Vector3.TransformCoordinates(Hand_L.getAbsolutePosition(), into), elbow = Vector3.TransformCoordinates(LowerArm_L.getAbsolutePosition(), into);
+    const palm = wrist.add(wrist.subtract(elbow).normalize().scale(PALM));
+    corr.addInPlace(want.subtract(palm).scale(HOLD_GAIN));
+    for (const k of ["x", "y", "z"]) corr[k] = Math.max(-0.08, Math.min(0.08, corr[k]));
+    const aim = want.add(corr);
+    handTo(pose, "L", [aim.x, aim.y, aim.z], 1);
+  }
   /** Drive toward a pose with a short blend, so stand, walk and kneel never snap. */
-  const show = (pose, dt, rate = 14) => person.drive(pose, 1 - Math.exp(-rate * dt));
+  const show = (pose, dt, rate = 14) => { if (held) { holdOn(pose); rate = Math.max(rate, HOLD_RATE); } person.drive(pose, 1 - Math.exp(-rate * dt)); };
   /** Turn the body toward a heading; returns how far off it still is. */
   const turnTo = (want, dt, rate = 8) => {
     const d = Math.atan2(Math.sin(want - person.root.rotation.y), Math.cos(want - person.root.rotation.y));
@@ -164,6 +190,8 @@ export function createPartnerMover({ person, seat, door, ground }) {
     get position() { return person.root.getAbsolutePosition(); },
     get head() { return person.joints.Head.getAbsolutePosition(); },
     get kneeling() { return kneel; },
+    /** Carry something by a handle in the right hand: `handle` () => the handle's world point, or null to let go. */
+    hold(handle) { held = handle; corr.set(0, 0, 0); },
     /**
      * @param {object} o.player  feet position while on foot, else null (the player is in the truck)
      * @param {object} o.work    { at, along } the patient's chest and head direction, while a job is on

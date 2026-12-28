@@ -1,0 +1,13 @@
+{
+  "title": "The monitor in the 3D call",
+  "format": "vertical",
+  "url": "/sim3d-pad.html?map=slice&cars=0&dispatch=0&timescale=4",
+  "scenes": [
+    { "id": "hook", "seconds": 5, "say": "Can you run a cardiac monitor, with the patient in front of you?",
+      "steps": [{ "wait": 4000 }, { "js": "[...document.querySelectorAll('button')].find(b=>/^start$/i.test(b.textContent.trim()))?.click()" }, { "wait": 9000 }] },
+    { "id": "monitor", "seconds": 6, "say": "This is the portable monitor and defibrillator, built to real size.",
+      "steps": [{ "js": "(()=>{const b=window.__proximate3d,c=b.scene.activeCamera,f=c.getForwardRay(1).direction,p=c.position;b.monitor.setDown(p.x+f.x*1.1,p.z+f.z*1.1,p.y-0.5);b.monitor.root.rotation.y=Math.atan2(-f.x,-f.z);})()" }, { "wait": 1500 }] },
+    { "id": "power", "seconds": 5, "say": "Power it on, and attach the sensors yourself. Nothing is done for you.",
+      "steps": [{ "js": "window.__proximate3d.monitorPress('power')" }, { "wait": 2500 }] }
+  ]
+}

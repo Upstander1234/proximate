@@ -85,6 +85,7 @@ function sentence(e, pr) {
       }
       if (e.id === "suction") return `You suctioned ${poss} mouth.`;
       if (e.id === "directPressure") return `You held pressure on the wound on ${poss} ${SITE_NAME[e.site] ?? "body"}.`;
+      if (e.id === "tq") return `You put a tourniquet on ${poss} ${SITE_NAME[e.site] ?? "limb"}.`;
       if (e.id === "pack") return `You packed the wound on ${poss} ${SITE_NAME[e.site] ?? "body"} and held pressure on it.`;
       if (e.id === "gluc") return e.error ? "The sugar meter showed an error." : `You checked ${poss} blood sugar: ${e.mgdl} mg/dL.`;
       if (e.id === "headTilt") return `You tipped ${poss} head back and lifted the chin.`;

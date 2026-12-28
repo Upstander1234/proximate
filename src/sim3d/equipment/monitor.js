@@ -11,6 +11,7 @@ import { publicUrl } from "../../publicUrl.js";
 import { createMonitorLogic, ecgSample, plethSample, capnoSample, bagCapnoSample, pacedSample } from "./monitorLogic.js";
 import { CHARGE_S, PACE_RATE, hasRWave } from "./cardiacLogic.js";
 import { LOOSE, RELEASE_M } from "../../world/gravity.js";
+import { CARRIED, HANDLE_Y } from "../people/holdCase.js";
 
 const STOWED = { x: -0.72, y: 0.86, z: 0.32 }; // on the curb-side shelf, aft of the jump bag
 const W = 512, H = 320;                          // screen texture, pixels
@@ -300,7 +301,9 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random, ph
     stow,
     carry() { weight?.take(); where = "carried"; root.parent = null; root.setEnabled(false); drawCables(); },
     /** Carried by somebody whose body is `person` (the partner): it hangs from their right hand. */
-    carryBy(node) { weight?.take(); where = "carried"; root.parent = node; root.position.set(0.28, 0.42, 0.05); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); },
+    carryBy(node) { weight?.take(); where = "carried"; root.parent = node; root.position.set(CARRIED.x, CARRIED.gripY - HANDLE_Y, CARRIED.z); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); },
+    /** The middle of the carry handle in the world: where a hand holding it has to be. */
+    handlePoint() { root.computeWorldMatrix(true); return root.getAbsolutePosition().add(new Vector3(0, HANDLE_Y, 0)); },
     /** On the floor at (x, z), its screen turned toward `face` (a world point). */
     setDown(x, z, y = 0, face = null) {
       weight?.take(); where = "down"; root.parent = null; root.position.set(x, y + (weight ? RELEASE_M : 0), z);

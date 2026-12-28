@@ -75,6 +75,7 @@ import { createTransport, extendToBay } from "../call/transport.js";
 import { createTrafficView } from "../traffic/trafficView.js";
 import { createParkedCars } from "../world/parkedCars.js";
 import { createCrowd } from "../people/crowd.js";
+import { createPlacePeople } from "../people/placePeople.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { linkCall } from "../call/incidentLink.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
@@ -98,7 +99,7 @@ import { voiceFor, spokenPart } from "../../dialogue/voice/lines.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createMic } from "../../dialogue/voice/mic.js";
 import { createTalkBox } from "../ui/talkBox.js";
-import { createVoiceCommands } from "../call/voiceCommands.js";
+import { createVoiceCommands, createListener, answerTo } from "../call/voiceCommands.js";
 import { PI } from "../../gear.js";
 import { registerPatientSource } from "../../debug/physioDebug.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
@@ -113,6 +114,9 @@ import { createMonitor } from "../equipment/monitor.js";
 import { createCardiac } from "../call/cardiac.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
+import { createShiftSetup, gateByScope } from "../shift/shiftSetup.js";
+import { createStationSignOn } from "../shift/stationSignOn.js";
+import { LEVELS } from "../../scope.js";
 import { createTransportUi } from "../call/transportUi.js";
 import { capacity } from "../call/refusal.js";
 import { deathIndicated } from "../call/deathForm.js";
@@ -151,7 +155,7 @@ export async function startCall3d(opts) {
   }
 }
 
-async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null }, started) {
+async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null, shiftSetup = null }, started) {
 
   // A phone or tablet: on-screen controls, a list for the menu, and a lighter street.
   const touch = isTouchDevice();
@@ -356,12 +360,19 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The call's record: what the player measured, gave or saw, in order. The scene UI
   // writes it, the handoff and the debrief read it, and nothing else may.
   const callEvents = [];
+  // A Medical Education shift's certification and unit (../shift/shiftSetup.js). Story, test and dev
+  // calls pass none and are gated by nothing; ?setup=1 gives the dev pages one.
+  const shift = shiftSetup ?? (devBridge && qs.has("setup") ? createShiftSetup() : null);
+  const signedLevel = () => shift?.get().level;
+  // The shared call under the full controls grades and stocks at the same certification.
+  if (shift && patientRt) patientRt.state.level = signedLevel();
   // An assessment takes the time it takes (../call/examTime.js). On the sim clock, so it is priced
   // in the same seconds the patient is deteriorating in, and inside fineWork() below, so the player
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
     takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(),
+    ...(shift ? { maxLevel: () => LEVELS[signedLevel()].n } : {}),
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
@@ -440,8 +451,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   clueProps?.update(apartment);
   const interiorLights = walkUp
     ? installInteriorLight(scene, walkUp.plan, (lx, lz, f) => walkUp.worldAt(lx, lz, f),
-      // The floor lamp by the couch is on when the crew arrive; the stair core is not.
-      { on: ["floorLamp"] })
+      // The floor lamp by the couch is on when the crew arrive; the stair core is not. The hall light
+      // is on when that is where the patient is.
+      { on: apartment?.patient.floor === 0 ? ["floorLamp", "entry"] : ["floorLamp"] })
     : null;
   // The light on the patient where they are lying now; the hospital's bay is always lit.
   const patientLight = apartment ? createPatientLight({ plan: walkUp.plan, hour: CALL_HOUR, lamps: () => interiorLights.lit(), doorOpen: apartment.doorOpen }) : null;
@@ -463,9 +475,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   };
   if (apartment && walkUp && scenePeople.patient) placePatient();
   let satAs = null;   // the posture the exam has them sat forward in, as last put on the body
-  // The person who called is on the landing outside the door, not in the room.
+  // The person who called is on the landing outside the door, not in the room. With the patient down
+  // in the front hall, they wait just inside the street door.
   if (walkUp && scenePeople.bystander) {
-    const b = walkUp.plan.rooms.landing, w0 = walkUp.worldAt(b.x, b.z, b.floor);
+    const b = walkUp.plan.rooms[apartment?.patient.floor === 0 ? "entry" : "landing"], w0 = walkUp.worldAt(b.x, b.z, b.floor);
     scenePeople.bystander.root.position.set(w0.x, w0.y, w0.z);
   }
   // Passers-by: on the sidewalks round the player in the city (?peds=N, default 24), walking
@@ -852,7 +865,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function openInteraction(self, opts) {
     const ctx = interactionCtx(self);
     selected = ctx.self ? "self" : (ctx.mesh ? (controlNameOf(ctx.mesh) ?? ctx.mesh.name) : "nothing");
-    return menu.open(ctx, ctx.self ? "Yourself" : labelOfMesh(ctx.mesh), opts);
+    return menu.open(ctx, ctx.self ? "Yourself" : (signOn?.labelFor(ctx) ?? labelOfMesh(ctx.mesh)), opts);
   }
   // The patient's own actions are grouped the way a provider works a patient, and
   // the menu comes back where it was once the hands are free again (../ui/medicalMenu.js).
@@ -882,6 +895,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         reason: "Nothing is on.", run: () => controls.press("OFF") },
     ];
   });
+
+  // Signing on for the shift at the station: lockers and the ambulance (../shift/stationSignOn.js).
+  const signOn = shift && home ? createStationSignOn({ home, setup: shift, say,
+    eye: () => { const d = scene.activeCamera.getForwardRay(1).direction, p = foot.position;
+      return { x: p.x, z: p.z, up: EYE_M, dir: d }; },
+    open: () => (patientRt?.state.onSceneAt ?? null) == null && flat(chassis.position, { x: home.rig.x, z: home.rig.y }) < 3,
+    isTruck: (m) => !!m && isUnder(m, chassis) }) : null;
+  if (signOn) menu.addProvider((ctx) => signOn.actions(ctx));
 
   // Yourself and the seat you are in.
   menu.addProvider((ctx) => {
@@ -1140,7 +1161,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (monitor.where === "stowed") return monitorInReach() ? [{ id: "mon_up", label: "Take the monitor", run: monitorAction }] : [];
     if (monitor.where !== "down" || ctx.distance > 2.2) return [];
     const L = monitor.logic;
-    return [
+    const keys = [
       { id: "mon_up", label: "Pick up the monitor", run: monitorAction },
       { id: "mon_power", label: () => (L.on ? "Press the power key off" : "Press the power key"), run: () => monitorPress("power") },
       { id: "mon_silence", label: "Press the alarm silence key", disabled: () => !L.on, reason: "The screen is dark.", run: () => monitorPress("silence") },
@@ -1150,6 +1171,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       ...(cardiac?.keyEntries() ?? []),
       ...(ecg12?.entries() ?? []),
     ];
+    return shift ? gateByScope(keys, signedLevel()) : keys;
   });
 
   // Pushing the cot: it goes where you walk, ahead of your hands (equipment/cotPush.js).
@@ -1255,7 +1277,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // places offered are scanned off the floor as it stands, so shoving the coffee table out of the
   // way changes what the ring says, and a route a body will not go down is refused with its reason.
   if (apartment && walkUp) menu.addProvider((ctx) => {
-    if (ctx.self || !ctx.onFoot || cot?.state.patient || onBay) return [];
+    // The work spots are the flat's, so there is nothing to offer from the front hall.
+    if (ctx.self || !ctx.onFoot || cot?.state.patient || onBay || apartment.patient.floor !== walkUp.plan.unitFloor) return [];
     const p = scenePeople.patient;
     if (!p || !ctx.mesh || !isUnder(ctx.mesh, p.root) || ctx.distance > 2.2) return [];
     if (apartment.dragging) return [{ id: "apt_drag_busy", label: "Moving them", disabled: () => true, reason: "You are already moving them." }];
@@ -1333,12 +1356,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // through: a new action must not be silently locked away in a bag nobody packed.
   function patientOwn() {
     const here = bagsHere();
-    return [...sceneUi.actions().filter((a) => !PATROL || PATROL_KIT.has(a.id)).map((a) => {
+    const own = [...sceneUi.actions().filter((a) => !PATROL || PATROL_KIT.has(a.id)).map((a) => {
       const miss = missingBagFor(a.id, here);
       return miss ? { ...a, children: undefined, disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : a;
     }), ...(!PATROL && trauma ? trauma.actions() : [])];
+    // What is above the certification signed on with stays on the ring, greyed out.
+    return shift ? gateByScope(own, signedLevel()) : own;
   }
-  const monitorGroup = () => (monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorEntries }] : []);
+  const monitorGroup = () => (monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor",
+    children: shift ? () => gateByScope(monitorEntries(), signedLevel()) : monitorEntries }] : []);
   // The patient. The actions are the scene UI's own, so what the player did and
   // measured still goes on the one record the handoff and the debrief read.
   if (sceneUi) menu.addProvider((ctx) => {
@@ -1529,6 +1555,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       return fineWork() ? "Your hands are busy." : null;
     },
   }) : null;
+  // Hands-free: the same commands off an open microphone, when the player has turned it on. It is
+  // shut while anything else is listening or typing, and while the game is paused or out of sight.
+  const handsFree = voiceCmd ? createListener({ onText: (text) => {
+    if (senses.mixer?.talking && answerTo(text)) return; // a "yes" out of the speakers is not the player's
+    voiceCmd.heard(text, { handsFree: true });
+  } }) : null;
+  const listen = () => handsFree?.set(!!settings.get().handsFreeVoice && !document.hidden && !pause.open
+    && !talk?.open && !transportUi?.screen && !mic?.recording && !callOver);
+  addEventListener("visibilitychange", () => { if (document.hidden) handsFree?.set(false); }, { signal: ac.signal });
   function partnerAway() {
     const at = patientSpine();
     return !mover || mover.mode === "seat" || !at || Vector3.Distance(mover.position, at) > 6;
@@ -1560,7 +1595,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (++fetch.i < fetch.path.length) return;
     if (fetch.leg === "out") {
       if (doors && !doors.isOpen("side")) doors.set("side", true);
-      monitor.carryBy(partnerPerson.root); partnerHasMonitor = true;
+      monitor.carryBy(partnerPerson.root); partnerHasMonitor = true; mover.hold(() => monitor.handlePoint());
       fetch = { leg: "in", path: [...crumbs], i: 0 };
       return;
     }
@@ -1603,7 +1638,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (fetch && (!partner.job || !foot.active)) {
       // Called off, or the player got back in: the monitor goes back on its shelf.
-      if (partnerHasMonitor) { monitor.stow(); partnerHasMonitor = false; }
+      if (partnerHasMonitor) { monitor.stow(); partnerHasMonitor = false; mover?.hold(null); }
       fetch = null; if (partner.job?.task.fetch) partner.cancel();
     }
     if (mover && fetch && fetch.leg !== "last") {
@@ -1683,7 +1718,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (fetch?.leg === "last" && handsOn) {
       const q = mover.position, floor = scenePeople.floorY ?? q.y;
-      partnerHasMonitor = false; fetch = null;
+      partnerHasMonitor = false; fetch = null; mover.hold(null);
       const spot = clearSpot(scene, new Vector3(q.x, floor + 1, q.z), q.x + (q.x - at.x) * 0.35, q.z + (q.z - at.z) * 0.35, floor);
       monitor.setDown(spot.x, spot.z, floor, at);
       partnerSays(partner.fetched());
@@ -1810,28 +1845,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   }
 
-  // Somebody is home: a person or two in the buildings whose rooms are built.
-  const residents = new Map(); // building id -> people (or null while loading)
-  let peopleAcc = 0;
-  function streetPeople() {
-    if (!world || ++peopleAcc % 30) return;
-    const active = new Set(world.interiors.active);
-    for (const [id, list] of residents) if (!active.has(id)) { list?.forEach((q) => q.dispose()); residents.delete(id); }
-    for (const id of active) {
-      if (residents.has(id) || id === MAP.callAddress || (home && id === MAP.homeStation) || residents.size >= 8) continue;
-      const rooms = world.rooms.get(id);
-      const spots = Object.entries(rooms).filter(([k, v]) => v?.x !== undefined && v?.y !== undefined && /living|sales|counter|dayRoom|lobby|triage|room1a|corridor/.test(k)).slice(0, 2);
-      residents.set(id, null);
-      Promise.all(spots.map(async ([, at], i) => {
-        const q = await spawnPerson(scene, randomLook(rng), { name: `resident_${id}_${i}` });
-        q.root.position.set(at.x, 0, at.y);
-        q.root.rotationQuaternion = null; q.root.rotation.y = rng() * Math.PI * 2;
-        return q;
-      })).then((list) => {
-        if (ac.signal.aborted || !residents.has(id)) list.forEach((q) => q.dispose()); else residents.set(id, list);
-      });
-    }
-  }
+  // People at places: shop clerks, hospital staff, somebody at home (../people/placePeople.js).
+  const places = world ? createPlacePeople(scene, world, { skip: [MAP.callAddress, ...(home ? [MAP.homeStation] : [])] }) : null;
 
   // Escape pauses; render distance is how far out the city is drawn.
   let ambient = null, ownAudio = null;
@@ -2002,6 +2017,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   engine.runRenderLoop(() => {
     const now = performance.now();
     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
+    listen();
     if (pause.open) { last = now; touchUi?.update(); fireView?.freeze(); scene.render(); return; }
     const n = clock.advance(((now - last) / 1000) * TIME_SCALE); last = now;
     const dtS = n / 60;   // simulated seconds this frame, the same unit the cot and the peds take
@@ -2044,7 +2060,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     pushCot(n / 60);
     settleCot(n / 60);
     if (n) stepWeight(n / 60);
-    streetPeople();
+    if (scene.activeCamera) places?.update(scene.activeCamera.globalPosition, n / 60);
     doors?.update(n / 60);
     world?.doors.update(n / 60);
     // Walking off while the door swings leaves it open: nobody is pulled into the cab from there.
@@ -2283,14 +2299,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { voiceCmd, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
 
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
-    for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
+    for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(),
-      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
+      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
       () => third.dispose?.(), () => foot.dispose?.(), () => senses.dispose()]) {

@@ -5,12 +5,15 @@
 //   ?task=idle         the partner standing by the player, with no job (&player=x,z, default 1.2 m off; __work.setSpeaking(true) for a line)
 //   ?task=stairchair   the partner walks a flight of stairs behind a stair chair, the chair's top handle in their hands
 //                      (no patient; &chair=1 puts the real chair model in the hands; __work.chairLab has the flight)
+//                      &role=foot  the rescuer at the foot end instead, facing up the flight and backing down it, a bar in the hands
+//   ?task=gear         the partner walking up and down carrying the monitor by its handle in their right hand (no patient)
 // window.__work: { step(seconds), settle(), joints(), view(name), snap() }, and __workReady once loaded.
-import { Engine, Scene, FreeCamera, Vector3, Color4, HemisphericLight, DirectionalLight, MeshBuilder } from "@babylonjs/core";
+import { Engine, Scene, FreeCamera, Vector3, Color4, HemisphericLight, DirectionalLight, MeshBuilder, TransformNode } from "@babylonjs/core";
 import { spawnPerson, EMS_UNIFORM } from "../people/person.js";
 import { createPartnerMover } from "../people/partnerMover.js";
+import { createMonitor } from "../equipment/monitor.js";
 import { bodySites, taskHands } from "../people/handsOn.js";
-import { carryHands, descent, STEP_S } from "../people/stairCarry.js";
+import { carryHands, footHands, descent, STEP_S } from "../people/stairCarry.js";
 import { createStairChair, pitchDeg, idealTilt } from "../equipment/stairChair.js";
 import { createStairChairView } from "../equipment/stairChairView.js";
 
@@ -45,10 +48,20 @@ patient.setPose("stand");
 patient.root.rotationQuaternion = null;
 patient.root.position.set(0, BODY_HALF, 0);
 patient.root.rotation.set(Math.PI / 2, 0, 0);   // face up, head toward +z
-if (chairLab || task === "idle") patient.root.setEnabled(false);
+if (chairLab || task === "idle" || task === "gear") patient.root.setEnabled(false);
 const partner = await spawnPerson(scene, { ...EMS_UNIFORM, build: q.get("build") ?? "b", skin: "#EDC2A0", hair: "#5E4030", eyes: "#3A2A1C", hairStyle: "Hair_Pony" }, { name: "partner" });
 partner.setPose("stand");
 const mover = createPartnerMover({ person: partner, seat() { partner.root.position.set(4, 0, 4); }, door: () => new Vector3(1.8, 0, -2.2), ground: () => 0 });
+
+// ?task=gear: the monitor in the partner's right hand, the way the call's fetch has it (call3d.js fetchArrived).
+let monitor = null;
+const GEAR_ENDS = [new Vector3(0, 0, -1.5), new Vector3(0, 0, 4.5)];
+let gearLeg = 1;
+if (task === "gear") {
+  monitor = createMonitor(scene, new TransformNode("gearHost", scene));
+  monitor.carryBy(partner.root);
+  mover.hold(() => monitor.handlePoint());
+}
 
 const [px, pz] = (q.get("player") ?? (task === "idle" ? "0.4,-1.0" : "0.2,-3.5")).split(",").map(Number);
 const player = { x: px, z: pz };               // by default the player stands off at the patient's feet, out of the way
@@ -66,7 +79,9 @@ const lineY = (z) => chairLab.top - chairLab.rise * (z / chairLab.run - 0.5);   
 function carryNow() {
   const steps = START_STEP + t / STEP_S, d = descent(steps, chairLab);
   const root = new Vector3(0, chairLab.top + d.root.up, d.root.fwd);
-  return { origin: { x: 0, y: chairLab.top, z: 0 }, yaw: 0, steps, rise: chairLab.rise, run: chairLab.run, hands: carryHands().map(([x, y, z]) => root.add(new Vector3(x, y, z))), root };
+  // The foot-end rescuer faces up the flight, so the hold (in his own frame) is turned half way round into the flight's.
+  const back = q.get("role") === "foot", hold = back ? footHands().map(([x, y, z]) => [-x, y, -z]) : carryHands();
+  return { origin: { x: 0, y: chairLab.top, z: 0 }, yaw: 0, back, steps, rise: chairLab.rise, run: chairLab.run, hands: hold.map(([x, y, z]) => root.add(new Vector3(x, y, z))), root };
 }
 function holdChair(c) {
   const want = c.hands[0].add(c.hands[1]).scale(0.5);
@@ -80,7 +95,7 @@ function holdChair(c) {
   chairLab.handleGap = (g.min.y + g.max.y) / 2 - want.y;   // handle height minus hands height
 }
 if (chairLab) {
-  if (q.get("chair") === "1") {
+  if (q.get("chair") === "1" && q.get("role") !== "foot") {
     chair = createStairChair({ rise: FLIGHT.rise, run: FLIGHT.run });
     Object.assign(chair.state, { open: true, topHandle: "extended", liftBar: "out", tracks: "deployed", patient: { massKg: 70, cons: "awake" }, straps: { chest: true, legs: true } });
     chairView = await createStairChairView(scene, { toon: false });
@@ -91,6 +106,7 @@ if (chairLab) {
 }
 function workNow() {
   if (task === "idle") return undefined;
+  if (task === "gear") return { at: GEAR_ENDS[gearLeg], walk: true };
   if (chairLab) { const c = carryNow(); return { at: new Vector3(0, 0, 0), along, carry: c, key: "carry" }; }
   patient.root.computeWorldMatrix(true);
   for (const j of Object.values(patient.joints)) j.computeWorldMatrix(true);
@@ -105,7 +121,7 @@ function step(seconds) {
     t += DT;
     scene.render();   // joint world matrices refresh on render, which the mover reads
     const w = workNow();
-    mover.update(DT, { player, work: w, speaking });
+    if (mover.update(DT, { player, work: w, speaking }) && task === "gear") gearLeg ^= 1;   // arrived: turn round and go back
     if (chairLab) holdChair(w.carry);
   }
   scene.render();
@@ -114,7 +130,7 @@ function step(seconds) {
 /** Run until the partner has settled into the work. */
 function settle(limit = 40) {
   let n = 0;
-  while (mover.mode !== (chairLab ? "carrying" : task === "idle" ? "out" : "working") && n++ < limit / DT) step(DT);
+  while (mover.mode !== (chairLab ? "carrying" : task === "idle" ? "out" : task === "gear" ? "going" : "working") && n++ < limit / DT) step(DT);
   return { t, mode: mover.mode };
 }
 const j = (o, n) => { o.root.computeWorldMatrix(true); for (const k of Object.values(o.joints)) k.computeWorldMatrix(true); const p = o.joints[n].getAbsolutePosition(); return [p.x, p.y, p.z]; };
@@ -137,6 +153,10 @@ function view(name) {
     const r = carryNow().root, side = name === "front" ? [0.5, r.y + 0.6, r.z + 3.2] : name === "top" ? [0.01, r.y + 4.5, r.z] : [-4, r.y + 0.35, r.z];
     cam.position.set(...side); cam.setTarget(new Vector3(0, r.y + 0.35, r.z)); cam.fov = 0.6; scene.render(); return;
   }
+  if (task === "gear") {   // from the carrying side, level with them, following along the walk
+    const at = partner.joints.Spine.getAbsolutePosition();
+    cam.position.set(at.x + 3.4, 1.0, at.z); cam.setTarget(new Vector3(at.x, 0.85, at.z)); cam.fov = 0.55; scene.render(); return;
+  }
   const pj = partner.joints.Spine.getAbsolutePosition(), at = new Vector3(0, 0.4, 0.15);
   const side = Math.sign(pj.x) || 1;
   const eye = { side: [3.6 * side * 0, 0.65, 3.4], end: [0, 0.65, -3.4], out: [3.2 * side, 0.7, 0.15], top: [0.01, 4.2, 0.15], head: [side * 1.7, 1.6, 2.4] }[name] ?? [0, 0.65, 3.4];
@@ -147,5 +167,5 @@ function view(name) {
 }
 view(q.get("view") ?? "side");
 engine.runRenderLoop(() => scene.render());
-window.__work = { chairLab, step, settle, joints, view, setPlayer: (x, z) => { player.x = x; player.z = z; }, setSpeaking: (v) => { speaking = v; }, get t() { return t; }, scene, partner, patient, mover };
+window.__work = { chairLab, chair, chairView, monitor, step, settle, joints, view, setPlayer: (x, z) => { player.x = x; player.z = z; }, setSpeaking: (v) => { speaking = v; }, get t() { return t; }, scene, partner, patient, mover };
 window.__workReady = true;
