@@ -37,7 +37,6 @@ Which list an item sits in is an estimate.
 - The bathroom mirror cabinet opens onto nothing.
 - Moving the mouse during a hands-on close-up may also turn the body.
 - The 3D game only shows up with `?3d` on the web address. Decide how a friend gets to it.
-- Delete stray files at the top of the repo (`CLAUDE.md.bak`, `_tmp_find_sections.mjs`, `find_sections.mjs`, `lint_before.txt`, `temp/`).
 
 ## 2. Looks
 
