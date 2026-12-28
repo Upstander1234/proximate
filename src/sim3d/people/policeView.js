@@ -1,0 +1,81 @@
+// policeView.js: the patrol car that pulls up with its lights going and the two officers who walk
+// in. Presentation only: what the police mean for the call is call/police.js.
+import { MeshBuilder, StandardMaterial, Color3, TransformNode } from "@babylonjs/core";
+import { loadCarMesh } from "../traffic/carModels.js";
+import { spawnPerson, randomLook } from "./person.js";
+import { WALK_CYCLE_M } from "./clipPose.js";
+
+const CAR = { len: 5.0, w: 1.9, h: 1.55 };   // [E] a police pursuit sedan
+const UNIFORM = { top: "#1B2333", bottom: "#141A26", shoes: "#0F0F12" };
+const DRIVE_FROM_M = 45, DRIVE_S = 6;        // [G] how far back the car is first seen
+const WALK = 1.4, CLIMB = 0.8;               // [G] m/s on the flat and on the stairs
+const BEHIND_M = 1.3;                        // [G] the second officer follows the first
+
+/**
+ * o.spot: { x, z, yaw } where the car stops. o.routes: one list of world points {x, y, z} per
+ * officer, from the car to where they stand. o.enter(): open what is shut on the way in.
+ * o.arrived(): the first officer has reached their place. o.blocked(x, z): whether the player is
+ * standing where the car's collider would go.
+ */
+export async function createPoliceView(scene, { spot, routes, rng, enter = () => {}, arrived = () => {}, blocked = () => false }) {
+  const root = new TransformNode("police", scene);
+  const car = await loadCarMesh(scene, "police", "police_car", root, CAR);
+  const holder = new TransformNode("police_body", scene);
+  holder.parent = root;
+  car.parent = holder;
+  const lamp = (x, rgb) => {
+    const m = new StandardMaterial("police_lamp", scene);
+    m.diffuseColor = Color3.Black(); m.emissiveColor = rgb.clone(); m.disableLighting = true;
+    const box = MeshBuilder.CreateBox("police_lamp", { width: 0.42, height: 0.1, depth: 0.28 }, scene);
+    box.material = m; box.parent = holder; box.position.set(x, CAR.h + 0.05, 0); box.isPickable = false;
+    return { m, rgb };
+  };
+  const lamps = [lamp(-0.3, new Color3(1, 0.05, 0.05)), lamp(0.3, new Color3(0.1, 0.25, 1))];
+  const wall = MeshBuilder.CreateBox("police_solid", { width: CAR.w, height: CAR.h, depth: CAR.len }, scene);
+  wall.parent = holder; wall.position.y = CAR.h / 2; wall.isVisible = false; wall.isPickable = false;
+  const officers = [];
+  for (let i = 0; i < routes.length; i++) {
+    const p = await spawnPerson(scene, { ...randomLook(rng), ...UNIFORM }, { name: `officer${i}` });
+    p.root.rotationQuaternion = null;
+    p.root.setEnabled(false);
+    officers.push({ p, path: routes[i], next: 1, wait: (i * BEHIND_M) / WALK, phase: 0, in: false, done: false });
+  }
+  const fx = Math.sin(spot.yaw), fz = Math.cos(spot.yaw);
+  let t = 0, told = false, opened = false;
+
+  return {
+    /** One frame, dt in seconds. */
+    update(dt) {
+      t += dt;
+      // Eases to a stop at the curb.
+      const left = Math.max(0, 1 - t / DRIVE_S), back = DRIVE_FROM_M * left * left;
+      holder.position.set(spot.x - fx * back, 0, spot.z - fz * back);
+      holder.rotation.y = spot.yaw;
+      const beat = Math.floor(t * 4) % 2;
+      lamps.forEach((l, i) => l.m.emissiveColor.copyFrom(l.rgb).scaleToRef(i === beat ? 1 : 0.15, l.m.emissiveColor));
+      if (t < DRIVE_S) return;
+      wall.checkCollisions = wall.checkCollisions || !blocked(spot.x, spot.z);
+      for (const o of officers) {
+        if (o.done) continue;
+        if (o.wait > 0) { o.wait -= dt; continue; }
+        const r = o.p.root;
+        if (!o.in) { o.in = true; r.setEnabled(true); r.position.set(o.path[0].x, o.path[0].y, o.path[0].z); }
+        const to = o.path[o.next], dx = to.x - r.position.x, dy = to.y - r.position.y, dz = to.z - r.position.z;
+        const flat = Math.hypot(dx, dz), d = Math.hypot(flat, dy);
+        const step = (Math.abs(dy) > 0.05 ? CLIMB : WALK) * dt;
+        // The street door and the flat's door are opened as they are reached.
+        if (!opened && o.next >= 1) { opened = true; enter(); }
+        if (flat > 1e-3) r.rotation.set(0, Math.atan2(dx, dz), 0);
+        o.phase += Math.min(step, d) / WALK_CYCLE_M;
+        o.p.setPose("walk", o.phase % 1);
+        if (d > step) { r.position.x += (dx / d) * step; r.position.y += (dy / d) * step; r.position.z += (dz / d) * step; continue; }
+        r.position.set(to.x, to.y, to.z);
+        if (++o.next >= o.path.length) {
+          o.done = true;
+          o.p.setPose("stand");
+          if (!told) { told = true; arrived(); }
+        }
+      }
+    },
+  };
+}

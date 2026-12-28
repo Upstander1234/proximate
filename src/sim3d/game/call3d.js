@@ -81,6 +81,9 @@ import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WAR
 import { reactTo, STILL_PHASE } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
 import { createFireView } from "../world/fire.js";
+import { createPoliceResponse } from "../call/police.js";
+import { officerRoutes } from "../people/policeRoute.js";
+import { createPoliceView } from "../people/policeView.js";
 import { closedEdges } from "../../incident/domains/roads.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
 import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
@@ -888,6 +891,47 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (talk && partnerTalk && !PATROL) out.push({ id: "talk_partner", label: `Talk to ${partner.name}`, run: () => talk.show(mate()) });
     }
     return out;
+  });
+
+  // Police (call/police.js): sent with a call where somebody may hurt the crew, or asked for on the
+  // radio. The car pulls up behind where the ambulance parks and the officers walk up.
+  const police = call ? createPoliceResponse({ key: SCEN_KEY, S: sc.S, rng: mulberry32(SEED + 202), note: say,
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }) }) : null;
+  let policeView = null, policeViewAsked = false;
+  function loadPoliceView() {
+    policeViewAsked = true;
+    const park = parkedPose(MAP, MAP.callAddress), BACK_M = 9;
+    const spot = { x: park.position.x - Math.sin(park.yaw) * BACK_M, z: park.position.z - Math.cos(park.yaw) * BACK_M, yaw: park.yaw };
+    const routes = officerRoutes(walkUp.plan).map((path, i) => [
+      { x: spot.x + i * 0.5, y: 0, z: spot.z },
+      ...path.map((q) => { const w = walkUp.worldAt(q.x, q.z, 0); return { x: w.x, y: q.y, z: w.z }; }),
+    ]);
+    createPoliceView(scene, { spot, routes, rng: mulberry32(SEED + 203),
+      enter: () => {
+        world.doors.openBuilding(MAP.callAddress);
+        if (walkUp.setDoor("apt2a", true, foot.active ? foot.position : null)) apartment.setDoor?.("apt2a", true);
+      },
+      arrived: () => police.secure(),
+      blocked: (x, z) => foot.active && Math.hypot(foot.position.x - x, foot.position.z - z) < 3,
+    }).then((v) => { if (!ac.signal.aborted) policeView = v; }, (e) => console.warn("police view", e));
+  }
+  function stepPolice(dt) {
+    if (!police) return;
+    const arrived = call.state.arrivedAt != null;
+    const pt = scenePeople.patient?.root.getAbsolutePosition();
+    const atPatient = !!pt && foot.active && Vector3.Distance(foot.position, pt) < 3;
+    const drawn = !!walkUp && !!world;
+    const what = police.update(clock.simTime, { onScene: arrived, atPatient, drawn });
+    if (what === "interrupt") examHands.cancel();
+    if (drawn && !policeViewAsked && (police.state.phase === "here" || police.state.phase === "secure")) loadPoliceView();
+    policeView?.update(dt);
+    const phase = police.state.phase;
+    if (phase !== "none" && call.state.phase !== "available") incident.post("unit.status", { id: "pd1", agency: "police", at: MAP.callAddress,
+      status: phase === "enroute" ? "enroute" : "onscene" }, clock.simTime);
+  }
+  menu.addProvider((ctx) => {
+    if (!police || !ctx.self || call.state.phase === "available" || police.state.phase !== "none") return [];
+    return [{ id: "police_ask", label: "Ask dispatch for police", run: () => police.request(clock.simTime) }];
   });
 
   // Gloves, and the switch on the wall of whichever room you are standing in. Both take a moment,
@@ -2023,6 +2067,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       odometer += (Math.abs(veh.forwardSpeed()) * n) / 60 / METERS_PER_MILE;
       logTrip();
       syncIncident?.(clock.simTime);
+      stepPolice(n / 60);
       // The receiving bay: the hospital's stretcher beside where our cot comes off, and whoever is standing there.
       if (transport?.bay && !bayBusy && !callOver) {
         bayBusy = true;

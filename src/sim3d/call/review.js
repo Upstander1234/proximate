@@ -93,7 +93,8 @@ function sentence(e, pr) {
       return "";
     case "ppe": return e.on ? "You put gloves on." : "You took your gloves off.";
     case "hazard": return e.what === "needlestick" ? e.text ?? "You were stuck by a needle."
-      : e.what === "cut" || e.what === "splash" ? e.text ?? "" : "";
+      : e.what === "cut" || e.what === "splash" || e.what === "scene" ? e.text ?? "" : "";
+    case "police": return e.id === "requested" ? "You asked dispatch for police." : "Police took charge of the scene.";
     case "wash": return e.id === "eyes" ? "You rinsed your eyes under the tap." : "You washed your hands with soap and water.";
     case "reported": return `You reported the ${e.id}.`;
     case "reassure": return e.who === "patient" ? "You reassured the patient." : "You reassured the bystander.";
