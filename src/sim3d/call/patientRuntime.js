@@ -124,7 +124,10 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
       // only a vomit nothing else is going to mention is handed over here.
       if (fromWithdrawal) changes.push({ kind: "vomit", cause: "withdrawal", airwayFluid: pat.airwayFluid ?? 0 });
     }
-    if (wasAwake !== signs.awake) {
+    // Awake or under is compared from what the crew find. A new patient reads as awake until the
+    // engine's first step, so a baseline taken from that told of him going under as they arrived.
+    if (s.onSceneAt == null || !(s.t > 0)) wasAwake = null;
+    else if (wasAwake !== signs.awake) {
       if (wasAwake !== null) changes.push({ kind: signs.awake ? "woke" : "wentUnder", withdrawal: signs.withdrawal });
       wasAwake = signs.awake;
     }

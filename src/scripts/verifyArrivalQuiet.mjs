@@ -13,6 +13,8 @@
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
 import { createFamily } from "../sim3d/call/family.js";
 import { PLAYABLE } from "../sim3d/call/scenario3d.js";
+import { physio } from "../physiology.js";
+import { SCEN } from "../data/scenarios.js";
 
 let passed = 0, failed = 0;
 const check = (name, ok, detail = "") => { if (ok) passed++; else { failed++; console.log("FAIL", name, detail); } };
@@ -79,6 +81,27 @@ for (const key of PLAYABLE) {
   const c = createFamily({ label: "daughter", pr: { subj: "she", obj: "her", poss: "her" } });
   c.update({ ...asleep, vomits: 2 }, 0);
   check("being sick again is worth saying", /sick/.test(c.update({ ...asleep, vomits: 3 }, 10).say ?? ""));
+}
+
+// 5. A patient found under never "stops answering": he was never heard to. A new patient reads as
+//    awake until the engine's first step, on the plain call and under the shared controls alike.
+{
+  const rt = createPatientRuntime("od");
+  rt.arrive();
+  const said = [];
+  for (let i = 0; i < 600; i++) { rt.update(1 / 60); said.push(...rt.takeChanges()); }
+  check("arriving before the first step tells of no going under",
+    !said.some((c) => c.kind === "wentUnder"), said.map((c) => c.kind).join(","));
+
+  const st = { scen: "od", t: 0, doses: [], given: {}, done: {}, activePatientId: null, onSceneAt: null, fired: {}, ...SCEN.od.seed() };
+  physio(st);
+  const hosted = createPatientRuntime("od", { host: { state: () => st, set: (k, v) => { st[k] = v; }, arrive: () => {} } });
+  hosted.update(0.1);
+  st.t = 60; st.onSceneAt = 60; physio(st); // the shared controls put the crew on scene
+  hosted.update(0.1);
+  const told = hosted.takeChanges();
+  check("arriving under the shared controls tells of no going under",
+    !told.some((c) => c.kind === "wentUnder"), told.map((c) => c.kind).join(","));
 }
 
 console.log(`verifyArrivalQuiet: ${passed} passed, ${failed} failed`);
