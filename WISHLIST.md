@@ -57,7 +57,6 @@ Which list an item sits in is an estimate.
 
 ### Calls and places
 - Every case now runs in 3D. Cases without hand staging still need places of their own (outdoor cases happen in the flat, children are shown adult size).
-- A care home, so the nursing home transfer call can be staged.
 - 3D Medical Education Mode: pick level, scope and protocols, and build your own case.
 
 ## 4. Everything else

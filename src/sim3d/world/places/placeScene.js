@@ -1,0 +1,151 @@
+// placeScene.js: draws a place (./registry.js) for the call that happens there, and puts the
+// patient, whoever is with them and the crew's spots where the place says.
+import { LoadAssetContainerAsync, MeshBuilder, StandardMaterial, Color3, TransformNode, Vector3 } from "@babylonjs/core";
+import "@babylonjs/loaders/glTF";
+import { PLACE_FLOOR } from "./registry.js";
+import { publicUrl } from "../../../publicUrl.js";
+import { spawnPerson, randomLook } from "../../people/person.js";
+import { attachPatientBody } from "../../people/patientBody.js";
+import { createPeopleAnim } from "../../people/peopleAnim.js";
+import { createHandsOn } from "../../people/handsOn.js";
+import { savedLook, DEFAULT_LOOK } from "../../ui/customize.js";
+
+const BODY_HALF = 0.09;               // [A] as call/callStage.js
+const HIP = { a: 0.9, b: 0.849 };     // hip height of the two rigs, as call/callStage.js
+const LYING = new Set(["supine", "bed", "bedProp", "bedLegUp", "bedLeft", "bedRight", "sofaLie"]);
+const ANIM_POSTURE = { sofaSit: "bedSit", chairSit: "bedSit", sofaLie: "bed" };
+
+function materials(scene) {
+  const cache = new Map();
+  return (hex) => {
+    if (!cache.has(hex)) {
+      const m = new StandardMaterial(`place_${hex}`, scene);
+      m.diffuseColor = Color3.FromHexString(hex); m.specularColor = new Color3(0.08, 0.08, 0.08);
+      cache.set(hex, m);
+    }
+    return cache.get(hex);
+  };
+}
+
+/** A manual wheelchair at real size: 0.66 m wide, 24 in rear wheels, seat at 0.50 m. [A] */
+function wheelchair(scene, mat, parent) {
+  const root = new TransformNode("wheelchair", scene);
+  root.parent = parent;
+  const box = (w, h, d, x, y, z, hex) => {
+    const m = MeshBuilder.CreateBox("wc", { width: w, height: h, depth: d }, scene);
+    m.position.set(x, y, z); m.parent = root; m.material = mat(hex); m.isPickable = false;
+  };
+  const wheel = (dia, thick, x, y, z) => {
+    const m = MeshBuilder.CreateTorus("wcw", { diameter: dia - thick, thickness: thick, tessellation: 24 }, scene);
+    m.rotation.z = Math.PI / 2; m.position.set(x, y, z); m.parent = root; m.material = mat("#1F2226"); m.isPickable = false;
+  };
+  // Local +z is the way the sitter faces.
+  box(0.46, 0.04, 0.42, 0, 0.48, 0, "#2B3A55");                 // seat
+  box(0.46, 0.42, 0.04, 0, 0.73, -0.22, "#2B3A55");             // back
+  for (const s of [-1, 1]) {
+    wheel(0.61, 0.045, s * 0.3, 0.305, -0.12);                  // rear wheel
+    wheel(0.2, 0.04, s * 0.24, 0.1, 0.33);                      // front caster
+    box(0.025, 0.025, 0.56, s * 0.25, 0.47, 0.05, "#9AA0A6");   // side tube
+    box(0.025, 0.4, 0.025, s * 0.24, 0.29, 0.3, "#9AA0A6");     // front leg
+    box(0.05, 0.035, 0.32, s * 0.27, 0.71, -0.03, "#1F2226");   // armrest
+    box(0.025, 0.24, 0.025, s * 0.27, 0.58, 0.1, "#9AA0A6");
+    box(0.025, 0.5, 0.025, s * 0.24, 0.74, -0.24, "#9AA0A6");   // back upright
+    box(0.13, 0.02, 0.15, s * 0.12, 0.09, 0.43, "#5A5E63");     // footplate
+  }
+  return root;
+}
+const PROPS = { wheelchair };
+
+/**
+ * spawnPlaceScene(scene, place, frame, sc, { rng, inside, floorAt })
+ * frame: { X, Z, rotY, toW(x, z) -> {x, y} } of the place's building. inside: whether the place is
+ * indoors. floorAt(x, z) -> ground height at a world point, outdoors.
+ */
+export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = () => 0 } = {}) {
+  const { X, Z, rotY, toW } = frame;
+  const inside = !!place.layout;
+  const floorY = (w) => (inside ? PLACE_FLOOR : floorAt(w.x, w.y) ?? 0);
+  const at = (p, up = 0) => { const w = toW(p.x, p.z); return { x: w.x, y: floorY(w) + up, z: w.y }; };
+  /** World yaw of a model that faces local +z at 0, turned to face the local direction [dx, dz]. */
+  const yawTo = ([dx, dz]) => rotY + Math.atan2(dx, dz);
+  const mat = materials(scene);
+  const root = new TransformNode(`place_${place.id}`, scene);
+  const cache = new Map();
+
+  for (const it of place.items(X, Z)) {
+    const w = toW(it.x, it.z), base = floorY(w) + it.lift;
+    // Something to walk into, for anything standing on the floor.
+    if (!it.lift && it.h > 0.2) {
+      const col = MeshBuilder.CreateBox("placeCol", { width: it.w, height: it.h, depth: it.d }, scene);
+      col.position.set(w.x, base + it.h / 2, w.y); col.rotation.y = rotY; col.parent = root;
+      col.isVisible = false; col.isPickable = false; col.checkCollisions = true;
+    }
+    if (!it.model) {
+      const m = MeshBuilder.CreateBox("placeBox", { width: it.w, height: it.h, depth: it.d }, scene);
+      m.position.set(w.x, base + it.h / 2, w.y); m.rotation.y = rotY; m.parent = root;
+      m.material = mat(it.color); m.isPickable = false;
+      continue;
+    }
+    if (!cache.has(it.model)) cache.set(it.model, await LoadAssetContainerAsync(publicUrl(`/models/library/furniture/${it.model}.glb`), scene));
+    const inst = cache.get(it.model).instantiateModelsToScene((n) => `${n}_${it.model}`, false);
+    const holder = new TransformNode(`p_${it.model}`, scene), fit = new TransformNode("fit", scene), m = inst.rootNodes[0];
+    holder.parent = root; fit.parent = holder; m.parent = fit;
+    // Fit the model, unturned, to the piece's real size. A quarter turn swaps which of the
+    // model's axes runs along the building's x.
+    const b0 = m.getHierarchyBoundingVectors(true), ext = b0.max.subtract(b0.min);
+    const quarter = Math.abs(Math.sin(it.yaw)) > 0.5;
+    fit.scaling.set((quarter ? it.d : it.w) / ext.x, it.h / ext.y, (quarter ? it.w : it.d) / ext.z);
+    const mid = b0.min.add(b0.max).scale(0.5);
+    m.position.subtractInPlace(new Vector3(mid.x, b0.min.y, mid.z));
+    holder.position.set(w.x, base, w.y);
+    holder.rotation.y = rotY + it.yaw;
+    for (const mesh of holder.getChildMeshes()) mesh.isPickable = false;
+  }
+
+  const stage = place.stage(X, Z);
+  for (const q of stage.props ?? []) {
+    const n = PROPS[q.prop](scene, mat, root), p = at(q);
+    n.position.set(p.x, p.y, p.z); n.rotation.y = yawTo(q.face);
+  }
+
+  // The patient.
+  const spot = stage.patient, posture = sc.staging.posture ?? spot.posture, lying = LYING.has(posture);
+  const female = sc.sex === "female", build = female ? "b" : "a";
+  const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient" });
+  pt.root.rotationQuaternion = null;
+  // The rig faces its own -z at yaw 0. Lying (pitched 90 degrees) its head points to +z, and
+  // `face` then says which way the head lies from the feet.
+  const [fx, fz] = spot.face;
+  const onFloor = posture === "supine" || posture === "floorSit";
+  const seatH = onFloor ? 0 : spot.seat ?? 0;
+  let facing = null;
+  if (lying) {
+    pt.setPose("stand");
+    // `spot` is the middle of the body; the root is at the feet.
+    const p = at({ x: spot.x - fx * 0.85, z: spot.z - fz * 0.85 }, seatH + BODY_HALF);
+    pt.root.position.set(p.x, p.y, p.z);
+    pt.root.rotation.set(Math.PI / 2, rotY + Math.atan2(fx, fz), 0);
+  } else {
+    pt.setPose(onFloor ? "floorSit" : "sit");
+    const p = at(spot, seatH + BODY_HALF - HIP[build]);
+    pt.root.position.set(p.x, p.y, p.z);
+    pt.root.rotation.set(0, yawTo(spot.face) + Math.PI, 0);
+    facing = new Vector3(Math.sin(yawTo(spot.face)), 0, Math.cos(yawTo(spot.face)));
+  }
+  const face = attachPatientBody(pt, { limbs: false });
+
+  const by = await spawnPerson(scene, { ...randomLook(rng), build: "a" }, { name: "bystander" });
+  by.setPose("stand");
+  by.root.rotationQuaternion = null;
+  const b = at(stage.bystander);
+  by.root.position.set(b.x, b.y, b.z);
+  const ptAt = at(spot);
+  by.root.rotation.y = Math.atan2(ptAt.x - b.x, ptAt.z - b.z) + Math.PI;
+
+  const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null });
+  const body = { info: face.info, anim, update(pres, dt, ctx) { face.update(pres, dt); anim.update(pres, dt, ctx); } };
+  const handsOn = createHandsOn({ scene, patient: pt, skin: (savedLook() ?? DEFAULT_LOOK).skin });
+
+  const crew = { patient: ptAt, player: at(stage.player), partner: at(stage.partner), monitor: at(stage.monitor), bags: stage.bags.map((p) => at(p)) };
+  return { patient: pt, body, handsOn, bystander: by, facing, kneelOff: lying && !onFloor ? 0.8 : undefined, floorY: floorY(toW(spot.x, spot.z)), crew };
+}

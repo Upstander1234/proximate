@@ -6,6 +6,7 @@ import { SCEN } from "../../data/scenarios.js";
 import { pron } from "../../pronouns.js";
 import { scenarioSex } from "../../physio/patient.js";
 import { drawNameByGender } from "../../names.js";
+import { PLACE_STAGING } from "../world/places/registry.js";
 
 /**
  * room: a room anchor of the residence plan. posture: supine (on the floor), floorSit (on the
@@ -48,8 +49,11 @@ export const STAGING = {
   // pose the body has yet.
   testicularTorsion: { room: "bedroom", posture: "bedLeft", painAt: "abdomen", complaint: "sudden severe groin pain", bystander: { label: "mother", room: "hall" } },
 
-  // Transfer (IFT) calls: the 2D IFT job's pool. Each one is written as a home pickup. The nursing
-  // home one (deliriumFluctuating) is left out until there is a care home to stage it in.
+  // Calls that happen somewhere other than this flat: each place brings its own rows.
+  ...PLACE_STAGING,
+
+  // Transfer (IFT) calls: the 2D IFT job's pool. Each one is written as a home pickup; the nursing
+  // home one is with the care home (world/places/careHome.js).
   hyperkalemiaMissedDialysis: { room: "living", posture: "chairSit", complaint: "generalized weakness, missed dialysis", bystander: { label: "son", room: "living" } },
   hypothyroidSluggish: { room: "living", posture: "chairSit", complaint: "tired and cold all the time", bystander: { label: "daughter", room: "living" } },
   copdExacerbationCall: { room: "living", posture: "chairSit", complaint: "worse shortness of breath", bystander: { label: "wife", room: "living" } },
