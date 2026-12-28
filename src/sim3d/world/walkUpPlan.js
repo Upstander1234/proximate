@@ -471,8 +471,9 @@ export function stairSurfaceAt(plan, lx, lz, feet) {
   return best;
 }
 
-/** The storey a person standing at height y is on. */
-export const floorOfY = (y) => Math.max(0, Math.round(y / FLOOR_TO_FLOOR));
+/** The storey whose light switch a walker reaches, from the height of their feet (not their eyes).
+ *  A half landing belongs to the floor below it; the 0.3 m takes up the slack in standing height. */
+export const switchFloorOfY = (feetY) => Math.max(0, Math.floor((feetY + 0.3) / FLOOR_TO_FLOOR));
 /** The height of a storey's floor. */
 export const floorY = (floor) => floor * FLOOR_TO_FLOOR;
 
