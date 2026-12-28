@@ -1,0 +1,356 @@
+// panels.jsx: the panels of the dispatcher's workstation. Each one draws the view (view.js) and
+// asks for changes through `act`, which calls the dispatch core and shows what it refused.
+import { useEffect, useRef, useState } from "react";
+import { INCIDENT_TYPES, PRIORITIES, NEED_LABELS } from "../core/types.js";
+import { PRIORITY_COLORS, UNIT_COLORS } from "./mapView.js";
+import { clockText, elapsed, reportedText } from "./view.js";
+
+const Section = ({ title, right, grow = 1, basis = 0, children }) => (
+  <section className="dx-sec" style={{ flex: `${grow} ${grow ? 1 : 0} ${basis === 0 && !grow ? "auto" : basis}` }} aria-label={title}>
+    <h2 className="dx-h"><span>{title}</span><span>{right}</span></h2>
+    <div className="dx-body">{children}</div>
+  </section>
+);
+
+/** Keeps a scrolling log on its newest line unless the reader has scrolled up. */
+function useStickToEnd(count) {
+  const end = useRef(null);
+  useEffect(() => {
+    const box = end.current?.closest(".dx-body");
+    if (box && box.scrollHeight - box.scrollTop - box.clientHeight < 90) box.scrollTop = box.scrollHeight;
+  }, [count]);
+  return end;
+}
+
+export function CallQueue({ view, call, onSelect, act, dispatch, answer }) {
+  return (
+    <Section title="Phone lines" right={`${view.live.length} open`} grow={0}>
+      <div style={{ maxHeight: 148, overflow: "auto" }}>
+        {!view.live.length ? <p className="dx-pad dx-dim">All lines quiet.</p> : null}
+        {view.live.map((c) => (
+          <div key={c.id} className={`dx-row ${call?.id === c.id ? "dx-sel" : ""} ${c.state === "ringing" ? "dx-ringing" : ""}`} style={{ gridTemplateColumns: "34px minmax(0,1fr) auto auto" }}>
+            <button type="button" className="dx-btn" onClick={() => onSelect({ kind: "call", id: c.id })}>{c.id}</button>
+            <span className="dx-mono">{c.phone ?? "No number"}<br /><span className={c.state === "ringing" ? "dx-hot" : "dx-dim"}>{c.state === "ringing" ? "Ringing" : c.state === "held" ? "On hold" : "Talking"}{c.incident ? `, ${c.incident}` : ""}</span></span>
+            <span className="dx-mono dx-dim">{elapsed(view.t - c.ringingAt)}</span>
+            <span className="dx-line">
+              {c.state === "ringing" || c.state === "held" ? <button type="button" className="dx-btn dx-go" onClick={() => answer(c.id)}>Answer</button> : null}
+              {c.state === "active" ? <button type="button" className="dx-btn" onClick={() => act(() => dispatch.hold(c.id))}>Hold</button> : null}
+              {c.state !== "ringing" ? <button type="button" className="dx-btn" onClick={() => act(() => dispatch.hangUp(c.id))}>End</button> : null}
+            </span>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+export function CallTalk({ call, dispatch, caller, act, inputRef, onLocate }) {
+  const [say, setSay] = useState("");
+  const end = useStickToEnd(call?.lines.length ?? 0);
+  const talking = call?.state === "active";
+  const ask = (words) => { if (talking && words.trim()) act(() => { caller.say(call.id, words.trim()); setSay(""); }); };
+  return (
+    <>
+      <Section title={call ? `Call ${call.id}` : "Call"} right={call?.ali ? <button type="button" className="dx-btn" onClick={onLocate}>Phone ping, about {Math.round(call.ali.accuracyM)} m</button> : null}>
+        {!call ? <p className="dx-pad dx-dim">Answer a line to start the interview.</p> : (
+          <div className="dx-pad dx-talk" aria-live="polite">
+            {!call.lines.length ? <p className="dx-dim">{call.state === "ringing" ? "Ringing." : "911, what is the address of the emergency?"}</p> : null}
+            {call.lines.map((l, i) => (
+              <p key={i} className={l.who === "caller" ? "" : "dx-dim"}><b className={l.who === "caller" ? "dx-lime" : ""}>{l.who === "caller" ? "CALLER" : "YOU"}</b>{l.text}</p>
+            ))}
+            <div ref={end} />
+          </div>
+        )}
+      </Section>
+      {call && Object.keys(call.reported).length ? (
+        <Section title="Established" grow={0}>
+          <dl className="dx-pad dx-form" style={{ maxHeight: 120, overflow: "auto", margin: 0 }}>
+            {Object.entries(call.reported).map(([k, v]) => {
+              const [label, value] = reportedText(dispatch, k, v.value);
+              return [<dt key={`k${k}`} className="dx-dim">{label}</dt>, <dd key={`v${k}`} style={{ margin: 0 }}>{value}</dd>];
+            })}
+          </dl>
+        </Section>
+      ) : null}
+      <div className="dx-sec dx-pad" style={{ flex: "0 0 auto", gap: 6 }}>
+        {talking ? (
+          <div className="dx-chips" style={{ maxHeight: 108, overflow: "auto" }}>
+            {caller.suggestions(call.id).map((q) => <button type="button" key={q} className="dx-btn" onClick={() => ask(q)}>{q}</button>)}
+          </div>
+        ) : null}
+        <form className="dx-line" style={{ flexWrap: "nowrap" }} onSubmit={(e) => { e.preventDefault(); ask(say); }}>
+          <input ref={inputRef} className="dx-field" value={say} disabled={!talking} aria-label="Say to the caller"
+            placeholder={talking ? "Ask or tell the caller, then Enter" : "No caller on the line"} onChange={(e) => setSay(e.target.value)} />
+          <button type="submit" className="dx-btn" disabled={!talking || !say.trim()}>Say</button>
+        </form>
+      </div>
+    </>
+  );
+}
+
+export function IncidentList({ view, incident, onSelect }) {
+  const [all, setAll] = useState(false);
+  const list = view.incidents.filter((i) => all || i.open);
+  return (
+    <Section title="Incidents" basis={0} grow={2}
+      right={<button type="button" className={`dx-btn ${all ? "dx-on" : ""}`} onClick={() => setAll((a) => !a)}>{all ? "All" : "Open"} {list.length}</button>}>
+      {!list.length ? <p className="dx-pad dx-dim">No incidents.</p> : null}
+      {list.map((i) => (
+        <button type="button" key={i.id} className={`dx-row ${incident?.id === i.id ? "dx-sel" : ""}`} style={{ gridTemplateColumns: "4px minmax(0,1fr) auto" }}
+          onClick={() => onSelect({ kind: "incident", id: i.id })}>
+          <span className="dx-bar" style={{ background: PRIORITY_COLORS[i.priority] }} />
+          <span><b className="dx-mono">{i.id}</b> P{i.priority} {i.typeLabel}</span>
+          <span className={i.waiting ? "dx-hot" : "dx-lime"}>{i.statusLabel}</span>
+          <span className="dx-dim">{i.addressName || "Location not established"}</span>
+          <span className="dx-mono dx-dim">{elapsed(view.t - i.times.created)}</span>
+        </button>
+      ))}
+    </Section>
+  );
+}
+
+/** The fields the dispatcher sets: for a call with no incident yet, or to change one. */
+function IncidentForm({ dispatch, incident, call, nearest, formRef, act, onMade }) {
+  const [draft, setDraft] = useState({});
+  const [query, setQuery] = useState(null);
+  const source = incident ? incident.reported : call?.reported ?? {};
+  const value = (k) => (k in draft ? draft[k] : source[k]?.value ?? "");
+  const set = (k, v) => setDraft((d) => ({ ...d, [k]: v }));
+  const address = value("address");
+  const found = query && query.length > 1 ? dispatch.findAddress(query, 6) : [];
+  const submit = (e) => {
+    e.preventDefault();
+    const fields = {};
+    for (const k of ["address", "type", "priority", "patients", "complaint"]) {
+      const v = value(k);
+      if (v === "") continue;
+      fields[k] = k === "priority" || k === "patients" ? Number(v) : v;
+    }
+    act(() => {
+      const id = incident ? (dispatch.report(incident.id, fields), incident.id) : dispatch.create(call?.id ?? null, fields);
+      setDraft({}); setQuery(null); onMade(id);
+    });
+  };
+  return (
+    <form ref={formRef} className="dx-pad dx-form" onSubmit={submit}>
+      <label htmlFor="dx-address">Address</label>
+      <input id="dx-address" className="dx-field" autoComplete="off" placeholder="Search street or place"
+        value={query ?? (address ? dispatch.placeOf(address)?.name ?? address : "")}
+        onChange={(e) => { setQuery(e.target.value); if (!e.target.value) set("address", ""); }} />
+      {found.length || (nearest && !address) ? (
+        <>
+          <span />
+          <div className="dx-chips">
+            {found.map((p) => <button type="button" key={p.id} className="dx-btn" onClick={() => { set("address", p.id); setQuery(null); }}>{p.name}</button>)}
+            {!found.length && nearest ? <button type="button" className="dx-btn" onClick={() => set("address", nearest.id)} title="Confirm with the caller first">Nearest to phone ping: {nearest.name}</button> : null}
+          </div>
+        </>
+      ) : null}
+      <label htmlFor="dx-type">Type</label>
+      <select id="dx-type" className="dx-field" value={value("type")}
+        onChange={(e) => setDraft((d) => ({ ...d, type: e.target.value, priority: INCIDENT_TYPES[e.target.value]?.priority ?? "" }))}>
+        <option value="">Choose a type</option>
+        {Object.entries(INCIDENT_TYPES).map(([k, t]) => <option key={k} value={k}>{t.label}</option>)}
+      </select>
+      <label htmlFor="dx-priority">Priority</label>
+      <select id="dx-priority" className="dx-field" value={value("priority") || (incident?.priority ?? "")} onChange={(e) => set("priority", e.target.value)}>
+        <option value="">By type</option>
+        {Object.entries(PRIORITIES).map(([k, p]) => <option key={k} value={k}>{p.label}, {p.note.toLowerCase()}</option>)}
+      </select>
+      <label htmlFor="dx-patients">Patients</label>
+      <input id="dx-patients" className="dx-field" type="number" min="0" max="50" value={value("patients")} onChange={(e) => set("patients", e.target.value)} />
+      <label htmlFor="dx-complaint">Complaint</label>
+      <input id="dx-complaint" className="dx-field" value={value("complaint")} onChange={(e) => set("complaint", e.target.value)} />
+      <span />
+      <div><button type="submit" className="dx-btn dx-go">{incident ? "Update record" : "Create incident"}<kbd>F8</kbd></button></div>
+    </form>
+  );
+}
+
+/** The dispatcher may send any free unit, recommended or not. */
+function AnyUnit({ view, onAssign }) {
+  return (
+    <select className="dx-field" style={{ marginTop: 6 }} value="" aria-label="Assign any free unit" onChange={(e) => e.target.value && onAssign(e.target.value)}>
+      <option value="">Assign another unit...</option>
+      {view.units.filter((u) => !u.incident && (u.status === "available" || u.status === "clear")).map((u) => <option key={u.id} value={u.id}>{u.callsign}</option>)}
+    </select>
+  );
+}
+
+const CLOSE_AS = ["Completed", "Cancelled by caller", "Duplicate", "No patient found", "Patient refused"];
+
+export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect }) {
+  const [note, setNote] = useState("");
+  const inc = incident;
+  const unit = (id) => view.units.find((u) => u.id === id);
+  if (!inc) {
+    const open = view.incidents.filter((i) => i.open);
+    return (
+      <Section title={call ? `New incident from ${call.id}` : "New incident"} grow={5}>
+        {call && open.length ? (
+          <div className="dx-pad">
+            <select className="dx-field" value="" aria-label="Same as an open incident" onChange={(e) => e.target.value && act(() => { dispatch.link(e.target.value, call.id); onSelect({ kind: "incident", id: e.target.value }); })}>
+              <option value="">Same emergency as an open incident?</option>
+              {open.map((i) => <option key={i.id} value={i.id}>{i.id} {i.typeLabel}, {i.addressName}</option>)}
+            </select>
+          </div>
+        ) : null}
+        <IncidentForm key={call?.id ?? "none"} dispatch={dispatch} incident={null} call={call} nearest={nearest} formRef={formRef} act={act} onMade={(id) => onSelect({ kind: "incident", id })} />
+      </Section>
+    );
+  }
+  const plan = inc.open && inc.address ? dispatch.recommend(inc.id) : { needs: [], short: [] };
+  const hospitals = plan.hospitals?.length ? plan.hospitals : dispatch.hospitals();
+  const assign = (id) => act(() => { if (!dispatch.assign(inc.id, id)) throw new Error("That unit is no longer free."); });
+  const assigned = inc.units.map(unit).filter((u) => u?.incident === inc.id);
+  const unsent = assigned.some((u) => inc.unitStatus[u.id] === "assigned");
+  const timeline = dispatch.timeline(inc.id);
+  return (
+    <Section title={`${inc.id}, ${inc.statusLabel}`} grow={5} right={<span style={{ color: PRIORITY_COLORS[inc.priority] }}>{inc.priorityLabel}</span>}>
+      <div className="dx-pad">
+        <div className="dx-line">
+          {assigned.map((u) => (
+            <span key={u.id} className="dx-tag" style={{ color: UNIT_COLORS[u.status] }}>
+              {u.callsign} {u.label}{u.etaS != null && u.status === "enroute" ? ` ${elapsed(u.etaS)}` : ""}
+              {inc.open ? <button type="button" className="dx-btn" style={{ marginLeft: 6, padding: "1px 4px" }} title={`Take ${u.callsign} off this incident`} aria-label={`Take ${u.callsign} off this incident`} onClick={() => act(() => dispatch.unassign(inc.id, u.id))}>×</button> : null}
+            </span>
+          ))}
+          {!assigned.length && inc.open ? <span className="dx-hot">No unit assigned</span> : null}
+          {unsent ? <button type="button" className="dx-btn dx-go" onClick={() => act(() => dispatch.send(inc.id))}>Send units<kbd>F9</kbd></button> : null}
+        </div>
+        {plan.reasons?.length ? <p className="dx-dim" style={{ margin: "6px 0 0" }}>{plan.reasons.join(". ")}.</p> : null}
+        {plan.priority && plan.priority < inc.priority ? (
+          <div className="dx-line" style={{ marginTop: 6 }}>
+            <span className="dx-hot">The reports support {PRIORITIES[plan.priority].label.toLowerCase()}.</span>
+            <button type="button" className="dx-btn" onClick={() => act(() => dispatch.report(inc.id, { priority: plan.priority }))}>Raise it</button>
+          </div>
+        ) : null}
+        {plan.needs.map((n) => (
+          <div key={n.need} style={{ marginTop: 6 }}>
+            <div className={n.assigned.length < n.wanted ? "" : "dx-dim"}>{n.label}: {n.assigned.length} of {n.wanted}</div>
+            {n.assigned.length < n.wanted ? n.options.slice(0, 3).map((o) => (
+              <div key={o.unit} className="dx-line" style={{ flexWrap: "nowrap", alignItems: "baseline", marginTop: 2 }}>
+                <button type="button" className="dx-btn" onClick={() => assign(o.unit)}>Assign</button>
+                <b className="dx-mono" style={{ whiteSpace: "nowrap" }}>{unit(o.unit)?.callsign}</b>
+                <span className="dx-mono" style={{ whiteSpace: "nowrap" }}>ETA {elapsed(o.etaS)}</span>
+                <span className="dx-dim">{o.why.join(". ")}</span>
+              </div>
+            )) : null}
+          </div>
+        ))}
+        {(plan.divert ?? []).slice(0, 2).map((d) => (
+          <div key={d.unit} className="dx-line" style={{ marginTop: 6 }}>
+            <button type="button" className="dx-btn" onClick={() => act(() => { dispatch.unassign(d.from, d.unit); dispatch.assign(inc.id, d.unit); })}>Turn round</button>
+            <b className="dx-mono">{unit(d.unit)?.callsign}</b><span className="dx-mono">ETA {elapsed(d.etaS)}</span>
+            <span className="dx-dim">now going to {d.from}</span>
+          </div>
+        ))}
+        {plan.short.length ? (
+          <div className="dx-line" style={{ marginTop: 6 }}>
+            <span className="dx-hot">Not enough free: {plan.short.map((n) => NEED_LABELS[n].toLowerCase()).join(", ")}</span>
+            {(plan.mutualAid ?? []).map((m) => <button type="button" key={m.need} className="dx-btn" onClick={() => act(() => dispatch.mutualAid(m.kind))}>Mutual aid: {NEED_LABELS[m.need].toLowerCase()}</button>)}
+          </div>
+        ) : null}
+        {inc.open ? <AnyUnit view={view} onAssign={assign} /> : null}
+      </div>
+      {inc.open ? <IncidentForm key={inc.id} dispatch={dispatch} incident={inc} call={call} nearest={nearest} formRef={formRef} act={act} onMade={() => {}} /> : null}
+      {Object.keys(inc.reported).length ? (
+        <div className="dx-pad dx-form">
+          {Object.entries(inc.reported).filter(([k]) => !["address", "type", "priority"].includes(k)).map(([k, v]) => {
+            const [label, text] = reportedText(dispatch, k, v.value);
+            const by = v.from === "caller" || v.from === "dispatcher" ? null : unit(v.from)?.callsign ?? v.from;
+            return [<span key={`k${k}`} className="dx-dim">{label}</span>, <span key={`v${k}`}>{text}{by ? <span className="dx-lime"> (from {by})</span> : null}</span>];
+          })}
+        </div>
+      ) : null}
+      {inc.open ? (
+        <div className="dx-pad">
+          <div className="dx-form">
+            <label htmlFor="dx-dest">Hospital</label>
+            <select id="dx-dest" className="dx-field" value={inc.destination ?? ""} onChange={(e) => e.target.value && act(() => dispatch.destination(inc.id, e.target.value))}>
+              <option value="">Not decided</option>
+              {hospitals.map((h) => <option key={h.id} value={h.id}>{h.name}{h.etaS != null ? `, ${elapsed(h.etaS)}` : ""}{h.suited ? ", suited" : ""}</option>)}
+            </select>
+            <label htmlFor="dx-close">Close as</label>
+            <select id="dx-close" className="dx-field" value="" onChange={(e) => e.target.value && act(() => dispatch.close(inc.id, e.target.value))}>
+              <option value="">Keep open</option>
+              {CLOSE_AS.map((d) => <option key={d}>{d}</option>)}
+            </select>
+          </div>
+          <form className="dx-line" style={{ flexWrap: "nowrap", marginTop: 6 }} onSubmit={(e) => { e.preventDefault(); if (note.trim()) act(() => { dispatch.note(inc.id, note.trim()); setNote(""); }); }}>
+            <input className="dx-field" value={note} aria-label="Add a note" placeholder="Add a note to the record" onChange={(e) => setNote(e.target.value)} />
+            <button type="submit" className="dx-btn" disabled={!note.trim()}>Note</button>
+          </form>
+        </div>
+      ) : <p className="dx-pad dx-dim">Disposition: {inc.disposition ?? "cleared by the crew"}.</p>}
+      <div className="dx-h">Timeline</div>
+      <ol className="dx-pad" style={{ margin: 0, listStyle: "none" }}>
+        {timeline.map((e) => (
+          <li key={e.seq} className="dx-line" style={{ flexWrap: "nowrap", alignItems: "baseline" }}>
+            <span className="dx-mono dx-dim">{clockText(view.startHour, e.t)}</span><span>{e.text}</span>
+          </li>
+        ))}
+      </ol>
+    </Section>
+  );
+}
+
+export function UnitRoster({ view, selected, onSelect }) {
+  const free = view.units.filter((u) => u.status === "available" && !u.incident).length;
+  return (
+    <Section title="Units" right={`${free} of ${view.units.length} free`} grow={3}>
+      {view.units.map((u) => {
+        const on = selected?.kind === "unit" && selected.id === u.id;
+        return (
+          <button type="button" key={u.id} className={`dx-row ${on ? "dx-sel" : ""}`} style={{ gridTemplateColumns: "88px minmax(0,1fr) auto" }}
+            onClick={() => onSelect({ kind: "unit", id: u.id })}>
+            <b className="dx-mono">{u.callsign}</b>
+            <span style={{ color: UNIT_COLORS[u.status] }}>{u.label}{u.incident ? `, ${u.incident}` : ""}{u.etaS != null ? ` ${elapsed(u.etaS)}` : ""}</span>
+            <span className="dx-mono dx-dim">{u.level ?? u.agency.toUpperCase()}</span>
+            {on ? (
+              <span className="dx-dim" style={{ gridColumn: "1 / -1" }}>
+                {u.bound ? `Driving to ${u.bound}. ` : `At ${view.nameOf(u.at ?? u.home)}. `}Station: {view.nameOf(u.home)}.<br />
+                Crew: {u.personnel.map((p) => p.name).join(", ")}.<br />Carries: {u.equipment.join(", ")}.
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </Section>
+  );
+}
+
+export function RadioPanel({ view, incident, selected, crews, act }) {
+  const [to, setTo] = useState("");
+  const [say, setSay] = useState("");
+  const [only, setOnly] = useState(false);
+  const log = view.radio.filter((r) => !only || (incident && r.incident === incident.id));
+  const end = useStickToEnd(log.length);
+  const target = to || (selected?.kind === "unit" ? selected.id : incident?.units[0]) || view.units[0]?.id;
+  const sign = (id) => (id === "dispatch" ? "Dispatch" : id === "all" ? "All units" : view.units.find((u) => u.id === id)?.callsign ?? id);
+  return (
+    <>
+      <Section title="Radio" basis={0} grow={1} right={<button type="button" className={`dx-btn ${only ? "dx-on" : ""}`} onClick={() => setOnly((o) => !o)}>This incident</button>}>
+        <div className="dx-pad" aria-live="polite">
+          {!log.length ? <p className="dx-dim">Nothing on the air.</p> : null}
+          {log.map((r) => (
+            <div key={r.id} className="dx-line" style={{ flexWrap: "nowrap", alignItems: "baseline" }}>
+              <span className="dx-mono dx-dim">{clockText(view.startHour, r.t)}</span>
+              <b className={`dx-mono ${r.from === "dispatch" ? "dx-dim" : "dx-lime"}`} style={{ whiteSpace: "nowrap" }}>{sign(r.from)}</b>
+              <span>{r.text}</span>
+            </div>
+          ))}
+          <div ref={end} />
+        </div>
+      </Section>
+      <form className="dx-sec dx-pad dx-line" style={{ flex: "0 0 auto", flexDirection: "row", flexWrap: "nowrap" }}
+        onSubmit={(e) => { e.preventDefault(); if (say.trim() && target) act(() => { crews.say(target, say.trim()); setSay(""); }); }}>
+        <select className="dx-field" style={{ width: 120 }} value={target ?? ""} aria-label="Radio to" onChange={(e) => setTo(e.target.value)}>
+          {view.units.map((u) => <option key={u.id} value={u.id}>{u.callsign}</option>)}
+        </select>
+        <input className="dx-field" value={say} aria-label="Radio message" placeholder="Transmit, then Enter" onChange={(e) => setSay(e.target.value)} />
+        <button type="submit" className="dx-btn" disabled={!say.trim()}>Transmit</button>
+      </form>
+    </>
+  );
+}

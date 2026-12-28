@@ -1,0 +1,217 @@
+// DispatchCenter.jsx: the playable communications center, opened from the start menu. A 3D room
+// (room3d.js) with the dispatcher's workstation over it: phone and interview, incident records,
+// the live map, the unit roster and the radio, all on one dispatch shift (../session.js).
+import { useEffect, useMemo, useRef, useState } from "react";
+import "./dispatch.css";
+import { createDispatchSession } from "../session.js";
+import { createSettings } from "../../sim3d/ui/settings.js";
+import MapPanel from "./MapPanel.jsx";
+import { prepareMap } from "./mapView.js";
+import { viewOf, clockText } from "./view.js";
+import { createRinger } from "./ringer.js";
+import { CallQueue, CallTalk, IncidentList, IncidentRecord, UnitRoster, RadioPanel } from "./panels.jsx";
+
+const SPEEDS = [0, 1, 4];
+
+/** The building nearest a phone ping, as a suggestion the dispatcher still has to confirm. */
+function nearestAddress(dispatch, ali) {
+  if (!ali) return null;
+  let best = null, bd = Math.max(150, ali.accuracyM * 2);
+  for (const b of dispatch.map.buildings) {
+    if (!b.pos || !b.name) continue;
+    const d = Math.hypot(b.pos.x - ali.x, b.pos.y - ali.y);
+    if (d < bd) { bd = d; best = b.id; }
+  }
+  return best ? dispatch.placeOf(best) : null;
+}
+
+export default function DispatchCenter({ onExit }) {
+  const canvas = useRef(null), room = useRef(null), painters = useRef(null), sim = useRef({ t: 0, last: 0, speed: 1, painted: 0 });
+  const input = useRef(null), form = useRef(null), seatedRef = useRef(false), viewRef = useRef(null);
+  const [shift, setShift] = useState(null);
+  const [view, setView] = useState(null);
+  const [seated, setSeated] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [focus, setFocus] = useState(null);
+  const [speed, setSpeed] = useState(1);
+  const [note, setNote] = useState("");
+  const [roomError, setRoomError] = useState("");
+
+  // One shift for as long as the screen is up. Building the city takes a moment, so it waits a tick.
+  useEffect(() => {
+    let session = null;
+    const id = setTimeout(() => { session = createDispatchSession(); setShift(session); }, 30);
+    return () => { clearTimeout(id); session?.dispose(); };
+  }, []);
+
+  const read = (dispatch) => {
+    const v = viewOf(dispatch);
+    v.startHour = dispatch.hourAt(0);
+    v.weather = dispatch.weather;
+    v.nameOf = (b) => dispatch.placeOf(b)?.name ?? b ?? "";
+    viewRef.current = v;
+    setView(v);
+    return v;
+  };
+
+  useEffect(() => {
+    if (!shift) return;
+    const ringer = createRinger(), settings = createSettings(), s = sim.current;
+    s.last = performance.now();
+    const tick = () => {
+      const now = performance.now();
+      s.t += Math.min(1, (now - s.last) / 1000) * s.speed; s.last = now;
+      shift.step(s.t);
+      const v = read(shift.dispatch);
+      ringer.tick(s.speed > 0 && v.live.some((c) => c.state === "ringing"), settings.get().masterVolume);
+      if (!seatedRef.current && room.current && now - s.painted > 450) { s.painted = now; room.current.paint(painters.current.paint(v)); }
+    };
+    const id = setInterval(tick, 200);
+    tick();
+    return () => { clearInterval(id); ringer.dispose(); };
+  }, [shift]);
+
+  useEffect(() => { sim.current.speed = speed; }, [speed]);
+
+  useEffect(() => {
+    if (!shift) return;
+    let gone = false, made = null;
+    Promise.all([import("./room3d.js"), import("./screens.js")])
+      .then(([r, s]) => {
+        painters.current = s.createScreenPainters(shift.dispatch.map, shift.dispatch.hourAt(0));
+        return r.createDispatchRoom(canvas.current, { onPick: () => setSeated(true) });
+      })
+      .then((h) => {
+        if (gone) { h.dispose(); return; }
+        made = room.current = h;
+        h.setRunning(!seatedRef.current);
+      })
+      // Without the room (no WebGL) the workstation still runs.
+      .catch((e) => { if (!gone) { setRoomError(e.message ?? String(e)); setSeated(true); } });
+    return () => { gone = true; made?.dispose(); room.current = null; };
+  }, [shift]);
+
+  useEffect(() => {
+    seatedRef.current = seated;
+    const r = room.current;
+    if (!r) return;
+    if (!seated && viewRef.current) { r.faceFront(); r.paint(painters.current.paint(viewRef.current)); }
+    r.setRunning(!seated);
+  }, [seated]);
+
+  const prepared = useMemo(() => (shift ? prepareMap(shift.dispatch.map) : null), [shift]);
+
+  // What the panels are about: the picked thing, else the line being talked on, else the oldest.
+  const picked = view && selected ? selected : null;
+  const call = view ? view.calls.find((c) => picked?.kind === "call" && c.id === picked.id)
+    ?? view.live.find((c) => c.state === "active") ?? view.live[0] ?? null : null;
+  const incident = view ? view.incidents.find((i) => (picked?.kind === "incident" ? i.id === picked.id : i.id === call?.incident)) ?? null : null;
+
+  /** Run a change on the core, show what it refused, and redraw at once. */
+  const act = (fn) => {
+    try { fn(); setNote(""); } catch (e) { setNote(e.message ?? String(e)); }
+    read(shift.dispatch);
+  };
+  const look = (p, key) => { if (p && p.x != null) setFocus({ x: p.x, y: p.y, key: `${key} ${performance.now()}` }); };
+  const select = (sel) => {
+    if (sel.kind === "facility") { const f = prepared.facilities.find((x) => x.id === sel.id); setNote(f?.name ?? ""); return; }
+    setSelected(sel);
+    if (sel.kind === "incident") look(viewRef.current.incidents.find((i) => i.id === sel.id), sel.id);
+    if (sel.kind === "unit") look(viewRef.current.units.find((u) => u.id === sel.id), sel.id);
+  };
+  const answer = (id) => {
+    act(() => {
+      const d = shift.dispatch;
+      for (const c of d.calls({ open: true })) if (c.state === "active" && c.id !== id) d.hold(c.id);
+      d.answer(id);
+    });
+    setSelected({ kind: "call", id }); setSeated(true);
+    look(viewRef.current.calls.find((c) => c.id === id)?.ali, id);
+    setTimeout(() => input.current?.focus(), 0);
+  };
+
+  const keys = useRef({});
+  useEffect(() => { keys.current = { call, incident, answer, act }; });
+  useEffect(() => {
+    if (!shift) return;
+    const down = (e) => {
+      const k = keys.current, v = viewRef.current;
+      if (!v) return;
+      if (e.code === "F2") {
+        const next = v.live.filter((c) => c.state === "ringing").sort((a, b) => a.ringingAt - b.ringingAt)[0] ?? v.live.find((c) => c.state === "held");
+        if (next) k.answer(next.id);
+      } else if (e.code === "F4") {
+        const on = v.live.find((c) => c.state === "active");
+        if (on) k.act(() => shift.dispatch.hold(on.id));
+      } else if (e.code === "F8") { if (seatedRef.current) form.current?.requestSubmit(); }
+      else if (e.code === "F9") { if (seatedRef.current && k.incident) k.act(() => shift.dispatch.send(k.incident.id)); }
+      else if (e.code === "Escape") {
+        if (document.activeElement?.matches?.("input, select, textarea")) document.activeElement.blur();
+        else setSeated((s) => !s);
+      } else if (e.code === "Tab" && !seatedRef.current) setSeated(true);
+      else return;
+      e.preventDefault();
+    };
+    addEventListener("keydown", down);
+    return () => removeEventListener("keydown", down);
+  }, [shift]);
+
+  const ringing = view?.live.filter((c) => c.state === "ringing") ?? [];
+  const pending = view?.incidents.filter((i) => i.waiting && i.open).length ?? 0;
+
+  return (
+    <div className="dx-root">
+      <canvas ref={canvas} className="dx-canvas" aria-label="Dispatch center, 3D view" />
+      {!view ? <div className="dx-hud"><div className="dx-plate">Opening the communications center...</div></div> : null}
+      {view && !seated ? (
+        <div className="dx-hud">
+          {ringing.length ? <button type="button" className="dx-btn dx-go" onClick={() => answer(ringing[0].id)}>Line ringing, answer<kbd>F2</kbd></button> : null}
+          <div className="dx-plate dx-line">
+            <span className="dx-mono">{clockText(view.startHour, view.t)}</span>
+            <span className="dx-dim">Drag to look around. Click a screen or press Tab to work the console.</span>
+            <button type="button" className="dx-btn" onClick={() => setSeated(true)}>Work the console</button>
+            <button type="button" className="dx-btn" onClick={onExit}>Leave</button>
+          </div>
+        </div>
+      ) : null}
+      {view && seated ? (
+        <div className="dx-console">
+          <header className="dx-top">
+            <span className="dx-title">Northwood Emergency Communications</span>
+            <span className="dx-clock">{clockText(view.startHour, view.t)}</span>
+            <span className="dx-dim">{view.weather[0].toUpperCase() + view.weather.slice(1)}</span>
+            <span className={ringing.length ? "dx-hot" : "dx-dim"}>{ringing.length} ringing</span>
+            <span className={pending ? "dx-hot" : "dx-dim"}>{pending} waiting for a unit</span>
+            <span className="dx-note" role="status">{note}</span>
+            <span className="dx-grow" />
+            <span className="dx-line" role="group" aria-label="Time">
+              {SPEEDS.map((v) => <button type="button" key={v} className={`dx-btn ${speed === v ? "dx-on" : ""}`} aria-pressed={speed === v} onClick={() => setSpeed(v)}>{v === 0 ? "Pause" : `${v}x`}</button>)}
+            </span>
+            {!roomError ? <button type="button" className="dx-btn" onClick={() => setSeated(false)}>Look around<kbd>Esc</kbd></button> : null}
+            <button type="button" className="dx-btn" onClick={onExit}>Leave</button>
+          </header>
+          <div className="dx-grid">
+            <div className="dx-col">
+              <CallQueue view={view} call={call} onSelect={select} act={act} dispatch={shift.dispatch} answer={answer} />
+              <CallTalk call={call} dispatch={shift.dispatch} caller={shift.caller} act={act} inputRef={input} onLocate={() => look(call?.ali, call?.id)} />
+            </div>
+            <div className="dx-col">
+              <div className="dx-sec dx-map-sec" style={{ flex: "3 1 0" }}>
+                <MapPanel prepared={prepared} units={view.units} incidents={view.incidents.filter((i) => i.open)} phones={view.phones}
+                  selected={picked ?? (incident ? { kind: "incident", id: incident.id } : null)} onSelect={select} focus={focus} />
+              </div>
+              <div className="dx-radio" style={{ flex: "1 1 0", minHeight: 150, display: "flex", flexDirection: "column" }}>
+                <RadioPanel view={view} incident={incident} selected={picked} crews={shift.crews} act={act} />
+              </div>
+            </div>
+            <div className="dx-col">
+              <IncidentList view={view} incident={incident} onSelect={select} />
+              <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} />
+              <UnitRoster view={view} selected={picked} onSelect={select} />
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
