@@ -164,7 +164,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   const slow = (id, fn) => (!takes || takes(id, fn) === "now" ? fn() : null);
 
   const ACTIONS = [
-    { id: "rouse", label: "Tap shoulders and shout", run: () => slow("rouse", () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", text: s }); }) },
+    { id: "rouse", label: "Tap shoulders and shout", run: () => slow("rouse", () => { const s = runtime.rouse(); note(s); record("finding", { what: "response", by: "player", text: s }); }) },
     { id: "pupils", label: "Penlight: pupils", run: () => slow("pupils", () => { const s = runtime.pupils(); note(s); record("finding", { what: "pupils", text: s }); }) },
     // Looking at him: breathing, airway noise, color, skin, posture — every one of them read off
     // the engine (patientSigns.js), none of them a number and none of them a measurement.
