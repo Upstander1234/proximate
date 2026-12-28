@@ -25,7 +25,7 @@
 // - Dragging speeds and the time a search takes are gameplay settings with no anchor; each says so.
 
 import { freeAt, reachable, connectedNear, STEP_OVER_H, floorY, leafProps } from "../world/walkUpPlan.js";
-import { walkUpPosture, BODY_HALF, HIP } from "../world/walkUpPosture.js";
+import { walkUpPosture, BODY_HALF, HIP, STATURE } from "../world/walkUpPosture.js";
 
 /** What one, and two, can start sliding. */
 export const SHOVE_ONE_KG = 60, SHOVE_TWO_KG = 120;
@@ -473,10 +473,13 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     const { local, yaw, up, posture } = patient;
     laidAs = { local, yaw, up, posture };
     if (patient.onFloor) {
-      // The lying root is at the feet, so the hips are a leg's length toward the head, and they sit
-      // facing the way their feet were.
-      const hip = HIP[build] ?? HIP.a;
-      patient.local = { x: local.x + Math.sin(yaw) * hip, z: local.z + Math.cos(yaw) * hip };
+      // Lying, `local` is the middle of the body and `yaw` is in the floor's own convention
+      // (walkUpPosture.js bodyRoot). Sitting, `local` is the hips and `yaw` is the renderer's, facing
+      // the way their feet were.
+      const hip = HIP[build] ?? HIP.a, turn = Math.PI / 2 - yaw;
+      const along = hip - (STATURE[build] ?? STATURE.a) / 2;
+      patient.local = { x: local.x + Math.sin(turn) * along, z: local.z + Math.cos(turn) * along };
+      patient.yaw = turn;
       patient.up = BODY_HALF - hip;
       patient.posture = "floorSit";
     } else {

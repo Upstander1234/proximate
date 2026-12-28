@@ -47,6 +47,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - In a hands-on close-up the mouse or finger works your hands and leaves your body still.
 - Keyboard presses stay inside the game (hold Q for the menu, full screen in the pause menu).
 - Walking keys held while you get out of the cab keep you walking, the truck holds still while you get in or out, and a door is not shut on whoever is standing in it.
+- Keys no longer stick after a close-up, the report box or switching windows (walking, free look, cuff, bag, talk), H works only the cuff bulb while a cuff is on (the radio is then on your own menu), and holding C changes the driving view once.
 - Pause menu, settings, minimap, captions, start menu.
 - Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
 - Leave in the pause menu asks before it leaves.
@@ -54,6 +55,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - An optional first-call tutorial (Settings, off by default, keyboard only): one card naming the keys that work where you are, and it switches itself off after a finished call.
 - The receiving bay shows the hospital's stretcher (rails and height follow the radio patch) beside where the cot comes off, with the nurse, technician and physician from the report standing round it in scrubs and a white coat.
 - A patient can be staged propped up in bed or lying on their left or right side (the recovery position). Symptomatic bradycardia starts propped, testicular torsion on the left side; a side lie starts drained and rolled, and a patient laid on the floor from the bed is flat on their back again.
+- Your partner remarks on a patient you rolled and left on their side, one who stops breathing while on a side, and one still on the floor (sooner when the cot is beside them).
 - Hair: fuller fringe that covers the forehead, and blunter, fuller tips on every style (all 26 hair models rebuilt from `tools/blender/hair_texture.py` and `hair_groom.py`), with no pale blocks of shine on the wide fringe locks.
 - The 3D character screen has an eye color picker (six colors). The iris is recolored in the texture, so the white of the eye and the pupil stay as they are.
 - A patient can lie in bed with a leg raised on pillows (deep vein thrombosis now starts that way, in the bedroom). A patient who is rolled onto a side now visibly rolls in the walk-up flat, and one who starts on a side starts rolled. Awake patients lying in bed no longer sink their legs into the mattress when they sit up a little.
@@ -77,11 +79,16 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero hospital_bay story screen has a modeled 3D room (covered bay with two ambulances, cots, glass wall, posts and doors).
 - The Zero-To-Hero lecture_hall story screen has a modeled 3D room (tiered rows of desks and seats, windows, stage with screen, lectern and projector).
 - The Zero-To-Hero dorm_room story screen has a modeled 3D room (platform bed, window with sill, desk and chair, moving boxes).
+- The Zero-To-Hero rec_center story screen has a modeled 3D room (treadmills, power rack, track lane, glass CPR classroom with manikins).
+- The Zero-To-Hero arena story screen has a modeled 3D room (concourse with doors, stage opening, red-cross signs, cot, counter and supply bins).
+- The Zero-To-Hero mall story screen has a modeled 3D room (glass shopfronts with mannequins and clothes rails, skylights, bench, planters, entrance doors).
+- The Zero-To-Hero dealership story screen has a modeled 3D room (glass wall showroom with two pearl sedans, sales desk, counter and balloons).
 
 ## 3D world
 
 - One shared incident state for the world, medical and agency sides (`src/incident/`): closed roads, every agency's units and the casualties bound for each hospital. The 3D call records its unit and patient there, and its GPS and a driving partner go round closed roads (nothing closes a road yet).
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
+- One scale everywhere: one unit is one meter. House kitchens and bathrooms, camp tents and the hospital's ambulance bay canopy stand at real sizes.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Places and city streets have their own names: no near-duplicate places (one market, one cafe of each name), no generic ones like "Bistro" or "Home Town", and no bare "Lane" or "Larch Street 1" streets.
 - Every building can be walked into. Detailed fronts for each kind of building. A walk-up between neighbors turns its street door to open ground, never into the wall next door.
@@ -95,7 +102,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
 - Partly cloudy daytime sky from a photograph, with smooth haze at the horizon (no smeared reflection).
 - Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits.
-- Walking, sitting and talking animations.
+- Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video.
 
 ## Phone and iPad
 
@@ -136,6 +143,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Call screen panel buttons stay in place while crew work; the crew working list sits under the open panel.
 - The campus library scene's narration agrees with itself when your partner has no name ("they approach").
 - Putting on a dress takes off the coat or jacket too, and you can put it back on over the dress.
+- Alcohol dependence counts separate 24-hour periods with a drink, so one night that runs past midnight counts once.
+- The button on the gear-up screen stays where it is as you make your picks.
 
 ## Physiology engine
 

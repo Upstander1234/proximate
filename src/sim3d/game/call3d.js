@@ -77,6 +77,7 @@ import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
+import { createCrewNotice } from "../call/crewNotice.js";
 import { voiceFor, spokenPart } from "../../dialogue/voice/lines.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createMic } from "../../dialogue/voice/mic.js";
@@ -105,6 +106,7 @@ import { crewAtBed } from "../call/edBay.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { publicUrl } from "../../publicUrl.js";
 import { onSceneSpots, parkedPose } from "../call/onScene.js";
+import { GRAVITY, MPH } from "../../world/units.js";
 
 /**
  * Start the call. `params` takes the same keys the dev page reads from its query
@@ -148,7 +150,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const scene = new Scene(engine);
   scene.clearColor.set(0.55, 0.62, 0.68, 1);
   const hk = await HavokPhysics({ locateFile: () => havokWasmUrl });
-  scene.enablePhysics(new Vector3(0, -9.81, 0), new HavokPlugin(false, hk));
+  scene.enablePhysics(new Vector3(0, -GRAVITY, 0), new HavokPlugin(false, hk));
   const pe = scene.getPhysicsEngine();
   // The render loop steps physics itself at a fixed 1/60 (veh.step then pe._step).
   // Left on, scene.render() ran one more Havok step per frame with no tire forces,
@@ -203,7 +205,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Driver's eye in chassis space: left seat, behind the windshield top, eye
   // height from the ground (~1.85-2.0 m in these cabs) minus the box center height.
   const EYE = { I: [-0.45, 1.78, 1.12], II: [-0.45, 1.85, 1.12], III: [-0.45, 1.92, 1.15] }[TYPE];
-  const centerY = veh.restHeight - (veh.params.mass * 9.81) / 4 / veh.params.springRate;
+  const centerY = veh.restHeight - (veh.params.mass * GRAVITY) / 4 / veh.params.springRate;
   const eyeLocal = new Vector3(EYE[0], EYE[1] - centerY, EYE[2]);
   const model = qs.get("model") === "0" ? null
     : await attachVehicleModel(scene, veh, publicUrl(`/models/ambulance_type${{ I: 1, II: 2, III: 3 }[TYPE]}.glb`), { lightDir: new Vector3(-0.4, -1, 0.3) });
@@ -501,7 +503,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (foot.active) return; // driving keys do nothing while on foot
     keys.add(e.code);
-    if (e.code === "KeyC") view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length];
+    if (e.code === "KeyC" && !e.repeat) view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length];
   });
   on("keyup", (e) => keys.delete(e.code));
   onKeysLost(() => keys.clear(), { signal: ac.signal });
@@ -837,7 +839,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   // The radio, on the way in. Only while the truck is rolling with the patient aboard, which is when
   // there is a hospital to call. The player opens it; nothing opens it for them.
-  on("keydown", (e) => { if (e.code === "KeyH" && !e.repeat) transportUi?.openRadio(); });
+  // With a cuff on, H is the bulb (call/sceneUi.js), and the radio is on your own ring.
+  on("keydown", (e) => { if (e.code === "KeyH" && !e.repeat && !sceneUi?.hands.cuff) transportUi?.openRadio(); });
+  menu.addProvider((ctx) => (ctx.self && sceneUi?.hands.cuff && transport?.state.phase === "transporting"
+    ? [{ id: "radio", label: "Radio the hospital", run: () => transportUi?.openRadio() }] : []));
   if (kits.size) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
     const held = bagsOnMe();
@@ -1176,8 +1181,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     micFailed = false;
     mic.start().catch(() => { micFailed = true; speakingTo = null; sign("The microphone could not be opened"); setTimeout(() => sign(""), 3000); });
   });
-  on("keyup", async (e) => {
-    if (e.code !== "KeyV" || !speakingTo) return;
+  const endTalk = async () => {
+    if (!speakingTo) return;
     const to = speakingTo; speakingTo = null;
     sign("...");
     try {
@@ -1189,7 +1194,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // A finger can lift before the permission prompt is answered; say what actually went wrong.
       sign(micFailed ? "The microphone could not be opened" : "That could not be made out"); setTimeout(() => sign(""), 3000);
     }
-  });
+  };
+  on("keyup", (e) => { if (e.code === "KeyV") endTalk(); });
+  onKeysLost(endTalk, { signal: ac.signal }); // or the microphone stays open
   // The partner: gets out when you do, follows your path, and does what you ask with their hands.
   // Who turns up today. Drawn off the seed on its own stream, not the shared one, so the same
   // seed is the same partner whatever else in the scene has asked for a random number since.
@@ -1281,8 +1288,22 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const across = new Vector3(near.z - p.z, 0, p.x - near.x).normalize().scale(0.2);
     return [near.add(across), near.subtract(across)];
   }
+  // The partner remarks on a patient left on their side or on the floor (call/crewNotice.js).
+  const crewNotice = partner ? createCrewNotice({ name: partner.name, pr: sc.pr }) : null;
+  function noticePosition() {
+    if (!sceneUi || patientRt.state.onSceneAt == null) return;
+    const at = scenePeople.patient?.root.getAbsolutePosition(), signs = patientRt.pres.signs;
+    const said = crewNotice({ t: clock.simTime, position: patientRt.position, rolling: !!sceneUi.hands.rolling,
+      breathing: signs?.breathing, gurgle: signs?.noise === "gurgle", onFloor: !!apartment?.patient.onFloor,
+      onCot: !!(cot?.state.patient || transport?.state.patientAboard),
+      cotHere: !!(cot && at && cot.state.site === "ground" && cotNear(at, 6)),
+      bagging: patientRt.state.doses.some((d) => d.id === "bvm"), refusing: patientRt.refusal.refusing,
+      canSpeak: !partnerAway() && clock.simTime >= partnerTalksUntil });
+    if (said) partnerSpeaks([said]);
+  }
   function stepPartner(dt) {
     if (partnerTalk && mover && mover.mode !== "seat") partnerSpeaks(partnerTalk.tick());
+    if (crewNotice && mover && mover.mode !== "seat") noticePosition();
     if (!partner) return;
     const at = patientSpine();
     let handsOn = true;
@@ -1362,7 +1383,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         const along = (facing ?? head.subtract(at)).multiplyByFloats(1, 0, 1).normalize();
         const up = facing ? 0 : Vector3.Dot(onPatient.at.subtract(at), along);
         work = { at: new Vector3(at.x, scenePeople.floorY, at.z).addInPlace(along.scale(up)), along, off: kneelOff,
-          hands: onPatient.hands, key: onPatient.key, prefer: onPatient.prefer };
+          hands: onPatient.hands, key: onPatient.key, prefer: onPatient.prefer, compress: onPatient.compress, near: onPatient.near, turn: onPatient.turn };
       }
       const p = foot.active ? foot.position : null;
       handsOn = mover.update(dt, { player: p, work, speaking: clock.simTime < partnerTalksUntil });
@@ -1755,9 +1776,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
       bayMove?.update(n / 60);
       transportUi?.update();
-      // The debrief closed: the call is over, and there is no next call yet, so the player goes
-      // back to the menu. The dev pad stays put for the automated checks that read the cleared call.
-      if (transport?.state.phase === "cleared" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }
+      // The debrief closed and the chart is filed: the call is over, and there is no next call yet, so
+      // the player goes back to the menu. Closing the debrief clears the call and opens the patient care
+      // report, so this waits for that screen too. The dev pad stays put for the automated checks.
+      if (transport?.state.phase === "cleared" && !transportUi?.screen && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }
       // Lines pushed straight to the log (the cot, the transport, dispatch) go through the
       // scene feed's own note, so they show when they happen and not at the next patient line.
       if (sceneUi && call.log.length > fedLen) { for (const e of call.log.splice(fedLen)) sceneUi.note(e.text); }
@@ -1854,7 +1876,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const look = walkUp.labelOf(pickCenter()?.pickedMesh ?? null);
       apartment.gaze(look?.kind === "prop" ? look.id : null, dtS);
     }
-    const mph = veh.forwardSpeed() / 0.44704;
+    const mph = veh.forwardSpeed() / MPH;
     // The instrument panel: what the driver can read without taking their hands off the wheel. On
     // foot there is nothing to read, so the box goes away rather than sitting there empty.
     //
@@ -1891,7 +1913,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { incident, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { incident, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();

@@ -29,3 +29,7 @@ and falls back to the 2D picture when it returns null.
 | hospital_bay | hospital_bay.glb | first pass: covered bay with two ambulances, cots, glass wall, posts and doors |
 | lecture_hall | lecture_hall.glb | first pass: tiered rows of desks and seats, windows, stage with screen, lectern and projector |
 | dorm_room | dorm_room.glb | first pass: platform bed, window with sill, desk and chair, moving boxes |
+| rec_center | rec_center.glb | first pass: treadmills, power rack, track lane, glass CPR classroom with manikins |
+| arena | arena.glb | first pass: concourse with doors, stage opening, red-cross signs, cot, counter and supply bins |
+| mall | mall.glb | first pass: glass shopfronts with mannequins and clothes rails, skylights, bench, planters, entrance doors |
+| dealership | dealership.glb | first pass: glass wall showroom with two pearl sedans, sales desk, counter and balloons |

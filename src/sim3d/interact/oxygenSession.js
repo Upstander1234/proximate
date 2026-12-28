@@ -143,7 +143,9 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
     return id;
   }
 
-  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
+  // Key releases pass on: a key held or let go during the close-up must still come up for the feet, the
+  // free look and the microphone.
+  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; if (type !== "keyup") e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
   listen("mousemove", (e) => {
     if (onFace) return;
     x = clamp(x + e.movementX * 0.00025, -0.14, 0.14);

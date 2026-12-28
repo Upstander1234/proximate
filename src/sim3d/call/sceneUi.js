@@ -5,6 +5,7 @@
 // oximeter once one is on.
 // No live vitals appear anywhere unless a device measured them.
 
+import { onKeysLost } from "../player/keyGuard.js";
 import { bvmQuality, VOL_LO, VOL_HI } from "../../call/bvmQuality.js";
 import { oximeterOffset, oximeterReading, CUFFS } from "../../call/measurement/biases.js";
 import { createManualBp } from "../../call/manualBp.js";
@@ -118,7 +119,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       if (e.code === "KeyM" && !e.repeat) markBp();
     }, { signal });
     addEventListener("keyup", (e) => held.delete(e.code), { signal });
-    addEventListener("blur", () => held.clear(), { signal });
+    // A release that will never arrive: let the bulb and valve go, and drop a half-made squeeze.
+    onKeysLost(() => { held.clear(); if (!bag.helper) bag.down = null; }, { signal });
   }
   const removeCuff = () => {
     cuffState.bp = null; dial.style.display = "none";
