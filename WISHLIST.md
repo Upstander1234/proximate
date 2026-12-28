@@ -40,7 +40,7 @@ Which list an item sits in is an estimate.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
-- People at places (staff at counters, crews at stations).
+- People at places: crews at stations.
 
 ## 3. Playable for a friend
 
