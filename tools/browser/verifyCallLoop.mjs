@@ -117,7 +117,36 @@ await until(() => ["atHospital", "handoff"].includes(window.__proximate3d.transp
 const phase = await pg.evaluate(() => window.__proximate3d.transport.state.phase);
 check("the drive ends at the hospital", phase === "atHospital", `phase ${phase}`);
 
-// The bay screen opens by itself and offers the report.
+// Where the hospital has a resuscitation room (map=slice does), the patient goes in first: cot out,
+// beside the bed, rails, across. The report is given at the bedside.
+check("no report before the patient is across", await pg.evaluate(() => window.__proximate3d.transportUi.screen) === null);
+await until(() => !!window.__proximate3d.bayScene);
+await pg.evaluate(() => { const d = window.__proximate3d; d.foot.enter({ x: d.rearPoint().x, z: d.rearPoint().z }, 0); d.doors.set(["rearDriver", "rearCurb"], true); d.cotAction("KeyU"); });
+await until(() => window.__proximate3d.cot.state.site === "ground" && !window.__proximate3d.cot.state.moving);
+await pg.evaluate(() => {
+  const d = window.__proximate3d, bed = d.bayScene.bedView.host, yaw = bed.rotation.y;
+  // The cot's side of the bed, 1.1 m from its middle, and the player at the cot's foot.
+  const x = bed.position.x - 1.1 * Math.cos(yaw), z = bed.position.z + 1.1 * Math.sin(yaw);
+  d.cotView.place(x, z, yaw);
+  d.foot.enter({ x: x - 1.4 * Math.sin(yaw), z: z - 1.4 * Math.cos(yaw) }, yaw);
+  d.cotAction("KeyT");   // straps off
+  d.cotAction("KeyR");   // cot rails down
+});
+// Raise or lower the bed until the slide is taken; a refusal says why in the log.
+for (let i = 0; i < 6; i++) {
+  const moved = await pg.evaluate(() => {
+    const d = window.__proximate3d, m = d.bedMove(), run = (id) => m.entries().find((e) => e.id === id).run();
+    if (d.transport.bay.bed.state.rails === "up") run("bed_rails");
+    return run("bed_slide");
+  });
+  if (moved) break;
+  await pg.evaluate(() => { const d = window.__proximate3d; d.bedMove().entries().find((e) => e.id === (d.transport.bay.bed.height > 0.6 ? "bed_down" : "bed_up")).run(); });
+  await until(() => !window.__proximate3d.transport.bay.bed.state.moving);
+}
+await until(() => window.__proximate3d.transport.state.onBedAt != null);
+check("the patient is wheeled in and moved onto the bed", await pg.evaluate(() => window.__proximate3d.transport.state.patientAboard === false));
+
+// The bay screen then opens by itself and offers the report.
 await until(() => window.__proximate3d.transportUi.screen === "handoff");
 const at = await pg.evaluate(() => ({ screen: window.__proximate3d.transportUi.screen, text: window.__proximate3d.transportUi.reportText,
   shown: document.querySelector("[data-transport-panel]")?.style.display }));

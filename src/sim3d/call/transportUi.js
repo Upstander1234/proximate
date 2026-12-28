@@ -45,7 +45,7 @@ function speechRecognizer() {
   } catch { return null; }
 }
 
-export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body,
+export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, onSaid = null, exposures = () => [], settings = null, mount = document.body, ready = () => true,
   refusalNow = () => ({ capacity: { has: false }, refusing: false }), note = () => {},
   lifeNow = () => ({ pulse: true, breathing: true, reactive: true }), startHour = 14,
   cad = () => ({}), partnerName = null }) {
@@ -592,11 +592,11 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     if (disposition) transport.closeOnScene(now(), disposition);
   }
 
-  /** Call once a frame: the bay screen opens when the ambulance has arrived. */
+  /** Call once a frame: the bay screen opens when the ambulance has arrived and `ready` says so. */
   function update() {
     sampleReadings();
     if (screen) return;
-    if (transport.state.phase === "atHospital") openHandoff();
+    if (transport.state.phase === "atHospital" && ready()) openHandoff();
   }
 
   return {
