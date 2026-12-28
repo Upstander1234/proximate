@@ -29,6 +29,9 @@ Which list an item sits in is an estimate.
 
 ## 1. Quick wins
 
+- The partner's talking gesture never plays.
+- On a narrow phone, the driving status line covers the touch buttons and joystick.
+- "Leave" in the pause menu goes home without asking (may be on purpose).
 - A landing light switch works the floor above.
 - Street names such as "3nd Avenue" and "East 4st Avenue".
 - The sidewalk slab runs under building fronts set back less than 2.5 m.
