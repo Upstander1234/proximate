@@ -6,6 +6,7 @@ import { PLACE_FLOOR, standHeight } from "./registry.js";
 import { COURT_PROPS } from "./courtProps.js";
 import { toonMaterial } from "../../render/toon.js";
 import { worldUVs } from "../../render/surfaces.js";
+import { YARD_PROPS } from "./yardProps.js";
 import { publicUrl } from "../../../publicUrl.js";
 import { finishModel } from "../../render/finishes.js";
 import { spawnPerson, randomLook } from "../../people/person.js";
@@ -62,7 +63,7 @@ function wheelchair(scene, mat, parent) {
   }
   return root;
 }
-const PROPS = { wheelchair, ...COURT_PROPS };
+const PROPS = { wheelchair, ...COURT_PROPS, ...YARD_PROPS };
 
 /**
  * spawnPlaceScene(scene, place, frame, sc, { rng, inside, floorAt })
@@ -88,7 +89,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     // On the ground, or on a pad laid over it; `lift` is measured from the ground itself.
     const base = it.walk || it.lift ? g + it.lift : standHeight(items, it.x, it.z, g) ?? g;
     // Something to walk into, for anything standing on the floor.
-    if (!it.lift && it.h > 0.2 && !it.open) {
+    if ((!it.lift || it.solid) && it.h > 0.2 && !it.climb && !it.open) {
       const col = MeshBuilder.CreateBox("placeCol", { width: it.w, height: it.h, depth: it.d }, scene);
       col.position.set(w.x, base + it.h / 2, w.y); col.rotation.y = rotY; col.parent = root;
       col.isVisible = false; col.isPickable = false; col.checkCollisions = true;

@@ -1,7 +1,7 @@
 // verifyPlaces3d.mjs: every place a call can happen (../sim3d/world/places/) gets a building,
 // its pieces stay where they belong, and nobody is put inside one of them. No browser.
 import { gameMap } from "../sim3d/world/maps/gameMap.js";
-import { PLACES, PLACE_STAGING, streetFrame } from "../sim3d/world/places/registry.js";
+import { PLACES, PLACE_STAGING, streetFrame, standHeight } from "../sim3d/world/places/registry.js";
 import { interiorLayout } from "../sim3d/world/interiors.js";
 import { planDoor, walkWorld } from "../sim3d/world/doors.js";
 import { loadScenario } from "../sim3d/call/scenario3d.js";
@@ -56,6 +56,7 @@ for (const p of Object.values(PLACES)) {
       const hit = inPiece(q, 0.15);
       check(`${tag}: ${who} stands clear of the furniture`, !hit, JSON.stringify(hit));
       if (indoors) check(`${tag}: ${who} is inside`, Math.abs(q.x) < X - 0.2 && Math.abs(q.z) < Z - 0.2);
+      if (q !== stage.patient.pace) check(`${tag}: ${who} is on the patient's level`, standHeight(items, q.x, q.z) === standHeight(items, stage.patient.x, stage.patient.z));
       if (q !== stage.patient.pace) check(`${tag}: ${who} is in reach of the patient`, Math.hypot(q.x - stage.patient.x, q.z - stage.patient.z) < 3.5);
     }
   }

@@ -3,7 +3,7 @@
 // src/scripts/verifyPlaces3d.mjs) follows. No Babylon here.
 //
 // A place is { id, name, building, layout?, items, stage, cases }:
-//   building: which building on the city map it takes: { kind, minW, minD, floors, awayM }.
+//   building: which building on the city map it takes: { kind, use, minW, minD, floors, awayM }.
 //     Outdoors also { curbMin, curbMax }: how far from the wall to the road; anySide: any wall that
 //     far from one will do (a side yard on a corner lot), not only the wall nearest a road.
 //   layout(X, Z): the floor plan (walls, floors, rooms), for a place with an inside. Without one
@@ -19,12 +19,13 @@
 //   cases: scenario key -> its staging row (call/scenario3d.js says what the fields mean).
 import careHome from "./careHome.js";
 import court from "./court.js";
+import loadingDock from "./loadingDock.js";
 
 /** A place's finished floor. Clear of the ground and land cover under it, which show through a
  * floor only millimeters above them. */
 export const PLACE_FLOOR = 0.03;
 
-export const PLACES = Object.fromEntries([careHome, court].map((p) => [p.id, p]));
+export const PLACES = Object.fromEntries([careHome, court, loadingDock].map((p) => [p.id, p]));
 
 /**
  * The height of a place's own ground (its `walk` items) at a point in its frame, or null where it
@@ -90,7 +91,7 @@ export function applyPlaces(map, taken = new Set()) {
   for (const p of Object.values(PLACES)) {
     const want = p.building;
     const off = (b) => Math.abs(Math.hypot(at(b).x - station.x, at(b).y - station.y) - want.awayM);
-    const fits = map.buildings.filter((b) => !b.region && !taken.has(b.id) && b.kind === want.kind && b.footprint
+    const fits = map.buildings.filter((b) => !b.region && !taken.has(b.id) && b.kind === want.kind && (!want.use || b.use === want.use) && b.footprint
       && b.footprint.w >= (want.minW ?? 0) && b.footprint.d >= (want.minD ?? 0) && (!want.floors || (b.floors ?? 1) === want.floors))
       .sort((a, c) => off(a) - off(c));
     // Outside a building there has to be a sidewalk between its wall and the road.
