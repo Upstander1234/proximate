@@ -3,7 +3,8 @@
 // their hands on the work. Presentation only: what a task does is call/partner.js.
 import { WALK_CYCLE_M, SIT_IDLE, SIT_TALK } from "./clipPose.js";
 import { Vector3, Ray } from "@babylonjs/core";
-import { basePose, kneelPose, kneelSpot, leanFor, handsTo, torsoFrame, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
+import { basePose, kneelPose, kneelSpot, leanFor, lockedLean, inLeanedSpine, handsTo, torsoFrame, ARM_REACH_M, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
+import { CPR_ARM_STRAIGHT, CPR_MAX_LEAN } from "./cprStroke.js";
 
 const WALK = 1.5;     // m/s, ordinary walking pace
 const HURRY = 3.0;    // m/s, when left well behind
@@ -17,6 +18,9 @@ const KNEEL_OFF = 0.55; // m from the patient's midline to the kneeling hips
 const KNEEL_TURN = 0.9;
 const CLEAR_M = 0.55;   // never closer to the player than this
 const FOLLOW_RATE = 30; // how tightly the body follows a kneel pose: a planted foot must not drift
+// While compressing, the body has to follow a 5.5 cm push at 110 per minute: a first-order follow at
+// rate k keeps 1 / sqrt(1 + (2 pi f / k)^2) of it, 93 percent at 30 and 98 percent at 80.
+const STROKE_RATE = 80;
 
 /**
  * @param {object} o.person   spawned person, already seated
@@ -39,15 +43,20 @@ export function createPartnerMover({ person, seat, door, ground }) {
     const spineAt = V.TransformCoordinates(Spine.getAbsolutePosition(), root);
     const feet = work.hands.map((h) => V.TransformCoordinates(h, root));
     // The torso's own frame: from the spine joint, with the twist toward the patient undone.
-    const yaw = pose.a.Spine[1], from = [spineAt.x, spineAt.y, spineAt.z];
-    const aim = torsoFrame(feet.map((v) => [v.x, v.y, v.z]), from, yaw);
-    const posed = pose.a.Spine[0], lean = posed + (leanFor(aim, spineAt.y) - posed) * w;
+    const stroke = !!work.compress, hands = feet.map((v) => [v.x, v.y, v.z]), from = [spineAt.x, spineAt.y, spineAt.z];
+    let yaw = pose.a.Spine[1], aim = torsoFrame(hands, from, yaw);
+    // Compressions square up to the sternum, so both shoulders are the same distance from the hands.
+    if (stroke) {
+      yaw += Math.atan2((aim[0][0] + aim[1][0]) / 2, (aim[0][2] + aim[1][2]) / 2) * w;
+      aim = torsoFrame(hands, from, yaw);
+    }
+    // Compressions: the arms stay locked and the trunk carries the push (see lockedLean).
+    const want = stroke ? lockedLean(aim, spineAt.y, CPR_ARM_STRAIGHT * ARM_REACH_M, CPR_MAX_LEAN) : leanFor(aim, spineAt.y);
+    const posed = pose.a.Spine[0], lean = posed + (want - posed) * w;
     pose.a.Spine = [lean, yaw, 0];
     pose.a.Head = [pose.a.Head[0] + (0.45 - 0.5 * lean - pose.a.Head[0]) * w, 0, 0];
     // Spine frame at that lean: the joint turns about its own origin.
-    const c = Math.cos(lean), s = Math.sin(lean);
-    const local = aim.map(([x, y, z]) => { const dy = y - spineAt.y; return [x, dy * c + z * s, z * c - dy * s]; });
-    return handsTo(pose, local, w);
+    return handsTo(pose, inLeanedSpine(aim, spineAt.y, lean), w, stroke ? 0.005 : 0.02);
   }
   const pos = () => person.root.position;
 
@@ -133,7 +142,7 @@ export function createPartnerMover({ person, seat, door, ground }) {
         // Kneel where the player is not. The place is kept until the player moves onto it.
         if (!spot || spot.key !== work.key || Math.hypot(player.x - spot.x, player.z - spot.z) < CLEAR_M) {
           const chest = work.at.add(new Vector3(0, 0.45, 0));
-          spot = kneelSpot(work.at, work.along, player, work.off ?? KNEEL_OFF, (x, z) => {
+          spot = kneelSpot(work.at, work.along, player, work.off ?? work.near ?? KNEEL_OFF, (x, z) => {
             const to = new Vector3(x, chest.y, z).subtract(chest), len = to.length();
             return !!scene.pickWithRay(new Ray(chest, to.scale(1 / len), len + 0.2), (m) => m.checkCollisions && m.isEnabled())?.hit;
           }, work.prefer);
@@ -147,8 +156,9 @@ export function createPartnerMover({ person, seat, door, ground }) {
         // turned the other way from there to the patient, and the torso's twist (in the rig's frame,
         // positive toward its +x) is how far round it has to come back.
         const way = fx * dz - fz * dx < 0 ? -1 : 1;
-        turnBy = -way * KNEEL_TURN;
-        const heading = Math.atan2(dx / dn, dz / dn) + way * KNEEL_TURN;
+        const swing = work.turn ?? KNEEL_TURN;
+        turnBy = -way * swing;
+        const heading = Math.atan2(dx / dn, dz / dn) + way * swing;
         const stand = { x: spot.x - Math.sin(heading) * KNEEL_LUNGE_M, z: spot.z - Math.cos(heading) * KNEEL_LUNGE_M };
         const there = Math.hypot(stand.x - pos().x, stand.z - pos().z);
         if (there > 0.08) {
@@ -160,7 +170,7 @@ export function createPartnerMover({ person, seat, door, ground }) {
         const off = turnTo(heading, dt);
         if (off < 0.12 || kneel > 0) kneel = Math.min(1, kneel + dt / KNEEL_S);
         if (kneel >= 1) { workT += dt; mode = "working"; } else mode = "going";
-        show(working(work), dt, kneel > 0 ? FOLLOW_RATE : 9);
+        show(working(work), dt, work.compress && kneel >= 1 ? STROKE_RATE : kneel > 0 ? FOLLOW_RATE : 9);
         trail = [];
         return mode === "working";
       }
