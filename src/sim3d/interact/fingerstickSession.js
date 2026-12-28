@@ -8,6 +8,7 @@
 // the first drop is the one to wipe away. What they get instead is the real thing: alcohol that is
 // still wet, a tip that will not bleed, a hand that comes back when it hurts, and a number on the
 // meter's own screen that can be lower than the blood actually is.
+import { onKeysLost } from "../player/keyGuard.js";
 import { Vector3, FreeCamera, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
 import { createMoves } from "./moves.js";
 import {
@@ -93,7 +94,7 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
 
   function start() {
     if (live) return;
-    live = true; since = 0;
+    live = true; since = 0; keys.clear();
     def = fingerstickDef();
     moves = createMoves(def);
     cleaned = null; wetSince = -1; stuck = null; drop = 0; peakSqueeze = 0; firstDrop = true;
@@ -129,7 +130,9 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
     readAt = since;
   }
 
-  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
+  // Key releases pass on: a key held or let go during the close-up must still come up for the feet, the
+  // free look and the microphone.
+  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; if (type !== "keyup") e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
   listen("mousemove", (e) => {
     const dt = Math.max(1 / 240, (e.timeStamp - (lastT || e.timeStamp - 16)) / 1000);
     lastT = e.timeStamp;
@@ -167,7 +170,7 @@ export function createFingerstickSession({ scene, canvas, patient, handsOn, runt
     keys.add(e.code);
   });
   listen("keyup", (e) => keys.delete(e.code));
-  addEventListener("blur", () => keys.clear(), { signal });
+  onKeysLost(() => keys.clear(), { signal });
   addEventListener("pointerlockchange", () => {
     if (document.pointerLockElement === canvas) locked = true; else if (live && locked) end();
   }, { signal });

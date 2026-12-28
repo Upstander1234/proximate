@@ -8,6 +8,7 @@
 // suctioning. What they get instead is the real thing: the motor, the gurgle of fluid actually
 // coming up the tube, the chest, and a patient whose rate can fall while a catheter sits at the
 // back of their throat.
+import { onKeysLost } from "../player/keyGuard.js";
 import { Vector3, FreeCamera, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
 import { createMoves } from "./moves.js";
 import {
@@ -95,7 +96,7 @@ export function createSuctionSession({ scene, canvas, patient, handsOn, runtime,
 
   function start() {
     if (live) return;
-    live = true; since = 0;
+    live = true; since = 0; keys.clear();
     moves = createMoves(YANKAUER);
     depth = 0; maxDepth = 0; thumb = false; inS = 0; outS = 0; running = false; lastReport = null;
     node.setEnabled(true);
@@ -138,7 +139,9 @@ export function createSuctionSession({ scene, canvas, patient, handsOn, runtime,
     sceneUi.suctionOff?.();
   }
 
-  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
+  // Key releases pass on: a key held or let go during the close-up must still come up for the feet, the
+  // free look and the microphone.
+  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; if (type !== "keyup") e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
   listen("mousemove", (e) => {
     const dt = Math.max(1 / 240, (e.timeStamp - (lastT || e.timeStamp - 16)) / 1000);
     lastT = e.timeStamp;
@@ -159,7 +162,7 @@ export function createSuctionSession({ scene, canvas, patient, handsOn, runtime,
     keys.add(e.code);
   });
   listen("keyup", (e) => { if (e.code === "Space") thumb = false; keys.delete(e.code); });
-  addEventListener("blur", () => { keys.clear(); thumb = false; }, { signal });
+  onKeysLost(() => { keys.clear(); thumb = false; }, { signal });
   addEventListener("pointerlockchange", () => {
     if (document.pointerLockElement === canvas) locked = true; else if (live && locked) end();
   }, { signal });

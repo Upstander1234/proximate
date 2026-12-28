@@ -503,7 +503,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (foot.active) return; // driving keys do nothing while on foot
     keys.add(e.code);
-    if (e.code === "KeyC") view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length];
+    if (e.code === "KeyC" && !e.repeat) view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length];
   });
   on("keyup", (e) => keys.delete(e.code));
   onKeysLost(() => keys.clear(), { signal: ac.signal });
@@ -839,7 +839,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   // The radio, on the way in. Only while the truck is rolling with the patient aboard, which is when
   // there is a hospital to call. The player opens it; nothing opens it for them.
-  on("keydown", (e) => { if (e.code === "KeyH" && !e.repeat) transportUi?.openRadio(); });
+  // With a cuff on, H is the bulb (call/sceneUi.js), and the radio is on your own ring.
+  on("keydown", (e) => { if (e.code === "KeyH" && !e.repeat && !sceneUi?.hands.cuff) transportUi?.openRadio(); });
+  menu.addProvider((ctx) => (ctx.self && sceneUi?.hands.cuff && transport?.state.phase === "transporting"
+    ? [{ id: "radio", label: "Radio the hospital", run: () => transportUi?.openRadio() }] : []));
   if (kits.size) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
     const held = bagsOnMe();
@@ -1178,8 +1181,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     micFailed = false;
     mic.start().catch(() => { micFailed = true; speakingTo = null; sign("The microphone could not be opened"); setTimeout(() => sign(""), 3000); });
   });
-  on("keyup", async (e) => {
-    if (e.code !== "KeyV" || !speakingTo) return;
+  const endTalk = async () => {
+    if (!speakingTo) return;
     const to = speakingTo; speakingTo = null;
     sign("...");
     try {
@@ -1191,7 +1194,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // A finger can lift before the permission prompt is answered; say what actually went wrong.
       sign(micFailed ? "The microphone could not be opened" : "That could not be made out"); setTimeout(() => sign(""), 3000);
     }
-  });
+  };
+  on("keyup", (e) => { if (e.code === "KeyV") endTalk(); });
+  onKeysLost(endTalk, { signal: ac.signal }); // or the microphone stays open
   // The partner: gets out when you do, follows your path, and does what you ask with their hands.
   // Who turns up today. Drawn off the seed on its own stream, not the shared one, so the same
   // seed is the same partner whatever else in the scene has asked for a random number since.
