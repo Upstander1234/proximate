@@ -1,7 +1,7 @@
 // verifyTraumaRules.mjs: the hands-on trauma rules (src/sim3d/trauma/rules.js) in plain node, and
 // that the procedures they lead to still stop the bleeding on a real case.
 //   node tools/browser/verifyTraumaRules.mjs
-import { bleedingWounds, packable, createHold, createPacking, pushesToFill, createTourniquet, FIRM } from "../../src/sim3d/trauma/rules.js";
+import { bleedingWounds, packable, createHold, createPacking, pushesToFill, createTourniquet, splintable, createSplint, FIRM } from "../../src/sim3d/trauma/rules.js";
 import { giveDose } from "../../src/physiology.js";
 import { createPatientRuntime } from "../../src/sim3d/call/patientRuntime.js";
 
@@ -67,5 +67,15 @@ const b0 = r.patient.activeBleedRate;
 giveDose(r.state, { id: "tq", at: r.state.t, location: "legR" });
 for (let i = 0; i < 50; i++) r.update(0.1);
 check("a tourniquet stops that limb's bleeding and no other", r.patient.activeBleedRate < b0 && r.patient.activeBleedRate > 0, `${b0} to ${r.patient.activeBleedRate}`);
+const fall = createPatientRuntime("fall"), ankle = createPatientRuntime("minorSprain");
+const limbs = (r) => splintable(r.patient._conditions, r.scenario.S.condition).map((l) => l.loc).join();
+check("the open fracture and the sprained ankle want splinting", limbs(fall) === "legR" && limbs(ankle) === "ankleR", `${limbs(fall)} / ${limbs(ankle)}`);
+check("an overdose has nothing to splint", limbs(createPatientRuntime("od")) === "");
+const tied = (at, spots) => { const s = createSplint(0.9); s.lay(at); for (const [d, px] of spots) { const t = s.tie(d); if (t) s.pull(t, px); } return s; };
+check("laid over the injury and tied snugly above and below, it holds", tied(0, [[0.15, 160], [-0.15, 160]]).holds);
+check("tied on one side only, it does not", !tied(0, [[0.15, 160]]).holds);
+check("tied slack, it does not", !tied(0, [[0.15, 40], [-0.15, 40]]).holds);
+check("a tie cutting off the limb does not count", !tied(0, [[0.15, 160], [-0.15, 160], [0.25, 260]]).holds);
+check("laid short of the injury, it does not", !tied(0.4, [[0.15, 160], [0.0, 160], [-0.04, 160]]).holds);
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

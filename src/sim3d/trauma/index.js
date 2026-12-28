@@ -5,9 +5,10 @@ import { createCloseUp } from "./closeUp.js";
 import { createBlood } from "./blood.js";
 import { createPressureTool } from "./pressure.js";
 import { createTourniquetTool } from "./tourniquet.js";
+import { createSplintTool } from "./splint.js";
 import { giveDose } from "../../physiology.js";
 import { remeasure } from "./sites.js";
-import { bleedingWounds, packable, LIMBS, SITE_NAME } from "./rules.js";
+import { bleedingWounds, packable, splintable, LIMBS, SITE_NAME } from "./rules.js";
 
 /**
  * gate(item): why the thing cannot be done for want of its bag, or null (call/loadCarry.js ids).
@@ -15,8 +16,9 @@ import { bleedingWounds, packable, LIMBS, SITE_NAME } from "./rules.js";
  */
 export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, signal }) {
   const wounds = bleedingWounds(runtime.patient?._conditions);
+  const fractures = splintable(runtime.patient?._conditions, runtime.scenario?.S?.condition);
   const blood = createBlood({ scene, patient, wounds });
-  const closeUp = createCloseUp({ scene, canvas, handsOn, signal });
+  const closeUp = createCloseUp({ scene, canvas, handsOn, signal, patient });
   const tools = new Map();   // one per wound and kind, so a half-packed wound stays half packed
   const done = new Set();    // "press:legR", "pack:legR", "tq:legR"
 
@@ -49,12 +51,20 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     sceneUi.note(`The rod is in its clip. Nothing more comes from the ${SITE_NAME[wound.loc]} wound.`);
   }
 
+  function splinted(limb) {
+    done.add(`splint:${limb.loc}`);
+    runtime.give("splint");
+    runtime.state.done.splint = 1;
+    sceneUi.record("procedure", { id: "splint", site: limb.name });
+    sceneUi.note(`The splint holds the ${limb.name} still.`);
+  }
+
   function open(kind, wound) {
     const key = `${kind}:${wound.loc}`;
     let tool = tools.get(key);
     if (!tool) {
-      tool = kind === "tq"
-        ? createTourniquetTool({ scene, patient, handsOn, wound, onClip: () => tourniquetOn(wound) })
+      tool = kind === "tq" ? createTourniquetTool({ scene, patient, handsOn, wound, onClip: () => tourniquetOn(wound) })
+        : kind === "splint" ? createSplintTool({ scene, patient, handsOn, wound, onHold: () => splinted(wound), say: sceneUi.note })
         : createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound) });
       tool.loc = wound.loc; tool.kind = kind;
       tools.set(key, tool);
@@ -64,7 +74,18 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     closeUp.open(tool);
   }
 
+  function splints() {
+    return fractures.filter((f) => !done.has(`splint:${f.loc}`)).map((f) => {
+      const why = gate("splint");
+      return { id: `trauma_splint_${f.loc}`, label: `Splint the ${f.name}`, ...(why ? { disabled: true, reason: why } : {}), run: () => open("splint", f) };
+    });
+  }
+
   function entries() {
+    return [...bleeds(), ...splints()];
+  }
+
+  function bleeds() {
     return wounds.flatMap((w) => {
       const where = SITE_NAME[w.loc] ?? w.loc;
       if (done.has(`pack:${w.loc}`) || done.has(`tq:${w.loc}`)) return [];
