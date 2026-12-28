@@ -86,6 +86,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero station_office story screen has a modeled 3D room (desk with monitors, file cabinets, whiteboard, window onto the ambulance bay, clock and corkboard).
 - The Zero-To-Hero station_breakroom story screen has a modeled 3D room (locker, sofa, round table with chairs, kitchen counter with microwave, TV, window and door).
 - The Zero-To-Hero station_training story screen has a modeled 3D room (window wall, folding tables and chairs, CPR manikins on mats, whiteboard, bag shelves, AED cart).
+- The Zero-To-Hero patrol_station story screen has a modeled 3D room (sofa and coffee table, blank whiteboard, radio chargers, steel shelving with jump bags and AED, counter, desk).
 
 ## 3D world
 
