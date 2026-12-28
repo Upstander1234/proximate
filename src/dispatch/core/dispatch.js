@@ -20,6 +20,7 @@ import { RELEASED } from "../../incident/domains/dispatch.js";
 import { createGeo } from "./geo.js";
 import { buildRoster, unitRecord, CORE_STATIONS } from "./roster.js";
 import { recommend } from "./recommend.js";
+import { coverageCost } from "../generate/coverage.js";
 import { INCIDENT_TYPES, PRIORITIES, UNIT_KINDS, UNIT_STATUS_LABELS } from "./types.js";
 
 const copy = (x) => (x === undefined ? undefined : structuredClone(x));
@@ -223,8 +224,14 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
 
   function recommendFor(id) {
     const inc = need(data().incidents, id, "incident");
-    if (!inc.address) return { needs: [], short: [] };
-    return recommend(inc.type, units(), { incident: id, eta: (u) => eta(u.id, inc.address), stationName: (s) => geo.placeOf(s)?.name ?? s });
+    if (!inc.address) return { needs: [], short: [], add: [], reasons: [], priority: null, divert: [], mutualAid: [] };
+    const homes = [...new Set(Object.values(data().roster).filter((u) => u.kind === "ambALS" || u.kind === "ambBLS").map((u) => geo.placeOf(u.home)?.node))];
+    const coverage = (free) => coverageCost(map, free.filter((u) => u.pos).map((u) => ({ id: u.id, node: geo.nearestNode(u.pos).id })), { homes, closed: closedEdges(incident) });
+    const reported = Object.fromEntries(Object.entries(inc.reported).map(([k, v]) => [k, v.value]));
+    return recommend(inc.type, units(), {
+      incident: id, reported, priority: inc.priority, coverage, eta: (u) => eta(u.id, inc.address),
+      priorityOf: (other) => data().incidents[other]?.priority, stationName: (s) => geo.placeOf(s)?.name ?? s,
+    });
   }
 
   /** What a crew has been told. Their own findings are theirs; nothing here reads the patient. */

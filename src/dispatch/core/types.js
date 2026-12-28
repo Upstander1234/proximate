@@ -42,8 +42,8 @@ export const UNIT_KINDS = {
 };
 
 /** What fills each need in INCIDENT_TYPES, best match first. */
-export const FILLS = { als: ["ambALS"], bls: ["ambBLS", "ambALS"], engine: ["engine", "truck"], rescue: ["rescue"], police: ["patrol"] };
-export const NEED_LABELS = { als: "ALS ambulance", bls: "Ambulance", engine: "Fire engine", rescue: "Rescue", police: "Police" };
+export const FILLS = { als: ["ambALS"], bls: ["ambBLS", "ambALS"], engine: ["engine", "truck"], rescue: ["rescue"], police: ["patrol"], supervisor: ["supervisor"] };
+export const NEED_LABELS = { als: "ALS ambulance", bls: "Ambulance", engine: "Fire engine", rescue: "Rescue", police: "Police", supervisor: "Supervisor" };
 
 export const UNIT_STATUS_LABELS = {
   available: "Available", requested: "Requested", assigned: "Assigned", dispatched: "Dispatched",
