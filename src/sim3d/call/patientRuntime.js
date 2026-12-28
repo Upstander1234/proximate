@@ -242,7 +242,7 @@ export function createPatientRuntime(scenario = "od") {
   /** The player's impression judged by the scenario's own resolve, for the debrief only. */
   function conclude(pi) {
     const now = physio(s);
-    return S.resolve({ ...s, pi, patient: activePatient(s) }, now, critical(now, s));
+    return S.resolve({ findings: [], evidence: [], ...s, pi, patient: activePatient(s) }, now, critical(now, s));
   }
 
   return {

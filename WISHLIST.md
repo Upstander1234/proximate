@@ -65,9 +65,9 @@ Which list an item sits in is an estimate.
 - A graphic content option in settings, once the game shows enough blood or vomit for it to change anything.
 
 ### Calls and places
-- More calls in 3D: 15 of 188 scenarios play today.
+- Every case now runs in 3D. Cases without hand staging still need places of their own (outdoor cases happen in the flat, children are shown adult size).
 - A care home, so the nursing home transfer call can be staged.
-- A 3D menu to pick the scenario, level, scope and protocols.
+- 3D Medical Education Mode: pick level, scope and protocols, and build your own case.
 
 ## 4. Everything else
 
