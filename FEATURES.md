@@ -45,6 +45,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The 3D character screen has an eye color picker (six colors). The iris is recolored in the texture, so the white of the eye and the pupil stay as they are.
 - A patient can lie in bed with a leg raised on pillows (deep vein thrombosis now starts that way, in the bedroom). A patient who is rolled onto a side now visibly rolls in the walk-up flat, and one who starts on a side starts rolled. Awake patients lying in bed no longer sink their legs into the mattress when they sit up a little.
 - The hospital's ambulance bay has a concrete apron and a flat canopy with a red fascia over the spot where the ambulance stops.
+- At the receiving bay, standing by the hospital's bed offers raise, lower, rails and "Slide the patient across". The slide follows the bed's own rules (brake, rails, height gap, staff with free hands), and the crew cannot clear while the patient is still on your cot. Once across, the patient lies on the hospital's bed.
 
 ## 3D world
 

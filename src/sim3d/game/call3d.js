@@ -93,6 +93,8 @@ import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
 import { LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
+import { createBayMove } from "../call/bayMove.js";
+import { crewAtBed } from "../call/edBay.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { publicUrl } from "../../publicUrl.js";
 
@@ -211,7 +213,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // it starts; on scene the player rolls it out, puts the patient on it and loads
   // them back in. The rules live in stretcher.js, the model only shows them.
   const cot = model ? createStretcher({ site: "mount" }) : null;
-  let bayScene = null, bayBusy = false, bayAnchored = false;
+  let bayScene = null, bayBusy = false, bayAnchored = false, bayMove = null, onBay = false;
   const cotView = cot ? await createStretcherView(scene, { lightDir: new Vector3(-0.4, -1, 0.3) }) : null;
   // Mounted: on the box floor, on the compartment's own cot rails, head end
   // toward the cab. The rails put the cot's centerline at Blender x 0.43, which
@@ -356,6 +358,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // root sits above that storey's floor, worked out from the same hip and seat figures callStage
   // uses, so a sitter is on the cushion and not through it.
   const placePatient = () => {
+    if (onBay) return;   // across to the hospital's bed: the bay owns the body now
     const q = apartment.patient;
     const w = walkUp.worldAt(q.local.x, q.local.z, q.floor);
     scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0), w.z);
@@ -1011,6 +1014,34 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     ];
   });
 
+  // The receiving bay's bed: raise, lower, rails and the slide across. call/bayMove.js holds the glue, edBay.js the rules.
+  const bedMove = () => {
+    if (bayMove || !transport?.bay || !bayScene || !cotView) return bayMove;
+    const bedHost = bayScene.bedView.host;
+    bayMove = createBayMove({
+      transport, cot,
+      cotPos: () => cotView.host.position, bedPos: () => bedHost.position,
+      crew: () => crewAtBed({ partner: partner ?? null, crew: 2 }).length,
+      say, now: () => clock.simTime, weightKg: () => patientRt?.state?.weight ?? 80,
+      onBed: () => {
+        // Across: the body shows again, lying on the bed's mattress, and stays there.
+        onBay = true;
+        const p = scenePeople.patient?.root;
+        if (!p) return;
+        p.setEnabled(true);
+        p.position.set(bedHost.position.x, transport.bay.bed.height + 0.09, bedHost.position.z);
+        p.rotation.set(Math.PI / 2, bedHost.rotation.y, 0);
+      },
+    });
+    return bayMove;
+  };
+  menu.addProvider((ctx) => {
+    if (ctx.self || !ctx.onFoot || !transport?.bay || !bayScene || onBay) return [];
+    const b = bayScene.bedView.host.position, p = foot.position;
+    if (!p || Math.hypot(p.x - b.x, p.z - b.z) > 3) return [];
+    return bedMove()?.entries() ?? [];
+  });
+
   // The patient. The actions are the scene UI's own, so what the player did and
   // measured still goes on the one record the handoff and the debrief read.
   if (sceneUi) menu.addProvider((ctx) => {
@@ -1618,6 +1649,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           } finally { bayBusy = false; }
         })();
       }
+      bayMove?.update(n / 60);
       transportUi?.update();
       // The debrief closed: the call is over, and there is no next call yet, so the player goes
       // back to the menu. The dev pad stays put for the automated checks that read the cleared call.
