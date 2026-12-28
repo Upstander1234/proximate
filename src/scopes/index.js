@@ -18,13 +18,13 @@ const discovered = Object.values(modules)
 
 export const SCOPES = Object.fromEntries(discovered.map((p) => [p.id, p]));
 
-// "national2019" always leads (it's the safe, always-available baseline);
+// "northwood" always leads (the city's own scope and the default);
 // every other discovered scope follows in alphabetical-by-name order, so a
 // newly dropped-in file appears in Settings without touching this file.
 export const SCOPE_ORDER = [
-  "national2019",
+  "northwood",
   ...discovered
-    .filter((p) => p.id !== "national2019")
+    .filter((p) => p.id !== "northwood")
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((p) => p.id),
 ];
@@ -33,7 +33,7 @@ export const SCOPE_ORDER = [
 // scope (src/customScopes.js, localStorage) by the same id — g.scopeProfile
 // doesn't distinguish which store an id came from, so every caller (App.jsx's
 // lvlOf, the FAQ breakdown, the scope editor) can just call getScope and not
-// care. Falls back to national2019 only if the id resolves to neither.
+// care. Falls back to northwood only if the id resolves to neither.
 export function getScope(id) {
-  return SCOPES[id] || getCustomScope(id) || SCOPES.national2019;
+  return SCOPES[id] || getCustomScope(id) || SCOPES.northwood;
 }

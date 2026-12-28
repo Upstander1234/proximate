@@ -21,8 +21,8 @@ const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
 const MedEd3d = lazy(() => import("./MedEd3d.jsx"));
 
-/** What each certification level adds, under the national scope (the 2D "Scope of practice" page). */
-function scopeTable(scope = getScope("national2019")) {
+/** What each certification level adds, under the Northwood scope (the 2D "Scope of practice" page). */
+function scopeTable(scope = getScope("northwood")) {
   const at = (n) => ({
     procs: Object.entries(PROCS).filter(([id, p]) => effectiveLvl(id, p.lvl, scope) === n).map(([, p]) => p.name),
     drugs: Object.entries(DRUGS).filter(([id, d]) => effectiveLvl(id, d.lvl, scope) === n).map(([, d]) => d.name),
@@ -108,7 +108,7 @@ function ScopePage({ onBack }) {
   return (
     <Page title="Scope of practice" onBack={onBack}>
       <p className="text-[15px] leading-relaxed text-[#A9AB9F] mb-4">
-        National EMS model, 2019. Scope is cumulative: each level can do everything below it, plus what is new here.
+        Northwood EMS. Scope is cumulative: each level can do everything below it, plus what is new here.
         The 3D game does not have every procedure yet; the rest are being brought over from the 2D game.
       </p>
       <div className="flex flex-col gap-3">
