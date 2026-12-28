@@ -42,10 +42,11 @@ function remove(q) {
   own.forEach((m) => m.dispose());
 }
 
-/** skip: building ids that are staged some other way (the call address, the player's home). */
+/** skip: building ids that are staged some other way (the call address, the player's home), or a
+ *  function returning them where they can change (Story Mode's moving day). */
 export function createPlacePeople(scene, world, { skip = [] } = {}) {
   const people = new Map(); // building id -> [{ person, name, x, z, heading, turn }]
-  const skipped = new Set(skip);
+  const skippedNow = () => new Set(typeof skip === "function" ? skip() : skip);
   let frame = 0, t = 0, loading = false, gone = false;
 
   const away = (rec, eye) => Math.hypot(rec.pos.x - eye.x, rec.pos.y - eye.z) - Math.min(rec.fp.w, rec.fp.d) / 2;
@@ -73,9 +74,9 @@ export function createPlacePeople(scene, world, { skip = [] } = {}) {
   }
 
   function refresh(eye) {
-    const active = new Set(world.interiors.active);
+    const active = new Set(world.interiors.active), skipped = skippedNow();
     for (const [id, list] of people) {
-      if (active.has(id) && away(world.detail.record(id), eye) < FAR) continue;
+      if (!skipped.has(id) && active.has(id) && away(world.detail.record(id), eye) < FAR) continue;
       list.forEach(remove); people.delete(id);
     }
     if (loading) return;

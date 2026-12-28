@@ -41,7 +41,7 @@ Which list an item sits in is an estimate.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
-- People at places: clerks and crews in Story Mode's walking city too (today they are only in the shift).
+- Story Mode's grocery, diner, coffee shop, bank, PATROL Station and other places in office-block buildings have no counter or crew room yet, so they have no clerk or crew there, only a couple of people standing about.
 
 ## 3. Playable for a friend
 
