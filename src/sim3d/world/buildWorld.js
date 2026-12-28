@@ -122,6 +122,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (!mats.has(key)) {
       const m = toonMaterial(scene, `w_${key}`, hex(h), { ...(lightDir ? { lightDir } : {}), alpha: key === "pane" ? 0.25 : 1 });
       m.zOffsetUnits = LAYER_DEPTH[key] ?? 0;
+      // Window glass seen from the street mirrors the sky more than it shows its own color.
+      if (key === "glass") { m.metallic = 0.7; m.roughness = 0.04; }
       mats.set(key, m);
     }
     return mats.get(key);
@@ -130,7 +132,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // trim...) whatever the paint, so a street of differently painted houses is one draw call.
   // [A] roughness and metalness for the class of surface (glassy curtain wall, galvanized metal).
   const FAMILY = /^(bld_|roof_|fx_)/;
-  const FAMILY_RESPONSE = { bld_curtain: [0.12, 0.6], bld_metal: [0.45, 0.45], roof_metal: [0.45, 0.45], fx_metal: [0.42, 0.55], fx_trim: [0.6, 0], bld_tile: [0.35, 0] };
+  const FAMILY_RESPONSE = { bld_curtain: [0.12, 0.6], bld_metal: [0.45, 0.45], roof_metal: [0.45, 0.45], fx_metal: [0.42, 0.55], fx_trim: [0.6, 0], fx_glass: [0.06, 0.75], bld_tile: [0.35, 0] };
   const VM = (key) => {
     if (!mats.has(key)) {
       const m = toonMaterial(scene, `w_${key}`, null, { vertexColors: true });

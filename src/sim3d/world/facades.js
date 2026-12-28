@@ -428,6 +428,8 @@ function windowDress(ctx, s, f, w, isFront) {
   }
   const trim = kit.trim;
   if (trim === "none" || trim === "curtain") return;
+  // Blinds and curtains: the whole street front, and the lower two storeys of the other walls. [G]
+  if (isFront || f < 2) behindGlass(ctx, s, f, w, sill, head);
   // The street front gets the whole window up to the fourth storey; other walls and the storeys
   // above that get the pieces that read from a distance (sill and head). [G] a vertex budget.
   const full = isFront && f < 4, frame = st.frame;
@@ -474,6 +476,34 @@ function windowDress(ctx, s, f, w, isFront) {
   }
 }
 
+const BLINDS = ["#E8E4DA", "#D9D2C2", "#C9C4BA", "#EDEBE6", "#B8AE9C"];
+const DRAPES = ["#8A5A4C", "#5E6E7E", "#C7B79A", "#6F7D64", "#E4DED2", "#7A6A86"];
+
+/**
+ * What shows in a window from the street: a blind part way down, a pair of curtains, or a bare
+ * pane, so no two windows in a row read alike. On a storey that can be walked into it hangs just
+ * inside the pane; on a solid one, just proud of the dark glass. Its own random stream, seeded
+ * per window, so it does not reshuffle the building's other features. [G] how often each.
+ */
+function behindGlass(ctx, s, f, w, sill, head) {
+  const { F, pieces, st } = ctx, Fs = F[s], { w0, w1 } = w;
+  const rnd = seeded(st.seed ^ hashSeed(`${s}${f}:${w.mid.toFixed(1)}`));
+  const [o0, o1] = f < seeThrough(ctx) ? [OUT - 0.14, OUT - 0.125] : [OUT + 0.02, OUT + 0.028];
+  const roll = rnd();
+  if (roll < 0.34) {
+    const drop = (head - sill) * (0.2 + rnd() * 0.55);
+    pieces.push(wallBox(Fs, w0 + 0.02, w1 - 0.02, head - drop, head - 0.01, o0, o1, "fx_trim", pickOf(rnd, BLINDS)));
+  } else if (roll < 0.58) {
+    const wide = 0.16 + rnd() * 0.2, c = pickOf(rnd, DRAPES);
+    pieces.push(wallBox(Fs, w0 + 0.01, w0 + wide, sill + 0.02, head - 0.02, o0, o1, "fx_trim", c));
+    pieces.push(wallBox(Fs, w1 - wide, w1 - 0.01, sill + 0.02, head - 0.02, o0, o1, "fx_trim", c));
+  }
+}
+/** How many storeys can be seen into (buildWorld buildShell decides the same way). */
+const seeThrough = (ctx) => (ctx.rec.layout.stair || ctx.rec.layout.walkUp ? ctx.floors : 1);
+
+const GLAZING = ["#8FA9BD", "#86A0B5", "#97AFC0", "#7E98AE"];
+
 /** Curtain wall: a mullion every 1.5 m up the whole face and a spandrel band at each floor. */
 function curtainWall(ctx, s) {
   const { F, h, floors, pieces, st } = ctx, Fs = F[s], half = Fs.half;
@@ -482,9 +512,17 @@ function curtainWall(ctx, s) {
     const x = -half + (i * 2 * half) / n, overDoor = blocksDoor(ctx, s, x - 0.04, x + 0.04, 0);
     pieces.push(wallBox(Fs, x - 0.04, x + 0.04, overDoor ? DOOR_H + 0.15 : 0, h - 0.2, OUT, OUT + 0.12, "fx_metal", "#5B6166"));
   }
-  for (let f = 1; f < floors; f++) {
+  for (let f = 0; f < floors; f++) {
     const y = f * FLOOR_H;
-    pieces.push(wallBox(Fs, -half, half, y - 0.45, y + 0.5, OUT, OUT + 0.06, "fx_trim", shade(st.wallColor, 0.55)));
+    if (f) pieces.push(wallBox(Fs, -half, half, y - 0.45, y + 0.5, OUT, OUT + 0.06, "fx_trim", shade(st.wallColor, 0.55)));
+    // Reflective glazing bay by bay between the spandrels, over the shell's own openings, down to
+    // a low kerb in the lobby. Its inward face is left out, so the view out stays clear.
+    const rnd = seeded(st.seed ^ hashSeed(`${s}${f}`)), foot = f ? y + 0.5 : 0.2;
+    for (let i = 0; i < n; i++) {
+      const x = -half + (i * 2 * half) / n, x0 = x + 0.04, x1 = x + (2 * half) / n - 0.04;
+      if (!f && blocksDoor(ctx, s, x0, x1, foot)) continue;
+      pieces.push(wallBox(Fs, x0, x1, foot, Math.min(y + FLOOR_H - 0.45, h - 0.2), OUT, OUT + 0.03, "fx_glass", pickOf(rnd, GLAZING)));
+    }
   }
 }
 

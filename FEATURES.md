@@ -154,6 +154,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
 - Trees with bark trunks, limbs and leafy crowns: several broadleaf shapes, pines in yards and parks, palms along some Los Angeles streets, and leafy shrubs.
 - Sidewalks are poured concrete squares with tooled joints.
+- Windows mirror the sky, many with blinds or curtains, and towers are glazed from the lobby up.
 - On a computer at 600 m render distance or more, trees, lamps and parked cars appear about 280 m out (trim 240 m, signs 220 m), so they no longer pop in close ahead.
 - Faster frames at the default graphics: shadows are drawn only for what can fall in view of each shadow map (about nine tenths fewer shadow draw calls, same picture).
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
