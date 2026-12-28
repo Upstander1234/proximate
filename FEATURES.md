@@ -130,6 +130,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The diner story scene has Poly Haven (CC0) counter stools.
 - The ED hallway story scene has a Poly Haven (CC0) wheelchair and first aid box at real size.
 - The station breakroom story scene has a Poly Haven (CC0) sofa, table, chairs and television at real size.
+- The portable monitor/defibrillator has a modeled case (Blender: rounded body, rubber bumpers, handle, knob, keys, pouch) in the 3D call; the screen and cables are unchanged.
 
 ## 3D world
 
