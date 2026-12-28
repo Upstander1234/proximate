@@ -91,6 +91,7 @@ import { chartScore } from "../call/careReport.js";
 import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
+import { createBayScene } from "../people/bayScene.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 
 /**
@@ -208,6 +209,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // it starts; on scene the player rolls it out, puts the patient on it and loads
   // them back in. The rules live in stretcher.js, the model only shows them.
   const cot = model ? createStretcher({ site: "mount" }) : null;
+  let bayScene = null, bayBusy = false, bayAnchored = false;
   const cotView = cot ? await createStretcherView(scene, { lightDir: new Vector3(-0.4, -1, 0.3) }) : null;
   // Mounted: on the box floor, on the compartment's own cot rails, head end
   // toward the cab. The rails put the cot's centerline at Blender x 0.43, which
@@ -1582,6 +1584,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (patrol.state.phase === "over" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }
       }
       transport?.update(n / 60, clock.simTime, amb);
+      // The receiving bay: the hospital's stretcher beside where our cot comes off, and whoever is standing there.
+      if (transport?.bay && !bayBusy && !callOver) {
+        bayBusy = true;
+        (async () => {
+          try {
+            bayScene ??= await createBayScene(scene, { lightDir: new Vector3(-0.4, -1, 0.3), rng });
+            if (!bayAnchored) { const r = rearPoint(); bayScene.place({ x: r.x, z: r.z, yaw: vehYaw() + Math.PI }); bayAnchored = true; }
+            await bayScene.update(transport.bay.bed.state, transport.staffNow(clock.simTime));
+          } finally { bayBusy = false; }
+        })();
+      }
       transportUi?.update();
       // The debrief closed: the call is over, and there is no next call yet, so the player goes
       // back to the menu. The dev pad stays put for the automated checks that read the cleared call.
@@ -1705,7 +1718,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     engine.stopRenderLoop();
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => micSign.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => medical.dispose(),
-      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => monitor?.dispose(),
+      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => monitor?.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(),
       () => third.dispose?.(), () => foot.dispose?.(), () => senses.dispose()]) {
