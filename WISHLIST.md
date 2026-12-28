@@ -94,7 +94,7 @@ Which list an item sits in is an estimate.
 - Many emergency vehicles working background calls, moving crossing gates, trains, freeway interchanges.
 - Calls that follow population, time of day and place.
 - A desktop download with higher detail (Mac and Windows).
-- Co-op multiplayer in 3D.
+- Co-op in 3D, what is left: the partner treating the patient; the bags, monitor, cot and patient position moving on both screens; the same traffic for both; a relay online so the hosted site can use it.
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
@@ -115,7 +115,6 @@ Which list an item sits in is an estimate.
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### Only the 2D game has (open it with `?2d` on the web address)
-- Co-op.
 - The custom scenario builder.
 - Choosing your department for a shift.
 - Saves for 2D shifts.

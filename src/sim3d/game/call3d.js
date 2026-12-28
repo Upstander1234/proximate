@@ -136,6 +136,7 @@ import { crewAtBed } from "../call/edBay.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, createStuckWatch, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { atPatrolSite } from "../call/patrolSites.js";
 import { publicUrl } from "../../publicUrl.js";
+import { createCoopSeat } from "../coop/seat.js";
 import { onSceneSpots, parkedPose } from "../call/onScene.js";
 import { GRAVITY, MPH } from "../../world/units.js";
 
@@ -157,7 +158,7 @@ export async function startCall3d(opts) {
   }
 }
 
-async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null, shiftSetup = null }, started) {
+async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null, shiftSetup = null, coop = null }, started) {
 
   // A phone or tablet: on-screen controls, a list for the menu, and a lighter street.
   const touch = isTouchDevice();
@@ -175,6 +176,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (e.target?.closest?.("input, textarea, select, button, [contenteditable]")) return;
     e.stopImmediatePropagation();
   }, { capture: true });
+  // Two players (../coop/): the guest sits in the partner's seat and follows the host's call.
+  const coopSeat = coop ? createCoopSeat(coop) : null;
+  const GUEST = coop?.role === "guest";
+  coopSeat?.blockKeys(ac.signal);
   let padLast = null;
   const engine = new Engine(canvas, true);
   Object.assign(started, { ac, engine });
@@ -205,6 +210,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const TIME_SCALE = Math.max(0.1, Math.min(20, Number(qs.get("timescale") ?? 1)));
   const SCEN_KEY = qs.get("scen") ?? (PLAYABLE.includes(qs.get("onscene")) ? qs.get("onscene") : "od");
   const sc = loadScenario(SCEN_KEY);
+  if (coop?.patientName) sc.name = coop.patientName; // a name drawn at random has to be the host's
   // The city is the default; ?map=slice is the small test map, ?world=lot the flat test lot.
   // A case staged somewhere other than the flat is called to that place (../world/places/).
   // ?site=N: a PATROL call's address, one of the campus houses (call/patrolSites.js).
@@ -259,7 +265,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // height from the ground (~1.85-2.0 m in these cabs) minus the box center height.
   const EYE = { I: [-0.45, 1.78, 1.12], II: [-0.45, 1.85, 1.12], III: [-0.45, 1.92, 1.15] }[TYPE];
   const centerY = veh.restHeight - (veh.params.mass * GRAVITY) / 4 / veh.params.springRate;
-  const eyeLocal = new Vector3(EYE[0], EYE[1] - centerY, EYE[2]);
+  // A co-op guest rides on the passenger side, by their own door.
+  const SIDE = GUEST ? -1 : 1, MY_DOOR = GUEST ? "passenger" : "driver";
+  const eyeLocal = new Vector3(EYE[0] * SIDE, EYE[1] - centerY, EYE[2]);
   const model = qs.get("model") === "0" ? null
     : await attachVehicleModel(scene, veh, publicUrl(`/models/ambulance_type${{ I: 1, II: 2, III: 3 }[TYPE]}.glb`), { lightDir: new Vector3(-0.4, -1, 0.3) });
 
@@ -599,7 +607,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !fineWork(), ...(playerLook ? { look: () => playerLook } : {}) });
   settings.subscribe((v) => applyViewSettings(v, scene, [[cam, 1.0], [foot.camera, 1.05], [third.camera, 1.05]]));
   chassis.checkCollisions = true;
-  const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7), 0, EYE[2]), chassis.getWorldMatrix());
+  const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7) * SIDE, 0, EYE[2]), chassis.getWorldMatrix());
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
   const doors = model ? createDoors(scene) : null;
   // The senses round the player: the light for the hour, the room's sound, music and captions.
@@ -612,12 +620,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const atDriverDoor = () => { const d = doorPoint(), p = foot.position; return Math.hypot(p.x - d.x, p.z - d.z) <= 2.0; };
   function stepOut() {
     const d = doorPoint();
-    foot.enter({ x: d.x, z: d.z }, vehYaw() - Math.PI / 2);
+    foot.enter({ x: d.x, z: d.z }, vehYaw() - (Math.PI / 2) * SIDE);
   }
   function stepIn() {
     foot.exit({ keepLock: true });
     scene.activeCamera = cam;
-    doors?.set("driver", false); // pulled shut behind you
+    doors?.set(MY_DOOR, false); // pulled shut behind you
   }
   // Getting in or out waits for the door to swing clear.
   let throughDoor = null;
@@ -627,8 +635,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (veh.speed() > 1.0) return; // not while rolling
     } else if (!atDriverDoor()) return;
     const step = foot.active ? stepIn : stepOut;
-    if (!doors || doors.angle("driver") > 55) { step(); return; }
-    doors.set("driver", true);
+    if (!doors || doors.angle(MY_DOOR) > 55) { step(); return; }
+    doors.set(MY_DOOR, true);
     throughDoor = step;
   }
   // The module's curb-side door: across from the driver's side, behind the cab.
@@ -647,7 +655,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // Behind the module the same hand works the rear doors.
       const street = foot.active && !atDriverDoor() ? world?.doors.nearest(foot.position.x, foot.position.z) : null;
       if (foot.active && !atDriverDoor() && atRear(2.2)) toggleRearDoors();
-      else if (foot.active && atSideDoor()) doors.set("side", !doors.isOpen("side"));
+      else if (foot.active && !atDriverDoor() && atSideDoor()) doors.set("side", !doors.isOpen("side"));
       else if (street) toggleStreetDoor(street.name);
       else toggleFoot();
       return;
@@ -666,6 +674,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let lookView = view;
   const SEAT_DOWN = -0.6, rideAlong = createRideAlong();
   const menu = createInteraction({ signal: ac.signal, list: touch });
+  coopSeat?.limitMenu(menu);
   let nasal = null; // naloxone in the player's hands
   let mask = null;  // the bag-valve-mask in the player's hands
   let adjunct = null, suction = null, oxygen = null, stick = null; // the airway adjuncts, the catheter, the cylinder, the glucose meter
@@ -936,8 +945,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const out = [{ id: "watch", label: "Check your watch", run: () => say(`Your watch reads ${clockHM(CALL_HOUR, clock.simTime)}.`) }];
     if (ctx.onFoot) {
       const d = doorPoint(), p = foot.position;
-      out.push({ id: "getin", label: "Get in the driver's seat",
-        disabled: Math.hypot(p.x - d.x, p.z - d.z) > 2.0, reason: "You are not at the driver's door.",
+      out.push({ id: "getin", label: `Get in the ${MY_DOOR}'s seat`,
+        disabled: Math.hypot(p.x - d.x, p.z - d.z) > 2.0, reason: `You are not at the ${MY_DOOR}'s door.`,
         run: () => toggleFoot() });
     } else {
       out.push({ id: "getout", label: "Get out", disabled: veh.speed() > 1.0,
@@ -1019,8 +1028,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The doors, from whichever one the player is standing at.
   if (doors) menu.addProvider((ctx) => {
     const door = (id, what, run) => ({ id, label: () => `${doors.isOpen(what[0]) ? "Close" : "Open"} ${what[1]}`, run });
-    const driver = () => door("door_driver", ["driver", "your door"], () => doors.set("driver", !doors.isOpen("driver")));
-    if (!ctx.onFoot) return ctx.self && doors.angle("driver") > 0 ? [driver()] : [];
+    const driver = () => door("door_driver", [MY_DOOR, "your door"], () => doors.set(MY_DOOR, !doors.isOpen(MY_DOOR)));
+    if (!ctx.onFoot) return ctx.self && doors.angle(MY_DOOR) > 0 ? [driver()] : [];
     if (ctx.self) return [];
     if (atDriverDoor()) return [driver()];
     if (atSideDoor()) return [door("door_side", ["side", "the side door"], () => doors.set("side", !doors.isOpen("side")))];
@@ -1464,7 +1473,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       ...(open && patientRt.refusal?.refusing ? [{ id: "refusalForm", label: "Refusal of care form", run: () => transportUi.openRefusal() }] : []),
       ...(open && deathIndicated(callEvents, patientRt.vitals._cons) ? [{ id: "deathForm", label: "Record the death", run: () => transportUi.openDeath() }] : []),
     ];
-    return [...talk, ...paper, ...medical.group(own), ...mon, ...(partner && !PATROL && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
+    return [...talk, ...paper, ...medical.group(own), ...mon, ...(partner && !PATROL && !coop && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
   });
   // Talking: a typed line to the patient or to whoever is with them, from across the room at most.
   const HEARING_M = 4; // [G] an ordinary indoor conversation
@@ -1524,7 +1533,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (d <= HEARING_M) return who;
     return partnerNear() ? "partner" : null;
   }
-  const partnerNear = () => !!(!PATROL && partner && partnerPerson && scene.activeCamera
+  const partnerNear = () => !!(!PATROL && !coop && partner && partnerPerson && scene.activeCamera
     && Vector3.Distance(scene.activeCamera.globalPosition, partnerPerson.root.getAbsolutePosition()) <= HEARING_M);
   /** Whether the touch talk button is up. It stays while held, so walking off does not drop it. */
   const canTalk = () => !!speakingTo || !!(mic && ai.get().mic && foot.active
@@ -1559,7 +1568,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Who turns up today. Drawn off the seed on its own stream, not the shared one, so the same
   // seed is the same partner whatever else in the scene has asked for a random number since.
   const partner = patientRt
-    ? createPartner({ state: patientRt.state, name: crewmate?.name, person: crewmate?.person ?? partnerStats(mulberry32(SEED + 101)) })
+    ? createPartner({ state: patientRt.state, name: coop?.session.peer?.name ?? crewmate?.name, person: crewmate?.person ?? partnerStats(mulberry32(SEED + 101)) })
     : null;
   // Pads, shocks, pacing and capnography (../call/cardiac.js).
   cardiac = monitor && patientRt && sceneUi ? createCardiac({
@@ -1569,11 +1578,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const passengerPoint = () => Vector3.TransformCoordinates(new Vector3(veh.params.halfExtents.x + 0.7, 0, EYE[2]), chassis.getWorldMatrix());
   // On a PATROL call the figure in the truck is the county's crew, not the player's partner:
   // it stays at the wheel, and nothing on the rings or in the talk box reaches it.
-  const mover = partner && partnerPerson && world && !PATROL ? createPartnerMover({ person: partnerPerson, seat: seatPartner, door: passengerPoint,
+  // In co-op the second seat is a person (coopSeat moves the figure), so no AI walks or talks in it.
+  const mover = partner && partnerPerson && world && !PATROL && !coop ? createPartnerMover({ person: partnerPerson, seat: seatPartner, door: passengerPoint,
     ground: (x, z, from) => world.groundAt(x, z, from) ?? 0 }) : null;
   // In quarters the two of you are on your feet in the day room, facing the door to the bay.
   if (home) {
-    foot.enter({ x: home.dayRoom.x, z: home.dayRoom.y }, outYaw);
+    const mine = GUEST ? home.crew : home.dayRoom;
+    foot.enter({ x: mine.x, z: mine.y }, outYaw);
     mover?.place(home.crew.x, home.crew.y, outYaw);
   }
   const patientSpine = () => scenePeople.patient?.joints.Spine.getAbsolutePosition();
@@ -1594,8 +1605,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   // Talking with the partner: orders, questions, ideas both ways and a shared plan.
   const mate = () => ({ id: "partner", name: partner.name });
-  const partnerLooked = (ctx) => !!(!PATROL && partner && partnerPerson && ctx.mesh && ctx.distance <= HEARING_M && isUnder(ctx.mesh, partnerPerson.root));
-  const partnerTalk = partner ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
+  const partnerLooked = (ctx) => !!(!PATROL && !coop && partner && partnerPerson && ctx.mesh && ctx.distance <= HEARING_M && isUnder(ctx.mesh, partnerPerson.root));
+  const partnerTalk = partner && !coop ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
     // What the partner can see of the patient, which is what the family sees: call/patientSigns.js.
     // Nothing before the crew is on scene: they have not seen the patient.
     signs: () => (patientRt.state.onSceneAt == null ? null : signsInLight(patientRt.pres.signs, seesColor())), pr: sc.pr, seated: () => mover?.mode === "seat", away: () => partnerAway(), cotEnd: (want) => cotEnd(want),
@@ -1691,7 +1702,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return [near.add(across), near.subtract(across)];
   }
   // The partner remarks on a patient left on their side or on the floor (call/crewNotice.js).
-  const crewNotice = partner ? createCrewNotice({ name: partner.name, pr: sc.pr }) : null;
+  const crewNotice = partner && !coop ? createCrewNotice({ name: partner.name, pr: sc.pr }) : null;
   function noticePosition() {
     if (!sceneUi || patientRt.state.onSceneAt == null) return;
     const at = scenePeople.patient?.root.getAbsolutePosition(), signs = patientRt.pres.signs;
@@ -1823,7 +1834,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (r.taskId === "glucoseCheck" && s.vitals.Glu) sceneUi.heard({ glu: s.vitals.Glu.value });
   }
   menu.addProvider((ctx) => {
-    if (PATROL || !partner || ctx.self || !ctx.onFoot || !partnerPerson || !ctx.mesh || !isUnder(ctx.mesh, partnerPerson.root)) return [];
+    if (PATROL || coop || !partner || ctx.self || !ctx.onFoot || !partnerPerson || !ctx.mesh || !isUnder(ctx.mesh, partnerPerson.root)) return [];
     return ctx.distance > 3 ? [{ id: "partner_far", label: "Partner", disabled: true, reason: "Get closer to talk." }] : partnerEntries();
   });
   // At the bay: the report, then the call's own record.
@@ -1998,7 +2009,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   paused = () => pause.open || !!shelves?.open;
   const minimap = world ? createMinimap(world.roads) : null;
   // The first-call tutorial card (../ui/tutorial.js): keyboard only, and not for a volunteer's walk-in.
-  const tutorial = call && !PATROL && !touch ? createTutorial({ settings }) : null;
+  const tutorial = call && !PATROL && !touch && !GUEST ? createTutorial({ settings }) : null;
   // Phones and tablets (../ui/touchControls.js). The buttons send the keys above; only the
   // stick, the look drag and the menu are wired here.
   const HANDS = { naloxone: () => nasal, bvm: () => mask, adjunct: () => adjunct, suction: () => suction, oxygen: () => oxygen, fingerstick: () => stick, trauma: () => trauma, ecg12: () => ecg12?.hands };
@@ -2096,6 +2107,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   }
   let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
+  coopSeat?.attach({ veh, chassis, foot, eyeM: EYE_M, partnerPerson, seatPartner, doors, walkUp, apartment, world, call, patientRt });
+  ac.signal.addEventListener("abort", () => coopSeat?.dispose());
   engine.runRenderLoop(() => {
     const now = performance.now();
     const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
@@ -2146,8 +2159,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     doors?.update(n / 60);
     world?.doors.update(n / 60);
     // Walking off while the door swings leaves it open: nobody is pulled into the cab from there.
-    if (throughDoor && doors.angle("driver") > 55) { const step = throughDoor; throughDoor = null; if (step !== stepIn || atDriverDoor()) step(); }
-    else if (throughDoor && !doors.isOpen("driver")) throughDoor = null; // shut again before it swung clear
+    if (throughDoor && doors.angle(MY_DOOR) > 55) { const step = throughDoor; throughDoor = null; if (step !== stepIn || atDriverDoor()) step(); }
+    else if (throughDoor && !doors.isOpen(MY_DOOR)) throughDoor = null; // shut again before it swung clear
     model?.sync(n / 60);
     if (cot) {
       const wasGround = cot.state.site === "ground";
@@ -2165,6 +2178,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     rideAlong(carried ? cotView.host : null, scenePeople.patient?.root, fineWork() && !examHands.active ? scene.activeCamera : null);
     // After the truck and the cot have moved, so hands and tools land where the patient is now.
     stepPartner(n / 60);
+    coopSeat?.step();
     stepPeds(n / 60);
     world?.update(clock.simTime);
     fireView?.update(clock.simTime, dtS);
