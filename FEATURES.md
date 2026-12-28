@@ -21,6 +21,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
 - Skin, head to toe and breath sound findings, including the back of the chest.
+- Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
 - A monitor for ECG, oxygen saturation and cuff pressure.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 

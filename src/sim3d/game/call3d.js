@@ -292,7 +292,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
-    takes: (id, fn) => examHands.takes(id, fn) }) : null;
+    takes: (id, fn) => examHands.takes(id, fn),
+    // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
+    volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
   const isUnder = (m, root) => { for (let p = m; p; p = p.parent) if (p === root) return true; return false; };
@@ -1535,7 +1537,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   const pause = createPauseMenu({ settings, ai, signal: ac.signal, showKeys: true,
     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
-    onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } },
+    onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });
   paused = () => pause.open;
   const minimap = world ? createMinimap(world.roads) : null;

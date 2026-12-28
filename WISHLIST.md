@@ -74,10 +74,9 @@ Which list an item sits in is an estimate.
 - 12-lead.
 - Trauma: bleeding control, tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
-- Listening to heart and lung sounds (today 3D only writes the finding).
 - Refusal paperwork, declaring death, multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
-- Heart and breath sounds, skin and stroke exams (the biggest unlocks for more calls).
+- Skin and stroke exams (the biggest unlocks for more calls).
 - Child bodies.
 - Crew orders, rank and scope of practice as in 2D, and calling medical control.
 - Achievements, and settings the 2D game has (call speed, weather, scope editor).
