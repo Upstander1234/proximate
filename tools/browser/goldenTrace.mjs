@@ -31,7 +31,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TRACE_DIR = path.join(HERE, "golden", "traces");
 const args = Object.fromEntries(process.argv.slice(3).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const MODE = process.argv[2] || "check";
-const URL = args.url || "http://localhost:5392/";   // tools/browser/goldenServer.sh
+const URL = (args.url || "http://localhost:5392/") + "?2d";   // tools/browser/goldenServer.sh
 const TICK_MS = 100;
 
 // ---- capture -------------------------------------------------------------

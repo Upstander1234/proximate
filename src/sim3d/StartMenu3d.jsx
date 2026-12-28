@@ -7,6 +7,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import CreditsScreen from "../components/CreditsScreen.jsx";
 import PartnerPick from "./menu/PartnerPick.jsx";
+import RigRear from "../components/RigRear.jsx";
 import { deleteSave } from "../saves.js";
 import { PATHS } from "../campaign/life.js";
 import { DISCLAIMER_KEY, seenDisclaimer, storySlots } from "./menu/frontDoor.js";
@@ -111,7 +112,7 @@ function ScopePage({ onBack }) {
     <Page title="Scope of practice" onBack={onBack}>
       <p className="text-[15px] leading-relaxed text-[#A9AB9F] mb-4">
         Northwood EMS. Scope is cumulative: each level can do everything below it, plus what is new here.
-        The 3D game does not have every procedure yet; the rest are being brought over from the 2D game.
+        Not every procedure is in the game yet.
       </p>
       <div className="flex flex-col gap-3">
         {rows.map((lv) => (
@@ -199,7 +200,8 @@ function StoryPick({ onBack, onPlay }) {
 
 const Loading = () => <div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>;
 
-export default function StartMenu3d({ onExit, onClassic, startStory = null, startShift = false }) {
+export default function StartMenu3d({ account = null, onStudy, onExit = null, onClassic = null, startStory = null, startShift = false }) {
+  // onExit and onClassic are only given on the `?2d` address: they lead back to the old 2D screens.
   // startStory: a story the 2D game handed over ("Continue in 3D"), opened straight away.
   const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : startStory ? "story" : startShift ? "shift" : "title"));
   const [story, setStory] = useState(startStory);
@@ -220,27 +222,55 @@ export default function StartMenu3d({ onExit, onClassic, startStory = null, star
   if (screen === "story" && story) return <Suspense fallback={<Loading />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
 
   return (
-    <Page>
-      <div className="flex justify-between items-center mb-10">
-        <button onClick={onExit} className="px-home-link">Home</button>
-        {onClassic ? <button onClick={onClassic} className="px-home-link">Classic 2D</button> : null}
+    <div className="px-home min-h-screen w-full">
+      <div className="px-6 sm:px-12 pt-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex gap-5">
+          {onExit ? <button onClick={onExit} className="px-home-link">Home</button> : null}
+          {onClassic ? <button onClick={onClassic} className="px-home-link">Classic 2D</button> : null}
+        </div>
+        {account}
       </div>
-      <h1 className="px-wordmark">Proximate</h1>
-      <p className="px-tag mt-4">3D early build. Expect rough edges.</p>
-      <div className="mt-9 flex flex-wrap items-stretch gap-3">
-        <button className="px-cta px-cta-go" onClick={meded}>Medical Education Mode</button>
-        <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero</button>
-      </div>
-      <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
-        Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.
-      </p>
-      <PartnerPick />
-      <div className="mt-10 flex flex-wrap gap-6">
-        <button className="px-home-link" onClick={() => setScreen("how")}>How it works</button>
-        <button className="px-home-link" onClick={() => setScreen("scope")}>Scope of practice</button>
-        <button className="px-home-link" onClick={() => setScreen("settings")}>Settings</button>
-        <button className="px-home-link" onClick={() => setScreen("credits")}>Credits</button>
-      </div>
-    </Page>
+      <main className="px-hero px-6 sm:px-12">
+        <section className="px-hero-text">
+          <h1 className="px-wordmark">Proximate</h1>
+          <p className="mt-6 max-w-[33rem] text-[19px] leading-[1.55] text-[#D2D0C6]">
+            An EMS call simulator. Your patient runs on a physiology model, so
+            their vitals change because of what you do. Ventilate too slowly and
+            their CO2 climbs. Skip the fluids and their pressure falls.
+          </p>
+          <p className="px-tag mt-4">Early build. Expect rough edges.</p>
+          <div className="mt-9 flex flex-wrap items-stretch gap-3">
+            <button className="px-cta px-cta-go" onClick={meded}>Medical Education Mode</button>
+            <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero</button>
+          </div>
+          <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
+            Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.
+          </p>
+          <PartnerPick />
+          <div className="mt-10 flex flex-wrap gap-6">
+            <button className="px-home-link" onClick={() => setScreen("how")}>How it works</button>
+            <button className="px-home-link" onClick={() => setScreen("scope")}>Scope of practice</button>
+            <button className="px-home-link" onClick={() => setScreen("settings")}>Settings</button>
+            <button className="px-home-link" onClick={() => setScreen("credits")}>Credits</button>
+          </div>
+        </section>
+        <RigRear />
+      </main>
+      {onStudy ? (
+        <section className="px-study px-6 sm:px-12 pb-16">
+          <div className="max-w-2xl pt-7">
+            <h2 className="px-study-head">Studying for the NREMT?</h2>
+            <p className="mt-2 text-[16px] leading-relaxed text-[#A9AB9F]">
+              Practice questions that come back when you are about to forget them,
+              plus a practice exam that adjusts to how you answer. Free. Sign in to
+              keep your progress.
+            </p>
+            <button onClick={onStudy} className="px-home-link mt-4">
+              Open the question bank
+            </button>
+          </div>
+        </section>
+      ) : null}
+    </div>
   );
 }

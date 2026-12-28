@@ -11,7 +11,7 @@
 
 import { launch, clickText, getState, waitForPhase } from "./driver.mjs";
 
-const DEV_URL = process.env.PROXIMATE_DEV_URL || "http://localhost:5173";
+const DEV_URL = (process.env.PROXIMATE_DEV_URL || "http://localhost:5173") + "?2d";
 
 async function main() {
   const { browser, page, consoleErrors } = await launch();
