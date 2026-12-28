@@ -65,7 +65,7 @@ Which list an item sits in is an estimate.
 - Drugs (draw up and give), IV and IO, fluids.
 - Cardiac arrest: AED, pads, shocks, pacing, capnography, ending resuscitation.
 - 12-lead follow-ups: send it to the hospital for a physician's read (2D has this), show swapped wires on the monitor's own trace, and a chest for women and children.
-- Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
+- Trauma: splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
@@ -100,7 +100,6 @@ Which list an item sits in is an estimate.
 ### Story mode (Zero-To-Hero) in 3D
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
-- Home should follow the player's housing.
 - A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
 - Chapter 1's outdoor frequent-flyer calls (the court, the wall by the campus store, the quad benches) staged outside. A PATROL shift swaps an indoor call in for them.
 - The credit union's checking and savings are a separate ledger from the money you spend, so moving or saving there never changes what you can buy.

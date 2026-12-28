@@ -82,6 +82,66 @@ export function flattenActions(nodes) {
 
 const named = (entries) => entries.flatMap((e) => [e, ...(ALIASES[e.id] ?? []).map((label) => ({ ...e, label }))]);
 
+// Errors after which asking again would only fail again.
+const NO_MIC = new Set(["not-allowed", "service-not-allowed", "audio-capture", "language-not-supported"]);
+
+/**
+ * The 2D game's open microphone: the browser's own speech recognition, kept running while wanted.
+ * A small sign says when it is listening. set(false) drops whatever was half heard.
+ */
+export function createListener({ onText, mount = globalThis.document?.body,
+  Ctor = globalThis.SpeechRecognition ?? globalThis.webkitSpeechRecognition }) {
+  let rec = null, wanted = false, retry = 0, sign = null;
+  function show(text) {
+    if (!mount) return;
+    if (!text) { sign?.remove(); sign = null; return; }
+    if (!sign) {
+      ensureLook();
+      sign = document.createElement("div");
+      sign.dataset.voiceListening = "1";
+      sign.className = "px-glass px-label";
+      sign.style.cssText = "position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:20;padding:5px 10px;color:#E8E6DD;pointer-events:none";
+      mount.append(sign);
+    }
+    sign.textContent = text;
+  }
+  function start() {
+    const r = new Ctor();
+    let failed = false, trouble = false;
+    r.continuous = true; r.interimResults = false; r.lang = "en-US";
+    r.onstart = () => show("Voice commands: listening");
+    r.onresult = (e) => {
+      for (let i = e.resultIndex ?? e.results.length - 1; i < e.results.length; i++) {
+        const text = e.results[i]?.[0]?.transcript;
+        if (text) onText(text);
+      }
+    };
+    r.onerror = (e) => { trouble = e?.error !== "no-speech"; failed = NO_MIC.has(e?.error); };
+    // Browsers end a session after a silence: start another while still wanted.
+    r.onend = () => {
+      rec = null;
+      if (failed) show("Voice commands: the microphone is not available");
+      else if (wanted) retry = setTimeout(start, trouble ? 3000 : 250);
+    };
+    rec = r;
+    try { r.start(); } catch { rec = null; show("Voice commands: the microphone is not available"); }
+  }
+  function stop() {
+    clearTimeout(retry);
+    const r = rec; rec = null;
+    if (r) { r.onstart = r.onresult = r.onerror = r.onend = null; try { r.abort(); } catch { /* not started */ } }
+    show(null);
+  }
+  return {
+    set(on) {
+      if (!Ctor || !!on === wanted) return;
+      wanted = !!on;
+      if (wanted) start(); else stop();
+    },
+    dispose() { wanted = false; stop(); },
+  };
+}
+
 /**
  * @param {function} p.partner   () => {name, orderable, offering, hear(text), order(id), stopBagging()} or null
  * @param {function} p.actions   () => the patient's ring entries

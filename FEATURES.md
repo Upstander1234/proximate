@@ -28,6 +28,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
+- A windlass tourniquet by hand on a bleeding limb: wrap it between the wound and the body, pull the strap, wind the rod in circles and let go with it in its clip. A slack strap or the wrong place does not stop the bleeding.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
 - Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
@@ -49,6 +50,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - When you reach them, the family member tells you what they saw change while you drove (breathing, waking or passing out, shaking, being sick, color), or that nothing has that they can tell.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - Voice commands on the 3D call with hold to talk: order your partner by name ("Sam, check a sugar"), or say what your own hands should do ("give naloxone") and then "confirm" or "deny" (Y or N).
+- Hands-free voice commands, off by default (Settings, Controls): the same commands off an open microphone, in browsers with speech recognition.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
 - The patient care report carries the dispatch times and odometer readings, and you add patient contact time, crew, your signature and the hospital's receiving signature. They are audited with the narrative. Check the time on your watch.
@@ -133,6 +135,10 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The ED hallway story scene has a Poly Haven (CC0) wheelchair and first aid box at real size.
 - The station breakroom story scene has a Poly Haven (CC0) sofa, table, chairs and television at real size.
 - The portable monitor/defibrillator has a modeled case (Blender: rounded body, rubber bumpers, handle, knob, keys, pouch) in the 3D call; the screen and cables are unchanged.
+- Thrift store: CC0 register, radio, armchair, rocking chair and basket
+- Station office: CC0 plants, kettle, chair and steel shelf
+- Station training room: CC0 plastic chairs at the tables
+- EMS station bay: CC0 tool cart, toolbox, extinguisher, first aid box and day room armchair
 
 ## 3D world
 
@@ -149,7 +155,9 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Trees with bark trunks, limbs and leafy crowns: several broadleaf shapes, pines in yards and parks, palms along some Los Angeles streets, and leafy shrubs.
 - Sidewalks are poured concrete squares with tooled joints.
 - On a computer at 600 m render distance or more, trees, lamps and parked cars appear about 280 m out (trim 240 m, signs 220 m), so they no longer pop in close ahead.
+- Faster frames at the default graphics: shadows are drawn only for what can fall in view of each shadow map (about nine tenths fewer shadow draw calls, same picture).
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
+- The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
 - Sound of rooms, streets and footsteps, lighting by time of day.
 - The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
@@ -185,6 +193,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Story screens at the diner, coffee shop, grocery and library show a modeled 3D room behind them.
 - A new story can start at the opening chapters from the 3D menu, and a story saved partway through them continues there.
 - Getting dressed and clothes shopping are 3D: your own body in the bedroom, the thrift store or the mall, clothes on rails that you click to put on or try on, then buy. Shopping online keeps the same room with its order list.
+- Your home is in the building of your story's housing: the one bedroom apartment from the opening, then a studio, dorm room, rented room, friend's couch or your parents' house after a move.
 
 ## 2D game
 
@@ -229,6 +238,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Resource recommendations follow what has been reported (not breathing, violence, traffic, trapped, several patients) and say what to add as news comes in. Units are ranked by arrival time, capability and what the rest of town loses; a shortage is named, with a BLS stopgap, units that can be turned round and mutual aid. The dispatcher can send anything. Test: `src/scripts/verifyDispatchResources.mjs`.
 - A recommendation lists the hospitals by drive time, those equipped for the report first (trauma, stroke, cardiac, children).
 - The shift has a time of day and weather (`createDispatch({ startHour, weather })`): rush hour, rain and fog slow every drive and ETA, less for lights and siren.
+- Dispatch Center on the start menu (`src/dispatch/ui/`): a 3D room with a video wall and your console, and a workstation with the phone lines and interview, CAD incident list, record and timeline, unit recommendations and assignment, a live map of the city and its units, the unit roster and the radio. F2 answers, F4 holds, F8 saves the incident, F9 sends the units, Esc looks around the room. Test: `src/scripts/verifyDispatchUi.mjs`.
 
 ## Repo
 
