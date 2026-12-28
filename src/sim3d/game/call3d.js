@@ -1563,7 +1563,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (++fetch.i < fetch.path.length) return;
     if (fetch.leg === "out") {
       if (doors && !doors.isOpen("side")) doors.set("side", true);
-      monitor.carryBy(partnerPerson.root); partnerHasMonitor = true;
+      monitor.carryBy(partnerPerson.root); partnerHasMonitor = true; mover.hold(() => monitor.handlePoint());
       fetch = { leg: "in", path: [...crumbs], i: 0 };
       return;
     }
@@ -1606,7 +1606,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (fetch && (!partner.job || !foot.active)) {
       // Called off, or the player got back in: the monitor goes back on its shelf.
-      if (partnerHasMonitor) { monitor.stow(); partnerHasMonitor = false; }
+      if (partnerHasMonitor) { monitor.stow(); partnerHasMonitor = false; mover?.hold(null); }
       fetch = null; if (partner.job?.task.fetch) partner.cancel();
     }
     if (mover && fetch && fetch.leg !== "last") {
@@ -1686,7 +1686,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (fetch?.leg === "last" && handsOn) {
       const q = mover.position, floor = scenePeople.floorY ?? q.y;
-      partnerHasMonitor = false; fetch = null;
+      partnerHasMonitor = false; fetch = null; mover.hold(null);
       const spot = clearSpot(scene, new Vector3(q.x, floor + 1, q.z), q.x + (q.x - at.x) * 0.35, q.z + (q.z - at.z) * 0.35, floor);
       monitor.setDown(spot.x, spot.z, floor, at);
       partnerSays(partner.fetched());
