@@ -141,6 +141,18 @@ ok(dependence(cocaineUses, "cocaine") && !dependence(threeCocaineUses, "cocaine"
 ok(cravingMoodPerHour(at(cocaineUses, 2, 9)) === 1 &&
   cravingMoodPerHour(at(cocaineUses, 1, 15)) === 0, "craving starts after 24 hours without use");
 
+// Five drinking sessions, each running past midnight: five 24-hour periods, not ten calendar days.
+const nights = (count) => {
+  let g = game();
+  for (let night = 0; night < count; night += 1) {
+    g = useSubstance(at(g, night * 2 + 1, 23), "alcohol", { amount: 3 });
+    g = useSubstance(at(g, night * 2 + 2, 1), "alcohol", { amount: 3 });
+  }
+  return g;
+};
+ok(!dependence(nights(3), "alcohol") && dependence(nights(5), "alcohol"),
+  "alcohol dependence counts 24-hour periods, so a night past midnight counts once");
+
 const oldUse = useSubstance(game(), "cocaine");
 const agedUse = useSubstance(at(oldUse, 62, 0), "cocaine");
 ok(agedUse.life.conduct.uses.length === 1 && agedUse.life.conduct.uses[0].t === 62 * 24,
