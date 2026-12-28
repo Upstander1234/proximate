@@ -1359,6 +1359,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // No state is passed: isLocalAiEnabled falls back to the saved preference, which is the player's
     // own setting, and with no model at all the grade falls back to its deterministic rule.
     judge: (prompt) => judgeWithLocalAi(prompt, null),
+    settings, // which way the player looks back over a call (ui/settings.js callReview)
     // The receiving nurse's voice on the radio, saying the patch back. The squelch of the player's own
     // key letting go is heard whether or not voices are on.
     speak: (line) => {
@@ -1499,6 +1500,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       chart: transportUi?.chartReview ? { score: chartScore(transportUi.chartReview) } : null,
       treatments: [...kinds("dose"), ...kinds("procedure")].map((e) => e.id),
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60),
+      // A player who reviews calls as a story is not shown a grade between them (shift/shiftPanel.js).
+      review: transportUi?.reviewStyle ?? settings.get().callReview,
     };
   }
   const pause = createPauseMenu({ settings, ai, signal: ac.signal,

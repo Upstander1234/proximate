@@ -9,6 +9,7 @@
 
 import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, radioReadback } from "./radioReport.js";
 import { bayStaff, createEdBed } from "./edBay.js";
+import { callMoments, clockText, timeSentences } from "./review.js";
 
 const PHASES = ["scene", "loading", "transporting", "atHospital", "handoff", "cleared"];
 
@@ -298,30 +299,29 @@ export function buildHandoff({ observed = {}, doses = [], findings = [], hospita
 }
 
 /**
- * The debrief: what happened, in order, with the call's own clock. It reports and
- * does not judge; any scoring belongs somewhere the player can argue with it.
+ * The debrief: what happened, in order, with the call's own clock, in sentences
+ * (review.js). It reports and does not judge; any scoring belongs somewhere the
+ * player can argue with it.
  */
-export function buildDebrief({ events = [], times = {}, handoff = null } = {}) {
+export function buildDebrief({ events = [], times = {}, handoff = null, pr, also = [] } = {}) {
   const counts = { attach: 0, dose: 0, finding: 0, refusal: 0 };
   for (const e of events) if (counts[e.kind] !== undefined) counts[e.kind] += 1;
 
-  const detail = (e) => (e.kind === "finding" ? e.text : e.kind === "phase" ? e.phase : e.id ?? "");
-  const lines = [...events].sort((a, b) => (a.t ?? 0) - (b.t ?? 0))
-    .map((e) => `${fmt(e.t ?? 0)} ${e.kind} ${detail(e)}`.trimEnd());
-
-  for (const [name, v] of Object.entries(times)) if (v != null) lines.push(`${name} ${fmt(v)}`);
+  const lines = callMoments(events, { pr, also }).map((m) => `${clockText(m.t)}  ${m.text}`);
+  const after = timeSentences(times);
   // A6: a refusal is the call's own outcome, so it is recounted here with the capacity assessment
-  // that stood at the time, not left as one line among the findings. Still only a recount: nothing
+  // that stood at the time, not left as one line among the others. Still only a recount: nothing
   // here says whether refusing was right, the same rule the rest of this file follows.
   const refusals = events.filter((e) => e.kind === "refusal");
   const last = refusals[refusals.length - 1];
   if (last) {
-    lines.push(`Refusal: ${last.id ?? "patient refused care"} at ${fmt(last.t ?? 0)}.`);
-    lines.push(last.capacity
+    after.push(`${pr?.Subj ?? "The patient"} ${/agrees/.test(last.id ?? "") ? "agreed to go" : "refused care"} at ${clockText(last.t ?? 0)}.`);
+    after.push(last.capacity
       ? "Capacity: awake, not sedated, oxygenated, able to engage."
-      : `Capacity: NOT established (${(last.blockers ?? []).join("; ") || "unknown"}).`);
-    if (refusals.length > 1) lines.push(`Changed ${refusals.length - 1} time${refusals.length > 2 ? "s" : ""} after that.`);
+      : `Capacity: not established (${(last.blockers ?? []).join("; ") || "unknown"}).`);
+    if (refusals.length > 1) after.push(`Changed ${refusals.length - 1} time${refusals.length > 2 ? "s" : ""} after that.`);
   }
-  lines.push(handoff ? "Handoff given." : "No handoff recorded.");
+  after.push(handoff ? "Handoff given." : "No handoff recorded.");
+  lines.push(...after);
   return { lines, text: lines.join("\n"), counts };
 }

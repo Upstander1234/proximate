@@ -39,16 +39,21 @@ export function createShiftPanel({ mount = document.body } = {}) {
   return {
     /** After a call: its grade, and the choice to run another or end the shift. */
     between(result, n, { onNext, onEnd }) {
-      const r = rateCall(result);
-      const lines = [`${[result.title, result.complaint].filter(Boolean).join(", ")}`, "",
-        `Grade ${r.grade} (${r.overall} of 100): stable ${r.stab}, care ${r.practice}.`, r.line];
-      if (r.gaps.length) lines.push("", "To tighten up:", ...r.gaps.map((g) => `- ${g[0].toUpperCase()}${g.slice(1)}`));
+      const lines = [`${[result.title, result.complaint].filter(Boolean).join(", ")}`];
+      // The story review carries no score, here either.
+      if (result.review !== "story") {
+        const r = rateCall(result);
+        lines.push("", `Grade ${r.grade} (${r.overall} of 100): stable ${r.stab}, care ${r.practice}.`, r.line);
+        if (r.gaps.length) lines.push("", "To tighten up:", ...r.gaps.map((g) => `- ${g[0].toUpperCase()}${g.slice(1)}`));
+      }
       open(`Call ${n} done`, lines, [["Next call", onNext, true, "next"], ["End shift", onEnd, false, "end"]]);
     },
     /** The end of the shift: its score over every call run. */
     summary(results, { onDone }) {
       const score = shiftScore(results);
-      open("End of shift", shiftScoreLines(score), [["Back to the menu", onDone, true, "done"]]);
+      const story = results.every((r) => r.review === "story");
+      const lines = story ? results.map((r) => [r.title, r.complaint].filter(Boolean).join(", ")) : shiftScoreLines(score);
+      open("End of shift", lines, [["Back to the menu", onDone, true, "done"]]);
       return score;
     },
     get open() { return scrim.style.display === "flex"; },

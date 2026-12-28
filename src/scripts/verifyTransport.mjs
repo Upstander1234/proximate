@@ -148,7 +148,8 @@ const copy = (t) => JSON.stringify(t.state);
   check("the debrief counts what was done",
     d.counts.attach === 1 && d.counts.dose === 1 && d.counts.finding === 1, JSON.stringify(d.counts));
   check("the debrief runs in order", d.lines[0].startsWith("0:05") && d.lines[1].startsWith("0:20"), d.lines.slice(0, 2).join(" | "));
-  check("a null duration is left out", !d.text.includes("atBay") && d.text.includes("transport 4:30"), d.text.replace(/\n/g, " | "));
+  check("a null duration is left out", !d.text.includes("after arriving") && d.text.includes("The drive to the hospital took 4 minutes 30 seconds."), d.text.replace(/\n/g, " | "));
+  check("the debrief is in sentences", d.lines[0] === "0:05  You put on the pulse oximeter." && !/\b(attach|dose|phase)\b/.test(d.text), d.lines[0]);
   check("the debrief records the handoff", d.lines[d.lines.length - 1] === "Handoff given.");
   check("with no handoff it says so", buildDebrief({ events }).lines.pop() === "No handoff recorded.");
   check("no em dash in the debrief", !d.text.includes("—"));

@@ -58,7 +58,7 @@ function atBay({ judge = null, pr = pron({ pronouns: "she" }) } = {}) {
   c.say("");
   check("then the debrief", c.ui.screen === "debrief", c.ui.screen);
   check("one of two went unanswered", c.ui.bayAsked.asked === 2 && c.ui.bayAsked.unanswered === 1, JSON.stringify(c.ui.bayAsked));
-  check("the debrief keeps the report as it was given", c.body.textContent.startsWith(`Your report:\n${BARE}`), c.body.textContent.slice(0, 80));
+  check("the debrief keeps the report as it was given", c.body.textContent.includes(`Your report\n${BARE}`), c.body.textContent.slice(0, 80));
   check("the debrief shows the answer in the player's words", c.body.textContent.includes("You: 4 milligrams, <two> minutes ago"));
   check("and the question that got none", c.body.textContent.includes("(no answer)"));
   check("the run log escapes what the player typed", c.log.some((l) => l.text === 'YOU: "4 milligrams, &lt;two> minutes ago"'),

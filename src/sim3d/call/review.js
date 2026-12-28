@@ -1,0 +1,213 @@
+// review.js: the call told back in sentences. It turns the call's own record (what the
+// player measured, gave or saw) into what the review screens print: the debrief's lines,
+// the timeline replay's moments and the story. Pure text: no DOM, no renderer, no
+// physiology, and no judgement, so any platform can draw it its own way.
+
+export const REVIEW_STYLES = ["debrief", "replay", "story"];
+
+export function clockText(sec) {
+  const s = Math.max(0, Math.round(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** A length of time as somebody would say it: "40 seconds", "3 minutes 10 seconds". */
+export function durationText(sec) {
+  const s = Math.max(0, Math.round(sec));
+  const m = Math.floor(s / 60), r = s % 60;
+  const unit = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+  if (!m) return unit(r, "second");
+  return r ? `${unit(m, "minute")} ${unit(r, "second")}` : unit(m, "minute");
+}
+
+const DEVICE_NAMES = {
+  pulseox: "the pulse oximeter", bpcuff: "the blood pressure cuff", capno: "the capnography line",
+  artline: "the arterial line", thermometer: "the thermometer", leads: "the monitor leads", pads: "the defib pads",
+  o2nc: "the nasal cannula", o2mask: "the face mask", o2nrb: "the non-rebreather mask",
+  opa: "the oral airway", npa: "the nasal airway",
+  monitor_ecg: "the ECG electrodes", monitor_spo2: "the monitor's SpO2 probe", monitor_nibp: "the monitor's blood pressure cuff",
+};
+const DRUG_NAMES = { naloxone_in: "naloxone", naloxoneIN: "naloxone" };
+const ROOM_NAMES = { living: "living room" };
+
+const pronouns = (pr) => ({
+  subj: pr?.Subj ?? "The patient", obj: pr?.obj ?? "the patient", poss: pr?.poss ?? "the patient's",
+});
+
+/** Scenario teaching text with its long dashes turned into commas, which the screens do not use. */
+export const plain = (text) => String(text ?? "").replace(/\s*\u2014\s*/g, ", ");
+const words = (id) => String(id ?? "").replace(/_/g, " ").trim();
+
+/** What was given, as "naloxone 4 mg" items. */
+export const givenText = (doses = []) => doses
+  .map((e) => `${DRUG_NAMES[e.id] ?? words(e.id)}${e.amount != null ? ` ${e.amount} mg` : ""}`).join(", ");
+
+/** One record as a sentence, or "" for one that is bookkeeping and not something that happened. */
+function sentence(e, pr) {
+  const { subj, obj, poss } = pronouns(pr);
+  const device = DEVICE_NAMES[e.id] ?? `the ${words(e.id)}`;
+  switch (e.kind) {
+    case "attach":
+      if (e.id === "bvm") return `You put the bag mask on ${poss} face.`;
+      if (e.flowLpm != null) return `You put ${device} on ${obj} at ${e.flowLpm} liters a minute.`;
+      return `You put on ${device}.`;
+    case "detach":
+      if (e.reason === "gagged") return `${subj} spat out ${device}.`;
+      return e.id === "bvm" ? "You took the mask off." : `You took off ${device}.`;
+    case "dose": {
+      const name = DRUG_NAMES[e.id] ?? words(e.id);
+      const amount = e.amount != null ? `${e.amount} mg of ` : "";
+      return /naloxone_?in/i.test(e.id ?? "") ? `You gave ${amount}${name} up ${poss} nose.` : `You gave ${amount}${name}.`;
+    }
+    case "wasted": return `The naloxone spray ran down ${poss} face and was wasted.`;
+    case "finding": {
+      const what = e.what ?? "", text = e.text ?? "";
+      if (!text) return "";
+      if (what === "vomit") return `${subj} vomited.`;
+      if (what.startsWith("history:")) return `You were told: ${text}`;
+      if (what === "scene:lowered" || what === "scene:moved") return text;
+      if (what.startsWith("scene:")) return `You noticed: ${text}`;
+      return text;
+    }
+    case "procedure":
+      if (e.id === "ppe") return "You put on gloves and eye protection.";
+      if (e.id === "opa" || e.id === "npa") {
+        if (e.seated === false) return `You tried ${device}, but it would not pass and ${poss} nose bled.`;
+        return e.opens === false ? `You put in ${device}, but the breathing did not change.` : `You put in ${device}.`;
+      }
+      if (e.id === "suction") return `You suctioned ${poss} mouth.`;
+      if (e.id === "gluc") return e.error ? "The sugar meter showed an error." : `You checked ${poss} blood sugar: ${e.mgdl} mg/dL.`;
+      if (e.id === "headTilt") return `You tipped ${poss} head back and lifted the chin.`;
+      if (e.id === "jawThrust") return "You pushed the jaw forward to open the airway.";
+      if (e.id === "recovery" || (e.id === "position" && e.to === "recovery")) return `You put ${obj} in the recovery position.`;
+      if (e.id === "position") return e.to === "supine" ? `You rolled ${obj} onto ${poss} back.` : `You changed how ${obj === "the patient" ? "the patient was" : `${obj} was`} lying.`;
+      if (e.id === "lowerPatient") return `You got ${obj} down onto the floor.`;
+      if (e.id === "movePatient") return `You moved ${obj} to the ${ROOM_NAMES[e.to] ?? words(e.to)}.`;
+      return "";
+    case "position":
+      if (e.how === "sitForward") return `You sat ${obj} forward.`;
+      if (e.how === "logroll") return `You rolled ${obj} toward you to see ${poss} back.`;
+      if (e.how === "rollBack") return `You rolled ${obj} back.`;
+      return "";
+    case "ppe": return e.on ? "You put gloves on." : "You took your gloves off.";
+    case "hazard": return e.what === "needlestick" ? e.text ?? "You were stuck by a needle." : "";
+    case "reassure": return e.who === "patient" ? "You reassured the patient." : "You reassured the bystander.";
+    case "direct": return "You asked the bystander to stand back.";
+    case "refusal": return /agrees/.test(e.id ?? "") ? `${subj} agreed to go.` : `${subj} refused care.`;
+    default: return "";
+  }
+}
+
+// [G] Squeezes closer together than this are one spell of bagging.
+const BAG_GAP_S = 20;
+
+/** Every squeeze is on the record; the review says it once for each spell of bagging. */
+function bagSpells(breaths, pr) {
+  const spells = [];
+  for (const b of breaths) {
+    const last = spells[spells.length - 1];
+    if (last && (b.t ?? 0) - last.end <= BAG_GAP_S) { last.end = b.t ?? 0; last.list.push(b); }
+    else spells.push({ t: b.t ?? 0, end: b.t ?? 0, list: [b] });
+  }
+  const { obj } = pronouns(pr);
+  return spells.map(({ t, end, list }) => {
+    const n = list.length;
+    const partner = list.filter((b) => b.by === "partner").length;
+    if (n === 1) return { t, text: partner ? `Your partner gave ${obj} one breath with the bag.` : `You gave ${obj} one breath with the bag.` };
+    const who = partner === n ? "Your partner" : "You";
+    const rate = end > t ? `, about ${Math.round(((n - 1) * 60) / (end - t))} a minute` : "";
+    const help = partner && partner < n ? " Your partner squeezed the bag for some of them." : "";
+    return { t, text: `${who} gave ${n} breaths with the bag over ${durationText(end - t)}${rate}.${help}` };
+  });
+}
+
+/** The drive and the bay, from the transport's own state: the moments the record does not carry. */
+export function transportMoments(state = {}, hospital = "") {
+  const at = (t, text) => (t == null ? [] : [{ t, text }]);
+  return [
+    ...at(state.loadedAt, "You loaded the patient into the ambulance."),
+    ...at(state.departedAt, "You pulled away."),
+    ...at(state.arrivedAt, `You arrived at ${hospital || "the hospital"}.`),
+    ...at(state.handoffAt, "You gave your report to the team."),
+  ];
+}
+
+/**
+ * What happened, in order: [{ t, text }]. `pr` is the patient's pronoun set (pronouns.js);
+ * `also` is moments to fold in, such as transportMoments().
+ */
+export function callMoments(events = [], { pr, also = [] } = {}) {
+  const sorted = [...events].sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+  const moments = sorted.filter((e) => e.kind !== "bvm")
+    .map((e) => ({ t: e.t ?? 0, text: sentence(e, pr) }))
+    .filter((m) => m.text);
+  moments.push(...bagSpells(sorted.filter((e) => e.kind === "bvm"), pr), ...also);
+  moments.sort((a, b) => a.t - b.t);
+  // The same thing done twice in a row (a glance and a second glance) reads once.
+  return moments.filter((m, i) => !(i && moments[i - 1].text === m.text && m.t - moments[i - 1].t <= BAG_GAP_S));
+}
+
+/** The drive and the bay as sentences, from transport.times(). A time not reached is left out. */
+export function timeSentences(times = {}) {
+  const out = [];
+  const say = (key, line) => { if (times[key] != null) out.push(line(durationText(times[key]))); };
+  say("loaded to rolling", (d) => `From loading to rolling took ${d}.`);
+  say("transport", (d) => `The drive to the hospital took ${d}.`);
+  if (times["team waiting"]) say("team waiting", (d) => `The receiving team needed another ${d} to gather.`);
+  say("atBay", (d) => `You gave your report ${d} after arriving.`);
+  say("bay to bed", (d) => `The patient was on the hospital bed ${d} after you arrived.`);
+  say("total", (d) => `From loading to clearing the hospital was ${d}.`);
+  return out;
+}
+
+const READINGS = {
+  spo2: ["Oxygen saturation", "%"], pr: ["Pulse", ""], rr: ["Breathing rate", ""],
+  bp: ["Blood pressure", ""], glu: ["Blood sugar", " mg/dL"],
+};
+
+/** A monitor or meter reading as words. */
+export function readingText(key, value) {
+  const [label, unit] = READINGS[key] ?? [words(key), ""];
+  const v = String(value);
+  return `${label} ${v}${unit && !v.endsWith(unit.trim()) ? unit : ""}`;
+}
+
+/** The last value of each reading taken at or before `t`, from [{ t, key, value }] in time order. */
+export function readingsAt(history = [], t = Infinity) {
+  const latest = new Map();
+  for (const r of history) if (r.t <= t) latest.set(r.key, r.value);
+  return [...latest].map(([key, value]) => readingText(key, value));
+}
+
+/**
+ * The call as a story: paragraphs, no clock and no score. `said` is the player's own report,
+ * `asked` the bay's questions ({ line, answer }), `verdict` what the scenario says it was.
+ */
+export function callStory({ events = [], pr, also = [], complaint = "", said = "", asked = [], impression = null, verdict = null } = {}) {
+  const out = [complaint ? `The call came in as: ${complaint.replace(/\.$/, "")}.` : "The call came in."];
+  const moments = callMoments(events, { pr, also });
+  // A new paragraph after a lull, or before one grows too long to read.
+  let para = [], start = null, last = null;
+  const flush = () => {
+    if (!para.length) return;
+    const min = Math.round(start / 60);
+    const when = min < 1 ? "In the first minute" : `About ${min === 1 ? "a minute" : `${min} minutes`} in`;
+    const [first, ...rest] = para;
+    const lead = /^(You|Your|The)\b/.test(first) ? `${when}, ${first[0].toLowerCase()}${first.slice(1)}` : `${when}. ${first}`;
+    out.push([lead, ...rest].join(" "));
+    para = [];
+  };
+  for (const m of moments) {
+    if (para.length && (m.t - last > 60 || para.length >= 5)) flush();
+    if (!para.length) start = m.t;
+    para.push(m.text); last = m.t;
+  }
+  flush();
+  if (said) out.push(`At the bay you told the team: "${said}"`);
+  for (const q of asked) out.push(q.answer ? `${q.line}\nYou answered: "${q.answer}"` : `${q.line}\nYou had no answer.`);
+  if (verdict?.truth) {
+    const call = impression ? ` You had called it ${impression}.` : "";
+    out.push(`It turned out to be: ${verdict.truth}.${call}`);
+    if (verdict.died && verdict.cause) out.push(plain(verdict.cause));
+  }
+  return out.join("\n\n");
+}
