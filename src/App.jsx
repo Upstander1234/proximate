@@ -1343,9 +1343,18 @@ function StickyLog({count,children,...props}){
   return <div {...props} ref={ref} onScroll={e=>{pinned.current=isNearBottom(e.currentTarget);}}>{children}</div>;
 }
 
-export default function App({onHome,onOpen3d}={}){
+// The start of an embedded call: Medical Education Mode with the level's usual unit, and no sound of
+// its own (the 3D view behind it has the sound).
+const embedState=({level,scen})=>{const k=LEVELS[level]?level:"paramedic";
+  const s={...blank(),gmode:"sandbox",level:k,...defaultManualSetup(k),scopeLocked:1,muted:1,phase:"cat"};
+  if(!SCEN[scen]) return s;
+  return withLoadoutRefresh({...s,scen,phase:"kit",...SCEN[scen].seed(),
+    exposed:initialExposure(SCEN[scen].clothing),shoesOff:initialShoes(SCEN[scen].clothing)});};
+
+export default function App({onHome,onOpen3d,embed=null}={}){
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
-  const [g,setG]=useState(blank);
+  const [g,setG]=useState(()=>embed?embedState(embed):blank());
+  const arrivedRef=useRef(false); // embed only: the 3D crew have reached the patient
   // Free-text "talk to the patient" input (replaces the old fixed SAMPLE/
   // OPQRST buttons — see askPatientFreeText below). Local component state,
   // not part of `g`: it's a draft the player is typing, not something a
@@ -1430,7 +1439,7 @@ export default function App({onHome,onOpen3d}={}){
   // to walk around; UI-only, same footing as mapView, no save/CARRY needed.
   // Credits are the very first screen of a fresh session, once; afterwards they
   // live behind the title screen's Credits button (phase "credits").
-  const [firstCredits,setFirstCredits]=useState(()=>{try{return !localStorage.getItem(CREDITS_SEEN_KEY);}catch{return true;}});
+  const [firstCredits,setFirstCredits]=useState(()=>{try{return !embed&&!localStorage.getItem(CREDITS_SEEN_KEY);}catch{return true;}});
   // Tester-gate password field — UI-only, never persisted.
     // Which case is currently highlighted in each organ system's dropdown on
   // the Sandbox case-picker (g.phase==="cat") — keyed by system name, reset
@@ -2300,6 +2309,112 @@ export default function App({onHome,onOpen3d}={}){
     return {...s2,phase:"ready"};
   });
 
+  // Leaving for the call: dispatch, the units, the patient's name. The kit screen's Roll button, and
+  // the embedded call under a 3D view (below), both go through this.
+  const rollOut=(s)=>{
+        if(s.practiceScenarios) s=withPracticeScenarioSetup(s);
+        const isLay=LEVELS[s.level].n===0;
+        const crewRoster=s.practiceScenarios?(s.roster||[]).slice(0,1):(s.roster||[]);
+        let ownCrew=crewRoster.map(p=>({id:p.id,name:p.name,level:p.level,student:!!p.student,
+          exp:p.exp||0,unitId:"own",vehicle:s.myVeh,solo:false,mine:true,pilot:!!p.pilot,fixed:!!p.fixed,
+          title:p.title,role:p.role,crewTitle:p.student?"student":(p.pilot?"pilot":"partner")}));
+        // Medical Education Mode: roll a physical limitation onto one
+        // partner for this call, per the "cat" screen's toggle.
+        if(s.gmode==="sandbox"&&s.partnerLimited) ownCrew=rollPartnerLimitation(ownCrew);
+        // Real map location for this call — seeded ONCE, here, at dispatch
+        // (never mid-call, see CLAUDE.md's map-expansion plan item 11). The
+        // seed itself is persisted (g.locations.seed) so the pick is
+        // reproducible for debugging, not just the resulting location.
+        // locOnStreet scenarios (MVC-mechanism calls) place on a real
+        // {edgeId,t} street point instead of a building; everything else is
+        // a weighted-random building draw honoring the scenario's own
+        // locConstraints (hard allow-list)/locWeights (soft bias), or a flat
+        // draw across every building if neither is declared.
+        const dispatchMap=mapFor(s);
+        const dispatchSeed=Math.floor(Math.random()*2**31);
+        const rng=mulberry32(dispatchSeed);
+        const dispatchScen=scenOf(s);
+        const incidentRp=dispatchScen?.locOnStreet
+          ?(pickPointOnStreet(dispatchMap,rng)||{type:"node",nodeId:dispatchMap.station})
+          :{type:"node",nodeId:(pickIncidentBuilding(dispatchMap,dispatchScen,rng)||{node:dispatchMap.station}).node};
+        // The player's own station of origin — the nearest one of their
+        // department that actually has their specific vehicle kind (not
+        // just the nearest building tagged with the right department: a
+        // rarer kind like the ladder truck lives at only one firehouse in
+        // a multi-station city, see maps.js/mapGraph.js's nearestStation).
+        // Falls back to the map's flat legacy station node if the
+        // department/kind combo somehow has no station on this map.
+        const stationRp=nearestStation(dispatchMap,s.department,s.myVeh?.kind,incidentRp);
+        const locations={mapId:dispatchMap.id,station:stationRp,
+          incident:incidentRp,seed:dispatchSeed};
+        // General: every scenario's patient gets a random name, drawn ONCE
+        // here — same "seed once, at dispatch" idiom as dispatchSeed just
+        // above. Revealed to the player only via the "Ask for ID" general
+        // action (see generalActs()), never shown by default, so this
+        // doesn't undermine the existing "a patient never gets a name
+        // prefix" diagnose-without-bias framing. The recurring frequent-
+        // flyer patient (campaign.js) overrides this with their own
+        // persisted identity instead of a fresh draw, and this is also
+        // where their lifetime encounter count increments.
+        const isFlyer=FREQUENT_FLYER_SCENARIOS.includes(s.scen)||s.scen===FREQUENT_FLYER_OD_SCENARIO;
+        let patientName,flyerPatch={},flyerLog=[];
+        if(isFlyer){
+          const newEncounters=(s.frequentFlyerEncounters||0)+1;
+          if(s.frequentFlyerName){ patientName=s.frequentFlyerName; }
+          else{ const draw=drawNameByGender(scenarioSex(dispatchScen)); patientName=draw.name; flyerPatch.frequentFlyerGender=draw.gender; }
+          flyerPatch.frequentFlyerName=patientName; flyerPatch.frequentFlyerEncounters=newEncounters;
+          // A "figures, same as last time" beat once this is a repeat
+          // appearance — including the OD call, where it lands hardest
+          // since nothing else in that scenario's own text signals
+          // anything is different this time.
+          if(newEncounters>=2) flyerLog=ch1Lines(CH1_DIALOGUE.frequentFlyerRecognition,{name:patientName})
+            .map(l=>({t:s.t,kind:"disp",text:l.text}));
+        }else{
+          // Bug G: draw from the SAME sex the engine patient gets (scenarioSex, default
+          // male), or a "female" name could land on a male patient and pronouns diverge.
+          patientName=drawNameByGender(scenarioSex(dispatchScen)).name;
+        }
+        const sWithLoc={...s,locations};
+        let units=[];let sceneRank=1,nextStreak=s.firstStreak||0;
+        if((!isLay||onDuty(s))&&!s.practiceScenarios){let raw=genUnits(s.mode,{allowed:effectiveAllowedKinds(s.allowedKinds,s.allowedDepartments),severity:s.code});
+          if(s.lifeCallActive) raw=lifeUnits(raw);
+          const veh=s.myVeh||myVehicle(s.level,null);
+          if(!veh.transport&&!raw.some(u=>u.vehicle.transport)) raw.push(blsAmbulance(s.mode));
+          const sched=scheduleUnits(sWithLoc,raw); units=sched.units; sceneRank=sched.rank;
+          nextStreak=sceneRank===1?0:(s.firstStreak||0)+1;}
+        return {...s,locations,mapVersion:dispatchMap.version,
+          phase:"response",sceneUnits:units,crew:ownCrew,call911:(isLay&&!onDuty(s))||s.practiceScenarios?0:1,call911Asked:0,
+          sceneRank,firstStreak:nextStreak,
+          patientName,...flyerPatch,log:[...(s.log||[]),...flyerLog],
+          planned:{},commandLevel:LEVELS[s.level].n,commander:null,forcedTask:null};};
+
+  // Embedded under a 3D view (`embed`, sim3d/overlay/): the case named is set up and held at the
+  // door until the 3D crew arrive, then runs as any Medical Education call. The 3D call reads and
+  // writes this same state through window.__proximateCall, so there is one patient.
+  const rolledRef=useRef(false);
+  useEffect(()=>{
+    if(!embed) return;
+    window.__proximateCall={
+      ready:()=>rolledRef.current&&!!gRef.current?.patient,
+      state:()=>gRef.current,
+      set:(key,value)=>{gRef.current[key]=value; setG(s=>({...s,[key]:value}));},
+      arrive:()=>{arrivedRef.current=true;},
+    };
+    return ()=>{delete window.__proximateCall;};
+  },[embed]);
+  useEffect(()=>{
+    if(!embed) return;
+    if(g.phase==="kit"&&!rolledRef.current){
+      // Everything is in the truck: what the crew carry in is the 3D call's business.
+      const to=setTimeout(()=>{rolledRef.current=true;
+        setG(s=>{const r=rollOut({...s,code:3,stretcher:1,bags:Object.keys(BAGS),pockets:Object.keys(POCKETS)});
+          const n={...r,phase:"approach",t:travelTimes(r).need}; physio(n); return n;});},0);
+      return ()=>clearTimeout(to);
+    } else if(g.phase==="debrief") window.parent.postMessage({proximate:"embed-debrief"},window.location.origin);
+    else if(rolledRef.current&&["cat","station","saves","title","gmodePick"].includes(g.phase))
+      window.parent.postMessage({proximate:"embed-done"},window.location.origin);
+  },[embed,g.phase]);
+
   // A supervisor's forced order maps to ONE action the player can actually perform (within their scope).
   const handoffResolve=(n)=>{physio(n);   // ensure n.patient is populated before the snapshot below
     return creditOutcome({...n,phase:"debrief",busy:null,cBusy:{},forcedTask:null,newUnit:null,physioOutcome:outcomeReport(n),
@@ -2418,7 +2533,9 @@ export default function App({onHome,onOpen3d}={}){
       // is the same class of pause: a player reading a tutorial step should not
       // lose sim time or have their patient deteriorate underneath them.
       // accessMinigame is intentionally absent here too — see the comment above.
-      if(!live.includes(s.phase)||s.micnOpen||unitScreenShows(s)||s.loadOpen||s.settingsOpen||s.confirmDeath||s.achievementsOpen||s.relationshipsOpen||s.ch1TutorialActive) return s;
+      if(!live.includes(s.phase)||s.micnOpen||unitScreenShows(s)||s.loadOpen||s.settingsOpen||s.confirmDeath||s.achievementsOpen||s.relationshipsOpen||s.ch1TutorialActive
+        // Embedded: held at the door until the 3D crew get there.
+        ||(embed&&!arrivedRef.current&&(s.phase==="response"||s.phase==="approach"))) return s;
       // Skip Transport (bug D): fast-forwards the ride at 20x; physiology keeps
       // evolving, so the patient arrives in whatever state the ride produced.
       const S=scenOf(s),dt=.1*(s.speed??1)*(s.phase==="transport"&&s.transportSkipStart!=null?20:1);
@@ -6326,82 +6443,7 @@ export default function App({onHome,onOpen3d}={}){
               Configure loadout →</button>
           </div>
         </div>);})()}
-      <button disabled={!ready} onClick={()=>setG(s=>{
-        if(s.practiceScenarios) s=withPracticeScenarioSetup(s);
-        const isLay=LEVELS[s.level].n===0;
-        const crewRoster=s.practiceScenarios?(s.roster||[]).slice(0,1):(s.roster||[]);
-        let ownCrew=crewRoster.map(p=>({id:p.id,name:p.name,level:p.level,student:!!p.student,
-          exp:p.exp||0,unitId:"own",vehicle:s.myVeh,solo:false,mine:true,pilot:!!p.pilot,fixed:!!p.fixed,
-          title:p.title,role:p.role,crewTitle:p.student?"student":(p.pilot?"pilot":"partner")}));
-        // Medical Education Mode: roll a physical limitation onto one
-        // partner for this call, per the "cat" screen's toggle.
-        if(s.gmode==="sandbox"&&s.partnerLimited) ownCrew=rollPartnerLimitation(ownCrew);
-        // Real map location for this call — seeded ONCE, here, at dispatch
-        // (never mid-call, see CLAUDE.md's map-expansion plan item 11). The
-        // seed itself is persisted (g.locations.seed) so the pick is
-        // reproducible for debugging, not just the resulting location.
-        // locOnStreet scenarios (MVC-mechanism calls) place on a real
-        // {edgeId,t} street point instead of a building; everything else is
-        // a weighted-random building draw honoring the scenario's own
-        // locConstraints (hard allow-list)/locWeights (soft bias), or a flat
-        // draw across every building if neither is declared.
-        const dispatchMap=mapFor(s);
-        const dispatchSeed=Math.floor(Math.random()*2**31);
-        const rng=mulberry32(dispatchSeed);
-        const dispatchScen=scenOf(s);
-        const incidentRp=dispatchScen?.locOnStreet
-          ?(pickPointOnStreet(dispatchMap,rng)||{type:"node",nodeId:dispatchMap.station})
-          :{type:"node",nodeId:(pickIncidentBuilding(dispatchMap,dispatchScen,rng)||{node:dispatchMap.station}).node};
-        // The player's own station of origin — the nearest one of their
-        // department that actually has their specific vehicle kind (not
-        // just the nearest building tagged with the right department: a
-        // rarer kind like the ladder truck lives at only one firehouse in
-        // a multi-station city, see maps.js/mapGraph.js's nearestStation).
-        // Falls back to the map's flat legacy station node if the
-        // department/kind combo somehow has no station on this map.
-        const stationRp=nearestStation(dispatchMap,s.department,s.myVeh?.kind,incidentRp);
-        const locations={mapId:dispatchMap.id,station:stationRp,
-          incident:incidentRp,seed:dispatchSeed};
-        // General: every scenario's patient gets a random name, drawn ONCE
-        // here — same "seed once, at dispatch" idiom as dispatchSeed just
-        // above. Revealed to the player only via the "Ask for ID" general
-        // action (see generalActs()), never shown by default, so this
-        // doesn't undermine the existing "a patient never gets a name
-        // prefix" diagnose-without-bias framing. The recurring frequent-
-        // flyer patient (campaign.js) overrides this with their own
-        // persisted identity instead of a fresh draw, and this is also
-        // where their lifetime encounter count increments.
-        const isFlyer=FREQUENT_FLYER_SCENARIOS.includes(s.scen)||s.scen===FREQUENT_FLYER_OD_SCENARIO;
-        let patientName,flyerPatch={},flyerLog=[];
-        if(isFlyer){
-          const newEncounters=(s.frequentFlyerEncounters||0)+1;
-          if(s.frequentFlyerName){ patientName=s.frequentFlyerName; }
-          else{ const draw=drawNameByGender(scenarioSex(dispatchScen)); patientName=draw.name; flyerPatch.frequentFlyerGender=draw.gender; }
-          flyerPatch.frequentFlyerName=patientName; flyerPatch.frequentFlyerEncounters=newEncounters;
-          // A "figures, same as last time" beat once this is a repeat
-          // appearance — including the OD call, where it lands hardest
-          // since nothing else in that scenario's own text signals
-          // anything is different this time.
-          if(newEncounters>=2) flyerLog=ch1Lines(CH1_DIALOGUE.frequentFlyerRecognition,{name:patientName})
-            .map(l=>({t:s.t,kind:"disp",text:l.text}));
-        }else{
-          // Bug G: draw from the SAME sex the engine patient gets (scenarioSex, default
-          // male), or a "female" name could land on a male patient and pronouns diverge.
-          patientName=drawNameByGender(scenarioSex(dispatchScen)).name;
-        }
-        const sWithLoc={...s,locations};
-        let units=[];let sceneRank=1,nextStreak=s.firstStreak||0;
-        if((!isLay||onDuty(s))&&!s.practiceScenarios){let raw=genUnits(s.mode,{allowed:effectiveAllowedKinds(s.allowedKinds,s.allowedDepartments),severity:s.code});
-          if(s.lifeCallActive) raw=lifeUnits(raw);
-          const veh=s.myVeh||myVehicle(s.level,null);
-          if(!veh.transport&&!raw.some(u=>u.vehicle.transport)) raw.push(blsAmbulance(s.mode));
-          const sched=scheduleUnits(sWithLoc,raw); units=sched.units; sceneRank=sched.rank;
-          nextStreak=sceneRank===1?0:(s.firstStreak||0)+1;}
-        return {...s,locations,mapVersion:dispatchMap.version,
-          phase:"response",sceneUnits:units,crew:ownCrew,call911:(isLay&&!onDuty(s))||s.practiceScenarios?0:1,call911Asked:0,
-          sceneRank,firstStreak:nextStreak,
-          patientName,...flyerPatch,log:[...(s.log||[]),...flyerLog],
-          planned:{},commandLevel:LEVELS[s.level].n,commander:null,forcedTask:null};})} className="px-8 py-3 rounded mt-5"
+      <button disabled={!ready} onClick={()=>setG(rollOut)} className="px-8 py-3 rounded mt-5"
         style={{background:ready?"#2A1418":C.panelHi,border:`1px solid ${ready?C.red:C.line}`,color:ready?C.red:C.faint,fontSize:14}}>
         ▲ {L!==0?`Roll - ${CODES[g.code]?.name||"pick a code"}`:"Head over"}</button>
       {missing.length>0&&<div style={{fontSize:12,color:C.amber,marginTop:8,lineHeight:1.6}}>

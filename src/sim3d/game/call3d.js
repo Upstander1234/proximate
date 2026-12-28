@@ -117,7 +117,7 @@ export async function startCall3d(opts) {
   }
 }
 
-async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null }, started) {
+async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null }, started) {
 
   // A phone or tablet: on-screen controls, a list for the menu, and a lighter street.
   const touch = isTouchDevice();
@@ -275,7 +275,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const house = world?.rooms.get(MAP.callAddress);
   if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
-  const patientRt = call ? createPatientRuntime(sc) : null;
+  const patientRt = call ? createPatientRuntime(sc, { host: patientHost }) : null;
   // F12 console: proximate.help().
   if (patientRt) ac.signal.addEventListener("abort", registerPatientSource("3D", () => ({ patient: patientRt.patient })));
   // The call's record: what the player measured, gave or saw, in order. The scene UI
