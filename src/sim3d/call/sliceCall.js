@@ -5,8 +5,8 @@
 // (the title states findings the crew has not seen yet).
 import { DynamicTexture, StandardMaterial, MeshBuilder, Color3, Vector3, VertexBuffer } from "@babylonjs/core";
 import { buildRoadGraph, route, tripPolyline } from "../traffic/traffic.js";
+import { MPH } from "../../world/units.js";
 
-const MPH = 0.44704;
 
 /** Nearest node by straight distance. */
 function nearestNode(map, x, y) {

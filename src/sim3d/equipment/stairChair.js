@@ -15,6 +15,8 @@
 // - Track rake, tolerances, the share of the weight on the operator's hands, step rates and the
 //   tip angle are our chair's own design and gameplay settings, with no anchor; each says so.
 
+import { GRAVITY } from "../../world/units.js";
+
 /** Seconds to unfold or fold the frame; to swing the tracks out. Feel settings, no anchor. */
 export const UNFOLD_S = 2.5, TRACKS_S = 1;
 /** The chair's own mass, kg (class-typical, approximate). */
@@ -37,7 +39,7 @@ export const NODES = ["ChairFrame", "ChairSeat", "ChairFootrest", "ChairTopHandl
 
 /** One rescuer's sustainable share of a lift, kg (NIOSH load constant). */
 export const SUSTAIN_KG = 23;
-const G = 9.81;
+const G = GRAVITY;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const deg = (r) => (r * 180) / Math.PI;

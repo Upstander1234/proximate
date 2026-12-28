@@ -11,7 +11,7 @@ import { furnitureFor } from "./furniture.js";
 import { WIN_W, SILL, HEAD, wallSpans, wallWindows, styleOf, roofPieces, facade, clipToNeighbors, SIDES, sideOf, OUT } from "./facades.js";
 import { makeBatch } from "./detailMesh.js";
 import { isWater } from "./maps/region.js";
-import { VertexData, CreateBoxVertexData, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
+import { VertexData, CreateBoxVertexData, Matrix, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
@@ -21,12 +21,13 @@ import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } 
 import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
 import { slabRuns } from "./sidewalkCut.js";
 import { STEP_GROUP } from "../player/onFoot.js";
+import { SIDEWALK_WIDTH_M, CURB_HEIGHT_M } from "../../world/units.js";
 
 // Curb-to-curb widths when an edge gives none: US lane 3.5 m (AASHTO 3.3-3.6),
 // arterial 2+2 lanes, local 2 lanes plus parking edge. [A]
 const DEFAULT_WIDTH = { highway: 22, freeway: 22, ramp: 7, arterial: 14, shoppingStreet: 8, lane: 5, local: 9, alley: 5 };
 const DEFAULT_LANES = { highway: 6, freeway: 6, ramp: 1, arterial: 4, local: 2, shoppingStreet: 2, lane: 1, alley: 1 };
-const SIDEWALK_W = 2.5, CURB_H = 0.15; // [A] typical US residential sidewalk and curb
+const SIDEWALK_W = SIDEWALK_WIDTH_M, CURB_H = CURB_HEIGHT_M;
 // Flat layers on the ground. People and wheels stand on the ground collider at y = 0, so these are
 // only millimeters proud of it or soles sink into them. Millimeters are less than the depth buffer
 // can tell apart past a few tens of meters, so each layer's material also carries a depth offset in
@@ -508,6 +509,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (bld.park === "encampment") {
       for (let i = 0; i < 14; i++) {
         const p = scatter(), tent = MeshBuilder.CreateCylinder("tent", { diameter: 2.4, height: 2.6, tessellation: 3 }, scene);
+        // Turn the triangle so one corner is the ridge and a whole side lies on the ground.
+        tent.bakeTransformIntoVertices(Matrix.RotationY(Math.PI / 2));
         tent.rotation.set(Math.PI / 2, rnd() * Math.PI, 0); tent.position.set(p.x, 0.6, p.z);
         add(tent, `tent_${i % 3}`, ["#3F5F8A", "#5C6B45", "#7A4A3A"][i % 3]);
       }
@@ -1312,7 +1315,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
           }
           for (const sx of [1, -1]) for (const sz of [1, -1]) {
             const [qx, qz] = at(sx * (CANOPY.along / 2 - 0.3), sz * (CANOPY.across / 2 - 0.3));
-            batchBox(qx, 0, qz, 0.3, CANOPY.h, 0.3, rotY, "hpost", "#B7BBC0");
+            batchBox(qx, CANOPY.h / 2, qz, 0.3, CANOPY.h, 0.3, rotY, "hpost", "#B7BBC0");
           }
         });
       }

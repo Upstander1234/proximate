@@ -34,6 +34,8 @@
 // - A one-bedroom in a walk-up of this age runs 35 to 50 m2, and the bathroom here is 1.7 by 2.1 m,
 //   which is a real small full bath: a 5 ft tub, a toilet and a basin. [A]
 
+import { CEILING_HEIGHT_M } from "../../world/units.js";
+
 /** Riser and tread. Kept equal to stairChair.js's own defaults; the check proves it. */
 export const RISE = 0.19, RUN = 0.25;
 /** Risers in one flight, so the half landing is halfway up. */
@@ -41,7 +43,7 @@ export const RISERS_PER_FLIGHT = 8;
 export const FLIGHTS_PER_FLOOR = 2;
 /** Floor to floor: 16 risers. */
 export const FLOOR_TO_FLOOR = RISE * RISERS_PER_FLIGHT * FLIGHTS_PER_FLOOR;
-export const CEILING = 2.7;                       // [A] the same as interiors.js CEILING_H
+export const CEILING = CEILING_HEIGHT_M;
 export const SLAB_T = FLOOR_TO_FLOOR - CEILING;   // a 0.34 m floor assembly
 /** Horizontal extent of one flight: steps x tread, interiors.js's own convention, with the top
  *  tread running into the landing. */

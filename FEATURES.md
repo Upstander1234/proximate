@@ -64,6 +64,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## 3D world
 
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
+- One scale everywhere: one unit is one meter. House kitchens and bathrooms, camp tents and the hospital's ambulance bay canopy stand at real sizes.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Every building can be walked into. Detailed fronts for each kind of building.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
