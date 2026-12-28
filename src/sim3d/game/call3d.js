@@ -666,7 +666,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const point = hit?.pickedPoint ?? null;
     // Where the player's hands are: their own shoulders on foot, the seat they
     // are sitting in otherwise.
-    const hands = foot.active ? new Vector3(foot.position.x, 1.4, foot.position.z) : cam.position;
+    // Shoulder height above the floor the player stands on (foot.position is the eye), so a patient upstairs is in reach.
+    const hands = foot.active ? new Vector3(foot.position.x, foot.position.y - EYE_M + 1.4, foot.position.z) : cam.position;
     return { self: !!self, mesh: hit?.pickedMesh ?? null, point, onFoot: foot.active, view,
       distance: point ? Vector3.Distance(point, hands) : Infinity };
   }
