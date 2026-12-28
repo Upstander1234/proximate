@@ -37,8 +37,8 @@ BAND = (1.30, 1.48)
 module = box("Module", -HALF_W, HALF_W, BOX_FRONT, BOX_REAR, 0.95, 2.85, M["body"], 0.07)
 # A shell, outside the interior body's walls, with the rear doorway cut through (the interior
 # spec's 1.22 m opening).
-REAR_HALF, REAR_Z0, REAR_Z1 = 0.61, 0.95, 2.70
-cut_with(module, cube_cutter(-HALF_W + 0.04, HALF_W - 0.04, BOX_FRONT + 0.04, BOX_REAR - 0.04, 0.99, 2.81))
+REAR_HALF, REAR_Z0, REAR_Z1 = 0.61, 0.87, 2.70
+cut_with(module, cube_cutter(-HALF_W + 0.04, HALF_W - 0.04, BOX_FRONT + 0.04, BOX_REAR - 0.04, 0.90, 2.81))
 CHEVRON = (M["stripe"], M["lime"])
 CHEVRON_Z = (0.98, 1.78)
 
@@ -53,7 +53,7 @@ def rear_extra(sx, name):
 
 rear_doors(module, BOX_REAR, REAR_HALF, REAR_Z0, REAR_Z1, BAND, (1.98, 2.45), extra=rear_extra)
 # Curb-side door, forward of the squad bench (the interior spec's opening), with its chrome grab rail.
-side_door(module, -HALF_W, -0.65, 0.30, 1.0, 2.55, (1.90, 2.35), BAND,
+side_door(module, -HALF_W, -0.65, 0.30, 0.87, 2.55, (1.90, 2.35), BAND,
           extra=(cylinder("Door_Side_Rail", (-HALF_W - 0.05, -0.56, 1.55), (-HALF_W - 0.05, -0.56, 2.05), 0.018, M["chrome"]),
                  box("Door_Side_RailFoot0", -HALF_W - 0.05, -HALF_W, -0.575, -0.545, 1.55, 1.58, M["chrome"], 0.004),
                  box("Door_Side_RailFoot1", -HALF_W - 0.05, -HALF_W, -0.575, -0.545, 2.02, 2.05, M["chrome"], 0.004)))
@@ -100,14 +100,15 @@ SKIRT_Z0 = 0.52
 for sx in (-1, 1):
     spans = [(-0.76, 0.98), (2.12, 3.44)] if sx > 0 else [(0.34, 0.98), (2.12, 3.44)]
     for y0, y1 in spans:
-        parts.append(box(f"Skirt_{sx}_{y0}", sx * 0.80, sx * (HALF_W - 0.01), y0, y1, SKIRT_Z0, 0.96, M["body"], 0.02))
+        parts.append(box(f"Skirt_{sx}_{y0}", sx * 0.80, sx * (HALF_W - 0.01), y0, y1, SKIRT_Z0, 0.85, M["body"], 0.02))
+        parts.append(box(f"SkirtLip_{sx}_{y0}", sx * (HALF_W - 0.035), sx * (HALF_W - 0.01), y0, y1, 0.82, 0.96, M["body"], 0.006))
         parts.append(box(f"Kick_{sx}_{y0}", sx * (HALF_W - 0.015), sx * (HALF_W + 0.004), y0 + 0.01, y1 - 0.01, SKIRT_Z0, SKIRT_Z0 + 0.13, M["diamond"], 0.004))
         parts += compartment(f"Comp_Skirt_{sx}_{y0}", sx, sx * (HALF_W - 0.01), y0 + 0.05, y1 - 0.05, SKIRT_Z0 + 0.15, 0.93)
     parts.append(arc_band(f"Fender_R_{sx}", *sorted((sx * (HALF_W - 0.06), sx * (HALF_W + 0.035))), REAR_AXLE, WHEEL_R, 0.47, 0.56, M["alum"], 2, 178))
-    parts.append(box(f"Well_R_{sx}", sx * 0.66, sx * 0.72, REAR_AXLE - 0.55, REAR_AXLE + 0.55, 0.45, 0.96, M["frame"], 0))
+    parts.append(box(f"Well_R_{sx}", sx * 0.66, sx * 0.72, REAR_AXLE - 0.55, REAR_AXLE + 0.55, 0.45, 0.84, M["frame"], 0))
     parts.append(box(f"Flap_R_{sx}", sx * 0.74, sx * 1.16, REAR_AXLE + 0.60, REAR_AXLE + 0.625, 0.14, 0.56, M["rubber"], 0.004))
 # Step well under the curb-side door.
-parts.append(box("SideStepWell", -1.02, -0.80, -0.70, 0.33, 0.52, 0.96, M["frame"], 0.01))
+parts.append(box("SideStepWell", -1.02, -0.80, -0.70, 0.33, 0.52, 0.84, M["frame"], 0.01))
 for i, (x_out, z) in enumerate(((HALF_W + 0.05, 0.46), (HALF_W - 0.02, 0.72))):
     parts.append(box(f"SideStep_{i}", -x_out, -0.98, -0.68, 0.31, z, z + 0.04, M["diamond"], 0.006))
     parts.append(diamond_bumps(f"SideStepBumps_{i}", -x_out, -1.02, -0.66, 0.29, z + 0.04))
@@ -256,7 +257,7 @@ for name, x0, x1, mat in (("BarL", -0.86, -0.52, "red"), ("BarLC", -0.50, -0.19,
     lamps.append(box(f"Lamp_{name}", x0, x1, -1.39, -1.09, 2.32, 2.43, M[mat], 0.045))
 parts.append(cylinder("Antenna", (-0.55, -0.98, 2.23), (-0.55, -0.92, 2.85), 0.008, M["frame"], 6))
 
-parts += underbody(FRONT_AXLE, REAR_AXLE, WHEEL_R, -3.20, BOX_REAR - 0.10, 0.95)
+parts += underbody(FRONT_AXLE, REAR_AXLE, WHEEL_R, -3.20, BOX_REAR - 0.10, 0.88)
 add_interior(parts, dict(dash=(-2.05, -1.72, 1.10, 1.42), wheel=(-1.62, 1.40), seat_y=(-0.98, -0.82), floor=0.78,
                          half_w=1.0, roof=2.16, back_y=-0.86, ws_top_y=-1.62, sill_z=1.48, bulkhead=True, pass_through=True))
 body = join("Body", parts)

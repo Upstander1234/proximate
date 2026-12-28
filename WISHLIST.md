@@ -31,6 +31,7 @@ Which list an item sits in is an estimate.
 
 ## 2. Looks
 
+- Vehicles, what is left of the realism pass: the Type III cab inside, the Type I and II ambulances (`ambulance_types12.py`, not rebuilt yet; use `vehicle_detail.py`), police and fire vehicles, and better civilian cars.
 - Body camera look: compare it with the reference footage on a real screen, and measure its frame rate on a real GPU.
 - The world still looks too empty. Still to add at the curb: parking and speed signs, manholes, drain grates, utility cabinets, bollards, bike racks with bikes.
 - Photoreal look: every object, the patient body, no placeholders.
