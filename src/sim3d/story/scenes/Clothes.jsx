@@ -10,6 +10,7 @@ import { WARDROBE } from "../../../avatar/sprite.js";
 import { lifeLook } from "../../life/lifeLook.js";
 import { savedLook, DEFAULT_LOOK, OUTFITS } from "../../ui/customize.js";
 import { hasOutfit3d } from "../../people/outfitIds.js";
+import { hasAccessory3d } from "../../people/accessoryShapes.js";
 import { createClothesStage } from "../clothesStage.js";
 
 export const keys = ["dress", "shop:thrift", "shop:mall", "shop:online"]; // eslint-disable-line react-refresh/only-export-components
@@ -63,7 +64,10 @@ export default function Clothes({ g, setG, close, sceneKey }) {
     };
   }, [inStore, sceneKey, setG, tryOn]);
 
-  const wornLook = lifeLook(g, savedLook() ?? DEFAULT_LOOK);
+  // An accessory or legwear being tried is shown as if worn, in place of the worn one of its kind.
+  const extra = tried && hasAccessory3d(tried) ? stock.find((s) => s.key === tried)?.items[0] : null;
+  const shown = extra ? { ...g, avatar: { ...g.avatar, wardrobe: { ...wardrobe, [extra.slot]: { id: extra.id } } } } : g;
+  const wornLook = lifeLook(shown, savedLook() ?? DEFAULT_LOOK);
   const outfit = tried && hasOutfit3d(tried) ? tried : wornLook.outfit;
   const look = JSON.stringify({ ...wornLook, outfit });
   useEffect(() => { stage?.setLook(JSON.parse(look)); }, [stage, look]);
@@ -84,7 +88,7 @@ export default function Clothes({ g, setG, close, sceneKey }) {
   }, []);
 
   const triedSet = tried ? stock.find((s) => s.key === tried) : null;
-  const caption = triedSet && !hasOutfit3d(triedSet.key) ? `${triedSet.label} has no 3D model yet.`
+  const caption = triedSet && !hasOutfit3d(triedSet.key) && !hasAccessory3d(triedSet.key) ? `${triedSet.label} has no 3D model yet.`
     : OUTFIT_NAME.get(outfit) ? `On you: ${OUTFIT_NAME.get(outfit)}` : null;
   const overlay = { background: "#0E100Ecc", color: "#E8E6DD", border: "1px solid #30352F", borderRadius: 3, font: "600 14px system-ui, sans-serif" };
 

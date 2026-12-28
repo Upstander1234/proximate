@@ -87,7 +87,8 @@ export function applyLook(meshes, root, look, outfits = null) {
   return outfits.wear(body, outfit, shapes).then((worn) => {
     const cover = outfits.coverFor(body, outfit); // null unless that file is the one now worn
     if (cover) hideCovered(meshes, outfit, cover);
-    return worn;
+    // After the clothes: legwear shows on the skin they leave, and a belt goes round them.
+    return [...worn, ...outfits.accessorize(look.accessories, [...meshes, ...worn])];
   });
 }
 

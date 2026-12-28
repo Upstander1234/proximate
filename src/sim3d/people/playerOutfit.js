@@ -10,6 +10,7 @@ import "@babylonjs/loaders/glTF";
 export { MORE_OUTFITS, MORE_INDEX, SAME_AS, coversMore } from "./outfitIds.js";
 import { MORE_INDEX, boneRemap } from "./outfitIds.js";
 import { publicUrl } from "../../publicUrl.js";
+import { createAccessorySlot } from "./accessories.js";
 
 // A bone's matrix slot, which skin vertices name: the glTF joint index the loader gave it.
 const slotOf = (bone, i) => (bone._index == null || bone._index === -1 ? i : bone._index);
@@ -33,6 +34,7 @@ export function createOutfitSlot(scene, body, { load: loader = (url) => load(sce
   const covers = new Map(); // url -> the file's own cover mask, if it has one
   let now = null, want = null, on = null;
   const skel = body.skeleton;
+  const accessories = createAccessorySlot(scene, body, prefix);
   const loading = new Map(); // url -> Promise, while a file is on its way
   async function fetchIn(url) {
     const c = await loader(url);
@@ -92,7 +94,9 @@ export function createOutfitSlot(scene, body, { load: loader = (url) => load(sce
     get meshes() { return now ?? []; },
     /** What the worn file hides of the body, by mesh name ({ body, base_0, base_1 }), or null. */
     coverFor(sex, id) { const url = publicUrl(`/models/player_${sex}_outfit_${id}.glb`); return on === url ? covers.get(url) ?? null : null; },
-    hide() { want = null; on = null; for (const ms of worn.values()) for (const m of ms) m.setEnabled(false); now = null; },
-    dispose() { for (const ms of worn.values()) for (const m of ms) m.dispose(); worn.clear(); covers.clear(); now = null; on = null; },
+    /** Accessories and legwear over what is on now (accessories.js); meshes: the person's meshes as dressed. */
+    accessorize(list, meshes) { return accessories.wear(list, meshes); },
+    hide() { accessories.clear(); want = null; on = null; for (const ms of worn.values()) for (const m of ms) m.setEnabled(false); now = null; },
+    dispose() { accessories.clear(); for (const ms of worn.values()) for (const m of ms) m.dispose(); worn.clear(); covers.clear(); now = null; on = null; },
   };
 }

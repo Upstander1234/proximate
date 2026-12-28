@@ -5,6 +5,8 @@
 // wears the job's uniform, the nearest 3D outfit to avatar/index.js UNIFORMS (or to the job, where 2D has none).
 import { JOBS } from "../../campaign/life.js";
 import { hasOutfit3d } from "../people/outfitIds.js";
+import { hasAccessory3d } from "../people/accessoryShapes.js";
+import { outfitKey } from "../../campaign/clothing.js";
 
 // UNIFORMS keys (JOBS[id].uniform) to 3D outfits.
 export const UNIFORM_3D = {
@@ -31,6 +33,21 @@ export function outfitFromWardrobe(wardrobe) {
   return null;
 }
 
+// Jewelry and legwear the 2D wardrobe wears, one a slot; on shift only what a crew keeps on with a uniform.
+const ACC_SLOTS = ["legwear", "acc_head", "acc_face", "acc_ears", "acc_neck", "acc_wrists", "acc_waist", "acc_navel", "acc_bag"];
+const ON_DUTY = new Set(["acc_rectglasses", "acc_roundglasses", "acc_studs", "acc_watch"]);
+
+/** [{ id, color }] for the worn wardrobe's accessories and legwear that have a 3D model. */
+export function accessoriesFromWardrobe(wardrobe, { onShift = false } = {}) {
+  return ACC_SLOTS.flatMap((slot) => {
+    const item = wardrobe?.[slot];
+    if (!item?.id) return [];
+    const id = outfitKey(item.id);
+    if (!hasAccessory3d(id) || (onShift && !ON_DUTY.has(id))) return [];
+    return [/^#[0-9a-f]{6}$/i.test(item.main ?? "") ? { id, color: item.main } : { id }];
+  });
+}
+
 /** The job's work clothes in 3D, or null (wear your own). */
 export function uniformFor(jobId) {
   const job = JOBS[jobId];
@@ -43,7 +60,7 @@ export function lifeLook(g, fallback) {
   const base = { ...fallback, ...(g?.avatar?.look3d ?? {}) };
   const shift = g?.life?.onShift?.jobId;
   const outfit = (shift && uniformFor(shift)) || outfitFromWardrobe(g?.avatar?.wardrobe) || base.outfit;
-  return { ...base, outfit };
+  return { ...base, outfit, accessories: accessoriesFromWardrobe(g?.avatar?.wardrobe, { onShift: !!shift }) };
 }
 
 /** g with its 3D character set (a new object; the avatar is kept, or the given 2D one is used). */
