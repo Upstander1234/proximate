@@ -373,6 +373,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const frame = place.layout && house ? { X: house.local.X, Z: house.local.Z, rotY: house.rotY, toW: house.toW }
       : streetFrame(MAP, MAP.buildings.find((b) => b.id === MAP.callAddress));
     Object.assign(scenePeople, await spawnPlaceScene(scene, place, frame, sc, { rng, floorAt: (x, z) => world?.pavementAt(x, z) ?? 0 }));
+    if (scenePeople.raisedAt) world?.addGround(scenePeople.raisedAt);
   } else if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
   const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: peopleMemory?.about(`caller:${casualtyId}`) }) : null;
@@ -2016,10 +2017,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       mover?.join(at(spots.partner), pt);
     } else if (scenePeople.crew) {
       // A call somewhere else: the place says where the crew stand.
-      const { patient: pt, player: me, partner: mate, monitor: mine, bags } = scenePeople.crew;
+      const { patient: pt, player: me, partner: mate, monitor: mine, bags, lookY } = scenePeople.crew;
       world.doors.openBuilding(MAP.callAddress);
       foot.enter({ x: me.x, y: me.y, z: me.z }, Math.atan2(pt.x - me.x, pt.z - me.z));
-      foot.pitch = -Math.atan2(1.4, Math.hypot(pt.x - me.x, pt.z - me.z));
+      foot.pitch = -Math.atan2(me.y + 1.63 - lookY, Math.hypot(pt.x - me.x, pt.z - me.z));
       foot.aim();
       monitor?.setDown(mine.x, mine.z, mine.y, pt);
       let i = 0;

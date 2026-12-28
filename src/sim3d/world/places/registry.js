@@ -18,17 +18,21 @@
 //     hand kept somewhere: "chest", "ankle"; `pose` is the body's own posture where it is not the
 //     exam's (curbSit, curledLeft); `blanket` ("foil"). stage().props are { prop, x, z, face }, and
 //     optionally solid { w, d, h } (walked into) and road (it stands in the parking lane).
+//     building.look: which of the building's own front pieces to leave off (facades.js styleOf).
+//   floorAt(x, z, X, Z): for a place with a raised floor (a porch, a dock): its height above the
+//     ground there, or null. The crew, the patient and the bags stand on it.
 //   cases: scenario key -> its staging row (call/scenario3d.js says what the fields mean).
 import careHome from "./careHome.js";
 import court from "./court.js";
 import loadingDock from "./loadingDock.js";
 import curbside from "./curbside.js";
+import porch from "./porch.js";
 
 /** A place's finished floor. Clear of the ground and land cover under it, which show through a
  * floor only millimeters above them. */
 export const PLACE_FLOOR = 0.03;
 
-export const PLACES = Object.fromEntries([careHome, court, loadingDock, curbside].map((p) => [p.id, p]));
+export const PLACES = Object.fromEntries([careHome, court, loadingDock, curbside, porch].map((p) => [p.id, p]));
 
 /**
  * The height of a place's own ground (its `walk` items) at a point in its frame, or null where it
@@ -105,6 +109,7 @@ export function applyPlaces(map, taken = new Set()) {
     taken.add(best.id);
     map.sites[p.id] = best.id;
     if (want.anySide) best.placeRange = range;
+    if (want.look) best.look = want.look;
     // A place with an inside takes the whole building over: its plan and its sign.
     if (p.layout) Object.assign(best, { interior: p.id, kind: p.id, use: p.name, name: p.name });
   }

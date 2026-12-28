@@ -230,6 +230,7 @@ export function styleOf(bld) {
     awnings: kit.storefront ? roll(kit.storefront.awning) : false, grille: kit.storefront ? roll(kit.storefront.grille) : false,
     rollBox: kit.storefront ? roll(kit.storefront.rollBox) : false, vertical: kit.storefront ? roll(kit.storefront.vertical) : false,
     worn, derelict: bld.condition === "derelict", seed: hashSeed(`fx:${bld.id}`),
+    ...bld.look, // a call place's own changes (./places/registry.js)
   };
 }
 

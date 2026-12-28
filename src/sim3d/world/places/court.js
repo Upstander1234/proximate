@@ -51,7 +51,7 @@ const STAGES = {
   allergicReactionModerateCall: (X) => spots(X, { at: [8, -16.48], face: [0, 1], posture: "chairSit", seat: 0.45 },
     [[9.9, -15.5], [8.3, -14.8], [6.7, -15.1], [9.0, -15.7], [9.8, -14.4], [6.3, -16.2], [7.5, -14.1]]),
   // Back and forth between the two benches.
-  frequentFlyerCannabis: (X) => spots(X, { at: [6.2, -14.2], face: [1, 0], pace: [11.4, -14.2], posture: "stand" },
+  frequentFlyerCannabis: (X) => spots(X, { at: [6.2, -14.2], face: [1, 0], pace: [11.4, -14.2], posture: "stand", holds: "wrist" },
     [[4.2, -15.9], [7.8, -14.6], [7.2, -13.0], [5.9, -13.1], [5.2, -12.6], [4.7, -13.6], [8.6, -13.3]]),
   // Against the school wall: one past the benches from the door, one nearer the front street.
   frequentFlyerIntoxicated: (X) => spots(X, { at: [0.27, -8], face: [1, 0], posture: "floorSit" },
@@ -68,7 +68,7 @@ export default {
   items,
   // A school with a side yard about 15 m deep on a corner lot: the yard's street is not the one
   // its front wall is nearest to.
-  building: { kind: "elementary", minW: 60, awayM: 310, curbMin: 17, curbMax: 19, anySide: true },
+  building: { kind: "elementary", minW: 60, awayM: 310, curbMin: 17, curbMax: 19, anySide: true, shared: true },
   stage: (X, Z, frame, key) => (STAGES[key] ?? STAGES.minorSprain)(X),
   cases: {
     minorSprain: row("floorSit", "ankle injury playing basketball", "teammate"),

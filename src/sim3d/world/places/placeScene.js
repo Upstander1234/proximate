@@ -1,6 +1,6 @@
 // placeScene.js: draws a place (./registry.js) for the call that happens there, and puts the
 // patient, whoever is with them and the crew's spots where the place says.
-import { LoadAssetContainerAsync, MeshBuilder, StandardMaterial, Color3, TransformNode, Vector3, Quaternion } from "@babylonjs/core";
+import { LoadAssetContainerAsync, MeshBuilder, StandardMaterial, Color3, TransformNode, Vector3, Quaternion, Mesh } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { PLACE_FLOOR, standHeight } from "./registry.js";
 import { COURT_PROPS } from "./courtProps.js";
@@ -77,14 +77,22 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const inside = !!place.layout;
   const floorY = (w) => (inside ? PLACE_FLOOR : floorAt(w.x, w.y) ?? 0);
   const items = place.items(X, Z, frame, sc.key);
-  /** The ground at a point of the frame: the place's own (a dock, a pad), else the floor. */
-  const standY = (p) => standHeight(items, p.x, p.z) ?? floorY(toW(p.x, p.z));
+  // A raised floor of the place's own (a porch) over that ground, by world point.
+  const o = toW(0, 0), cos = Math.cos(rotY), sin = Math.sin(rotY);
+  const raisedAt = place.floorAt ? (x, z) => {
+    const dx = x - o.x, dz = z - o.y, h = place.floorAt(dx * cos - dz * sin, dx * sin + dz * cos, X, Z);
+    return h == null ? null : h + floorY({ x, y: z });
+  } : null;
+  /** The ground at a world point: a porch's floor, else the floor under it. */
+  const standW = (x, z) => raisedAt?.(x, z) ?? floorY({ x, y: z });
+  /** The ground at a point of the frame: the place's own (a dock, a pad), else as above. */
+  const standY = (p) => { const w = toW(p.x, p.z); return standHeight(items, p.x, p.z) ?? standW(w.x, w.y); };
   const at = (p, up = 0) => { const w = toW(p.x, p.z); return { x: w.x, y: standY(p) + up, z: w.y }; };
   /** World yaw of a model that faces local +z at 0, turned to face the local direction [dx, dz]. */
   const yawTo = ([dx, dz]) => rotY + Math.atan2(dx, dz);
   const mat = materials(scene);
   const root = new TransformNode(`place_${place.id}`, scene);
-  const cache = new Map();
+  const cache = new Map(), boxes = new Map(); // color -> its plain boxes, drawn as one mesh
 
   /** Something to walk into, for anything standing on the floor. */
   function collider({ x, z, w, d, h }, y = at({ x, z }).y) {
@@ -97,17 +105,22 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     const w = toW(it.x, it.z), g = floorY(w);
     // On the ground, or on a pad laid over it; `lift` is measured from the ground itself.
     const base = it.walk || it.lift ? g + it.lift : standHeight(items, it.x, it.z, g) ?? g;
-    if ((!it.lift || it.solid) && it.h > 0.2 && !it.climb && !it.open) collider(it, base);
+    // Something to walk into: anything standing on the floor, unless the piece says.
+    if (it.solid ?? (!it.lift && it.h > 0.2 && !it.climb && !it.open)) collider(it, base);
     if (it.prop) {
       const n = PROPS[it.prop](scene, mat, root, it);
       n.position.set(w.x, base, w.y); n.rotation.y = rotY + it.yaw;
       continue;
     }
+    if (it.hidden) continue;
     if (!it.model) {
       const m = MeshBuilder.CreateBox("placeBox", { width: it.w, height: it.h, depth: it.d }, scene);
-      m.position.set(w.x, base + it.h / 2, w.y); m.rotation.y = rotY; m.parent = root;
-      m.material = it.surface ? toonMaterial(scene, `w_${it.surface}`, Color3.FromHexString(it.color).toLinearSpace()) : mat(it.color); m.isPickable = false;
-      if (it.surface) worldUVs(m);
+      m.position.set(w.x, base + it.h / 2, w.y); m.rotation.set(0, rotY, it.tilt ?? 0); // tilt: up toward the street, radians
+      m.isPickable = false;
+      if (it.surface) {
+        m.parent = root; m.material = toonMaterial(scene, `w_${it.surface}`, Color3.FromHexString(it.color).toLinearSpace());
+        worldUVs(m);
+      } else (boxes.get(it.color) ?? boxes.set(it.color, []).get(it.color)).push(m);
       continue;
     }
     const url = `/models/library/furniture/${it.model}.glb`;
@@ -125,6 +138,11 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     holder.position.set(w.x, base, w.y);
     holder.rotation.y = rotY + it.yaw;
     for (const mesh of holder.getChildMeshes()) mesh.isPickable = false;
+  }
+
+  for (const [color, list] of boxes) {
+    const m = list.length > 1 ? Mesh.MergeMeshes(list, true, true) : list[0];
+    m.name = "placeBox"; m.parent = root; m.material = mat(color); m.isPickable = false;
   }
 
   const stage = place.stage(X, Z, frame, sc.key);
@@ -168,7 +186,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const face = attachPatientBody(pt, { limbs: false });
   if (spot.blanket) foilBlanket(scene, pt.joints.Spine);
 
-  const by = await spawnPerson(scene, { ...randomLook(rng), build: "a" }, { name: "bystander" });
+  const by = await spawnPerson(scene, { ...randomLook(rng), build: sc.staging.bystander?.build ?? "a" }, { name: "bystander" });
   by.setPose("stand");
   by.root.rotationQuaternion = null;
   const b = at(stage.bystander);
@@ -182,13 +200,14 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const body = { info: face.info, anim, update(pres, dt, ctx) {
     face.update(pres, dt); anim.update(pres, dt, ctx);
     if (lying && !pt.root.parent) layDown(anim.rollAngle);   // once on the cot, the cot carries them
+    if (raisedAt) { const q = by.root.position; q.y = standW(q.x, q.z); } // they step about, up and down with the floor
   } };
   const handsOn = createHandsOn({ scene, patient: pt, skin: (savedLook() ?? DEFAULT_LOOK).skin });
 
   // World point -> the place's own ground there, for whoever is walking (null off it).
-  const o = toW(0, 0), cos = Math.cos(rotY), sin = Math.sin(rotY);
   const groundAt = (x, z, feet) => standHeight(items, (x - o.x) * cos - (z - o.y) * sin, (x - o.x) * sin + (z - o.y) * cos, feet);
 
-  const crew = { patient: ptAt, player: at(stage.player), partner: at(stage.partner), monitor: at(stage.monitor), bags: stage.bags.map((p) => at(p)) };
-  return { patient: pt, body, handsOn, bystander: by, facing, kneelOff: lying && !onFloor ? 0.8 : undefined, floorY: ptAt.y, groundAt, crew };
+  // lookY: the height the player's eyes start on, the chest of someone standing.
+  const crew = { lookY: ptAt.y + (posture === "stand" ? 1.35 : 0.23), patient: ptAt, player: at(stage.player), partner: at(stage.partner), monitor: at(stage.monitor), bags: stage.bags.map((p) => at(p)) };
+  return { patient: pt, body, handsOn, bystander: by, facing, kneelOff: lying && !onFloor ? 0.8 : undefined, floorY: ptAt.y, groundAt, raisedAt, crew };
 }

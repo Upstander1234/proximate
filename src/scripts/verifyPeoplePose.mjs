@@ -48,6 +48,11 @@ check("holding an ankle: that knee is drawn up and the other leg is out, pain or
   (({ a }) => a.Shin_R[0] > 1 && a.Shin_L[0] < 0.2 && a.Spine[0] > 0.5)(patientPose({ posture: "floorSit", levels: well, holds: "ankle" })));
 check("a hand kept on the chest stays there without pain", hands(patientPose({ posture: "bedSit", levels: well, holds: "chest" }))[1][1] > 0.12);
 check("pain with a site: a hand goes there", hands(patientPose({ posture: "bedSit", levels: sore, painAt: "chest" }))[1][1] > 0.12);
+{ // a snakebite: both hands on the right shin, bent well forward to get there
+  const q = patientPose({ posture: "bedSit", levels: sore, painAt: "lowerLeg" });
+  check("pain in the lower leg: bent forward with both arms reaching down", q.a.Spine[0] > 0.8 && q.a.Spine[1] < 0 && finite(q));
+  check("standing: on straight legs, still when nothing is wrong", !patientPose({ posture: "stand", levels: well }).a.Thigh_L && finite(patientPose({ posture: "stand", levels: panic, t: 2, breath: 1 })));
+}
 
 check("worried bystander raises hands to face at times", Array.from({ length: 160 }, (_, i) => hands(bystanderPose({ t: i / 4, worry: 1 }))[0][1]).some((y) => y > 0.38));
 check("calm bystander does not", Array.from({ length: 160 }, (_, i) => hands(bystanderPose({ t: i / 4, worry: 0 }))[0][1]).every((y) => y < 0.15));

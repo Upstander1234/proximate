@@ -341,6 +341,10 @@ export function bodyState({ cons = "awake", rr = 14, spo2 = 98, etco2 = 38, pain
   return { awake, drowsy, out, dyspnea, panic, cramp: panic * clamp((31 - etco2) / 4), pain: awake ? clamp((pain - 2) / 5) : 0 };
 }
 
+// Both hands round the right shin of someone sitting: just under the middle of it, which is as far
+// down as this rig's arms reach, the trunk turned a little to that side. In the body's frame; the
+// spine joint stands 1.08 m up (stairCarry.js). Seen in a browser on the patient's own body.
+const SHIN_GRIP = [[-0.14, 0.75, 0.46], [-0.17, 0.7, 0.42]], SHIN_TURN = -0.3, SPINE_Y = 1.08;
 const PAIN_AT = { chest: [0.02, 0.2, 0.15], abdomen: [0.03, 0.04, 0.15], head: [0.1, 0.55, 0.1] };
 
 // A6: coming up off the floor. Angles for a trunk folded from supine to sitting, and for the legs
@@ -462,8 +466,13 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
   const at = PAIN_AT[holds ?? painAt], hold = holds ? 1 - slump : pain;
   if (at && hold) hand(p, "R", [-at[0], at[1], at[2]], hold);
   if (at && pain && !lying) add(p, "Spine", 0.12 * pain);
+  if (painAt === "lowerLeg" && edge && pain) {
+    const to = torsoFrame(SHIN_GRIP, [0, 0, 0], SHIN_TURN), lean = leanFor(to, SPINE_Y);
+    toward(p, "Spine", [lean, SHIN_TURN, 0], pain); toward(p, "Head", [-0.5 * lean, 0, 0], pain);
+    handsTo(p, inLeanedSpine(to, SPINE_Y, lean), pain);
+  }
   if (holds === "ankle" && posture === "floorSit") holdAnkle(p, 1 - slump);
-  if (upright) checkWrist(p, t, 1 - slump);
+  if (upright && holds === "wrist") checkWrist(p, t, 1 - slump);
   // Coming up off the floor. Only means anything for somebody who is lying down; a patient already
   // sitting on the edge of a bed has nowhere to come up from. The legs draw up under the trunk and
   // one arm goes back to prop on, which is how a man actually gets off a bathroom floor.
