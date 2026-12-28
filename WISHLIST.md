@@ -127,7 +127,6 @@ Which list an item sits in is an estimate.
 
 Seen in a click-through on Dec 22 and not fixed:
 - The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
-- The campus library scene reads "when they approaches".
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes in player-facing text.
