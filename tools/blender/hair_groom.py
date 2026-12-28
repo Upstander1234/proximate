@@ -449,7 +449,8 @@ def card_from(group, strands, mesh, col, rng, wmin=0.004, wmax=0.02, swing=(0.07
     base = len(mesh.v)
     # Each lock shades as a rounded bundle turned its own way: the edges' normals lean out sideways and
     # the whole lock is tipped a little, so neighboring locks catch the light differently.
-    tip_ = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))) * 0.18
+    # A fringe lock is tipped far less: wide cards each tipped their own way catch the light as pale blocks.
+    tip_ = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))) * (0.04 if bang else 0.18)
     for k, (l, m_, r, o, ac) in enumerate(verts):
         mesh.v.extend((l, m_, r))
         mesh.nrm.extend(((o - ac * 0.2 + tip_).normalized(), (o + tip_).normalized(), (o + ac * 0.2 + tip_).normalized()))
