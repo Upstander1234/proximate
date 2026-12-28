@@ -54,7 +54,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
 ### Menu and controls
-- Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own.
+- Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own. EMS Station 1 has an awards board in the day room with a plate for each one earned.
 - Story saves can be exported to a file and imported from the Story Mode screen.
 - Weather in settings (clear, rain, fog, snow, heat): the sky and light change, fog shortens the view, rain and snow fall outdoors, rain can be heard, the truck grips less on a wet or snowy road and a partner at the wheel drives slower.
 - Call speed in settings (0.5x to 4x): how fast the patient changes. Walking and driving keep their own pace.
