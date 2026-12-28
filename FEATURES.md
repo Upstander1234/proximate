@@ -151,6 +151,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The lecture hall story scene has modeled auditorium seats with headrests, armrests and standards.
 - The grocery story scene has modeled products on the shelves (cans, bottles, jars, boxes, cartons, bags), price rails, a shopping cart and an aisle sign.
 - The mall story scene has modeled mannequins in the shop window, Poly Haven (CC0) benches and planter boxes.
+- The arena first-aid post has modeled stage lighting, speaker stacks, crowd barriers, stanchions, sign stands and an AED cabinet.
 
 ## 3D world
 
