@@ -26,7 +26,7 @@ import { useAvatarVersion } from "./avatar/useAvatarVersion.js";
 import { physio, critical, arrestWarning, giveDose, roster, setActivePatient, outcomeReport } from "./physiology.js";
 import { registerPatientSource } from "./debug/physioDebug.js";
 import { unitArrivalsTick } from "./call/unitArrivals.js";
-import { crewAutonomyTick, MONITOR_DEVICES, exclGroupOf, exclConflict, obstetricOk } from "./call/crewAutonomy.js";
+import { crewAutonomyTick, ORDER_ONLY_TASKS, MONITOR_DEVICES, exclGroupOf, exclConflict, obstetricOk } from "./call/crewAutonomy.js";
 import { handsTick } from "./call/hands.js";
 import { hazardTick, laypersonHandoffTick, fireScenarioEvents } from "./call/sceneEvents.js";
 import { createCrewTask, limitedItemsActive, scenOf, conditionHas, patientAge, crewGateCtx, crewGateReason, woundsFor, orderTargetState, resolveOrderTarget, NOSTACK, deviceRegionLocked, doseActive } from "./call/crewTask.js";
@@ -473,7 +473,7 @@ function useReadAloud(log,voice,dispatchCue,volume=1,patientGender=null){
 const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,speed:1,scopeOff:{},scopeOverride:{},scopeLocked:0,oosUsed:{},practiceScenarios:0,
   t:0,onSceneAt:null,pockets:[],bags:[],stretcher:0,
   log:[],vitals:{},findings:[],evidence:[],done:{},fired:{},doses:[],given:{},givenAmt:{},infusions:[],crew:[],
-  busy:null,cBusy:{},ivSites:[],ivGauge:{},accessTypes:{},exposed:{},tqNoLimbSaid:0,shoesOff:{},pi:null,committedAt:null,transportT:0,outcome:null,
+  busy:null,cBusy:{},ivSites:[],ivGauge:{},accessTypes:{},exposed:{},tqNoLimbSaid:0,crewAsked:{},shoesOff:{},pi:null,committedAt:null,transportT:0,outcome:null,
   // F44: a snapshot of outcomeReport(s) — the OBJECTIVE physiological outcome
   // (neuro outcome, ROSC/downtime, irreversible/reversible injury, troponin,
   // lethal-mechanism-treatable) — taken at the same moment g.outcome itself is
@@ -3402,7 +3402,7 @@ export default function App({onHome,onOpen3d,embed}={}){
   // one shared definition rather than two that could drift apart.
   const orderableTasksFor=(c)=>{const cl=LEVELS[c.level].n, busy=g.cBusy[c.id];
     return TASKS.filter(t=>{const out=t.lvl>cl||!obstetricOk(g,t);
-      const outranks=!out&&cl>L;
+      const outranks=!out&&cl>L&&!ORDER_ONLY_TASKS.has(t.id); // sedating drugs wait for the player's word, whoever holds them
       const noDevice=!out&&!outranks&&t.monitor&&!MONITOR_DEVICES.some(d=>g.devices?.[d]);
       const dup=!out&&!outranks&&t.id!==busy?.taskId&&((t.dose&&(workingIds.has(t.dose)||doseActive(g,t.dose)))||(t.id==="iv"&&(g.ivSites||[]).length>=LIMBS.length)||(t.id==="tq"&&LIMBS.every(l=>g.done?.[`tq@${l}`]))||(!!exclGroupOf(t.id)&&!!exclConflict(g,t.id,busy?.taskId)));
       const blocked=!out&&!outranks&&isTaskBlocked(c,t.id);
@@ -10118,7 +10118,7 @@ export default function App({onHome,onOpen3d,embed}={}){
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.hr,marginBottom:6}}>CLOSED-LOOP COMMAND</div>
           <div style={{fontSize:11.5,color:C.faint,marginBottom:12,lineHeight:1.6}}>
             Name them. Give the order. They read it back, they do it, they report the result.
-            Only tasks within their licence show up — and anyone who outranks you won't take orders at all.
+            Only tasks within their licence show up — and anyone who outranks you takes no orders, except your go-ahead on sedating drugs.
           </div>
           <div className="flex flex-col gap-3">
             {crew.map(c=>{const busy=g.cBusy[c.id], open=openCrewId===c.id;

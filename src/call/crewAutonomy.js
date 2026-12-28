@@ -26,6 +26,10 @@ export const MONITOR_DEVICES=["pulseox","bpcuff","leads"];
 // "drop what you're doing, the patient just coded," not a general priority scale.
 export const URGENT_TASKS=new Set(["cpr","bvm","mouthMask","defibrillate","applyPads","epiArrest","needleDecompTask","tq"]);
 
+// Sedating drugs (benzodiazepine, dissociative, antipsychotic, opioid): the crew never gives these
+// on its own. It asks once per drug per call and waits for the player's order.
+export const ORDER_ONLY_TASKS=new Set(["midazolamSeizure","midazolamAgitation","ketamineSedation","olanzapineOdt","fentanylPain","morphinePain"]);
+
 // Mutually-exclusive action groups: only ONE member of a group can be running at a time, across
 // BOTH the player and any crew member. The ventilation group means you can't bag while someone
 // pocket-masks, or mouth-to-mouth while a CPAP is on, etc.: one airway/ventilation method owns the
@@ -171,6 +175,13 @@ export function crewAutonomyTick(n, physioFn, { crewFn, getProtocol, rng = Math.
         const urgent=URGENT_TASKS.has(t.id);
         const isAssessTask=!!(t.vitals||t.glucoseCheck||t.monitor||t.assessId||t.attachDevice);
         if(!urgent&&!isAssessTask&&!assessed) continue;   // assess before treat
+        // Sedating drugs: whoever is licensed to give it says so, busy or not, then waits.
+        if(ORDER_ONLY_TASKS.has(t.id)){
+          const who=n.crew.find(c=>!c.pilot&&LEVELS[c.level].n>=t.lvl&&!isTaskBlocked(c,t.id));
+          if(who&&!n.crewAsked?.[t.dose]){ n.crewAsked={...n.crewAsked,[t.dose]:1};
+            n.log=[...n.log,{t:n.t,kind:"warn",text:`${who.name.toUpperCase()}: "I'd give ${t.dose} here. Say the word."`}]; }
+          continue;
+        }
         let hand=pickHand(t);
         if(!hand&&urgent){
           // No free/capable hand for a genuine life threat — pull a
