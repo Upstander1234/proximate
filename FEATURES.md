@@ -50,6 +50,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - When you reach them, the family member tells you what they saw change while you drove (breathing, waking or passing out, shaking, being sick, color), or that nothing has that they can tell.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - Voice commands on the 3D call with hold to talk: order your partner by name ("Sam, check a sugar"), or say what your own hands should do ("give naloxone") and then "confirm" or "deny" (Y or N).
+- Hands-free voice commands, off by default (Settings, Controls): the same commands off an open microphone, in browsers with speech recognition.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
 - The patient care report carries the dispatch times and odometer readings, and you add patient contact time, crew, your signature and the hospital's receiving signature. They are audited with the narrative. Check the time on your watch.

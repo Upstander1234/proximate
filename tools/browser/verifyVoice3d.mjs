@@ -11,6 +11,15 @@ let failed = 0;
 const check = (n, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${n} ${extra}`); if (!ok) failed++; };
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
+// A stand-in for the browser's speech recognition, so hands-free can be driven with words.
+await page.addInitScript(() => {
+  window.__rec = null;
+  window.SpeechRecognition = class {
+    start() { window.__rec = this; this.onstart?.(); }
+    abort() { window.__rec = null; }
+    hear(text) { this.onresult?.({ resultIndex: 0, results: [[{ transcript: text }]] }); }
+  };
+});
 await page.goto(url);
 await page.waitForFunction(() => window.__proximate3d?.scenePeople?.patient && window.__proximate3d.call.state.phase !== "available", null, { timeout: 200000 });
 await page.keyboard.press("KeyF");
@@ -54,6 +63,19 @@ await say(`${name}, stop`);
 await page.waitForTimeout(500);
 check("stop calls it off", (await page.evaluate(() => window.__proximate3d.partner.job)) === null);
 check("ordinary talk is not a command", !(await say("what did you take tonight")));
+// Hands-free: off until the setting is on, shut while the game is paused.
+const listening = () => page.evaluate(() => !!window.__rec);
+check("the microphone is shut until asked for", !(await listening()));
+await page.evaluate(() => window.__proximate3d.settings.set("handsFreeVoice", true));
+const opens = await page.waitForFunction(() => window.__rec, null, { timeout: 30000 }).then(() => true, () => false);
+check("the setting opens it", opens && (await page.locator("[data-voice-listening]").count()) === 1);
+await page.evaluate(() => window.__rec.hear("give naloxone"));
+check("an open microphone takes a command", (await page.locator("[data-voice-confirm]").count()) === 1);
+await page.evaluate(() => window.__rec.hear("deny"));
+check("and its answer", (await page.locator("[data-voice-confirm]").count()) === 0);
+await page.keyboard.press("Escape");
+const shut = await page.waitForFunction(() => !window.__rec, null, { timeout: 30000 }).then(() => true, () => false);
+check("pausing shuts it", shut);
 check("no page errors", errors.length === 0, errors.join(" | "));
 await browser.close();
 process.exit(failed ? 1 : 0);
