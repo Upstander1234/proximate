@@ -74,6 +74,17 @@ export const CREDITS = [
     ],
   },
   {
+    title: "Music",
+    entries: [
+      {
+        name: "Holizna (HoliznaCC0), albums Winter Lofi and Power Pop, from the Free Music Archive. Credited here as a courtesy; the tracks are CC0 and need no credit.",
+        source: "https://freemusicarchive.org/music/holiznacc0/",
+        license: "CC0 1.0 Universal (creativecommons.org/publicdomain/zero/1.0)",
+        changes: "Changes: re-encoded to 128 kbps MP3",
+      },
+    ],
+  },
+  {
     title: "Character art",
     entries: [
       {
