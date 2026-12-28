@@ -36,9 +36,10 @@ import TownMap from "./TownMap.jsx";
 import { iconFor } from "./activityIcon.js";
 import MetroMap from "./MetroMap.jsx";
 import OffshoreMap from "./OffshoreMap.jsx";
+import { publicUrl } from "../publicUrl.js";
 
 // Painted scene per place (public/assets/backgrounds/life/). Places without one yet get a tinted backdrop.
-const IMG = "/assets/backgrounds/life/";
+const IMG = publicUrl("/assets/backgrounds/life/");
 // Generated with Canva's image tool (owner-approved). Library and rec center are generated in Canva but not yet
 // exported at full size (credit quota); the rest are still to be made. Prompts: src/assets/backgrounds/LifeScenes.md.
 const LIFE_SCENES = { home: "apartment.jpg", station: "patrol_station.jpg", library: "library.jpg", gym: "rec_center.jpg",
@@ -121,7 +122,7 @@ function StoryScene({ g, scene, setScene, set }) {
   const face = cast && portraitOf(cast);
   return (
     <div style={{ position: "absolute", inset: 0, zIndex: 40, display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 24, overflowY: "auto",
-      background: ev.bg ? `linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.45)), url(/assets/backgrounds/events/${ev.bg}.jpg) center/cover` : "rgba(0,0,0,0.35)" }}>
+      background: ev.bg ? `linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.45)), url(${publicUrl(`/assets/backgrounds/events/${ev.bg}.jpg`)}) center/cover` : "rgba(0,0,0,0.35)" }}>
       {face && <img src={face} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }}
         style={{ position: "absolute", right: "6%", bottom: 0, height: "88%", pointerEvents: "none", filter: `drop-shadow(0 10px 24px rgba(0,0,0,0.5))${line?.who === cast ? "" : " brightness(0.6)"}` }} />}
       <div style={{ ...glass, background: "rgba(11,15,18,0.9)", width: "min(900px, 100%)", padding: "18px 22px" }}>

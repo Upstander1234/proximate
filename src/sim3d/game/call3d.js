@@ -93,6 +93,7 @@ import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
 import { createBayScene } from "../people/bayScene.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
+import { publicUrl } from "../../publicUrl.js";
 
 /**
  * Start the call. `params` takes the same keys the dev page reads from its query
@@ -192,12 +193,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const centerY = veh.restHeight - (veh.params.mass * 9.81) / 4 / veh.params.springRate;
   const eyeLocal = new Vector3(EYE[0], EYE[1] - centerY, EYE[2]);
   const model = qs.get("model") === "0" ? null
-    : await attachVehicleModel(scene, veh, `/models/ambulance_type${{ I: 1, II: 2, III: 3 }[TYPE]}.glb`, { lightDir: new Vector3(-0.4, -1, 0.3) });
+    : await attachVehicleModel(scene, veh, publicUrl(`/models/ambulance_type${{ I: 1, II: 2, III: 3 }[TYPE]}.glb`), { lightDir: new Vector3(-0.4, -1, 0.3) });
 
   // The patient compartment, inside the module shell. Only the Type III has one
   // modeled; ?interior=0 leaves it out.
   const interior = model && TYPE === "III" && qs.get("interior") !== "0"
-    ? await attachVehicleInterior(scene, model.host, "/models/ambulance_type3_interior.glb", { lightDir: new Vector3(-0.4, -1, 0.3) })
+    ? await attachVehicleInterior(scene, model.host, publicUrl("/models/ambulance_type3_interior.glb"), { lightDir: new Vector3(-0.4, -1, 0.3) })
     : null;
   // Attendant's eye in chassis space: the CPR seat at the head of the cot, facing
   // the rear. Model frame x 0.15-0.75 and pan top 1.50 m (the asset spec), mapped

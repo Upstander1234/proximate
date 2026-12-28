@@ -73,7 +73,9 @@ const js = `// Auscultation recordings (public/assets/audio/auscultation). GENER
 // LLSB tricuspid, A apex (mitral), RC / LC beside the sternum. Lung locations:
 // R/L + U/M/L + A. "any" means the recording is not tied to one spot.
 // q is how regularly periodic a heart clip is (0 to 1); low q clips are skipped.
-export const AUSC_BASE = "/assets/audio/auscultation";
+import { publicUrl } from "../publicUrl.js";
+
+export const AUSC_BASE = publicUrl("/assets/audio/auscultation");
 export const HEART_SOUNDS = ${JSON.stringify(heart, null, 1)};
 export const LUNG_SOUNDS = ${JSON.stringify(lung, null, 1)};
 `;

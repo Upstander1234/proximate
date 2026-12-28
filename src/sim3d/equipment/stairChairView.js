@@ -21,6 +21,7 @@ import "@babylonjs/loaders/glTF";
 import { ImportMeshAsync, TransformNode } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
 import { TRACK_RAKE_DEG, NODES } from "./stairChair.js";
+import { publicUrl } from "../../publicUrl.js";
 
 const RAD = Math.PI / 180;
 /** Folded: the seat pan lies against the back frame, a quarter turn up about its hinge. */
@@ -32,7 +33,7 @@ export const HANDLE_RISE = 0.22;
 /** How far the foot lift bar pulls forward out of the frame, in meters. Our design. */
 export const LIFT_OUT = 0.18;
 
-export async function createStairChairView(scene, { url = "/models/stair_chair.glb", toon = true, lightDir } = {}) {
+export async function createStairChairView(scene, { url = publicUrl("/models/stair_chair.glb"), toon = true, lightDir } = {}) {
   const res = await ImportMeshAsync(url, scene);
   const root = res.meshes[0];                 // glTF __root__
   const host = new TransformNode("stairChair", scene);

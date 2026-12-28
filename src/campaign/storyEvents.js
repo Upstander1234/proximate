@@ -22,6 +22,7 @@ import { applyEffects, enrollCourse, courseBlock, seasonIndex, dayOfSeason, RENT
 import { EXTRA_EVENTS } from "./events/index.js";
 import { createRelationship, adjustFriendship, adjustRomance } from "../relationships.js";
 import { scale } from "./content/difficulty.js";
+import { publicUrl } from "../publicUrl.js";
 
 export const CAST = {
   // portrait: a cut-out character picture in public/assets/characters/ (shown while they speak)
@@ -44,7 +45,7 @@ export const CAST = {
   ames: { name: "Dr. Ames", role: "ED attending", gender: "male", portrait: "ames.png" },
   rook: { name: "Rook", role: "Volunteer Rescue's station dog", gender: "male", portrait: "rook.png" },
 };
-export const portraitOf = (who) => (CAST[who]?.portrait ? `/assets/characters/${CAST[who].portrait}` : null);
+export const portraitOf = (who) => (CAST[who]?.portrait ? publicUrl(`/assets/characters/${CAST[who].portrait}`) : null);
 export const speaker = (who, g) => (who === "you" ? (g.playerFirst || "You") : CAST[who]?.name || "");
 
 const seen = (g, id) => !!g.life.seen?.[id];

@@ -3,8 +3,9 @@
 // (all ambientCG, CC0). World meshes carry UVs in meters (buildWorld worldUVs), so a
 // set's `size` is the real-world width one tile covers.
 import { Texture } from "@babylonjs/core";
+import { publicUrl } from "../../publicUrl.js";
 
-const DIR = "/textures/pbr/";
+const DIR = publicUrl("/textures/pbr/");
 // size: meters per tile, read off the ambientCG listing's stated sample size [A], or for the
 // in-house Facade* sets the real size of what they show (tools/textures/makeFacadeTextures.py);
 // tint: whether the material's own color multiplies in (false = the photo's color).

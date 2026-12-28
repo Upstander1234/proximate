@@ -28,6 +28,7 @@ import {
   randomizeDragDropItemOrder,
   randomizeOptionsTableRowOrder,
 } from "./randomize.js";
+import { publicUrl } from "../publicUrl.js";
 
 const CARD = "rounded-xl bg-slate-900 border border-slate-800 p-5";
 
@@ -44,7 +45,7 @@ function GraphicPanel({ graphic }) {
   }
   return (
     <div className="mb-4 rounded-lg border border-slate-800 bg-slate-950 p-2">
-      <img src={graphic.src} alt={graphic.alt || ""} className="w-full max-h-80 object-contain rounded" />
+      <img src={publicUrl(graphic.src)} alt={graphic.alt || ""} className="w-full max-h-80 object-contain rounded" />
       {graphic.alt && <div className="text-xs text-slate-500 mt-1 px-1">{graphic.alt}</div>}
     </div>
   );

@@ -54,6 +54,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - Touch controls: stick, drag to look, buttons and a list menu.
 - Lighter graphics settings on touch devices.
+- A build finds its models, pictures and sounds when hosted in a subfolder.
 
 ## Story mode in 3D (development page only)
 
