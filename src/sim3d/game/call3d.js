@@ -202,10 +202,23 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const dx = o.x - st.x, dz = o.y - st.y, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
     return { position: { x: st.x + ux * 25 + uz * 1.8, z: st.y + uz * 25 - ux * 1.8 }, yaw: Math.atan2(ux, uz) };
   }
+  // A shift starts in quarters (world/maps/gameMap.js picks the station): the truck stands in the
+  // bay facing the open door and the player is on foot in the day room. ?start=road puts them in the
+  // cab out on the road instead, which the dev pages and checks do by default.
+  const atStation = world && !PATROL && !ON_SCENE && MAP.homeStation && (qs.get("start") ?? (devBridge ? "road" : "station")) === "station";
+  const home = atStation ? world.rooms.get(MAP.homeStation) : null;
+  // Out of the bay door (the plan's -x), in world terms.
+  const outYaw = home ? Math.atan2(home.toW(-1, 0).x - home.toW(0, 0).x, home.toW(-1, 0).y - home.toW(0, 0).y) : 0;
+  if (home) {
+    world.interiors.keep(MAP.homeStation);
+    world.interiors.streamTo(home.rig.x, home.rig.y);
+  }
   const chassis = MeshBuilder.CreateBox("chassis", { width: 2.4, height: 2.6, depth: 7 }, scene);
   chassis.material = mat(0.92, 0.92, 0.9);
   const TYPE = AMBULANCE_TYPES[qs.get("type")] ? qs.get("type") : "III";
-  const veh = createRaycastVehicle(scene, chassis, AMBULANCE_TYPES[TYPE], world ? (ON_SCENE ? parkedPose(MAP, MAP.callAddress) : spawnOnRoad(world, MAP)) : { yaw: Number(qs.get("yaw") ?? 0) });
+  const veh = createRaycastVehicle(scene, chassis, AMBULANCE_TYPES[TYPE],
+    home ? { position: { x: home.rig.x, z: home.rig.y }, yaw: outYaw }
+      : world ? (ON_SCENE ? parkedPose(MAP, MAP.callAddress) : spawnOnRoad(world, MAP)) : { yaw: Number(qs.get("yaw") ?? 0) });
   // Driver's eye in chassis space: left seat, behind the windshield top, eye
   // height from the ground (~1.85-2.0 m in these cabs) minus the box center height.
   const EYE = { I: [-0.45, 1.78, 1.12], II: [-0.45, 1.85, 1.12], III: [-0.45, 1.92, 1.15] }[TYPE];
@@ -272,7 +285,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, hour: CALL_HOUR, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
   const parkedCars = world ? await createParkedCars(scene, world) : null;
-  // The call, loaded as data (?scen=, default `od`), at the map's call address: dispatched 15 s in (or press P).
+  // The call, loaded as data (?scen=, default `od`), at the map's call address: dispatched 15 s in, or
+  // after 90 s in quarters so there is time to look round the station (?dispatch=, or press P).
   const SCEN_KEY = qs.get("scen") ?? (PLAYABLE.includes(qs.get("onscene")) ? qs.get("onscene") : "od");
   const sc = loadScenario(SCEN_KEY);
   const { pr, Subj, Poss, staging } = sc;
@@ -282,7 +296,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const call = world ? createSliceCall(scene, {
     map: MAP, scenario: sc.S, address: MAP.callAddress,
     mdtMesh: model ? scene.meshes.find((m) => /Int_Screen/.test(m.material?.name ?? "")) ?? null : null,
-    dispatchAt: PATROL ? 0 : Number(qs.get("dispatch") ?? 15), audio: () => controls?.audioCtx ?? null, radio: () => senses.radio, roadLine: qs.get("gpsline") === "1", closed: () => closedEdges(incident),
+    // From the station the player gets time to look round before the tones drop [G].
+    dispatchAt: PATROL ? 0 : Number(qs.get("dispatch") ?? (home ? 90 : 15)), audio: () => controls?.audioCtx ?? null, radio: () => senses.radio, roadLine: qs.get("gpsline") === "1", closed: () => closedEdges(incident),
   }) : null;
   on("keydown", (e) => { if (e.code === "KeyP") call?.dispatchNow(); });
   // The call address: furnished, with the patient and whoever is with them where the scenario puts them.
@@ -1227,6 +1242,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // it stays at the wheel, and nothing on the rings or in the talk box reaches it.
   const mover = partner && partnerPerson && world && !PATROL ? createPartnerMover({ person: partnerPerson, seat: seatPartner, door: passengerPoint,
     ground: (x, z, from) => world.groundAt(x, z, from) ?? 0 }) : null;
+  // In quarters the two of you are on your feet in the day room, facing the door to the bay.
+  if (home) {
+    foot.enter({ x: home.dayRoom.x, z: home.dayRoom.y }, outYaw);
+    mover?.place(home.crew.x, home.crew.y, outYaw);
+  }
   const patientSpine = () => scenePeople.patient?.joints.Spine.getAbsolutePosition();
   // The seated partner gestures for as long as their line takes to say (partnerMover.js `speaking`).
   // Timed here, not from the people at the scene, so it also works before anyone is on scene.
@@ -1248,7 +1268,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const partnerLooked = (ctx) => !!(!PATROL && partner && partnerPerson && ctx.mesh && ctx.distance <= HEARING_M && isUnder(ctx.mesh, partnerPerson.root));
   const partnerTalk = partner ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
     // What the partner can see of the patient, which is what the family sees: call/patientSigns.js.
-    signs: () => signsInLight(patientRt.pres.signs, seesColor()), pr: sc.pr, seated: () => mover?.mode === "seat", away: () => partnerAway(),
+    // Nothing before the crew is on scene: they have not seen the patient.
+    signs: () => (patientRt.state.onSceneAt == null ? null : signsInLight(patientRt.pres.signs, seesColor())), pr: sc.pr, seated: () => mover?.mode === "seat", away: () => partnerAway(),
     order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
   function partnerSpeaks(lines) {
     for (const l of lines) {
@@ -1523,7 +1544,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const active = new Set(world.interiors.active);
     for (const [id, list] of residents) if (!active.has(id)) { list?.forEach((q) => q.dispose()); residents.delete(id); }
     for (const id of active) {
-      if (residents.has(id) || id === MAP.callAddress || residents.size >= 8) continue;
+      if (residents.has(id) || id === MAP.callAddress || (home && id === MAP.homeStation) || residents.size >= 8) continue;
       const rooms = world.rooms.get(id);
       const spots = Object.entries(rooms).filter(([k, v]) => v?.x !== undefined && v?.y !== undefined && /living|sales|counter|dayRoom|lobby|triage|room1a|corridor/.test(k)).slice(0, 2);
       residents.set(id, null);

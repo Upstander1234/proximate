@@ -89,6 +89,7 @@ const CASES = [
   ["hospital", { w: 70, d: 45 }], ["hospital", { w: 50, d: 34 }],
   ["emsStation", { w: 30, d: 22 }], ["fireStation", { w: 34, d: 24 }],
   ["school", { w: 60, d: 40 }], ["police", { w: 26, d: 20 }], ["apartment", { w: 24, d: 18 }],
+  ["quarters", { w: 24, d: 34 }],
 ];
 
 for (const [type, fp] of CASES) {
@@ -119,10 +120,12 @@ for (const [type, fp] of CASES) {
   // must put a room out of reach. (A building with a second way in, like the
   // hospital's ambulance entrance or the station's bay door, would otherwise hide
   // a sealed doorway behind the other door.)
-  const oneWayIn = [{ axis: "z", fixed: L.X, a: -L.Z, b: L.Z, gaps: L.shellDoors.px },
-    { axis: "z", fixed: -L.X, a: -L.Z, b: L.Z, gaps: [] },
-    { axis: "x", fixed: L.Z, a: -L.X, b: L.X, gaps: [] },
-    { axis: "x", fixed: -L.Z, a: -L.X, b: L.X, gaps: [] }, ...L.walls];
+  // (The player's station has its street door on the -x side, beside the bay.)
+  const front = (side) => (side !== L.streetDoor.side ? [] : L.shellDoors[side].filter(([g0, g1]) => Math.abs((g0 + g1) / 2 - L.streetDoor.at) < 1e-9));
+  const oneWayIn = [{ axis: "z", fixed: L.X, a: -L.Z, b: L.Z, gaps: front("px") },
+    { axis: "z", fixed: -L.X, a: -L.Z, b: L.Z, gaps: front("mx") },
+    { axis: "x", fixed: L.Z, a: -L.X, b: L.X, gaps: front("pz") },
+    { axis: "x", fixed: -L.Z, a: -L.X, b: L.X, gaps: front("mz") }, ...L.walls];
   const doored = L.walls.filter((w) => (w.gaps ?? []).length);
   if (doored.length) {
     const r1 = reachable(L, oneWayIn);

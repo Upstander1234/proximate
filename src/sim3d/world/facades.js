@@ -722,22 +722,31 @@ function acUnits(ctx, shown) {
 /** Fire and EMS stations: framed bay doors, a colored band, the department's red or blue. */
 function station(ctx, kind) {
   const { F, pieces, h } = ctx;
+  const open = ctx.rec.layout.bayDoorH; // a bay that can be driven through: nothing hangs in its opening
   const band = kind === "fire" ? "#A8302A" : "#2A4F7A";
   for (const s of SIDES) {
     if (ctx.hidden.has(s)) continue;
     const Fs = F[s];
     // The department's stripe, just over the ground floor windows (clear of the storey above).
-    pieces.push(wallBox(Fs, -Fs.half - OUT, Fs.half + OUT, HEAD + 0.45, Math.min(h - 0.3, HEAD + 0.95), OUT, OUT + 0.05, "fx_trim", band));
+    let from = -Fs.half - OUT;
+    for (const [g0, g1] of open ? [...ctx.doors(s)].sort((p, q) => p[0] - q[0]) : []) {
+      if (g1 - g0 < 3) continue;
+      pieces.push(wallBox(Fs, from, g0, HEAD + 0.45, Math.min(h - 0.3, HEAD + 0.95), OUT, OUT + 0.05, "fx_trim", band));
+      from = g1;
+    }
+    pieces.push(wallBox(Fs, from, Fs.half + OUT, HEAD + 0.45, Math.min(h - 0.3, HEAD + 0.95), OUT, OUT + 0.05, "fx_trim", band));
     for (const [g0, g1] of ctx.doors(s)) {
       if (g1 - g0 < 3) continue;
       const top = 4.3; // [A] apparatus door about 4.3 m (14 ft) high; the shell's opening is 2.1 m
       pieces.push(wallBox(Fs, g0 - 0.3, g0, 0, top + 0.3, OUT, OUT + 0.15, "fx_stone", "#D8D4CC"));
       pieces.push(wallBox(Fs, g1, g1 + 0.3, 0, top + 0.3, OUT, OUT + 0.15, "fx_stone", "#D8D4CC"));
       pieces.push(wallBox(Fs, g0 - 0.3, g1 + 0.3, top, top + 0.3, OUT, OUT + 0.15, "fx_stone", "#D8D4CC"));
-      // The roll-up door's upper panels with their window band, above the opening the shell cut.
-      pieces.push(wallBox(Fs, g0, g1, DOOR_H + 0.05, top, OUT - 0.05, OUT + 0.02, "fx_trim", kind === "fire" ? "#B8322B" : "#E9E6DE"));
-      for (let y = DOOR_H + 0.5; y < top; y += 0.55) pieces.push(wallBox(Fs, g0, g1, y - 0.015, y + 0.015, OUT + 0.02, OUT + 0.04, "fx_trim", "#8A8A85"));
-      pieces.push(wallBox(Fs, g0 + 0.3, g1 - 0.3, top - 0.9, top - 0.6, OUT + 0.02, OUT + 0.04, "glass", "#FFFFFF"));
+      if (!open) {
+        // The roll-up door's upper panels with their window band, above the opening the shell cut.
+        pieces.push(wallBox(Fs, g0, g1, DOOR_H + 0.05, top, OUT - 0.05, OUT + 0.02, "fx_trim", kind === "fire" ? "#B8322B" : "#E9E6DE"));
+        for (let y = DOOR_H + 0.5; y < top; y += 0.55) pieces.push(wallBox(Fs, g0, g1, y - 0.015, y + 0.015, OUT + 0.02, OUT + 0.04, "fx_trim", "#8A8A85"));
+        pieces.push(wallBox(Fs, g0 + 0.3, g1 - 0.3, top - 0.9, top - 0.6, OUT + 0.02, OUT + 0.04, "glass", "#FFFFFF"));
+      }
       // Bollards each side of the bay, painted yellow. [A] steel pipe about 0.15 m, 1.1 m high.
       for (const x of [g0 - 0.5, g1 + 0.5]) {
         const [cx, cz] = at(Fs, x, OUT + 0.4);

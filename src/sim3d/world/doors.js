@@ -374,6 +374,7 @@ const planType = (b) => b.interior ?? b.kind ?? b.type;
 export function planDoor(b, world) {
   const { w, d, rot = 0 } = b.footprint, floors = b.floors ?? 1, type = planType(b);
   const base = interiorLayout(type, { w, d, rot }, floors);
+  if (base.ownDoor) return { footprint: b.footprint, door: base.streetDoor, turn: 0 }; // the plan says where its door goes
   const hadStair = !!base.stair;
   // A walk-up's plan is built round its stair and its street door is always mid +x (walkUpPlan.js),
   // so its door cannot move to another wall: only the whole building turns, and only while the

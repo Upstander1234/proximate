@@ -13,6 +13,21 @@ const PLANS = {
     for (let x = q + 1.3; x < X - 1.2; x += 2.4) out.push([x, -Z + 1.1, 0.95, 2.0, 0.5, CLOTH], [x, -Z + 1.1, 0.95, 2.0, 0.12, CLOTH, 1.5]);
     return out;
   },
+  quarters(X, Z) {
+    const q = X - 8, out = [];
+    for (const z of [-Z + 0.45, Z - 0.45]) for (let x = -X + 1.6; x < q - 1.2; x += 0.65) out.push([x, z, 0.6, 0.55, 1.9, RED]); // gear lockers down both bay walls
+    for (let z = -Z + 3; z < -3; z += 2.2) out.push([q - 0.4, z, 0.6, 1.8, 1.8, METAL]);                 // supply shelving
+    for (let z = 5; z < Z - 3; z += 2.2) out.push([q - 0.4, z, 0.6, 1.8, 1.8, METAL]);
+    // Day room: kitchen along the bay wall, a table with its chairs, couches facing a TV, a desk.
+    out.push([q + 0.45, Z - 4, 0.65, 3.0, 0.9, WHITE], [q + 0.5, Z - 1.5, 0.75, 0.8, 1.8, METAL]);
+    out.push([q + 3.5, 9, 1.2, 2.4, 0.75, WOOD]);
+    for (const x of [q + 2.6, q + 4.4]) for (const z of [8.3, 9.7]) out.push([x, z, 0.45, 0.45, 0.45, DARK]);
+    out.push([X - 2.6, 12, 0.9, 2.2, 0.45, CLOTH], [X - 3.05, 12, 0.2, 2.2, 0.9, CLOTH], [X - 0.2, 12, 0.1, 1.5, 0.9, DARK, 0.8]);
+    out.push([X - 0.5, 5, 0.7, 1.6, 0.75, WOOD], [X - 0.35, 5, 0.1, 0.6, 0.45, DARK, 0.75], [X - 1.3, 5, 0.45, 0.45, 0.45, DARK]); // desk, screen, chair
+    // Bunk room: bunk beds and a locker each.
+    for (let x = q + 1.3; x < X - 1.2; x += 2.4) out.push([x, -Z + 1.1, 0.95, 2.0, 0.5, CLOTH], [x, -Z + 1.1, 0.95, 2.0, 0.12, CLOTH, 1.5], ...(Math.abs(x - (X - 4)) > 1 ? [[x, -0.45, 0.6, 0.55, 1.9, METAL]] : [])); // none across the door
+    return out;
+  },
   business(X, Z) {
     const out = [];
     for (let x = -X + 7; x < X - 7; x += 2.4) out.push([x, 0, 0.5, Math.max(1, 2 * Z - 3.6), 1.5, METAL]);
