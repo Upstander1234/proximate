@@ -34,7 +34,7 @@ Which list an item sits in is an estimate.
 - Vehicles, what is left of the realism pass: the Type III cab inside, the Type I and II ambulances (`ambulance_types12.py`, not rebuilt yet; use `vehicle_detail.py`), police and fire vehicles, and better civilian cars.
 - Body camera look: compare it with the reference footage on a real screen, and measure its frame rate on a real GPU.
 - Photoreal look: every object, the patient body, no placeholders.
-- Photoreal lighting and materials, next: glossy porcelain and car paint, cloth and wood textures on the furniture (the models are flat and fully matte); measure the new contact shading's frame cost on a real graphics card; in a software test browser the road drew as grass from a low camera behind the ambulance, check that on a real screen.
+- Photoreal lighting and materials, next: check the porcelain and car paint gloss on a real screen; measure the new contact shading's frame cost on a real graphics card; in a software test browser the road drew as grass from a low camera behind the ambulance, check that on a real screen.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).

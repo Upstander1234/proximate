@@ -8,6 +8,7 @@ import {
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { surfaceFor, worldUVs } from "../../render/surfaces.js";
+import { finishModel } from "../../render/finishes.js";
 import { publicUrl } from "../../../publicUrl.js";
 
 export const linear = (hex) => Color3.FromHexString(hex).toLinearSpace();
@@ -121,7 +122,7 @@ export function createStage(canvas, { background = "#aebfcd" } = {}) {
    * meters (a null keeps that axis in proportion to the height). Length runs along z.
    */
   async function model(url, at, size, { rotY = 0, turn = 0, parent = null, recolor = {} } = {}) {
-    if (!models.has(url)) models.set(url, LoadAssetContainerAsync(publicUrl(url), scene));
+    if (!models.has(url)) models.set(url, LoadAssetContainerAsync(publicUrl(url), scene).then((c) => finishModel(c, url)));
     const container = await models.get(url);
     if (scene.isDisposed) return null;
     const inst = container.instantiateModelsToScene((n) => n, false, { doNotInstantiate: true });

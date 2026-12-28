@@ -8,6 +8,7 @@ import { furnishHouse } from "../world/furnish.js";
 import { FLOOR_TOP } from "../world/interiors.js";
 import { apartmentStations } from "./apartmentPlan.js";
 import { publicUrl } from "../../publicUrl.js";
+import { finishModel } from "../render/finishes.js";
 
 const WARDROBE_H = 1.9; // [A] freestanding wardrobe, about 75 in
 const FRONT_WALL_T = 0.12; // story_common.py shell()
@@ -45,7 +46,8 @@ export async function furnishApartment(scene, room) {
     for (const mesh of holder.getChildMeshes()) mesh.isPickable = false;
   }
   if (furniture) return root;
-  const c = await LoadAssetContainerAsync(publicUrl("/models/library/furniture/bookcaseClosedDoors.glb"), scene);
+  const url = "/models/library/furniture/bookcaseClosedDoors.glb";
+  const c = finishModel(await LoadAssetContainerAsync(publicUrl(url), scene), url);
   const inst = c.instantiateModelsToScene((n) => `${n}_wardrobe`, false);
   const holder = new TransformNode("f_wardrobe", scene);
   holder.parent = root;

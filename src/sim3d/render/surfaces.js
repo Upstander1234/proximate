@@ -29,6 +29,29 @@ const SETS = {
   sidewalk: { id: "Sidewalk", size: 3, tint: false },
 };
 
+// Near-white grain and weave that multiply a piece's own color (tools/textures/makeFurnitureTextures.py).
+// level: 1 over the map's mean linear value, so the texture does not darken the color.
+const DETAIL = {
+  furnWood: { id: "FurnitureWood", size: 0.6, level: 1.33 },
+  furnCloth: { id: "FurnitureCloth", size: 0.2, level: 1.25 },
+};
+// The room boxes (furniture.js) painted its WOOD and CLOTH.
+const DETAIL_RULES = [[/^w_furn_#8A6A48$/, "furnWood", 0.45], [/^w_furn_#4F6070$/, "furnCloth", 0.95]];
+
+const details = new WeakMap(); // scene -> Map(set and UV scale -> texture)
+/** The detail texture `set` for a mesh whose UVs are in units of `metersPerUV` meters. */
+export function detailTexture(scene, set, metersPerUV = 1) {
+  let c = details.get(scene);
+  if (!c) details.set(scene, c = new Map());
+  const key = `${set}|${metersPerUV}`, s = DETAIL[set];
+  if (!c.has(key)) {
+    const t = new Texture(`${DIR}${s.id}_Color.jpg`, scene, false, false, Texture.TRILINEAR_SAMPLINGMODE);
+    t.uScale = t.vScale = metersPerUV / s.size; t.anisotropicFilteringLevel = 4; t.level = s.level;
+    c.set(key, { texture: t });
+  }
+  return c.get(key);
+}
+
 // World material name (buildWorld's `w_<key>`) -> set. Order matters: first match wins.
 const RULES = [
   [/^w_ground$/, "grass"],
@@ -82,6 +105,8 @@ function textures(scene, key) {
 
 /** A function that dresses a PBR material for `name`, or null when the name has no set. */
 export function surfaceFor(scene, name) {
+  const detail = DETAIL_RULES.find(([re]) => re.test(name));
+  if (detail) return (m) => { m.albedoTexture = detailTexture(scene, detail[1]).texture; m.roughness = detail[2]; };
   const key = pick(name);
   if (!key) return null;
   return (m) => {
