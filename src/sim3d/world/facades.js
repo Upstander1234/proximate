@@ -361,7 +361,54 @@ export function facade(rec, st, site) {
   if (kit.flag) flagpole(ctx);
   if (kit.ambulanceCanopy) ambulanceCanopy(ctx);
   if (rec.type === "hospital" && floors >= 5) helipad(ctx);
-  return { pieces, solids };
+  const next = site.neighbors ?? [];
+  return next.length ? { pieces: clipToNeighbors(pieces, next), solids: solids.filter((s) => !next.some((n) => within(n, s[0], s[2], s[1] - s[4] / 2))) } : { pieces, solids };
+}
+
+// ---- keeping out of the building next door --------------------------------------------------------
+const SEAM = 0.05; // m: footprints drawn wall to wall may overlap by a rounding's worth
+const within = (n, x, z, y, r = 0) => y < n.h && x > n.x0 + SEAM - r && x < n.x1 - SEAM + r && z > n.z0 + SEAM - r && z < n.z1 - SEAM + r;
+
+/**
+ * Cornices, eaves, balconies and canopies reach past the footprint, so in a tight row they ran into
+ * the building next door and the two surfaces fought. Cut every piece back to the neighbor's wall.
+ * neighbors: [{ x0, x1, z0, z1, h }] in this building's local frame; h is how high each one stands.
+ */
+export function clipToNeighbors(pieces, neighbors) {
+  const out = [];
+  for (const piece of pieces) {
+    let p = piece;
+    for (const n of neighbors) {
+      if (!p) break;
+      if (p.b) p = clipBox(p, n);
+      else if (p.tris) {
+        if (p.tris.some(([x, y, z]) => within(n, x, z, y))) p = { ...p, tris: p.tris.map((v) => (within(n, v[0], v[2], v[1]) ? outOf(n, v) : v)) };
+      } else {
+        const [x, z, r, y0] = p.cyl ?? p.cone;
+        if (within(n, x, z, y0, r)) p = null;
+      }
+    }
+    if (p) out.push(p);
+  }
+  return out;
+}
+/** The point moved to the nearest wall of the neighbor it is in. */
+function outOf(n, [x, y, z]) {
+  const moves = [[n.x0 + SEAM - x, 0], [n.x1 - SEAM - x, 0], [0, n.z0 + SEAM - z], [0, n.z1 - SEAM - z]];
+  const [dx, dz] = moves.reduce((a, b) => (Math.abs(b[0] + b[1]) < Math.abs(a[0] + a[1]) ? b : a));
+  return [x + dx, y, z + dz];
+}
+function clipBox(p, n) {
+  const [x0, x1, y0, y1, z0, z1] = p.b, nx0 = n.x0 + SEAM, nx1 = n.x1 - SEAM, nz0 = n.z0 + SEAM, nz1 = n.z1 - SEAM;
+  if (y0 >= n.h || x1 <= nx0 || x0 >= nx1 || z1 <= nz0 || z0 >= nz1) return p;
+  // What is left on each side of the neighbor; keep the biggest. A tipped box (an awning) is only
+  // shortened along the line it tips about, so its slope stays where it was.
+  const cuts = [];
+  if (p.r?.axis !== "z") cuts.push([x0, Math.min(x1, nx0), y0, y1, z0, z1], [Math.max(x0, nx1), x1, y0, y1, z0, z1]);
+  if (p.r?.axis !== "x") cuts.push([x0, x1, y0, y1, z0, Math.min(z1, nz0)], [x0, x1, y0, y1, Math.max(z0, nz1), z1]);
+  const size = (b) => Math.max(0, b[1] - b[0]) * Math.max(0, b[5] - b[4]);
+  const best = cuts.filter((b) => b[1] - b[0] > 0.004 && b[5] - b[4] > 0.004).sort((a, b) => size(b) - size(a))[0];
+  return best ? { ...p, b: best } : null;
 }
 
 // A piece may not stand in a doorway: nothing below head height in line with a door gap, however

@@ -47,11 +47,12 @@ const PARKED_KINDS = ["sedan", "sedan", "sedan", "suv", "suv", "suv2", "truck"];
  * road: { id, ax, ay, ux, uy, s0, s1, width, lanes, type, zone, bridge } (map coordinates; s0..s1 is
  *   the run between the junction pads).
  * opts.blocked(x, y, pad): something is already there (a building, another road, water, rail).
+ * opts.hits(prop): a piece of the prop, as drawn, would stand inside a building.
  * opts.keepOut: [{ x, y, r, inner }] places a call, a crew or a patient has to get in and out of:
  *   no car parks within r, nothing at all stands within inner.
  * Returns { props: [{ k, x, z, rotY, v, len? }], cars: [{ kind, x, z, yaw, tint }] }.
  */
-export function planStreet(road, { blocked = () => false, keepOut = [] } = {}) {
+export function planStreet(road, { blocked = () => false, hits = () => false, keepOut = [] } = {}) {
   const props = [], cars = [];
   const { ax, ay, ux, uy, s0, s1, width, type, zone, bridge, lanes = type === "arterial" ? 4 : 2 } = road;
   // Narrow Tokyo blocks are short and have no parking: less is kept clear at their corners.
@@ -70,11 +71,20 @@ export function planStreet(road, { blocked = () => false, keepOut = [] } = {}) {
   function put(k, side, s, inset, extra = {}, halfLen = 0.5) {
     if (s < s0 + corner || s > s1 - corner) return false;
     if (taken[side].some(([t, h]) => Math.abs(t - s) < h + halfLen)) return false;
-    const p = at(s, side * (half + inset));
-    if (!open(p, narrow ? 0.1 : 0.4)) return false;
-    taken[side].push([s, halfLen]);
-    props.push({ k, x: p.x, z: p.y, rotY: Math.atan2(-side * uy, side * ux), v: Math.floor(rnd() * 1000), ...extra });
-    return true;
+    if (!open(at(s, side * (half + inset)), narrow ? 0.1 : 0.4)) return false;
+    const v = Math.floor(rnd() * 1000), rotY = Math.atan2(-side * uy, side * ux);
+    // Where buildings come close to the curb, a prop gives way: a smaller crown leaning over the
+    // road, arms offset to the road side, or nearer the curb. If none of that clears the wall it
+    // is left out.
+    for (const [d, more] of placements(k, inset)) {
+      const p = at(s, side * (half + d));
+      const prop = { k, x: p.x, z: p.y, rotY, v, ...extra, ...more };
+      if (hits(prop)) continue;
+      taken[side].push([s, halfLen]);
+      props.push(prop);
+      return true;
+    }
+    return false;
   }
   const len = s1 - s0;
 
@@ -93,8 +103,12 @@ export function planStreet(road, { blocked = () => false, keepOut = [] } = {}) {
     for (let s = s0 + corner + 1; s <= s1 - corner; s += 32) {
       if (!put("pole", -1, s, 0.4)) { prev = null; continue; }
       // A pole on side -1 has local +x running from b to a, back toward the previous pole.
-      if (prev !== null) props[props.length - 1].len = s - prev;
-      prev = s;
+      const pole = props[props.length - 1];
+      if (prev !== null) {
+        const wired = { ...pole, len: s - prev.s, prevArm: prev.arm };
+        if (!hits(wired)) Object.assign(pole, wired);
+      }
+      prev = { s, arm: pole.arm ?? 0 };
     }
   }
   // Street lamps: both sides staggered on an arterial, one side then the other elsewhere.
@@ -106,7 +120,10 @@ export function planStreet(road, { blocked = () => false, keepOut = [] } = {}) {
   if (type === "shoppingStreet") {
     for (let s = s0 + corner + 3; s <= s1 - corner - 1; s += 13) {
       const p = at(s, 0);
-      if (open(p, 0)) props.push({ k: "bunting", x: p.x, z: p.y, rotY: Math.atan2(ux, uy), v: Math.floor(rnd() * 1000), len: width + 1 });
+      if (open(p, 0)) {
+        const line = { k: "bunting", x: p.x, z: p.y, rotY: Math.atan2(ux, uy), v: Math.floor(rnd() * 1000), len: width + 0.5 };
+        if (!hits(line)) props.push(line);
+      }
     }
     for (const side of [1, -1]) for (let s = s0 + corner + 1; s <= s1 - corner; s += 4.5) {
       const roll = rnd();
@@ -147,6 +164,19 @@ export function planStreet(road, { blocked = () => false, keepOut = [] } = {}) {
   return { props, cars };
 }
 
+// How a prop may give way to a wall behind it, in the order tried: [inset from the curb, changes].
+// Crowns: s scales the radius, dz moves the crown toward the road (never further than the widest
+// crown already reaches). Poles: arm moves the crossarms and wires toward the road.
+const CROWNS = [[1, 0], [1, 0.5], [0.75, 0.6], [0.55, 0.8], [0.4, 0.9]];
+const MIN_INSET = { bin: 0.38, bench: 0.35, planter: 0.3, news: 0.28, mail: 0.34, vending: 0.42, carts: 0.43, aframe: 0.35, nobori: 0.45, lamp: 0.25, hydrant: 0.28, shelter: 0.65 };
+function placements(k, inset) {
+  if (k === "tree") return [...CROWNS.map(([s, dz]) => [inset, { s, dz }]), [0.45, { s: 0.4, dz: 1 }]];
+  if (k === "yardTree") return CROWNS.map(([s]) => [inset, { s }]).filter((_, i, a) => i === 0 || a[i][1].s !== a[i - 1][1].s);
+  if (k === "pole") return [[inset, {}], [inset, { arm: 0.4 }], [inset, { arm: 0.75 }], [0.2, { arm: 0.8 }]];
+  const near = MIN_INSET[k];
+  return near && near < inset ? [[inset, {}], [near, {}]] : [[inset, {}]];
+}
+
 // ---- Yards: what grows and stands round a house ----
 const YARD_ZONES = new Set(["residential", "la", "suburb", "campus", "medical"]);
 export const hasYard = (bld) => (bld.type === "house" || bld.type === "apartment") && YARD_ZONES.has(bld.zone);
@@ -157,7 +187,7 @@ export const hasYard = (bld) => (bld.type === "house" || bld.type === "apartment
  * gaps, buildWorld's shellDoors). opts.blocked(x, y, pad) as for planStreet, roads counted whole
  * with their sidewalks.
  */
-export function planYard(house, { blocked = () => false, keepOut = [] } = {}) {
+export function planYard(house, { blocked = () => false, hits = () => false, keepOut = [] } = {}) {
   const props = [];
   const { id, pos, rotY, X, Z, front, doors = {} } = house;
   if (!front) return props;
@@ -167,13 +197,24 @@ export function planYard(house, { blocked = () => false, keepOut = [] } = {}) {
   const open = (p, pad) => !inside(p) && !blocked(p.x, p.y, pad);
   const half = (side) => (side === "px" || side === "mx" ? Z : X);
   const clearOfDoor = (side, at) => !(doors[side] ?? []).some(([g0, g1]) => at > g0 - 0.9 && at < g1 + 0.9);
-  const push = (k, p, turn = 0) => props.push({ k, x: p.x, z: p.y, rotY: rotY + turn, v: Math.floor(rnd() * 1000) });
+  // A tree too wide for its spot gets a smaller crown; anything still in a wall is left out.
+  // Foundation shrubs are meant to touch their own house, so that wall does not count for them.
+  const push = (k, p, turn = 0, own = null) => {
+    const v = Math.floor(rnd() * 1000);
+    for (const [, more] of placements(k, 0)) {
+      const prop = { k, x: p.x, z: p.y, rotY: rotY + turn, v, ...more };
+      if (hits(prop, own)) continue;
+      props.push(prop);
+      return true;
+    }
+    return false;
+  };
   // Foundation planting on the street side, clear of the door.
   const turn = { px: Math.PI / 2, mx: -Math.PI / 2, pz: 0, mz: Math.PI }[front];
   for (let at = -half(front) + 0.9; at <= half(front) - 0.9; at += 1.7) {
     if (rnd() > 0.55 || !clearOfDoor(front, at)) continue;
     const p = toW(sidePoint(front, X, Z, at, 0.45));
-    if (!inside(p)) push("shrub", p, turn);
+    if (!inside(p)) push("shrub", p, turn, id);
   }
   const back = { px: "mx", mx: "px", pz: "mz", mz: "pz" }[front];
   const spot = (min, max, pad) => {
@@ -221,6 +262,22 @@ const LEAVES = ["#4E7A45", "#5C8548", "#466B3C", "#6B8A3F"];
 const NEWS = ["#2F5D8C", "#9A3B33", "#D0A62C", "#2E3236"];
 const AWN = ["#8E3B36", "#2F4A3A", "#23457A", "#C98A2B"];
 
+/** The ground rectangle [x0, x1, z0, z1] each raised piece of a prop covers, in its local frame. */
+export function propBounds(p) {
+  const out = [];
+  for (const q of propPieces(p)) {
+    if (q.b) { if (q.b[3] > CURB_Y + 0.05) out.push([q.b[0], q.b[1], q.b[4], q.b[5]]); continue; }
+    if (q.tris) {
+      const xs = q.tris.map((v) => v[0]), zs = q.tris.map((v) => v[2]);
+      out.push([Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]);
+      continue;
+    }
+    const [x, z, r] = q.cyl ?? q.cone;
+    out.push([x - r, x + r, z - r, z + r]);
+  }
+  return out;
+}
+
 /** Pieces of one planned prop, in its local frame (x along the curb, +z toward the road). */
 export function propPieces(p) {
   const rnd = seeded(p.v * 7919 + 13), pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -231,18 +288,21 @@ export function propPieces(p) {
       box(T, "#E9E4C9", -0.15, 0.15, 7.27, 7.3, 1.56, 2.04),
     ];
     case "tree": {
-      const tall = 2.5 + rnd() * 0.9, leaf = pick(LEAVES), r = 1.2 + rnd() * 0.6;
-      return [
+      const tall = 2.5 + rnd() * 0.9, leaf = pick(LEAVES), r = (1.2 + rnd() * 0.6) * (p.s ?? 1);
+      const lean = Math.min(p.dz ?? 0, Math.max(0, 1.8 - r)); // m toward the road
+      const crown = [
         box(T, "#4A3B2C", -0.55, 0.55, 0, 0.015, -0.5, 0.5),
         cyl(T, "#5E4632", 0, 0, 0.13, 0, tall, 6),
         leafBall(leaf, 0, tall + r * 0.7, 0, r, rnd),
         leafBall(leaf, (rnd() - 0.5) * r, tall + r * 1.35, (rnd() - 0.5) * r * 0.6, r * 0.75, rnd, false),
         leafBall(leaf, (rnd() - 0.5) * r * 1.4, tall + r * 0.55, (rnd() - 0.5) * r * 0.6, r * 0.65, rnd, false),
       ];
+      if (lean) for (const ball of crown.slice(2)) { for (const t of ball.tris) t[2] += lean; ball.in[2] += lean; }
+      return crown;
     }
     case "yardTree": {
       // Grows from the ground, not the sidewalk.
-      const tall = 1.8 + rnd() * 1.6, leaf = pick(LEAVES), r = 1.3 + rnd() * 1.1;
+      const tall = 1.8 + rnd() * 1.6, leaf = pick(LEAVES), r = (1.3 + rnd() * 1.1) * (p.s ?? 1);
       return [
         { k: T, c: "#5E4632", cyl: [0, 0, 0.14, 0, tall], n: 6 },
         leafBall(leaf, 0, tall + r * 0.6 - Y, 0, r, rnd),
@@ -273,10 +333,16 @@ export function propPieces(p) {
       return out;
     }
     case "pole": {
-      const out = [cyl(T, "#6B5440", 0, 0, 0.15, 0, 9.6, 7), box(T, "#5E4A38", -0.06, 0.06, 9.1, 9.22, -0.8, 0.8)];
-      for (const z of [-0.7, 0, 0.7]) out.push(cyl(T, "#7FA6A0", 0, z, 0.04, 9.22, 9.34, 6));
+      const arm = p.arm ?? 0;
+      const out = [cyl(T, "#6B5440", 0, 0, 0.15, 0, 9.6, 7), box(T, "#5E4A38", -0.06, 0.06, 9.1, 9.22, arm - 0.8, arm + 0.8)];
+      for (const z of [-0.7, 0, 0.7]) out.push(cyl(T, "#7FA6A0", 0, z + arm, 0.04, 9.22, 9.34, 6));
       if (p.v % 4 === 0) out.push(cyl(M, "#8C9298", 0, 0.38, 0.24, 7.6, 8.4));
-      if (p.len) for (const z of [-0.7, 0, 0.7]) out.push(box(T, "#1E1E22", 0, p.len, 9.3, 9.32, z - 0.01, z + 0.01));
+      if (p.len) for (const z of [-0.7, 0, 0.7]) {
+        // Wires run from this pole's arm to the previous one's, which may be set differently.
+        const a = z + arm, b = z + (p.prevArm ?? arm), h = Y + 9.31;
+        if (Math.abs(a - b) < 0.001) out.push(box(T, "#1E1E22", 0, p.len, 9.3, 9.32, a - 0.01, a + 0.01));
+        else out.push({ k: T, c: "#1E1E22", tris: [[0, h, a - 0.01], [p.len, h, b - 0.01], [p.len, h, b + 0.01], [0, h, a - 0.01], [p.len, h, b + 0.01], [0, h, a + 0.01]], in: [p.len / 2, h + 1, (a + b) / 2] });
+      }
       return out;
     }
     case "hydrant": {
