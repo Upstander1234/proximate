@@ -385,7 +385,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const r = 8 + crowdRng() * 14, a0 = crowdRng() * Math.PI * 2, cx = (crowdRng() - 0.5) * 30, cz = 20 + crowdRng() * 40;
     peds.push({ p, r, a: a0, cx, cz, v: 1.1 + crowdRng() * 0.4, dir: crowdRng() < 0.5 ? 1 : -1, phase: 0 });
   }
-  const crowd = world ? createCrowd({ roads: world.roads, rng: crowdRng, count: nPeds, focus: { x: chassis.position.x, z: chassis.position.z } }) : null;
+  const crowd = world ? createCrowd({ roads: world.roads, rng: crowdRng, count: nPeds, focus: { x: chassis.position.x, z: chassis.position.z }, inBuilding: world.inBuilding }) : null;
   function stepPeds(dt) {
     if (crowd) {
       const eye = scene.activeCamera?.globalPosition;

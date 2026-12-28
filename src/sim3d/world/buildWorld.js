@@ -1577,7 +1577,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // The first chunks, round the station, before the first frame.
   if (station) streamGeometry(station.x, station.y, preload, true);
   if (station && preload > 0) streamStreet(station.x, station.y, Math.min(preload, STREET_ON), true);
-  return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, groundAt, pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
+  return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, inBuilding, groundAt, pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
     // Which buildings are furnished right now, and who decides.
     doors,
     /** The built walk-up in a building, while its fit-out is up: its doors, props and stairs. */

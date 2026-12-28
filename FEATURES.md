@@ -64,6 +64,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Every building can be walked into. Detailed fronts for each kind of building.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
+- Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - Sound of rooms, streets and footsteps, lighting by time of day.
@@ -95,9 +96,10 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Go on shift: medical simulation with 188 scenarios, scope of practice, protocols, crew orders, arriving units, hands-on procedure minigames, transport and debrief.
 - Custom scenario builder, co-op, monitor alarms, indication checks on procedures, a crash screen.
 - Story mode (Zero-To-Hero): an open week in Northwood with school paths, jobs, courses and certifications, rent and money, transport, a phone, a town map and 27 content packs (dating, family, health, business, travel and more).
-- Story mode buttons show what an activity really costs on your difficulty, and money always reads with two decimals.
+- Story mode buttons show what an activity really costs on your difficulty, "Can't afford it" goes by that same price, and money always reads with two decimals.
 - Transport destinations: the community option goes to the nearest general ED, specialty options go to the most capable center, and the debrief no longer faults you when two options lead to the same hospital.
 - Story progress in the open week is saved as it happens, so a reload keeps it.
+- The unit screen shows once, when an arriving unit first takes command from you. Later arrivals are log lines.
 
 ## Physiology engine
 

@@ -6758,25 +6758,24 @@ export default function App({onHome,onOpen3d,embed}={}){
   }
 
   /* ═══ NEW UNIT ═══ */
-  if(unitScreenShows(g)){const {unit:u}=g.newUnit; const iCommand=L>=g.commandLevel; const boss=g.commander;
+  // Raised only when an arrival takes command from the player (src/call/unitArrivals.js).
+  if(unitScreenShows(g)){const {unit:u}=g.newUnit; const boss=g.commander;
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:560,margin:"0 auto",paddingTop:100}}>
-      <div className="f1 p-6 rounded" style={{background:C.panel,border:`1px solid ${iCommand?C.hr:C.amber}`}}>
-        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:iCommand?C.hr:C.amber,marginBottom:12}}>UNIT ON SCENE</div>
+      <div className="f1 p-6 rounded" style={{background:C.panel,border:`1px solid ${C.amber}`}}>
+        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.amber,marginBottom:12}}>UNIT ON SCENE</div>
         <div style={{fontSize:20,fontWeight:600}}>{u.name}</div>
         <div style={{fontSize:13,color:C.dim,marginTop:6,lineHeight:1.7}}>
-          {u.label} — {u.personnel.map(p=>p.pilot?"Pilot":LEVELS[p.level].name).join(", ")}.
+          {u.label}: {u.personnel.map(p=>p.pilot?"Pilot":LEVELS[p.level].name).join(", ")}.
           {u.solo?" They arrived alone.":""}</div>
         <div style={{fontSize:13.5,color:C.text,marginTop:14,lineHeight:1.7}}>
-          {iCommand
-            ? "They are looking at you. You are the medical commander — they do what you tell them, within their licence."
-            : `${boss?.name} outranks you and has assumed medical command. Until control returns, you carry out the order.`}
+          {`${boss?.name} outranks you and has assumed medical command. Until control returns, you carry out the order.`}
         </div>
-        {!iCommand&&g.forcedTask&&<div className="mt-3 p-3 rounded" style={{background:"#1A1510",border:`1px solid ${C.amber}`}}>
+        {g.forcedTask&&<div className="mt-3 p-3 rounded" style={{background:"#1A1510",border:`1px solid ${C.amber}`}}>
           <div style={{fontFamily:MONO,fontSize:10,color:C.amber,letterSpacing:".14em"}}>ORDER</div>
           <div style={{fontSize:14,marginTop:3}}>"{g.forcedTask.label}"</div></div>}
         <button onClick={()=>setG(s=>({...s,newUnit:null,panel:"crew"}))} className="px-6 py-3 rounded mt-6"
-          style={{background:iCommand?"#16241C":"#1A1510",border:`1px solid ${iCommand?C.hr:C.amber}`,color:iCommand?C.hr:C.amber,fontSize:14}}>
-          {iCommand?"Take command":"Acknowledge order"}</button>
+          style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:14}}>
+          Acknowledge order</button>
       </div></div></Shell>);
   }
 

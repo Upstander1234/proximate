@@ -133,11 +133,9 @@ Seen in a click-through on Dec 22 and not fixed:
 - The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
 - The crew gave a sedating drug with no order.
 - Call screen buttons move as the crew panel grows.
-- "Can't afford it" checks an activity's price before the difficulty discount, so on Easy an $8.40 meal is blocked below $12.
 - Intro captions are hard to read, sprites overlap dialogue boxes, map labels overlap.
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
-- "Take command" popup on every unit arrival (still in the code).
 - Em dashes in player-facing text.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
 - Ankle call: no leg exam, splint or ice.
