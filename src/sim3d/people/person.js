@@ -1,12 +1,14 @@
-// person.js: 3D people from the Blender-built rigs (public/models/person_a|b.glb,
-// spec src/assets/characters/people3d.md). Each person is an instance with its
-// own toon materials (skin, hair, clothes) and one hair style, posed by
-// rotating joint nodes: standing, walking (a procedural gait) and seated.
+// person.js: 3D people, posed by rotating joint nodes: standing, walking (a procedural gait) and seated.
+// Each person is one of the skinned models built from the CC0 MakeHuman body (public/models/npc_*.glb,
+// patient_*.glb, player_*.glb; spec src/assets/characters/people3d.md) with its own skin, hair and shoe
+// colors. look.lite keeps the small rigid rigs (person_a|b.glb), for crowds on phones.
 import "@babylonjs/loaders/glTF";
 import { LoadAssetContainerAsync, Quaternion, Color3, Vector3, Matrix, Mesh, VertexData, VertexBuffer } from "@babylonjs/core";
 import { applyToon, toonMaterial, TOON_STYLE } from "../render/toon.js";
 import { basePose } from "./pose.js";
 import { publicUrl } from "../../publicUrl.js";
+import { npcFor } from "./npcLook.js";
+import { dressHair } from "./hairSwing.js";
 
 // One loaded model per scene and build. A container belongs to the scene it was
 // loaded into and is disposed with it, so a second 3D session must load its own.
@@ -15,7 +17,7 @@ async function container(scene, build) {
   let byBuild = containers.get(scene);
   if (!byBuild) containers.set(scene, (byBuild = new Map()));
   if (!byBuild.has(build)) {
-    const p = LoadAssetContainerAsync(publicUrl(`/models/${/^(patient|player)_/.test(build) ? build : `person_${build}`}.glb`), scene);
+    const p = LoadAssetContainerAsync(publicUrl(`/models/${/^(patient|player|npc)_/.test(build) ? build : `person_${build}`}.glb`), scene);
     // A failed load is not kept, so the next spawn tries again.
     p.catch(() => { if (byBuild.get(build) === p) byBuild.delete(build); });
     byBuild.set(build, p);
@@ -62,25 +64,35 @@ export function randomLook(rng) {
 }
 
 /** EMS crew uniform: navy shirt and pants, black boots. */
-export const EMS_UNIFORM = { top: "#26344F", bottom: "#1F2A40", shoes: "#16161A" };
+export const EMS_UNIFORM = { top: "#26344F", bottom: "#1F2A40", shoes: "#16161A", role: "ems" };
+
+// The rigs the poses were measured on (person_a.glb): thigh joint height, and how far the upper arm
+// stands out from straight down, radians. The skinned bodies' rest pose holds the arms further out.
+const RIG_LEG_M = 0.9, ARM_OUT = 0.166;
+// Half a thigh: how far under the hip joint a seat's top is.
+const SEAT_UNDER_HIP_M = 0.085;
 
 /**
  * Spawn one person. look: { build, skin, hair, hairStyle, eyes, top, bottom, shoes }.
  * Returns { root, joints, setPose(name, phase), dispose() }.
  */
 export async function spawnPerson(scene, look, { name = "person", lightDir } = {}) {
-  const c = await container(scene, look.model ?? look.build ?? "a");
+  const npc = look.model || look.lite ? null : npcFor(look, SKIN_TONES);
+  const c = await container(scene, look.model ?? npc?.model ?? look.build ?? "a");
   const inst = c.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
   const root = inst.rootNodes[0];
   root.name = name;
   // Recolor the source PBR materials (cloned per instance) before toon conversion.
-  const colors = { P_Skin: look.skin, P_Hair: look.hair, P_Top: look.top, P_Bottom: look.bottom, P_Shoes: look.shoes, P_Iris: look.eyes };
+  const colors = npc
+    ? { MH_skin: npc.tint.skin, MH_brows: npc.tint.hair, MH_shoes01: npc.tint.shoes }
+    : { P_Skin: look.skin, P_Hair: look.hair, P_Top: look.top, P_Bottom: look.bottom, P_Shoes: look.shoes, P_Iris: look.eyes };
   // One clone per color, not per mesh: the body is split into several meshes that
   // share a material name, and cloning per mesh made six identical skin materials
   // per person (a material each, and a draw call each, for the same color).
   const recolored = new Map();
   for (const m of root.getChildMeshes(false)) {
     const base = m.material?.name?.replace(`${name}_`, "");
+    if (npc?.tint.clothes && /^G_/.test(base)) colors[base] = npc.tint.clothes;
     if (m.material && colors[base]) {
       if (!recolored.has(base)) {
         const mat = m.material.clone(`${name}_${base}`);
@@ -90,12 +102,22 @@ export async function spawnPerson(scene, look, { name = "person", lightDir } = {
       m.material = recolored.get(base);
     }
   }
-  applyToon(root, scene, lightDir ? { lightDir } : {});
   const byName = (n) => root.getDescendants(false).find((d) => d.name === `${name}_${n}`);
+  const hair = npc?.hair && byName("Head") ? await wearHair(scene, npc, byName("Head"), name) : null;
+  applyToon(root, scene, lightDir ? { lightDir } : {});
   const joints = Object.fromEntries(JOINTS.map((j) => [j, byName(j)]).filter(([, v]) => v));
   for (const j of Object.values(joints)) if (!j.rotationQuaternion) j.rotationQuaternion = Quaternion.Identity();
   for (const h of HAIR) { const n = byName(h); if (n) n.setEnabled(h === (look.hairStyle ?? "Hair_Short")); }
   const restHips = joints.Hips?.position.clone() ?? Vector3.Zero();
+  // The skinned bodies' legs are not the rig's: hip travel scales with the leg, so a knee that meets the
+  // floor on the rig meets it on this body too.
+  let legs = 1, seatDrop = null;
+  if (npc && joints.Thigh_L) {
+    for (const n of [root, ...root.getDescendants(false)]) n.computeWorldMatrix(true);
+    const hipY = joints.Thigh_L.getAbsolutePosition().y - root.getAbsolutePosition().y;
+    legs = hipY / RIG_LEG_M;
+    seatDrop = hipY - SEAT_UNDER_HIP_M;
+  }
 
   const arms = ["UpperArm_L", "UpperArm_R"].map((j) => joints[j]).filter(Boolean);
   const armY = arms.map((n) => n.position.y);
@@ -109,11 +131,12 @@ export async function spawnPerson(scene, look, { name = "person", lightDir } = {
     for (const j of Object.keys(joints)) {
       const to = pose.a[j] ?? [0, 0, 0], a = (cur.a[j] ??= [0, 0, 0]);
       for (let i = 0; i < 3; i++) a[i] += (to[i] - a[i]) * k;
-      Quaternion.RotationYawPitchRollToRef(a[1], a[0], a[2], joints[j].rotationQuaternion);
+      const out = npc && j === "UpperArm_L" ? -ARM_OUT : npc && j === "UpperArm_R" ? ARM_OUT : 0;
+      Quaternion.RotationYawPitchRollToRef(a[1], a[0], a[2] + out, joints[j].rotationQuaternion);
     }
     for (let i = 0; i < 3; i++) cur.hips[i] += (pose.hips[i] - cur.hips[i]) * k;
     cur.lift += (pose.lift - cur.lift) * k;
-    joints.Hips?.position.set(restHips.x + cur.hips[0], restHips.y + cur.hips[1], restHips.z + cur.hips[2]);
+    joints.Hips?.position.set(restHips.x + cur.hips[0] * legs, restHips.y + cur.hips[1] * legs, restHips.z + cur.hips[2] * legs);
     arms.forEach((n, i) => { n.position.y = armY[i] + cur.lift; });
   }
 
@@ -153,7 +176,7 @@ export async function spawnPerson(scene, look, { name = "person", lightDir } = {
   }
   /** Call once a frame, after setPose: swaps to the baked mesh when the eye is far. */
   function lod(eye, phase) {
-    if (look.model) return; // skinned models cannot be baked into the static far mesh
+    if (look.model || npc) return; // skinned models cannot be baked into the static far mesh
     const want = Vector3.DistanceSquared(eye, root.position) > TOON_STYLE.outlineMaxDist ** 2;
     if (want && !far) {
       const near = root.getChildMeshes(false).filter((m) => m.isEnabled());
@@ -167,5 +190,25 @@ export async function spawnPerson(scene, look, { name = "person", lightDir } = {
     }
     if (far) { const k = Math.floor((((phase % 1) + 1) % 1) * FAR_FRAMES); far.forEach((m, i) => m.setEnabled(farOn && i === k)); }
   }
-  return { root, joints, face: FACES[look.model], setPose, drive, lod, dispose: () => inst.dispose() };
+  return { root, joints, face: FACES[look.model], seatDrop, setPose, drive, lod, dispose: () => { hair?.dispose(); inst.dispose(); } };
+}
+
+/** Hang a built hair style on the head joint (the file is in that joint's frame) and color it. */
+async function wearHair(scene, npc, head, name) {
+  const c = await container(scene, npc.hair);
+  const inst = c.instantiateModelsToScene((n) => `${name}_${n}`, false, { doNotInstantiate: true });
+  const meshes = inst.rootNodes.flatMap((r) => r.getChildMeshes(false));
+  let mat = null;
+  for (const m of meshes) {
+    m.parent = head;
+    m.position.setAll(0);
+    m.rotationQuaternion = Quaternion.Identity();
+    m.scaling.setAll(1);
+    mat ??= m.material.clone(`${name}_MH_Hair`);
+    mat.albedoColor = hex(npc.tint.hair);
+    m.material = mat;
+  }
+  if (mat) dressHair(mat);
+  for (const r of inst.rootNodes) r.dispose(true);
+  return { dispose: () => { for (const m of meshes) m.dispose(); mat?.dispose(); } };
 }

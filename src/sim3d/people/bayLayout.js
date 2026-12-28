@@ -3,9 +3,9 @@
 /** Where each role stands, in the bed's own frame: x across (+ is the bed's left), z along (+ is the head end). */
 export const SPOTS = { nurse: [[0.85, 0.15], [-0.85, -0.25]], technician: [[0.85, -0.55]], physician: [[0, 1.55]] };
 export const SCRUBS = {
-  nurse: { top: "#3C8FA0", bottom: "#3C8FA0", shoes: "#E8E4DA" },
-  technician: { top: "#4B6FA8", bottom: "#4B6FA8", shoes: "#E8E4DA" },
-  physician: { top: "#E8E4DA", bottom: "#2E3440", shoes: "#2A2A2E" },
+  nurse: { top: "#3C8FA0", bottom: "#3C8FA0", shoes: "#E8E4DA", role: "scrubs" },
+  technician: { top: "#4B6FA8", bottom: "#4B6FA8", shoes: "#E8E4DA", role: "scrubs", clothesTint: "#A8B4F0" },
+  physician: { top: "#E8E4DA", bottom: "#2E3440", shoes: "#2A2A2E", role: "doctor" },
 };
 
 /**

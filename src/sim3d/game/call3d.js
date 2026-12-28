@@ -277,7 +277,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     partner.root.parent = model.host;
     // Thigh underside rests on the cushion: the hip joint sits 0.849 m above the feet
     // for build b (0.90 * 1.65/1.75), minus the 0.085 m thigh radius: 0.76 m. Build a: 0.815 m.
-    const seatDrop = crewmate?.look.build === "a" ? 0.815 : 0.76;
+    const seatDrop = partner.seatDrop ?? (crewmate?.look.build === "a" ? 0.815 : 0.76);
     partner.root.position.set(0.46, SEAT.top - seatDrop, SEAT.back + 0.12);
     partner.setPose("sit");
     seatPartner = () => {
@@ -447,7 +447,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const crowdRng = mulberry32(SEED + 101);
   const peds = [];
   for (let i = 0; i < nPeds; i++) {
-    const p = await spawnPerson(scene, randomLook(crowdRng), { name: `ped${i}` });
+    // Phones keep the small rigid figures for the crowd: two dozen skinned bodies are too much for them.
+    const p = await spawnPerson(scene, { ...randomLook(crowdRng), lite: touch }, { name: `ped${i}` });
     const r = 8 + crowdRng() * 14, a0 = crowdRng() * Math.PI * 2, cx = (crowdRng() - 0.5) * 30, cz = 20 + crowdRng() * 40;
     peds.push({ p, r, a: a0, cx, cz, v: 1.1 + crowdRng() * 0.4, dir: crowdRng() < 0.5 ? 1 : -1, phase: 0 });
   }
