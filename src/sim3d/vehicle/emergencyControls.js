@@ -29,11 +29,11 @@ export function controlNameOf(mesh) {
 export function createEmergencyControls(materials) {
   const state = { lights: false, siren: "OFF", rumbler: false, horn: false, t: 0, blastLeft: 0, inCab: true };
   const lamp = { red: materials.get("Lamp_Red"), white: materials.get("Lamp_White"), amber: materials.get("Lamp_Amber") };
-  const lampBase = Object.fromEntries(Object.entries(lamp).filter(([, m]) => m).map(([k, m]) => [k, m._colors3?.base?.clone?.() ?? new Color3(1, 1, 1)]));
+  const lampBase = Object.fromEntries(Object.entries(lamp).filter(([, m]) => m).map(([k, m]) => [k, m.metadata?.base?.clone?.() ?? new Color3(1, 1, 1)]));
   const btn = new Map();
   for (const [name, m] of materials) {
     const k = /^Btn_([A-Z]+)/.exec(name);
-    if (k) btn.set(k[1], { m, base: m._colors3?.base?.clone?.() ?? new Color3(0.2, 0.2, 0.2) });
+    if (k) btn.set(k[1], { m, base: m.metadata?.base?.clone?.() ?? new Color3(0.2, 0.2, 0.2) });
   }
   let ctx = null, siren = null;
   // Loudness at the listener. A 100 W horn on the roof reads about 110 dB at
