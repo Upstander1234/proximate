@@ -123,6 +123,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The dorm room story scene is dressed with CC0 Poly Haven models (office desk, lamp, stool, plant, moving boxes).
 - The library story scene has real school chairs and arm desk lamps from Poly Haven (CC0); `polyhaven()` now shares repeated models so they cost little.
 - The coffee shop story scene has Poly Haven (CC0) pedestal tables, wooden chairs and a potted plant at real size.
+- The bar story scene has Poly Haven (CC0) bar stools at the counter and high tables.
 
 ## 3D world
 
