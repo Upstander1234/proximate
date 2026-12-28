@@ -5,6 +5,7 @@
 // Which buttons show is data in ./touchMap.js.
 import { ensureLook, FONT, INK } from "./look.js";
 import { stickValue, touchLayout } from "./touchMap.js";
+import { sendKey, sendMouse } from "./inputEvents.js";
 
 /** A phone or tablet: the main pointer is a finger. ?touch=1 or ?touch=0 overrides. */
 export function isTouchDevice(win = globalThis.window) {
@@ -98,17 +99,9 @@ export function createTouchControls({ canvas, context, move, look, lookEnd = () 
   wrap.append(base, pad);
   doc.body.append(wrap);
 
-  // What the game hears. Keys and the mouse are dispatched on the body so window listeners,
-  // the capturing ones included, meet them the way they meet real input.
-  const key = (type, code) => doc.body.dispatchEvent(new KeyboardEvent(type, {
-    code, key: code === "Space" ? " " : code.startsWith("Key") ? code.slice(3).toLowerCase() : code.startsWith("Shift") ? "Shift" : code,
-    shiftKey: false, bubbles: true, cancelable: true,
-  }));
-  const mouse = (type, extra = {}) => {
-    const e = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0 });
-    for (const [k, v] of Object.entries(extra)) Object.defineProperty(e, k, { value: v });
-    doc.body.dispatchEvent(e);
-  };
+  // What the game hears (./inputEvents.js).
+  const key = (type, code) => sendKey(type, code, doc.body);
+  const mouse = (type, extra = {}) => sendMouse(type, extra, doc.body);
 
   // --- buttons -----------------------------------------------------------------------------
   const live = new Map(); // id -> { el, release }

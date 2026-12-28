@@ -20,7 +20,8 @@
 // the crosshair, Tab opens the self-interaction ring (the seat you are in), and
 // letting go does the entry the mouse is on. That is how the warning lights and
 // the siren are worked. Browser shortcuts are held back (player/keyGuard.js).
-// Gamepad: right trigger throttle, left trigger brake, left stick steer.
+// A game controller works all of it (ui/gamepad.js): right trigger throttle, left trigger
+// brake then reverse, left stick steers or walks, right stick looks.
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText, applyViewSettings } from "../ui/settings.js";
 import { WALK_CYCLE_M } from "../people/clipPose.js";
 import { createAmbient } from "../audio/ambient.js";
@@ -45,6 +46,7 @@ import { createRaycastVehicle, AMBULANCE_TYPES } from "../vehicle/raycastVehicle
 import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleModel.js";
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
+import { createGamepadControls } from "../ui/gamepad.js";
 import { bindFreeLook } from "../player/freeLook.js";
 import { installKeyGuard, bindRingKeys, onKeysLost } from "../player/keyGuard.js";
 import { createMouseSteer } from "../vehicle/mouseSteer.js";
@@ -1563,22 +1565,37 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (menu.isOpen) { menu.close(); return; }
     if (!openInteraction(self, { held: false })) say(self ? "Nothing to do from here." : "Nothing there to use.");
   };
+  /** What the player is doing, which decides the touch and controller buttons (../ui/touchMap.js). */
+  const inputContext = () => {
+    const h = sceneUi?.hands;
+    return {
+      blocked: pause.open || !!talk?.open || !!transportUi?.screen,
+      ring: menu.isOpen,
+      session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
+      onFoot: foot.active,
+      holdingCot,
+      cuff: !!h?.cuff,
+      bag: !!sceneUi?.bagging && !h?.bagHelper,
+      radio: !!transportUi && transport.state.phase === "transporting",
+      talk: canTalk(),
+    };
+  };
+  const inputActions = { use: () => openMenu(false), self: () => openMenu(true), radio: () => transportUi?.openRadio() };
+  // A game controller (../ui/gamepad.js). Head range in the cab matches the mouse's free look.
+  const padUi = createGamepadControls({
+    context: inputContext, actions: inputActions, ring: menu,
+    move: (v) => foot.setStick(v),
+    look: (dx, dy) => foot.look(dx, dy),
+    cabLook: ({ x, y }) => {
+      if (settings.get().invertLook) y = -y;
+      lookYaw = x * 2.4;
+      lookPitch = y < 0 ? -y * 0.6 : -y * 1.25;
+    },
+  });
+  ac.signal.addEventListener("abort", () => padUi.dispose());
   const touchUi = touch ? createTouchControls({
     canvas,
-    context: () => {
-      const h = sceneUi?.hands;
-      return {
-        blocked: pause.open || !!talk?.open || !!transportUi?.screen,
-        ring: menu.isOpen,
-        session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
-        onFoot: foot.active,
-        holdingCot,
-        cuff: !!h?.cuff,
-        bag: !!sceneUi?.bagging && !h?.bagHelper,
-        radio: !!transportUi && transport.state.phase === "transporting",
-        talk: canTalk(),
-      };
-    },
+    context: inputContext,
     move: (v) => {
       foot.setStick(foot.active ? v : { x: 0, y: 0 });
       drive = foot.active ? { x: 0, y: 0 } : v;
@@ -1591,7 +1608,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     },
     // At the wheel and rolling, lifting the finger brings the eyes back to the road.
     lookEnd: () => { if (!foot.active && view === "cab" && veh.speed() > 1.0) { lookYaw = 0; lookPitch = 0; } },
-    actions: { use: () => openMenu(false), self: () => openMenu(true), radio: () => transportUi?.openRadio() },
+    actions: inputActions,
     // A phone lets sound start, or start again, only from a finger.
     onGesture: () => { startSound(); if (!pause.open) { controls?.audioCtx?.resume?.(); ownAudio?.resume?.(); } },
   }) : null;
@@ -1619,36 +1636,33 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (poly) partnerDriver = createAutoDriver(veh, { poly, speedLimitMps: 13.4 });
   });
   const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
+  let padAt = performance.now();
   let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
   engine.runRenderLoop(() => {
     const now = performance.now();
+    const pad = padUi.update(Math.min(0.1, (now - padAt) / 1000)); padAt = now; // real seconds, paused or not
     if (pause.open) { last = now; touchUi?.update(); scene.render(); return; }
     const n = clock.advance(((now - last) / 1000) * TIME_SCALE); last = now;
     const dtS = n / 60;   // simulated seconds this frame, the same unit the cot and the peds take
     touchUi?.update();
-    const gp = navigator.getGamepads?.()[0];
-    if (gp && gp.connected) {
-      veh.input.analogSteer = true;
-      veh.input.steer = Math.abs(gp.axes[0]) > 0.05 ? gp.axes[0] : 0;
-      veh.input.throttle = gp.buttons[7]?.value ?? 0;
-      veh.input.brake = gp.buttons[6]?.value ?? 0;
-    } else {
-      veh.input.analogSteer = false;
-      veh.input.steer = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
-      // The mouse's wheel steers when neither key is down; a key takes over from straight.
-      const turned = wheel.update(n / 60, veh.forwardSpeed());
-      if (keys.has("KeyA") || keys.has("KeyD") || view === "back") wheel.reset(); else veh.input.steer = turned;
-      // W and S: each brakes while the vehicle rolls the other way, and once it
-      // is nearly stopped, drives in its own direction (S = reverse). Space brakes.
-      // The stick's sideways travel steers; past a third of the way up or down it is a pedal.
-      if (drive.x) veh.input.steer = drive.x;
-      const v = veh.forwardSpeed(), fwd = keys.has("KeyW") || drive.y < -0.35, back = keys.has("KeyS") || drive.y > 0.35;
-      veh.input.throttle = 0; veh.input.brake = keys.has("Space") ? 1 : 0;
-      if (fwd && !back) {
-        if (v < -0.5) veh.input.brake = 1; else { veh.input.reverse = false; veh.input.throttle = 1; }
-      } else if (back && !fwd) {
-        if (v > 0.5) veh.input.brake = 1; else { veh.input.reverse = true; veh.input.throttle = 0.35; }
-      }
+    veh.input.analogSteer = false;
+    veh.input.steer = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
+    // The mouse's wheel steers when neither key is down; a key takes over from straight.
+    const turned = wheel.update(n / 60, veh.forwardSpeed());
+    if (keys.has("KeyA") || keys.has("KeyD") || view === "back") wheel.reset(); else veh.input.steer = turned;
+    // The stick's sideways travel steers; past a third of the way up or down it is a pedal.
+    if (drive.x) veh.input.steer = drive.x;
+    if (pad.steer) { veh.input.analogSteer = true; veh.input.steer = pad.steer; wheel.reset(); }
+    // W and S (or the controller's triggers, by how far they are pulled): each brakes while the
+    // vehicle rolls the other way, and once it is nearly stopped, drives in its own direction
+    // (S = reverse). Space brakes.
+    const v = veh.forwardSpeed();
+    const gas = keys.has("KeyW") || drive.y < -0.35 ? 1 : pad.gas, back = keys.has("KeyS") || drive.y > 0.35 ? 1 : pad.brake;
+    veh.input.throttle = 0; veh.input.brake = keys.has("Space") ? 1 : 0;
+    if (gas && !back) {
+      if (v < -0.5) veh.input.brake = gas; else { veh.input.reverse = false; veh.input.throttle = gas; }
+    } else if (back && !gas) {
+      if (v > 0.5) veh.input.brake = back; else { veh.input.reverse = true; veh.input.throttle = 0.35 * back; }
     }
     if (foot.active) keys.clear();
     // On foot, or climbing in or out while the door swings: the truck holds.

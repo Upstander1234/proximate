@@ -3,6 +3,7 @@ import { settingsRows } from "./settings.js";
 import { aiRows } from "./aiSettings.js";
 import { ensureLook } from "./look.js";
 import { isTouchDevice } from "./touchControls.js";
+import { firstPad } from "./gamepad.js";
 import { toggleFullScreen } from "../player/keyGuard.js";
 import { KEY_LIST } from "./keyList.js";
 
@@ -43,6 +44,13 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
   // never fires for it: the menu asks here. Stay sits where Leave was, so a double tap stays.
   const leavePage = () => [head("Leave?"), label(leaveNote), button("Yes, leave", () => onLeave?.()),
     button("Stay", () => show("main"), { go: true })];
+  // What a connected controller's buttons do (./gamepadMap.js).
+  const padRows = () => (firstPad() ? [label("Controller"),
+    ...["Left stick: walk or steer. Right stick: look, or move your hands.",
+      "A use or choose. B back or put down. Y yourself. X door.",
+      "RT throttle or grip. LT brake and reverse. LB talk. RB radio.",
+      "Press the right stick for the view. Start pauses."]
+      .map((t) => Object.assign(document.createElement("div"), { className: "px-note", textContent: t }))] : []);
   // The driving and radio keys (keyList.js). Only offered with a keyboard.
   const keyRow = ([key, does]) => {
     const row = Object.assign(document.createElement("div"), { className: "px-row" });
@@ -52,7 +60,7 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
     row.append(kbd, Object.assign(document.createElement("span"), { textContent: does }));
     return row;
   };
-  const keysPage = () => [head("Keys"), ...KEY_LIST.flatMap((g) => [label(g.title), ...g.rows.map(keyRow)]),
+  const keysPage = () => [head("Keys"), ...KEY_LIST.flatMap((g) => [label(g.title), ...g.rows.map(keyRow)]), ...padRows(),
     button("Back", () => show("main"))];
   function show(page) {
     const size = settings?.get().textSize ?? 1; // applied per page, so a slider does not move under the finger
@@ -61,6 +69,7 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
     panel.style.width = `min(420px,${90 / size}vw)`;
     panel.replaceChildren(...(page === "leave" ? leavePage() : page === "keys" ? keysPage() : page === "settings"
       ? [head("Settings"), label("Render distance"), distanceRow(), ...(settings ? [...settingsRows(settings), button("Reset to defaults", () => { settings.reset(); show("settings"); })] : []),
+        ...(showKeys && !isTouchDevice() ? [] : padRows()),
         ...(ai ? aiRows(ai, () => show("settings")) : []), button("Back", () => show("main"), { key: "Esc" })]
       : [head("Paused"), button("Resume", () => set(false), { go: true, key: "Esc" }), button("Settings", () => show("settings")),
         ...(showKeys && !isTouchDevice() ? [button("Keys", () => show("keys"))] : []),

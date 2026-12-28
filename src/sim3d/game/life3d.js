@@ -23,6 +23,7 @@ import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { createInteraction } from "../ui/interact.js";
+import { createGamepadControls } from "../ui/gamepad.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { buildWorld } from "../world/buildWorld.js";
 import { createParkedCars } from "../world/parkedCars.js";
@@ -279,12 +280,17 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const minimap = createMinimap(world.roads);
   // Phones and tablets (../ui/touchControls.js).
   const openMenu = (self) => { if (menu.isOpen) menu.close(); else if (!openRing(self, { held: false })) say("Nothing there to use."); };
+  const inputContext = () => ({ blocked: away || pause.open || story.open || trips.open || calling, ring: menu.isOpen, onFoot: true });
+  const inputActions = { use: () => openMenu(false), self: () => openMenu(true) };
+  // A game controller (../ui/gamepad.js).
+  const padUi = createGamepadControls({ context: inputContext, actions: inputActions, ring: menu,
+    move: (v) => foot.setStick(v), look: (dx, dy) => foot.look(dx, dy), cabLook: () => {} });
   const touchUi = touch ? createTouchControls({
     canvas,
-    context: () => ({ blocked: away || pause.open || story.open || trips.open || calling, ring: menu.isOpen, onFoot: true }),
+    context: inputContext,
     move: (v) => foot.setStick(v),
     look: (dx, dy) => foot.look(dx, dy),
-    actions: { use: () => openMenu(false), self: () => openMenu(true) },
+    actions: inputActions,
     onGesture: () => { startSound(); if (!pause.open && !calling) audio?.resume?.(); },
   }) : null;
 
@@ -318,6 +324,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   engine.runRenderLoop(() => {
     const now = performance.now();
     const dtReal = (now - last) / 1000; last = now;
+    padUi.update(Math.min(0.1, dtReal));
     touchUi?.update();
     // A call brings its own sound; the life's street goes quiet under it and in the pause menu.
     if (audio && hushed !== (pause.open || calling || away)) { hushed = pause.open || calling || away; if (hushed) audio.suspend(); else audio.resume(); }
@@ -373,6 +380,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
 
   function dispose() {
     ac.abort();
+    padUi.dispose();
     engine.stopRenderLoop();
     try { onSave(g); } catch { /* the caller's store may be gone */ }
     restoreGeo();
