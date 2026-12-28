@@ -40,9 +40,12 @@ const shown = (v) => (v && typeof v === "object" ? `${v.sys ?? v.sbp ?? "?"} ove
  * @param {object} p.partner   call/partner.js
  * @param {function} p.order   gives a job the way the ring does; returns {say, kind}
  * @param {function} p.observed measured readings {vital: {value, at}}
+ * @param {function} p.seated   true while the partner is in a cab seat: they offer nothing for the patient
+ * @param {function} p.away     true while the partner cannot reach the patient: a planned job waits
  */
 export function createPartnerTalk({ partner, order, state, observed = () => ({}), now = () => state.t ?? 0,
-  signs = () => null, pr = { subj: "he", obj: "him", poss: "his" }, config, ask = askModel }) {
+  signs = () => null, seated = () => false, away = () => false,
+  pr = { subj: "he", obj: "him", poss: "his" }, config, ask = askModel }) {
   let plan = [], offer = null, lastVolunteer = 0, start = null;
   const offered = new Set();
   const name = partner.name.toUpperCase();
@@ -59,7 +62,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
 
   /** Hands the partner their next job when they are free. Returns what they say. */
   function advance() {
-    if (partner.job) return [];
+    if (partner.job || away()) return [];
     const next = plan.find((s) => s.who === "partner" && !s.given);
     if (!next) return [];
     next.given = true;
@@ -101,6 +104,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     return options.find((x) => !offered.has(x.text)) ?? options.at(-1);
   }
   function make(s) { offer = s; offered.add(s.text); return line(s.text); }
+  const fromSeat = () => line(state.onSceneAt == null ? "Let's get there first." : "Can't do much for them from up front.");
 
   /** A plan out of "vitals, then the cot" or "you get a pressure and I'll do the history". */
   function proposed(text) {
@@ -123,6 +127,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
       "Never name or guess a diagnosis, never give a drug or a dose, never state a reading that is not listed.",
       `Readings: ${readings}.`,
       `Plan: ${plan.length ? describe() : "none"}.`,
+      ...(seated() ? ["You are both in the ambulance cab. Do not offer to do anything for the patient."] : []),
       `Jobs that exist: ${STEPS.map((s) => s.id).join(", ")}.`,
       'Reply with JSON only: {"reply": "what you say", "facts": ["ids of jobs you are proposing, if any"]}.',
     ].join("\n");
@@ -130,7 +135,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
       const out = parseReply(await ask({ system, user: text }, c));
       const known = `${readings} ${describe()}`.match(/\d+/g) ?? [];
       if (!out?.reply || out.reply.length > 240 || (out.reply.match(/\d+/g) ?? []).some((n) => !known.includes(n))) return [line("Say again?")];
-      const ids = out.facts.filter(step);
+      const ids = seated() ? [] : out.facts.filter(step);
       if (ids.length) offer = { id: ids[0], ids, text: out.reply };
       return [line(out.reply.replace(/"/g, "'"))];
     } catch { return [line("Say again?")]; }
@@ -146,7 +151,8 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
       offer = null;
       for (const id of ids) if (!plan.some((s) => s.id === id && !done(s))) plan.push({ id, who: step(id).task ? "partner" : "you" });
       const said = advance();
-      return said.length ? said : [line("Okay. That one's yours.")];
+      if (said.length) return said;
+      return [line(plan.some((s) => s.who === "partner" && !s.given) && away() ? "Okay. Once I'm with them." : "Okay. That one's yours.")];
     }
     if (offer && NO.test(t)) { offer = null; return [line("Copy, holding off.")]; }
     if (/\b(never ?mind|cancel|forget|scrap) (that|it|the plan)\b|^\s*stop\b/i.test(t)) {
@@ -156,12 +162,12 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     }
     if (/how long|what time|\btimer?\b|time check/i.test(t)) return [line(`${mins(now() - (start ?? 0))} on scene.`)];
     if (/what('?s| is) (the |our )?plan|where are we|what's left/i.test(t)) return [line(plan.length ? describe() : "No plan yet. What are you thinking?")];
-    if (/what (do|would) you think|any (ideas?|thoughts)|suggest|what('?s)? (next|now)|what should|what else|am i missing/i.test(t)) return [make(suggestion())];
+    if (/what (do|would) you think|any (ideas?|thoughts)|suggest|what('?s)? (next|now)|what should|what else|am i missing/i.test(t)) return [seated() ? fromSeat() : make(suggestion())];
     const asking = /\?\s*$|^\s*(what|whats|what's|did|do we|is|are|how)\b/i.test(t);
     const reading = READINGS.find(([, re]) => re.test(t));
     if (reading && asking) {
       const [key, , label] = reading, got = observed()[key];
-      if (!got) return [make(NO_READING[key] ?? NO_READING.spo2)];
+      if (!got) return [seated() ? line("Don't have one.") : make(NO_READING[key] ?? NO_READING.spo2)];
       return [line(`${label} was ${shown(got.value)}, ${mins(now() - got.at)} ago.`)];
     }
     const steps = proposed(t);
@@ -186,7 +192,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     // How long this partner leaves it before offering something nobody asked for: a green one
     // waits to be told, a seasoned one speaks up (call/partnerTraits.js). 90 s for the median,
     // which is the one number this was for everybody before.
-    if (partner.job || offer || plan.some((s) => !done(s))
+    if (seated() || partner.job || offer || plan.some((s) => !done(s))
       || now() - Math.max(start, lastVolunteer) < volunteerGapS(partner.person)) return [];
     const s = suggestion();
     if (offered.has(s.text)) return [];
