@@ -16,6 +16,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Patient lying or sitting where the call says, in the recovery position when rolled, with gloves, dark rooms and a loose needle that can stick you.
 - Skin color, cyanosis and capillary refill can be judged only when enough light reaches the patient where they lie; breathing, sounds and touch still come through in the dark.
 - Sitting a patient forward sits them up on screen, and you can lay them back down.
+- The walk-up has an armchair for the chair calls, and the swollen-leg call sits on the couch with the leg up.
 
 ### Hands-on care
 - Gloves, rouse, look, pupils, head tilt and jaw thrust.

@@ -39,6 +39,7 @@ export const MODELS = {
   coffeeTable: ["library/furniture/tableCoffee", 0, 1],             // 10%
   tvStand: ["library/furniture/cabinetTelevisionDoors", 90, 1],     // 11%
   floorLamp: ["library/furniture/lampRoundFloor", 0, 1],            // 11%
+  armchair: ["library/furniture/loungeChair", 0, 1],
   diningChair: ["library/furniture/chair", 0, 1],                   // 12%  a kitchen chair, not the kit's desk chair
   closetShelf: ["library/furniture/bookcaseClosedWide", 0, 1],      // 13%
   landingBoxes: ["library/furniture/cardboardBoxClosed", 0, 1],     //  9%

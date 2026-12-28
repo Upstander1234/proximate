@@ -341,6 +341,9 @@ function props(r) {
       search: { slot: "coffeeTable" } }),
     p("tvStand", "living", l.x1 - 0.25, (l.z0 + l.z1) / 2, 0.5, 1.5, 0.5,
       { look: "A television stand against the wall. The set is on with the sound off." }),
+    // Between the couch and the lamp, clear of the closet door: where the chair calls are found.
+    p("armchair", "living", l.x0 + 4.42, l.z0 + 0.5, 0.8, 0.8, 0.85, { mass: 32,
+      look: "A worn armchair with a folded blanket over one arm." }),
     p("floorLamp", "living", l.x0 + 5.05, l.z0 + 0.25, 0.34, 0.34, 1.6, { mass: 4,
       look: "A floor lamp with a bent shade." }),
     p("backpack", "living", l.x0 + 0.5, l.z0 + 0.4, 0.4, 0.3, 0.45, { mass: 5,

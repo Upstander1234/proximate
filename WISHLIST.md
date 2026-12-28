@@ -37,7 +37,6 @@ Which list an item sits in is an estimate.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: lifts and carries copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
-- Patient postures on the wrong furniture.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Outfits still only drawn in 2D: police patrol, cropped EMS polo, both parkas, both raincoats, leather jacket, pencil skirt, T-shirt dress, sporty skirt, sports set, rave outfit, two ao dai, gothic dress, scrubs with hijab (needs hair hidden). Accessories and legwear have no 3D yet.

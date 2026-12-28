@@ -352,7 +352,7 @@ const RETCH_SPINE = 0.35, RETCH_HEAD_Y = 0.9, RETCH_HEAD_X = 0.25;
  * caller decays while the patient is vomiting). t seconds, breath -1..1 (chest), painAt only where
  * the scenario says where it hurts.
  */
-export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null }) {
+export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false }) {
   const side = SIDE_DOWN[posture] ?? null, propped = posture === "bedProp", legUp = posture === "bedLegUp";
   const lying = posture === "supine" || posture === "bed" || propped || legUp || !!side, edge = posture === "bedSit";
   const p = basePose(lying ? "stand" : edge ? "sit" : "floorSit");
@@ -428,6 +428,8 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
     // hip flexed about 30 degrees, knee almost straight, the foot relaxed. Modeling choice, no anchor.
     put(p, "Thigh_R", -LEG_HIP); put(p, "Shin_R", LEG_KNEE); put(p, "Foot_R", 0.25);
   }
+  // Sitting with the right leg out straight, the heel up on whatever is in front. Modeling choice, no anchor.
+  if (edge && seatedLegUp) { put(p, "Shin_R", LEG_KNEE); put(p, "Foot_R", 0.25); }
   // Retching: head to one side (which is the only thing between him and his own airway) and the
   // trunk curling over it.
   const retch = clamp(L.retch ?? 0);
