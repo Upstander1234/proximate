@@ -18,6 +18,7 @@ import { applyToon } from "../render/toon.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
 import { keepHeadOnNeck } from "../people/headWeights.js";
+import { createUndershirt } from "../people/undershirt.js";
 import { EYE_M } from "./onFoot.js";
 
 const BACK = 2.4, UP = 0.35, STRIDE = WALK_CYCLE_M; // camera distance and rise (m); one gait cycle per WALK_CYCLE_M
@@ -36,14 +37,16 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
   let chestView = () => false;
   let handsShown = () => false, bodyEye = null, mode = null;
   const own = new Set();
-  let outfits = null, model = null, hair = null;
+  let outfits = null, model = null, hair = null, undershirt = null;
 
   // Put the look on the loaded body: a file outfit loads the first time it is worn.
   async function wear(p, look) {
     const meshes = p.root.getChildMeshes(false).filter((m) => !outfits.meshes.includes(m));
+    undershirt?.off(); // the body is redrawn for the new clothes
     const worn = await applyLook(meshes, p.root, look, outfits);
-    for (const m of worn) { if (!own.has(m)) applyToon({ getChildMeshes: () => [m] }, scene); m.checkCollisions = false; own.add(m); }
+    for (const m of worn) { if (!own.has(m)) { applyToon({ getChildMeshes: () => [m] }, scene); keepHeadOnNeck(m); } m.checkCollisions = false; own.add(m); }
     showHair(look);
+    if (mode === "first") undershirt?.on();
   }
   // Some outfits cover the hair (a hijab).
   function showHair(look) { for (const m of hair?.meshes ?? []) m.setEnabled(!HIDES_HAIR.has(look.outfit)); }
@@ -58,6 +61,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       const meshes = p.root.getChildMeshes(false);
       for (const m of meshes) keepHeadOnNeck(m);
       outfits = createOutfitSlot(scene, bodyMeshOf(meshes), { prefix: "self_" });
+      undershirt = createUndershirt(bodyMeshOf(meshes), meshes.find((m) => /(?:^|_)base_0$/.test(m.name)));
       await wear(p, look);
       if (gone || scene.isDisposed) { p.dispose(); return null; }
       hair = createHairSlot(scene, p.joints.Head);
@@ -120,6 +124,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     if (shown !== mode) {
       mode = shown; last = null;
       fold(person.joints.Neck, mode === "first"); // the head hangs from the neck, so it goes too
+      if (mode === "first") undershirt?.on(); else undershirt?.off();
       for (const j of ["UpperArm_L", "UpperArm_R"]) fold(person.joints[j], false);
     }
     if (!shown) return;
@@ -178,7 +183,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       const look = lookOf();
       if (look.body !== model) {
         const old = person; person = null; loading = null; swing = null; bodyEye = null; mode = null;
-        outfits?.dispose(); old.dispose(); own.clear();
+        outfits?.dispose(); undershirt = null; old.dispose(); own.clear();
         const p = await load();
         p?.root.setEnabled(on);
         return;

@@ -7,6 +7,7 @@ import fs from "node:fs";
 import { MORE_OUTFITS, MORE_INDEX, BASE_OUTFITS, SAME_AS, CARRIED, HIDES_HAIR, coversMore, coverBits, hasOutfit3d, boneRemap } from "../sim3d/people/outfitIds.js";
 import { outfitFromWardrobe, uniformFor, lifeLook, withLook3d, UNIFORM_3D } from "../sim3d/life/lifeLook.js";
 import { JOBS } from "../campaign/life.js";
+import { splitUpper } from "../sim3d/people/undershirt.js";
 
 const root = new URL("../../", import.meta.url);
 let pass = 0, fail = 0;
@@ -182,6 +183,23 @@ const g1 = withLook3d({ money: 5 }, { ...base }, () => ({ wardrobe: {} }));
 ok(g1.avatar.look3d.hair === "braid" && g1.avatar.wardrobe && g1.money === 5, "a 3D character is kept on the save's avatar");
 const g2 = withLook3d(g0, { ...base, hair: "bob" });
 ok(g2.avatar.wardrobe === g0.avatar.wardrobe && g2.avatar.look3d.hair === "bob" && g0.avatar.look3d.hair === "braid", "setting the look keeps the 2D avatar and does not change the old state");
+
+// 6. First person draws the skin in a uniform's open neck as an undershirt (people/undershirt.js).
+for (const sex of ["f", "m"]) {
+  const player = glb(new URL(`public/models/player_${sex}.glb`, root));
+  const pr = player.json.meshes[player.json.nodes.find((n) => n.name === "body").mesh].primitives[0];
+  const at = player.read(pr.attributes.POSITION), bone = player.read(pr.attributes.JOINTS_0), w = player.read(pr.attributes.WEIGHTS_0);
+  const names = player.json.skins[0].joints.map((j) => player.json.nodes[j].name);
+  const full = player.read(pr.indices);
+  const weight = (v, re) => { let sum = 0; for (let i = 4 * v; i < 4 * v + 4; i++) if (w[i] > 0 && re.test(names[bone[i]])) sum += w[i]; return sum; };
+  const worn = (hidden) => { const out = []; for (let t = 0; t < full.length; t += 3) if (!(hidden(full[t]) && hidden(full[t + 1]) && hidden(full[t + 2]))) out.push(full[t], full[t + 1], full[t + 2]); return out; };
+  const uv2 = player.read(pr.attributes.TEXCOORD_1), k = BASE_OUTFITS.indexOf("emsuniform");
+  const uniform = worn((v) => (Math.round(uv2[2 * v]) >> k) & 1);
+  const split = splitUpper(full, uniform, (v) => at[3 * v + 1], weight);
+  ok(split && split.top.length > 0 && split.rest.length + split.top.length === uniform.length, `${sex}: the EMS uniform's open neck is drawn as an undershirt`);
+  ok(split?.top.every((v) => weight(v, /^(Hand|LowerArm|Thigh|Shin|Foot)/) < 0.5), `${sex}: hands, forearms and legs stay skin`);
+  ok(splitUpper(full, full, (v) => at[3 * v + 1], weight) === null, `${sex}: a bare chest keeps its skin`);
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
