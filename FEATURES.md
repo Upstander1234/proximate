@@ -14,6 +14,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The bathroom mirror cabinet swings open onto shelves stocked with what each call says is in it.
 - The light switches on the walk-up's stairs and landings work the light for that floor.
 - Patient lying or sitting where the call says, in the recovery position when rolled, with gloves, dark rooms and a loose needle that can stick you.
+- Sitting a patient forward sits them up on screen, and you can lay them back down.
 
 ### Hands-on care
 - Gloves, rouse, look, pupils, head tilt and jaw thrust.

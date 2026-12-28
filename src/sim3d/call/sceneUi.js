@@ -610,6 +610,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       };
     },
     rollTick,
+    /** Where the exam has them sat forward, or null; game/call3d.js sits the body up to match. */
+    get satForward() { return exam.satForward; },
     /** For checks: cuff pressure, what has been marked, and how many sounds have played. */
     get bp() { return cuffState.bp && { pressure: cuffState.bp.pressure, ...cuffState.bp.marks, beats: cuffState.beats }; },
     dispose() { feed.remove(); ox.remove(); dial.remove(); audio?.close(); } };

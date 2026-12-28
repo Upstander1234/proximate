@@ -69,7 +69,7 @@ import { createParkedCars } from "../world/parkedCars.js";
 import { createCrowd } from "../people/crowd.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
-import { spawnCallScene } from "../call/callStage.js";
+import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
@@ -337,6 +337,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Where this call stages its patient, so they are found in the room the scenario names rather
     // than always on the bathroom floor (world/walkUpPosture.js works out the point and facing).
     staging: sc.staging,
+    build: sc.sex === "female" ? "b" : "a",
     note: (t) => { if (t) say(t); },
     // A find reaches the call's own record the same way everything the scene UI writes does: by
     // being pushed onto the one array the handoff and the debrief read (see call/sceneUi.js).
@@ -380,6 +381,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     scenePeople.patient.root.rotation.set(q.lying ? Math.PI / 2 : 0, walkUp.rotY + at.yaw + (q.lying ? anim?.rollAngle ?? 0 : 0), 0);
   };
   if (apartment && walkUp && scenePeople.patient) placePatient();
+  let satAs = null;   // the posture the exam has them sat forward in, as last put on the body
   // The person who called is on the landing outside the door, not in the room.
   if (walkUp && scenePeople.bystander) {
     const b = walkUp.plan.rooms.landing, w0 = walkUp.worldAt(b.x, b.z, b.floor);
@@ -1766,6 +1768,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       clueProps?.update(apartment);
       walkUp.update(dtS, apartment.props());
       if (scenePeople.patient && apartment.patient) {
+        // Sat forward or laid back by the exam: move the body, or the move only happens on paper.
+        const sat = sceneUi?.satForward ?? null;
+        if (sat !== satAs) {
+          satAs = sat;
+          if (sat) apartment.sitUp(sat); else apartment.layBack();
+          const p = apartment.patient.posture;
+          scenePeople.body?.anim?.setPosture(ANIM_POSTURE[p] ?? p);
+        }
         placePatient();
         // Laid flat off a sofa or a bed, the joints have to follow the root: a body still folded
         // into a seat that is no longer under it reads as a bug, and it is one.

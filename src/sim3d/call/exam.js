@@ -151,6 +151,8 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
   // Held on their side by somebody, for as long as somebody is holding them. A roll is not a
   // posture: the moment the hands come off, the patient is flat again.
   let rolled = posture === "bedLeft" || posture === "bedRight";   // staged on a side: already rolled
+  // What they were lying like before they were sat forward, or null if they have not been.
+  let satFrom = null;
 
   /** Hands at the patient, our crew's own. The bay counts the same way (call/edBay.js). */
   const handsHere = () => crewHands(runtime.crew ?? 2);
@@ -202,6 +204,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     if (!can.ok) { note(can.why); return can; }
     const was = posture;
     posture = SIT_FORWARD[posture];
+    satFrom = was;
     rolled = false;
     note(can.holdsSelf
       ? "You help them sit forward. They hold themselves there."
@@ -231,6 +234,19 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
     return { ok: true };
   }
 
+  /** Undoing a sit forward, so sitting somebody up is not a one-way step. */
+  function layBack() {
+    if (!satFrom) return { ok: false, why: "You have not sat them forward." };
+    const was = posture;
+    posture = satFrom;
+    satFrom = null;
+    rolled = posture === "bedLeft" || posture === "bedRight";
+    note("You lay them back down.");
+    tellPosture();
+    record("position", { from: was, to: posture, how: "layBack" });
+    return { ok: true, posture };
+  }
+
   /**
    * The moves on offer, each one a step the player takes. A move that cannot be made is still
    * listed, with its reason, because the reason is the teaching: you learn why the back is out of
@@ -243,6 +259,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
       out.push({ id: "sit_forward", label: () => (sit.ok ? "Sit them forward" : `Sit them forward (${sit.why})`),
         run: sitForward });
     }
+    if (satFrom) out.push({ id: "lay_back", label: () => "Lay them back down", run: layBack });
     if (rolled) out.push({ id: "roll_back", label: () => "Lay them back down", run: rollBack });
     else if (LYING.has(posture)) {
       out.push({ id: "logroll", label: () => (roll.ok ? "Roll them onto their side" : `Roll them onto their side (${roll.why})`),
@@ -328,6 +345,8 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
   }
 
   return { avpu, skin, fields, heartSpots, sweep, listen, backReachable, done, act,
-    moves, sitForward, logroll, rollBack, canSitForward, canLogroll,
-    get posture() { return posture; }, get rolled() { return rolled; } };
+    moves, sitForward, layBack, logroll, rollBack, canSitForward, canLogroll,
+    get posture() { return posture; }, get rolled() { return rolled; },
+    /** The posture they are sat forward in, or null. The scene moves the body to match. */
+    get satForward() { return satFrom ? posture : null; } };
 }
