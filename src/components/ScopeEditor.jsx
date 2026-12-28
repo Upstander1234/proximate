@@ -30,7 +30,7 @@ export default function ScopeEditor({g,setG,locked}){
 
   const L=g.level?LEVELS[g.level].n:0;
   const scopeOff=g.scopeOff||{}, scopeOverride=g.scopeOverride||{};
-  const activeScope=getScope(g.scopeProfile||"national2019");
+  const activeScope=getScope(g.scopeProfile||"northwood");
   const customList=listCustomScopes();
   const offCount=Object.values(scopeOff).filter(Boolean).length;
   const overCount=Object.values(scopeOverride).filter(Boolean).length;
@@ -45,7 +45,7 @@ export default function ScopeEditor({g,setG,locked}){
 
   const doDeleteCustom=(id)=>{
     deleteCustomScope(id);
-    setG(s=>s.scopeProfile===id?{...s,scopeProfile:"national2019",scopeOff:{},scopeOverride:{}}:s);
+    setG(s=>s.scopeProfile===id?{...s,scopeProfile:"northwood",scopeOff:{},scopeOverride:{}}:s);
     setConfirmDeleteId(null);
   };
 
@@ -87,12 +87,12 @@ export default function ScopeEditor({g,setG,locked}){
 
   return (<div>
     <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
-      {SCOPE_ORDER.map(sid=>{const sel=(g.scopeProfile||"national2019")===sid,
-        n=Object.keys(SCOPES[sid].levels||{}).length,empty=sid!=="national2019"&&n===0;
+      {SCOPE_ORDER.map(sid=>{const sel=(g.scopeProfile||"northwood")===sid,
+        n=Object.keys(SCOPES[sid].levels||{}).length,empty=sid!=="northwood"&&n===0;
         return (<button key={sid} onClick={()=>selectProfile(sid)} style={{background:sel?"#16241C":"transparent",
           border:`1px solid ${sel?C.hr:C.line}`,color:sel?C.hr:C.dim,fontSize:11.5,padding:"6px 10px",borderRadius:6,cursor:"pointer"}}>
-          {sid==="national2019"?"◆ ":""}{SCOPES[sid].name}{empty?" (empty)":""}</button>);})}
-      {customList.map(cs=>{const sel=(g.scopeProfile||"national2019")===cs.id;
+          {sid==="northwood"?"◆ ":""}{SCOPES[sid].name}{empty?" (empty)":""}</button>);})}
+      {customList.map(cs=>{const sel=(g.scopeProfile||"northwood")===cs.id;
         return (<span key={cs.id} style={{display:"inline-flex",alignItems:"stretch",gap:2}}>
           <button onClick={()=>selectProfile(cs.id)} style={{background:sel?"#211A2E":"transparent",
             border:`1px solid ${sel?C.violet:C.line}`,borderRight:confirmDeleteId===cs.id?`1px solid ${sel?C.violet:C.line}`:"none",

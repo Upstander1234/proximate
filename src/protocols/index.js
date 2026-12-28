@@ -18,18 +18,17 @@ const discovered = Object.values(modules)
 
 export const PROTOCOLS = Object.fromEntries(discovered.map((p) => [p.id, p]));
 
-// "national" (the NASEMSO National Model EMS Clinical Guidelines) always
-// leads — it's the default, always-available protocol; every other
-// discovered protocol follows in alphabetical-by-name order, so a newly
-// dropped-in file appears in Settings without touching this file.
+// "northwood" always leads: it is the city's own protocol set and the default.
+// Every other discovered protocol follows in alphabetical-by-name order, so a
+// newly dropped-in file appears in Settings without touching this file.
 export const PROTOCOL_ORDER = [
-  "national",
+  "northwood",
   ...discovered
-    .filter((p) => p.id !== "national")
+    .filter((p) => p.id !== "northwood")
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((p) => p.id),
 ];
 
 export function getProtocol(id) {
-  return PROTOCOLS[id] || PROTOCOLS.national;
+  return PROTOCOLS[id] || PROTOCOLS.northwood;
 }

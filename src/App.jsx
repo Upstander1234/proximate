@@ -513,7 +513,7 @@ const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,speed:1,sco
   allowedKinds:DEFAULT_ALLOWED,arrivalArrest:null,confirmDeath:0,department:null,allowedDepartments:DEFAULT_ALLOWED_DEPARTMENTS,
   saveId:null,saveName:"",gmode:null,career:null,customParams:null,pendingHandoffUnit:null,
   playerFirst:"",playerLast:"",playerGender:"",playerPronouns:"",
-  firstStreak:0,firstVar:1,sceneRank:null,sandboxFirst:null,protocol:"national",weather:"clear",timeOfDay:"day",lastProtocol:0,settingsOpen:0,volume:1,musicVolume:1,voiceVolume:1,lastSaveAt:null,
+  firstStreak:0,firstVar:1,sceneRank:null,sandboxFirst:null,protocol:"northwood",weather:"clear",timeOfDay:"day",lastProtocol:0,settingsOpen:0,volume:1,musicVolume:1,voiceVolume:1,lastSaveAt:null,
   call911:0,call911Asked:0,candidatePool:[],policeCalled:0,alsRequested:0,bystanderDismissed:0,securedIds:[],money:0,speedBoost:1,hazardEventRolled:0,learningMode:null,
   achievements:[],achievementsOpen:0,lifetimeStats:{callsRun:0,callsSurvived:0,correctImpressions:0,currentSurvivalStreak:0,bestSurvivalStreak:0,heroicActions:0,fiveStarCalls:0,perfectShifts:0},
   // F7: a one-shot queue of just-unlocked achievement ids, read by
@@ -562,7 +562,7 @@ const blank=()=>({phase:"boot",scen:null,level:null,roster:[],code:3,speed:1,sco
   // clears it once the response window closes, whether or not pain
   // actually fell. null means no dose is currently being watched.
   _analgesiaCheckAt:null,_analgesiaBaselinePain:0,
-  pendingDowntimeEvent:null,offDutyDone:0,afterDisclaimer:null,scopeProfile:"national2019",
+  pendingDowntimeEvent:null,offDutyDone:0,afterDisclaimer:null,scopeProfile:"northwood",
   // F22: patient refusal / AMA flow. amaOpen/amaStep drive the modal wizard
   // (capacity judgment -> risks -> signature); `ama` is the record left
   // behind once it completes, read by pickImpression to score the process
@@ -5481,7 +5481,7 @@ export default function App({onHome,onOpen3d}={}){
     // currently configured, plus the button that LOCKS it in for this save.
     const offCount=Object.values(g.scopeOff||{}).filter(Boolean).length;
     const overCount=Object.values(g.scopeOverride||{}).filter(Boolean).length;
-    const activeScopeName=(SCOPES[g.scopeProfile]||getCustomScope(g.scopeProfile)||SCOPES.national2019).name;
+    const activeScopeName=(SCOPES[g.scopeProfile]||getCustomScope(g.scopeProfile)||SCOPES.northwood).name;
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:620,margin:"0 auto",paddingTop:40}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <span>SCOPE OF PRACTICE</span><BackBtn toPhase="level" setG={setG}/></div>
@@ -5575,7 +5575,7 @@ export default function App({onHome,onOpen3d}={}){
   }
 
   if(g.phase==="protocols"){
-    const selected=PROTOCOLS[g.protocol]||PROTOCOLS.national;
+    const selected=PROTOCOLS[g.protocol]||PROTOCOLS.northwood;
     const ruleCount=selected.rules?.length||0;
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:720,margin:"0 auto",paddingTop:40}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
@@ -5584,7 +5584,7 @@ export default function App({onHome,onOpen3d}={}){
         Choose the treatment protocol your crew will follow when the selected protocol calls for a task.
       </div>
       <div className="f2 flex flex-col gap-2 mt-6">
-        {PROTOCOL_ORDER.map(pid=>{const p=PROTOCOLS[pid],on=(g.protocol||"national")===pid,count=p.rules?.length||0,locked=!!g.scopeLocked;
+        {PROTOCOL_ORDER.map(pid=>{const p=PROTOCOLS[pid],on=(g.protocol||"northwood")===pid,count=p.rules?.length||0,locked=!!g.scopeLocked;
           return (<button key={pid} disabled={locked} onClick={()=>{if(!locked)setG(s=>({...s,protocol:pid}));}} className="text-left px-4 py-3 rounded"
             style={{background:on?"#16241C":C.panelHi,border:`1px solid ${on?C.hr:C.line}`}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:12}}>
