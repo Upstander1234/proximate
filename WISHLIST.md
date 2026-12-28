@@ -309,3 +309,4 @@ If I were choosing only five to add right now:
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others.
+- The other 32 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner is done.

@@ -1,0 +1,15 @@
+// Which Zero-To-Hero story screens have a modeled 3D room (tools/blender/story_<id>.py, spec in
+// src/assets/world/story_scenes.md). Pure data, no Babylon, so the story frame and node checks can both read it.
+// The frame asks storyScene(placeId) and keeps the 2D picture when it gets null.
+const BASE = (typeof import.meta !== "undefined" && import.meta.env?.BASE_URL) || "./";
+
+/** Place id (src/campaign/life.js LOCATIONS) -> model file under public/models/story/. */
+export const STORY_SCENES = {
+  diner: "diner.glb",
+};
+
+/** { id, url, cam } for a place with a 3D room, else null. `cam` is the node the GLB names for the 2D screen's viewpoint. */
+export function storyScene(placeId) {
+  const f = STORY_SCENES[placeId];
+  return f ? { id: placeId, url: `${BASE}models/story/${f}`, cam: "StoryCam" } : null;
+}
