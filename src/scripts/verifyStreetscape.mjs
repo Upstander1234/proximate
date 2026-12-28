@@ -6,6 +6,7 @@ import { PARK_W, parkingOn, travelWidth, CAR_SIZE } from "../sim3d/world/streetR
 import { clipToNeighbors } from "../sim3d/world/facades.js";
 import { createCrowd, WALK_IN } from "../sim3d/people/crowd.js";
 import { slabRuns } from "../sim3d/world/sidewalkCut.js";
+import { planFill, inDoorPath, FILL_REACH } from "../sim3d/world/streetFill.js";
 
 let pass = 0, fail = 0;
 const ok = (name, cond) => { if (cond) pass++; else { fail++; console.log("FAIL", name); } };
@@ -151,6 +152,38 @@ ok("the moving lanes give up the parking lanes", travelWidth("local", 11, 2) ===
   ok("a close front narrows the slab to its wall", runs([{ s0: 5, s1: 15, depth: 0.5 }]) === "0-5:2.5 5-15:0.5 15-40:2.5");
   ok("a sliver between two fronts is not left standing out", runs([{ s0: 5, s1: 15, depth: 0.5 }, { s0: 15.3, s1: 25, depth: 0.5 }]) === "0-5:2.5 5-25:0.5 25-40:2.5");
   ok("a front at the curb leaves no slab", runs([{ s0: -3, s1: 50, depth: -0.2 }]) === "0-40:0");
+}
+
+{
+  // The lots behind the sidewalk (world/streetFill.js). Houses or sheds 14 m behind the curb, doors facing the road.
+  const lots = (zone) => [1, -1].flatMap((side) => Array.from({ length: 10 }, (_, i) => ({
+    id: `${zone}${side}${i}`, zone, pos: { x: 15 + i * 24, y: side * 24 }, rotY: 0, X: 9, Z: 5,
+    doors: { [side > 0 ? "mz" : "pz"]: [[-0.6, 0.6]] },
+  })));
+  for (const zone of ["residential", "industrial", "nyWalkup", "campus"]) {
+    const all = lots(zone), near = () => all, r = road({ zone });
+    const props = planFill(r, { near }), back = r.width / 2 + 2.5;
+    ok(`${zone}: the lots are filled`, props.length > 10);
+    ok(`${zone}: everything is behind the sidewalk and near it`, props.every((p) => propBounds(p).every(([x0, x1, z0, z1]) => {
+      // Local +z faces the road, so the far corner from the road is -z.
+      const off = Math.abs(p.z);
+      return off - Math.max(Math.abs(z0), Math.abs(z1)) > back - 0.05 && off + Math.abs(z0) < back + FILL_REACH + 0.5 && x1 - x0 < 6.5;
+    })));
+    ok(`${zone}: nothing stands on the way out of a door`, props.every((p) => all.every((b) => !inDoorPath(b, p.x, p.z))
+      && all.every((b) => Math.abs(p.x - b.pos.x) >= (p.len ?? 0) / 2 + 0.6 || Math.sign(p.z) !== Math.sign(b.pos.y))));
+    // Fence boxes: every panel inside exactly one, none reaching past the run it covers.
+    const panels = props.filter((p) => p.len), boxes = panels.filter((p) => p.solid);
+    ok(`${zone}: each fence panel is solid once`, panels.every((p) => boxes.filter((b) => b.k === p.k && Math.abs(b.solidAt.y - p.z) < 0.01 && Math.abs(b.solidAt.x - p.x) < b.solid[0] / 2).length === 1)
+      && boxes.reduce((n, b) => n + Math.round(b.solid[0] / b.len), 0) === panels.length);
+    ok(`${zone}: the same road fills the same way twice`, JSON.stringify(props) === JSON.stringify(planFill(r, { near })));
+    ok(`${zone}: every piece is made of finite numbers`, props.every((p) => propPieces(p).length > 0 && propPieces(p).every((q) => (q.b ?? q.cyl ?? q.cone ?? q.tris.flat()).every(Number.isFinite))));
+    ok(`${zone}: nothing near a kept place`, planFill(r, { near, keepOut: [{ x: 120, y: 0, r: 40, inner: 12 }] }).every((p) => Math.hypot(p.x - 120, p.z) >= 40));
+  }
+  const yard = new Set();
+  for (let i = 0; i < 20; i++) for (const p of planFill(road({ id: `y${i}`, zone: "industrial" }), { near: () => lots("industrial") })) yard.add(p.k);
+  ok("a works yard has its fence and its clutter", ["chainLink", "pallets", "drums", "dumpster", "container", "transformer", "barrier"].every((k) => yard.has(k)));
+  ok("no building behind, nothing built", planFill(road()).length === 0);
+  ok("none on a highway, a bridge or a narrow lane", [{ type: "highway" }, { bridge: true }, { type: "lane" }].every((o) => planFill(road(o), { near: () => lots("residential") }).length === 0));
 }
 
 console.log(`verifyStreetscape: ${pass}/${pass + fail}`);

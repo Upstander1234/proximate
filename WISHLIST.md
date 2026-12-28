@@ -31,7 +31,8 @@ Which list an item sits in is an estimate.
 
 ## 2. Looks
 
-- The world still looks too empty.
+- Body camera look: compare it with the reference footage on a real screen, and measure its frame rate on a real GPU.
+- The world still looks too empty. Still to add at the curb: parking and speed signs, manholes, drain grates, utility cabinets, bollards, bike racks with bikes.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
@@ -46,7 +47,6 @@ Which list an item sits in is an estimate.
 
 ### Feel of a call
 - The overdose call logs "He stops answering you. His eyes close again." the moment you arrive, though he never answered.
-- Let the player get the partner to help with the stretcher.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
 - Stair chair: it is built but not in the call. Needs straps, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it. The real chair sits about 17 degrees from vertical on a 37 degree flight with its tracks at the lower rear; the model hangs them from the top of the back frame, so the model's tracks and `TRACK_RAKE_DEG` need to change together (docs/design/animation_reference/stair_carry.md). Both rescuers' bodies are done (carrier and foot end).
 - After one call is perfect, vary it: who is in the apartment and what they know.
@@ -63,10 +63,10 @@ Which list an item sits in is an estimate.
 ## 4. Everything else
 
 ### Procedures not in 3D yet
-- Drugs (draw up and give), IV and IO, fluids.
-- Cardiac arrest: AED, pads, shocks, pacing, capnography, ending resuscitation.
+- Drugs (draw up and give) and fluids.
+- Cardiac arrest: your own chest compressions, and a partner who keeps compressing between shocks. A pacer rate you can set (the engine only paces at 70).
 - 12-lead follow-ups: send it to the hospital for a physician's read (2D has this), show swapped wires on the monitor's own trace, and a chest for women and children.
-- Trauma: splint, neck collar, chest seal, needle decompression.
+- Trauma: neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
@@ -92,10 +92,10 @@ Which list an item sits in is an estimate.
 - A bag-mask with a bad seal or head position should matter more. Partner technique as a trait.
 
 ### Living city (later)
-- Many emergency vehicles working background calls, moving crossing gates, trains, freeway interchanges.
-- Calls that follow population, time of day and place.
+- Many emergency vehicles working background calls, freeway interchanges.
+- Calls that follow population, time of day and place: built in the dispatch center; calls on a 3D shift are still picked at random.
 - A desktop download with higher detail (Mac and Windows).
-- Co-op multiplayer in 3D.
+- Co-op in 3D, what is left: the partner treating the patient; the bags, monitor, cot and patient position moving on both screens; the same traffic for both; a relay online so the hosted site can use it.
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
@@ -116,9 +116,8 @@ Which list an item sits in is an estimate.
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### Only the 2D game has (open it with `?2d` on the web address)
-- Co-op.
 - The custom scenario builder.
-- Choosing your department and bag loadout for a shift.
+- Choosing your department for a shift.
 - Saves for 2D shifts.
 
 ### 2D game and classic story mode (being replaced by 3D)
@@ -129,7 +128,7 @@ Seen in a click-through on Dec 22 and not fixed:
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes are still in the log lines of the physiology engine (src/physio, src/physiology.js) and in src/data/procedures.js.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
-- Ankle call: no leg exam, splint or ice.
+- Ankle call: no leg exam or ice.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
@@ -168,6 +167,8 @@ Left on it:
 Wrong today:
 - CPR produces no blood flow to the heart, whatever the quality.
 - Direct pressure or packing on one wound stops the bleeding from every wound, and it stays stopped when the hands come off.
+- A delivered shock stays on the patient and converts every later arrest too (2D and 3D).
+- A patient in untreated VF still breathes fast and reads an EtCO2 near 100, so the capnograph shows it.
 - Hyperventilating a head injury is rewarded.
 - The airway never closes again once opened.
 - With almost no breathing, CO2 climbs far too fast (noted in the airway pull requests, not rechecked).
@@ -259,6 +260,15 @@ Rough names only; check the code before building, since some have shipped.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.
 - Responders should have individual skill levels, experience, fatigue, stress and procedural competence.
 - NPCs should be able to make mistakes, misunderstand instructions and communicate incomplete or inaccurate information.
+
+### Dispatch center, still to do
+- Play the field side of a dispatched call in 3D: today the dispatcher's crews are all AI, and the 3D call still sends its own page. A person can already claim a unit (`crews.claim`), but nothing in 3D does.
+- A dispatcher and a field crew as two players in co-op, and an AI dispatcher for when you play the field.
+- Save and resume a shift (the incident state restores from a snapshot, the screen never saves one).
+- Hear it: voiced callers and radio, and talking to the caller instead of typing.
+- Take a unit out of service and put it back from the roster.
+- AI crews assess and transport but do not treat.
+- The workstation on a phone or iPad, and a pass on a real graphics card and speakers.
 
 ### Emergency response systems
 - Shared incident command across EMS, fire and police, with agencies able to request additional resources.

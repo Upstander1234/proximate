@@ -213,3 +213,72 @@ export function recordIvMark(pat, limb, x) {
   pat._ivMarks = pat._ivMarks || {};
   (pat._ivMarks[limb] = pat._ivMarks[limb] || []).push(x);
 }
+
+// ── The stick itself, shared by the 2D minigame and the 3D call ────────
+// Both front ends judge the same stick with the same bands, so they cannot drift apart.
+
+// The real superficial access points on a limb. x is the fraction along it
+// (0 = hand or foot end, 1 = elbow or knee end); maxGauge is the largest
+// catheter the vein takes comfortably; the brachial artery runs beside the
+// median cubital vein, so only the antecubital site can be an arterial stick.
+export const IV_ARM_SUBSITES = [
+  { id: "hand", label: "dorsal hand", maxGauge: 20, x: 0.12, visMod: -0.05, widthMod: 0.65, arteryNear: false, trueDirection: "proximal" },
+  { id: "forearm", label: "forearm (cephalic)", maxGauge: 18, x: 0.5, visMod: 0, widthMod: 1, arteryNear: false, trueDirection: "proximal" },
+  { id: "ac", label: "antecubital (median cubital)", maxGauge: 16, x: 0.86, visMod: 0.18, widthMod: 1.35, arteryNear: true, trueDirection: "proximal" },
+];
+export const IV_LEG_SUBSITES = [
+  { id: "foot", label: "dorsal foot", maxGauge: 20, x: 0.14, visMod: -0.05, widthMod: 0.65, arteryNear: false, trueDirection: "proximal" },
+  { id: "saphenous", label: "saphenous", maxGauge: 16, x: 0.6, visMod: 0.05, widthMod: 1, arteryNear: false, trueDirection: "proximal" },
+];
+export const IV_GAUGES = [14, 16, 18, 20, 22, 24];
+// Real peripheral-IV insertion angle, about 15 to 30 degrees.
+export const IV_TARGET_ANGLE = 22;
+
+/** The subsite with this patient's antecubital layout applied to its width. */
+export function ivSubsiteFor(site, pat) {
+  return site.id === "ac" ? { ...site, widthMod: site.widthMod * IV_PHENOTYPE_EFFECT[ivPhenotype(pat)].widthMult } : site;
+}
+
+/**
+ * The bands for one attempt. `assist` is the accessibility margin multiplier and `direction` the
+ * 2D game's bonus or cost for calling the vein's direction (1 when nobody was asked).
+ */
+export function ivTarget(pat, gauge, site, { assist = 1, direction = 1 } = {}) {
+  const { score } = accessDifficulty("iv", pat, { gauge });
+  const angleTol = Math.max(3, 10 - (score - 1) * 5) * assist;
+  const lateralTol = Math.max(0.12, 0.34 - (score - 1) * 0.12) * direction * assist;
+  const rawWidth = Math.max(0.06, 0.16 - (score - 1) * 0.06) * site.widthMod;
+  const center = 0.34 + (score - 1) * 0.16 + rawWidth / 2;
+  const veinWidth = Math.min(0.5, rawWidth * assist);
+  const veinTop = Math.max(0, center - veinWidth / 2);
+  return { score, targetAngle: IV_TARGET_ANGLE, angleTol, lateralTol, veinTop, veinBottom: veinTop + veinWidth, veinWidth };
+}
+
+/**
+ * What the stick did. angle in degrees, lateral as a fraction off the vein's line, depth 0..1 of
+ * the needle's travel, velocity in depth per second.
+ */
+export function judgeIvStick({ angle, lateral, depth, velocity }, t, site, gauge) {
+  if (Math.abs(angle - t.targetAngle) > t.angleTol) return "angleMiss";
+  if (Math.abs(lateral) > t.lateralTol) return "lateralMiss";
+  // Too slow on a fragile vein: it rolls out of the way rather than being pierced.
+  if (velocity < 0.4 && t.score > 1.3 && depth < t.veinBottom) return "rolled";
+  if (depth < t.veinTop) return "shallow";
+  // Too far, or too fast, goes out the back wall.
+  if (depth > t.veinBottom || (velocity > 2.2 && depth > t.veinTop + t.veinWidth * 0.6)) {
+    if (site.arteryNear && (angle > t.targetAngle + 7 || depth > t.veinBottom + 0.06)) return "artery";
+    return "blown";
+  }
+  // How close to the edge it landed decides whether it holds up once flushed.
+  const margin = Math.min(depth - t.veinTop, t.veinBottom - depth, t.angleTol - Math.abs(angle - t.targetAngle), t.lateralTol - Math.abs(lateral)) /
+    Math.max(0.001, Math.min(t.veinWidth, t.angleTol, t.lateralTol));
+  if (ivOversizeBlows(site.maxGauge, gauge, Math.min(1, margin * 2))) return "oversize";
+  return margin < 0.22 ? "marginal" : "solid";
+}
+
+/** IO bands: how far off the landmark still seats, where the cortex gives, and how far past it is through. */
+export function ioTarget(pat, assist = 1) {
+  const { score } = accessDifficulty("io", pat);
+  return { score, landmarkTol: Math.max(0.08, 0.32 - (score - 1) * 0.14) * assist, popDepth: 0.55 + (score - 1) * 0.1, popBand: 0.08 * assist };
+}
+

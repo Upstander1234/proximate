@@ -151,6 +151,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     // over a second or two instead of snapping. Sitting up is slower than folding over to be sick.
     levels.up += ((pres.signs?.sitUp ?? 0) - levels.up) * ease(0.8, dt);
     levels.retch += ((pres.retch ?? 0) - levels.retch) * ease(4, dt);
+    levels.jerk = pres.jerk ?? 0; // a shock is instant: nothing to smooth
     if (pres.family?.wantDistance != null) wantDistance = pres.family.wantDistance;
 
     const feet = foot?.active ? foot.position : null;
@@ -170,7 +171,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
       h[0] += (airway.tilt - h[0]) * airway.k; h[1] *= 1 - airway.k; h[2] *= 1 - airway.k;
     }
     showArms(pose, pres.show); // asked to hold their arms out (call/strokeCheck.js)
-    patient.drive(pose, ease(7, dt));
+    patient.drive(pose, ease(levels.jerk > 0.3 ? 30 : 7, dt));
     // ROLLING. The joints are posed in the body's own frame, so the roll is the root's, not theirs:
     // the body comes over as one piece, which is what two hands on a shoulder and a hip actually do.
     // Only lying patients roll; someone sitting up is laid down first and arrives here supine.

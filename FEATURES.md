@@ -10,6 +10,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A shift starts on foot in EMS Station 1, picked from the city map: day room, bunks, the ambulance in the bay, and 90 seconds to look round before the tones drop.
 - Sign on in the station before a call: your lockers set your certification (EMR to Unlimited) and the ambulance sets your unit (BLS or ALS). Patient actions above your certification are greyed out.
 - First person looks like body camera footage: a chest-high wide lens, sway from walking, turning and kneeling, auto exposure, grain, compression and a date stamp. Settings turn it off or turn the shake down, and Reduced motion stills it.
+- Stock your bags at the station's supply shelves: turn on limited supplies, set what you carry and the spares on the truck, and top up from the truck at an open door.
+- Co-op for two on a computer, over your own network with `npm run coop-server`: one hosts, the other joins as the partner with a room code. Both see each other walk, open doors and ride in the truck; the host drives and treats the patient.
 - One call from dispatch to chart: drive with lights and siren (or let the partner drive), walk in, assess, treat, carry the cot, transport, hand off, debrief.
 - Dispatch lines give what the caller saw or was told without naming the diagnosis (2D and 3D). Known conditions come out in the history.
 - 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
@@ -31,11 +33,15 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - A windlass tourniquet by hand on a bleeding limb: wrap it between the wound and the body, pull the strap, wind the rod in circles and let go with it in its clip. A slack strap or the wrong place does not stop the bleeding.
+- Splinting a deformed limb or a sprained ankle by hand: lay the padded splint so it reaches past the injury both ways, then tie it snugly above and below. A tie pulled too tight turns the skin below it pale.
+- IV lines by hand on either arm or leg: pick the catheter gauge, tie the band, swab, stick, thread and flush, with blown veins, rolled veins, arterial sticks and infiltration.
+- IO needles by hand at the shin, shoulder or breastbone: find the bone, drill until it gives, lift the driver off and flush.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
 - Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
 - Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
+- Cardiac arrest on the monitor: defib pads (two placements), an AED that analyzes and charges, a manual defibrillator with energy, charge and shock keys, synchronized cardioversion, a pacer you dial up until it captures, capnography, and calling "Clear!".
 - A 12-lead with your own hands: ten stickers placed by mouse or finger, ribs found by feel, and a printed tracing that records from wherever you put them (swapped or misplaced wires show).
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
@@ -143,6 +149,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - EMS station bay: CC0 tool cart, toolbox, extinguisher, first aid box and day room armchair
 - The rec center story scene has modeled gym equipment at real size: treadmills with consoles and rails, a power rack with a loaded barbell, a dumbbell rack, a bench, kettlebells and mats (`tools/blender/gym_kit.py`).
 - The lecture hall story scene has modeled auditorium seats with headrests, armrests and standards.
+- The grocery story scene has modeled products on the shelves (cans, bottles, jars, boxes, cartons, bags), price rails, a shopping cart and an aisle sign.
+- The mall story scene has modeled mannequins in the shop window, Poly Haven (CC0) benches and planter boxes.
 
 ## 3D world
 
@@ -161,11 +169,15 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Sidewalks are poured concrete squares with tooled joints.
 - Street lamps have tapered posts with curved arms, and utility poles are weathered wood with braced crossarms.
 - Windows mirror the sky, many with blinds or curtains, and towers are glazed from the lobby up.
+- Trains run on the rail lines: commuter trains that stop at the stations, a railcar on the Shinmachi branch and long freights to the yards, more at rush hour and few at night. Level crossings flash, ring and lower their arms well before a train; traffic queues and never stops on the tracks, your partner waits at the wheel, a train is solid, and driving through a lowered arm snaps it off. Bells, horns and train noise are synthesized.
 - On a computer at 600 m render distance or more, trees, lamps and parked cars appear about 280 m out (trim 240 m, signs 220 m), so they no longer pop in close ahead.
+- Painted street lines follow the lanes the cars drive in, end at stop lines, carry on across bridge ends, and stay on top of the road across the whole city.
 - Faster frames at the default graphics: shadows are drawn only for what can fall in view of each shadow map (about nine tenths fewer shadow draw calls, same picture).
+- Lots behind the sidewalk are fenced by district (picket fences, hedges, low walls, iron railings, chain link), and works yards hold pallets, drums, dumpsters, containers, transformers and barriers, all at real sizes, with every doorway left clear.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
+- Ask your partner to take the other end of the stretcher (menu, or just say so). They walk round to it, hold on while you push, pull and turn, and the two of you move it faster. They let go for another job.
 - Sound of rooms, streets and footsteps, lighting by time of day.
 - The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
@@ -239,6 +251,9 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The front page has a title, description, canonical address, sitemap, structured data and a link preview image (`public/social-card.png`). The first-visit screen names the game and says what it is, so a search engine reads more than the notice.
 
 ## Dispatch
+- One incident record for the whole job (`src/dispatch/core/`, `src/incident/domains/dispatch.js`): numbers, priorities, statuses, a unit roster read off the map's stations, assignment, road travel, radio log and a timeline built from what actually happened. What is reported is kept apart from what is really going on. Test: `src/scripts/verifyDispatch.mjs`.
+- AI crews (`src/dispatch/radio/`) take the page, turn out, drive, report what they see and measure, ask for help or a hospital, transport, clear and return, and answer the dispatcher's radio. Test: `src/scripts/verifyDispatchRadio.mjs`.
+- One call played through the workstation from ring to cleared by `tools/browser/verifyDispatchSlice.mjs`. A caller still on the line hangs up when the crew walks in.
 - The 911 caller (`src/dispatch/caller/`): typed free-text interview with a caller who has a relation to the patient and a temperament, gives up only what is asked, can misread breathing, guess an age or give a wrong house number, may need asking twice, can hang up and be rung back, and notices the patient getting worse. What they claim lands on the call and the incident. Test: `src/scripts/verifyDispatchCaller.mjs`.
 - Calls that come out of the city (`src/dispatch/generate/`): the district, call type and address follow population, hour, weather and what each building is used for, at a city-sized call rate. Every written case can be raised.
 - City calls ring into the dispatch center with a patient, a caller (who they are, how well they talk, how well they know where they are), a phone location fix, second callers on road crashes and calls for world fires, up to six lines at once. Test: `src/scripts/verifyDispatchCalls.mjs`.

@@ -41,26 +41,30 @@ export function createPartnerMover({ person, seat, door, ground }) {
   function working(work) {
     const pose = kneelPose(kneel, workT, high, turnBy);
     const w = Math.min(1, Math.max(0, (kneel - 0.5) / 0.4));
-    if (!work.hands || w <= 0) return pose;
+    return !work.hands || w <= 0 ? pose : leanTo(pose, work.hands, w, work.compress);
+  }
+  /** Lean and put both hands on two world points, from whatever the legs are doing. */
+  function leanTo(pose, hands, w, compress = false) {
     const { Spine } = person.joints, V = Vector3;
     person.root.computeWorldMatrix(true);
     const root = person.root.getWorldMatrix().clone().invert();
     Spine.computeWorldMatrix(true);
     const spineAt = V.TransformCoordinates(Spine.getAbsolutePosition(), root);
-    const feet = work.hands.map((h) => V.TransformCoordinates(h, root));
+    const feet = hands.map((h) => V.TransformCoordinates(h, root));
     // The torso's own frame: from the spine joint, with the twist toward the patient undone.
-    const stroke = !!work.compress, hands = feet.map((v) => [v.x, v.y, v.z]), from = [spineAt.x, spineAt.y, spineAt.z];
-    let yaw = pose.a.Spine[1], aim = torsoFrame(hands, from, yaw);
+    const stroke = !!compress, points = feet.map((v) => [v.x, v.y, v.z]), from = [spineAt.x, spineAt.y, spineAt.z];
+    let yaw = pose.a.Spine?.[1] ?? 0, aim = torsoFrame(points, from, yaw);
     // Compressions square up to the sternum, so both shoulders are the same distance from the hands.
     if (stroke) {
       yaw += Math.atan2((aim[0][0] + aim[1][0]) / 2, (aim[0][2] + aim[1][2]) / 2) * w;
-      aim = torsoFrame(hands, from, yaw);
+      aim = torsoFrame(points, from, yaw);
     }
     // Compressions: the arms stay locked and the trunk carries the push (see lockedLean).
     const want = stroke ? lockedLean(aim, spineAt.y, CPR_ARM_STRAIGHT * ARM_REACH_M, CPR_MAX_LEAN) : leanFor(aim, spineAt.y);
-    const posed = pose.a.Spine[0], lean = posed + (want - posed) * w;
+    const posed = pose.a.Spine?.[0] ?? 0, lean = posed + (want - posed) * w;
     pose.a.Spine = [lean, yaw, 0];
-    pose.a.Head = [pose.a.Head[0] + (0.45 - 0.5 * lean - pose.a.Head[0]) * w, 0, 0];
+    const head = pose.a.Head?.[0] ?? 0;
+    pose.a.Head = [head + (0.45 - 0.5 * lean - head) * w, 0, 0];
     // Spine frame at that lean: the joint turns about its own origin.
     return handsTo(pose, inLeanedSpine(aim, spineAt.y, lean), w, stroke ? 0.005 : 0.02);
   }
@@ -194,7 +198,8 @@ export function createPartnerMover({ person, seat, door, ground }) {
     hold(handle) { held = handle; corr.set(0, 0, 0); },
     /**
      * @param {object} o.player  feet position while on foot, else null (the player is in the truck)
-     * @param {object} o.work    { at, along } the patient's chest and head direction, while a job is on
+     * @param {object} o.work    { at, along } the patient's chest and head direction, while a job is on;
+     *                           { walk, at } for an errand; { hold, at, face, hands } for the end of the cot
      * @returns true while their hands are on the patient
      */
     update(dt, { player, work, speaking = false }) {
@@ -213,6 +218,23 @@ export function createPartnerMover({ person, seat, door, ground }) {
         if (!rise(dt)) return false;
         mode = "going";
         return walkTo(work.at, WALK, dt) <= 0.05;
+      }
+      if (work?.hold) {
+        // The other end of the cot: get there, then stay with it, hands on it, as it moves.
+        spot = null;
+        if (!rise(dt)) return false;
+        const gap = Math.hypot(work.at.x - pos().x, work.at.z - pos().z);
+        if (gap > 0.6) { mode = "going"; walkTo(work.at, HURRY, dt); return false; }
+        mode = "holding";
+        const k = 1 - Math.exp(-12 * dt), step = gap * k;
+        pos().x += (work.at.x - pos().x) * k; pos().z += (work.at.z - pos().z) * k;
+        pos().y = ground(pos().x, pos().z, pos().y + 0.5);
+        turnTo(Math.atan2(work.face.x - pos().x, work.face.z - pos().z), dt);
+        const moving = step > 0.2 * dt;
+        if (moving) phase += step / WALK_CYCLE_M;
+        show(leanTo(basePose(moving ? "walk" : "stand", phase % 1), work.hands, 1), dt, 18);
+        trail = [];
+        return false;
       }
       if (work) {
         // Kneel where the player is not. The place is kept until the player moves onto it.

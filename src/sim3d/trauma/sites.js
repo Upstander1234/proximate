@@ -9,6 +9,7 @@ const UP = V(0, 1, 0);
 const LIMB = {
   legR: ["Thigh_R", "Shin_R", 0.55, 0.075], legL: ["Thigh_L", "Shin_L", 0.55, 0.075],
   armR: ["UpperArm_R", "LowerArm_R", 0.55, 0.045], armL: ["UpperArm_L", "LowerArm_L", 0.55, 0.045],
+  ankleR: ["Shin_R", "Foot_R", 0.86, 0.045],
 };
 /** Trunk, head and neck: joint, offset in its frame (x to the patient's left), outward direction. */
 const TRUNK = {

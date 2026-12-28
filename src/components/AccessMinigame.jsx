@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { C } from "../theme.js";
-import { accessDifficulty, veinVisibility, veinPalpability, ivPhenotype, IV_PHENOTYPE_EFFECT, ivOversizeBlows, ivLeaksDistal } from "../access.js";
+import { accessDifficulty, veinVisibility, veinPalpability, ivPhenotype, IV_PHENOTYPE_EFFECT, ivLeaksDistal,
+  IV_ARM_SUBSITES, IV_LEG_SUBSITES, IV_GAUGES, ivSubsiteFor, ivTarget, judgeIvStick, ioTarget } from "../access.js";
 import { ioJudge } from "../minigameRules.js";
 import { assistToleranceMult } from "../procedureAssist.js";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
@@ -23,18 +24,10 @@ import { clientToView } from "../procDragRules.js";
 // Every peripheral vein drains proximally (toward the heart) — so the
 // "correct" direction answer is always proximal, same as real anatomy.
 // A wrong ("distal") guess is a genuine, real mistake, not a coin flip.
-const ARM_SUBSITES = [
-  { id: "hand", label: "dorsal hand", maxGauge: 20, x: 0.12, visMod: -0.05, widthMod: 0.65, arteryNear: false, trueDirection: "proximal" },
-  { id: "forearm", label: "forearm (cephalic)", maxGauge: 18, x: 0.5, visMod: 0, widthMod: 1, arteryNear: false, trueDirection: "proximal" },
-  { id: "ac", label: "antecubital (median cubital)", maxGauge: 16, x: 0.86, visMod: 0.18, widthMod: 1.35, arteryNear: true, trueDirection: "proximal" },
-];
-const LEG_SUBSITES = [
-  { id: "foot", label: "dorsal foot", maxGauge: 20, x: 0.14, visMod: -0.05, widthMod: 0.65, arteryNear: false, trueDirection: "proximal" },
-  { id: "saphenous", label: "saphenous", maxGauge: 16, x: 0.6, visMod: 0.05, widthMod: 1, arteryNear: false, trueDirection: "proximal" },
-];
+const ARM_SUBSITES = IV_ARM_SUBSITES, LEG_SUBSITES = IV_LEG_SUBSITES;
 const LIMBS_ARM = ["armR", "armL"];
 const IV_SITE_LABEL_PREFIX = { armR: "right ", armL: "left ", legR: "right ", legL: "left " };
-const GAUGES = [14, 16, 18, 20, 22, 24];
+const GAUGES = IV_GAUGES;
 
 // A single generic hold-to-fill helper for the confirmation sequence's own
 // two hold gestures (advance the catheter off the needle; flush the line) —
@@ -218,7 +211,7 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
     // The antecubital layout is stable per patient (access.js ivPhenotype) and
     // changes how wide the target is there; other sites are unaffected.
     const phenotype = IV_PHENOTYPE_EFFECT[ivPhenotype(pat)];
-    const active = baseSite.id === "ac" ? { ...baseSite, widthMod: baseSite.widthMod * phenotype.widthMult } : baseSite;
+    const active = ivSubsiteFor(baseSite, pat);
     // Gauge is threaded into the difficulty calc for THIS attempt only —
     // access.js's own bigBoreFactor makes this a no-op at the 18g default.
     const ivDiff = accessDifficulty("iv", pat, { gauge });
@@ -231,52 +224,27 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
     // own veinPalpability comment) — so the RENDERED visibility, once
     // palpated, is the better of the two signals, not just the visual one.
     const revealedVis = palpated ? Math.max(veinVis, veinPalp * 0.85) : veinVis;
-    const angleTol = Math.max(3, 10 - (ivDiff.score - 1) * 5) * assistMult;
-    const targetAngle = 22; // real peripheral-IV insertion angle, ~15-30 deg
     // A correct direction estimate (Phase 2) widens the lateral band — the
     // player told the engine which way they think the vein runs, and a
     // right guess means they're genuinely aiming better, not being handed
     // a free pass; a wrong guess narrows it, the real cost of a bad read.
     const guessCorrect = directionGuess === active.trueDirection;
-    const baseLateralTol = Math.max(0.12, 0.34 - (ivDiff.score - 1) * 0.12);
-    const lateralTol = baseLateralTol * (directionGuess ? (guessCorrect ? 1.35 : 0.7) : 1) * assistMult;
-    const rawVeinWidth = Math.max(0.06, 0.16 - (ivDiff.score - 1) * 0.06) * active.widthMod;
-    const veinCenter = 0.34 + (ivDiff.score - 1) * 0.16 + rawVeinWidth / 2;
-    const veinWidth = Math.min(0.5, rawVeinWidth * assistMult);
-    const veinTop = Math.max(0, veinCenter - veinWidth / 2);
-    const veinBottom = veinTop + veinWidth;
+    // The bands are shared with the 3D call (access.js ivTarget).
+    const bands = () => ivTarget(pat, gauge, active, { assist: assistMult, direction: (directionGuess ? (guessCorrect ? 1.35 : 0.7) : 1) });
+    const { veinWidth } = bands();
 
     const releaseNeedle = () => {
       setHolding(false);
       if (flash) return;
+      // releaseNeedle only runs from pointer events, never during render.
+      // eslint-disable-next-line react-hooks/purity
       if (onDialogue && Math.random() < 0.45) onDialogue("procedure_discomfort");
       const a = angleRef.current, lat = lateralRef.current, d = depthRef.current;
+      // eslint-disable-next-line react-hooks/purity
       const elapsedS = Math.max(0.15, (performance.now() - holdStartRef.current) / 1000);
       const velocity = d / elapsedS; // depth-fraction per second — a real "how fast did you push it in"
 
-      if (Math.abs(a - targetAngle) > angleTol) { setFlash("angleMiss"); return; }
-      if (Math.abs(lat) > lateralTol) { setFlash("lateralMiss"); return; }
-      // Too slow on a fragile/hard vein: it rolls out of the way rather
-      // than being pierced — a real, teachable distinct miss from angle.
-      if (velocity < 0.4 && ivDiff.score > 1.3 && d < veinBottom) { setFlash("rolled"); return; }
-      if (d < veinTop) { setFlash("shallow"); return; }
-      // Too fast blows through the back wall even at an otherwise fine
-      // angle/depth reading — advancement velocity mattering for real,
-      // not just angle+depth in isolation.
-      const overshoot = d > veinBottom || (velocity > 2.2 && d > veinTop + veinWidth * 0.6);
-      if (overshoot) {
-        if (active.arteryNear && (a > targetAngle + 7 || d > veinBottom + 0.06)) { setFlash("artery"); return; }
-        setFlash("blown");
-        return;
-      }
-      // A real placement — but how close to the boundary it landed decides
-      // whether it holds up once flushed (infiltration) or is solid.
-      const margin = Math.min(d - veinTop, veinBottom - d, angleTol - Math.abs(a - targetAngle), lateralTol - Math.abs(lat)) /
-        Math.max(0.001, Math.min(veinWidth, angleTol, lateralTol));
-      // A catheter larger than this vein takes needs a near-perfect stick (margin
-      // peaks around 0.5 at dead centre, so double it to a 0-1 quality).
-      if (ivOversizeBlows(active.maxGauge, gauge, Math.min(1, margin * 2))) { setFlash("oversize"); return; }
-      setFlash(margin < 0.22 ? "marginal" : "solid");
+      setFlash(judgeIvStick({ angle: a, lateral: lat, depth: d, velocity }, bands(), active, gauge));
     };
 
     const advanceCatheter = () => { if (catheterAdv < 1) return; setStep("withdraw"); };
@@ -663,9 +631,7 @@ export default function AccessMinigame({ open, kind, site, attempts, pat, assist
   // tactile confirmation sign, standing in for IV's flash. Overshooting
   // past the pop depth is a real, distinct failure (through-and-through,
   // past the far cortex), not just "less correct."
-  const landmarkTol = Math.max(0.08, 0.32 - (diff.score - 1) * 0.14) * assistMult;
-  const popDepth = 0.55 + (diff.score - 1) * 0.1;
-  const popBand = 0.08 * assistMult;
+  const { landmarkTol, popDepth, popBand } = ioTarget(pat, assistMult);
 
   const attemptDrive = () => {
     // Same real-stick moment/probability as the IV path above — the IO
