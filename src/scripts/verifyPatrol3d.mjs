@@ -111,7 +111,7 @@ ok([...PATROL_KIT].every((id) => ["rouse", "gloves", "airway"].includes(id)) && 
   "the backpack holds gloves and nothing from the ambulance");
 
 // ── The stagings ──────────────────────────────────────────────────────────
-const POSTURES = new Set(["supine", "floorSit", "bed", "bedSit", "sofaSit", "sofaLie", "chairSit"]);
+const POSTURES = new Set(["supine", "floorSit", "bed", "bedProp", "bedLeft", "bedRight", "bedSit", "sofaSit", "sofaLie", "chairSit"]);
 const house = interiorLayout("residence", 8, 8);
 const rooms = house?.rooms ?? {};
 for (const key of PLAYABLE) {

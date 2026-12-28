@@ -46,7 +46,7 @@ export const STAGING = {
   chronicBackPain: { room: "living", posture: "sofaSit", complaint: "back pain, worse today", bystander: { label: "wife", room: "living" } },
   // "Curled on his side on the bed": lying on it, with his hands where it hurts. Side-lying is not a
   // pose the body has yet.
-  testicularTorsion: { room: "bedroom", posture: "bed", painAt: "abdomen", complaint: "sudden severe groin pain", bystander: { label: "mother", room: "hall" } },
+  testicularTorsion: { room: "bedroom", posture: "bedLeft", painAt: "abdomen", complaint: "sudden severe groin pain", bystander: { label: "mother", room: "hall" } },
 
   // Transfer (IFT) calls: the 2D IFT job's pool. Each one is written as a home pickup. The nursing
   // home one (deliriumFluctuating) is left out until there is a care home to stage it in.
@@ -54,7 +54,7 @@ export const STAGING = {
   hypothyroidSluggish: { room: "living", posture: "chairSit", complaint: "tired and cold all the time", bystander: { label: "daughter", room: "living" } },
   copdExacerbationCall: { room: "living", posture: "chairSit", complaint: "worse shortness of breath, known COPD", bystander: { label: "wife", room: "living" } },
   // "Sitting in bed propped on pillows": lying on it. A propped-up pose is not one the body has yet.
-  symptomaticBradycardia: { room: "bedroom", posture: "bed", complaint: "dizzy and weak for two days", bystander: { label: "home health aide", room: "hall" } },
+  symptomaticBradycardia: { room: "bedroom", posture: "bedProp", complaint: "dizzy and weak for two days", bystander: { label: "home health aide", room: "hall" } },
   pleuralEffusionCall: { room: "bedroom", posture: "bedSit", complaint: "short of breath, worse today", bystander: { label: "daughter", room: "hall" } },
   // "Right leg elevated": the leg itself is not posed.
   deepVeinThrombosis: { room: "living", posture: "sofaSit", complaint: "painful swollen leg", bystander: { label: "daughter", room: "living" } },

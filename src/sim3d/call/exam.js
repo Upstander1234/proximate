@@ -74,13 +74,13 @@ export const LUNG_FIELDS = [
 const SITTING = new Set(["bedSit", "floorSit", "sofaSit", "chairSit"]);
 
 /** The postures with the back of the chest against something. The rest of the library sits. */
-export const LYING = new Set(["supine", "bed", "sofaLie"]);
+export const LYING = new Set(["supine", "bed", "sofaLie", "bedProp", "bedLeft", "bedRight"]);
 
 /**
  * Where a patient sat forward ends up: onto the edge of the bed, up against the sofa, or up off
  * the floor. A posture with nowhere to sit keeps the patient where they are.
  */
-export const SIT_FORWARD = { supine: "floorSit", bed: "bedSit", sofaLie: "sofaSit" };
+export const SIT_FORWARD = { supine: "floorSit", bed: "bedSit", sofaLie: "sofaSit", bedProp: "bedSit", bedLeft: "bedSit", bedRight: "bedSit" };
 
 /**
  * [G] Hands needed to roll a patient onto their side and hold them there. Two is one rescuer at
@@ -148,7 +148,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null }
   let posture = runtime.scenario?.staging?.posture ?? null;
   // Held on their side by somebody, for as long as somebody is holding them. A roll is not a
   // posture: the moment the hands come off, the patient is flat again.
-  let rolled = false;
+  let rolled = posture === "bedLeft" || posture === "bedRight";   // staged on a side: already rolled
 
   /** Hands at the patient, our crew's own. The bay counts the same way (call/edBay.js). */
   const handsHere = () => crewHands(runtime.crew ?? 2);

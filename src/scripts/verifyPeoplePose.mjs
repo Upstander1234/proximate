@@ -195,5 +195,22 @@ check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 
   check("sit talk: speaking moves head and forearms more than idling", range(SIT_TALK) > 1.5 * range(SIT_IDLE), `${range(SIT_TALK).toFixed(2)} vs ${range(SIT_IDLE).toFixed(2)}`);
 }
 
+{ // Propped in bed and lying on a side (pose.js): the poses a staged patient can start in beyond flat and sitting.
+  const lvl = { out: 0, drowsy: 0, up: 0, retch: 0 };
+  const flat = patientPose({ posture: "bed", levels: lvl }), prop = patientPose({ posture: "bedProp", levels: lvl });
+  check("propped: trunk raised off the mattress, flat bed is not", prop.a.Spine[0] > 0.5 && !(flat.a.Spine?.[0] > 0.1));
+  check("propped: head back against the pillow", prop.a.Head[0] < -0.2);
+  check("propped: legs stay out, knees only soft", Math.abs(prop.a.Thigh_L[0]) < 0.3 && prop.a.Shin_L[0] < 0.4);
+  for (const [posture, top, under] of [["bedLeft", "R", "L"], ["bedRight", "L", "R"]]) {
+    const q = patientPose({ posture, levels: lvl });
+    check(`${posture}: the top leg is drawn up, the under leg is straight`, q.a[`Thigh_${top}`][0] < -0.7 && q.a[`Shin_${top}`][0] > 0.8 && Math.abs(q.a[`Thigh_${under}`]?.[0] ?? 0) < 0.1);
+    check(`${posture}: top arm across the chest`, q.a[`UpperArm_${top}`][0] < -0.5 && q.a[`LowerArm_${top}`][0] < -0.8);
+    check(`${posture}: still when unresponsive`, JSON.stringify(patientPose({ posture, levels: coma, t: 0 })) === JSON.stringify(patientPose({ posture, levels: coma, t: 3.7 })));
+    check(`${posture}: angles sane`, finite(patientPose({ posture, levels: panic, t: 2, breath: 1 })));
+  }
+  const L = patientPose({ posture: "bedLeft", levels: lvl }), R = patientPose({ posture: "bedRight", levels: lvl });
+  check("left and right side lies are mirror images in which leg is up", L.a.Thigh_R[0] === R.a.Thigh_L[0] && L.a.Thigh_R[0] < -0.7);
+}
+
 console.log(`verifyPeoplePose: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

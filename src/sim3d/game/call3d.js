@@ -91,6 +91,7 @@ import { chartScore } from "../call/careReport.js";
 import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
+import { LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { publicUrl } from "../../publicUrl.js";
@@ -1631,7 +1632,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         placePatient();
         // Laid flat off a sofa or a bed, the joints have to follow the root: a body still folded
         // into a seat that is no longer under it reads as a bug, and it is one.
-        if (apartment.patient.lying && scenePeople.body?.anim?.posture !== "supine") {
+        const nowPose = scenePeople.body?.anim?.posture;
+        // Off the bed onto the floor, a propped or side-lying patient is flat on their back, as any other is.
+        if (apartment.patient.lying && (!LYING_POSES.has(nowPose) || (apartment.patient.onFloor && nowPose !== "supine" && nowPose !== "bed"))) {
           scenePeople.body.anim.setPosture("supine");
           scenePeople.facing = null;
         }
