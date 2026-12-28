@@ -19,6 +19,7 @@ export function durationText(sec) {
   return r ? `${unit(m, "minute")} ${unit(r, "second")}` : unit(m, "minute");
 }
 
+import { SITE_NAME } from "../trauma/rules.js";
 const DEVICE_NAMES = {
   pulseox: "the pulse oximeter", bpcuff: "the blood pressure cuff", capno: "the capnography line",
   artline: "the arterial line", thermometer: "the thermometer", leads: "the monitor leads", pads: "the defib pads",
@@ -75,6 +76,8 @@ function sentence(e, pr) {
         return e.opens === false ? `You put in ${device}, but the breathing did not change.` : `You put in ${device}.`;
       }
       if (e.id === "suction") return `You suctioned ${poss} mouth.`;
+      if (e.id === "directPressure") return `You held pressure on the wound on ${poss} ${SITE_NAME[e.site] ?? "body"}.`;
+      if (e.id === "pack") return `You packed the wound on ${poss} ${SITE_NAME[e.site] ?? "body"} and held pressure on it.`;
       if (e.id === "gluc") return e.error ? "The sugar meter showed an error." : `You checked ${poss} blood sugar: ${e.mgdl} mg/dL.`;
       if (e.id === "headTilt") return `You tipped ${poss} head back and lifted the chin.`;
       if (e.id === "jawThrust") return "You pushed the jaw forward to open the airway.";

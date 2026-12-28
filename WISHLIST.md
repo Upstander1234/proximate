@@ -66,7 +66,7 @@ Which list an item sits in is an estimate.
 - Drugs (draw up and give), IV and IO, fluids.
 - Cardiac arrest: AED, pads, shocks, pacing, capnography, ending resuscitation.
 - 12-lead.
-- Trauma: bleeding control, tourniquet, splint, neck collar, chest seal, needle decompression.
+- Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Declaring death, multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
@@ -106,7 +106,7 @@ Which list an item sits in is an estimate.
 - Chapters, story scenes and story minigames as 3D (they play on the 2D screens over the city today).
 - Home should follow the player's housing.
 - A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
-- Patrol calls placed where Chapter 1 puts them.
+- Chapter 1's outdoor frequent-flyer calls (the court, the wall by the campus store, the quad benches) staged outside. A PATROL shift swaps an indoor call in for them.
 
 ### Code cleanup
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
@@ -167,6 +167,7 @@ Airway pull requests: 38 and 44 are closed (branches kept). 73 is a held draft a
 
 Wrong today:
 - CPR produces no blood flow to the heart, whatever the quality.
+- Direct pressure or packing on one wound stops the bleeding from every wound, and it stays stopped when the hands come off.
 - Hyperventilating a head injury is rewarded.
 - The airway never closes again once opened.
 - Lying a pregnant patient flat raises blood pressure instead of lowering it.

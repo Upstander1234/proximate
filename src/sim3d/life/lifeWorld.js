@@ -149,9 +149,12 @@ export const playableCalls = (jobId) => callPool(jobId).filter((s) => PLAYABLE.i
 
 /**
  * How the 3D call runs for a pending call: the scenario, and for PATROL the foot unit
- * (game/call3d.js `unit=patrol`: on foot, first-aid backpack, county EMS takes over).
+ * (game/call3d.js `unit=patrol`: on foot, first-aid backpack, county EMS takes over) at a campus
+ * address (call/patrolSites.js). The address comes from the page's own time, which the save keeps,
+ * so a call reopened after a reload is where it was.
  */
-export const callParams = (pending) => ({ scen: pending.scen, ...(patrolJob(pending.jobId) ? { unit: "patrol" } : {}) });
+export const callParams = (pending) => ({ scen: pending.scen,
+  ...(patrolJob(pending.jobId) ? { unit: "patrol", site: Math.floor((pending.t ?? 0) * 997) } : {}) });
 
 function shiftEntry(g, jobId) {
   const job = JOBS[jobId];

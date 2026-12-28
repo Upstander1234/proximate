@@ -16,6 +16,7 @@ const down = tap("putdown", "Put down", "Escape");
 
 /** The close-ups at the patient (interact/*Session.js), by the name call3d.js gives them. */
 const SESSIONS = {
+  trauma: [grip("Press"), down],
   naloxone: [grip(), tap("plunger", "Plunger", "Space"), down],
   bvm: [grip("Seal mask"), held("squeeze", "Squeeze bag", "KeyB"), tap("twohands", "Partner on bag", "KeyR"), down],
   adjunct: [grip(), held("rollL", "Roll left", "KeyQ"), held("rollR", "Roll right", "KeyE"),
