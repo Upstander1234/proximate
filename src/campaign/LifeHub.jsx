@@ -406,7 +406,7 @@ function JobBoard({ g, set, onClose }) {
   );
 }
 
-export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialPanel = null, onPanelsClosed = null }) {
+export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialPanel = null, onPanelsClosed = null, roomPicture = null }) {
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
   const [cat, setCat] = useState("daily");
   const [panel, setPanel] = useState(initialPanel);
@@ -503,6 +503,14 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
   const shown = scene || (due ? { id: due.id, step: 0, choice: null } : null);
   // a scene set somewhere else (the diner collapse) shows that place while it plays
   const sceneLoc = (shown && eventById(shown.id)?.after?.goto) || life.location;
+  // The 3D story's picture of the place's modeled room, over the painting once it is ready (null without one).
+  const [room, setRoom] = useState(null);
+  useEffect(() => {
+    let live = true;
+    roomPicture?.(sceneLoc).then((url) => { if (live && url) setRoom({ id: sceneLoc, url }); });
+    return () => { live = false; };
+  }, [roomPicture, sceneLoc]);
+  const backdrop = room?.id === sceneLoc ? { backgroundImage: `url(${room.url})`, backgroundSize: "cover", backgroundPosition: "center" } : sceneStyle(sceneLoc);
   const waiting = waitingHere(g);
   const inCourseNow = courseSessionNow(life);
   const course = life.course && COURSES[life.course.id];
@@ -528,7 +536,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
   const big = { ...glass, color: "#fff", padding: "12px 18px", cursor: "pointer", textAlign: "left", minWidth: 280 };
 
   return (
-    <div ref={rootRef} style={{ position: "relative", height: fit.height ?? "calc(100vh - 68px)", minHeight: 520, overflow: "hidden", color: C.text, ...sceneStyle(sceneLoc) }}>
+    <div ref={rootRef} style={{ position: "relative", height: fit.height ?? "calc(100vh - 68px)", minHeight: 520, overflow: "hidden", color: C.text, ...backdrop }}>
       {/* corrections to the paintings (scenePatches.js) are baked into the files by tools/avatar/bakePatches.mjs */}
       <div style={{ position: "absolute", inset: 0, background: `rgba(5,10,30,${shade(life.hour)})`, transition: "background .6s" }} />
 

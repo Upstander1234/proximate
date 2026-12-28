@@ -9,6 +9,7 @@ import { startShift3d } from "../life/lifeWorld.js";
 import { PLAYABLE } from "../call/scenario3d.js";
 import { EXIT_PHASES, isOpenWeek, handsOnDue, screenKey } from "./keys.js";
 import { sceneFor } from "./scenes/index.js";
+import { roomPicture } from "./roomPicture.js";
 
 export default function StoryScreens({ state, panel = null, onState, onClose, onExit }) {
   const [g, setG] = useState(state);
@@ -25,6 +26,7 @@ export default function StoryScreens({ state, panel = null, onState, onClose, on
     panel, onExit,
     onState: (next) => { if (!EXIT_PHASES.has(next.phase)) setG(next); },   // a menu screen is never where the story is
     startShift: startShift3d,
+    roomPicture,
     // A call the 3D game can play goes back to the city; any other is run on the 2D screens.
     runIn3d: (s) => {
       if (!PLAYABLE.includes(s.life?.pendingCall?.scen)) return false;
