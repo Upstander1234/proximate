@@ -74,7 +74,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## 3D world
 
-- One shared incident state for the world, medical and agency sides (`src/incident/`): closed roads, every agency's units and the casualties bound for each hospital. The router can go round closed roads.
+- One shared incident state for the world, medical and agency sides (`src/incident/`): closed roads, every agency's units and the casualties bound for each hospital. The 3D call records its unit and patient there, and its GPS and a driving partner go round closed roads (nothing closes a road yet).
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Every building can be walked into. Detailed fronts for each kind of building. A walk-up between neighbors turns its street door to open ground, never into the wall next door.
