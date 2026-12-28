@@ -66,7 +66,7 @@ Which list an item sits in is an estimate.
 - Drugs (draw up and give), IV and IO, fluids.
 - Cardiac arrest: AED, pads, shocks, pacing, capnography, ending resuscitation.
 - 12-lead.
-- Trauma: bleeding control, tourniquet, splint, neck collar, chest seal, needle decompression.
+- Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Refusal paperwork, declaring death, multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
@@ -167,6 +167,7 @@ Airway pull requests: 38 and 44 are closed (branches kept). 73 is a held draft a
 
 Wrong today:
 - CPR produces no blood flow to the heart, whatever the quality.
+- Direct pressure or packing on one wound stops the bleeding from every wound, and it stays stopped when the hands come off.
 - Hyperventilating a head injury is rewarded.
 - The airway never closes again once opened.
 - Lying a pregnant patient flat raises blood pressure instead of lowering it.
