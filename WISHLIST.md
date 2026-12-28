@@ -31,21 +31,23 @@ Which list an item sits in is an estimate.
 
 ## 2. Looks
 
+- Vehicles, what is left of the realism pass: the Type III cab inside, the Type I and II ambulances (`ambulance_types12.py`, not rebuilt yet; use `vehicle_detail.py`), police and fire vehicles, and better civilian cars.
 - Body camera look: compare it with the reference footage on a real screen, and measure its frame rate on a real GPU.
 - The world still looks too empty. Still to add at the curb: parking and speed signs, manholes, drain grates, utility cabinets, bollards, bike racks with bikes.
 - Photoreal look: every object, the patient body, no placeholders.
+- Photoreal lighting and materials, next: glossy porcelain and car paint, cloth and wood textures on the furniture (the models are flat and fully matte); measure the new contact shading's frame cost on a real graphics card; in a software test browser the road drew as grass from a low camera behind the ambulance, check that on a real screen.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
 - First person hands and gear still need checking for clipping at the cot, the kit bags and against walls.
-- The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
-- People at places: crews at stations.
+- People at places: clerks and crews in Story Mode's walking city too (today they are only in the shift).
 
 ## 3. Playable for a friend
 
 ### Feel of a call
+- The overdose call logs "He stops answering you. His eyes close again." the moment you arrive, though he never answered.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
 - Stair chair: it is built but not in the call. Needs straps, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it. The real chair sits about 17 degrees from vertical on a 37 degree flight with its tracks at the lower rear; the model hangs them from the top of the back frame, so the model's tracks and `TRACK_RAKE_DEG` need to change together (docs/design/animation_reference/stair_carry.md). Both rescuers' bodies are done (carrier and foot end).
 - After one call is perfect, vary it: who is in the apartment and what they know.
@@ -57,12 +59,13 @@ Which list an item sits in is an estimate.
 
 ### Calls and places
 - Every case now runs in 3D. Cases without hand staging still need places of their own (outdoor cases happen in the flat, children are shown adult size).
-- 3D Medical Education Mode: pick level, scope and protocols, and build your own case.
+- 3D Medical Education Mode: pick scope and protocols.
+- 65 conditions have no group in the case builder, so neither the call board nor the 2D builder offers them (`data/conditionTaxonomy.js`; 36 of them also have no dispatch line in `data/customScenario.js`).
 
 ## 4. Everything else
 
 ### Procedures not in 3D yet
-- Drugs (draw up and give), IV and IO, fluids.
+- Drugs (draw up and give) and fluids.
 - Cardiac arrest: your own chest compressions, and a partner who keeps compressing between shocks. A pacer rate you can set (the engine only paces at 70).
 - 12-lead follow-ups: send it to the hospital for a physician's read (2D has this), show swapped wires on the monitor's own trace, and a chest for women and children.
 - Trauma: neck collar, chest seal, needle decompression.
@@ -117,7 +120,6 @@ Which list an item sits in is an estimate.
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### Only the 2D game has (open it with `?2d` on the web address)
-- The custom scenario builder.
 - Choosing your department for a shift.
 - Saves for 2D shifts.
 

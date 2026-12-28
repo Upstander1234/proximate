@@ -1,14 +1,28 @@
 // photoreal.js: how the 3D world is lit and filmed: image-based light from a real sky (CC0, see
 // src/assets/world/pbr_textures.md), one sun with soft shadows, filmic tone mapping and, by the
-// quality setting, bloom, ambient occlusion and antialiasing. Sun and exposure values were set by eye.
+// quality setting, bloom, ambient occlusion (desktop) and antialiasing. Sun, fill and exposure
+// values were set by eye.
 import { HDRCubeTexture, HemisphericLight, DirectionalLight, Vector3, Color3, CascadedShadowGenerator, DefaultRenderingPipeline,
-  SSAO2RenderingPipeline, ImageProcessingConfiguration, MeshBuilder, StandardMaterial, Texture, Scene } from "@babylonjs/core";
+  SSAO2RenderingPipeline, ImageProcessingConfiguration, MeshBuilder, StandardMaterial, Texture, Scene, Ray } from "@babylonjs/core";
 import { cullShadowCasters } from "./shadowCull.js";
+import { isTouchDevice } from "../ui/touchControls.js";
 
 const SUN = new Vector3(-0.4, -1, 0.3);
+// With shadows on, the sun is stronger and the fill light outdoors weaker than the levels the
+// time of day gives, or shadows wash out. Under a ceiling the fill stays at those levels, the way
+// an eye adapts, so rooms do not go dark. Without shadows (low quality) nothing is scaled, because
+// a stronger sun would light rooms through their walls. Set by eye.
+const SHADOWED = { sun: 1.55, bounce: 0.55, env: 0.8 };
+const CEILINGS = /ceiling|slab|roof/i;
+// Babylon lights each material with four lights unless told otherwise: the sun, the fill and the
+// first two room lamps, so the other lamps never lit anything. Lamps that are off are disabled
+// (interiorLight.js) and cost nothing.
+const MAX_LIGHTS = 8;
 
 export function installPhotoreal(scene, { quality = "medium" } = {}) {
   const base = import.meta.env?.BASE_URL ?? "/";
+  scene.materials.forEach((m) => { m.maxSimultaneousLights = MAX_LIGHTS; });
+  scene.onNewMaterialAddedObservable.add((m) => { m.maxSimultaneousLights = MAX_LIGHTS; });
   scene.environmentTexture = new HDRCubeTexture(`${base}env/kloofendal_48d_partly_cloudy_puresky_1k.hdr`, scene, 256, false, true, false, true);
   scene.environmentIntensity = 0.85;
   const sun = new DirectionalLight("sun", SUN.clone(), scene);
@@ -38,6 +52,33 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
   ip.toneMappingEnabled = true; ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
   ip.exposure = 1; ip.contrast = 1.1; ip.vignetteEnabled = true; ip.vignetteWeight = 1.2;
 
+  // The levels before shadows and the ceiling are taken into account; daylight.js sets them.
+  let levels = { sun: 2.2, bounce: 1, env: 0.85 };
+  let shadowed = false, indoor = 0, under = false, frame = 0, wx = { sun: 1, env: 1 };
+  function light() {
+    const k = shadowed ? SHADOWED : { sun: 1, bounce: 1, env: 1 };
+    const fill = (v) => v + (1 - v) * indoor;
+    sun.intensity = levels.sun * k.sun * wx.sun;
+    bounce.intensity = levels.bounce * fill(k.bounce);
+    scene.environmentIntensity = levels.env * fill(k.env) * wx.env;
+    // The sky photograph is a daytime one, so it dims with the light it stands for.
+    if (paint.emissiveTexture) paint.emissiveTexture.level = Math.max(0.08, Math.min(1, levels.env / 0.85));
+  }
+  const up = new Ray(Vector3.Zero(), Vector3.Up(), 6);
+  scene.onBeforeRenderObservable.add(() => {
+    const cam = scene.activeCamera;
+    if (!cam) return;
+    if (frame++ % 20 === 0) {
+      up.origin.copyFrom(cam.globalPosition);
+      under = !!scene.pickWithRay(up, (m) => CEILINGS.test(m.name) && m.isEnabled(), true)?.hit;
+    }
+    const want = under ? 1 : 0;
+    if (indoor === want) return;
+    const step = Math.min(0.1, scene.getEngine().getDeltaTime() / 400);
+    indoor += Math.max(-step, Math.min(step, want - indoor));
+    light();
+  });
+
   let made = [], watch = [];
   function clear() {
     for (const [observable, o] of watch) observable.remove(o);
@@ -46,6 +87,8 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
   }
   function set(level) {
     clear();
+    shadowed = level !== "low";
+    light();
     if (level === "low") return;
     const high = level === "high";
     const shadows = new CascadedShadowGenerator(high ? 2048 : 1024, sun);
@@ -56,8 +99,9 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
     if (!high) shadows.numCascades = 3;
     cullShadowCasters(scene, shadows);
     const cast = (m) => {
-      // The ground only receives; see-through things neither cast nor need to.
-      if (m === sky || !m.getTotalVertices?.() || (m.material?.alpha ?? 1) < 1) return;
+      // The ground only receives; see-through things neither cast nor need to, and the invisible
+      // collider boxes (thousands across the city) are never drawn.
+      if (m === sky || !m.getTotalVertices?.() || (m.material?.alpha ?? 1) < 1 || (m.checkCollisions && !m.isVisible)) return;
       m.receiveShadows = true;
       if (!/ground|asphalt|sidewalk|apron|intersection/i.test(m.name)) shadows.addShadowCaster(m, false);
     };
@@ -66,18 +110,25 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
     let late = [];
     watch.push([scene.onNewMeshAddedObservable, scene.onNewMeshAddedObservable.add((m) => late.push(m))]);
     watch.push([scene.onBeforeRenderObservable, scene.onBeforeRenderObservable.add(() => { if (late.length) { late.forEach((m) => { if (!m.isDisposed()) cast(m); }); late = []; } })]);
+    // Contact shading where surfaces meet: on desktop at medium and high. Attached before the
+    // other effects so bloom and tone mapping work on the shaded picture.
+    let ao = null;
+    if ((high || !isTouchDevice()) && SSAO2RenderingPipeline.IsSupported) {
+      ao = new SSAO2RenderingPipeline("ao", scene, { ssaoRatio: 0.5, blurRatio: 1 }, scene.cameras);
+      ao.radius = 0.8; ao.totalStrength = 1.5; ao.samples = 16; ao.maxZ = 60; ao.minZAspect = 0.5; ao.expensiveBlur = true;
+      if (high) ao.textureSamples = 4;
+      watch.push([scene.onNewCameraAddedObservable, scene.onNewCameraAddedObservable.add((c) => scene.postProcessRenderPipelineManager.attachCamerasToRenderPipeline("ao", c))]);
+    }
     const post = new DefaultRenderingPipeline("photo", true, scene, scene.cameras);
     post.fxaaEnabled = true; post.samples = high ? 4 : 1;
     post.bloomEnabled = true; post.bloomThreshold = 0.95; post.bloomWeight = 0.2; post.bloomScale = 0.5;
     post.sharpenEnabled = high;
     watch.push([scene.onNewCameraAddedObservable, scene.onNewCameraAddedObservable.add((c) => post.addCamera(c))]);
-    made = [post, shadows];
-    if (high && SSAO2RenderingPipeline.IsSupported) {
-      const ao = new SSAO2RenderingPipeline("ao", scene, { ssaoRatio: 0.5, blurRatio: 1 }, scene.cameras);
-      ao.radius = 0.6; ao.totalStrength = 1; ao.samples = 16; ao.maxZ = 60;
-      made.unshift(ao);
-    }
+    made = [ao, post, shadows].filter(Boolean);
   }
   set(quality);
-  return { setQuality: set, sun, bounce, sky: paint, dispose() { clear(); sky.dispose(false, true); } };
+  return { setQuality: set, sun, bounce, sky: paint,
+    setLevels(next) { levels = next; light(); },
+    setWeather(next) { wx = next; light(); },
+    dispose() { clear(); sky.dispose(false, true); } };
 }

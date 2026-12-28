@@ -133,7 +133,7 @@ export const CREDITS = [
     title: "Furniture and props",
     entries: [
       {
-        name: "Furniture and prop models from Poly Haven (polyhaven.com), by its artists; the story rooms use, among others, the painted wooden chair, nightstand and shelves, the round wooden table, the vintage oil lamp and the potted plants, the office desk, the stool, the desk lamp the cardboard box, the school chair, the round pedestal table the potted plants, the bar stool, the wheelchair, the first aid box, the sofa and the television., the cash register, the boombox, the armchair, the rocking chair and the wicker basket., the kettle and the steel frame shelves., the plastic monobloc chair., the tool cart, the metal toolbox and the fire extinguisher. Credited as a courtesy; they are CC0.",
+        name: "Furniture and prop models from Poly Haven (polyhaven.com), by its artists. The story rooms use, among others: the painted wooden chair, bench, nightstand, shelves and stool, the round wooden tables, the vintage oil lamp, the potted plants and planter boxes, the metal office desk, the desk lamp, the cardboard box, the school chair, the plastic monobloc chair, the bar stool, the wheelchair, the first aid box, the sofa, the televisions, the cash register, the boombox, the armchair, the rocking chair, the wicker basket, the electric kettle, the steel frame shelves, the tool cart, the metal toolbox and the fire extinguisher. Credited as a courtesy; they are CC0.",
         source: "https://polyhaven.com/models",
         license: "CC0 1.0 (public domain)",
         changes: "Changes: each model scaled to real dimensions and placed in a room",

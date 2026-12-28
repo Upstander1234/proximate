@@ -49,5 +49,23 @@ for (const b of map.buildings.filter((x) => x.type === "hospital" && !x.kind)) {
     && spots.every((p) => Math.abs(p.x) <= H.X - BODY && Math.abs(p.z) <= H.Z - BODY && !pieces.some((f) => inPiece(p, f))));
 }
 
+// Crews: in every station, clear of furniture (a sitter is on the couch), the stair and the doors.
+const stations = map.buildings.filter((b) => ["emsStation", "fireStation"].includes(b.type) && !b.kind);
+const stationPlan = (b) => (b.interior === "quarters" ? interiorLayout("quarters", b.footprint, b.floors ?? 1) : layoutOf(b));
+const stuck = [];
+for (const b of stations) {
+  const S = stationPlan(b);
+  const pieces = furnitureFor(S), keeps = doorKeeps(S), spots = placeSpots(S, () => 0);
+  const onStair = (p) => S.stair && p.x > S.stair.x0 - BODY && p.x < S.stair.x1 + BODY && p.z > Math.min(S.stair.zTop, S.stair.zFoot) - BODY && p.z < Math.max(S.stair.zTop, S.stair.zFoot) + BODY;
+  const sitsOn = (p) => pieces.some(([x, z, w, d, h, , lift = 0]) => !lift && Math.abs(h - p.seat) < 0.01 && Math.abs(p.x - x) <= w / 2 && Math.abs(p.z - z) <= d / 2);
+  const ok = spots.length >= 2 && spots.every((p) => Math.abs(p.x) <= S.X - BODY && Math.abs(p.z) <= S.Z - BODY && !onStair(p)
+    && !keeps.some((k) => p.x > k.x0 && p.x < k.x1 && p.z > k.z0 && p.z < k.z1)
+    && (p.seat ? sitsOn(p) : !pieces.some((f) => inPiece(p, f))));
+  if (!ok) stuck.push(`${b.id} ${S.plan} ${(2 * S.X).toFixed(0)}x${(2 * S.Z).toFixed(0)}`);
+}
+check(`every station's crew is inside, clear of furniture, stair and doors, sitters on a seat (${stations.length} stations)`, stuck.length === 0, stuck.slice(0, 6).join("; "));
+const own = map.buildings.find((b) => b.id === "ems-1");
+check("the player's own station has another crew in it", own.interior === "quarters" && placeSpots(stationPlan(own), () => 0).every((p) => p.role === "crew"));
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

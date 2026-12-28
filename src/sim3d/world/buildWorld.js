@@ -19,6 +19,7 @@ import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { dressFoliage } from "../render/foliage.js";
 import { treePieces } from "./trees.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
+import { edPieces } from "./edRoom.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
 import { buildWalkUp } from "./walkUp.js";
 import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
@@ -134,6 +135,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       m.zOffset = LAYER_SLOPE[key] ?? 0;
       // Window glass seen from the street mirrors the sky more than it shows its own color.
       if (key === "glass") { m.metallic = 0.7; m.roughness = 0.04; }
+      // Indoor floor finishes lie millimeters over the ground, one quad too big to interpolate depth
+      // that finely: without a pull toward the eye the grass shows through them at a low angle.
+      if (key.startsWith("floor_")) { m.zOffset = -2; m.zOffsetUnits = -16; }
       mats.set(key, m);
     }
     return mats.get(key);
@@ -1201,6 +1205,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       ctx.emit(m, `furn_${color}`, color);
       if (!lift) ctx.collide("fcol", c.x, h / 2, c.y, w, h, d, rotY);
     }
+    // The resuscitation room's equipment (./edRoom.js).
+    for (const p of layout.local?.ed ? edPieces(layout.local.ed) : []) {
+      const m = MeshBuilder.CreateBox("furn", { width: p.w, height: p.h, depth: p.d }, scene), c = toW(p.x, p.z);
+      m.position.set(c.x, p.lift + p.h / 2, c.y); m.rotation.y = rotY;
+      ctx.emit(m, `furn_${p.color}`, p.color);
+      if (p.solid) ctx.collide("fcol", c.x, p.h / 2, c.y, p.w, p.h, p.d, rotY);
+    }
     const node = new TransformNode(`int_${id}`, scene);
     node.parent = root;
     for (const [key, list] of parts) {
@@ -1230,7 +1241,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         pivot.parent = node; pivot.position.set(hinge.x, 0, hinge.y);
         const m = MeshBuilder.CreateBox(`${pivot.name}_leaf`, { width: alongZ ? 0.06 : w - 0.02, height: 2.08, depth: alongZ ? w - 0.02 : 0.06 }, scene);
         m.parent = pivot; m.position.set(alongZ ? 0 : dir * w / 2, 1.04, alongZ ? dir * w / 2 : 0);
-        m.material = M("street_door", "#6E4B32"); m.metadata = { ...m.metadata, streetDoor: pivot.name };
+        // The ambulance entrance (./edRoom.js) has pale glazed leaves, not a wooden street door.
+        m.material = rec.layout.local?.ed && side === "mz" ? M("er_door", "#A9C2CF") : M("street_door", "#6E4B32"); m.metadata = { ...m.metadata, streetDoor: pivot.name };
         const open = openDoors.has(pivot.name);
         const box = { x: mid.x, y: 1.04, z: mid.y, w: alongZ ? 0.08 : w, d: alongZ ? w : 0.08, rotY: rec.rotY };
         const d = { name: pivot.name, building: rec.id, pivot, x: mid.x, z: mid.y, swing: inward * dir * (Math.PI / 2), angle: open ? 1 : 0,
@@ -1410,7 +1422,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       // (the map's own `bay` point, the one call/transport.js sends the truck to), so the bed and the staff
       // that come out to meet it stand under cover. Visual only, no collider: the truck's stop is the
       // map's, not this canopy's.
-      if (bld.bay && node) {
+      // A bay on the street in front of its own doors (curbside) has the facade's canopy over it
+      // (./facades.js), so no apron and posts are stood in the road.
+      if (bld.bay && node && !bld.curbside) {
         const bx = node.x + (bld.bay.dx ?? 0), bz = node.y - (bld.bay.dy ?? 0), { rotY } = rec, cs = Math.cos(rotY), sn = Math.sin(rotY);
         later(bx, bz, () => {
           const at = (lx, lz) => [bx + lx * cs + lz * sn, bz - lx * sn + lz * cs];

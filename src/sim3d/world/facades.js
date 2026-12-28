@@ -1114,9 +1114,12 @@ function ambulanceCanopy(ctx) {
       const Fs = F[s], c = (g0 + g1) / 2, w = 12, deep = 8, y = 4.3; // [A] ambulance bay clearance 4 m+
       pieces.push(wallBox(Fs, c - w / 2, c + w / 2, y, y + 0.4, OUT, OUT + deep, "fx_trim", "#E9EBEC"));
       pieces.push(wallBox(Fs, c - w / 2, c + w / 2, y + 0.4, y + 1.1, OUT + deep - 0.1, OUT + deep + 0.05, "fx_trim", "#C8312B"));
+      // Where the bay is on the street (curbside), the columns stop on the sidewalk and the roof
+      // carries on out over the truck.
+      const post = ctx.rec.bld?.curbside ? 3.6 : deep - 0.35;
       for (const x of [c - w / 2 + 0.4, c + w / 2 - 0.4]) {
-        pieces.push(wallBox(Fs, x - 0.25, x + 0.25, 0, y, OUT + deep - 0.6, OUT + deep - 0.1, "fx_trim", "#DADCDD"));
-        solids.push(solid(Fs, x - 0.25, x + 0.25, 0, y, OUT + deep - 0.6, OUT + deep - 0.1));
+        pieces.push(wallBox(Fs, x - 0.25, x + 0.25, 0, y, OUT + post - 0.25, OUT + post + 0.25, "fx_trim", "#DADCDD"));
+        solids.push(solid(Fs, x - 0.25, x + 0.25, 0, y, OUT + post - 0.25, OUT + post + 0.25));
       }
     }
   }

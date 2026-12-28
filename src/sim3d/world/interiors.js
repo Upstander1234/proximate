@@ -18,6 +18,7 @@ import { CEILING_HEIGHT_M } from "../../world/units.js";
 import { PLACE_LAYOUTS } from "./places/registry.js";
 import { homeLayout, HOME_PLANS } from "../life/homePlans.js";
 import { storeLayout } from "./storeLayout.js";
+import { edRoom, edBackWall, ED_DOOR_W } from "./edRoom.js";
 
 export const CEILING_H = CEILING_HEIGHT_M;
 export const WALL_T = 0.15;     // [A] 2x4 stud wall with board both sides
@@ -101,11 +102,23 @@ const LAYOUTS = {
       rooms[`bay${i + 1}`] = { x: x + 2.2, z: Z / 2 + hall / 4 };
       rooms[`bay${i + 1}b`] = { x: x + 2.2, z: -(Z / 2 + hall / 4) };
     }
+    const floorPlan = [{ x0: -X, x1: X, z0: -Z, z1: Z, mat: "vinyl" }, { x0: lobby, x1: X, z0: -Z, z1: Z, mat: "tile" }];
+    // The resuscitation room inside the ambulance entrance (./edRoom.js): two bays on that side
+    // become one room, so their partition and their own anchors go.
+    const ed = edRoom(X, Z, walls.filter((w) => w.axis === "z" && w.b <= 0).map((w) => w.fixed), hall);
+    if (ed) {
+      walls.splice(walls.findIndex((w) => w.axis === "z" && w.b <= 0 && Math.abs(w.fixed - ed.mid) < 0.01), 1);
+      for (const [name, r] of Object.entries(rooms)) if (name.endsWith("b") && r.x > ed.x0 && r.x < ed.x1) delete rooms[name];
+      walls.push(edBackWall(ed));
+      rooms.ed = { x: ed.doorX - 1.5, z: ed.z0 + 2 };
+      floorPlan.push({ x0: ed.x0, x1: ed.x1, z0: ed.z0, z1: ed.z1, mat: "tile" });
+    }
     return {
       walls,
-      floors: [{ x0: -X, x1: X, z0: -Z, z1: Z, mat: "vinyl" }, { x0: lobby, x1: X, z0: -Z, z1: Z, mat: "tile" }],
+      floors: floorPlan,
       rooms,
-      shellDoors: { mz: [gap(-X + 8, 3.0)] },   // the ambulance entrance
+      local: { ed },
+      shellDoors: { mz: [ed ? gap(ed.doorX, ED_DOOR_W) : gap(-X + 8, 3.0)] },   // the ambulance entrance
     };
   },
   // Station: the apparatus bay takes most of the floor, with quarters (a day room

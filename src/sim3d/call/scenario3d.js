@@ -7,6 +7,7 @@ import { pron } from "../../pronouns.js";
 import { scenarioSex } from "../../physio/patient.js";
 import { drawNameByGender } from "../../names.js";
 import { PLACE_STAGING } from "../world/places/registry.js";
+import { customParams, scenarioFor } from "./customCase.js";
 
 /**
  * room: a room anchor of the residence plan. posture: supine (on the floor), floorSit (on the
@@ -102,14 +103,22 @@ export function generalStaging(S) {
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
+/** A built case has no written impression: it is down if its own dispatch line says so, else sitting. */
+function customStaging(S) {
+  const what = S.dispatch[0].replace(/^\d+[MF]?\.\s*/, "");
+  const down = /unresponsive|collapse|found down|seiz|shaking|paraly/i.test(what);
+  return generalStaging({ impression: down ? "Unresponsive, lying on the floor." : "Sitting in a chair.", dispatch: [what] });
+}
+
 export function loadScenario(key = "od") {
-  const S = SCEN[key];
+  const custom = customParams(key);
+  const S = scenarioFor(key);
   if (!S) throw new Error(`no such scenario: ${key}`);
-  const staging = STAGING[key] ?? generalStaging(S);
+  const staging = STAGING[key] ?? (custom ? customStaging(S) : generalStaging(S));
   const pr = pron(S);
   const sex = scenarioSex(S, S.patient);
   return {
-    key, S, staging, pr, sex,
+    key, S, staging, pr, sex, custom,
     // Medical or trauma. Read by the scene before it lets anyone roll a patient: ILCOR scoped the
     // recovery position to a "non-traumatic etiology", and one person pulling on a hip and a
     // shoulder does not keep a spine in line.

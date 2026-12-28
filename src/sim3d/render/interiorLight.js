@@ -53,6 +53,7 @@ export function installInteriorLight(scene, plan, at, { on = [] } = {}) {
     l.specular = new Color3(tone.r * 0.3, tone.g * 0.3, tone.b * 0.3);
     l.range = range;
     l.intensity = 0;                                      // off until switched
+    l.setEnabled(false);                                  // and no cost to draw while it is
     lamps.set(id, { light: l, lux, want: 0, have: 0, at: { id, x: lx, z: lz, floor, h, lux } });
     return l;
   };
@@ -99,6 +100,7 @@ export function installInteriorLight(scene, plan, at, { on = [] } = {}) {
         const step = dt / 0.08;
         l.have += Math.max(-step, Math.min(step, l.want - l.have));
         l.light.intensity = intensityForLux(l.lux) * l.have;
+        l.light.setEnabled(l.have > 0);
       }
     },
     dispose() { for (const l of lamps.values()) l.light.dispose(); lamps.clear(); },

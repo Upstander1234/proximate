@@ -34,6 +34,7 @@ import { CONDITIONS } from "./physio/conditions.js";
 import { applyAirwayAttempt, bladeStimulus } from "./physio/airwayAttempt.js";
 import { recordIvMark } from "./access.js";
 import { resolveDoseMg, molOf } from "./physio/pk.js";
+import { placeLine } from "./call/lineAccess.js";
 import { woundDef, woundColor, WOUND_TYPES } from "./physio/wounds.js";
 import { CLOTH_LOCK, REGION_LABEL, lockedRegions, initialExposure, initialShoes } from "./clothing.js";
 import { LIB, PROC_ACTS, bpMinigameSite, bpAttemptsKey, bpMinigamePat, manualBpResult, debriefVitalRows, shownSandboxBands,
@@ -97,6 +98,7 @@ import { cprBlockReason, chestKitOffered, keepVisibleReason, woundDisplay, amaAl
 import { buildIndicationCtx, splitByIndication, declareDeathIndicated } from "./indications.js";
 import { friendshipTier, toneBucket, createRelationship, adjustFriendship, adjustRomance, wasQuietMomentEligible } from "./relationships.js";
 import { CONDITION_LIST, CONDITION_META, buildCustomScenario } from "./data/customScenario.js";
+import { customParams } from "./sim3d/call/customCase.js";
 import { TAXONOMY, CONDITION_TAXONOMY } from "./data/conditionTaxonomy.js";
 import { DEVICES, WAVE_META, DEFIB_ENERGIES, pulseRateFrom } from "./devices.js";
 import { getProtocol, PROTOCOLS, PROTOCOL_ORDER } from "./protocols/index.js";
@@ -1348,9 +1350,11 @@ function StickyLog({count,children,...props}){
 // its own (the 3D view behind it has the sound).
 const call3dState=({level,scen})=>{const k=LEVELS[level]?level:"paramedic";
   const s={...blank(),gmode:"sandbox",level:k,...defaultManualSetup(k),scopeLocked:1,muted:1,phase:"cat"};
-  if(!SCEN[scen]) return s;
-  return withLoadoutRefresh({...s,scen,phase:"kit",...SCEN[scen].seed(),
-    exposed:initialExposure(SCEN[scen].clothing),shoesOff:initialShoes(SCEN[scen].clothing)});};
+  // A case built at the 3D station's call board arrives as one string (sim3d/call/customCase.js).
+  const built=customParams(scen), sc=built?buildCustomScenario(built):SCEN[scen];
+  if(!sc) return s;
+  return withLoadoutRefresh({...s,scen:built?"custom":scen,customParams:built,phase:"kit",...sc.seed(),
+    exposed:initialExposure(sc.clothing),shoesOff:initialShoes(sc.clothing)});};
 
 // `embed`: the 3D story's screens (sim3d/story/StoryScreens.jsx) run this component on their own save.
 export default function App({onHome,onOpen3d,embed,call3d=null}={}){
@@ -1900,14 +1904,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       // F6: sternal IO is the one non-limb site — LIMBS.includes would
       // otherwise fall it back to "armR" and silently relocate it.
       const site=p.id==="io"&&p.region==="torso"?"torso":(LIMBS.includes(p.region)?p.region:"armR");
-      s.ivSites=[...new Set([...(s.ivSites||[]),site])]; {const t=p.id==="io"?"IO":"IV";const cur=(s.accessTypes||{})[site]||[];s.accessTypes={...(s.accessTypes||{}),[site]:cur.includes(t)?cur:[...cur,t]};} giveDose(s,{id:p.id,at:s.t});
       // The gauge the player chose in the assess phase of AccessMinigame
       // rides along on the re-entered action (see resolveAccessMinigame's
       // gaugeExtra, same pattern as leadsExtra for device-placement quality)
       // — stored per-site so HangMinigame/GiveMedMinigame can later cap
       // flow rate for THIS line specifically. Defaults to 18g (today's
       // unchanged behavior) for an IO or a pre-rebuild save.
-      if(p.id==="iv"&&a?._ivGauge) s.ivGauge={...(s.ivGauge||{}),[site]:a._ivGauge};
+      placeLine(s,{kind:p.id,site,gauge:a?._ivGauge});
       return {say:`${pr.name}. ${site==="torso"?"IO needle seated in the manubrium, aspirate confirms marrow.":`${p.id==="iv"?((a?._ivGauge||(s.ivGauge||{})[site]||DEFAULT_IV_GAUGE)+" gauge"):"IO needle"} is in, flushes clean.`} Drugs are live on this ${site==="torso"?"site":"limb"}.`,kind:"good",
         set:{region:site,tab:"meds",panel:"actions"}};}
     if(["opa","npa","sga","bvm","suction","mouthMask"].includes(p.id)&&s.vomited&&!s.rolled){s.aspirated=1;const pr=pron(scenOf(s));

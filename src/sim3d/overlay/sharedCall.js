@@ -2,12 +2,12 @@
 // (App.jsx's `call3d`) owns the call's state and steps the physiology; the 3D call reads that same
 // state and writes what the player's hands do into it (call/patientRuntime.js, `host`).
 import { createOverlayHost, embedUrl } from "./overlayHost.js";
-import { SCEN } from "../../data/scenarios.js";
+import { scenOf } from "../../call/crewTask.js";
 import { PI } from "../../gear.js";
 
 /** What a call finished in the controls says about how it went, for achievements. */
 export const sharedResult = (s) => ({ scen: s.scen, died: !!s.outcome?.died, correct: !!s.outcome?.correct,
-  highAcuity: (SCEN[s.scen]?.imps ?? []).some((code) => PI[code]?.base) });
+  highAcuity: (scenOf(s)?.imps ?? []).some((code) => PI[code]?.base) });
 
 /** Open the 2D call for `scen` behind the 3D view. Resolves once its patient exists. */
 export function openSharedCall({ scen, level = "paramedic", onDone, onDebrief, onClose, timeoutMs = 30000 }) {

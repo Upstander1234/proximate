@@ -1,9 +1,11 @@
 // placePeople.js: the people at places (./placeSpots.js says who and where), shown in the buildings
 // whose rooms are built. They are put in one at a time so no frame carries the whole load, taken out
-// again behind the player, and look up when somebody comes close.
+// again behind the player, breathe and shift their weight, and look up when somebody comes close.
 
-import { spawnPerson, randomLook } from "./person.js";
+import { spawnPerson, randomLook, EMS_UNIFORM } from "./person.js";
 import { basePose } from "./pose.js";
+import { SIT_IDLE } from "./clipPose.js";
+import { standIdle } from "./standIdle.js";
 import { placeSpots, toMap } from "./placeSpots.js";
 import { SCRUBS } from "./bayLayout.js";
 
@@ -12,6 +14,9 @@ const FAR = 45;       // [G] m: past this they are taken out again
 const MOST = 12;      // [G] people at once: each is several draw calls
 const NOTICE = 4;     // [A] m: how near somebody gets looked at
 const TURN = 1.2;     // [A] rad: how far a head turns
+const MOVES = 20;     // [G] m: past this nobody can see them breathe, so they are left as they stand
+const FIRE_UNIFORM = { role: "ems", topTint: "#A8A8B0", shoes: "#16161A" }; // station wear, greyer than EMS navy
+const POLICE_UNIFORM = { role: "police", shoes: "#16161A" };
 const SHOP_SHIRTS = ["#B8403A", "#2F6E4F", "#2B5C8A", "#C07A2C", "#6B4A7A"]; // a shop's staff shirt
 
 const hash = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
@@ -22,8 +27,10 @@ const seeded = (a) => () => {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
 
-function lookFor(role, rng, shirt) {
+function lookFor(role, rng, shirt, type) {
   const look = randomLook(rng);
+  if (role === "crew") return { ...look, ...(type === "fireStation" ? FIRE_UNIFORM : EMS_UNIFORM) };
+  if (type === "policeStation") return { ...look, ...POLICE_UNIFORM };
   if (role === "clerk") return { ...look, role: "staff", topTint: shirt };
   if (role === "triage" || role === "nurse") return { ...look, ...SCRUBS.nurse };
   return look;
@@ -39,7 +46,7 @@ function remove(q) {
 export function createPlacePeople(scene, world, { skip = [] } = {}) {
   const people = new Map(); // building id -> [{ person, name, x, z, heading, turn }]
   const skipped = new Set(skip);
-  let frame = 0, loading = false, gone = false;
+  let frame = 0, t = 0, loading = false, gone = false;
 
   const away = (rec, eye) => Math.hypot(rec.pos.x - eye.x, rec.pos.y - eye.z) - Math.min(rec.fp.w, rec.fp.d) / 2;
 
@@ -50,9 +57,10 @@ export function createPlacePeople(scene, world, { skip = [] } = {}) {
     try {
       for (const [i, spot] of placeSpots(rec.layout, rng).entries()) {
         const name = `staff_${id}_${i}`;
-        const person = await spawnPerson(scene, lookFor(spot.role, rng, shirt), { name });
-        const q = { person, name, role: spot.role, turn: 0, ...toMap(spot, rec.pos, rec.rotY) };
-        person.root.position.set(q.x, 0, q.z);
+        const look = lookFor(spot.role, rng, shirt, rec.type);
+        const person = await spawnPerson(scene, look, { name });
+        const q = { person, name, role: spot.role, seat: spot.seat, turn: 0, offset: rng() * 14, ...toMap(spot, rec.pos, rec.rotY) };
+        person.root.position.set(q.x, spot.seat ? spot.seat - person.seatDrop : 0, q.z);
         person.root.rotationQuaternion = null;
         person.root.rotation.set(0, q.heading + Math.PI, 0); // the model faces local -z at yaw 0
         list.push(q);
@@ -83,21 +91,21 @@ export function createPlacePeople(scene, world, { skip = [] } = {}) {
     if (best) fill(...best).catch((e) => console.warn("[3d] people at a place", e));
   }
 
-  /** Whoever is near the eye turns their head to it. */
-  function notice(eye, k) {
+  /** Whoever is in sight idles, and one near the eye turns their head to it. */
+  function animate(eye, dt) {
+    const k = 1 - Math.exp(-6 * dt);
     for (const list of people.values()) for (const q of list) {
       const dx = eye.x - q.x, dz = eye.z - q.z, d = Math.hypot(dx, dz);
+      if (d > MOVES) continue;
       let want = 0;
       if (d < NOTICE) {
         const off = Math.atan2(Math.sin(Math.atan2(dx, dz) - q.heading), Math.cos(Math.atan2(dx, dz) - q.heading));
         if (Math.abs(off) < 2) want = Math.max(-TURN, Math.min(TURN, off));
       }
-      if (Math.abs(want - q.turn) < 0.01) continue;
       q.turn += (want - q.turn) * k;
-      const pose = basePose("stand");
+      const pose = q.seat ? basePose("sitIdle", (t + q.offset) / SIT_IDLE.seconds) : standIdle(t + q.offset);
       // Minus: the rig's yaw runs the other way from a map heading.
-      pose.a.Neck = [0, -q.turn * 0.4, 0];
-      pose.a.Head = [0, -q.turn * 0.6, 0];
+      for (const [joint, share] of [["Neck", 0.4], ["Head", 0.6]]) (pose.a[joint] ??= [0, 0, 0])[1] -= q.turn * share;
       q.person.drive(pose);
     }
   }
@@ -106,8 +114,9 @@ export function createPlacePeople(scene, world, { skip = [] } = {}) {
     people,
     /** Every frame. eye: the camera's position. */
     update(eye, dt = 1 / 60) {
+      t += dt;
       if (frame++ % 15 === 0) refresh(eye);
-      notice(eye, 1 - Math.exp(-6 * dt));
+      animate(eye, dt);
     },
     dispose() { gone = true; for (const list of people.values()) list.forEach(remove); people.clear(); },
   };

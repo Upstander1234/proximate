@@ -11,16 +11,17 @@ export const SCRUBS = {
 /**
  * Ground positions for the bed and for each person on `roles` (a bayStaff list), given the anchor
  * (where our cot comes off) and its heading. The bed sits alongside the cot, 1.1 m to its side.
+ * A room of its own gives its own `spots` (world/edRoom.js).
  * Pure: no scene, so node can check that nobody stands in the bed or inside another person.
  */
-export function bayLayout({ x, z, yaw }, roles, side = 1.1) {
+export function bayLayout({ x, z, yaw, spots = SPOTS }, roles, side = 1.1) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const world = (lx, lz) => ({ x: x + lx * c + lz * s, z: z - lx * s + lz * c });
   const bed = { ...world(side, 0), yaw };
   const used = {};
   const people = roles.map((r) => {
     const i = (used[r.role] = (used[r.role] ?? -1) + 1);
-    const list = SPOTS[r.role] ?? SPOTS.nurse;
+    const list = spots[r.role] ?? spots.nurse;
     const [lx, lz] = list[i % list.length];
     const p = world(side + lx, lz);
     // facing the bed's middle

@@ -39,8 +39,12 @@ export function createWeather(scene, look, { lite = false } = {}) {
 
   function light(w) {
     remember();
-    look.sun.intensity = base.sun * w.sun;
-    scene.environmentIntensity = base.env * w.env;
+    // photoreal.js keeps rescaling these (ceiling, shadows), so it takes the weather as a factor.
+    if (look.setWeather) look.setWeather({ sun: w.sun, env: w.env });
+    else {
+      look.sun.intensity = base.sun * w.sun;
+      scene.environmentIntensity = base.env * w.env;
+    }
     scene.fogDensity = w.fog;
     // Gray of the haze's own brightness, so night stays night.
     const gray = (base.fog.r * 0.3 + base.fog.g * 0.55 + base.fog.b * 0.15) * 0.92;

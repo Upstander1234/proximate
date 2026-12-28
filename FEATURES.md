@@ -34,6 +34,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - A windlass tourniquet by hand on a bleeding limb: wrap it between the wound and the body, pull the strap, wind the rod in circles and let go with it in its clip. A slack strap or the wrong place does not stop the bleeding.
 - Splinting a deformed limb or a sprained ankle by hand: lay the padded splint so it reaches past the injury both ways, then tie it snugly above and below. A tie pulled too tight turns the skin below it pale.
+- IV lines by hand on either arm or leg: pick the catheter gauge, tie the band, swab, stick, thread and flush, with blown veins, rolled veins, arterial sticks and infiltration.
+- IO needles by hand at the shin, shoulder or breastbone: find the bone, drill until it gives, lift the driver off and flush.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
 - Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
@@ -45,7 +47,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ### People
 - Everyone in 3D has a realistic body and face: partner, police, hospital and shop staff, bank staff, dispatchers, bystanders and passers-by, with varied faces, builds, skin tones, hair and clothes. Patients differ in skin tone and hair.
-- People at places: a clerk behind the counter in every shop (sometimes with a customer), a triage nurse and another nurse in each general hospital. Shops are an open floor with a counter and stocked shelves, and staff look up when you come close.
+- People at places: a clerk behind the counter in every shop (sometimes with a customer), a triage nurse and another nurse in each general hospital, and crews in every EMS and fire station (on the couch, at the kitchen, at the gear lockers). Shops are an open floor with a counter and stocked shelves, and staff look up when you come close.
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
 - The person who called remembers you the next time you take that call: one who trusts you says so, starts calmer and is not afraid you will bring the police, and one you left unanswered is quicker to crowd you. Settings, Game, "People remember you" turns it off.
 - Passers-by react: at an on-scene call some stop to watch, some film it on their phones and some walk off. Drive past one too fast and they jump back, shout if the siren is off and give the truck room; with "People remember you" on, the town stays wary until a patient reaches hospital.
@@ -82,7 +84,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Pause menu, settings, minimap, captions, start menu.
 - Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
 - Leave in the pause menu asks before it leaves.
-- Keys in the pause menu lists the driving and radio keys (with a keyboard).
+- Keys in the pause menu lists the walking, driving and radio keys (with a keyboard).
 - An optional first-call tutorial (Settings, off by default, keyboard only): one card naming the keys that work where you are, and it switches itself off after a finished call.
 - The receiving bay shows the hospital's stretcher (rails and height follow the radio patch) beside where the cot comes off, with the nurse, technician and physician from the report standing round it in scrubs and a white coat.
 - A patient can be staged propped up in bed or lying on their left or right side (the recovery position). Symptomatic bradycardia starts propped, testicular torsion on the left side; a side lie starts drained and rolled, and a patient laid on the floor from the bed is flat on their back again.
@@ -91,8 +93,9 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Hair: fuller fringe that covers the forehead, and blunter, fuller tips on every style (all 26 hair models rebuilt from `tools/blender/hair_texture.py` and `hair_groom.py`), with no pale blocks of shine on the wide fringe locks.
 - The 3D character screen has an eye color picker (six colors). The iris is recolored in the texture, so the white of the eye and the pupil stay as they are.
 - A patient can lie in bed with a leg raised on pillows (deep vein thrombosis now starts that way, in the bedroom). A patient who is rolled onto a side now visibly rolls in the walk-up flat, and one who starts on a side starts rolled. Awake patients lying in bed no longer sink their legs into the mattress when they sit up a little.
-- The hospital's ambulance bay has a concrete apron and a flat canopy with a red fascia over the spot where the ambulance stops.
-- At the receiving bay, standing by the hospital's bed offers raise, lower, rails and "Slide the patient across". The slide follows the bed's own rules (brake, rails, height gap, staff with free hands), and the crew cannot clear while the patient is still on your cot. Once across, the patient lies on the hospital's bed. A move the team had to strain through gets a remark from them.
+- The ambulance bay is at the curb in front of the trauma center's ambulance doors, under a canopy. The partner pulls up there.
+- A walkable resuscitation room (9 by 7 m) stands just inside the automatic ambulance doors, with a headwall, exam light, counter and sink, crash cart, shelving and the hospital's bed and staff. You wheel the cot in, move the patient across and then give your report.
+- In the resuscitation room, standing by the hospital's bed offers raise, lower, rails and "Slide the patient across". The slide follows the bed's own rules (brake, rails, height gap, staff with free hands), and the crew cannot clear while the patient is still on your cot. Once across, the patient lies on the hospital's bed. A move the team had to strain through gets a remark from them.
 - The Zero-To-Hero corner diner story screen has a modeled 3D room (windows onto the street, red booths, counter with display cases, stools), ready for the story frame to plug in through `storyScene("diner")`.
 - Building fires with smoke: a fire grows with its fuel and windows, climbs floor to floor and can be put out with water. Flames show at the windows, a smoke column leans with the wind, smoke indoors cuts how far you can see, and burned windows stay black. Add `&fire` to a `?3d` address to start one near you (`&fire=<building id>` picks the building).
 
@@ -100,6 +103,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - `?onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
 - Medical Education Mode in 3D: pick any written case (grouped by body system, with search and random), or go on shift. Cases not staged by hand are placed in the flat from their own description. A picked case has the 2D controls over the 3D view (the Full controls button, or K) on the same patient, at the level you choose.
+- The call board on the day room wall of EMS Station 1 (Medical Education Mode): build a case from any conditions, age and gender as in the 2D builder, or draw a random, medical or trauma call, or a healthy test patient. On shift, the tones wait until you pick there. Checked in a headless browser only.
 - The Zero-To-Hero coffee shop story screen has a modeled 3D room (counter with espresso machine, grinders and brewers, menu boards, bar tables, chairs).
 - The Zero-To-Hero grocery story screen has a modeled 3D room (two aisle gondolas with stocked shelves, end shelving, a basket).
 - The Zero-To-Hero library story screen has a modeled 3D room (window wall, bookcases, lamp-lit study tables with chairs, computer desks).
@@ -150,6 +154,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The lecture hall story scene has modeled auditorium seats with headrests, armrests and standards.
 - The grocery story scene has modeled products on the shelves (cans, bottles, jars, boxes, cartons, bags), price rails, a shopping cart and an aisle sign.
 - The mall story scene has modeled mannequins in the shop window, Poly Haven (CC0) benches and planter boxes.
+- The arena first-aid post has modeled stage lighting, speaker stacks, crowd barriers, stanchions, sign stands and an AED cabinet.
 
 ## 3D world
 
@@ -175,9 +180,11 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Lots behind the sidewalk are fenced by district (picket fences, hedges, low walls, iron railings, chain link), and works yards hold pallets, drums, dumpsters, containers, transformers and barriers, all at real sizes, with every doorway left clear.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
+- Its patient box has a stocked cabinet run behind clear sliding doors, a three-place squad bench with belts, a wall of oxygen outlets and suction, grab rails, a sharps box, an extinguisher and a floor you can see.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
 - Ask your partner to take the other end of the stretcher (menu, or just say so). They walk round to it, hold on while you push, pull and turn, and the two of you move it faster. They let go for another job.
 - Sound of rooms, streets and footsteps, lighting by time of day.
+- Lighting on a computer (medium and high graphics): sun shadows show clearly outdoors, surfaces shade softly where they meet, every room lamp now lights its room (only two ever did), and the sky dims with the hour.
 - The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
 - Partly cloudy daytime sky from a photograph, with smooth haze at the horizon (no smeared reflection).
