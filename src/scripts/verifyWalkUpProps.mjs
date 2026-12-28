@@ -30,7 +30,8 @@ const extentOf = (f) => boundsOf(file(f)).ext;
 function fit(q, [f, yawDeg, tiles]) {
   const [ex, ey, ez] = extentOf(f);
   const tileW = q.w / tiles;
-  const s = [(yawDeg ? q.d : tileW) / ex, q.h / ey, (yawDeg ? tileW : q.d) / ez];
+  const across = yawDeg % 180 !== 0;
+  const s = [(across ? q.d : tileW) / ex, q.h / ey, (across ? tileW : q.d) / ez];
   const mean = (s[0] + s[1] + s[2]) / 3;
   return { s, spread: Math.max(...s.map((v) => Math.abs(v - mean))) / mean };
 }
@@ -50,7 +51,7 @@ for (const [id, row] of Object.entries(MODELS)) {
   check(`${id} fills its box without reading as the wrong object`, spread <= MAX_DISTORTION + 1e-9,
     `${(spread * 100).toFixed(0)}% of ${(MAX_DISTORTION * 100).toFixed(0)}%  (${row[0]})`);
   check(`${id} is tiled a whole number of times`, Number.isInteger(row[2]) && row[2] >= 1, `x${row[2]}`);
-  check(`${id} is turned a right angle or not at all`, row[1] === 0 || row[1] === 90, `yaw ${row[1]}`);
+  check(`${id} is turned by right angles`, row[1] === 0 || row[1] === 90 || row[1] === 180, `yaw ${row[1]}`);
 }
 
 // A piece is either drawn as a model or left as a box on purpose. Neither list may hold a piece the

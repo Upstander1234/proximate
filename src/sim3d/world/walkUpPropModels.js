@@ -10,10 +10,9 @@
 // A model is only used where it matches what the piece's own `look` line already says it is, and
 // then only if filling the box distorts it by less than MAX_DISTORTION. The kit is drawn at about
 // half scale and to its own proportions, so some pieces cannot be filled by anything in it without
-// the result reading as the wrong object; those keep their box and say so in BOXES. Two of them
-// are places the crew have to search, so a box there would have them going through a brown
-// rectangle: those two are modeled for this flat instead, by tools/blender/clue_props.py. Every
-// percentage below is a measurement against the file on disk, not a target.
+// the result reading as the wrong object. Those are modeled for this flat instead, by
+// tools/blender/clue_props.py, at the plan's own footprint. Every percentage below is a
+// measurement against the file on disk, not a target.
 
 /** The most a model may be stretched to fill its box: the largest axis scale may sit no further
  *  than this from the mean of the three. A quarter. Anything that cannot come under it keeps its
@@ -22,7 +21,7 @@ export const MAX_DISTORTION = 0.25;
 
 /**
  * prop id -> [file, yaw in degrees, tiles along the box's width]. Yaw 90 turns the model so its own
- * x runs along the plan's depth, for the pieces the kit draws lengthways. The percentage is the
+ * x runs along the plan's depth, for the pieces the kit draws lengthways; 180 turns it round. The percentage is the
  * measured distortion at that fit.
  */
 export const MODELS = {
@@ -33,7 +32,7 @@ export const MODELS = {
   cabinet: ["library/furniture/kitchenCabinetUpper", 0, 2],         // 15%  a 1.2 m run of wall units, so two of them
   kitchenBin: ["library/furniture/trashcan", 0, 1],                 // 16%
   toilet: ["library/furniture/toilet", 0, 1],                       // 15%
-  vanity: ["library/furniture/bathroomSink", 0, 1],                 //  9%  a basin on a pedestal
+  vanity: ["library/furniture/bathroomSink", 180, 1],               //  9%  a basin on a pedestal, tap to the wall
   mirrorCab: ["library/furniture/bathroomCabinet", 0, 1],           // 23%  the cabinet, not bathroomMirror: it opens
   tub: ["library/furniture/bathtub", 90, 1],                        //  4%
   bathMat: ["library/furniture/rugDoormat", 90, 1],                 // 15%
@@ -42,28 +41,27 @@ export const MODELS = {
   tvStand: ["library/furniture/cabinetTelevisionDoors", 90, 1],     // 11%
   floorLamp: ["library/furniture/lampRoundFloor", 0, 1],            // 11%
   diningChair: ["library/furniture/chair", 0, 1],                   // 12%  a kitchen chair, not the kit's desk chair
-  dresser: ["library/furniture/bathroomCabinetDrawer", 90, 1],      // 16%
   closetShelf: ["library/furniture/bookcaseClosedWide", 0, 1],      // 13%
   landingBoxes: ["library/furniture/cardboardBoxClosed", 0, 1],     //  9%
   // Built for this flat by tools/blender/clue_props.py, at the footprint the plan already gives
-  // them, so neither is stretched at all.
+  // them, so none is stretched.
   backpack: ["clues/backpack", 0, 1],             //  5%
   diningTable: ["clues/smallTable", 0, 1],        //  0%, built to the plan
+  dresser: ["clues/dresser", 0, 1],               //  0%
+  mailboxes: ["clues/mailboxes", 0, 1],           //  0%
+  strollerHall: ["clues/stroller", 0, 1],         //  0%
+  crate: ["clues/milkCrate", 0, 1],               //  0%
+  dryingRack: ["clues/dryingRack", 0, 1],         //  1%
+  laundry: ["clues/laundryBasket", 0, 1],         //  0%
+  mattress: ["clues/mattress", 0, 1],             //  0%
+  shelf: ["clues/bookshelf", 0, 1],               //  0%
 };
 
 /**
- * The pieces that keep their box, and why. Listed so the next session does not have to work out
- * whether each one was considered. Every one of these was measured against the kit first.
+ * The pieces that keep their box, and why. None does now; a new piece with nothing to draw it goes
+ * here with its reason, so the next session does not have to work out whether it was considered.
  */
-export const BOXES = {
-  mailboxes: "the kit has no mailbox",
-  strollerHall: "the kit has no stroller",
-  crate: "the kit has no milk crate, and a cardboard box is not one",
-  dryingRack: "the kit has no clothes rack",
-  laundry: "the kit has no laundry basket",
-  mattress: "a bare mattress on the floor already is a box",
-  shelf: "the kit's bookcases are 0.5 m wide and 0.5 m deep; this run is 1.5 m wide and 0.3 m deep",
-};
+export const BOXES = {};
 
 /**
  * The things the crew are actually looking for, placed where apartmentSearch.js's CLUES lines
@@ -139,7 +137,7 @@ export const CLUE_PROPS = {
   ],
   // "A pharmacy bottle in his name": out of the mirrored cabinet and stood on the basin's ledge,
   // once somebody has actually gone through the cabinet.
-  mirrorCabinet: [{ file: "clues/pillBottle", host: "vanity", at: [0.11, 0.78, -0.19], yaw: 0, when: "found" }],
+  mirrorCabinet: [{ file: "clues/pillBottle", host: "vanity", at: [-0.11, 0.78, 0.19], yaw: 0, when: "found" }],
   // "an empty blister card with the foil pushed through": out from under the take-out boxes and
   // put down on the lid, only once somebody has gone through the bin. The model's top is shut, so
   // a card any lower is inside it and cannot be seen.
@@ -151,5 +149,5 @@ export const CLUE_PROPS = {
   ],
   // "A prescription bottle with somebody else's name on it. Empty." Out of the drawer, on the top,
   // at the front edge.
-  dresser: [{ file: "clues/pillBottle", at: [-0.17, 0.7, 0.2], yaw: 0, when: "found" }],
+  dresser: [{ file: "clues/pillBottle", at: [-0.1, 0.82, 0.2], yaw: 0, when: "found" }],
 };
