@@ -45,7 +45,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ### Menu and controls
 - A game controller on desktop does the whole 3D game: walk, look, drive (right trigger gas, left trigger brake and reverse), the interaction menu, close-up hand work, pause and the 3D menus. Typing and the 2D controls panel still need the mouse and keyboard. The pause menu lists the buttons once a controller is connected. Checked with a simulated controller, not yet a real one.
 - Hold-key interaction menu grouped by task, which returns after each action with that entry marked. A tap of the key puts it away; holding it takes the next one.
-- Mouse turns you, Option or Alt looks around freely.
+- Mouse turns you, Option or Alt looks around freely. Looking down or back shows your body, never your own head from inside.
 - In a hands-on close-up the mouse or finger works your hands and leaves your body still.
 - Keyboard presses stay inside the game (hold Q for the menu, full screen in the pause menu).
 - Walking keys held while you get out of the cab keep you walking, the truck holds still while you get in or out, and a door is not shut on whoever is standing in it.
