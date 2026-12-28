@@ -20,7 +20,7 @@ const ROOM = { dress: ["apartment", "home"], "shop:online": ["apartment", "home"
 const OUTFIT_NAME = new Map(OUTFITS);
 // A piece's own cloth color in the illustrated wardrobe.
 const colorOf = (id) => WARDROBE.items.get(id)?.layers?.find((l) => l.bind === "slot")?.base ?? "#8A8F98";
-const piece = (it) => ({ slot: it.slot, color: colorOf(it.id) });
+const piece = (it) => ({ slot: it.slot, color: colorOf(it.id), id: it.id });
 
 const narrowQuery = "(max-width: 760px) and (orientation: portrait)";
 

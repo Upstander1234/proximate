@@ -4,7 +4,7 @@
 // code-built one when the place has it; the rails and the player stay. Meters, +y up; the player stands at
 // the origin facing +z, where the camera is.
 import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, MeshBuilder,
-  PBRMaterial, TransformNode, PointerEventTypes, LoadAssetContainerAsync } from "@babylonjs/core";
+  PBRMaterial, TransformNode, Mesh, VertexData, PointerEventTypes, LoadAssetContainerAsync } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { spawnPerson } from "../people/person.js";
 import { applyLook, bodyMeshOf } from "../ui/customize.js";
@@ -13,9 +13,10 @@ import { createHairSlot } from "../people/playerHair.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { applyToon } from "../render/toon.js";
 import { storyScene } from "../life/storyScenes.js";
+import { garmentParts } from "./garmentShapes.js";
 
-// Real sizes: a double-hang rail pair, an adult hanger, a shop counter and a chair-height bench.
-const RAIL_HIGH = 1.95, RAIL_LOW = 1.02, HANGER_W = 0.42, CEILING = 2.7, COUNTER = 0.92, SEAT = 0.45;
+// Real sizes: a double-hang rail pair, a shop counter and a chair-height bench.
+const RAIL_HIGH = 1.95, RAIL_LOW = 1.02, CEILING = 2.7, COUNTER = 0.92, SEAT = 0.45;
 const RAIL_Z = -0.35;
 /** Where garments hang, filled in this order: nearest the player first, top rail before bottom. */
 export const HANG_SPOTS = [0.75, 1.2, 1.65].flatMap((x) => [RAIL_HIGH, RAIL_LOW].flatMap((y) => [{ x: -x, y }, { x, y }]));
@@ -186,51 +187,41 @@ export function createClothesStage(canvas, { place = "home", room = "home", onPi
   // ── The clothes on the rails ────────────────────────────────────────────
   let hung = new Map(), chosen = null; // key -> { root, meshes }
 
-  // One garment on a hanger, its top at the rail. pieces: [{ slot, color }].
+  // One garment on a hanger, its hook over the rail (garmentShapes.js). pieces: [{ slot, color, id }].
   function garment(key, pieces, spot) {
     const root = new TransformNode(`hang_${key}`, scene);
-    root.position.set(spot.x, spot.y, RAIL_Z);
-    const meshes = [];
-    const add = (mesh) => { mesh.isPickable = true; mesh.metadata = { key }; meshes.push(mesh); return mesh; };
-    const cloth = (p) => mat(p.color, { rough: 0.95 });
-    const panel = (w, h, x, y, z, m) => add(box(w, h, 0.035, x, y, z, m, root));
-    const flare = (top, bottom, h, y, z, m) => {
-      const t = add(cyl(bottom * Math.SQRT2, h, 0, y, z, m, root, top * Math.SQRT2, 4));
-      t.rotation.y = Math.PI / 4; t.scaling.z = 0.12;
-      return t;
-    };
-    const hanger = mat("#B78B5A", { rough: 0.5 }), hook = mat("#C7CBD0", { metal: 1, rough: 0.3 });
-    add(box(HANGER_W, 0.028, 0.02, 0, -0.085, 0, hanger, root));
-    add(box(0.008, 0.085, 0.008, 0, -0.035, 0, hook, root));
-    const by = (slot) => pieces.find((p) => p.slot === slot);
-    const dress = by("dress"), top = by("top"), outer = by("outer"), bottom = by("bottom");
-    const upper = outer ?? top;
-    if (dress) {
-      panel(0.32, 0.34, 0, -0.26, 0.01, cloth(dress));
-      flare(0.3, 0.46, 0.5, -0.66, 0.01, cloth(dress));
+    root.position.set(spot.x, spot.y, RAIL_Z - (Math.abs(spot.x) > 1 ? 0.012 : 0)); // neighbors' sleeves do not fight
+    root.rotation.y = -Math.sign(spot.x) * 0.1; // turned a little to the player, so the sides show
+    // Cloth, hanger wood and hook metal: one mesh each, the cloth's colors on its vertices.
+    const kinds = new Map();
+    for (const part of garmentParts(pieces)) {
+      const data = kinds.get(part.kind) ?? { positions: [], indices: [], colors: [] };
+      kinds.set(part.kind, data);
+      const base = data.positions.length / 3, rgb = Color3.FromHexString(part.color).toLinearSpace();
+      data.positions.push(...part.positions);
+      for (let i = 0; i < part.positions.length; i += 3) data.colors.push(rgb.r, rgb.g, rgb.b, 1);
+      // Babylon winds the other way.
+      for (let i = 0; i < part.indices.length; i += 3) data.indices.push(base + part.indices[i], base + part.indices[i + 2], base + part.indices[i + 1]);
     }
-    if (bottom) {
-      const y = upper ? -0.62 : -0.14;
-      panel(0.33, 0.08, 0, y, -0.01, cloth(bottom));
-      if (/skirt/i.test(key)) flare(0.32, 0.42, 0.26, y - 0.16, -0.01, cloth(bottom));
-      else for (const s of [-1, 1]) panel(0.15, upper ? 0.26 : 0.66, s * 0.085, y - (upper ? 0.16 : 0.36), -0.01, cloth(bottom));
-    }
-    if (upper) {
-      panel(0.34, 0.5, 0, -0.35, 0.02, cloth(upper));
-      for (const s of [-1, 1]) { const arm = panel(0.1, outer ? 0.48 : 0.22, s * 0.215, outer ? -0.33 : -0.21, 0.015, cloth(upper)); arm.rotation.z = s * 0.22; }
-      if (outer) panel(0.012, 0.48, 0, -0.35, 0.045, mat("#1B1D20"));
-      else panel(0.11, 0.035, 0, -0.11, 0.045, mat("#2A2D31"));
-    }
-    if (!dress && !upper && !bottom) add(box(0.14, 0.34, 0.03, 0, -0.27, 0.01, cloth(pieces[0]), root)); // an accessory on its hook
+    const look = { cloth: { rough: 0.95 }, wood: { rough: 0.5 }, metal: { metal: 1, rough: 0.3 } };
+    const meshes = [...kinds].map(([kind, { positions, indices, colors }]) => {
+      const mesh = new Mesh(`hang_${key}_${kind}`, scene), data = new VertexData();
+      Object.assign(data, { positions, indices, colors, normals: [] });
+      VertexData.ComputeNormals(positions, indices, data.normals);
+      data.applyToMesh(mesh);
+      mesh.material = mat("#FFFFFF", look[kind]);
+      mesh.parent = root; mesh.isPickable = true; mesh.metadata = { key };
+      return mesh;
+    });
     return { root, meshes };
   }
 
   function mark() {
     for (const [key, g] of hung) for (const m of g.meshes) {
-      m.renderOutline = key === chosen; m.outlineWidth = 0.008; m.outlineColor = new Color3(0.83, 0.93, 0.24);
+      m.renderOutline = key === chosen; m.outlineWidth = 0.006; m.outlineColor = new Color3(0.83, 0.93, 0.24);
     }
   }
-  /** items: [{ key, pieces: [{ slot, color }] }], in hanging order; what does not fit stays off the rails. */
+  /** items: [{ key, pieces: [{ slot, color, id }] }], in hanging order; what does not fit stays off the rails. */
   function setRack(items) {
     for (const g of hung.values()) g.root.dispose(false, false);
     hung = new Map(items.slice(0, HANG_SPOTS.length).map((it, i) => [it.key, garment(it.key, it.pieces, HANG_SPOTS[i])]));

@@ -5,6 +5,7 @@
 import math
 import os
 import random
+import subprocess
 import sys
 
 import bpy
@@ -91,5 +92,7 @@ parts.append(box("DoorMull", -0.03, 0.03, D - 0.1, D, 0, 2.4, m["frame"], 0))
 join("Mall", [p for p in parts if p.type == "MESH"])
 cam_marker((0.0, 0.4, 1.6), (0.0, D, 1.5))
 export(out_path("mall"), "story_mall")
+# the rails' boxes become modeled garments (needs node)
+subprocess.run(["node", os.path.join(os.path.dirname(__file__), "hang_garments.mjs"), out_path("mall")], check=True)
 if PREVIEW:
     preview(PREVIEW, "story_mall", cam_loc=(0.0, 0.4, 1.6), target=(0.0, D, 1.5), lens=18)
