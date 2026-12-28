@@ -15,6 +15,8 @@ const BODY = 0.25;                // [A] m: half a person's width, kept clear of
 const CURB_IN = 0.3;              // m in from the curb: as near the road as anyone goes to get past a building
 const LOOK_AHEAD = 2;             // m: a walker starts to move over this far before a building
 const SHIFT = 1;                  // m/s sideways
+const HURRY = 1.5;                // [G] times their own pace, walking away from something
+const STEP_BACK = 0.8;            // [G] m further from the road, jumping out of a truck's way
 const ROOM = 3;                   // m clear each way where someone is put down, so nobody paces on the spot
 
 /**
@@ -42,6 +44,7 @@ export function createCrowd({ roads, rng, count, focus, inBuilding = () => false
       w.side = rng() < 0.5 ? 1 : -1;
       w.lane = WALK_IN + (rng() - 0.5) * 0.4;
       w.in = fit(w, w.s);
+      w.afraid = false; w.startled = 0; w.stance = "walk"; // somebody new
       if (w.in === null || fit(w, w.s - ROOM) === null || fit(w, w.s + ROOM) === null) continue;
       position(w);
       const d = Math.hypot(w.x - f.x, w.z - f.z);
@@ -74,20 +77,40 @@ export function createCrowd({ roads, rng, count, focus, inBuilding = () => false
     place(w, focus, false);
     walkers.push(w);
   }
-  /** focus: the eye; look: the way it faces ({ x, z }), when known. */
-  function step(dt, f, look) {
+  /**
+   * focus: the eye; look: the way it faces ({ x, z }), when known. react(walker, index, dt), when
+   * given, is what each makes of what is going on (reactions.js).
+   */
+  function step(dt, f, look, react) {
     list(f);
-    for (const w of walkers) {
+    for (let i = 0; i < walkers.length; i++) {
+      const w = walkers[i];
       if (!w.road) { place(w, f, true, look); continue; }
+      const r = react?.(w, i, dt);
+      w.stance = r?.stance ?? "walk";
+      if (w.stance !== "walk") {
+        // Stopped, turned to what they are looking at; somebody startled also steps back from the road.
+        if (w.stance === "startled") {
+          const back = w.lane + STEP_BACK, p = spot(w, w.s, back);
+          if (!inBuilding(p.x, p.z, BODY)) w.in = Math.min(back, w.in + SHIFT * 2 * dt);
+        }
+        position(w);
+        if (r.face) w.yaw = Math.atan2(r.face.x - w.x, r.face.z - w.z);
+        if (Math.hypot(w.x - f.x, w.z - f.z) > FAR) place(w, f, true, look);
+        continue;
+      }
+      // Walking away: turn whichever way along the street leads off from it.
+      if (r?.from) w.dir = (w.x - r.from.x) * w.ux + (w.z - r.from.z) * w.uz >= 0 ? 1 : -1;
+      const pace = w.v * (r?.from ? HURRY : 1);
       const from = w.s;
-      w.s += w.dir * w.v * dt;
+      w.s += w.dir * pace * dt;
       if (w.s < w.margin || w.s > w.L - w.margin) { w.dir = -w.dir; w.s = Math.min(Math.max(w.s, w.margin), w.L - w.margin); }
       let here = fit(w, w.s);
       if (here === null) { w.dir = -w.dir; w.s = from; here = fit(w, from) ?? w.in; }
       const want = Math.min(here, fit(w, w.s + w.dir * LOOK_AHEAD) ?? here);
       // Ease across; never stay further in than there is room for.
       w.in = Math.min(here, w.in + Math.max(-SHIFT * dt, Math.min(SHIFT * dt, want - w.in)));
-      w.phase += (w.v * dt) / WALK_CYCLE_M; // one gait cycle per WALK_CYCLE_M (two steps)
+      w.phase += (pace * dt) / WALK_CYCLE_M; // one gait cycle per WALK_CYCLE_M (two steps)
       position(w);
       if (Math.hypot(w.x - f.x, w.z - f.z) > FAR) place(w, f, true, look);
     }

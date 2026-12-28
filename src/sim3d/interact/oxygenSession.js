@@ -103,6 +103,7 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
   function start(which) {
     if (live) return;
     if (which && which !== device) {
+      if (device) { props().setParent(null); props().setEnabled(false); }
       device = which;
       res = createReservoir(O2_DEVICES[device].reservoirL);
       onFace = false;
@@ -111,6 +112,7 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
     if (!device) return;
     live = true;
     tank.setEnabled(true); props().setEnabled(true);
+    props().setParent(null); // loose in the hand again while the hands are on it
     before = scene.activeCamera;
     const f = face();
     cam.position = f.mouth.add(f.up.scale(0.4)).add(f.out.scale(0.5));
@@ -124,7 +126,9 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
     if (!live) return;
     live = false;
     tank.setEnabled(false);
-    // The device stays where it was left: on the face, or back in the bag.
+    // The device stays where it was left: on the face, or back in the bag. On the face it goes
+    // where the head goes (rolled, loaded, driven).
+    if (onFace) props().setParent(patient.joints.Head);
     props().setEnabled(onFace);
     scene.activeCamera = before;
     if (document.pointerLockElement === canvas) document.exitPointerLock();
@@ -136,6 +140,7 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
   /** The ring's "take it off". */
   function takeOff() {
     onFace = false;
+    props().setParent(null);
     props().setEnabled(false);
     res = createReservoir(device ? O2_DEVICES[device].reservoirL : 0);
     lastFio2 = -1; lastRe = -1;

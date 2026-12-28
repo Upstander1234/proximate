@@ -11,10 +11,11 @@ export const DEEDS = {
   reassured: { trust: 0.25, frustration: -0.1 }, // one of the things they were afraid of, answered
   answered: { trust: 0.05 },                     // their question got a reply
   ignored: { frustration: 0.3, trust: -0.1 },    // their question was left hanging
-  helped: { trust: 0.25 },                       // the crew got their patient to hospital
+  helped: { trust: 0.25, fear: -0.2 },           // the crew got their patient to hospital
   nearMiss: { fear: 0.4, trust: -0.2 },          // the truck nearly hit them
 };
 export const TRUSTS = 0.5, FED_UP = 0.25, WARY = 0.3;
+export const TOWN = "town"; // passers-by are strangers one by one, so they remember together
 
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const browserStorage = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
@@ -76,6 +77,8 @@ export function rememberIncident(incident, memory) {
     incident.on("casualty.delivered", ({ fact, t }) => {
       const id = `caller:${fact.id}`;
       if (incident.read("person").byId[id]) incident.post("person.treated", { id, deed: "helped" }, t);
+      // Word gets round: a delivery eases whatever the street holds against the crew.
+      if (memory.about(TOWN).fear > 0) memory.did(TOWN, "helped");
     }),
   ];
   return () => off.forEach((f) => f());
@@ -101,4 +104,10 @@ export function linkCaller(incident, { family, casualty, at = null }) {
       if (n > (told[deed] ?? 0)) { told[deed] = n; incident.post("person.treated", { id, deed, n }, t); }
     }
   };
+}
+
+/** A passer-by was nearly run down: the town hears of it. times counts them in this incident. */
+export function nearMissed(incident, times, t) {
+  incident.post("person.met", { id: TOWN, role: "town" }, t);
+  incident.post("person.treated", { id: TOWN, deed: "nearMiss", n: times }, t);
 }

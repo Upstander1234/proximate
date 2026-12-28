@@ -21,6 +21,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The walk-up has an armchair for the chair calls, and the swollen-leg call sits on the couch with the leg up.
 
 ### Hands-on care
+- Your own forearms come up from the bottom of the view at adult size, the cuffs cover the glove's edge, and the kneeling close-ups sit at a working distance.
 - Gloves, rouse, look, pupils, head tilt and jaw thrust.
 - Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
@@ -36,6 +37,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ### People
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
 - The person who called remembers you the next time you take that call: one who trusts you says so, starts calmer and is not afraid you will bring the police, and one you left unanswered is quicker to crowd you. Settings, Game, "People remember you" turns it off.
+- Passers-by react: at an on-scene call some stop to watch, some film it on their phones and some walk off. Drive past one too fast and they jump back, shout if the siren is off and give the truck room; with "People remember you" on, the town stays wary until a patient reaches hospital.
 - Choose your partner on the 3D start menu before a Medical Education call: Sam, Mateo or Ama, who differ in experience, pace, how soon they speak up and looks. The choice is remembered.
 - Talk to your partner from the cab seat; they gesture while they answer.
 - The partner says each order back aloud, including ones picked from the menu, asks "Say again?" when they cannot place what you said, and holds off when told not to do something.
