@@ -221,6 +221,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Calls that come out of the city (`src/dispatch/generate/`): the district, call type and address follow population, hour, weather and what each building is used for, at a city-sized call rate. Every written case can be raised.
 - City calls ring into the dispatch center with a patient, a caller (who they are, how well they talk, how well they know where they are), a phone location fix, second callers on road crashes and calls for world fires, up to six lines at once. Test: `src/scripts/verifyDispatchCalls.mjs`.
 - Resource recommendations follow what has been reported (not breathing, violence, traffic, trapped, several patients) and say what to add as news comes in. Units are ranked by arrival time, capability and what the rest of town loses; a shortage is named, with a BLS stopgap, units that can be turned round and mutual aid. The dispatcher can send anything. Test: `src/scripts/verifyDispatchResources.mjs`.
+- The shift has a time of day and weather (`createDispatch({ startHour, weather })`): rush hour, rain and fog slow every drive and ETA, less for lights and siren.
 
 ## Repo
 

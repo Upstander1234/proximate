@@ -72,5 +72,11 @@ const t0 = performance.now();
 for (let i = 0; i < 20; i++) d.recommend(id);
 check("a recommendation is quick", (performance.now() - t0) / 20 < 100, `${((performance.now() - t0) / 20).toFixed(1)} ms`);
 
+// The hour and the weather reach the roads.
+const driveAt = (startHour, weather) => createDispatch({ map, startHour, weather }).eta("medic1", "west-community");
+const night = driveAt(3, "clear"), rush = driveAt(17, "clear"), wet = driveAt(17, "rain");
+check("rush hour slows the drive", rush > night * 1.1, `${Math.round(night)} s at 3 am, ${Math.round(rush)} s at 5 pm`);
+check("rain slows it more", wet > rush, `${Math.round(wet)} s`);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

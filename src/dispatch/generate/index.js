@@ -2,8 +2,7 @@
 // attachGenerator(dispatch, opts) -> { step(t), spawn(t) -> call id or null, dispose() }.
 //   rng        () -> [0, 1)
 //   pace       multiplies the real call rate of a city this size [G]
-//   startHour  the time of day at sim time 0
-//   weather    a kind from sim3d/render/weatherTable.js, or a function returning one
+// The time of day and the weather are the dispatch core's (createDispatch startHour, weather).
 //   firstAtS   when the first call of the shift rings
 import { mulberry32 } from "../../mapGraph.js";
 import { createCallSource, drawCall, watchWorld } from "./calls.js";
@@ -11,15 +10,13 @@ import { situationOf } from "./situation.js";
 
 const MAX_RINGING = 6; // [G] lines: past this nobody new gets through
 
-export function attachGenerator(dispatch, { rng = Math.random, pace = 4, startHour = 14, weather = "clear", firstAtS = 3 } = {}) {
+export function attachGenerator(dispatch, { rng = Math.random, pace = 4, firstAtS = 3 } = {}) {
   const map = dispatch.map;
   const seed = Math.floor(rng() * 2 ** 31);
   const own = mulberry32(seed + 1);
   const source = createCallSource(map, { seed, pace, startS: firstAtS });
   const nodes = new Map(map.nodes.map((n) => [n.id, n]));
   const buildings = map.buildings.filter((b) => b.pos || nodes.has(b.node));
-  const hourAt = (t) => (startHour + t / 3600) % 24;
-  const weatherNow = () => (typeof weather === "function" ? weather() : weather);
   let first = false;
 
   // A call in the road is sent to the address nearest to it.
@@ -65,17 +62,17 @@ export function attachGenerator(dispatch, { rng = Math.random, pace = 4, startHo
   /** Ring one call now, whatever the stream is doing. */
   function spawn(t) {
     const busy = new Set(open().flatMap((c) => [c.scen, c.at]).filter(Boolean));
-    const call = drawCall(map, own, { hour: hourAt(t), weather: weatherNow(), busy });
-    return call ? ring({ ...call, hour: hourAt(t) }, t) : null;
+    const call = drawCall(map, own, { hour: dispatch.hourAt(t), weather: dispatch.weather, busy });
+    return call ? ring({ ...call, hour: dispatch.hourAt(t) }, t) : null;
   }
 
-  const unwatch = watchWorld(dispatch.incident, map, (call) => ring({ ...call, hour: hourAt(call.atS) }, call.atS));
+  const unwatch = watchWorld(dispatch.incident, map, (call) => ring({ ...call, hour: dispatch.hourAt(call.atS) }, call.atS));
 
   return {
     spawn,
     step(t) {
       if (!first && t >= firstAtS) { first = true; spawn(t); }
-      for (const call of source.poll(t, { hour: hourAt(t), weather: weatherNow(), openCalls: open() })) ring(call, t);
+      for (const call of source.poll(t, { hour: dispatch.hourAt(t), weather: dispatch.weather, openCalls: open() })) ring(call, t);
     },
     dispose() { unwatch(); },
   };
