@@ -11,6 +11,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
 - A furnished walk-up apartment with stairs, doors, searchable cabinets, movable furniture and clues to find.
 - The bathroom mirror cabinet swings open onto shelves stocked with what each call says is in it.
+- The light switches on the walk-up's stairs and landings work the light for that floor.
 - Patient lying or sitting where the call says, in the recovery position when rolled, with gloves, dark rooms and a loose needle that can stick you.
 
 ### Hands-on care

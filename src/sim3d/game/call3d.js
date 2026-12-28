@@ -27,7 +27,7 @@ import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
 import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
 import { createScenePpe } from "../call/scenePpe.js";
-import { floorOfY } from "../world/walkUpPlan.js";
+import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
@@ -79,7 +79,7 @@ import { PI } from "../../gear.js";
 import { registerPatientSource } from "../../debug/physioDebug.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
 import { createImmersion } from "./immersion.js";
-import { createOnFoot } from "../player/onFoot.js";
+import { createOnFoot, EYE_M } from "../player/onFoot.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot } from "../equipment/kitBag.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
@@ -728,7 +728,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!ppe.gloved) out.push({ id: "ppe_don", label: "Pull on gloves and eye protection",
       run: () => { const r = ppe.donPpe(); if (r.why) say(r.why); } });
     const l = toLocal(foot.position.x, foot.position.z);
-    const floor = floorOfY(foot.position.y);
+    const floor = switchFloorOfY(foot.position.y - EYE_M);
     const room = apartment ? apartment.nameOfPoint(l, floor) : null;
     const lamp = lampForRoom(room, floor);
     if (lamp && interiorLights?.ids().includes(lamp)) {
