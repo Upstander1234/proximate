@@ -95,7 +95,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Go on shift: medical simulation with 188 scenarios, scope of practice, protocols, crew orders, arriving units, hands-on procedure minigames, transport and debrief.
 - Custom scenario builder, co-op, monitor alarms, indication checks on procedures, a crash screen.
 - Story mode (Zero-To-Hero): an open week in Northwood with school paths, jobs, courses and certifications, rent and money, transport, a phone, a town map and 27 content packs (dating, family, health, business, travel and more).
-- Story mode buttons show what an activity really costs on your difficulty, and money always reads with two decimals.
+- Story mode buttons show what an activity really costs on your difficulty, "Can't afford it" goes by that same price, and money always reads with two decimals.
 - Story progress in the open week is saved as it happens, so a reload keeps it.
 
 ## Physiology engine
