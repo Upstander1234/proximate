@@ -1,0 +1,21 @@
+// verifyIrisTint: the iris recolor (people/irisTint.js tintRgba) changes the iris and nothing else.
+import { tintRgba, IRIS_SAT } from "../sim3d/people/irisTint.js";
+let pass = 0, fail = 0;
+const check = (n, ok, d = "") => { if (ok) pass++; else { fail++; console.log(`FAIL ${n} ${d}`); } };
+const px = [60, 150, 90, 255,  240, 240, 240, 255,  20, 20, 20, 255,  80, 200, 120, 255,  200, 120, 90, 0];
+const d = new Uint8ClampedArray(px);
+const n = tintRgba(d, "#6A4A2E");
+check("two iris pixels found (the transparent one does not count)", n === 2, String(n));
+check("sclera is untouched", [4, 5, 6, 7].every((i) => d[i] === px[i]));
+check("pupil is untouched", [8, 9, 10, 11].every((i) => d[i] === px[i]));
+check("transparent pixel is untouched", [16, 17, 18, 19].every((i) => d[i] === px[i]));
+check("iris is now brown: red over green over blue", d[0] > d[1] && d[1] > d[2], `${d[0]},${d[1]},${d[2]}`);
+check("the brighter iris pixel stays brighter", d[12] > d[0] && d[13] > d[1]);
+const none = new Uint8ClampedArray([200, 200, 200, 255]);
+check("no iris, nothing happens", tintRgba(none, "#3F6FA8") === 0 && none[0] === 200);
+check("the saturation threshold is the documented 0.2", IRIS_SAT === 0.2);
+const blue = new Uint8ClampedArray([60, 150, 90, 255, 80, 200, 120, 255]);
+tintRgba(blue, "#3F6FA8");
+check("blue target gives a blue iris", blue[2] > blue[0] && blue[2] > blue[1] * 0.9, `${blue[0]},${blue[1]},${blue[2]}`);
+console.log(`verifyIrisTint: ${pass}/${pass + fail} passed`);
+process.exit(fail ? 1 : 0);
