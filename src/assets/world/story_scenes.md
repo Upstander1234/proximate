@@ -42,3 +42,4 @@ and falls back to the 2D picture when it returns null.
 | crosswind | crosswind.glb | first pass: lot with parked transfer vans, office building, wash canopy, trees |
 | campus_quad_day | campus_quad_day.glb | first pass: brick halls, main hall, lawns, paths, trees, benches, lamps (one script builds day and night) |
 | campus_quad_night | campus_quad_night.glb | first pass: brick halls with windows glowing at night, lawns, paths, trees, benches, lamp posts |
+| community_college | community_college.glb | first pass: window wall, rows of student desks and chairs, whiteboard, teaching desk, anatomy manikin |
