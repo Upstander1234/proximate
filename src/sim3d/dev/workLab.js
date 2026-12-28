@@ -1,7 +1,7 @@
 // workLab.js: dev page for looking at the partner's body at work on a patient (/sim3d-work.html), with
 // the real partner mover and the real hand places (handsOn.js taskHands) on a flat floor, stepped at a
 // fixed 1/60 s so a screenshot is the same every time. No game, no walls, no wall clock.
-//   ?task=cpr   &view=side|end|out|top   (the camera)
+//   ?task=cpr   &view=side|end|out|top   (the camera)   &player=x,z  (where the player stands: the partner kneels on the other side)
 // window.__work: { step(seconds), settle(), joints(), view(name), snap() }, and __workReady once loaded.
 import { Engine, Scene, FreeCamera, Vector3, Color4, HemisphericLight, DirectionalLight, MeshBuilder } from "@babylonjs/core";
 import { spawnPerson, EMS_UNIFORM } from "../people/person.js";
@@ -29,7 +29,8 @@ const partner = await spawnPerson(scene, { ...EMS_UNIFORM, build: "b", skin: "#E
 partner.setPose("stand");
 const mover = createPartnerMover({ person: partner, seat() { partner.root.position.set(4, 0, 4); }, door: () => new Vector3(1.8, 0, -2.2), ground: () => 0 });
 
-const player = { x: 0.2, z: -3.5 };            // the player stands off at the patient's feet, out of the way
+const [px, pz] = (q.get("player") ?? "0.2,-3.5").split(",").map(Number);
+const player = { x: px, z: pz };               // by default the player stands off at the patient's feet, out of the way
 const along = new Vector3(0, 0, 1);            // patient's head direction
 let t = 0, speaking = false;
 const DT = 1 / 60;

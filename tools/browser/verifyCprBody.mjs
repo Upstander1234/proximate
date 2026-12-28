@@ -11,10 +11,10 @@ const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"} $
 const sub = (a, b) => a.map((v, i) => v - b[i]), len = (v) => Math.hypot(...v);
 const range = (a) => Math.max(...a) - Math.min(...a), mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 
-async function record(task, secs) {
+async function record(task, secs, player = "") {
   const page = await browser.newPage({ viewport: { width: 200, height: 150 } });
   const errors = []; page.on("pageerror", (e) => errors.push(String(e)));
-  await page.goto(`${BASE}/sim3d-work.html?task=${task}&view=side`, { waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.goto(`${BASE}/sim3d-work.html?task=${task}&view=side${player}`, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.waitForFunction(() => window.__workReady, null, { timeout: 180000 });
   const settled = await page.evaluate(() => window.__work.settle());
   const rows = await page.evaluate((n) => { const w = window.__work, out = []; w.step(1); for (let i = 0; i < n * 60; i++) { w.step(1 / 60); out.push(w.joints()); } return out; }, secs);
@@ -39,6 +39,13 @@ check("the arm is near locked (reference 0.991 to 0.994)", Math.min(...straight)
 check("the rear knee is beside the patient, not under them", mean(col(r, "P_Shin_R").map((p) => Math.abs(p[0]))) >= 0.2, mean(col(r, "P_Shin_R").map((p) => Math.abs(p[0]))).toFixed(2));
 check("the lead knee clears the patient's side", Math.min(...col(r, "P_Shin_L").map((p) => Math.abs(p[0]))) >= 0.2, Math.min(...col(r, "P_Shin_L").map((p) => Math.abs(p[0]))).toFixed(2));
 check("no page errors", cpr.errors.length === 0, cpr.errors.slice(0, 2).join("; "));
+
+// Kneeling on the other side of the patient puts the other hip on the inside; the lead knee must be no closer
+// than it was before this change (0.17 m at the default kneel, 0.55 m and 0.9 rad).
+const mirror = await record("cpr", 3, "&player=-1.2,0.3");
+const near = Math.min(...["P_Shin_L", "P_Shin_R"].flatMap((k) => col(mirror.rows, k).map((p) => Math.abs(p[0]))));
+check("the other side: both knees at least 0.15 m from the midline", near >= 0.15, near.toFixed(2));
+check("the other side: the partner kneels and works", mirror.settled.mode === "working");
 
 const other = await record("attachPulseOx", 4);
 const sh2 = col(other.rows, "P_UpperArm_L").map((p) => p[1]);
