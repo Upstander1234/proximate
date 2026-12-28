@@ -127,6 +127,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The bar story scene has Poly Haven (CC0) bar stools at the counter and high tables.
 - The diner story scene has Poly Haven (CC0) counter stools.
 - The ED hallway story scene has a Poly Haven (CC0) wheelchair and first aid box at real size.
+- The station breakroom story scene has a Poly Haven (CC0) sofa, table, chairs and television at real size.
 
 ## 3D world
 
