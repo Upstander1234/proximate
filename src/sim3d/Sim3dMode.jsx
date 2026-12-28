@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { startCall3d } from "./game/call3d.js";
 import { PLAYABLE } from "./call/scenario3d.js";
+import { drawCase } from "./call/customCase.js";
 import { savedPartnerId } from "../call/partnerRoster.js";
 import { createShiftSetup } from "./shift/shiftSetup.js";
 import { openCustomizer, savedLook } from "./ui/customize.js";
@@ -32,6 +33,9 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
   // The shift: the results of the calls run so far, and which call is up (a new one starts each time).
   const shift = useRef({ results: [], panel: null });
   const [round, setRound] = useState(0);
+  // What the station's call board says (ui/caseBoard.js): null until it is used, then the case
+  // picked there, or { key: null } back in the station waiting for the next one.
+  const [board, setBoard] = useState(null);
 
   useEffect(() => {
     let disposed = false, handle = null, controls = null;
@@ -43,12 +47,18 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     const pool = fresh.length ? fresh : PLAYABLE;
     // ?onscene: the test shortcut plays the call it names, already on scene (call/onScene.js).
     // A case picked in Medical Education Mode wins over it.
-    const onScene = picked ? null : onSceneRequest(location.search, PLAYABLE);
-    const scen = picked ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
+    // A case picked on the menu or at the board; without one, the call is drawn when it is needed.
+    const chosen = board ? board.key : picked;
+    const onScene = chosen || board ? null : onSceneRequest(location.search, PLAYABLE);
+    const scen = chosen ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
     const params = onScene ? { scen, onscene: "1" } : { scen };
     // ?fire: a building fire near where the call starts (world/fire.js), to see and try it.
     const fire = new URLSearchParams(location.search).get("fire");
     if (fire !== null) params.fire = fire;
+    if (!chosen) params.board = "wait";
+    else if (board) Object.assign(params, { at: "board", dispatch: "8" }); // s from the pick to the tones [G]
+    // Picked at the board: the scene is built again around that call.
+    const onBoard = (choice) => { setReady(false); setBoard({ key: choice.key ?? drawCase(choice.random, done) }); };
     // A call counts toward achievements once, whether it ends in the view or in the controls over it.
     let counted = false;
     const count = (result) => {
@@ -69,19 +79,21 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       if (!result) { finish(); return; }
       s.results.push(result);
       count(result);
-      if (picked) { finish(); return; } // one picked case: its score, then back to the case list
-      s.panel.between(result, s.results.length, { onNext: () => setRound((n) => n + 1), onEnd: finish });
+      if (picked && !board) { finish(); return; } // one picked case: its score, then back to the case list
+      s.panel.between(result, s.results.length, { onNext: () => { setBoard((b) => b && { key: null }); setRound((n) => n + 1); }, onEnd: finish });
     };
     // First play: the player makes their character before the call (not on the test shortcut).
     (onScene ? Promise.resolve() : ensureLook())
       // A picked case carries the 2D controls over the view, on the same patient. Without them the
       // call still runs, on its own.
-      .then(() => (disposed || !picked ? null : openSharedCall({ scen, level, onDebrief: count, onDone: () => leave.current?.(), onClose: () => canvasRef.current?.focus() })
+      .then(() => (disposed || !chosen ? null : openSharedCall({ scen, level, onDebrief: count, onClose: () => canvasRef.current?.focus(),
+        // Closing the controls' debrief: back to the case list, or to the board it came from.
+        onDone: () => (board ? setBoard({ key: null }) : leave.current?.()) })
         .catch((e) => { console.warn(e.message); return null; })))
       .then((c) => {
         if (disposed) { c?.dispose(); return null; }
         controls = c;
-        return startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, patientHost: c?.bridge ?? null,
+        return startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, onBoard, patientHost: c?.bridge ?? null,
           shiftSetup: createShiftSetup() });
       })
       .then((h) => {
@@ -92,7 +104,7 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       })
       .catch((e) => { if (!disposed) setError(e.message ?? String(e)); });
     return () => { disposed = true; handle?.dispose(); controls?.dispose(); };
-  }, [round, picked, level]);
+  }, [round, picked, level, board]);
   useEffect(() => () => { shift.current.panel?.dispose(); }, []);
   useEffect(() => startPadMenus(), []); // a controller on the screens between calls
 
