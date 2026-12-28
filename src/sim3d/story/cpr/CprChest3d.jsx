@@ -52,8 +52,8 @@ async function buildScene(engine, held) {
 
   const up = new Vector3(0, 1, 0);
   const camera = new FreeCamera("eyes", sternum.add(near.scale(0.8)).add(up.scale(0.72)), scene);
-  camera.fov = 1.0; camera.minZ = 0.05;
-  camera.setTarget(sternum.add(near.scale(-0.25)).add(up.scale(0.16)));
+  camera.fov = 1.1; camera.minZ = 0.05;
+  camera.setTarget(sternum.add(near.scale(-0.25)).add(up.scale(0.26)));
 
   // Dana, kneeling across from the player, counting.
   const dana = await spawnPerson(scene, { ...randomLook(() => 0.7), ...EMS_UNIFORM, build: "b" }, { name: "dana" });
