@@ -72,7 +72,7 @@ export const EXAMPLE_ITEM_TYPE_QUESTIONS = [
       { id: "abrasion", label: "A superficial abrasion to the elbow", correctCategory: "nonImmediate" },
     ],
     explanation:
-      "Absent breath sounds with tracheal deviation suggests tension pneumothorax, and a flail segment threatens ventilation — both are immediate life threats needing rapid intervention. A distally-perfused open fracture and a superficial abrasion, while real injuries, are not immediately life-threatening and can be addressed during the secondary assessment.",
+      "Absent breath sounds with tracheal deviation suggests tension pneumothorax, and a flail segment threatens ventilation; both are immediate life threats needing rapid intervention. A distally-perfused open fracture and a superficial abrasion, while real injuries, are not immediately life-threatening and can be addressed during the secondary assessment.",
   },
 
   // options_table — per-row classification.

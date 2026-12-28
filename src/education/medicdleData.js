@@ -57,8 +57,8 @@ export const MEDICDLE_CASES = [
     conditionKey: "diabeticKetoacidosis",
     stageClues: [
       "Dispatched for 'unresponsive person.' Apartment, third floor, no elevator. Bystander (roommate) says the patient has seemed 'off' since yesterday and has been in the bathroom a lot.",
-      "General impression: a 19-year-old, thin build, sitting slumped against the tub, eyes closed but rousable to voice. Airway patent. Breathing is deep, rapid, and regular — no accessory muscle use. Radial pulse present, rapid. Skin warm and very dry. Initial vitals: RR 32 and deep, HR 118, BP 102/64, SpO2 97%.",
-      "SAMPLE: Type 1 diabetes since age 9, hasn't taken insulin in three days ('felt fine, didn't want to deal with it'). No other meds, no allergies. Last oral intake yesterday morning. OPQRST for the 'off' feeling: gradual onset over ~36 hours, worsening. On closer exam: breath has a fruity, acetone-like odor. Mucous membranes dry. Blood glucose reads 'HIGH' — off the top of the glucometer's scale.",
+      "General impression: a 19-year-old, thin build, sitting slumped against the tub, eyes closed but rousable to voice. Airway patent. Breathing is deep, rapid, and regular: no accessory muscle use. Radial pulse present, rapid. Skin warm and very dry. Initial vitals: RR 32 and deep, HR 118, BP 102/64, SpO2 97%.",
+      "SAMPLE: Type 1 diabetes since age 9, hasn't taken insulin in three days ('felt fine, didn't want to deal with it'). No other meds, no allergies. Last oral intake yesterday morning. OPQRST for the 'off' feeling: gradual onset over ~36 hours, worsening. On closer exam: breath has a fruity, acetone-like odor. Mucous membranes dry. Blood glucose reads 'HIGH': off the top of the glucometer's scale.",
       "En route: high-flow oxygen and a 500 mL normal saline bolus given for suspected severe dehydration; a second line established for a repeat bolus. Cardiac monitor shows sinus tachycardia, no ectopy. Point-of-care blood gas (if carried) or clinical impression suggests significant acidosis given the Kussmaul respirations.",
       "ED workup: venous pH 7.05, bicarbonate 8 mEq/L, glucose 612 mg/dL, large serum ketones, anion gap 28. Started on an insulin infusion and aggressive IV fluid replacement with potassium repletion once renal function and initial potassium are confirmed adequate.",
     ],
@@ -76,7 +76,7 @@ export const MEDICDLE_CASES = [
       "ED workup: chest X-ray confirms a resolving pneumothorax with the needle decompression catheter in place; a chest tube (tube thoracostomy) is placed for definitive management. CT chest rules out major vascular injury.",
     ],
     explanation:
-      "Air enters the pleural space through the wound with every breath but has no way out, so pressure builds and collapses the lung. As pressure rises further it pushes the mediastinum toward the opposite side, kinking the great vessels and dropping cardiac output — a true immediately life-threatening emergency treated with needle decompression.",
+      "Air enters the pleural space through the wound with every breath but has no way out, so pressure builds and collapses the lung. As pressure rises further it pushes the mediastinum toward the opposite side, kinking the great vessels and dropping cardiac output: a true immediately life-threatening emergency treated with needle decompression.",
   },
   {
     id: "md-003",
@@ -102,7 +102,7 @@ export const MEDICDLE_CASES = [
       "ED workup: observed for several hours for recurrence of respiratory depression, given supportive care, and offered a take-home naloxone kit and a referral to a substance-use treatment program at discharge.",
     ],
     explanation:
-      "Opioids bind mu-opioid receptors in the brainstem's respiratory centers, blunting the drive to breathe. Naloxone competitively displaces the opioid from those same receptors, temporarily reversing the respiratory depression — though it wears off faster than many opioids, so re-narcotization is a real risk.",
+      "Opioids bind mu-opioid receptors in the brainstem's respiratory centers, blunting the drive to breathe. Naloxone competitively displaces the opioid from those same receptors, temporarily reversing the respiratory depression, though it wears off faster than many opioids, so re-narcotization is a real risk.",
   },
   {
     id: "md-005",
@@ -115,7 +115,7 @@ export const MEDICDLE_CASES = [
       "Hospital course: emergent cardiac catheterization identifies a completely occluded right coronary artery; a stent is placed, restoring flow. Troponin peaks several hours later, confirming a completed inferior STEMI.",
     ],
     explanation:
-      "A coronary artery has become completely blocked, usually by a ruptured atherosclerotic plaque and clot, cutting off blood flow to a section of heart muscle. Without rapid reperfusion, that muscle begins to die — the ST elevation on the ECG corresponds to the injured myocardial territory.",
+      "A coronary artery has become completely blocked, usually by a ruptured atherosclerotic plaque and clot, cutting off blood flow to a section of heart muscle. Without rapid reperfusion, that muscle begins to die: the ST elevation on the ECG corresponds to the injured myocardial territory.",
   },
   {
     id: "md-006",
@@ -128,7 +128,7 @@ export const MEDICDLE_CASES = [
       "ED workup: serum potassium returns at 7.2 mEq/L. Emergent hemodialysis is arranged to actually remove the excess potassium, since the field treatments only temporized the cardiac membrane effects rather than correcting the underlying level.",
     ],
     explanation:
-      "Without dialysis, potassium accumulates in the blood because failing kidneys can no longer excrete it. Elevated extracellular potassium disrupts the normal resting membrane potential of cardiac cells, producing a predictable ECG progression from peaked T waves toward a lethal sine-wave pattern. Calcium doesn't lower potassium — it stabilizes the cardiac membrane against its effects, buying time.",
+      "Without dialysis, potassium accumulates in the blood because failing kidneys can no longer excrete it. Elevated extracellular potassium disrupts the normal resting membrane potential of cardiac cells, producing a predictable ECG progression from peaked T waves toward a lethal sine-wave pattern. Calcium doesn't lower potassium; it stabilizes the cardiac membrane against its effects, buying time.",
   },
   {
     id: "md-007",

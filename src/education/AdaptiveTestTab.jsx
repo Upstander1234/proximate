@@ -488,7 +488,7 @@ export default function AdaptiveTestTab({ progress, onUpdateCard, onOpenMethods,
         <div className="text-center space-y-4 py-12">
           <div className="text-2xl font-semibold">You've completed the available question bank!</div>
           <p className="text-slate-400 max-w-md mx-auto">
-            Nice work — you've now seen every eligible question currently in Proximate's bank. The exam will
+            Nice work: you've now seen every eligible question currently in Proximate's bank. The exam will
             continue using the best available questions, some of which you may see again, so it can keep
             measuring your ability accurately. New questions (including manually-approved community
             submissions) will show up automatically in future exams as the bank grows.
@@ -746,18 +746,18 @@ function Intro({ onStart, onOpenMethods, revealMode, setRevealMode, savedExam, p
         </Row>
         <Row label="Confidence-based length">
           Once {MIN_QUESTIONS} questions are answered, the exam may end early if your ability estimate has
-          reached a 99% confidence threshold — tighter than the 95% band often associated with NREMT-style
+          reached a 99% confidence threshold: tighter than the 95% band often associated with NREMT-style
           CAT, since Proximate's questions aren't guaranteed equivalent to real NREMT items.
         </Row>
         <Row label="Full review afterward">
           You'll be able to review every question you saw, not just the ones you missed.
         </Row>
         <Row label="Saves automatically">
-          Your attempt is saved as you go. Close the tab or hit "Save &amp; exit" any time — it'll be waiting
+          Your attempt is saved as you go. Close the tab or hit "Save &amp; exit" any time, it'll be waiting
           for you here.
         </Row>
         <Row label="An educational estimate, not an official score">
-          Your result is Proximate's own estimated EMT readiness — not an NREMT score, prediction, or
+          Your result is Proximate's own estimated EMT readiness, not an NREMT score, prediction, or
           guarantee of passing.
         </Row>
       </div>
@@ -775,7 +775,7 @@ function Intro({ onStart, onOpenMethods, revealMode, setRevealMode, savedExam, p
             active={revealMode === "deferred"}
             onClick={() => setRevealMode("deferred")}
             title="Save answers until the end"
-            desc="Answer every question in a row, exam-style, with no feedback — then review everything at once when you're done."
+            desc="Answer every question in a row, exam-style, with no feedback, then review everything at once when you're done."
           />
         </div>
       </div>
@@ -897,7 +897,7 @@ function ExamQuestion({ current, questionNumber, selectedDisplayIdx, answered, r
                   <span>{c}</span>
                   {revealed && (
                     <span className="text-xs text-slate-400 shrink-0">
-                      {enoughData ? `${pcts[display.toCanonical[i]]}%` : "—"}
+                      {enoughData ? `${pcts[display.toCanonical[i]]}%` : "-"}
                     </span>
                   )}
                 </div>
@@ -961,11 +961,11 @@ function Results({ administered, ability, level, stoppedReason, revealMode, onRe
         <h1 className="text-3xl font-bold">Exam complete</h1>
         <p className="text-slate-400 mt-1">
           {stoppedReason === "max"
-            ? `Reached the maximum of ${MAX_QUESTIONS} questions without a stable 99% confidence estimate — this is a normal outcome, not an error.`
+            ? `Reached the maximum of ${MAX_QUESTIONS} questions without a stable 99% confidence estimate; this is a normal outcome, not an error.`
             : "Ended once your ability estimate reached Proximate's 99% confidence threshold."}
         </p>
         {revealMode === "deferred" && (
-          <p className="text-slate-400 mt-1">You chose to save answers until the end — that's below, in review.</p>
+          <p className="text-slate-400 mt-1">You chose to save answers until the end; that's below, in review.</p>
         )}
       </div>
 
@@ -973,7 +973,7 @@ function Results({ administered, ability, level, stoppedReason, revealMode, onRe
         <div className="text-4xl font-bold">{readiness}%</div>
         <div className="text-sm text-emerald-300 mt-1">Estimated {level} Readiness</div>
         <div className="text-xs text-slate-400 mt-2">
-          Proximate's own educational practice metric — not an official NREMT score, prediction, or
+          Proximate's own educational practice metric, not an official NREMT score, prediction, or
           guarantee of passing.
         </div>
       </div>
@@ -1014,7 +1014,7 @@ function Results({ administered, ability, level, stoppedReason, revealMode, onRe
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">
           <div className="font-semibold">Clinical Judgment</div>
           <p className="text-xs text-slate-500">
-            A cross-cutting skill, not a content area — every Clinical Judgment question below still also
+            A cross-cutting skill, not a content area; every Clinical Judgment question below still also
             counted toward its own content area's exposure above.
           </p>
           <div className="flex items-center justify-between text-sm">
@@ -1034,7 +1034,7 @@ function Results({ administered, ability, level, stoppedReason, revealMode, onRe
                   {c.factual.sufficientData &&
                     c.clinicalJudgment.sufficientData &&
                     c.factual.pct - c.clinicalJudgment.pct >= 15 && (
-                      <span className="text-amber-400"> — strong recall, weaker clinical judgment here</span>
+                      <span className="text-amber-400">: strong recall, weaker clinical judgment here</span>
                     )}
                 </div>
               </div>
@@ -1066,7 +1066,7 @@ function Results({ administered, ability, level, stoppedReason, revealMode, onRe
       {lowExposure.length > 0 && (
         <p className="text-xs text-slate-500">
           {lowExposure.map((d) => d.label).join(", ")} {lowExposure.length === 1 ? "had" : "each had"} too few
-          questions this attempt to fairly judge as a strength or weakness — that's a difference in exposure, not a
+          questions this attempt to fairly judge as a strength or weakness; that's a difference in exposure, not a
           sign of poor performance.
         </p>
       )}
@@ -1172,7 +1172,7 @@ function McqReviewAnswers({ r }) {
           return (
             <div key={canonicalIdx} className={`px-4 py-3 rounded-lg border ${cls} flex items-center justify-between gap-4`}>
               <span>{c}</span>
-              <span className="text-xs text-slate-400 shrink-0">{enoughData ? `${pcts[canonicalIdx]}%` : "—"}</span>
+              <span className="text-xs text-slate-400 shrink-0">{enoughData ? `${pcts[canonicalIdx]}%` : "-"}</span>
             </div>
           );
         })}
