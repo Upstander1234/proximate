@@ -89,7 +89,6 @@ Which list an item sits in is an estimate.
 - The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
 - Radio claims are still judged by keywords. No real local model has been tried on them.
 - Handoff scored against what mattered for that patient, not what you happened to gather.
-- The team never remarks on a rough bed move (written, but nothing triggers it).
 
 ### People and dialogue
 - Callers who describe only what they could see, with different skill and panic levels. Dispatch text should not give away the diagnosis.
@@ -116,7 +115,7 @@ Which list an item sits in is an estimate.
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
-- Phone, shops, car dealer, garage and bank screens.
+- Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Chapters, story scenes and story minigames. Every campaign dialogue line is still a placeholder (102 in the code).
 - Home should follow the player's housing.
 - Patrol calls placed where Chapter 1 puts them.
@@ -131,7 +130,6 @@ Which list an item sits in is an estimate.
 ### 2D game and classic story mode (being replaced by 3D)
 
 Seen in a click-through on Dec 22 and not fixed:
-- Story progress is lost on reload after hub actions.
 - The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
 - The crew gave a sedating drug with no order.
 - Call screen buttons move as the crew panel grows.
@@ -142,7 +140,7 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - "Take command" popup on every unit arrival (still in the code).
 - Em dashes in player-facing text.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
-- Ankle call: no leg exam, splint or ice. Debrief shows SpO2 with no oximeter.
+- Ankle call: no leg exam, splint or ice.
 - Near-duplicate and placeholder place names.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
@@ -305,4 +303,4 @@ If I were choosing only five to add right now:
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others.
-- The other 30 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.
+- The other 29 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.

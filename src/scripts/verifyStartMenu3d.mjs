@@ -75,7 +75,7 @@ ok(metaOf(fresh.g).ok && metaOf(fixed).ok, "both pass the 2D Story Mode's own fi
 const read = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 const app = read("../App.jsx"), root = read("../RootApp.jsx"), title = read("../campaign/StoryTitle.jsx");
 ok(app.includes('import { zthStart } from "./campaign/zthStart.js"') && !app.includes("function zthStart("), "the 2D game uses the shared zthStart");
-ok((app.match(/renderMode:"2d"/g) || []).length === 2, "both 2D autosaves mark the save as last played in 2D");
+ok((app.match(/renderMode:"2d"/g) || []).length === 3, "the 2D autosaves (timed, phase change, story hub) mark the save as last played in 2D");
 ok(app.includes("onContinue3d={onOpen3d?(id)=>onOpen3d({saveId:id}):null}") && title.includes('item("Continue in 3D"'), "2D Story Mode offers Continue in 3D");
 ok(root.includes("startStory={story3d}") && root.includes("onOpen3d={show3d() ?"), "the home page passes the story to the 3D menu, only where 3D is shown");
 
