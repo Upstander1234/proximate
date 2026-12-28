@@ -84,8 +84,7 @@ import { closedEdges } from "../../incident/domains/roads.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
 import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
 import { spawnPlaceScene } from "../world/places/placeScene.js";
-import { PLACES } from "../world/places/registry.js";
-import { frameOf } from "../life/places3d.js";
+import { PLACES, streetFrame } from "../world/places/registry.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
@@ -335,10 +334,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const house = world?.rooms.get(MAP.callAddress);
   const place = MAP.callPlace ? PLACES[MAP.callPlace] : null;
   if (place) {
-    // A place with an inside uses the built rooms' frame; one outside, its building's on the map.
-    const nodes = new Map(MAP.nodes.map((n) => [n.id, n]));
-    const map2d = frameOf(MAP.buildings.find((b) => b.id === MAP.callAddress), nodes);
-    const frame = place.layout && house ? { X: house.local.X, Z: house.local.Z, rotY: house.rotY, toW: house.toW } : map2d;
+    // A place with an inside uses the built rooms' frame; one outside, the one facing its street.
+    const frame = place.layout && house ? { X: house.local.X, Z: house.local.Z, rotY: house.rotY, toW: house.toW }
+      : streetFrame(MAP, MAP.buildings.find((b) => b.id === MAP.callAddress));
     Object.assign(scenePeople, await spawnPlaceScene(scene, place, frame, sc, { rng, floorAt: (x, z) => world?.pavementAt(x, z) ?? 0 }));
   } else if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.

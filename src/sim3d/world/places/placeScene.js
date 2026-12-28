@@ -58,8 +58,8 @@ const PROPS = { wheelchair };
 
 /**
  * spawnPlaceScene(scene, place, frame, sc, { rng, inside, floorAt })
- * frame: { X, Z, rotY, toW(x, z) -> {x, y} } of the place's building. inside: whether the place is
- * indoors. floorAt(x, z) -> ground height at a world point, outdoors.
+ * frame: { X, Z, rotY, toW(x, z) -> {x, y} } of the place's building (outdoors, streetFrame()'s).
+ * floorAt(x, z) -> ground height at a world point, outdoors.
  */
 export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = () => 0 } = {}) {
   const { X, Z, rotY, toW } = frame;
@@ -72,7 +72,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const root = new TransformNode(`place_${place.id}`, scene);
   const cache = new Map();
 
-  for (const it of place.items(X, Z)) {
+  for (const it of place.items(X, Z, frame)) {
     const w = toW(it.x, it.z), base = floorY(w) + it.lift;
     // Something to walk into, for anything standing on the floor.
     if (!it.lift && it.h > 0.2) {
@@ -102,7 +102,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     for (const mesh of holder.getChildMeshes()) mesh.isPickable = false;
   }
 
-  const stage = place.stage(X, Z);
+  const stage = place.stage(X, Z, frame);
   for (const q of stage.props ?? []) {
     const n = PROPS[q.prop](scene, mat, root), p = at(q);
     n.position.set(p.x, p.y, p.z); n.rotation.y = yawTo(q.face);
