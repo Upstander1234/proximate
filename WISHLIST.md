@@ -260,6 +260,15 @@ Rough names only; check the code before building, since some have shipped.
 - Responders should have individual skill levels, experience, fatigue, stress and procedural competence.
 - NPCs should be able to make mistakes, misunderstand instructions and communicate incomplete or inaccurate information.
 
+### Dispatch center, still to do
+- Play the field side of a dispatched call in 3D: today the dispatcher's crews are all AI, and the 3D call still sends its own page. A person can already claim a unit (`crews.claim`), but nothing in 3D does.
+- A dispatcher and a field crew as two players in co-op, and an AI dispatcher for when you play the field.
+- Save and resume a shift (the incident state restores from a snapshot, the screen never saves one).
+- Hear it: voiced callers and radio, and talking to the caller instead of typing.
+- Take a unit out of service and put it back from the roster.
+- AI crews assess and transport but do not treat.
+- The workstation on a phone or iPad, and a pass on a real graphics card and speakers.
+
 ### Emergency response systems
 - Shared incident command across EMS, fire and police, with agencies able to request additional resources.
 - Mutual aid between neighboring jurisdictions when local resources are unavailable.

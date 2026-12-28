@@ -4,6 +4,7 @@ import { createIncident } from "../incident/incident.js";
 import { gameMap } from "../sim3d/world/maps/gameMap.js";
 import { createDispatch } from "../dispatch/core/index.js";
 import { createDispatchSession } from "../dispatch/session.js";
+import { attachCaller } from "../dispatch/caller/index.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -86,6 +87,24 @@ s.dispatch.assign(n, "medic1", now);
 s.dispatch.send(n, now);
 for (let i = now + 1; i < now + 800; i++) s.step(i);
 check("a session runs a call from ring to on scene", s.dispatch.incidentById(n).times.onscene != null, s.dispatch.incidentById(n).status);
+
+// A caller still on the line says so and hangs up when a crew walks in, and only at their address.
+const h = createDispatch({ map });
+attachCaller(h, { rng: () => 0.5 });
+const elsewhere = map.buildings.find((b) => b.type === "house" && b.id !== map.callAddress).id;
+const waiting = (address) => {
+  const call = h.ring({ at: map.callAddress, type: "overdose", scen: "od", caller: { relation: "friend", persona: "calm" } }, { t: h.time });
+  h.answer(call);
+  const job = h.create(call, { address, type: "overdose" });
+  const free = h.units().find((u) => u.kind === "ambALS" && !u.incident).id;
+  h.assign(job, free);
+  h.send(job);
+  h.status(free, "onscene", { at: address });
+  return h.call(call);
+};
+const there = waiting(map.callAddress);
+check("the caller hangs up when the crew arrives", there.state === "ended" && there.endedBy === "caller" && there.lines.at(-1).text.startsWith("They're here"));
+check("not when the crew went to the wrong address", waiting(elsewhere).state === "active");
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
