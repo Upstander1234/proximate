@@ -7232,7 +7232,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const startShift=embed&&g.ch1Done?(jobId)=>setG(s=>embed.startShift(s,jobId)):startCallShift;
     const runCall=()=>{if(!embed?.runIn3d(g)) runLifeCall();};
     return (<Shell g={g} setG={setG} css={css}><LifeHub g={g} setG={setG} onStartCallShift={startShift} onRunCall={runCall}
-      initialPanel={embed?.panel??null} onPanelsClosed={embed?.close} roomPicture={embed?.roomPicture}/></Shell>);
+      initialPanel={embed?.panel??null} onPanelsClosed={embed?.close} roomPicture={embed?.roomPicture} onPanel={embed?.onPanel}/></Shell>);
   }
   if(g.phase==="campaignArrivalPrompt"){
     const isDebut=!g.arrivalPromptSeen;

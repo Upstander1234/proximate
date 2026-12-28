@@ -409,12 +409,14 @@ function JobBoard({ g, set, onClose }) {
   );
 }
 
-export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialPanel = null, onPanelsClosed = null, roomPicture = null }) {
+export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialPanel = null, onPanelsClosed = null, roomPicture = null, onPanel = null }) {
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
   const [cat, setCat] = useState("daily");
   const [panel, setPanel] = useState(initialPanel);
   // Opened straight onto one screen (the 3D city's phone, shop or garage): closing it leaves.
   useEffect(() => { if (initialPanel && panel === null) onPanelsClosed?.(); }, [panel, initialPanel, onPanelsClosed]);
+  // The 3D story may have a room for a screen opened here (sim3d/story/StoryScreens.jsx).
+  useEffect(() => { onPanel?.(panel); }, [panel, onPanel]);
   // The hub fills what is left under the app header, and overlays sit below the measured top bar,
   // so nothing is clipped at the bottom or covered by a wrapped bar.
   const rootRef = useRef(null);
