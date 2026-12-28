@@ -8,7 +8,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import CreditsScreen from "../components/CreditsScreen.jsx";
 import PartnerPick from "./menu/PartnerPick.jsx";
 import RigRear from "../components/RigRear.jsx";
-import { deleteSave } from "../saves.js";
+import { deleteSave, exportSave } from "../saves.js";
+import { importSaveFile } from "./menu/saveFiles.js";
 import { PATHS } from "../campaign/life.js";
 import { DISCLAIMER_KEY, seenDisclaimer, storySlots } from "./menu/frontDoor.js";
 import { DIFFICULTIES } from "../campaign/content/difficulty.js";
@@ -19,6 +20,7 @@ import { getScope, effectiveLvl } from "../scopes/index.js";
 import { createSettings, settingsRows, applyPageSettings } from "./ui/settings.js";
 import { ensureLook } from "./ui/look.js";
 import { startPadMenus } from "./ui/gamepad.js";
+import { achievementRows } from "./shift/achievements3d.js";
 
 const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
@@ -106,6 +108,25 @@ function How({ onBack }) {
   );
 }
 
+function Achievements({ onBack }) {
+  const rows = useMemo(() => achievementRows(), []);
+  return (
+    <Page title="Achievements" onBack={onBack}>
+      <p className="text-[15px] leading-relaxed text-[#A9AB9F] mb-4">
+        {rows.filter((a) => a.on).length} of {rows.length} earned on this browser. The rest stay hidden until you earn them.
+      </p>
+      <div className="flex flex-col gap-2">
+        {rows.map((a) => (
+          <div key={a.id} className="px-home-card p-3">
+            <div className={a.on ? "font-semibold text-[#D4EE3C]" : "font-semibold text-[#5E6259]"}>{a.on ? a.name : "???"}</div>
+            {a.on ? <div className="text-[14px] text-[#A9AB9F] mt-1">{a.desc}</div> : null}
+          </div>
+        ))}
+      </div>
+    </Page>
+  );
+}
+
 function ScopePage({ onBack }) {
   const rows = useMemo(() => scopeTable(), []);
   return (
@@ -131,6 +152,18 @@ function ScopePage({ onBack }) {
 function StoryPick({ onBack, onPlay }) {
   const [slots, setSlots] = useState(() => storySlots());
   const [path, setPath] = useState(null);
+  const [note, setNote] = useState("");
+  const importFile = async (e) => {
+    const input = e.target, file = input.files?.[0];
+    if (!file) return;
+    const text = await file.text().catch(() => "");
+    input.value = ""; // the same file can be picked again
+    const said = importSaveFile(text, (q) => confirm(q));
+    if (said) { setNote(said); setSlots(storySlots()); }
+  };
+  const exportButton = (s) => (
+    <button className="px-home-link text-[15px]" onClick={() => { if (!exportSave(s.id)) setNote("That save could not be read."); }}>Export</button>
+  );
   if (path) {
     return (
       <Page title="How hard is the world on you?" onBack={() => setPath(null)}>
@@ -158,6 +191,7 @@ function StoryPick({ onBack, onPlay }) {
                   <div className="font-semibold text-[#E8E6DD]">{s.name}</div>
                   <div className="text-[13px] text-[#9C9E93]">Day {s.day}{PATHS[s.path] ? `, ${PATHS[s.path].short}` : ""}{s.mode === "2d" ? ", last played in 2D" : ""}</div>
                 </button>
+                {exportButton(s)}
                 <button className="px-home-link text-[15px]" onClick={() => {
                   if (!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
                   deleteSave(s.id); setSlots(storySlots());
@@ -172,11 +206,24 @@ function StoryPick({ onBack, onPlay }) {
           <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Still in the opening chapters</h2>
           <div className="flex flex-col gap-2 mb-8">
             {slots.chapters.map((s) => (
-              <button key={s.id} className="px-home-card p-3 text-left font-semibold text-[#E8E6DD]" onClick={() => onPlay({ saveId: s.id })}>{s.name}</button>
+              <div key={s.id} className="px-home-card p-3 flex items-center justify-between gap-3">
+                <button className="text-left flex-1 font-semibold text-[#E8E6DD]" onClick={() => onPlay({ saveId: s.id })}>{s.name}</button>
+                {exportButton(s)}
+              </div>
             ))}
           </div>
         </>
       ) : null}
+      <div className="mb-8">
+        <label className="px-home-link cursor-pointer">
+          Import a save file
+          <input type="file" accept="application/json,.json" onChange={importFile} className="sr-only" />
+        </label>
+        <p className="text-[13px] text-[#9C9E93] mt-2">
+          Saves live in this browser. Export one to keep a copy, or to move it to another computer.
+        </p>
+        {note ? <p role="status" className="text-[14px] text-[#D4EE3C] mt-2">{note}</p> : null}
+      </div>
       <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">New story</h2>
       <button className="px-home-card p-4 text-left w-full mb-8 hover:border-[#9C9E93]" onClick={() => onPlay({ opening: true })}>
         <div className="font-semibold text-[#E8E6DD]">From the beginning</div>
@@ -215,6 +262,7 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
   if (screen === "settings") return <Settings onBack={title} />;
   if (screen === "how") return <How onBack={title} />;
   if (screen === "scope") return <ScopePage onBack={title} />;
+  if (screen === "achievements") return <Achievements onBack={title} />;
   if (screen === "storyPick") return <StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} />;
   if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d level={level} onLevel={setLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
   if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
@@ -243,6 +291,7 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
           <div className="mt-10 flex flex-wrap gap-6">
             <button className="px-home-link" onClick={() => setScreen("how")}>How it works</button>
             <button className="px-home-link" onClick={() => setScreen("scope")}>Scope of practice</button>
+            <button className="px-home-link" onClick={() => setScreen("achievements")}>Achievements</button>
             <button className="px-home-link" onClick={() => setScreen("settings")}>Settings</button>
             <button className="px-home-link" onClick={() => setScreen("credits")}>Credits</button>
           </div>

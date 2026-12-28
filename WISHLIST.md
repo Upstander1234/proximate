@@ -35,7 +35,7 @@ Which list an item sits in is an estimate.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot, the second rescuer at the foot bar of the stair chair and the player's own hands on it. They need reference video (the stair chair carry has it; a supine lift does not).
-- First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
+- First person hands and gear still need checking for clipping at the cot, the kit bags and against walls.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Outfits still only drawn in 2D: police patrol, cropped EMS polo, both parkas, both raincoats, leather jacket, pencil skirt, T-shirt dress, sporty skirt, sports set, rave outfit, two ao dai, gothic dress, scrubs with hijab (needs hair hidden). Accessories and legwear have no 3D yet.
@@ -68,12 +68,11 @@ Which list an item sits in is an estimate.
 - 12-lead.
 - Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
-- Declaring death, multiple patients, child patients.
+- Multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
-- Skin and stroke exams (the biggest unlocks for more calls).
 - Child bodies.
 - Crew orders, rank and scope of practice as in 2D, and calling medical control.
-- Achievements, and the scope editor from the 2D settings.
+- The scope editor from the 2D settings.
 
 ### Radio, handoff and chart
 - The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
@@ -122,8 +121,8 @@ Which list an item sits in is an estimate.
 - Co-op.
 - The custom scenario builder.
 - Choosing your level, department, vehicles, partners and bag loadout for a shift.
-- Saves for 2D shifts, and exporting or importing a save.
-- Voice commands, and the achievements list.
+- Saves for 2D shifts.
+- Voice commands.
 
 ### 2D game and classic story mode (being replaced by 3D)
 
@@ -146,7 +145,7 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Northwood protocols: missing drugs.
 - Mass casualty with several transport units. Active shooter and rectal foreign body scenarios.
 - Co-op: merge changes made at the same time.
-- Untested: declare death, leaving against advice, abandoning a call, and most of the 188 scenarios.
+- Untested: leaving against advice, abandoning a call, and most of the 188 scenarios.
 - Exam text written from live physiology has never been checked.
 
 ### Art and tools
@@ -250,7 +249,7 @@ Rough names only; check the code before building, since some have shipped.
 
 ### People and AI
 - NPCs other than the caller remember previous interactions with the player too (partners, ED staff, patients seen again, neighbors).
-- Civilians should react to emergencies naturally, including helping, panicking, fleeing, filming, interfering or refusing assistance. Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
+- Civilians should also react by helping, panicking, interfering or refusing assistance (passers-by already watch, film, walk off and jump clear). Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
 - NPCs should have individual schedules, jobs, homes, relationships and daily routines.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.

@@ -81,8 +81,8 @@ export function importSaveText(text) {
   try { parsed = JSON.parse(text, setReviver); } catch { return null; }
   if (!parsed || parsed.kind !== "proximate-save" || !parsed.state) return null;
   const id = parsed.meta?.id || newSaveId();
-  writeSave(id, parsed.state, { name: parsed.meta?.name || "Imported save" });
-  return id;
+  // The file's own details come with it (which game it was last played in, level, day).
+  return writeSave(id, parsed.state, { ...parsed.meta, name: parsed.meta?.name || "Imported save" }) ? id : null;
 }
 
 // ---- render mode (3D transition, proposal 6.5) ---------------------------------------------------

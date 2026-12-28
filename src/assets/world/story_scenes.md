@@ -49,3 +49,8 @@ and falls back to the 2D picture when it returns null.
 | response_windshield | response_windshield.glb | first pass: ambulance cab (dash, wheel, pillars, headliner) looking down a 12 m avenue with traffic, lamps, trees and the lead ambulance |
 | campus_map | campus_map.glb | first pass: aerial campus diorama: two-story brick halls, quad lawn, student center, dorm, two parking lots with marked stalls and cars, cross street |
 | town_map | town_map.glb | first pass: aerial town diorama: 12 m street grid with 70 x 55 m blocks, mid-rise brick and cream buildings, stadium, pond, training center with ambulance, trees and cars |
+
+## Dressing with CC0 models
+
+A scene can place Poly Haven models (CC0, `polyhaven()` in `tools/blender/story_common.py`; library in `assets_library/polyhaven`, fetched by `tools/fetchPolyhaven.py`, not committed) in place of box furniture. Size each to its real dimensions, keep its textures, and add the model to the Poly Haven entry in `src/credits.js`. Scenes dressed so far: apartment, dorm_room.
+

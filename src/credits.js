@@ -77,7 +77,7 @@ export const CREDITS = [
     title: "Music",
     entries: [
       {
-        name: "Holizna (HoliznaCC0), albums Winter Lofi and Power Pop, from the Free Music Archive. Credited here as a courtesy; the tracks are CC0 and need no credit.",
+        name: "Holizna (HoliznaCC0), albums Winter Lofi, Power Pop, Spring at last (LOFI TAPE) and Only In The Milky Way Part 1, from the Free Music Archive. Credited here as a courtesy; the tracks are CC0 and need no credit.",
         source: "https://freemusicarchive.org/music/holiznacc0/",
         license: "CC0 1.0 Universal (creativecommons.org/publicdomain/zero/1.0)",
         changes: "Changes: re-encoded to 128 kbps MP3",
@@ -121,6 +121,12 @@ export const CREDITS = [
   {
     title: "Furniture and props",
     entries: [
+      {
+        name: "Furniture and prop models from Poly Haven (polyhaven.com), by its artists; the story rooms use, among others, the painted wooden chair, nightstand and shelves, the round wooden table, the vintage oil lamp and the potted plants, the office desk, the stool, the desk lamp and the cardboard box. Credited as a courtesy; they are CC0.",
+        source: "https://polyhaven.com/models",
+        license: "CC0 1.0 (public domain)",
+        changes: "Changes: each model scaled to real dimensions and placed in a room",
+      },
       {
         name: "Furniture Kit, by Kenney",
         source: "https://kenney.nl/assets/furniture-kit",

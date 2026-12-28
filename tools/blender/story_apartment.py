@@ -2,11 +2,12 @@
 #   blender -b -P tools/blender/story_apartment.py -- [--preview out.png]
 # Writes public/models/story/apartment.glb. Real dimensions: queen bed 1.52 x 2.03 m (mattress top 0.55 m), desk 1.6 x 0.7 x 0.74 m,
 # counter 0.9 m, dining table 0.8 m across at 0.74 m, ceiling 2.6 m, window 0.9 to 2.1 m.
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, chair, cyl, desk, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, chair, cyl, desk, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
 
 reset_scene()
 W, D, H = 5.2, 5.6, 2.6
@@ -34,10 +35,9 @@ parts.append(box("Duvet", bx0 + 0.55, bx1 + 0.02, by0 - 0.02, by1 + 0.02, 0.5, 0
 parts.append(box("Throw", bx1 - 0.6, bx1 - 0.2, by0 - 0.03, by1 + 0.03, 0.52, 0.64, m["blanket"], 0.03))
 for i, y in enumerate((by0 + 0.4, by1 - 0.4)):
     parts.append(box(f"Pillow{i}", bx0 + 0.1, bx0 + 0.5, y - 0.3, y + 0.3, 0.55, 0.7, m["pillow"], 0.05))
-# nightstand and lamp (0.45 m cube)
-parts.append(box("Nightstand", -W / 2, -W / 2 + 0.4, 4.6, 5.05, 0, 0.5, m["wood"], 0.01))
-parts.append(cyl("LampBase", -W / 2 + 0.2, 4.82, 0.5, 0.65, 0.04, m["wood"]))
-parts.append(cyl("LampShade", -W / 2 + 0.2, 4.82, 0.65, 0.85, 0.12, m["lampsh"]))
+# nightstand: Poly Haven painted_wooden_nightstand (CC0), 0.5 m cube, beside the bed head
+polyhaven("painted_wooden_nightstand", -W / 2 + 0.28, 4.82, yaw=math.pi / 2, height=0.62)
+polyhaven("vintage_oil_lamp", -W / 2 + 0.28, 4.82, z=0.62, height=0.4)
 
 # desk along the left wall near the camera: 0.7 deep, 1.6 long, 0.74 m high, with a laptop and an office chair
 parts += desk("Desk", -W / 2, -W / 2 + 0.7, 0.4, 2.0, m)
@@ -58,13 +58,13 @@ parts.append(cyl("Kettle", W / 2 - 0.25, 5.0, 0.92, 1.12, 0.09, m["steel"]))
 parts.append(box("Toaster", W / 2 - 0.4, W / 2 - 0.1, 5.2, 5.5, 0.92, 1.1, m["steel"], 0.02))
 parts.append(box("Upper", W / 2 - 0.35, W / 2, 3.2, D, 1.5, 2.3, m["white"], 0.01))
 
-# round dining table, 0.8 m across at 0.74 m, with two chairs
-parts.append(cyl("DiningTop", 1.4, 1.6, 0.71, 0.74, 0.4, m["wood"]))
-parts.append(cyl("DiningPole", 1.4, 1.6, 0.03, 0.71, 0.04, m["wood"], 10))
-parts.append(cyl("DiningBase", 1.4, 1.6, 0, 0.03, 0.25, m["wood"]))
-parts += chair("DinA", 1.4, 2.25, -1, m)
-parts += chair("DinB", 1.4, 0.95, +1, m)
-parts.append(cyl("Vase", 1.4, 1.6, 0.74, 0.9, 0.04, m["glass"], 10))
+# round dining table, 0.8 m across at 0.75 m, with two chairs (Poly Haven, CC0)
+polyhaven("round_wooden_table_02", 1.4, 1.6, width=0.8)
+polyhaven("painted_wooden_chair_02", 1.4, 2.2, yaw=math.pi, height=0.9)
+polyhaven("painted_wooden_chair_02", 1.4, 1.0, yaw=0.0, height=0.9)
+polyhaven("painted_wooden_shelves", W / 2 - 0.25, 1.1, yaw=-math.pi / 2, height=1.2)
+polyhaven("potted_plant_02", -0.5, D - 0.4, height=0.9)
+polyhaven("Television_01", W / 2 - 0.3, 0.0 + 0.0, yaw=0, z=-0.0, height=0.46) if False else None
 
 join("Apartment", [p for p in parts if p.type == "MESH"])
 cam_marker((0.2, 0.15, 1.45), (0.0, D, 1.1))

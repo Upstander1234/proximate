@@ -39,6 +39,9 @@ export const LUNG_FIELDS_IN_A_CHEST = 6;
 /** [E] The same split for the heart: one act in 2D, four spots in 3D (./auscultate3d.js). */
 export const HEART_SPOTS_IN_A_HEART = 4;
 
+/** The Cincinnati screen's own hold for the arms. */
+export const ARMS_HELD_S = 10;
+
 /** [G] An act with no 2D counterpart at all. Nothing uses this today; it is the floor so that a
  * step added to the 3D scene before its 2D act exists still takes a moment rather than none.
  * Nothing in the library is priced at nothing either, so "now" below is a floor of the same kind. */
@@ -54,6 +57,9 @@ export function secondsFor(id) {
   if (typeof id === "string" && id.startsWith("heart_")) {
     return (costOf("heart") ?? UNPRICED_S) / HEART_SPOTS_IN_A_HEART;
   }
+  // The stroke check (./strokeCheck.js) is the 2D screen in three steps; the arms are held 10 s.
+  if (id === "fast_arms") return ARMS_HELD_S;
+  if (typeof id === "string" && id.startsWith("fast_")) return (costOf("strokeScreen") ?? UNPRICED_S) / 3;
   // The sweep hands up the 2D act's own id with a prefix, so it is priced by that act directly.
   const bare = typeof id === "string" && id.startsWith("sweep_") ? id.slice(6) : id;
   return costOf(STANDS_FOR[bare] ?? bare) ?? UNPRICED_S;
