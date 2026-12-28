@@ -7,5 +7,5 @@
   `public/env/` for lighting and 4K JPG in `public/textures/` for the visible sky. The JPG's half below the
   horizon (a mirrored, streaky reflection in the original) is blurred to smooth haze.
 - In house (tools/textures/makeFacadeTextures.py, ours, no third-party source): FacadeBrick,
-  FacadeSiding, FacadeShingle, FacadeCorrugated, FacadeBrownstone, FacadeTile. 512 color, normal
-  and roughness, in `public/textures/pbr/`. What they are for: `building_facades.md`.
+  FacadeSiding, FacadeShingle, FacadeCorrugated, FacadeBrownstone, FacadeTile, Sidewalk. 512 color,
+  normal and roughness, in `public/textures/pbr/`. What they are for: `building_facades.md`.

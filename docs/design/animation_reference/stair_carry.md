@@ -64,6 +64,18 @@ The chair in the video sits more upright than the stairs, which puts the handle 
 give when the chair is wired in: the idealTilt rule, the handle's height on the back frame, or the carrier's hold
 (bent over, which the video does not show).
 
+A second look, from the tracked-chair video `ceLw5yTkG8g` (186 to 190 s, a rider going down a 37 degree flight): the back
+post of the real chair leans about 12 degrees from vertical in the image, and the handrail, which runs along the pitch line,
+reads 46 degrees against a true 37. Both lie in the plane of the flight, so the camera's angle to that plane (cos = 37/46
+in tangents, about 43 degrees) stretches both the same way; undone, the back is about 17 degrees from vertical (a few
+degrees either side: one frame, hand-read). The chair sits far more upright than the 43 degrees our `idealTilt` asks for,
+and its operator holds a handle at about the rider's mid back. That points at the third option: the model's tracks hang
+behind the back frame from a hinge at its top (`tools/blender/stair_chair.py`, `TRACK_TOP_Z`), so they can only lie on the
+nosings when the frame is nearly along the stairs. The real chair's tracks are at the lower rear and meet the nosings
+about 35 degrees off the back (90 - 37 - 17 = 36). Wiring the chair in wants the tracks moved down and the rake raised to
+that, which is a change to the model and to `TRACK_RAKE_DEG` together; `idealTilt` then comes out near 17, just above
+`TIP_DEG` (15), which is as it should be (more upright and it tips forward).
+
 ## Wiring
 
 `mover.update(dt, { player, work: { carry } })` with `carry = { origin, yaw, steps, rise, run, hands }`: `origin` the
@@ -71,12 +83,43 @@ first tread's middle on the pitch line, `yaw` the way down, `steps` how far into
 `hands` the two world points the palms go to (the chair's handle grips, or `carryHands()` in the root frame until
 the chair is there). The caller owns where the flight is; the mover puts the body there and shows it stepping.
 
+## The rescuer at the foot end (backing down, facing the chair)
+
+`stairBackPose` and `footHands()` in `stairCarry.js`; the mover's carry job takes `back: true`, turns the person half
+way round and uses that pose. The lab shows it with `sim3d-work.html?task=stairchair&role=foot` (a bar in the hands).
+
+Source: `ceLw5yTkG8g` (a tracked stair chair with a rider taken down a flight by two), 178 to 192 s, tracked with
+`tools/anim/bodyTrack.py --who bottom --crop 0.4,0,1,1`. The camera is at the foot of the flight looking up, so the
+rider faces it, the carrier is at the top behind the rider, and the rescuer at the foot end has his back to the lens: he
+faces the chair and walks backward down the flight with his hands on the foot bar. What that view gives and does not:
+
+| | measured | how it is used |
+|---|---|---|
+| pace | 0.66 to 0.88 Hz of hip rhythm in two stretches | the carrier's pace (`STEP_S`): they step together |
+| trunk | shoulder height over the hips 0.49 m upright, 0.45 backing down, 0.41 at the landing | the hips-to-shoulders line 23 degrees from vertical on the flight (11 to 33 over the clip) |
+| hands | hidden from behind (wrist visibility 0.02); the pose model's guess is hip high and 0.36 to 0.48 m apart | hip high, 0.44 m apart; the bar's distance is whatever the arms need |
+| knees, feet | hidden by the guard wall | the carrier's feet on the same treads, mirrored front to back; the swing foot reaches behind and lands toe first |
+
+The trunk number needs one conversion. The pose model measures the line from the hip centre to the shoulder centre; the
+rig bends only at its spine joint, 0.18 m above the thigh joint, so the same line takes a bigger bend (35 degrees at the
+spine for 23 from the hips, `spineBendFor`). With no hold the bend is that; with a hold (`hands`, the bar's grips in the
+person's own frame) the trunk bends as far as the arms need to be as straight as the carrier's (`lockedLean`), and the
+default hold (`footHands()`) is made from the measured bend, so the two agree (a check holds them to 0.03 rad). The default
+puts the bar 0.41 m ahead of the hips. That distance is not measured; the chair's own foot bar will set it.
+
+Not measured: how high the bar really is. From behind, the hands sit below the frame's lower edge in the frames where he
+holds it; to the eye they are low, about thigh height, but the rig's arms are short for that at this bend (they would need
+a 58 degree trunk), so hip height stays until the chair's bar says otherwise.
+
 ## Checks
 
 `src/scripts/verifyPeoplePose.mjs` ("stair carry": the feet on the treads and still, the reach of every leg,
 the pace, the arms against the measured ranges, and two flights of other proportions, one of them too steep, so the
-reach check is two-sided). `tools/browser/verifyStairCarry.mjs` runs the mover on the lab's flight.
+reach check is two-sided; "stair back": the mirrored legs, the toe-first landing, the palms on the bar, the trunk line, a
+bar further out takes more bend and one out of reach stops at the cap). `tools/browser/verifyStairCarry.mjs` runs the
+mover on the lab's flight; `tools/browser/verifyStairBack.mjs` does the same for the foot end (feet on the treads, the
+body turned to face up the flight, the trunk line, the arms on the bar).
 
 Not done: the player's own body on the chair (first person has hands only: `handsOn.js` would take the handle the
-same way it takes the cot's rails), the second rescuer at the foot bar, the chair's tilt following the carrier's
-pull, and the carry on the landing turns.
+same way it takes the cot's rails), the foot-end hands on the chair model's own lift bar (the bar's height sets the
+bend), the chair's tilt following the carrier's pull, and the carry on the landing turns.
