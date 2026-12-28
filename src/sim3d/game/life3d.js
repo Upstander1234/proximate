@@ -28,6 +28,7 @@ import { buildWorld } from "../world/buildWorld.js";
 import { createParkedCars } from "../world/parkedCars.js";
 import { gameMap } from "../world/maps/gameMap.js";
 import { createOnFoot } from "../player/onFoot.js";
+import { bindFreeLook } from "../player/freeLook.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
 import { createImmersion } from "./immersion.js";
 import { createAmbient } from "../audio/ambient.js";
@@ -108,6 +109,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
 
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity ?? 1 });
   foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
+  bindFreeLook(canvas, { signal: ac.signal, onChange: (held) => foot.setFreeLook(held) });
   const third = createThirdPerson(scene, foot, { signal: ac.signal, look: lookNow });
   let wearing = lookNow().outfit;
 

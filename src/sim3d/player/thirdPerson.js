@@ -132,7 +132,8 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     if (mode === "first") return;
 
     const pitch = foot.camera.rotation.x; // down is positive
-    const dir = new Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    const look = foot.viewYaw; // free look swings the camera round a body that keeps its heading
+    const dir = new Vector3(Math.sin(look) * Math.cos(pitch), -Math.sin(pitch), Math.cos(look) * Math.cos(pitch));
     const head = new Vector3(eye.x, eye.y + 0.05, eye.z);
     const want = head.subtract(dir.scale(BACK)).add(new Vector3(0, UP, 0));
     const toCam = want.subtract(head);
