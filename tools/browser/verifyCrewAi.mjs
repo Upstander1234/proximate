@@ -89,7 +89,7 @@ async function enterScene(page) {
   await clickText(page, "▲ Roll");
   await page.waitForFunction(() => window.__proximateTestGetState?.()?.phase === "response", null, { timeout: 5000 });
   const st = await getState(page);
-  await setState(page, { phase: "scene", onSceneAt: st.t, speed: 4, protocol: "laCounty" });
+  await setState(page, { phase: "scene", onSceneAt: st.t, speed: 4, protocol: "northwood" });
   await page.waitForTimeout(300);
 }
 
@@ -108,7 +108,7 @@ async function main() {
     let st = await getState(page);
     if (!(st.crew || []).length) throw new Error("expected at least one crew member (EMS Supervisor is a multi-seat vehicle)");
     const partnerId = st.crew[0].id;
-    console.log(`2. Entered scene on "ami" with crew: ${st.crew.map((c) => c.name).join(", ")}. laCounty protocol active, speed 4x. OK`);
+    console.log(`2. Entered scene on "ami" with crew: ${st.crew.map((c) => c.name).join(", ")}. Northwood protocol active, speed 4x. OK`);
 
     // ── Assess-before-treat: no drug/procedure task should be crew-directed
     // before SOME real assessment (vitals, in this case, since no device can

@@ -23,7 +23,6 @@ Which list an item sits in is an estimate.
 
 ## Already lined up
 
-- The game focuses only on the fictional city of Northwood. The real-life protocol and scope choices can be removed. Northwood's protocols and scope are based on the real ones, with some creative liberties.
 - **Important:** things in the game should have real and realistic dimensions.
 - Start in the station: pick the spot from our city map, and let the player explore before the tones drop.
 - Test touch and frame rate on real devices (`?3d&onscene` on the web address starts a call already on scene).
@@ -152,7 +151,7 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Story ideas: a moral compass, secrets that can leak, callbacks to small early choices, several measures per relationship.
 - Relationships: on-shift moments, eight relationships not built, partner morale.
 - More lore and characters.
-- Protocols: baseline monitoring rules for LA County and San Diego; missing drugs.
+- Northwood protocols: missing drugs.
 - Mass casualty with several transport units. Active shooter and rectal foreign body scenarios.
 - Co-op: merge changes made at the same time.
 - Untested: declare death, leaving against advice, abandoning a call, and most of the 188 scenarios.
@@ -184,7 +183,7 @@ Wrong today:
 - Sodium can stick at exactly 100 after death.
 - Complete airway obstruction scripts its own slow heart rate.
 - A tube in the esophagus only counts as a failed attempt.
-- A few unused engine fields, and two out-of-date notes in the LA County protocol.
+- A few unused engine fields.
 - The newer drug retuning still needs a full test run.
 - Test suites with failures not yet investigated (last full run Dec 21).
 

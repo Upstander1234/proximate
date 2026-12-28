@@ -2,11 +2,8 @@
 // A "scope" is a named, INDEPENDENT table of which certification LEVEL (0-5,
 // see scope.js's LEVELS) a given drug or procedure requires in THIS scope's
 // real-world jurisdiction. Each scope file declares its OWN complete `levels`
-// map — it does not diff against, inherit from, or otherwise depend on
-// national2019.js or any other scope file. national2019.js is not special
-// code-wise; it is simply the one scope file whose table happens to match the
-// US National EMS Scope of Practice Model 2019 (and it declares that table in
-// full, the same as every other scope does — see its own file).
+// map — it does not diff against, inherit from, or otherwise depend on any
+// other scope file. northwood.js is the city's own scope and the default.
 //
 // Scope shape:
 //   { id, name, levels: { itemId: lvl, ... } }
@@ -23,10 +20,10 @@
 // The `baseLvl` fallback below is a CRASH SAFETY NET only, not a design
 // feature to author against — a scope file is expected to name every item,
 // per _template.js's own instructions. If a scope's table is missing an id
-// (an authoring gap, not a deliberate "same as national" statement), falling
+// (an authoring gap, not a deliberate "use the default" statement), falling
 // back to that item's raw drugs.js/procedures.js `.lvl` keeps the game from
 // breaking instead of throwing, but it means that one item is silently NOT
-// independent of the national baseline until the gap is fixed.
+// independent of the data files' own levels until the gap is fixed.
 export function effectiveLvl(id, baseLvl, scope){
   const v=scope?.levels?.[id];
   return v==null?baseLvl:v;

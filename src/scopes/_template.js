@@ -16,7 +16,7 @@
 //   };
 //
 // ── EVERY SCOPE IS INDEPENDENT — THIS IS NOT A DIFF ────────────────────────
-// A scope file does NOT inherit from national2019.js or lean on it as a
+// A scope file does NOT inherit from northwood.js or lean on it as a
 // fallback for anything you didn't get around to listing. It is a complete,
 // standalone statement of what THIS jurisdiction actually allows, at every
 // level, for every item — written from the real document you're converting,
