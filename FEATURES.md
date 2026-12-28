@@ -138,6 +138,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Thrift store: CC0 register, radio, armchair, rocking chair and basket
 - Station office: CC0 plants, kettle, chair and steel shelf
 - Station training room: CC0 plastic chairs at the tables
+- EMS station bay: CC0 tool cart, toolbox, extinguisher, first aid box and day room armchair
 
 ## 3D world
 

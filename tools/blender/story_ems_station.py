@@ -9,7 +9,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, ROOT, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell, tube  # noqa: E402
+from story_common import PREVIEW, polyhaven, ROOT, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell, tube  # noqa: E402
 
 reset_scene()
 W, D, H = 16.0, 14.0, 5.0
@@ -30,14 +30,14 @@ parts.append(box("DoorJambR", W / 2 - 0.1, W / 2, 6.0, 6.08, 0, 2.1, m["frame"],
 parts.append(box("DoorHead", W / 2 - 0.1, W / 2, 5.0, 6.08, 2.1, 2.2, m["frame"], 0))
 parts.append(box("DayRoomFloor", W / 2, W / 2 + 3.0, 4.0, 7.2, -0.02, 0, m["warm"], 0))
 parts.append(box("DayRoomBack", W / 2 + 3.0, W / 2 + 3.1, 4.0, 7.2, 0, 2.7, m["warm"], 0))
-parts.append(box("Armchair", W / 2 + 1.5, W / 2 + 2.3, 5.2, 6.0, 0.1, 0.5, m["armchair"], 0.05))
-parts.append(box("ArmchairBack", W / 2 + 2.1, W / 2 + 2.3, 5.2, 6.0, 0.5, 0.95, m["armchair"], 0.05))
+polyhaven("ArmChair_01", W / 2 + 2.0, 5.6, yaw=-math.pi / 2, height=0.95)   # Poly Haven, CC0
 # lockers (0.6 x 0.46 x 1.8) in a run on the right wall, a roller tool chest 0.7 x 0.45 x 1.0 m on the left, shelving unit with parts bins
 for i in range(4):
     parts.append(box(f"Locker{i}", W / 2 - 0.5, W / 2, 8.0 + i * 0.62, 8.58 + i * 0.62, 0, 1.8, m["locker"], 0.01))
-parts.append(box("ToolChest", -W / 2, -W / 2 + 0.5, 3.0, 3.7, 0.1, 1.1, m["tool"], 0.02))
-for k in range(6):
-    parts.append(box(f"ToolDrawer{k}", -W / 2 + 0.48, -W / 2 + 0.5, 3.05, 3.65, 0.2 + k * 0.15, 0.32 + k * 0.15, m["steelb"], 0))
+polyhaven("tool_cart", -W / 2 + 0.5, 3.4, yaw=math.pi / 2, height=0.96)   # Poly Haven, CC0
+polyhaven("metal_toolbox", -W / 2 + 0.5, 4.5, yaw=math.pi / 2 + 0.2, height=0.25)
+polyhaven("korean_fire_extinguisher_01", -W / 2 + 0.25, 6.0, height=0.55)
+polyhaven("medical_box", -1.4, D - 0.3, z=1.58, yaw=math.pi, height=0.098)
 parts.append(box("GearShelf", -2.4, -0.4, D - 0.5, D - 0.05, 0, 1.9, m["rack"], 0.01))
 for k in range(5):
     z = 0.2 + k * 0.4
