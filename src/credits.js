@@ -122,6 +122,12 @@ export const CREDITS = [
     title: "Furniture and props",
     entries: [
       {
+        name: "Furniture and prop models from Poly Haven (polyhaven.com), by its artists; the story rooms use, among others, the painted wooden chair, nightstand and shelves, the round wooden table, the vintage oil lamp and the potted plant. Credited as a courtesy; they are CC0.",
+        source: "https://polyhaven.com/models",
+        license: "CC0 1.0 (public domain)",
+        changes: "Changes: each model scaled to real dimensions and placed in a room",
+      },
+      {
         name: "Furniture Kit, by Kenney",
         source: "https://kenney.nl/assets/furniture-kit",
         license: "CC0 1.0 (public domain)",
