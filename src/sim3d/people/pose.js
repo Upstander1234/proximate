@@ -300,6 +300,12 @@ export function inLeanedSpine(targets, spineY, lean) {
   return targets.map(([x, y, z]) => { const dy = y - spineY; return [x, dy * c + z * s, z * c - dy * s]; });
 }
 
+/** Put one hand on a target in the spine frame (x positive on the rig's L side, as handsTo takes it): the arm goes there with weight w. */
+export function handTo(p, side, target, w = 1) {
+  hand(p, side, side === "L" ? target : [-target[0], target[1], target[2]], w);
+  return p;
+}
+
 /** Put both hands on targets given in the spine frame: the further left one takes the left hand. */
 export function handsTo(p, targets, w = 1, step = 0.02) {
   const [l, r] = targets[0][0] >= targets[1][0] ? targets : [targets[1], targets[0]];
