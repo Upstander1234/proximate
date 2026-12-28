@@ -185,7 +185,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - A cleaner 2D base figure, arm poses that match, a masculine body.
 - 2D outfit pipeline: fix torn outlines, compare against the raw picture, rebuild 116 failing outfits.
 - Old browser test scripts need running and updating; several 3D ones have never run.
-- itch.io upload: the build is about 740 MB in 7,500 files, over itch's web limits of 500 MB and 1,000 files, and the 3D button only shows with `?3d` on the address.
 
 ### Physiology (all engine work)
 
