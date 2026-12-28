@@ -1,4 +1,4 @@
-# The small things the crew are looking for on the overdose call, and the two pieces of furniture
+# The small things the crew are looking for on the overdose call, and the pieces of furniture
 # the Kenney kit has nothing for. Spec: src/sim3d/life/apartmentSearch.js's CLUES table, which
 # already says in words what each of these is; this builds the object the words describe.
 #   blender -b -P tools/blender/clue_props.py        (or: python3 tools/blender/clue_props.py)
@@ -13,9 +13,11 @@
 # own stated size.
 import math
 import os
+import random
 import sys
 
 import bpy
+from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(__file__))
 from vehicle_common import box, finish, join, material, reset_scene  # noqa: E402
@@ -181,7 +183,7 @@ def paper_fold():
     return parts
 
 
-# ---- the two pieces the furniture kit has nothing for -------------------------------------------
+# ---- pieces the furniture kit has nothing for ---------------------------------------------------
 # Both are built at the footprint walkUpPlan.js already gives them, so world/walkUpProps.js fills
 # its box with no stretch at all.
 
@@ -221,11 +223,283 @@ def small_table():
     return parts
 
 
+# ---- the rest of the flat's furniture ------------------------------------------------------------
+# Pieces the kit has nothing for that were drawn as plain boxes. Each fills the footprint and height
+# walkUpPlan.js gives it, so nothing is stretched. Blender +X here is the game's -x and +Y is its
+# -z, and each piece is modeled facing away from the wall the plan stands it against.
+# build() bakes every color into the vertices, so each piece stays one draw call, as its box was.
+
+
+def tube(name, a, b, r, mat, verts=8):
+    """A thin round bar from point a to point b."""
+    a, b = Vector(a), Vector(b)
+    o = cyl(name, r, (b - a).length, mat, tuple((a + b) / 2), "z", verts=verts)
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = (b - a).to_track_quat("Z", "Y")
+    return o
+
+
+def slab(name, x0, x1, y0, y1, z0, z1, mat, bevel=0.0):
+    return box(name, x0, x1, y0, y1, z0, z1, mat, bevel=bevel)
+
+
+def mailboxes():
+    """A bank of twelve apartment mailboxes, half with a name card: 1.0 wide, 0.12 deep, 0.9 tall.
+    Wall at -X, doors facing +X."""
+    body, door, dark, card = material("mb_body", "#6F7478"), material("mb_door", "#A4A9AD"), \
+        material("mb_slot", "#2B2D30"), material("mb_card", "#F2EFE6")
+    parts = [slab("case", -0.06, 0.045, -0.5, 0.5, 0, 0.9, body)]
+    for row in range(3):
+        for col in range(4):
+            y0, z0 = -0.48 + col * 0.242, 0.03 + row * 0.287
+            n = f"{row}{col}"
+            parts.append(slab("door" + n, 0.045, 0.055, y0, y0 + 0.232, z0, z0 + 0.267, door))
+            parts.append(slab("slot" + n, 0.055, 0.058, y0 + 0.04, y0 + 0.19, z0 + 0.19, z0 + 0.205, dark))
+            parts.append(slab("lock" + n, 0.055, 0.06, y0 + 0.105, y0 + 0.127, z0 + 0.05, z0 + 0.072, dark))
+            if (row + col) % 2 == 0:
+                parts.append(slab("card" + n, 0.055, 0.058, y0 + 0.06, y0 + 0.17, z0 + 0.12, z0 + 0.155, card))
+    return parts
+
+
+def stroller():
+    """A folded stroller leaning on the hall wall: 1.1 long, 0.6 deep, 0.95 tall. Wall at +Y."""
+    frame, tire, cloth, grip = material("st_frame", "#8C9196"), material("st_tire", "#232426"), \
+        material("st_cloth", "#3F5573"), material("st_grip", "#2B2D30")
+    parts = []
+    for i, (x, y) in enumerate([(-0.45, -0.25), (-0.45, 0.19), (0.45, -0.25), (0.45, 0.19)]):
+        parts.append(cyl(f"wheel{i}", 0.1, 0.05, tire, (x, y + (0.025 if y < 0 else -0.025) , 0.1), "y", verts=14))
+        parts.append(cyl(f"hubcap{i}", 0.04, 0.06, frame, (x, y + (0.025 if y < 0 else -0.025), 0.1), "y", verts=8))
+    # Both sides of the folded frame cross on their way up, and the handle tops them near the wall.
+    for i, y in enumerate((-0.18, 0.18)):
+        parts.append(tube(f"legA{i}", (-0.45, y, 0.1), (0.33, y, 0.8), 0.016, frame))
+        parts.append(tube(f"legB{i}", (0.45, y, 0.1), (-0.12, y, 0.62), 0.016, frame))
+        parts.append(tube(f"handle{i}", (0.33, y, 0.8), (0.30, 0.27, 0.93), 0.016, frame))
+        parts.append(cyl(f"grip{i}", 0.03, 0.11, grip, (0.30, 0.245, 0.92), "y", verts=10))
+    parts.append(tube("bar", (0.30, -0.19, 0.89), (0.30, 0.19, 0.89), 0.014, frame))
+    seat = slab("seat", -0.34, 0.26, -0.165, 0.165, -0.05, 0.05, cloth, bevel=0.03)
+    seat.location, seat.rotation_euler = (-0.03, 0, 0.42), (0, math.radians(-38), 0)
+    hood = slab("hood", -0.13, 0.13, -0.19, 0.19, -0.07, 0.07, cloth, bevel=0.05)
+    hood.location, hood.rotation_euler = (0.2, 0, 0.68), (0, math.radians(-38), 0)
+    parts += [seat, hood]
+    # The far end of the box the plan gives it: a rear bumper bar and a parked foot brake.
+    parts.append(tube("bumper", (-0.534, -0.22, 0.16), (-0.534, 0.22, 0.16), 0.016, frame))
+    parts.append(tube("brake", (0.45, -0.18, 0.1), (0.534, -0.18, 0.13), 0.016, frame))
+    parts.append(slab("strap", 0.19, 0.21, -0.3, -0.17, 0.70, 0.73, grip))
+    return parts
+
+
+def milk_crate():
+    """A milk crate turned over as a side table, rings on top: 0.5 by 0.45, 0.45 tall."""
+    plastic, shade, ring = material("cr_plastic", "#B5452F"), material("cr_shade", "#3A1D18"), \
+        material("cr_ring", "#E09A86")
+    hw, hd = 0.25, 0.225
+    parts = [slab("core", -hw + 0.02, hw - 0.02, -hd + 0.02, hd - 0.02, 0.02, 0.43, shade)]
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            parts.append(slab(f"post{sx}{sy}", sx * hw - 0.02 + (-0.02 if sx > 0 else 0.02), sx * hw + (-0.02 if sx > 0 else 0.02),
+                              sy * hd - 0.02 + (-0.02 if sy > 0 else 0.02), sy * hd + (-0.02 if sy > 0 else 0.02), 0, 0.446, plastic))
+    for z0, z1 in ((0, 0.05), (0.2, 0.23), (0.38, 0.446)):
+        for s in (-1, 1):
+            parts.append(slab(f"railx{s}{z0}", -hw, hw, s * hd - (0.02 if s > 0 else 0), s * hd + (0 if s > 0 else 0.02), z0, z1, plastic))
+            parts.append(slab(f"raily{s}{z0}", s * hw - (0.02 if s > 0 else 0), s * hw + (0 if s > 0 else 0.02), -hd, hd, z0, z1, plastic))
+    for s in (-1, 1):
+        for t in (-0.1, 0.0, 0.1):
+            parts.append(slab(f"barx{s}{t}", t - 0.012, t + 0.012, s * hd - (0.016 if s > 0 else -0.004), s * hd + (-0.004 if s > 0 else 0.016), 0.04, 0.39, plastic))
+            parts.append(slab(f"bary{s}{t}", s * hw - (0.016 if s > 0 else -0.004), s * hw + (-0.004 if s > 0 else 0.016), t - 0.012, t + 0.012, 0.04, 0.39, plastic))
+    for i, t in enumerate((-0.14, -0.05, 0.05, 0.14)):
+        parts.append(slab(f"gx{i}", -hw, hw, t * 0.9 - 0.01, t * 0.9 + 0.01, 0.43, 0.446, plastic))
+        parts.append(slab(f"gy{i}", t - 0.01, t + 0.01, -hd, hd, 0.43, 0.445, plastic))
+    for i, (x, y) in enumerate([(0.08, -0.05), (-0.09, 0.07)]):
+        bpy.ops.mesh.primitive_torus_add(location=(x, y, 0.4475), major_radius=0.04, minor_radius=0.0025,
+                                         major_segments=16, minor_segments=4)
+        parts.append(finish(bpy.context.active_object, ring, 0.0))
+    return parts
+
+
+def drying_rack():
+    """A folding clothes rack with the washing on it: 0.6 wide, 0.55 deep, 1.0 tall."""
+    metal = material("dr_metal", "#C9CDD1")
+    towel, shirt, jeans, sock = material("dr_towel", "#3F8C86"), material("dr_shirt", "#E8E6E0"), \
+        material("dr_jeans", "#3C567C"), material("dr_sock", "#8A2F3A")
+    parts = []
+    for i, x in enumerate((-0.29, 0.29)):
+        parts.append(tube(f"a{i}", (x, -0.265, 0.01), (x, 0.19, 0.96), 0.01, metal))
+        parts.append(tube(f"b{i}", (x, 0.265, 0.01), (x, -0.19, 0.96), 0.01, metal))
+    for i, (y, z) in enumerate([(-0.19, 0.96), (0.19, 0.96), (0.0, 0.57), (-0.09, 0.76), (0.09, 0.76)]):
+        parts.append(tube(f"rail{i}", (-0.3, y, z), (0.3, y, z), 0.008, metal))
+
+    def drape(n, mat, x0, x1, y, z, front, back):
+        parts.append(slab(n + "top", x0, x1, y - 0.022, y + 0.022, z + 0.004, z + 0.04, mat, bevel=0.012))
+        parts.append(slab(n + "front", x0, x1, y - 0.024, y - 0.012, z - front, z + 0.02, mat))
+        parts.append(slab(n + "back", x0, x1, y + 0.012, y + 0.024, z - back, z + 0.02, mat))
+
+    drape("towel", towel, -0.27, -0.01, -0.19, 0.96, 0.46, 0.34)
+    drape("shirt", shirt, 0.03, 0.27, -0.19, 0.96, 0.36, 0.3)
+    drape("jeans", jeans, -0.2, 0.02, 0.19, 0.96, 0.5, 0.58)
+    drape("sockA", sock, 0.08, 0.13, 0.19, 0.96, 0.14, 0.1)
+    drape("sockB", sock, 0.18, 0.23, 0.19, 0.96, 0.12, 0.15)
+    return parts
+
+
+def laundry_basket():
+    """A laundry basket nobody emptied: 0.55 by 0.45, 0.6 tall with the heap in it."""
+    basket, slot = material("lb_basket", "#B8AEA0"), material("lb_slot", "#5F584E")
+    cloths = [material("lb_c1", "#4C5A6B"), material("lb_c2", "#E8E6E0"), material("lb_c3", "#7C3F46")]
+    hw, hd, top, t = 0.275, 0.225, 0.47, 0.82       # t: the foot is narrower than the mouth
+    me = bpy.data.meshes.new("tub")
+    v = [(sx * hw * k, sy * hd * k, z) for z, k in ((0, t), (top, 0.96)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    me.from_pydata(v, [], [(3, 2, 1, 0), (4, 5, 6, 7)] + [(i, (i + 1) % 4, 4 + (i + 1) % 4, 4 + i) for i in range(4)])
+    tubo = bpy.data.objects.new("tub", me)
+    bpy.context.scene.collection.objects.link(tubo)
+    parts = [finish(tubo, basket, 0.0)]
+    for s in (-1, 1):
+        parts.append(slab(f"rimx{s}", -hw, hw, s * hd - (0.025 if s > 0 else 0), s * hd + (0 if s > 0 else 0.025), top - 0.01, top + 0.025, basket, bevel=0.008))
+        parts.append(slab(f"rimy{s}", s * hw - (0.025 if s > 0 else 0), s * hw + (0 if s > 0 else 0.025), -hd, hd, top - 0.01, top + 0.025, basket, bevel=0.008))
+        lean = math.atan(hd * (0.96 - t) / top)
+        for i, x in enumerate((-0.14, -0.07, 0.0, 0.07, 0.14)):
+            a = slab(f"slotx{s}{i}", -0.014, 0.014, -0.003, 0.003, -0.11, 0.11, slot)
+            a.location, a.rotation_euler = (x, s * (hd * (t + 0.96) / 2 + 0.002), top * 0.5), (-s * lean, 0, 0)
+            parts.append(a)
+        leanx = math.atan(hw * (0.96 - t) / top)
+        for i, y in enumerate((-0.1, -0.03, 0.04, 0.11)):
+            b = slab(f"sloty{s}{i}", -0.003, 0.003, -0.014, 0.014, -0.11, 0.11, slot)
+            b.location, b.rotation_euler = (s * (hw * (t + 0.96) / 2 + 0.002), y, top * 0.5), (0, s * leanx, 0)
+            parts.append(b)
+    for i, (x, y, z, sx, sy, sz) in enumerate([(-0.09, -0.04, 0.49, 0.15, 0.13, 0.07), (0.1, 0.04, 0.5, 0.14, 0.14, 0.08),
+                                             (0.0, 0.05, 0.53, 0.12, 0.11, 0.07)]):
+        o = sphere(f"heap{i}", 1.0, cloths[i], (x, y, z), segs=12)
+        o.scale = (sx, sy, sz)
+        parts.append(o)
+    # A sleeve over the front rim.
+    parts.append(slab("sleeve", -0.06, 0.02, -hd - 0.0, -hd + 0.012, 0.3, 0.51, cloths[0], bevel=0.004))
+    return parts
+
+
+def bare_mattress():
+    """A mattress on the floor with no frame, the sheet off one corner: 1.4 by 1.9, 0.26 tall.
+    The head end is +Y. Nothing stands above 0.26, because that is where a body is laid."""
+    tick, sheet, piping, stripe, pillow = material("mt_tick", "#D6D2C6"), material("mt_sheet", "#A9BCCB"), \
+        material("mt_piping", "#8D887C"), material("mt_stripe", "#54688A"), material("mt_pillow", "#EFEDE6")
+    parts = [slab("body", -0.695, 0.695, -0.945, 0.945, 0, 0.246, tick, bevel=0.045)]
+    for z in (0.045, 0.2):
+        parts.append(slab(f"pipex{z}", -0.7, 0.7, -0.9, 0.9, z - 0.006, z + 0.006, piping))
+        parts.append(slab(f"pipey{z}", -0.65, 0.65, -0.95, 0.95, z - 0.006, z + 0.006, piping))
+    # The sheet, in two pieces, leaves the corner at the head's +X side bare.
+    parts.append(slab("sheetA", -0.69, 0.69, -0.94, 0.35, 0.236, 0.253, sheet, bevel=0.008))
+    parts.append(slab("sheetB", -0.69, 0.12, 0.34, 0.94, 0.236, 0.253, sheet, bevel=0.008))
+    parts.append(slab("hangL", -0.7, -0.688, -0.9, 0.9, 0.11, 0.246, sheet))
+    parts.append(slab("hangR", 0.688, 0.7, -0.9, 0.3, 0.13, 0.246, sheet))
+    parts.append(slab("hangF", -0.64, 0.64, -0.95, -0.938, 0.12, 0.246, sheet))
+    parts.append(tube("foldA", (0.12, 0.36, 0.251), (0.12, 0.93, 0.251), 0.008, sheet))
+    parts.append(tube("foldB", (0.13, 0.35, 0.251), (0.68, 0.35, 0.251), 0.008, sheet))
+    for i in range(5):
+        x = 0.21 + i * 0.1
+        parts.append(slab(f"stripe{i}", x, x + 0.022, 0.38, 0.9, 0.244, 0.248, stripe))
+    parts.append(slab("pillow", -0.56, -0.02, 0.56, 0.88, 0.244, 0.26, pillow, bevel=0.007))
+    return parts
+
+
+def bookshelf():
+    """An open shelving run of paperbacks, disc cases and a dead plant: 1.5 wide, 0.3 deep,
+    1.8 tall. Wall at -X, open face +X."""
+    wood, back = material("bs_wood", "#7A5B3E"), material("bs_back", "#5A422D")
+    books = [material(f"bs_book{i}", c) for i, c in enumerate(("#8A3B36", "#35586B", "#C9B27C", "#4F6B47"))]
+    disc, pot, stem = material("bs_disc", "#2B2D30"), material("bs_pot", "#A8603F"), material("bs_stem", "#8B6B3A")
+    parts = [slab("back", -0.15, -0.138, -0.75, 0.75, 0, 1.8, back)]
+    for s in (-1, 1):
+        parts.append(slab(f"side{s}", -0.15, 0.15, s * 0.75 - (0.025 if s > 0 else 0), s * 0.75 + (0 if s > 0 else 0.025), 0, 1.8, wood))
+    boards = (0.05, 0.47, 0.91, 1.35)
+    for i, z in enumerate(boards + (1.8,)):
+        parts.append(slab(f"board{i}", -0.14, 0.148, -0.73, 0.73, z - 0.025, z, wood))
+    rng = random.Random(7)
+    for i, (z, y0, y1) in enumerate([(0.05, -0.72, 0.1), (0.47, -0.3, 0.72), (0.91, -0.72, 0.3), (1.35, -0.72, -0.1)]):
+        y, k = y0, 0
+        while y < y1:
+            w, h = rng.uniform(0.022, 0.045), rng.uniform(0.19, 0.3)
+            front = rng.uniform(0.07, 0.11)
+            parts.append(slab(f"bk{i}_{k}", -0.11, front, y, y + w - 0.003, z, z + h, books[rng.randrange(4)]))
+            y, k = y + w, k + 1
+    for i in range(9):                                     # disc cases, stacked flat
+        y = 0.32 + rng.uniform(-0.01, 0.01)
+        parts.append(slab(f"disc{i}", -0.05, 0.09, y, y + 0.125, 0.05 + i * 0.012, 0.06 + i * 0.012, disc if i % 3 else books[1]))
+    parts.append(cyl("pot", 0.075, 0.13, pot, (0, 0.38, 1.415), "z", verts=14))
+    for i, (dx, dy, dz) in enumerate([(0.09, -0.16, 0.12), (0.03, 0.17, 0.2), (0.11, 0.06, 0.05), (-0.05, -0.06, 0.24)]):
+        mid = (dx * 0.4, 0.38 + dy * 0.45, 1.48 + max(dz, 0.14))
+        parts.append(tube(f"stemA{i}", (0, 0.38, 1.47), mid, 0.004, stem, verts=5))
+        parts.append(tube(f"stemB{i}", mid, (dx, 0.38 + dy, 1.48 + dz * 0.4), 0.003, stem, verts=5))
+        leaf = sphere(f"leaf{i}", 1.0, stem, (dx, 0.38 + dy, 1.48 + dz * 0.4), segs=8)
+        leaf.scale = (0.018, 0.03, 0.006)
+        parts.append(leaf)
+    return parts
+
+
+def dresser():
+    """A dresser with the top drawer out and clothes hanging from it: 0.5 deep by 0.9 wide,
+    0.82 tall. Wall at -X, drawers facing +X. The top is flat at 0.82 for what gets put on it."""
+    wood, front, knob = material("ds_wood", "#7A5B3E"), material("ds_front", "#8E6D4C"), material("ds_knob", "#C9A968")
+    inside = material("ds_inside", "#4A3524")
+    red, blue, white = material("ds_red", "#9B4440"), material("ds_blue", "#46638C"), material("ds_white", "#E8E6E0")
+    parts = [
+        slab("case", -0.25, 0.165, -0.44, 0.44, 0.07, 0.79, wood),
+        slab("top", -0.25, 0.185, -0.45, 0.45, 0.785, 0.82, wood, bevel=0.006),
+        slab("hole", 0.165, 0.168, -0.41, 0.41, 0.56, 0.765, inside),
+    ]
+    for sx in (-0.23, 0.13):
+        for sy in (-0.42, 0.38):
+            parts.append(slab(f"foot{sx}{sy}", sx, sx + 0.04, sy, sy + 0.04, 0, 0.07, inside))
+    for i, z in enumerate((0.09, 0.325)):
+        parts.append(slab(f"drawer{i}", 0.165, 0.18, -0.415, 0.415, z, z + 0.215, front, bevel=0.003))
+        for y in (-0.2, 0.2):
+            parts.append(cyl(f"knob{i}{y}", 0.018, 0.022, knob, (0.19, y, z + 0.11), "x", verts=10))
+    # The top drawer, out: floor, sides, front, and what is falling out of it.
+    parts.append(slab("dfloor", 0.165, 0.232, -0.4, 0.4, 0.57, 0.582, inside))
+    for s in (-1, 1):
+        parts.append(slab(f"dside{s}", 0.165, 0.232, s * 0.41 - 0.008, s * 0.41 + 0.008, 0.57, 0.715, front))
+    parts.append(slab("dfront", 0.228, 0.243, -0.418, 0.418, 0.56, 0.74, front, bevel=0.003))
+    for y in (-0.2, 0.2):
+        parts.append(cyl(f"dknob{y}", 0.018, 0.012, knob, (0.244, y, 0.65), "x", verts=10))
+    parts.append(slab("fold1", 0.17, 0.228, -0.37, -0.05, 0.58, 0.735, blue, bevel=0.022))
+    parts.append(slab("fold2", 0.17, 0.228, -0.02, 0.36, 0.58, 0.715, white, bevel=0.022))
+    parts.append(slab("over", 0.19, 0.25, 0.02, 0.17, 0.725, 0.752, red, bevel=0.008))
+    parts.append(slab("hang", 0.242, 0.25, 0.03, 0.16, 0.38, 0.75, red))
+    parts.append(slab("sleeve", 0.242, 0.249, -0.33, -0.27, 0.46, 0.745, blue))
+    return parts
+
+
+FURNITURE = {
+    "mailboxes": mailboxes, "stroller": stroller, "milkCrate": milk_crate, "dryingRack": drying_rack,
+    "laundryBasket": laundry_basket, "mattress": bare_mattress, "bookshelf": bookshelf, "dresser": dresser,
+}
+
+
+def bake_colors(obj):
+    """Fold every material's color into the vertices and leave one material, so one draw call."""
+    colors = [m.diffuse_color[:3] for m in obj.data.materials]   # sRGB, as material() stored it
+    lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    attr = obj.data.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    for poly in obj.data.polygons:
+        r, g, b = (lin(c) for c in colors[poly.material_index])
+        for li in poly.loop_indices:
+            attr.data[li].color = (r, g, b, 1)
+    one = bpy.data.materials.new("furniture")
+    one.use_nodes = True
+    nt = one.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    bsdf.inputs["Roughness"].default_value = 0.7
+    node = nt.nodes.new("ShaderNodeVertexColor")
+    node.layer_name = "Col"
+    nt.links.new(node.outputs["Color"], bsdf.inputs["Base Color"])
+    obj.data.materials.clear()
+    obj.data.materials.append(one)
+    for poly in obj.data.polygons:
+        poly.material_index = 0
+
+
 PROPS = {
     "syringe": syringe, "pillBottle": pill_bottle, "spoon": spoon, "lighter": lighter,
     "foilSquare": foil_square, "phone": phone, "receipt": receipt, "blisterCard": blister_card,
     "inhaler": inhaler, "takeoutBox": takeout_box, "paperFold": paper_fold,
-    "backpack": backpack, "smallTable": small_table,
+    "backpack": backpack, "smallTable": small_table, **FURNITURE,
 }
 
 
@@ -246,15 +520,20 @@ def build(name, fn):
     shift = (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2])
     for v in obj.data.vertices:
         v.co = (v.co[0] + shift[0], v.co[1] + shift[1], v.co[2] + shift[2])
+    if name in FURNITURE:
+        bake_colors(obj)
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, f"{name}.glb")
     tris = sum(len(p.vertices) - 2 for p in obj.data.polygons)
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True,
+                              export_texcoords=name not in FURNITURE)
     print(f"[clue] {name}: triangles={tris} bytes={os.path.getsize(path)}")
 
 
 if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    # `python3 clue_props.py name...` as well as `blender -b -P clue_props.py -- name...`.
+    argv = argv or ([] if bpy.app.binary_path.endswith("blender") else sys.argv[1:])
     wanted = [a for a in argv if not a.startswith("-")] or list(PROPS)
     for n in wanted:
         build(n, PROPS[n])

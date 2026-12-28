@@ -9,8 +9,10 @@ thing is in.
 
 What they are for: the overdose call's clue lines already describe a syringe on the tile,
 a pharmacy bottle, a bent spoon and a lighter, a phone face down and a delivery receipt.
-These are those objects. `backpack.glb` and `smallTable.glb` are two pieces of the flat's
-furniture the Kenney kit has nothing close enough to.
+These are those objects. The rest (`backpack`,
+`smallTable`, `dresser`, `mailboxes`, `stroller`, `milkCrate`, `dryingRack`, `laundryBasket`,
+`mattress`, `bookshelf`) are pieces of the flat's furniture the Kenney kit has nothing close
+enough to.
 
 License: CC0 1.0 Universal (public domain dedication). Use them for anything.
 https://creativecommons.org/publicdomain/zero/1.0/

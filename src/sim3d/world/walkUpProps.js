@@ -5,7 +5,8 @@
 // hides the box itself.
 //
 // The models are the CC0 Kenney Furniture Kit already in public/models/library/furniture (see its
-// LICENSE.txt), the same kit ./furnish.js uses for an ordinary house.
+// LICENSE.txt), the same kit ./furnish.js uses for an ordinary house, and for what the kit has
+// nothing for, the CC0 pieces in public/models/clues built by tools/blender/clue_props.py.
 //
 // Two decisions worth stating, because they are not the obvious ones:
 //
@@ -19,7 +20,7 @@
 // 2. A model is only used where it matches what the piece's own `look` line already says it is,
 //    and then only if filling the box distorts it by less than a quarter. The Kenney kit is drawn
 //    at about half scale and to its own proportions, so some pieces cannot be filled by anything
-//    in it without the result reading as the wrong object. Those keep their box, listed below.
+//    in it without the result reading as the wrong object. Those are modeled to the plan instead.
 //    The distortion figure is the largest of the three axis scales' departure from their mean,
 //    measured against the real .glb files; the numbers in the table are measurements, not targets.
 //
@@ -51,6 +52,7 @@ export async function dressWalkUp(scene, walkUp) {
     let container;
     try { container = await load(file); } catch { continue; }
     const yaw = (yawDeg * Math.PI) / 180;
+    const across = yawDeg % 180 !== 0;   // a quarter turn swaps which box side each model axis fills
     const tileW = q.w / tiles;
     for (let i = 0; i < tiles; i++) {
       const inst = container.instantiateModelsToScene((n) => `${n}_${id}${i}`, false);
@@ -71,9 +73,9 @@ export async function dressWalkUp(scene, walkUp) {
       const scaler = new TransformNode(`scale_${id}${i}`, scene);
       scaler.parent = fit;
       scaler.scaling.set(
-        (yawDeg ? q.d : tileW) / ext.x,
+        (across ? q.d : tileW) / ext.x,
         q.h / ext.y,
-        (yawDeg ? tileW : q.d) / ext.z,
+        (across ? tileW : q.d) / ext.z,
       );
       m.parent = scaler;
       // Centered across, and standing on the box's floor rather than sunk through it.
