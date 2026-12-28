@@ -6,6 +6,7 @@ import { ROOMS, impulseResponse, classifyRoom } from "../sim3d/audio/rooms.js";
 import { surfaceOf, stepRecipe, SURFACES } from "../sim3d/audio/footing.js";
 import { sunPosition, sunVector, lightFor } from "../sim3d/render/daylight.js";
 import { createMixer, BUSES } from "../sim3d/audio/mixer.js";
+import { createRadio } from "../sim3d/audio/radio.js";
 import { pickNext, sourceGain } from "../sim3d/audio/music.js";
 
 let pass = 0, fail = 0;
@@ -94,6 +95,41 @@ check("and they come back when it stops", targets.length > 0 && targets.every(([
 mx.speaking(false);
 targets.length = 0; mx.speaking(true);
 check("an extra stop does not leave the beds stuck", targets.some(([, , val]) => val === 0.6));
+
+// The radio: keyed up and let go, other units, and two people over each other.
+const made = [];
+const aparam = () => ({ value: 1, log: [], setValueAtTime(v, t) { this.log.push(["set", v, t]); }, setTargetAtTime(v, t) { this.log.push(["to", v, t]); }, linearRampToValueAtTime(v, t) { this.log.push(["ramp", v, t]); } });
+const anode = (kind) => () => { const n = { kind, started: null, stopped: null, connect() {}, disconnect() {}, start(t) { n.started = t ?? 0; }, stop(t) { n.stopped = t ?? 0; },
+  gain: aparam(), frequency: aparam(), Q: aparam() }; made.push(n); return n; };
+const air = { currentTime: 10, sampleRate: 8000, createGain: anode("gain"), createBiquadFilter: anode("filter"), createWaveShaper: anode("shaper"),
+  createOscillator: anode("osc"), createBufferSource: anode("noise"), createBuffer: (ch, n) => { const d = new Float32Array(n); return { getChannelData: () => d }; } };
+const fresh = (rng) => { const radio = createRadio(air, air.createGain(), { rng }); made.length = 0; return radio; };
+const srcs = (kind) => made.filter((n) => n.kind === kind);
+let radio = fresh(() => 0.9);
+const tx = radio.transmission({ stepOn: 0 });
+tx.start(); tx.start();
+const open = srcs("noise");
+check("keying up: one click and one bed of static, however often start is called", open.length === 2 && open[0].stopped != null && open[1].stopped == null);
+tx.end(); tx.end();
+check("letting go stops the static and sounds one squelch tail", open[1].stopped != null && srcs("noise").length === 3);
+radio = fresh(() => 0.1);
+radio.transmission({ stepOn: 0.4 }).start();
+check("another unit can key over a transmission: a second voice and the whistle", srcs("osc").length === 2);
+radio = fresh(() => 0.9);
+check("other units' traffic has a length and a voice", radio.chatter() > 1 && srcs("osc").length === 1 && srcs("osc")[0].stopped != null);
+radio = fresh(() => 0.1);
+radio.chatter();
+check("sometimes two of them talk at once", srcs("osc").length === 3);
+radio = fresh(() => 0.9);
+for (let i = 0; i < 100; i++) radio.update(1, { quiet: true });
+check("nothing comes over while the player is on the air", made.length === 0);
+for (let i = 0; i < 4; i++) radio.update(1);
+check("nor in the seconds right after", made.length === 0);
+for (let i = 0; i < 60; i++) radio.update(1);
+check("left alone, traffic comes over", srcs("osc").length >= 1);
+radio = fresh(() => 0.9);
+for (let i = 0; i < 100; i++) radio.update(1, { level: 0 });
+check("with the volume at zero there is no traffic", made.length === 0);
 
 // Music.
 const tracks = [{ file: "a.mp3", use: ["radio"] }, { file: "b.mp3", use: ["radio", "store"] }, { file: "c.mp3", use: ["background"] }];
