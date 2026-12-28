@@ -28,7 +28,7 @@
 
 import { launch, clickText, waitForPhase, setState, getState } from "./driver.mjs";
 
-const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
+const BASE_URL = (process.env.PROXIMATE_URL || "http://localhost:5173") + "?2d";
 const findings = [];
 const ok = (msg) => console.log("PASS: " + msg);
 const bad = (msg) => { findings.push(msg); console.log("FAIL: " + msg); };

@@ -25,11 +25,10 @@ Which list an item sits in is an estimate.
 
 - **Important:** things in the game should have real and realistic dimensions.
 - Start in the station: pick the spot from our city map, and let the player explore before the tones drop.
-- Test touch and frame rate on real devices (`?3d&onscene` on the web address starts a call already on scene).
+- Test touch and frame rate on real devices (`?onscene` on the web address starts a call already on scene).
 
 ## 1. Quick wins
 
-- The 3D game only shows up with `?3d` on the web address. Decide how a friend gets to it.
 
 ## 2. Looks
 
@@ -192,7 +191,6 @@ To add:
 ### Yours to decide
 - Should level, scope and protocols stay as menus, or move into the world?
 - Story chapters: overlays on the 3D world (fast) or fully staged scenes (slow)?
-- When should the home page button open 3D?
 - Which comes first: stretcher feel, photoreal look, or more call locations and procedures?
 
 ### Conditions to add

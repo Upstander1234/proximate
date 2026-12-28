@@ -66,7 +66,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## Testing
 
-- `?3d&onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
+- `?onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
 - Medical Education Mode in 3D: pick any written case (grouped by body system, with search and random), or go on shift. Cases not staged by hand are placed in the flat from their own description. A picked case has the 2D controls over the 3D view (the Full controls button, or K) on the same patient, at the level you choose.
 - The Zero-To-Hero coffee shop story screen has a modeled 3D room (counter with espresso machine, grinders and brewers, menu boards, bar tables, chairs).
 - The Zero-To-Hero grocery story screen has a modeled 3D room (two aisle gondolas with stocked shelves, end shelving, a basket).
@@ -93,6 +93,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero crosswind story screen has a modeled 3D room (lot with parked transfer vans, office building, wash canopy, trees).
 - The Zero-To-Hero campus_quad_night story screen has a modeled 3D room (brick halls with windows glowing at night, lawns, paths, trees, benches, lamp posts).
 - The Zero-To-Hero community_college story screen has a modeled 3D room (window wall, rows of student desks and chairs, whiteboard, teaching desk, anatomy manikin).
+
+- The site opens straight into the 3D game, with the question bank and sign-in on its menu. The old 2D home page is still at `?2d` on the web address for what 3D does not have yet.
 
 ## 3D world
 

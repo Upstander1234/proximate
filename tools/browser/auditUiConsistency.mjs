@@ -8,7 +8,7 @@
 import { launch, clickText, setState, getState, toTitleScreen, waitForPhase } from "./driver.mjs";
 import { mkdirSync, writeFileSync } from "fs";
 
-const APP_URL = process.env.PROXIMATE_URL || "http://localhost:5174";
+const APP_URL = (process.env.PROXIMATE_URL || "http://localhost:5174") + "?2d";
 const OUT = new URL("./screenshots/consistency", import.meta.url).pathname;
 mkdirSync(OUT, { recursive: true });
 const report = {};

@@ -13,7 +13,7 @@
 
 import { launch, clickText, waitForPhase, setState, getState } from "./driver.mjs";
 
-const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
+const BASE_URL = (process.env.PROXIMATE_URL || "http://localhost:5173") + "?2d";
 
 // Words that would only appear if the answer were spoon-fed.
 const ANSWER_WORDS = ["STEMI", "elevation", "ST elevation", "infarct", "Twelve-lead:", "ECG:"];

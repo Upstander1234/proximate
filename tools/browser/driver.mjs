@@ -76,7 +76,7 @@ export async function getState(page) {
   return page.evaluate(() => (window.__proximateTestGetState ? window.__proximateTestGetState() : null));
 }
 
-// RootApp's mode picker is the real first screen a fresh page load reaches
+// RootApp's 2D home page (the ?2d address) is the first screen this loads
 // (Game/Education tiles), not the game's own title screen directly. A
 // cleared-localStorage session also shows a one-time first-run Credits
 // screen (App.jsx's own firstCredits gate) ahead of the boot screen. Call
@@ -85,6 +85,8 @@ export async function getState(page) {
 // (renders first in DOM order), so this matches the exact button text
 // rather than using clickText's substring .first() match.
 export async function toTitleScreen(page) {
+  const url = new URL(page.url());
+  if (!url.searchParams.has("2d")) { url.searchParams.set("2d", ""); await page.goto(url.href); }
   await page.getByRole("button", { name: "Run a call", exact: true }).click();
   await page.waitForTimeout(300);
   await clickText(page, "Continue");
