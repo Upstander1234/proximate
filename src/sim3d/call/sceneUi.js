@@ -15,6 +15,7 @@ import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
 import { interview } from "./interview.js";
 import { reassuresPatient } from "./refusal.js";
+import { orientationAsked, orientationAnswer } from "./refusalForm.js";
 import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
 import { signsLine } from "./patientSigns.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
@@ -530,8 +531,17 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     } else if (reassuresPatient(q) && runtime.refusal?.reassure(1)) {
       record("reassure", { who: "patient" });
     }
-    let heard = interview(runtime.state, runtime.vitals, q, runtime.scenario,
-      { toBystander, reassured: runtime.family ? runtime.family.reassured : 1 });
+    // Orientation questions are kept: the refusal form is audited against what was really asked.
+    const oriented = !toBystander && runtime.vitals._cons === "awake" ? orientationAsked(q) : [];
+    for (const id of oriented) record("orientation", { id });
+    const facts = { name: runtime.state.patientName, hour: runtime.hour };
+    const placeOrTime = oriented.filter((id) => id === "place" || id === "time");
+    let heard = placeOrTime.length && placeOrTime.length === oriented.length
+      ? placeOrTime.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }))
+      : interview(runtime.state, runtime.vitals, q, runtime.scenario,
+        { toBystander, reassured: runtime.family ? runtime.family.reassured : 1 });
+    // Nothing the patient themselves said (the script had no line for it): they answer the plain question.
+    if (oriented.length && !heard.some((h) => h.say?.startsWith("PATIENT:"))) heard = oriented.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }));
     // A line that was not a history question gets taken in, not met with "I don't know".
     if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${runtime.scenario.staging.bystander.label.toUpperCase()}: ${ack}` }];
     const deliver = (list) => {

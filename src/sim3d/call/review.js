@@ -92,6 +92,7 @@ function sentence(e, pr) {
     case "hazard": return e.what === "needlestick" ? e.text ?? "You were stuck by a needle." : "";
     case "reassure": return e.who === "patient" ? "You reassured the patient." : "You reassured the bystander.";
     case "direct": return "You asked the bystander to stand back.";
+    case "disposition": return e.id === "refused" ? "You filed the refusal of care." : "";
     case "refusal": return /agrees/.test(e.id ?? "") ? `${subj} agreed to go.` : `${subj} refused care.`;
     default: return "";
   }

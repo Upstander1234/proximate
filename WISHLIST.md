@@ -70,7 +70,7 @@ Which list an item sits in is an estimate.
 - 12-lead.
 - Trauma: bleeding control, tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
-- Refusal paperwork, declaring death, multiple patients, child patients.
+- Declaring death, multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
 - Skin and stroke exams (the biggest unlocks for more calls).
 - Child bodies.
