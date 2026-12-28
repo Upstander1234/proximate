@@ -43,7 +43,8 @@ import { createSimClock } from "../../call/simClock.js";
 import { LOCATIONS, GEO_ALL, JOBS } from "../../campaign/life.js";
 import { resolveEvent } from "../../campaign/storyEvents.js";
 import { clothingItems } from "../../campaign/clothing.js";
-import { assignPlaces, placeMap, placeIndex, applyCityGeo } from "../life/places3d.js";
+import { assignPlaces, placeMap, placeIndex, applyCityGeo, moveHome, labelHomes } from "../life/places3d.js";
+import { homeKind } from "../life/homePlans.js";
 import {
   newLifeGame, createLifeClock, enterPlace, placeEntries, firePage, closeCall, tripChoices, takeTrip, dueStory, isLifeSave,
   reviewIfShiftOver, dueReview, reviewRead,
@@ -91,9 +92,14 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const MAP = gameMap("city");
   const places = assignPlaces(MAP, LOCATIONS);
   placeMap(MAP, places);
-  const index = placeIndex(MAP, places);
+  // Home is wherever the story has the player living now (life/homePlans.js).
+  const house = places.get("home").building;
+  labelHomes(MAP, places, house);
+  let housing = homeKind(g);
+  moveHome(places, housing, house);
+  let index = placeIndex(MAP, places);
   // Trip times measure this city, not the 2D drawing (put back on dispose).
-  const restoreGeo = applyCityGeo(GEO_ALL, places, index);
+  let restoreGeo = applyCityGeo(GEO_ALL, places, index);
 
   const engine = new Engine(canvas, true);
   const scene = new Scene(engine);
@@ -107,10 +113,10 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const parkedCars = await createParkedCars(scene, world);
 
   // Home: pinned so its rooms stay built, and furnished.
-  const homeId = places.get("home").building;
+  let homeId = places.get("home").building;
   world.interiors.pin(homeId);
-  const homeRoom = world.rooms.get(homeId);
-  await furnishApartment(scene, homeRoom);
+  let homeRoom = world.rooms.get(homeId);
+  let furnished = await furnishApartment(scene, homeRoom);
 
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
     invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry });
@@ -125,8 +131,9 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   function standAt(placeId) {
     const p = places.get(placeId);
     if (placeId === "home" || p?.building === homeId) {
-      const w = homeRoom.toW(homeRoom.local.X - 1.5, 0);
-      foot.enter({ x: w.x, z: w.y }, homeRoom.rotY - Math.PI / 2);
+      const at = homeRoom.local.spawn ?? { x: homeRoom.local.X - 1.5, z: 0, yaw: -Math.PI / 2 };
+      const w = homeRoom.toW(at.x, at.z);
+      foot.enter({ x: w.x, z: w.y }, homeRoom.rotY + at.yaw);
       return;
     }
     const d = index.door(placeId) ?? index.door("home");
@@ -172,9 +179,35 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   }
 
   // The apartment: bed, stove, wardrobe (the campaign's own rules).
-  const apartment = createApartmentLife({ room: homeRoom, getG: () => g, setG: set, position: pos,
+  const lifeAtHome = () => createApartmentLife({ room: homeRoom, getG: () => g, setG: set, position: pos,
     items: () => clothingItems().filter((it) => it.slot), say });
+  let apartment = lifeAtHome();
   menu.addProvider((ctx) => apartment.provider(ctx));
+
+  // Moving day: the save's housing changed, so home is another building now.
+  let moving = false;
+  async function moveIn(kind) {
+    moving = true;
+    const old = homeId, wasThere = here?.building === old;
+    world.interiors.unpin(old);
+    world.interiors.release(old);
+    housing = kind;
+    homeId = moveHome(places, kind, house);
+    restoreGeo();
+    index = placeIndex(MAP, places);
+    restoreGeo = applyCityGeo(GEO_ALL, places, index);
+    world.interiors.release(homeId);   // rebuilt as the home, without the stand-in furniture
+    world.interiors.pin(homeId);
+    homeRoom = world.rooms.get(homeId);
+    apartment = lifeAtHome();
+    here = null;
+    if (wasThere) standAt("home");
+    furnished.dispose();
+    furnished = await furnishApartment(scene, homeRoom);
+    if (ac.signal.aborted) return;
+    onSave(g);
+    moving = false;
+  }
 
   // A place's ring: one branch per group (now, work, courses, each content pack).
   const node = (e, placeId) => ({
@@ -343,6 +376,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
         zone: () => world.soundZoneAt(foot.position.x, foot.position.z),
         doors: d ? { [d.name]: world.doors.isOpen(d.name) } : {} });
     }
+    if (!moving && homeKind(g) !== housing) moveIn(homeKind(g)).catch((e) => console.error("Could not move home:", e));
     track();
     apartment.update();
     // The campaign's clock: hours pass while you walk and stand.

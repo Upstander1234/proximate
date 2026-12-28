@@ -34,14 +34,14 @@ function layout(L) {
   ];
 }
 
-export async function furnishHouse(scene, room) {
+/** items: the pieces to place, in layout()'s shape; the house's own by default. */
+export async function furnishHouse(scene, room, items = layout(room.local)) {
   const root = new TransformNode("furniture", scene);
   const cache = new Map();
   const load = async (f) => {
     if (!cache.has(f)) cache.set(f, await LoadAssetContainerAsync(publicUrl(`/models/library/furniture/${f}.glb`), scene));
     return cache.get(f);
   };
-  const items = layout(room.local);
   for (const [file, lx, lz, yaw, [w3, h3, d3], lift = 0] of items) {
     const c = await load(file);
     // One set of materials per furniture model, shared by every copy of it.
