@@ -4,12 +4,14 @@ import { MeshBuilder, StandardMaterial, Color3, TransformNode } from "@babylonjs
 import { loadCarMesh } from "../traffic/carModels.js";
 import { spawnPerson, randomLook } from "./person.js";
 import { WALK_CYCLE_M } from "./clipPose.js";
+import { standIdle } from "./standIdle.js";
 
 const CAR = { len: 5.0, w: 1.9, h: 1.55 };   // [E] a police pursuit sedan
 const UNIFORM = { role: "police", shoes: "#0F0F12" };
 const DRIVE_FROM_M = 45, DRIVE_S = 6;        // [G] how far back the car is first seen
 const WALK = 1.4, CLIMB = 0.8;               // [G] m/s on the flat and on the stairs
 const BEHIND_M = 1.3;                        // [G] the second officer follows the first
+const IDLE_APART_S = 5.3;                    // [G] s: how far apart two officers' standing cycles start (no anchor)
 
 /**
  * o.spot: { x, z, yaw } where the car stops. o.routes: one list of world points {x, y, z} per
@@ -38,7 +40,8 @@ export async function createPoliceView(scene, { spot, routes, rng, enter = () =>
     const p = await spawnPerson(scene, { ...randomLook(rng), ...UNIFORM }, { name: `officer${i}` });
     p.root.rotationQuaternion = null;
     p.root.setEnabled(false);
-    officers.push({ p, path: routes[i], next: 1, wait: (i * BEHIND_M) / WALK, phase: 0, in: false, done: false });
+    // idle: seconds into the stand, started apart so two officers never breathe or shift their weight together.
+    officers.push({ p, path: routes[i], next: 1, wait: (i * BEHIND_M) / WALK, phase: 0, in: false, done: false, idle: i * IDLE_APART_S });
   }
   const fx = Math.sin(spot.yaw), fz = Math.cos(spot.yaw);
   let t = 0, told = false, opened = false;
@@ -56,7 +59,12 @@ export async function createPoliceView(scene, { spot, routes, rng, enter = () =>
       if (t < DRIVE_S) return;
       wall.checkCollisions = wall.checkCollisions || !blocked(spot.x, spot.z);
       for (const o of officers) {
-        if (o.done) continue;
+        if (o.done) {
+          // Breathing and shifting their weight, the arms at the sides, eased in from the last stride.
+          o.idle += dt;
+          o.p.drive(standIdle(o.idle, { arms: "side" }), Math.min(1, 10 * dt));
+          continue;
+        }
         if (o.wait > 0) { o.wait -= dt; continue; }
         const r = o.p.root;
         if (!o.in) { o.in = true; r.setEnabled(true); r.position.set(o.path[0].x, o.path[0].y, o.path[0].z); }
@@ -72,7 +80,6 @@ export async function createPoliceView(scene, { spot, routes, rng, enter = () =>
         r.position.set(to.x, to.y, to.z);
         if (++o.next >= o.path.length) {
           o.done = true;
-          o.p.setPose("stand");
           if (!told) { told = true; arrived(); }
         }
       }
