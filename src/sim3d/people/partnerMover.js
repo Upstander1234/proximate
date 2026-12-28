@@ -1,7 +1,7 @@
 // partnerMover.js: where the partner's body is. Seated in the cab, walking the path the player
 // walked (so doors and stairs are the ones the player used), or kneeling beside the patient with
 // their hands on the work. Presentation only: what a task does is call/partner.js.
-import { WALK_CYCLE_M } from "./clipPose.js";
+import { WALK_CYCLE_M, SIT_IDLE } from "./clipPose.js";
 import { Vector3, Ray } from "@babylonjs/core";
 import { basePose, kneelPose, kneelSpot, leanFor, handsTo, torsoFrame, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
 
@@ -25,7 +25,7 @@ const FOLLOW_RATE = 30; // how tightly the body follows a kneel pose: a planted 
  * @param {Function} o.ground (x, z, fromY) => floor height
  */
 export function createPartnerMover({ person, seat, door, ground }) {
-  let mode = "seat", trail = [], phase = 0, workT = 0, kneel = 0, spot = null, high = false, turnBy = 0;
+  let seatT = 0, mode = "seat", trail = [], phase = 0, workT = 0, kneel = 0, spot = null, high = false, turnBy = 0;
   const scene = person.root.getScene();
   /** The kneeling pose, with the hands put on the task's two world points once they are down. */
   function working(work) {
@@ -102,7 +102,8 @@ export function createPartnerMover({ person, seat, door, ground }) {
      */
     update(dt, { player, work }) {
       if (!player) {
-        if (mode !== "seat") { seat(); mode = "seat"; trail = []; kneel = 0; }
+        if (mode !== "seat") { seat(); mode = "seat"; trail = []; kneel = 0; seatT = 0; }
+        else { seatT += dt; show(basePose("sitIdle", (seatT / SIT_IDLE.seconds) % 1), dt, 10); }   // breathing and shifting in the cab
         return false;
       }
       if (mode === "seat") stepOut();

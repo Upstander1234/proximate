@@ -3,6 +3,7 @@
 // nothing is skinned or retargeted at run time, so a clip costs a few hundred numbers and a lerp.
 import { emptyPose } from "./pose.js";
 import walkLoop from "./clips/walkLoop.js";
+import sitIdleLoop from "./clips/sitIdleLoop.js";
 
 /** One gait cycle (two steps) covers this many metres: measured off the clip's planted foot. */
 export const WALK_CYCLE_M = walkLoop.cycleM;
@@ -21,3 +22,4 @@ export function clipPose(clip, phase) {
 }
 
 export const WALK = walkLoop;
+export const SIT_IDLE = sitIdleLoop;
