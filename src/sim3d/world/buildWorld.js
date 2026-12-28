@@ -347,8 +347,15 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         // see them: one over the lanes on a mast arm, one on the side of its pole. [MUTCD 4D.11,
         // 4D.14] Lamp centers ~0.3 m apart (12 in lenses).
         heads.push({ group: approachGroup(from, n), from: from.id, stopAt: { x: n.x - ux * sStop, y: n.y - uy * sStop } });
+        // Where a wider street carries on across, the pole stands outside that one.
+        let edge = half;
+        for (const o of list) {
+          if (o === r) continue;
+          const to = o.a === n ? o.b : o.a, ex = to.x - n.x, ey = to.y - n.y;
+          if ((ex * ux + ey * uy) / Math.hypot(ex, ey) > 0.9) edge = Math.max(edge, o.width / 2);
+        }
         const far = (lat) => ({ x: n.x + ux * (rad + 0.5) + nx * lat, y: n.y + uy * (rad + 0.5) + ny * lat });
-        const polePt = far(half + 0.8), overPt = far(half / 2), sidePt = far(half + 0.45);
+        const polePt = far(edge + 0.8), overPt = far(half / 2), sidePt = far(edge + 0.45);
         const face = [{ x: overPt.x, z: overPt.y, y: 5.4 }, { x: sidePt.x, z: sidePt.y, y: 3.6 }];
         faces.push({ group: heads[heads.length - 1].group, ux, uy, rotY, face });
         later(n.x, n.y, () => {
@@ -356,7 +363,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
           pole.position.set(polePt.x, 3.1, polePt.y);
           add(pole, "pole", PALETTE.pole);
           // The arm runs from the pole out over the middle of the approach's lanes.
-          const reach = half / 2 + 0.8, mid = far(half / 2 + reach / 2);
+          const reach = edge + 0.8 - half / 2, mid = far(half / 2 + reach / 2);
           const arm = MeshBuilder.CreateBox("sarm", { width: reach, height: 0.12, depth: 0.12 }, scene);
           arm.position.set(mid.x, 6.02, mid.y); arm.rotation.y = rotY;
           add(arm, "pole", PALETTE.pole);
