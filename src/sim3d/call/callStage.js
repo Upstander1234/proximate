@@ -41,7 +41,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
     // Face up, head toward local +z: along the bathroom's long side, feet toward the door wall.
     pt.setPose("stand");
     put(house.toW(bx - 0.75, bz + 0.35), FLOOR + BODY_HALF, Math.PI / 2, house.rotY);
-  } else if (posture === "bed" || posture === "bedProp" || posture === "bedLeft" || posture === "bedRight") {
+  } else if (posture === "bed" || posture === "bedProp" || posture === "bedLegUp" || posture === "bedLeft" || posture === "bedRight") {
     // The bed's long side runs along x with its head to the -x wall.
     pt.setPose("stand");
     const z = -Z + 1.2, top = surfaceAt(scene, furniture, "bedSingle", house.toW(-X + 1.1, z));

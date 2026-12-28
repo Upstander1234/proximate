@@ -74,13 +74,13 @@ export const LUNG_FIELDS = [
 const SITTING = new Set(["bedSit", "floorSit", "sofaSit", "chairSit"]);
 
 /** The postures with the back of the chest against something. The rest of the library sits. */
-export const LYING = new Set(["supine", "bed", "sofaLie", "bedProp", "bedLeft", "bedRight"]);
+export const LYING = new Set(["supine", "bed", "sofaLie", "bedProp", "bedLegUp", "bedLeft", "bedRight"]);
 
 /**
  * Where a patient sat forward ends up: onto the edge of the bed, up against the sofa, or up off
  * the floor. A posture with nowhere to sit keeps the patient where they are.
  */
-export const SIT_FORWARD = { supine: "floorSit", bed: "bedSit", sofaLie: "sofaSit", bedProp: "bedSit", bedLeft: "bedSit", bedRight: "bedSit" };
+export const SIT_FORWARD = { supine: "floorSit", bed: "bedSit", sofaLie: "sofaSit", bedProp: "bedSit", bedLegUp: "bedSit", bedLeft: "bedSit", bedRight: "bedSit" };
 
 /**
  * [G] Hands needed to roll a patient onto their side and hold them there. Two is one rescuer at

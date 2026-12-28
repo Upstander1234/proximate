@@ -243,7 +243,7 @@ check("and ordinary questions are not", !reassuresPatient("What is your name?") 
   const sat = patientPose({ posture: "supine", levels: { out: 0, drowsy: 0, up: 1, retch: 0 } });
   check("sitting up folds the trunk", (sat.a.Spine?.[0] ?? 0) > (flat.a.Spine?.[0] ?? 0) + 0.5,
     `${(flat.a.Spine?.[0] ?? 0).toFixed(2)} -> ${(sat.a.Spine?.[0] ?? 0).toFixed(2)}`);
-  check("and draws the legs up under it", (sat.a.Thigh_L?.[0] ?? 0) > 0.3 && (sat.a.Shin_L?.[0] ?? 0) > 0.3);
+  check("and draws the knees up under it (hips flex forward, so the legs stay off the bed)", (sat.a.Thigh_L?.[0] ?? 0) < -0.3 && (sat.a.Shin_L?.[0] ?? 0) > 0.3);
   check("and puts a hand back to prop on", (sat.a.UpperArm_R?.[0] ?? 0) !== (flat.a.UpperArm_R?.[0] ?? 0));
   const retching = patientPose({ posture: "supine", levels: { out: 0, drowsy: 0, up: 1, retch: 1 } });
   check("retching turns the head to one side", Math.abs(retching.a.Head?.[1] ?? 0) > Math.abs(sat.a.Head?.[1] ?? 0) + 0.5,
