@@ -47,6 +47,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
+- The patient care report carries the dispatch times and odometer readings, and you add patient contact time, crew, your signature and the hospital's receiving signature. They are audited with the narrative. Check the time on your watch.
 - Declaring death: feel for a carotid pulse; when there is none, record the death (time off your watch, what you found, your signature). It is audited after filing, and pronouncing someone with a pulse is scored as the failure it is.
 - Refusal of care: when a patient refuses, a form to fill in (orientation, risks explained, patient, witness and crew signatures). It is audited after filing against what was actually asked and true at the signature, and the call ends on scene with no transport.
 - A shift score with a grade after each call.
