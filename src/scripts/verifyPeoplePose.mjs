@@ -336,7 +336,15 @@ check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 
   check("carry case: the case's inner face clears the thigh at the extreme of the pelvis sway by at least 1 cm", g.x - CASE_BACK - THIGH_OUT >= 0.01, `${((g.x - CASE_BACK - THIGH_OUT) * 100).toFixed(1)} cm`);
   check("carry case: the case's base is clear of the floor by more than a step's knee lift (0.4 m)", g.gripY - HANDLE_Y > 0.4, (g.gripY - HANDLE_Y).toFixed(3));
   // Two-sided: the handle where the monitor used to hang (0.755 m) was out of reach, and the check says so.
-  check("carry case: the old handle height (0.755 m) is out of the arm's reach (the check bites)", hang(0.28, 0.755, 0.05, 0).err > 0.05, hang(0.28, 0.755, 0.05, 0).err.toFixed(3));
+  check("carry case: the old handle height (0.755 m) is out of the arm's reach (the check bites)", hang(0.28, 0.755, 0.05, 0).err > 0.05, hang(0.28, 0.755, 0.05, 0).err.toFixed(3));}
+
+{ // standIdle with the arms at the side (the player's own body waiting): arms as basePose("stand") has them, the rest the same.
+  const side = standIdle(3, { arms: "side" }), clasp = standIdle(3), base = basePose("stand");
+  const same = ["UpperArm_L", "UpperArm_R", "LowerArm_L", "LowerArm_R"].every((j) => side.a[j].every((v, k) => Math.abs(v - base.a[j][k]) < 1e-12));
+  check("stand idle (arms at the side): the arms hang as the plain stand has them", same);
+  check("stand idle (arms at the side): the breath, the stance and the weight shift are unchanged", side.lift === clasp.lift && side.hips[0] === clasp.hips[0] && side.a.Thigh_L.every((v, k) => v === clasp.a.Thigh_L[k]));
+  check("stand idle (arms at the side): speaking does not bring a hand out (nothing to gesture with)", standIdle(3, { arms: "side", speaking: 1 }).a.UpperArm_L.every((v, k) => Math.abs(v - base.a.UpperArm_L[k]) < 1e-12));
+  check("stand idle (clasp): the default still clasps (the arms differ from the plain stand)", clasp.a.UpperArm_L.some((v, k) => Math.abs(v - base.a.UpperArm_L[k]) > 0.05));
 }
 
 { // The rescuer at the foot end, facing up the flight and backing down it (stairBackPose). Reference: ceLw5yTkG8g, same document.
