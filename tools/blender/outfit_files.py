@@ -13,9 +13,11 @@
 #   pants: rise, length and brief (shorts, briefs); top: neck turtle, mandarin, halter, offshoulder, bib; sleeveFrom (an
 #   arm left bare at the shoulder); open (a jacket's front left open this many meters either side of the middle).
 # Body sliders: each garment gets the body's shape keys, from the skin it lies on.
+import base64
 import json
 import math
 import os
+import struct
 import sys
 
 import bpy  # first: bmesh and mathutils come with it
@@ -32,8 +34,13 @@ ONLY = set(filter(None, (opt("--only") or "").split(",")))
 PREVIEW = opt("--preview")
 SRC = os.path.join(ROOT, "public", "models", f"player_{SEX}.glb")
 MORE = {k: v for k, v in json.load(open(os.path.join(ROOT, "tools", "blender", "outfits_more.json"))).items() if not k.startswith("_")}
-NAMES = list(MORE)   # bit order of the hide2 mask: index j is bit j of u (j < 24) or bit j - 24 of v
-assert len(NAMES) <= 48, "hide2 holds 48 outfits; add another mask channel"
+NAMES = list(MORE)
+# Bit order of the hide2 mask: index j is bit j of u (j < 24) or bit j - 24 of v. It holds 48 outfits, so an
+# outfit marked "cover": "file" carries its cover mask in its own file instead (the player model is not
+# re-exported for it; build it with --no-body). New outfits should be marked so.
+MASKED = [n for n in NAMES if MORE[n].get("cover") != "file"]
+assert len(MASKED) <= 48, "hide2 holds 48 outfits; mark the new one \"cover\": \"file\""
+assert NAMES[:len(MASKED)] == MASKED, "outfits that carry their own cover come after the masked ones"
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -170,6 +177,7 @@ def shape(ob):
         near.append([(i, x / sum(w)) for (_, i, _), x in zip(hits, w)])
     for k in keys:
         sk = ob.shape_key_add(name=k)
+        sk.value = 0  # (newer Blender starts a key at 1, which is written to the file as the default shape)
         for v, ns in zip(ob.data.vertices, near):
             sk.data[v.index].co = v.co + sum((deltas[k][i] * x for i, x in ns), Vector())
 
@@ -220,6 +228,24 @@ def fit_shoulders(ob, part):
     ob.data.update()
 
 
+def open_skirt(ob, half):
+    """A coat's skirt: its front left open this many meters either side of the middle, with a straight edge."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    mid = joint["Hips"].y
+    inside = lambda v: v.co.y < mid and abs(v.co.x) < half
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(inside(v) for v in f.verts)], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    for v in bm.verts:
+        if inside(v):
+            v.co.x = math.copysign(half, v.co.x)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+ring0 = G["ring"]
+
+
 def build(outfit):
     obs, kinds = [], []
     # Under an open jacket nothing is draped: a draped inner top bridges the
@@ -229,7 +255,14 @@ def build(outfit):
         m = mat(f"G_{outfit}_{i}", os.path.join(TEXTURES, f"{outfit}_{i}.jpg"), rough=0.85)
         m.use_backface_culling = False
         name = f"G_{outfit}_{i}"
-        ob = (G["skirt"] if part["kind"] == "skirt" else G["shell"])(("base" + name) if plain else name, part, m)
+        own = MORE[outfit].get("cover") == "file"  # (only these: an older skirt's "ease" was never read)
+        more = part.get("ease", 0.014) - 0.014 if own and part["kind"] == "skirt" else 0
+        G["ring"] = lambda z, ease, more=more: ring0(z, ease + more)
+        # So is a shirt worn under another top: draped, it came through the one over it at the sides.
+        under = own and part["kind"] == "top" and any(p["kind"] == "top" for p in MORE[outfit]["parts"][i + 1:])
+        ob = (G["skirt"] if part["kind"] == "skirt" else G["shell"])(("base" + name) if plain or under else name, part, m)
+        if part["kind"] == "skirt" and part.get("open"):
+            open_skirt(ob, part["open"])
         ob.name = ob.data.name = name
         fit_shoulders(ob, part)
         obs.append(ob)
@@ -249,6 +282,43 @@ def export(objs, path, **kw):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_image_format="AUTO",
                               use_selection=True, export_animations=False, export_morph_normal=False, **kw)
     print("wrote", path, os.path.getsize(path))
+
+
+# What an outfit that carries its own cover mask hides: one bit per vertex of the player model's body and base
+# layer, in the order the file holds them (read from the .glb itself, which is what the game loads).
+def player_points():
+    raw = open(SRC, "rb").read()
+    n = int.from_bytes(raw[12:16], "little")
+    doc, blob = json.loads(raw[20:20 + n]), raw[28 + n:]
+    out = {}
+    for node in doc["nodes"]:
+        if node.get("name") in ("body", "base_0", "base_1") and "mesh" in node:
+            acc = doc["accessors"][doc["meshes"][node["mesh"]]["primitives"][0]["attributes"]["POSITION"]]
+            view = doc["bufferViews"][acc["bufferView"]]
+            off, step = view.get("byteOffset", 0) + acc.get("byteOffset", 0), view.get("byteStride", 12)
+            pts = [struct.unpack_from("<3f", blob, off + i * step) for i in range(acc["count"])]
+            out[node["name"]] = [kd.find(Vector((x, -z, y)))[1] for x, y, z in pts]  # glTF y up to Blender z up
+    return out
+
+
+def own_cover(outfit):
+    masks = {}
+    for name, near in PLAYER.items():
+        bits = bytearray((len(near) + 7) // 8)
+        for i, p in enumerate(near):
+            inside = 0.018 if name == "body" or abs(co[p].x) <= 0.1 else -0.012  # as for hide2 below
+            if any(covered(p, part, inside) for part in MORE[outfit]["parts"]):
+                bits[i >> 3] |= 1 << (i & 7)
+        masks[name] = base64.b64encode(bytes(bits)).decode("ascii")
+    return masks
+
+
+def covered(p, part, inside):
+    if part["kind"] == "skirt":
+        if part.get("open"):  # an open coat: what it hangs over is dressed already, or shows
+            return False
+        return ARM[p] is None and (part["hem"] + 0.035) * H < co[p].z < 0.6 * H
+    return margin(part, p) > inside
 
 
 def render(objs, path):
@@ -283,6 +353,7 @@ def shoot(objs, path):
     bpy.ops.render.render(write_still=True)
 
 
+PLAYER = player_points()
 # Every garment for the cover masks; the files only for the outfits asked for.
 made = {}
 for outfit in NAMES:
@@ -291,7 +362,10 @@ for outfit in NAMES:
     obs = build(outfit)
     made[outfit] = obs
     out = os.path.join(ROOT, "public", "models", f"player_{SEX}_outfit_{outfit}.glb")
-    export([rig] + obs, out, export_skins=True, export_morph=True)
+    extras = MORE[outfit].get("cover") == "file"
+    if extras:
+        obs[0]["cover"] = own_cover(outfit)
+    export([rig] + obs, out, export_skins=True, export_morph=True, **({"export_extras": True} if extras else {}))
     if PREVIEW:
         os.makedirs(PREVIEW, exist_ok=True)
         render(obs, os.path.join(PREVIEW, f"{SEX}_{outfit}.png"))
@@ -299,17 +373,11 @@ for outfit in NAMES:
         ob.hide_set(True)
 
 
-def covered(p, part, inside):
-    if part["kind"] == "skirt":
-        return ARM[p] is None and (part["hem"] + 0.035) * H < co[p].z < 0.6 * H
-    return margin(part, p) > inside
-
-
 if "--no-body" not in argv:
     # hide2 on the body and the base layer: bit j for outfits_more.json outfit j, as garments.py does for outfits.json.
     def bits(p, inside):
         u = v = 0
-        for j, name in enumerate(NAMES):
+        for j, name in enumerate(MASKED):
             if any(covered(p, part, inside) for part in MORE[name]["parts"]):
                 if j < 24:
                     u |= 1 << j

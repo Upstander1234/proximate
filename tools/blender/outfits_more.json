@@ -1290,5 +1290,290 @@
         }
       }
     ]
+  },
+  "doctor": {
+    "label": "Doctor's coat",
+    "store": "work",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#a9c5e0",
+        "ease": 0.009,
+        "details": [
+          "pockets"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#a9c5e0",
+        "sleeve": 0.3,
+        "neck": "vee",
+        "hem": 0.55,
+        "ease": 0.008
+      },
+      {
+        "kind": "top",
+        "color": "#f4f4f6",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "hem": 0.57,
+        "open": 0.045,
+        "ease": 0.026,
+        "details": [
+          "lapels",
+          "chestpockets",
+          "stethoscope"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#f4f4f6",
+        "hem": 0.3,
+        "flare": 0.025,
+        "open": 0.05,
+        "ease": 0.036,
+        "details": [
+          "coatpockets"
+        ]
+      }
+    ]
+  },
+  "doctorq": {
+    "label": "Doctor's coat (teal scrubs)",
+    "store": "work",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#215566",
+        "ease": 0.009,
+        "details": [
+          "pockets"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#215566",
+        "sleeve": 0.3,
+        "neck": "vee",
+        "hem": 0.55,
+        "ease": 0.008
+      },
+      {
+        "kind": "top",
+        "color": "#f4f4f6",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "hem": 0.57,
+        "open": 0.045,
+        "ease": 0.026,
+        "details": [
+          "lapels",
+          "chestpockets",
+          "stethoscope"
+        ]
+      },
+      {
+        "kind": "skirt",
+        "color": "#f4f4f6",
+        "hem": 0.3,
+        "flare": 0.025,
+        "open": 0.05,
+        "ease": 0.036,
+        "details": [
+          "coatpockets"
+        ]
+      }
+    ]
+  },
+  "nurse": {
+    "label": "Nurse scrubs",
+    "store": "work",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#7fa7d0",
+        "ease": 0.011,
+        "details": [
+          "pockets"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#26344f",
+        "sleeve": 0.97,
+        "neck": "crew",
+        "hem": 0.765,
+        "ease": 0.005,
+        "sleeveFrom": 0.2
+      },
+      {
+        "kind": "top",
+        "color": "#7fa7d0",
+        "sleeve": 0.32,
+        "neck": "vee",
+        "hem": 0.53,
+        "ease": 0.014,
+        "details": [
+          "hippockets",
+          "badge",
+          "stethoscope"
+        ]
+      }
+    ]
+  },
+  "flightsuit": {
+    "label": "Flight suit",
+    "store": "work",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#5c6148",
+        "ease": 0.016,
+        "details": [
+          "cargo"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#5c6148",
+        "sleeve": 0.97,
+        "neck": "vee",
+        "hem": 0.57,
+        "ease": 0.015,
+        "details": [
+          "zipper",
+          "collar",
+          "chestpockets",
+          "patches",
+          "sash:#4a4e3a"
+        ]
+      }
+    ]
+  },
+  "hivis": {
+    "label": "Hi-vis jacket",
+    "store": "work",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#2b3038",
+        "ease": 0.01,
+        "details": [
+          "cargo",
+          "belt:#141416"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#cfe63a",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.51,
+        "ease": 0.026,
+        "pattern": {
+          "type": "bands",
+          "color": "#e8792b",
+          "at": [
+            0.575,
+            0.68
+          ]
+        },
+        "details": [
+          "zipper",
+          "hemband:#272c36"
+        ]
+      }
+    ]
+  },
+  "wildland": {
+    "label": "Wildland firefighter",
+    "store": "work",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#56603f",
+        "ease": 0.02,
+        "details": [
+          "cargo",
+          "belt:#1b1b1d"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#d9a93a",
+        "sleeve": 0.97,
+        "neck": "crew",
+        "hem": 0.59,
+        "ease": 0.012,
+        "details": [
+          "collar",
+          "placket",
+          "chestpockets"
+        ]
+      }
+    ]
+  },
+  "chefedit": {
+    "label": "Chef whites",
+    "store": "work",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#f0efec",
+        "ease": 0.012,
+        "pattern": {
+          "type": "houndstooth",
+          "color": "#222226"
+        }
+      },
+      {
+        "kind": "top",
+        "color": "#f5f5f3",
+        "sleeve": 0.97,
+        "neck": "mandarin",
+        "hem": 0.53,
+        "ease": 0.018,
+        "details": [
+          "doublebreasted"
+        ]
+      }
+    ]
+  },
+  "workshirt": {
+    "label": "Work shirt and cargos",
+    "store": "work",
+    "cover": "file",
+    "parts": [
+      {
+        "kind": "pants",
+        "color": "#36373e",
+        "ease": 0.014,
+        "details": [
+          "cargo",
+          "belt:#17171a"
+        ]
+      },
+      {
+        "kind": "top",
+        "color": "#c3d2e2",
+        "sleeve": 0.26,
+        "neck": "crew",
+        "hem": 0.59,
+        "ease": 0.008,
+        "details": [
+          "collar",
+          "placket",
+          "chestpockets",
+          "epaulettes"
+        ]
+      }
+    ]
   }
 }
