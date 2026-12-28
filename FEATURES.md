@@ -150,6 +150,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Sidewalks are poured concrete squares with tooled joints.
 - On a computer at 600 m render distance or more, trees, lamps and parked cars appear about 280 m out (trim 240 m, signs 220 m), so they no longer pop in close ahead.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
+- The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
 - Sound of rooms, streets and footsteps, lighting by time of day.
 - The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
