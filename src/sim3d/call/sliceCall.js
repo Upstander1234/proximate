@@ -84,6 +84,13 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     tones();
   }
 
+  function arriveNow(t = state.t) {
+    if (state.phase !== "enroute") return;
+    state.phase = "onScene"; state.arrivedAt = t;
+    note(t, `On scene at ${bld.name}. Response ${fmt(t - state.dispatchedAt)}.`);
+    ribbon?.dispose(); ribbon = null;
+  }
+
   let lastDraw = -1, lastRoute = -1;
   function update(dt, t, amb) {
     state.t = t;
@@ -103,11 +110,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
       }
       const dTarget = Math.hypot(amb.x - target.x, amb.y - target.y);
       const speed = Math.hypot(amb.vx, amb.vy);
-      if (state.phase === "enroute" && dTarget < 45 && speed < 0.5) {
-        state.phase = "onScene"; state.arrivedAt = t;
-        note(t, `On scene at ${bld.name}. Response ${fmt(t - state.dispatchedAt)}.`);
-        ribbon?.dispose(); ribbon = null;
-      }
+      if (state.phase === "enroute" && dTarget < 45 && speed < 0.5) arriveNow(t);
     }
     if (tex && t - lastDraw > 0.25) { lastDraw = t; drawMdt(amb); }
   }
@@ -157,7 +160,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     tex.update();
   }
 
-  return { state, update, dispatchNow, log, target };
+  return { state, update, dispatchNow, arriveNow, log, target };
 }
 
 const fmt = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };

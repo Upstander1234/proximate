@@ -11,7 +11,9 @@ import AuthScreen from "./education/AuthScreen.jsx";
 const StartMenu3d = lazy(() => import("./sim3d/StartMenu3d.jsx"));
 
 export default function RootApp() {
-  const [mode, setMode] = useState(null); // null | "game" | "education" | "3d"
+  // ?3d&onscene (a test shortcut, sim3d/call/onScene.js) goes straight to a 3D call. Leaving 3D ends it.
+  const [onScene, setOnScene] = useState(() => show3d() && new URLSearchParams(location.search).has("onscene"));
+  const [mode, setMode] = useState(onScene ? "3d" : null); // null | "game" | "education" | "3d"
   const [story3d, setStory3d] = useState(null); // a 2D story handed to 3D ("Continue in 3D")
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
@@ -30,8 +32,8 @@ export default function RootApp() {
   if (mode === "3d") {
     return (
       <Suspense fallback={<div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>}>
-        <StartMenu3d onExit={() => { setStory3d(null); setMode(null); }} onClassic={() => { setStory3d(null); setMode("game"); }}
-          startStory={story3d} />
+        <StartMenu3d onExit={() => { setStory3d(null); setOnScene(false); setMode(null); }} onClassic={() => { setStory3d(null); setOnScene(false); setMode("game"); }}
+          startStory={story3d} startShift={onScene} />
       </Suspense>
     );
   }

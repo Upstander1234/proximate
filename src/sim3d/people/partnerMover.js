@@ -62,6 +62,18 @@ export function createPartnerMover({ person, seat, door, ground }) {
     person.setPose("stand");
     mode = "out";
   }
+  /** Out of the cab and standing at a point already, facing `to` (the on-scene test start). */
+  function join(at, to) {
+    person.root.parent = null;
+    person.root.rotationQuaternion = null;
+    person.root.scaling.setAll(1);
+    pos().set(at.x, at.y, at.z);
+    face(to);
+    trail = [];
+    kneel = 0; spot = null;
+    person.setPose("stand");
+    mode = "out";
+  }
   /** Drive toward a pose with a short blend, so stand, walk and kneel never snap. */
   const show = (pose, dt, rate = 14) => person.drive(pose, 1 - Math.exp(-rate * dt));
   /** Turn the body toward a heading; returns how far off it still is. */
@@ -91,6 +103,7 @@ export function createPartnerMover({ person, seat, door, ground }) {
   }
 
   return {
+    join,
     get mode() { return mode; },
     get position() { return person.root.getAbsolutePosition(); },
     get head() { return person.joints.Head.getAbsolutePosition(); },

@@ -186,13 +186,13 @@ function StoryPick({ onBack, onPlay }) {
 
 const Loading = () => <div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>;
 
-export default function StartMenu3d({ onExit, onClassic, startStory = null }) {
+export default function StartMenu3d({ onExit, onClassic, startStory = null, startShift = false }) {
   // startStory: a story the 2D game handed over ("Continue in 3D"), opened straight away.
-  const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : startStory ? "story" : "title"));
+  const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : startStory ? "story" : startShift ? "shift" : "title"));
   const [story, setStory] = useState(startStory);
   const title = () => setScreen("title");
 
-  if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(story ? "story" : "title")} />;
+  if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(story ? "story" : startShift ? "shift" : "title")} />;
   if (screen === "credits") return <CreditsScreen onDone={title} />;
   if (screen === "settings") return <Settings onBack={title} />;
   if (screen === "how") return <How onBack={title} />;

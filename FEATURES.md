@@ -47,6 +47,10 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The hospital's ambulance bay has a concrete apron and a flat canopy with a red fascia over the spot where the ambulance stops.
 - At the receiving bay, standing by the hospital's bed offers raise, lower, rails and "Slide the patient across". The slide follows the bed's own rules (brake, rails, height gap, staff with free hands), and the crew cannot clear while the patient is still on your cot. Once across, the patient lies on the hospital's bed.
 
+## Testing
+
+- `?3d&onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
+
 ## 3D world
 
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
