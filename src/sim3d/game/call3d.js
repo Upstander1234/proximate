@@ -95,6 +95,7 @@ import { createImmersion } from "./immersion.js";
 import { createOnFoot, EYE_M } from "../player/onFoot.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot } from "../equipment/kitBag.js";
+import { createWorldPhysics } from "../world/physics.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
 import { createMonitor } from "../equipment/monitor.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
@@ -204,6 +205,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const dx = o.x - st.x, dz = o.y - st.y, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
     return { position: { x: st.x + ux * 25 + uz * 1.8, z: st.y + uz * 25 - ux * 1.8 }, yaw: Math.atan2(ux, uz) };
   }
+  // Whatever is put down or left without support falls (world/physics.js).
+  const physics = createWorldPhysics(scene);
   // A shift starts in quarters (world/maps/gameMap.js picks the station): the truck stands in the
   // bay facing the open door and the player is on foot in the day room. ?start=road puts them in the
   // cab out on the road instead, which the dev pages and checks do by default.
@@ -446,6 +449,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     peds.push({ p, r, a: a0, cx, cz, v: 1.1 + crowdRng() * 0.4, dir: crowdRng() < 0.5 ? 1 : -1, phase: 0 });
   }
   const crowd = world ? createCrowd({ roads: world.roads, rng: crowdRng, count: nPeds, focus: { x: chassis.position.x, z: chassis.position.z }, inBuilding: world.inBuilding }) : null;
+  /** Loose things, after the engine's own steps: the ambulance and passing cars can set them moving. */
+  function stepWeight(dt) {
+    const v = veh.body.getLinearVelocity();
+    const movers = [{ x: chassis.position.x, z: chassis.position.z, speed: Math.hypot(v.x, v.z), reach: veh.params.halfExtents.z + 1 }];
+    for (const car of traffic?.cars ?? []) movers.push({ x: car.x, z: car.y, speed: car.v, reach: car.len / 2 + 1 });
+    physics.step(dt, { near: foot.active ? foot.position : chassis.position, movers });
+  }
   function stepPeds(dt) {
     if (crowd) {
       const eye = scene.activeCamera?.globalPosition;
@@ -851,7 +861,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // person. The monitor is the fourth and is its own object (equipment/monitor.js), so it is not
   // built here, only counted against the same two hands.
   const KIT_KINDS = ["trauma", "airway", "drug"];
-  const kits = model ? new Map(KIT_KINDS.map((k) => [k, createKitBag(scene, model.host, k)])) : new Map();
+  const kits = model ? new Map(KIT_KINDS.map((k) => [k, createKitBag(scene, model.host, k, { physics })])) : new Map();
   const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   /** Standing at an open module door: the side door, or the rear doors. Not through a wall. */
   const throughOpenDoor = () => !!doors && foot.active
@@ -878,7 +888,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const f = foot.yaw, p = foot.position;
       const floor = world ? world.groundAt(p.x, p.z, p.y - 1.63) ?? 0 : 0;
       const at = clearSpot(scene, p, p.x + Math.sin(f) * 0.8, p.z + Math.cos(f) * 0.8, floor);
-      bag.setDown(at.x, at.z, floor);
+      bag.setDown(at.x, at.z, floor, f); // long side across the way you face
       say(`You set the ${bagName(key).toLowerCase()} down.`);
       return true;
     }
@@ -919,7 +929,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The monitor/defibrillator: carried apart from the jump bag, set down at the patient's side,
   // and only what its own sensors pick up reaches its screen (equipment/monitor.js).
   const monitor = model ? createMonitor(scene, model.host, {
-    audio: { getCtx: () => audioOn(), gain: () => monitorGain(settings.get()) * (monitor?.distanceGain() ?? 1) } }) : null;
+    physics, audio: { getCtx: () => audioOn(), gain: () => monitorGain(settings.get()) * (monitor?.distanceGain() ?? 1) } }) : null;
   const floorUnder = (p) => (world ? world.groundAt(p.x, p.z, p.y - 1.63) ?? 0 : 0);
   const monitorInReach = () => {
     if (!monitor) return false;
@@ -1007,6 +1017,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
 
   // Pushing the cot: it goes where you walk, ahead of your hands (equipment/cotPush.js).
   let holdingCot = false, lastFoot = null, solidNear = [], cotFloor = 0;
+  // Out of the ambulance the cot's wheels stay on whatever is under them, and it falls off an edge.
+  const cotWheels = physics.follower();
+  function settleCot(dt) {
+    if (!cot || cot.state.site !== "ground" || cotView.host.parent) return;
+    const at = cotView.host.position, yaw = cotView.host.rotation.y, s = Math.sin(yaw), c = Math.cos(yaw);
+    const points = [[0.22, 0.8], [-0.22, 0.8], [0.22, -0.8], [-0.22, -0.8]].map(([x, z]) => [at.x + x * c + z * s, at.z - x * s + z * c]);
+    at.y = cotWheels.step(at.y, points, dt, world ? (x, z, y) => world.groundAt(x, z, y) ?? world.pavementAt(x, z) : null);
+  }
   const cotNear = (p, m) => !!cotView && flat(cotView.host.position, p) < m;
   const chassisYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
   /** Anything solid in the cot's footprint: the street's and the rooms' colliders, and the ambulance. */
@@ -1055,7 +1073,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const r = cotPush.step(dt, { x: p.x, z: p.z, yaw: foot.yaw }, lastFoot, pace);
     p.x = r.player.x; p.z = r.player.z;
     lastFoot = r.player;
-    cotView.place(r.cot.x, r.cot.z, r.cot.yaw, cotFloor);
+    cotView.place(r.cot.x, r.cot.z, r.cot.yaw, cotView.host.position.y);
   }
   if (cot) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
@@ -1799,6 +1817,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
     third.update(n / 60);
     pushCot(n / 60);
+    settleCot(n / 60);
+    if (n) stepWeight(n / 60);
     streetPeople();
     stepPartner(n / 60);
     doors?.update(n / 60);
@@ -2026,14 +2046,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { incident, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { physics, apartment, incident, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(),
-      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => monitor?.dispose(),
+      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(),
       () => third.dispose?.(), () => foot.dispose?.(), () => senses.dispose()]) {
