@@ -85,7 +85,6 @@ Which list an item sits in is an estimate.
 ### Radio, handoff and chart
 - The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
 - Radio claims are still judged by keywords. No real local model has been tried on them.
-- Handoff scored against what mattered for that patient, not what you happened to gather.
 
 ### People and dialogue
 - Callers who describe only what they could see, with different skill and panic levels.

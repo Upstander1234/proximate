@@ -34,6 +34,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - When you reach them, the family member tells you what they saw change while you drove (breathing, waking or passing out, shaking, being sick, color), or that nothing has that they can tell.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
+- The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
 - A shift score with a grade after each call.
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 

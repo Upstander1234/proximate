@@ -12,6 +12,7 @@ import { reviewCareReport, reviewCareReportJudged, reviewLines } from "./careRep
 import { parseRadioReport, reportGaps } from "./radioReport.js";
 import { answerable, bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
 import { judgeReportGaps } from "./radioGrade.js";
+import { scoreHandoff, handoffLines } from "./handoffScore.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // A reading older than this is called out as stale in the report, the same bar the
@@ -96,6 +97,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   let bayAsked = [];   // what the team asked, each with the player's answer ("" is none)
   let bayTimer = null;
   let report = null;
+  let handoffScore = null;      // the report against what mattered for this patient, once filed
   let radioGrade = null;        // the patch's grade, once it has been given and judged
   let radioVia = "typed";       // how the last patch was given
   let rec = null, listening = false;
@@ -269,6 +271,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     next();
   }
   function openDebrief() {
+    handoffScore = scoreHandoff({ scen: patient.scen, said: transport.report ?? "", asked: bayAsked,
+      treatments: treatments(), complaint: patient.chiefComplaint });
     const d = buildDebrief({ events, times: transport.times(), handoff: transport.report });
     // The scenario's own debrief. The impression is judged here and nowhere earlier.
     const chosen = impressions.find((i) => i.code === pick.value);
@@ -286,7 +290,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     const asked = bayAsked.length
       ? `\nAsked at the bay:\n${bayAsked.map((q) => `  ${q.line}\n    ${q.answer ? `You: ${q.answer}` : "(no answer)"}`).join("\n")}\n`
       : "";
-    show("debrief", "The call", `Your report:\n${transport.report ?? ""}\n${asked}\nOn the record:\n${report.text}\n${patch}\n${d.text}\n${verdict}`,
+    show("debrief", "The call", `Your report:\n${transport.report ?? ""}\n${asked}\n${handoffLines(handoffScore).join("\n")}\n\nOn the record:\n${report.text}\n${patch}\n${d.text}\n${verdict}`,
       "Close", () => { transport.clear(now()); openChart(); });
   }
 
@@ -333,6 +337,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     update, openRadio, sendRadio, openHandoff, giveReport, openDebrief, openChart, fileChart,
     /** How many things the team asked and how many went unanswered, for the shift score. */
     get bayAsked() { return { asked: bayAsked.length, unanswered: bayAsked.filter((q) => !q.answer).length }; },
+    /** The handoff against what mattered for this patient (handoffScore.js). Null until the debrief. */
+    get handoffScore() { return handoffScore; },
     /** The chart the player filed and the audit of it against the record. Null until they file one. */
     get chart() { return chart; },
     get chartReview() { return chartReview; },
