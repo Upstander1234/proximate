@@ -43,6 +43,9 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     const onScene = picked ? null : onSceneRequest(location.search, PLAYABLE);
     const scen = picked ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
     const params = onScene ? { scen, onscene: "1" } : { scen };
+    // ?fire: a building fire near where the call starts (world/fire.js), to see and try it.
+    const fire = new URLSearchParams(location.search).get("fire");
+    if (fire !== null) params.fire = fire;
     const finish = () => {
       if (!s.results.length) { leave.current?.(); return; }
       s.panel.summary(s.results, { onDone: () => leave.current?.() });

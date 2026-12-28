@@ -240,8 +240,8 @@ Rough names only; check the code before building, since some have shipped.
 - Weather that changes during a shift, settles on the ground, slows other traffic and affects patient exposure and scene safety (today it is one choice in settings).
 
 ### Fire and rescue
-- Fire propagation through connected rooms and buildings, influenced by fuel, ventilation, wind and suppression.
-- Smoke accumulation, visibility reduction, heat exposure and toxic inhalation that affect both patients and responders.
+- Fire: spread room by room and from building to building (it now climbs floor to floor), wind that changes how it burns, fire crews that put water on it, and fires that break out during normal play.
+- Heat exposure and toxic smoke inhalation that affect both patients and responders (smoke already cuts visibility). Physiology work.
 - Firefighter PPE and SCBA with realistic air consumption, heat exposure and equipment limitations.
 - Search-and-rescue mechanics, including room searches, victim location, evacuation and carrying patients.
 - Vehicle extrication with doors, windows, roofs and vehicle structures that can be cut or moved. Includes patients pinned or trapped.
