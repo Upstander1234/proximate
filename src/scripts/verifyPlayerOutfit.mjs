@@ -114,6 +114,22 @@ for (const sex of ["f", "m"]) {
   ok(face === 0, `player_${sex}: no outfit hides the head (${face})`);
 }
 
+// 4b. The camisole (base_0) never shows through a closed neckline: it stood proud of the T-shirt beside the
+// bust as two dark patches. Under an open one, some of it stays (tools/blender/underlayer.py).
+const builtIn = JSON.parse(fs.readFileSync(new URL("tools/blender/outfits.json", root)));
+for (const sex of ["f", "m"]) {
+  const player = glb(new URL(`public/models/player_${sex}.glb`, root));
+  const node = player.json.nodes.find((n) => n.name === "base_0");
+  const uv = player.read(player.json.meshes[node.mesh].primitives[0].attributes.TEXCOORD_1);
+  BASE_OUTFITS.forEach((id, k) => {
+    const neck = builtIn[id].parts.find((part) => part.kind === "top").neck ?? "crew";
+    let shown = 0;
+    for (let i = 0; i < uv.length; i += 2) if (!((Math.round(uv[i]) >> k) & 1)) shown++;
+    if (neck === "crew" || neck === "boat") ok(shown === 0, `player_${sex}: ${id} hides the whole camisole (${shown} points left)`);
+    else ok(shown > 0, `player_${sex}: ${id} keeps the camisole at its open neck`);
+  });
+}
+
 // 5. What Zero-To-Hero wears.
 ok(outfitFromWardrobe({ top: { id: "breton:top" }, bottom: { id: "breton:bottom" } }) === "breton", "a built-in outfit from the wardrobe");
 ok(outfitFromWardrobe({ outer: { id: "blazer:outer" }, top: { id: "blazer__inner:top" } }) === "blazer", "the outer layer names the outfit");
