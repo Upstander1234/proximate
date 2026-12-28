@@ -1,0 +1,17 @@
+# Zero-To-Hero story scenes in 3D
+
+**Purpose:** each 2D location screen (`public/assets/backgrounds/life/<id>.jpg`, listed in
+`src/assets/backgrounds/LifeScenes.md`) gets a modeled 3D room that the story frame can show in place of the picture.
+One screen per PR; the 2D image is the reference for layout, furniture and mood.
+
+**Build:** `blender -b -P tools/blender/story_<id>.py -- [--preview out.png]` writes `public/models/story/<id>.glb`.
+Shared helpers are in `tools/blender/story_common.py`. Meters, Z up, a room spans x -w/2..w/2, y 0..d.
+Plain flat-color materials (the game lights the scene); no people, no readable text (boards stay blank).
+
+**Contract with the frame:** the GLB has one mesh (the room) and an empty node named `StoryCam` placing the viewpoint of
+the 2D screen. `src/sim3d/life/storyScenes.js` lists which ids have a model, so the frame asks `storyScene(id)`
+and falls back to the 2D picture when it returns null.
+
+| Place id | File | Status |
+|---|---|---|
+| diner | diner.glb | first pass: windows, booths, counter, stools |
