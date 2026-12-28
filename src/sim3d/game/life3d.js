@@ -256,7 +256,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   // Sound: the street bed, footsteps that follow the floor and doors, heard in the room the player is
   // in (game/immersion.js), from the first key press (a browser starts audio only after one). The light
   // stays as photoreal.js set it: the sky is a daytime photograph, so the time of day waits for a night sky.
-  const senses = createImmersion({ scene, look: null, world, third, settings });
+  const senses = createImmersion({ scene, look: null, skyLook: look, world, third, settings, lite: isTouchDevice() });
   let audio = null, ambient = null, hushed = false;
   function startSound() {
     if (audio) return;

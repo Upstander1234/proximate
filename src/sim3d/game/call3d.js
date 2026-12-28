@@ -44,6 +44,7 @@ import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
 import { Engine, Scene, Vector3, HavokPlugin, MeshBuilder, PhysicsAggregate, PhysicsShapeType, UniversalCamera, StandardMaterial, Color3, Ray, Quaternion } from "@babylonjs/core";
 import { createRaycastVehicle, AMBULANCE_TYPES } from "../vehicle/raycastVehicle.js";
+import { weatherOf } from "../render/weatherTable.js";
 import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleModel.js";
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
@@ -217,7 +218,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const chassis = MeshBuilder.CreateBox("chassis", { width: 2.4, height: 2.6, depth: 7 }, scene);
   chassis.material = mat(0.92, 0.92, 0.9);
   const TYPE = AMBULANCE_TYPES[qs.get("type")] ? qs.get("type") : "III";
-  const veh = createRaycastVehicle(scene, chassis, AMBULANCE_TYPES[TYPE],
+  // A copy, because the weather changes this truck's grip (settings below).
+  const veh = createRaycastVehicle(scene, chassis, { ...AMBULANCE_TYPES[TYPE] },
     home ? { position: { x: home.rig.x, z: home.rig.y }, yaw: outYaw }
       : world ? (ON_SCENE ? parkedPose(MAP, MAP.callAddress) : spawnOnRoad(world, MAP)) : { yaw: Number(qs.get("yaw") ?? 0) });
   // Driver's eye in chassis space: left seat, behind the windshield top, eye
@@ -493,7 +495,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
   const doors = model ? createDoors(scene) : null;
   // The senses round the player: the light for the hour, the room's sound, music and captions.
-  const senses = createImmersion({ scene, look, world, third, settings, hour: CALL_HOUR });
+  const senses = createImmersion({ scene, look, world, third, settings, hour: CALL_HOUR, lite: touch });
   // In first person the body's own arms fold away while the hands-on arms are out.
   third.setHandsShown(() => !!(scenePeople.handsOn?.props.L.n.isEnabled() || scenePeople.handsOn?.props.R.n.isEnabled()));
   const atDriverDoor = () => { const d = doorPoint(), p = foot.position; return Math.hypot(p.x - d.x, p.z - d.z) <= 2.0; };
@@ -602,6 +604,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // not drive at all.
   const transport = world && !PATROL ? createTransport({ map: MAP, hospitalId: MAP.hospitalId, log: call?.log ?? [], now: () => clock.simTime }) : null;
   let partnerDriver = null, roadGraph = null;
+  /** The partner at the wheel, slower and gentler in the corners when the weather calls for it. */
+  const createPartnerDriver = (poly) => {
+    const w = weatherOf(settings.get().weather);
+    return createAutoDriver(veh, { poly, speedLimitMps: 13.4 * w.drive, maxLateralMps2: 2.5 * w.drive });
+  };
   function routeToHospital() {
     const hospitalNode = MAP.buildings.find((b) => b.id === MAP.hospitalId)?.node;
     // The road route ends at the junction; the bay is off it by the building's offset.
@@ -625,7 +632,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (foot.active) { say("You are not in the ambulance."); return false; }
     const poly = routeToHospital();
     if (!poly) return false;
-    partnerDriver = createAutoDriver(veh, { poly, speedLimitMps: 13.4 });
+    partnerDriver = createPartnerDriver(poly);
     if (transport?.state.phase === "scene" || transport?.state.phase === "loading") {
       // The patient leaves the scene on the cot, in the mount, or not at all.
       if (cot && !(cot.state.site === "mount" && cot.state.patient)) {
@@ -1542,7 +1549,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (!poly) return;
       if (controls && !controls.state.lights) controls.press("LIGHTS");
       if (controls && controls.state.siren === "OFF") controls.press("WAIL");
-      partnerDriver = createAutoDriver(veh, { poly, speedLimitMps: 13.4 });
+      partnerDriver = createPartnerDriver(poly);
     },
     arrived: () => {
       const done = !!partnerDriver?.isDone();
@@ -1620,6 +1627,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   on("keydown", startSound, { once: true });
   let quality = settings.get().graphicsQuality;
   settings.subscribe((v) => { if (v.graphicsQuality !== quality) look.setQuality((quality = v.graphicsQuality)); });
+  // The weather's grip and the call speed (the look and sound of the weather are immersion.js's).
+  settings.subscribe((v) => {
+    veh.params.mu = AMBULANCE_TYPES[TYPE].mu * weatherOf(v.weather).grip;
+    patientRt?.setSpeed(v.callSpeed);
+  });
   settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); roomTone?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });
   controls?.setVolume(sirenGain(settings.get()));
   // Any page's HUD box, the dev pages' included, so the touch layout (../ui/touchControls.js) can
@@ -1739,7 +1751,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     toHospital = null; toHospitalAt = -Infinity;
     if (!partnerDriver || patrol) return;
     const poly = routeToHospital();
-    if (poly) partnerDriver = createAutoDriver(veh, { poly, speedLimitMps: 13.4 });
+    if (poly) partnerDriver = createPartnerDriver(poly);
   });
   const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
   let padAt = performance.now();
