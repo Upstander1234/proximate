@@ -3,7 +3,8 @@ import { bodyState, patientPose, bystanderPose, kneelPose, kneelSpot, reach, arm
 import { cprPush, CPR_RATE_PER_MIN, CPR_DEPTH_M, CPR_ARM_STRAIGHT, CPR_MAX_LEAN } from "../sim3d/people/cprStroke.js";
 import { WALK, WALK_CYCLE_M, SIT_IDLE, SIT_TALK, clipPose } from "../sim3d/people/clipPose.js";
 import { basePose } from "../sim3d/people/pose.js";
-import { legPoints } from "../sim3d/people/legs.js";
+import { legPoints, ANKLE_H, THIGH, LINK, legIK } from "../sim3d/people/legs.js";
+import { descent, stairCarryPose, carryHands, carryWrist, STEP_S, HIP_ABOVE_TREAD, TORSO_M, HAND_DROP_TORSO, CARRY_ARM_STRAIGHT, PALM_M, FOOT_CLEAR } from "../sim3d/people/stairCarry.js";
 
 let pass = 0, fail = 0;
 const check = (name, ok, extra = "") => { if (ok) pass++; else { fail++; console.log(`FAIL ${name} ${extra}`); } };
@@ -255,6 +256,69 @@ check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 
   check("raised leg: trunk stays flat like a bed", Math.abs((q.a.Spine?.[0] ?? 0) - (flat.a.Spine?.[0] ?? 0)) < 0.01);
   check("raised leg: still when unresponsive", JSON.stringify(patientPose({ posture: "bedLegUp", levels: coma, t: 0 })) === JSON.stringify(patientPose({ posture: "bedLegUp", levels: coma, t: 3.7 })));
   check("raised leg: angles sane", finite(patientPose({ posture: "bedLegUp", levels: panic, t: 2, breath: 1 })));
+}
+
+{ // A person carrying a stair chair down a flight (stairCarry.js). Reference: docs/design/animation_reference/stair_carry.md
+  const flight = { rise: 0.19, run: 0.25 }, steps = [];
+  for (let s = 0; s <= 12; s += 0.005) steps.push(s);
+  // Feet: every foot is either on a tread (its sole at the tread's height, its middle at the tread's middle) or in the air above the nosing line.
+  let rest = 0, restOff = 0, worstReach = 0, belowTread = 0, still = true, lands = 0;
+  for (const side of ["L", "R"]) {
+    let prev = null, was = null;
+    for (const st of steps) {
+      const d = descent(st, flight), f = d[side], k = Math.round(f.fwd / flight.run - 0.5);
+      const onTread = d.swing !== side, tread = { fwd: (k + 0.5) * flight.run, up: -k * flight.rise };
+      if (onTread) { rest++; restOff = Math.max(restOff, Math.abs(f.fwd - tread.fwd) + Math.abs(f.up - tread.up)); if (prev && prev.onTread && Math.hypot(f.fwd - prev.f.fwd, f.up - prev.f.up) > 1e-9) still = false; }
+      else belowTread = Math.max(belowTread, (-flight.rise * (f.fwd / flight.run - 0.5) - f.up));   // how far under the pitch line it dips
+      if (was === false && onTread) lands++;
+      const ankle = { y: f.up - d.root.up + ANKLE_H, z: f.fwd - d.root.fwd };
+      worstReach = Math.max(worstReach, Math.hypot(ankle.y - HIP_ABOVE_TREAD, ankle.z));
+      prev = { onTread, f }; was = onTread;
+    }
+  }
+  check("stair carry: a foot on a tread sits on it (middle and height)", rest > 1000 && restOff < 1e-9, restOff);
+  check("stair carry: a planted foot does not move until it is lifted", still);
+  check("stair carry: the swing foot never dips below the pitch line (it clears the nosings)", belowTread <= 1e-9, belowTread.toFixed(3));
+  check("stair carry: every foot target is within the leg's reach", worstReach < THIGH + LINK, `${worstReach.toFixed(3)} against ${(THIGH + LINK).toFixed(3)}`);
+  check("stair carry: about 45 steps a minute (the measured 44 to 46)", Math.abs(60 / STEP_S - 45) < 1e-9 && lands >= 11 && lands <= 12, `${lands} landings in 12 steps`);
+  const a = descent(5, flight), b = descent(6, flight);
+  check("stair carry: the hips come down one riser and go on one tread a step", Math.abs(a.root.up - b.root.up - flight.rise) < 1e-9 && Math.abs(b.root.fwd - a.root.fwd - flight.run) < 1e-9);
+  check("stair carry: the feet swap each step (the one in the air goes to the other side)", descent(4.5, flight).swing !== descent(5.5, flight).swing);
+  // The legs the pose shows are the legs that reach the feet (forward kinematics against the target).
+  let legErr = 0;
+  for (const st of steps.filter((_, i) => i % 7 === 0)) {
+    const { pose, descent: d } = stairCarryPose(st, flight);
+    for (const side of ["L", "R"]) {
+      const t = pose.a[`Thigh_${side}`][0], sh = pose.a[`Shin_${side}`][0], f = d[side];
+      const want = { y: f.up - d.root.up + ANKLE_H, z: f.fwd - d.root.fwd }, got = legPoints(HIP_ABOVE_TREAD, 0, t, sh, 0).ankle;
+      legErr = Math.max(legErr, Math.hypot(got.y - want.y, got.z - want.z));
+    }
+  }
+  check("stair carry: the posed legs put each ankle on its target", legErr < 1e-6, legErr);
+  // Arms: the wrist where the video puts it. FK of the solved arm, the wrist being the end of the upper arm plus the forearm without the palm.
+  const [palmL, palmR] = carryHands(), wrist = carryWrist(), hipY = HIP_ABOVE_TREAD;
+  const { pose } = stairCarryPose(3, { hands: [palmL, palmR], ...flight });
+  const sh = [SHOULDER[0], hipY + TORSO_M, 0], spineY = 1.08 + (hipY - STAND_HIP);
+  const arm = (side) => {
+    const u = pose.a[`UpperArm_${side}`], m = side === "L" ? 1 : -1, ap = armPoints([u[0], u[1] * m, u[2] * m], pose.a[`LowerArm_${side}`][0]);
+    const toWrist = (v) => [v[0] * m, v[1] + spineY, v[2]];   // armPoints is in the spine frame, left arm; back to the root frame
+    return { elbow: toWrist(ap.elbow), hand: toWrist(ap.hand) };
+  };
+  for (const side of ["L", "R"]) {
+    const { elbow, hand: palm } = arm(side), want = side === "L" ? palmL : palmR;
+    const dir = [palm[0] - elbow[0], palm[1] - elbow[1], palm[2] - elbow[2]], n = Math.hypot(...dir);
+    const wr = elbow.map((v, i) => v + (dir[i] / n) * (n - PALM_M));            // the wrist: the palm brought back along the forearm
+    const shoulder = [(side === "L" ? 1 : -1) * SHOULDER[0], sh[1], 0];
+    const straight = Math.hypot(...wr.map((v, i) => v - shoulder[i])) / (0.26 + Math.hypot(...wr.map((v, i) => v - elbow[i])));
+    check(`stair carry: the ${side} palm reaches the handle`, Math.hypot(...palm.map((v, i) => v - want[i])) < 0.015, Math.hypot(...palm.map((v, i) => v - want[i])).toFixed(3));
+    check(`stair carry: the ${side} arm is as straight as the video (0.90 to 0.97)`, straight >= 0.9 && straight <= 0.97, straight.toFixed(3));
+    check(`stair carry: the ${side} wrist hangs 0.94 torso lengths below the shoulder (0.85 to 1.0)`, (shoulder[1] - wr[1]) / TORSO_M >= 0.85 && (shoulder[1] - wr[1]) / TORSO_M <= 1.0, ((shoulder[1] - wr[1]) / TORSO_M).toFixed(3));
+  }
+  check("stair carry: both hands hang from the handle at one height and one distance", Math.abs(palmL[1] - palmR[1]) < 1e-9 && Math.abs(palmL[2] - palmR[2]) < 1e-9 && palmL[0] > 0 && palmR[0] < 0);
+  check("stair carry: the trunk stays upright and the angles are sane", pose.a.Spine[0] === 0 && finite(pose));
+  check("stair carry: the swing foot lifts off by at least the clearance", Math.max(...steps.map((st) => { const d = descent(st, flight), f = d[d.swing]; return f.up + flight.rise * (f.fwd / flight.run - 0.5); })) >= FOOT_CLEAR - 1e-9);
+  check("stair carry: a flight of other proportions still reaches (a 7 inch riser on a 11 inch tread)", (() => { let w = 0; const fl = { rise: 0.178, run: 0.279 }; for (let st = 0; st < 10; st += 0.01) { const d = descent(st, fl); for (const side of ["L", "R"]) { const f = d[side]; w = Math.max(w, Math.hypot(f.up - d.root.up + ANKLE_H - HIP_ABOVE_TREAD, f.fwd - d.root.fwd)); } } return w < THIGH + LINK; })());
+  check("stair carry: a flight too steep for the legs is caught by the reach check (the helper is two-sided)", (() => { const fl = { rise: 0.3, run: 0.2 }; let w = 0; for (let st = 0; st < 6; st += 0.01) { const d = descent(st, fl); for (const side of ["L", "R"]) { const f = d[side]; w = Math.max(w, Math.hypot(f.up - d.root.up + ANKLE_H - HIP_ABOVE_TREAD, f.fwd - d.root.fwd)); } } return w > THIGH + LINK; })());
 }
 
 console.log(`verifyPeoplePose: ${pass}/${pass + fail} passed`);
