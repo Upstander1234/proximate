@@ -78,5 +78,13 @@ const night = driveAt(3, "clear"), rush = driveAt(17, "clear"), wet = driveAt(17
 check("rush hour slows the drive", rush > night * 1.1, `${Math.round(night)} s at 3 am, ${Math.round(rush)} s at 5 pm`);
 check("rain slows it more", wet > rush, `${Math.round(wet)} s`);
 
+// Hospitals.
+const h = createDispatch({ map });
+const where = (type, fields = {}) => h.recommend(h.create(null, { type, address: map.callAddress, ...fields }, 1)).hospitals;
+const trauma = where("trauma"), kid = where("breathing", { age: 3 });
+check("hospitals come with a drive time, the equipped ones first", trauma.length > 3 && trauma[0].suited && trauma.every((x, i) => x.etaS > 0 && (!i || trauma[i - 1].suited > x.suited || trauma[i - 1].etaS <= x.etaS)));
+check("a child goes to a hospital that takes children", kid[0].suited && ["city-trauma", "childrens", "nsu-medical"].includes(kid[0].id), kid[0].id);
+check("an adult is not offered the children's hospital", !trauma.some((x) => x.id === "childrens"));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
