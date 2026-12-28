@@ -37,6 +37,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
 ### People
+- People at places: a clerk behind the counter in every shop (sometimes with a customer), a triage nurse and another nurse in each general hospital. Shops are an open floor with a counter and stocked shelves, and staff look up when you come close.
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
 - The person who called remembers you the next time you take that call: one who trusts you says so, starts calmer and is not afraid you will bring the police, and one you left unanswered is quicker to crowd you. Settings, Game, "People remember you" turns it off.
 - Passers-by react: at an on-scene call some stop to watch, some film it on their phones and some walk off. Drive past one too fast and they jump back, shout if the siren is off and give the truck room; with "People remember you" on, the town stays wary until a patient reaches hospital.
