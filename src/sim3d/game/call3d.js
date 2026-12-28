@@ -50,6 +50,7 @@ import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { createGamepadControls } from "../ui/gamepad.js";
 import { bindFreeLook } from "../player/freeLook.js";
 import { installKeyGuard, bindRingKeys, onKeysLost } from "../player/keyGuard.js";
+import { createRideAlong } from "../interact/rideAlong.js";
 import { createMouseSteer } from "../vehicle/mouseSteer.js";
 import { createInteraction } from "../ui/interact.js";
 import { createMedicalMenu } from "../ui/medicalMenu.js";
@@ -535,6 +536,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // a Mac, to move only the head. Select: Q picks whatever sits under the screen
   // center, Tab your own ring (player/keyGuard.js).
   let lookYaw = 0, lookPitch = 0, freeLook = false, selected = "", hover = null;
+  let lookView = view;
+  const SEAT_DOWN = -0.6, rideAlong = createRideAlong();
   const menu = createInteraction({ signal: ac.signal, list: touch });
   let nasal = null; // naloxone in the player's hands
   let mask = null;  // the bag-valve-mask in the player's hands
@@ -550,12 +553,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     onChange: (held) => {
       freeLook = held;
       foot.setFreeLook(held);
-      if (!held) { lookYaw = 0; lookPitch = 0; }
+      // In the attendant seat the head stays where the mouse left it.
+      if (!held && view !== "back") { lookYaw = 0; lookPitch = 0; }
     },
   });
-  // In the cab a click takes the mouse for steering (on foot, onFoot.js does this).
+  // In the cab a click takes the mouse for steering, in the back for looking about (on foot,
+  // onFoot.js does this).
   canvas.addEventListener("click", (e) => {
-    if (touch || e.pointerType === "touch" || foot.active || view === "back") return;
+    if (touch || e.pointerType === "touch" || foot.active) return;
     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
   }, { signal: ac.signal });
   bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open });
@@ -569,8 +574,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     lastMX = e.clientX; lastMY = e.clientY;
     if (foot.active) return; // on foot the mouse is onFoot.js's
     if (!freeLook) {
-      if (locked && view !== "back") wheel.move(e.movementX, settings.get().mouseSensitivity);
-      return;
+      if (!locked) return;
+      // Nothing to steer in the back, so the mouse turns the head.
+      if (view !== "back") { wheel.move(e.movementX, settings.get().mouseSensitivity); return; }
+      if (menu.isOpen) return;
     }
     // Head range: about 140 degrees either side and 70 degrees down, enough to
     // read the console control head and check the mirrors.
@@ -840,15 +847,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Stowed just inside the module: reached through an open curb-side or rear door.
     return bag.where === "stowed" && throughOpenDoor();
   };
-  /** What is in a bag can be used when it is in your hand or at the patient's side. */
-  const bagUsable = (bag) => !!bag && (bag.where === "carried"
+  /** Sitting in the back with them: what is stowed there is at the attendant's elbow. */
+  const inBackSeat = () => !foot.active && view === "back";
+  /** What is in a bag can be used when it is in your hand, at the patient's side, or stowed beside the attendant's seat. */
+  const bagUsable = (bag) => !!bag && (bag.where === "carried" || (bag.where === "stowed" && inBackSeat())
     || (bag.where === "down" && !!scenePeople.patient && flat(bag.position(), scenePeople.patient.root.getAbsolutePosition()) < 3));
   /** The bags on you right now, for the two hands and one back loadCarry.js counts. */
   const bagsOnMe = () => [...[...kits].filter(([, b]) => b.where === "carried").map(([k]) => k),
     ...(monitor && monitor.where === "carried" && !partnerHasMonitor ? ["monitor"] : [])];
   /** The bags whose contents are within reach: carried, or set down beside the patient. */
   const bagsHere = () => [...[...kits].filter(([, b]) => bagUsable(b)).map(([k]) => k),
-    ...(monitor && (monitor.where === "carried" || monitorAtPatient()) ? ["monitor"] : [])];
+    ...(monitor && (monitor.where === "carried" || (monitor.where === "stowed" && inBackSeat()) || monitorAtPatient()) ? ["monitor"] : [])];
   function kitAction(key) {
     const bag = kits.get(key);
     if (!bag || !foot.active) return false;
@@ -1155,9 +1164,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // measured still goes on the one record the handoff and the debrief read.
   if (sceneUi) menu.addProvider((ctx) => {
     const pt = scenePeople.patient;
-    if (ctx.self || !ctx.onFoot || !pt || !ctx.mesh || !isUnder(ctx.mesh, pt.root)) return [];
+    // On foot beside them, or from the attendant's seat once they are on the cot.
+    const seated = !ctx.onFoot && ctx.view === "back" && !!cot?.state.patient && !onBay;
+    if (ctx.self || !(ctx.onFoot || seated) || !pt || !ctx.mesh || !isUnder(ctx.mesh, pt.root)) return [];
     const talk = talkEntries({ id: "patient", name: "the patient" }, ctx.distance);
-    if (ctx.distance > sceneUi.reach) return [{ id: "reach", label: `${Subj} ${be} out of reach`, disabled: true, reason: `Step up to ${pr.obj} first.` }, ...talk];
+    // The attendant leans over the cot, so the whole of them is in reach from that seat.
+    if (ctx.distance > sceneUi.reach && !seated) return [{ id: "reach", label: `${Subj} ${be} out of reach`, disabled: true, reason: `Step up to ${pr.obj} first.` }, ...talk];
     // What an action needs is in one particular bag (call/loadCarry.js), read off that bag's own
     // contents in gear.js. Anything that needs no gear, or that the table has never heard of, goes
     // through: a new action must not be silently locked away in a bag nobody packed.
@@ -1167,7 +1179,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       return miss ? { ...a, children: undefined, disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : a;
     });
     const mon = monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorEntries }] : [];
-    return [...talk, ...medical.group(own), ...mon, ...(partner && !PATROL ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
+    return [...talk, ...medical.group(own), ...mon, ...(partner && !PATROL && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
   });
   // Talking: a typed line to the patient or to whoever is with them, from across the room at most.
   const HEARING_M = 4; // [G] an ordinary indoor conversation
@@ -1767,7 +1779,6 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     third.update(n / 60);
     pushCot(n / 60);
     streetPeople();
-    stepPartner(n / 60);
     doors?.update(n / 60);
     world?.doors.update(n / 60);
     // Walking off while the door swings leaves it open: nobody is pulled into the cab from there.
@@ -1786,6 +1797,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       cotDeckH = cotView.sync(cot.state).h;
       if (cot.state.patient && !onBay && scenePeople.patient) setOnCot(scenePeople.patient);
     }
+    const carried = !!cot?.state.patient && !onBay && !!scenePeople.patient;
+    rideAlong(carried ? cotView.host : null, scenePeople.patient?.root, fineWork() && !examHands.active ? scene.activeCamera : null);
+    // After the truck and the cot have moved, so hands and tools land where the patient is now.
+    stepPartner(n / 60);
     stepPeds(n / 60);
     world?.update(clock.simTime);
     // Buildings near the player get their rooms; ones well behind give them back.
@@ -1934,6 +1949,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // frame's, which put the eye a frame behind the cab (0.27 m at 16 m/s, sliding
     // back into the bulkhead while accelerating).
     const M = chassis.computeWorldMatrix(true);
+    // A new seat starts facing its own way; from the attendant's, down at whoever is on the cot.
+    if (view !== lookView) { lookView = view; lookYaw = 0; lookPitch = view === "back" && cot?.state.patient ? SEAT_DOWN : 0; }
     if (window.__freezeCam || foot.active) {
       // Dev inspection: a script placed the camera; leave it.
     } else if (view === "cab" || view === "back") {
