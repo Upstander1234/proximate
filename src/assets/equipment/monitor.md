@@ -12,6 +12,10 @@ sound or asset is copied.
 
 ## Model
 
+The case is a Blender model (`tools/blender/monitor.py` -> `public/models/monitor.glb`: rounded case, rubber bumpers, handle, bezel, knob, keys, pouch, port housings), loaded by `monitor.js` over the primitive case below, which stays as the fallback if the file does not load. The screen plane and the three cable ports are still code, so the screen is drawn every frame and cables start at the ports. Babylon's glTF loader maps Blender (X, Y, Z) to (-X, Z, -Y); the script negates x and z to compensate. Checked in a browser (Claude in Chrome): the modeled knob, well and ports sit on the primitives' positions, and the monitor powers up.
+
+The primitive case:
+
 Built from Babylon primitives, toon-shaded (`render/toon.js`). Origin at the
 floor under the center of the case; the front faces local +z.
 

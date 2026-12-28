@@ -130,6 +130,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The diner story scene has Poly Haven (CC0) counter stools.
 - The ED hallway story scene has a Poly Haven (CC0) wheelchair and first aid box at real size.
 - The station breakroom story scene has a Poly Haven (CC0) sofa, table, chairs and television at real size.
+- The portable monitor/defibrillator has a modeled case (Blender: rounded body, rubber bumpers, handle, knob, keys, pouch) in the 3D call; the screen and cables are unchanged.
 
 ## 3D world
 
@@ -216,7 +217,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The front page has a title, description, canonical address, sitemap, structured data and a link preview image (`public/social-card.png`). The first-visit screen names the game and says what it is, so a search engine reads more than the notice.
 
 ## Dispatch
-- Calls that come out of the city (`src/dispatch/generate/`): the district, call type and address follow population, hour, weather and what each building is used for, at a city-sized call rate. Every written case can be raised. Test: `src/scripts/verifyDispatchCalls.mjs`.
+- Calls that come out of the city (`src/dispatch/generate/`): the district, call type and address follow population, hour, weather and what each building is used for, at a city-sized call rate. Every written case can be raised.
+- City calls ring into the dispatch center with a patient, a caller (who they are, how well they talk, how well they know where they are), a phone location fix, second callers on road crashes and calls for world fires, up to six lines at once. Test: `src/scripts/verifyDispatchCalls.mjs`.
 
 ## Repo
 
