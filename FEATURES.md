@@ -121,6 +121,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero town_map story screen has a modeled 3D room (aerial town diorama: 12 m street grid with 70 x 55 m blocks, mid-rise brick and cream buildings, stadium, pond, training center with ambulance, trees and cars).
 - The apartment story room is dressed with CC0 Poly Haven furniture (bedside table and lamp, dining table and chairs, shelves, plant), credited on the credits screen.
 - The dorm room story scene is dressed with CC0 Poly Haven models (office desk, lamp, stool, plant, moving boxes).
+- The library story scene has real school chairs and arm desk lamps from Poly Haven (CC0); `polyhaven()` now shares repeated models so they cost little.
 
 ## 3D world
 
