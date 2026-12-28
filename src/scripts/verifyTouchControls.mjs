@@ -14,6 +14,11 @@ check("seated can get out", touchLayout({}).buttons.find((b) => b.id === "door")
 check("cuff buttons only with a cuff on", ids({ onFoot: true, cuff: true }).includes("pump") && !ids({ onFoot: true }).includes("pump"));
 check("squeeze only with the mask on", ids({ onFoot: true, bag: true }).includes("squeeze") && !ids({ onFoot: true }).includes("squeeze"));
 check("radio only when it can be keyed", ids({ radio: true }).includes("radio") && !ids({}).includes("radio"));
+check("talk is held, on the key the keyboard holds", (() => {
+  const b = touchLayout({ onFoot: true, talk: true }).buttons.find((x) => x.id === "talk");
+  return b?.hold === true && b.code === "KeyV" && !ids({ onFoot: true }).includes("talk");
+})());
+check("talk gives way to the cuff, which uses the same key", !ids({ onFoot: true, talk: true, cuff: true }).includes("talk"));
 for (const s of ["naloxone", "bvm", "adjunct", "suction", "oxygen", "fingerstick"]) {
   const l = touchLayout({ session: s, onFoot: true });
   const got = l.buttons.map((b) => b.id);

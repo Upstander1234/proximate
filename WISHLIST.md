@@ -60,7 +60,6 @@ Which list an item sits in is an estimate.
 
 ### Phone and iPad
 - Lighter models and faster loading.
-- Hold-to-talk button.
 - Measure frame rate on a real phone and iPad.
 - A graphic content option in settings, once the game shows enough blood or vomit for it to change anything.
 

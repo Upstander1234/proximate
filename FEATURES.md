@@ -61,6 +61,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## Phone and iPad
 
 - Touch controls: stick, drag to look, buttons and a list menu.
+- A hold-to-talk button on phones and iPads when somebody is close enough to hear.
 - Lighter graphics settings on touch devices.
 - The driving status line stays clear of the touch controls at any text size.
 - Installs to a phone or iPad home screen as an app with its own icon (needs a connection to play).
