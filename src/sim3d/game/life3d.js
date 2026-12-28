@@ -128,6 +128,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   let wearing = lookNow().outfit;
   // First person filmed as a chest-worn camera sees it (render/bodycam.js); the stamp sits under the day bar.
   const bodycam = createBodycam(scene, { settings, stampTop: 128 });
+  third.setChestView(() => bodycam.active);
 
   // Stand at a place: at home, inside by the door; anywhere else, at its street spot
   // facing the building.

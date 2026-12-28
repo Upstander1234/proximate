@@ -596,6 +596,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const senses = createImmersion({ scene, look, world, third, settings, hour: CALL_HOUR, lite: touch });
   // First person filmed as a chest-worn camera sees it (render/bodycam.js).
   const bodycam = createBodycam(scene, { settings });
+  third.setChestView(() => bodycam.active);
   // In first person the body's own arms fold away while the hands-on arms are out.
   third.setHandsShown(() => !!(scenePeople.handsOn?.props.L.n.isEnabled() || scenePeople.handsOn?.props.R.n.isEnabled()));
   const atDriverDoor = () => { const d = doorPoint(), p = foot.position; return Math.hypot(p.x - d.x, p.z - d.z) <= 2.0; };
