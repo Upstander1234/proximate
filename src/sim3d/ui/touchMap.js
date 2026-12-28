@@ -31,6 +31,9 @@ const SESSIONS = {
   // The 12-lead close-up. For a controller: touch taps its own strip instead (call3d.js hides these).
   ecg12: [grip("Stick or peel"), tap("lastwire", "Last wire", "KeyQ"), tap("nextwire", "Next wire", "KeyE"),
     tap("lean", "Lean", "KeyW"), down],
+  vascular: [grip(), tap("item1", "Item 1", "Digit1"), tap("item2", "Item 2", "Digit2"), tap("item3", "Item 3", "Digit3"),
+    tap("item4", "Item 4", "Digit4"), tap("item5", "Item 5", "Digit5"), held("flatter", "Flatter", "KeyQ"),
+    held("steeper", "Steeper", "KeyE"), held("thumb", "Thumb", "Space"), down],
 };
 
 /**

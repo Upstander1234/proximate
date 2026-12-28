@@ -150,6 +150,8 @@ const ITEM = [
   [/^opa_|^adjunct$/, "opa"],
   [/^npa_/, "npa"],
   [/^gluc$/, "glucometer"],
+  [/^iv($|_)/, "iv"],
+  [/^io($|_)/, "io"],
 ];
 
 function minLevel(item, scope) {

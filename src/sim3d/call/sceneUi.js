@@ -443,6 +443,14 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     if (a.children) { const kids = a.children; a.children = () => kids().map((c) => ({ ...c, run: take(c.run) })); }
   }
 
+  /** Actions a separate kit brings (./vascularKit.js): starting one takes the hands off the head too. */
+  function add(list) {
+    const take = (node) => ({ ...node,
+      ...(node.run ? { run: () => { letGo(true); node.run(); } } : {}),
+      ...(node.children ? { children: () => node.children().map(take) } : {}) });
+    ACTIONS.push(...list.map(take));
+  }
+
   // ---- what the patient and the bystander did (A6) ----------------------
   /** A line somebody says out loud: into the feed, and out of their own mouth if a voice is up. */
   function speak(line, toBystander = false) {
@@ -578,7 +586,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     record("dose", { id: "naloxone_in", amount: mg, route: "IN" });
   }
 
-  const api = { ask, update, note, record, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
+  const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,
