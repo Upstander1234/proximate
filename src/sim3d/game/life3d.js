@@ -356,7 +356,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if ((streamAcc += n / 60) >= 0.5) {
       streamAcc = 0;
       const p = foot.position;
-      world.interiors.streamTo(p.x, p.z, { insides: true });
+      world.interiors.streamTo(p.x, p.z, { insides: true, far: pause.farProps });
       world.setVisible(p.x, p.z, pause.distance);
       for (const c of scene.cameras) c.maxZ = pause.distance + 100;
     }

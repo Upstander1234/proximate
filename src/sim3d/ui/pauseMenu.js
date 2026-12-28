@@ -9,6 +9,7 @@ import { KEY_LIST } from "./keyList.js";
 const KEY = "proximate3d.renderDistance";
 export const RENDER_DISTANCES = [150, 300, 600, 1200]; // m
 const DEFAULT_M = 600;
+const FAR_PROPS_M = 600; // from this setting up, a computer also draws street things further out
 
 const load = () => {
   const def = isTouchDevice() ? 300 : DEFAULT_M; // phones and tablets draw less of the city
@@ -93,5 +94,6 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
   }
   document.addEventListener?.("fullscreenchange", () => { if (open) show("main"); }, { signal });
   addEventListener("keydown", (e) => { if (e.code === "Escape" && !e.repeat && !e.defaultPrevented) set(!open); }, { signal });
-  return { get open() { return open; }, get distance() { return distance; }, set, dispose: () => el.remove() };
+  return { get open() { return open; }, get distance() { return distance; },
+    get farProps() { return !isTouchDevice() && distance >= FAR_PROPS_M; }, set, dispose: () => el.remove() };
 }
