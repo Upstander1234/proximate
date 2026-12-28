@@ -107,5 +107,21 @@ for (const [px, pz] of [[0.55, 0], [-0.55, 0], [0, 0.3], [0.1, -0.2], [0.55, 0.4
 }
 check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 0.2).x < 0);
 
+{ // Compressions: rate, depth, recoil (AHA adult: 100 to 120 per minute, 5 to 6 cm, full recoil).
+  const dt = 0.002; let max = 0, min = Infinity, peaks = 0, prev = 0, rising = false;
+  for (let t = 0; t < 60; t += dt) {
+    const v = cprPush(t); max = Math.max(max, v); min = Math.min(min, v);
+    if (v < prev && rising) peaks++;
+    rising = v > prev; prev = v;
+  }
+  check("cpr: depth is 5 to 6 cm", max >= 0.05 && max <= 0.06, max.toFixed(4));
+  check("cpr: full recoil between compressions", min < 1e-6, String(min));
+  check("cpr: 100 to 120 compressions in a minute", peaks >= 100 && peaks <= 120 && Math.abs(peaks - CPR_RATE_PER_MIN) <= 1, String(peaks));
+  check("cpr: still at the start", cprPush(0) === 0);
+  check("cpr: a different rate is honored", Math.abs(Math.max(...Array.from({ length: 3000 }, (_, i) => cprPush(i * 0.002, 100))) - CPR_DEPTH_M) < 1e-3);
+  const half = 60 / CPR_RATE_PER_MIN / 2;
+  check("cpr: half the cycle down, half up", Math.abs(cprPush(half) - CPR_DEPTH_M) < 1e-9 && cprPush(half * 0.5) > 0 && cprPush(half * 0.5) < CPR_DEPTH_M);
+}
+
 console.log(`verifyPeoplePose: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

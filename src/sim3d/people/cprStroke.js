@@ -5,7 +5,7 @@
 /** Compressions per minute. The 2020 AHA adult guideline asks for 100 to 120; the reference
  *  simulation (video IxbzPYRgx10, about 9:00 to 9:15 and 9:20 to 9:35, frame-difference of the
  *  compressor's torso at 30 fps) measured about 104 to 124 per minute, so 110 sits in both. */
-export const CPR_RATE_PER_MIN = 130;
+export const CPR_RATE_PER_MIN = 110;
 /** Compression depth, m. AHA adult: at least 5 cm and no more than 6 cm. The midpoint. */
 export const CPR_DEPTH_M = 0.055;
 /** Fraction of each cycle spent going down. Real compressions are about half down, half
