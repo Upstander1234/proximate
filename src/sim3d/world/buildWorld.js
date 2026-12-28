@@ -1076,6 +1076,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const api = buildWalkUp({ scene, toW, rotY, parent: root,
         material: (key, h) => M(key, h ?? PALETTE.interior),
         collide: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) cols.push(c); return c; },
+        // Solid for things that fall (physics.js), not for the walker, whose feet have their own surface there.
+        solid: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) { c.mesh.checkCollisions = false; cols.push(c); } return c; },
+        // A collider the game has moved: the camera reads the mesh, the physics body has to be laid again.
+        moved: (c) => {
+          c.agg.dispose(); c.mesh.computeWorldMatrix(true);
+          c.agg = new PhysicsAggregate(c.mesh, PhysicsShapeType.BOX, { mass: 0 }, scene);
+          c.agg.shape.filterMembershipMask = 1;
+        },
       }, layout.walkUp);
       api.node.parent = root;
       walkUps.set(id, api);

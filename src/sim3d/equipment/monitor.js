@@ -7,6 +7,7 @@
 import { MeshBuilder, TransformNode, Color3, Vector3, DynamicTexture, StandardMaterial } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 import { createMonitorLogic, ecgSample, plethSample } from "./monitorLogic.js";
+import { LOOSE, RELEASE_M } from "../../world/gravity.js";
 
 const STOWED = { x: -0.72, y: 0.86, z: 0.32 }; // on the curb-side shelf, aft of the jump bag
 const W = 512, H = 320;                          // screen texture, pixels
@@ -104,14 +105,16 @@ function createTones({ getCtx, gain }) {
  * @param {TransformNode} host   the ambulance body it is stowed in
  * @param {object} o.audio       { getCtx: () => AudioContext|null, gain: () => 0..1 }
  */
-export function createMonitor(scene, host, { audio = null, rng = Math.random } = {}) {
+export function createMonitor(scene, host, { audio = null, rng = Math.random, physics = null } = {}) {
   const root = new TransformNode("monitor", scene);
   const { tex, ports } = buildModel(scene, root);
   const logic = createMonitorLogic({ rng });
   const tones = audio ? createTones(audio) : null;
   let where = "stowed", listener = null;
 
-  function stow() { where = "stowed"; root.parent = host; root.position.set(STOWED.x, STOWED.y, STOWED.z); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); }
+  // Put down, it has weight: it drops the last bit and rests on whatever is there (world/physics.js).
+  const weight = physics?.item(root, LOOSE.monitor) ?? null;
+  function stow() { weight?.take(); where = "stowed"; root.parent = host; root.position.set(STOWED.x, STOWED.y, STOWED.z); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); }
   stow();
 
   // Cables: one tube per sensor from its port to where it is on the patient, sagging to the floor.
@@ -228,14 +231,15 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random } =
     root, logic,
     get where() { return where; },
     stow,
-    carry() { where = "carried"; root.parent = null; root.setEnabled(false); drawCables(); },
+    carry() { weight?.take(); where = "carried"; root.parent = null; root.setEnabled(false); drawCables(); },
     /** Carried by somebody whose body is `person` (the partner): it hangs from their right hand. */
-    carryBy(node) { where = "carried"; root.parent = node; root.position.set(0.28, 0.42, 0.05); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); },
+    carryBy(node) { weight?.take(); where = "carried"; root.parent = node; root.position.set(0.28, 0.42, 0.05); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); },
     /** On the floor at (x, z), its screen turned toward `face` (a world point). */
     setDown(x, z, y = 0, face = null) {
-      where = "down"; root.parent = null; root.position.set(x, y, z);
+      weight?.take(); where = "down"; root.parent = null; root.position.set(x, y + (weight ? RELEASE_M : 0), z);
       root.rotation.set(0, face ? Math.atan2(face.x - x, face.z - z) : 0, 0);
       root.setEnabled(true);
+      weight?.drop();
     },
     position() { root.computeWorldMatrix(true); return root.getAbsolutePosition(); },
     /** Where a sensor's far end is: a function returning a world point, or null. */
