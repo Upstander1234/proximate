@@ -29,6 +29,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Talk to your partner from the cab seat; they gesture while they answer.
 - From the cab the partner offers nothing for the patient, and a plan made there starts once they are with the patient.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
+- When you reach them, the family member tells you what they saw change while you drove (breathing, waking or passing out, shaking, being sick, color), or that nothing has that they can tell.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - A shift score with a grade after each call.

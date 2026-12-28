@@ -48,6 +48,14 @@ const SPEAK_COOLDOWN_S = 7, ASK_COOLDOWN_S = 45;
 // How long a question waits, with the crew in earshot, before it counts as ignored. Long enough to
 // finish what your hands are doing and type a line. Gameplay setting.
 export const ANSWER_WAIT_S = 20;
+// The engine settles in the first seconds of a call (consciousness and rate step once or twice by
+// about 7 s on the staged cases), so what they watched starts after that.
+const SETTLE_S = 10;
+// A breathing change somebody could notice, breaths per minute, so a rate sitting on the edge of
+// "slow" is not reported. Gameplay setting.
+const NOTICE_RR = 3;
+// With nothing to report, how long they must have been waiting before saying so. Gameplay setting.
+const RECAP_QUIET_S = 30;
 // Panic moves over seconds, not frames.
 const PANIC_TAU_S = 4;
 // Above this they start asking the crew the same questions. Gameplay setting, placed just under the
@@ -84,8 +92,12 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     pending: null,        // the question still waiting on an answer: { waited, ignored }
     answered: 0,
     ignored: 0,           // questions that went past ANSWER_WAIT_S, answered late or never
+    // What they have watched since they called, until they have told the crew (recap()).
+    watched: { first: null, last: null, stopped: false, woke: false, fit: false, blue: false },
+    recapped: false,
   };
   const Subj = pr.subj[0].toUpperCase() + pr.subj.slice(1);
+  const Poss = pr.poss[0].toUpperCase() + pr.poss.slice(1);
 
   /**
    * One tick. `signs` is patientSigns() output; `t` is the call clock in seconds. `canHear` is
@@ -93,7 +105,8 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
    * question does not go stale while they are out of earshot.
    * @returns {{say:string|null, panic:number, wantDistance:number, interfering:boolean}}
    */
-  function update(signs, t, { crewWorking = false, canHear = true } = {}) {
+  function update(signs, t, { crewWorking = false, canHear = true, seizing = false } = {}) {
+    if (!state.recapped && t >= SETTLE_S) watch(signs, t, seizing);
     const dt = Math.max(0, Math.min(1, t - (state._at ?? t)));
     state._at = t;
 
@@ -167,6 +180,51 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     };
   }
 
+  // Only what a layperson can see: the chest, whether he answers, shaking, sick, color.
+  function watch(signs, t, seizing) {
+    const w = state.watched;
+    const now = { t, stopped: signs.breathing === "none", rr: signs.rr ?? 0, slow: signs.rate === "slow", shallow: signs.breathing === "shallow",
+      level: signs.awake ? 0 : signs.out ? 2 : 1, confused: signs.cons === "confused", vomits: signs.vomits,
+      blue: signs.cyanosis === "mild" || signs.cyanosis === "severe", seizing: !!seizing };
+    w.first ??= now;
+    if (now.stopped && !w.first.stopped) w.stopped = true;
+    if (now.level === 0 && w.last && w.last.level > 0) w.woke = true;
+    if (now.seizing) w.fit = true;
+    if (now.blue) w.blue = true;
+    w.last = now;
+  }
+
+  /**
+   * What happened while the crew were not there to see it, told once. Built only from what watch()
+   * recorded. Null if told already, or if nothing changed and hardly any time has passed (no drive
+   * to speak of).
+   */
+  function recap() {
+    const { first: a, last: b, stopped, woke, fit, blue } = state.watched;
+    if (state.recapped || !a) return null;
+    state.recapped = true;
+    const out = [];
+    if (stopped) out.push(b.stopped ? `${Subj} stopped breathing.` : `${Subj} stopped breathing for a bit, then started again.`);
+    else if (a.stopped && !b.stopped) out.push(`${Subj} started breathing again.`);
+    else if (!a.shallow && b.shallow || !a.slow && b.slow && a.rr - b.rr >= NOTICE_RR) out.push(`${Poss} breathing got really ${b.slow ? "slow" : "shallow"}.`);
+    else if (!b.slow && !b.shallow && !b.stopped && (a.shallow || a.slow && b.rr - a.rr >= NOTICE_RR)) out.push(`${Poss} breathing's picked up.`);
+
+    if (woke) out.push(b.level === 0 ? `${Subj} woke up.` : `${Subj} came round for a minute, then went again.`);
+    else if (b.level > a.level) out.push(b.level === 2 ? (a.level === 0 ? `${Subj} passed out.` : `I can't wake ${pr.obj} at all now.`)
+      : b.confused ? `${Subj} started getting confused.` : `${Subj} got really sleepy.`);
+    else if (a.level === 2 && b.level === 1) out.push(`${Subj} stirred a bit.`);
+
+    if (fit) out.push(b.seizing ? (a.seizing ? `${Subj} ${pr.plural ? "haven't" : "hasn't"} stopped shaking.` : `${Subj} started shaking all over.`)
+      : a.seizing ? `The shaking stopped.` : `${Subj} had a fit, shaking all over, then it stopped.`);
+    if (b.vomits > a.vomits) out.push(`${Subj} threw up.`);
+    if (!a.blue && blue) out.push(b.blue ? `${Poss} lips went gray.` : `${Subj} went gray for a bit.`);
+    else if (a.blue && !b.blue) out.push(`${Poss} color's come back.`);
+
+    if (!out.length && b.t - a.t < RECAP_QUIET_S) return null;
+    state.lastSpokeAt = b.t;
+    return `"${out.length ? out.join(" ") : "Nothing's really changed since I called, not that I can tell."}"`;
+  }
+
   /**
    * The player said something to them that landed. `answered` is the fears that line speaks to
    * (reassuresFamily), so a sentence about the police does nothing for somebody who is only
@@ -196,7 +254,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     return true;
   }
 
-  return { update, reassure, answer, standBack, state, label,
+  return { update, recap, reassure, answer, standBack, state, label,
     get reassured() { return state.reassured; },
     get panic() { return state.panic; } };
 }
