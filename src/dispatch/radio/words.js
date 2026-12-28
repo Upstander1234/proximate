@@ -26,7 +26,8 @@ const sentence = (parts) => (parts.length ? ` Reported ${parts.join(", ")}.` : "
 /** The dispatcher's page to one unit. */
 export function pageText(callsign, incident, place) {
   const type = INCIDENT_TYPES[incident.type]?.label ?? "Unknown problem";
-  return `${callsign}, respond ${PRIORITIES[incident.priority]?.label ?? "Priority 2"} to ${place ?? "an unconfirmed address"} for: ${type.toLowerCase()}.${sentence(reportedLines(incident.reported))}`;
+  const nature = incident.type && incident.type !== "other" ? ` for: ${type.toLowerCase()}` : "";
+  return `${callsign}, respond ${PRIORITIES[incident.priority]?.label ?? "Priority 2"} to ${place ?? "an unconfirmed address"}${nature}.${sentence(reportedLines(incident.reported))}`;
 }
 
 /** What changed on a call a unit is already on, or "" if nothing worth keying up for did. */

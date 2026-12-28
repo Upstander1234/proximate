@@ -268,6 +268,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A recommendation lists the hospitals by drive time, those equipped for the report first (trauma, stroke, cardiac, children).
 - The shift has a time of day and weather (`createDispatch({ startHour, weather })`): rush hour, rain and fog slow every drive and ETA, less for lights and siren.
 - Dispatch Center on the start menu (`src/dispatch/ui/`): a 3D room with a video wall and your console, and a workstation with the phone lines and interview, CAD incident list, record and timeline, unit recommendations and assignment, a live map of the city and its units, the unit roster and the radio. F2 answers, F4 holds, F8 saves the incident, F9 sends the units, Esc looks around the room. Test: `src/scripts/verifyDispatchUi.mjs`.
+- AI crews for every unit (`src/dispatch/radio/`): they copy the page, turn out, drive the roads, report what they find, ask for help or a destination, transport and return, and answer the dispatcher on the radio. Test: `src/scripts/verifyDispatchRadio.mjs`.
+- Dispatch radio on a 3D call (X, or "Radio dispatch" on your own ring): the page is spoken, you send status, typed or held-to-talk reports and police requests, and all of it is filed with the incident. Browser check: `tools/browser/verifyDispatchRadio3d.mjs`.
 
 ## Repo
 

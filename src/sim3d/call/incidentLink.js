@@ -17,7 +17,10 @@ export function linkCall(incident, { call, transport, address, scen, unit = "med
     const onScene = call.state.phase === "onScene";
     const rolling = UNIT_STATUS[phase];
     const at = rolling ? transport.hospital.id : address;
-    incident.post("unit.status", { id: unit, agency: "ems", status: rolling ?? (onScene || past ? "onscene" : "enroute"), at }, t);
+    let status = rolling ?? (onScene || past ? "onscene" : "enroute");
+    // "Patient contact" is the crew's own call on the radio (dispatch/radio/): being on scene does not undo it.
+    if (status === "onscene" && incident.read("unit").byId[unit]?.status === "patientContact") status = "patientContact";
+    incident.post("unit.status", { id: unit, agency: "ems", status, at }, t);
     // Nobody is a casualty of this incident until somebody has reached them.
     if (!onScene && !past) return;
     incident.post("casualty.found", { id, at: address, scen }, t);

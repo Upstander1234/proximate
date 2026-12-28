@@ -1,0 +1,146 @@
+// callRadio.js: the dispatch radio for the crew a person plays on a 3D call. The call's own incident
+// gets the dispatch record: the page, what the crew sends and what dispatch says back. The dispatcher
+// here is the game. It knows what the scenario's dispatch lines said and what comes over the air,
+// nothing else. No Babylon and no DOM; ./radioPanel.js draws it.
+//
+// createCallRadio({ map, incident, scen, scenario, address, state, startHour, police, onLine }) ->
+// null when the map has no such unit, else
+// { options(), send(id), say(text), step(t), log(), incidentId, dispose() }
+//   state()   -> { call: "available"|"enroute"|"onScene", transport: the transport's phase }
+//   police    the call's police response (../../sim3d/call/police.js), or null
+//   onLine    hears every line dispatch puts on the air, to speak and show it
+import { createDispatch, CORE_STATIONS } from "../core/index.js";
+import { attachCrews } from "./index.js";
+import { parseRadioReport } from "../../sim3d/call/radioReport.js";
+import { clockHM } from "../../sim3d/call/callClock.js";
+
+const REPLY_S = [2, 4], COPY_NAG_S = 45, STATUS_CHECK_S = 480; // [G]
+
+/** The reported fields a crew's own words carry, on the hospital patch's vocabulary. */
+export function reportedIn(text) {
+  const { tags, age, sex } = parseRadioReport(text);
+  const info = {};
+  if (tags.has("unresponsive")) info.conscious = "no";
+  else if (/\b(awake|alert|conscious|talking)\b/i.test(text)) info.conscious = "yes";
+  if (tags.has("apneic")) info.breathing = /\bnot breathing|apnei?c|no respirations/i.test(text) ? "none" : "abnormal";
+  else if (/\bbreathing (normally|fine|adequately)\b/i.test(text)) info.breathing = "normal";
+  if (age != null) info.age = age;
+  if (sex) info.sex = sex;
+  return info;
+}
+
+export function createCallRadio({ map, incident, scen, scenario, address, state, startHour = 14, police = null, unit = "medic1", rng = Math.random, onLine = () => {} }) {
+  // The dev maps have their own stations, not the city's.
+  const stations = map.buildings.some((b) => b.vehicles && CORE_STATIONS.includes(b.id)) ? CORE_STATIONS : "all";
+  const dispatch = createDispatch({ map, incident, stations });
+  if (!dispatch.unit(unit)) return null;
+  // The other units are the desk's business; on a call only this crew is on the air.
+  const crews = attachCrews(dispatch, { rng, patients: () => null });
+  crews.claim(unit);
+  const me = crews.crew(unit);
+  const callsign = dispatch.unit(unit).callsign;
+  const replies = [], sent = new Set();
+  let id = null, now = 0, pagedAt = null, arrivedAt = null, nagged = false, checked = false;
+
+  const offRadio = dispatch.on("dispatch.radio", (e) => { if (e.fact.from === "dispatch") onLine(e.fact.text); });
+  const dispatcher = (text) => dispatch.radio({ from: "dispatch", to: unit, kind: "info", incident: id, text });
+  const answer = (text) => replies.push({ at: now + REPLY_S[0] + rng() * (REPLY_S[1] - REPLY_S[0]), text: `${callsign}, ${text}` });
+  const stamp = () => clockHM(startHour, now);
+
+  function page() {
+    // The dispatch lines, not the scenario's title or type: the crew has not seen the patient.
+    const lines = (scenario?.dispatch ?? []).join(" ").replace(/\s*\u2014\s*/g, ", ");
+    const at = dispatch.ring({ at: address, scen, caller: {} }, { t: now });
+    dispatch.answer(at, now);
+    dispatch.heard(at, { address }, now);
+    id = dispatch.create(at, { type: "other", priority: 2 }, now);
+    dispatch.hangUp(at, "dispatcher", now);
+    dispatch.assign(id, unit, now);
+    dispatch.send(id, now);
+    if (lines) { dispatcher(`${callsign}, caller reports: ${lines}`); dispatch.note(id, lines, { t: now }); }
+    me.incident();
+    pagedAt = now;
+  }
+
+  const phase = () => state();
+  const onScene = () => phase().call === "onScene" && ["scene", "loading"].includes(phase().transport);
+
+  /** What this crew can key up and say right now: [{ id, label }]. */
+  function options() {
+    if (!id) return [];
+    const p = phase(), out = [];
+    const add = (oid, label) => { if (!sent.has(oid)) out.push({ id: oid, label }); };
+    if (p.call === "enroute") add("copy", "Copy, responding");
+    if (onScene()) {
+      if (!sent.has("contact")) add("onscene", "On scene");
+      add("contact", "Patient contact");
+    }
+    if (p.transport === "transporting") add("transporting", "Transporting");
+    if (p.transport === "atHospital" || p.transport === "handoff") add("atHospital", "At hospital");
+    if (p.transport === "cleared") add("clear", "Clear and returning");
+    if (police && police.state.phase === "none" && p.call !== "available" && p.transport !== "cleared") out.push({ id: "police", label: "Request police" });
+    return out;
+  }
+
+  function send(oid) {
+    if (!options().some((o) => o.id === oid)) return false;
+    if (oid !== "police") sent.add(oid);
+    const hospital = dispatch.incidentById(id)?.destination;
+    if (oid === "copy") { me.enroute(); answer(`copy, responding at ${stamp()}.`); }
+    else if (oid === "onscene") { me.onScene(); answer(`copy, on scene at ${stamp()}.`); }
+    else if (oid === "contact") { me.contact(); answer(`copy, patient contact at ${stamp()}.`); }
+    else if (oid === "transporting") {
+      const to = dispatch.incident.read("unit").byId[unit]?.at ?? hospital;
+      if (to) me.transporting(to); else me.say("Transporting.");
+      answer(`copy, transporting at ${stamp()}.`);
+    } else if (oid === "atHospital") {
+      me.say("At the hospital.");
+      answer(`copy, at the hospital at ${stamp()}.`);
+    } else if (oid === "clear") {
+      me.clear();
+      answer(`copy, clear at ${stamp()}.`);
+    } else if (oid === "police") {
+      me.request("police");
+      police.request(now); // says dispatch's answer itself
+    }
+    return true;
+  }
+
+  /** The crew's own words, typed or spoken. A status or request said outright is one; anything else is a report. */
+  function say(text) {
+    const words = String(text ?? "").trim();
+    if (!id || !words) return false;
+    const has = (oid) => options().some((o) => o.id === oid);
+    const q = words.toLowerCase();
+    if (/\b(police|pd|law enforcement)\b/.test(q) && /\b(request|need|send|get)\b/.test(q) && has("police")) return send("police");
+    if (/\bpatient contact\b/.test(q) && has("contact")) return send("contact");
+    if (/\bon.?scene\b/.test(q) && q.length < 40 && has("onscene")) return send("onscene");
+    if (/^(copy|responding|en ?route|show us)\b/.test(q) && q.length < 40) return has("copy") ? send("copy") : (me.copy(words), true);
+    if (/\b(clear|available)\b/.test(q) && q.length < 40 && has("clear")) return send("clear");
+    me.report(words, reportedIn(words));
+    answer("copy your report.");
+    return true;
+  }
+
+  function step(t) {
+    now = t;
+    dispatch.step(t);
+    crews.step(t);
+    const p = phase();
+    if (!id && p.call !== "available") page();
+    if (!id) return;
+    if (p.call === "onScene") arrivedAt ??= t;
+    while (replies.length && replies[0].at <= t) dispatcher(replies.shift().text);
+    if (!nagged && p.call === "enroute" && !sent.has("copy") && t - pagedAt > COPY_NAG_S) { nagged = true; dispatcher(`${callsign}, dispatch. Did you copy?`); }
+    const reported = dispatch.radioLog(id).some((r) => r.from === unit && r.kind === "report");
+    if (!checked && !reported && onScene() && t - arrivedAt > STATUS_CHECK_S) { checked = true; dispatcher(`${callsign}, status check.`); }
+  }
+
+  return {
+    options, send, say, step,
+    get incidentId() { return id; },
+    /** The incident's radio traffic, oldest first: [{ t, who, text }]. */
+    log: () => (id ? dispatch.radioLog(id).map((r) => ({ t: r.t, who: r.from === "dispatch" ? "Dispatch" : callsign, text: r.text })) : []),
+    dispose() { offRadio(); crews.dispose(); },
+  };
+}

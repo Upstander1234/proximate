@@ -2,6 +2,9 @@
 // node src/scripts/verifyDispatchRadio.mjs
 import { gameMap } from "../sim3d/world/maps/gameMap.js";
 import { createDispatch } from "../dispatch/core/index.js";
+import { createIncident } from "../incident/incident.js";
+import { createCallRadio } from "../dispatch/radio/callRadio.js";
+import { linkCall } from "../sim3d/call/incidentLink.js";
 import { attachCrews } from "../dispatch/radio/index.js";
 import { readTransmission } from "../dispatch/radio/replies.js";
 import { mulberry32 } from "../mapGraph.js";
@@ -131,6 +134,46 @@ const od = { at: map.callAddress, type: "overdose", scen: "od", patients: 1, haz
   const inc = d.incidentById(id);
   check("its own keys run the incident", inc.status === "cleared" && inc.destination === "harbor-hospital" && inc.reported.breathing.from === "medic1");
   check("and every transmission is filed with the incident", d.radioLog(id).length === 9, String(d.radioLog(id).length));
+}
+
+// The crew a person plays on a 3D call.
+{
+  const incident = createIncident(), heard = [];
+  const state = { call: "available", transport: "scene" };
+  const asked = [];
+  const police = { state: { phase: "none" }, request: (t) => { asked.push(t); police.state.phase = "enroute"; } };
+  const radio = createCallRadio({ map, incident, scen: "od", scenario: { dispatch: ["Male, not waking up."] }, address: map.callAddress, state: () => state, police, rng: mulberry32(3), onLine: (l) => heard.push(l) });
+  let t = 0;
+  const step = (s = 4) => { for (let i = 0; i < s; i++) radio.step(++t); };
+  const link = (status) => incident.post("unit.status", { id: "medic1", agency: "ems", status, at: map.callAddress }, t);
+  step();
+  check("nothing is on the air before the call drops", !radio.incidentId && !radio.options().length && !heard.length);
+  state.call = "enroute"; step(); link("enroute"); step();
+  check("the crew is paged with the dispatch lines and no diagnosis", /respond Priority 2 to .+\./.test(heard[0] ?? "") && /caller reports: Male, not waking up/.test(heard[1] ?? "") && !/overdose|poison/i.test(heard.join(" ")), heard[0]);
+  step(60);
+  check("with no copy, dispatch asks", heard.some((l) => /Did you copy/.test(l)));
+  check("copy is answered", radio.send("copy") && (step(8), /copy, responding at \d\d:\d\d/.test(heard.at(-1))), heard.at(-1));
+  state.call = "onScene"; link("onscene"); step();
+  check("on scene offers contact", radio.options().some((o) => o.id === "contact"));
+  radio.send("contact"); step();
+  // The 3D call's own link to the incident keeps saying the unit is on scene.
+  linkCall(incident, { call: { state: { phase: "onScene" } }, transport: { state: { phase: "scene" } }, address: map.callAddress, scen: "od" })(t);
+  step();
+  check("patient contact is not undone by still being on scene", incident.read("unit").byId.medic1.status === "patientContact");
+  step(500);
+  check("a quiet crew gets a status check", heard.some((l) => /status check/.test(l)));
+  radio.say("24 year old male, unresponsive, breathing slowly, agonal respirations."); step(8);
+  const call = incident.read("dispatch").incidents[radio.incidentId];
+  check("a report in the crew's own words goes on the record", call.reported.conscious?.from === "medic1" && call.reported.breathing?.value === "abnormal", JSON.stringify(call.reported.breathing));
+  radio.say("we need police"); step();
+  check("asking for police on the air sends them", asked.length === 1 && !radio.options().some((o) => o.id === "police"));
+  state.transport = "transporting"; link("transporting"); step();
+  radio.send("transporting"); state.transport = "cleared"; link("clear"); step();
+  check("clearing releases the unit", call.status === "cleared" && !incident.read("dispatch").assigned.medic1, call.status);
+  radio.send("clear"); step(8);
+  check("the history holds both sides", radio.log().some((l) => l.who === "Dispatch") && radio.log().some((l) => l.who === "Medic 1") && /copy, clear/.test(radio.log().at(-1).text));
+  check("the dev map works too", !!createCallRadio({ map: gameMap("slice"), incident: createIncident(), scen: "od", scenario: {}, address: "slice-house1", state: () => state }));
+  radio.dispose();
 }
 
 // What a dispatcher might say.
