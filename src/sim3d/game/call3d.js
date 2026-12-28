@@ -73,6 +73,7 @@ import { createParkedCars } from "../world/parkedCars.js";
 import { createCrowd } from "../people/crowd.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { linkCall } from "../call/incidentLink.js";
+import { createPeopleMemory, rememberIncident, linkCaller } from "../people/memory.js";
 import { createIncident } from "../../incident/incident.js";
 import { closedEdges } from "../../incident/domains/roads.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
@@ -279,6 +280,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const be = pr.plural ? "are" : "is";
   // What this incident's world, medical and agency sides all know (src/incident/).
   const incident = createIncident();
+  // Who on this call already knows the player, unless the setting is off (people/memory.js).
+  const peopleMemory = settings.get().peopleRemember ? createPeopleMemory() : null;
+  if (peopleMemory) rememberIncident(incident, peopleMemory);
+  const casualtyId = `${SCEN_KEY}@${MAP.callAddress}`;
   const call = world ? createSliceCall(scene, {
     map: MAP, scenario: sc.S, address: MAP.callAddress,
     mdtMesh: model ? scene.meshes.find((m) => /Int_Screen/.test(m.material?.name ?? "")) ?? null : null,
@@ -294,7 +299,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const house = world?.rooms.get(MAP.callAddress);
   if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
-  const patientRt = call ? createPatientRuntime(sc, { host: patientHost }) : null;
+  const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: peopleMemory?.about(`caller:${casualtyId}`) }) : null;
   // F12 console: proximate.help().
   if (patientRt) ac.signal.addEventListener("abort", registerPatientSource("3D", () => ({ patient: patientRt.patient })));
   // The call's record: what the player measured, gave or saw, in order. The scene UI
@@ -1668,6 +1673,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       ? (call.state.routeNodes ?? []).map((id) => world.nodeById.get(id)).filter(Boolean) : [];
   };
   const syncIncident = call && transport ? linkCall(incident, { call, transport, address: MAP.callAddress, scen: SCEN_KEY }) : null;
+  const syncCaller = patientRt && peopleMemory ? linkCaller(incident, { family: patientRt.family, casualty: casualtyId, at: MAP.callAddress }) : null;
   // A road closed or opened while driving: the way to the hospital is found again, for the
   // minimap and for a partner who is taking you there.
   incident.on("road", () => {
@@ -1766,7 +1772,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (patientRt && call.state.phase !== "available") {
       // The caller only asks a crew who could answer (call/family.js).
       const caller = scenePeople.bystander?.root.getAbsolutePosition();
-      patientRt.hearingCaller(!!caller && foot.active && Vector3.Distance(foot.position, caller) <= HEARING_M);
+      const inEarshot = !!caller && foot.active && Vector3.Distance(foot.position, caller) <= HEARING_M;
+      patientRt.hearingCaller(inEarshot);
+      syncCaller?.(clock.simTime, inEarshot);
       patientRt.update(n / 60);
       scenePeople.body?.update(patientRt.pres, n / 60, { rt: patientRt, foot, mover, sceneUi });
       // The truck parked outside, or somebody walking up to the patient however they got there.

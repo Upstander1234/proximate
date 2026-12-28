@@ -3,5 +3,6 @@ import { roads } from "./roads.js";
 import { units } from "./units.js";
 import { casualties } from "./casualties.js";
 import { fires } from "./fires.js";
+import { people } from "./people.js";
 
-export const DOMAINS = [roads, units, casualties, fires];
+export const DOMAINS = [roads, units, casualties, fires, people];

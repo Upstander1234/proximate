@@ -239,7 +239,7 @@ Rough names only; check the code before building, since some have shipped.
 - Fireground command, staging areas, accountability and crew assignments.
 
 ### People and AI
-- NPCs remember previous interactions with the player and can develop trust, fear, frustration or familiarity.
+- NPCs other than the caller remember previous interactions with the player too (partners, ED staff, patients seen again, neighbors).
 - Civilians should react to emergencies naturally, including helping, panicking, fleeing, filming, interfering or refusing assistance. Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
 - NPCs should have individual schedules, jobs, homes, relationships and daily routines.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
