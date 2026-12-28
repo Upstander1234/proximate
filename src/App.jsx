@@ -8,7 +8,7 @@ import { isPinned, pinnedReason, pickFallbackDriver, unitScreenShows } from "./e
 import { PI, POCKETS, BAGS, RN, TASKS, STANDARD_BAG_KEYS } from "./gear.js";
 import { enterKit, togglePocket } from "./kitRules.js";
 import { PocketPicker, ImpressionPicker, DiagnosisInput } from "./components/KitPickers.jsx";
-import { ecgReadout, ecgPoints, artPoints, capnoPoints, respPoints } from "./ecg.js";
+import { ecgLiveRead, ecgPoints, artPoints, capnoPoints, respPoints } from "./ecg.js";
 import { DRUGS } from "./data/drugs.js";
 import { PROCS } from "./data/procedures.js";
 import { STOCK_ITEMS, CONSUMES_STOCK, STOCK_CATEGORIES, CATEGORY_LABEL, maxCapacity, defaultLoadout,
@@ -1236,9 +1236,7 @@ const carry=(s)=>{const out=Object.fromEntries(CARRY.map(k=>[k,s[k]]));
 // three sites instead of a bare `ecgReadout()` call, so a fix (or a future
 // scenario's own override) only has to be written once.
 function ecgLiveText(state,v){
-  const ov=(scenOf(state)?.probes||{}).ecg;
-  if(ov){const r=ov(state,v); const t=r?.find||r?.say; if(t) return t;}
-  return ecgReadout(v.ecg,v);
+  return ecgLiveRead(scenOf(state),state,v);
 }
 
 // A scenario's `condition` is either a single key or (F10 — Sandbox multi-

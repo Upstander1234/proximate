@@ -179,3 +179,13 @@ export function respPoints(rr,w=380,h=70){
   for(let x=0;x<=w;x++) pts.push([x,mid-14*Math.sin((x%cyc)/cyc*Math.PI*2)]);
   return pts;
 }
+
+/** How long the base physician takes to read a transmitted 12-lead, in seconds of game time. */
+export const TRANSMIT_READ_S = 15;
+
+/** What a 12-lead reads as: the scenario's own authored finding, else the rhythm's readout. Shared by both games. */
+export function ecgLiveRead(scen, state, v) {
+  const ov = scen?.probes?.ecg;
+  if (ov) { const r = ov(state, v); const t = r?.find || r?.say; if (t) return t; }
+  return ecgReadout(v.ecg, v);
+}
