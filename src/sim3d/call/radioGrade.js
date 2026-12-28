@@ -27,6 +27,7 @@ const SAID_AS = {
   opa: "an oral airway", npa: "a nasal airway", suction: "suctioning",
   headTilt: "a head tilt", jawThrust: "a jaw thrust", recovery: "the recovery position", iv: "an IV", io: "an IO",
   cpr: "CPR", lucas: "mechanical CPR", defib: "defibrillation",
+  aedShock: "an AED shock", cardiovert: "synchronized cardioversion", pacing: "transcutaneous pacing",
 };
 
 /**

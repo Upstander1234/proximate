@@ -64,7 +64,7 @@ Which list an item sits in is an estimate.
 
 ### Procedures not in 3D yet
 - Drugs (draw up and give), IV and IO, fluids.
-- Cardiac arrest: AED, pads, shocks, pacing, capnography, ending resuscitation.
+- Cardiac arrest: your own chest compressions, and a partner who keeps compressing between shocks. A pacer rate you can set (the engine only paces at 70).
 - 12-lead.
 - Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
@@ -168,6 +168,7 @@ Airway pull requests: 38 and 44 are closed (branches kept). 73 is a held draft a
 Wrong today:
 - CPR produces no blood flow to the heart, whatever the quality.
 - Direct pressure or packing on one wound stops the bleeding from every wound, and it stays stopped when the hands come off.
+- A delivered shock stays on the patient and converts every later arrest too (2D and 3D).
 - Hyperventilating a head injury is rewarded.
 - The airway never closes again once opened.
 - Lying a pregnant patient flat raises blood pressure instead of lowering it.

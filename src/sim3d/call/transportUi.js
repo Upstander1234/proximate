@@ -192,7 +192,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
    * vocabulary holds "bvm". Found while building the chart audit, which reads the same ids.
    */
   function treatments() {
-    const TREATMENT_NAMES = { bvm: "bag-mask ventilation", headTilt: "head tilt, chin lift", jawThrust: "jaw thrust", recovery: "the recovery position" };
+    const TREATMENT_NAMES = { bvm: "bag-mask ventilation", headTilt: "head tilt, chin lift", jawThrust: "jaw thrust", recovery: "the recovery position",
+      aedShock: "AED shock", defib: "defibrillation", cardiovert: "synchronized cardioversion", pacing: "transcutaneous pacing", shock: "low-energy shock" };
     return events.filter((e) => e.kind === "dose" || e.kind === "procedure" || (e.kind === "attach" && TREATMENT_NAMES[e.id]))
       .map((e) => ({ ...e, label: TREATMENT_NAMES[e.id] ?? e.id }));
   }

@@ -32,6 +32,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
 - Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
+- Cardiac arrest on the monitor: defib pads (two placements), an AED that analyzes and charges, a manual defibrillator with energy, charge and shock keys, synchronized cardioversion, a pacer you dial up until it captures, capnography, and calling "Clear!".
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
 ### People

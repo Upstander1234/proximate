@@ -437,6 +437,14 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
     add(p, "Spine", RETCH_SPINE * retch);
     add(p, "Head", RETCH_HEAD_X * retch, RETCH_HEAD_Y * retch);
   }
+  // A shock: the muscles in the current's path fire at once, so the trunk arches and the arms jump.
+  // Modeling choice, no anchor.
+  const jerk = clamp(L.jerk ?? 0);
+  if (jerk > 0.001) {
+    add(p, "Spine", -0.22 * jerk); add(p, "Head", -0.2 * jerk);
+    for (const s of ["L", "R"]) { add(p, `UpperArm_${s}`, -0.35 * jerk); add(p, `LowerArm_${s}`, -0.5 * jerk); }
+    p.lift = (p.lift ?? 0) + 0.03 * jerk;
+  }
   return p;
 }
 
