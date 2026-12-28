@@ -37,3 +37,4 @@ and falls back to the 2D picture when it returns null.
 | station_office | station_office.glb | first pass: desk with monitors, file cabinets, whiteboard, window onto the ambulance bay, clock and corkboard |
 | station_breakroom | station_breakroom.glb | first pass: locker, sofa, round table with chairs, kitchen counter with microwave, TV, window and door |
 | station_training | station_training.glb | first pass: window wall, folding tables and chairs, CPR manikins on mats, whiteboard, bag shelves, AED cart |
+| patrol_station | patrol_station.glb | first pass: sofa and coffee table, blank whiteboard, radio chargers, steel shelving with jump bags and AED, counter, desk |
