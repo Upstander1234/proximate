@@ -18,15 +18,22 @@ const BODY_HALF = 0.09;   // half the depth of a supine trunk (call/callStage.js
 const STERNUM = 0.155;     // chest surface above the chest joint, lying face up
 const RECOIL_PER_S = 0.45; // metres per second the chest comes back up
 const SKIN = "#D9A47E", SLEEVE = "#5B7FA6";
+// Where each one happens: the room, the spot on its floor (its Blender script's x, y), and who is on it.
+const PLASTIC = "#E3CDB9";
+const PLACES = {
+  diner: { room: "diner", x: -0.5, y: 2.6, model: "patient_m", look: { skin: SKIN, hair: "#3A2A24", top: "#8A6A48", bottom: "#3A4150", shoes: "#5E4030", hairStyle: "Hair_Short" } },
+  // The first aid course: the plain jointed figure in bald plastic, as the manikin.
+  course: { room: "library", x: -0.3, y: 1.1, look: { skin: PLASTIC, hair: PLASTIC, top: "#6B7280", bottom: "#4B5563", shoes: "#4B5563", hairStyle: "none" } },
+};
 
-async function buildScene(engine, held) {
+async function buildScene(engine, held, place) {
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.055, 0.063, 0.055, 1);
   const hemi = new HemisphericLight("sky", new Vector3(0.2, 1, -0.1), scene);
   hemi.intensity = 0.6; hemi.groundColor = new Color3(0.45, 0.4, 0.35);
   new DirectionalLight("sun", new Vector3(0.5, -0.8, 0.35), scene).intensity = 0.7;
 
-  const room = await LoadAssetContainerAsync(storyScene("diner").url, scene);
+  const room = await LoadAssetContainerAsync(storyScene(place.room).url, scene);
   room.addAllToScene();
   const roomRoot = room.rootNodes[0];
   applyToon(roomRoot, scene);
@@ -34,12 +41,12 @@ async function buildScene(engine, held) {
   // A point in the room's Blender coordinates (tools/blender/story_diner.py: x across, y deep, z up).
   const at = (x, y, z) => Vector3.TransformCoordinates(new Vector3(x, z, -y), roomRoot.getWorldMatrix());
 
-  // The man lies across the open floor in front of the counter stools.
-  const spot = at(-0.5, 2.6, 0);
-  const along = at(0.5, 2.6, 0).subtract(spot).normalize();   // feet to head
-  const near = at(-0.5, 1.6, 0).subtract(spot).normalize();    // toward the player's side
+  // The body lies across open floor.
+  const spot = at(place.x, place.y, 0);
+  const along = at(place.x + 1, place.y, 0).subtract(spot).normalize();   // feet to head
+  const near = at(place.x, place.y - 1, 0).subtract(spot).normalize();    // toward the player's side
 
-  const man = await spawnPerson(scene, { ...randomLook(() => 0.42), build: "a", model: "patient_m", top: "#8A6A48", bottom: "#3A4150" }, { name: "man" });
+  const man = await spawnPerson(scene, { ...randomLook(() => 0.42), ...place.look, build: "a", model: place.model }, { name: "man" });
   man.root.rotationQuaternion = null;
   man.drive(patientPose({ posture: "supine", levels: { out: 1 } }), 1);
   man.root.rotation.set(Math.PI / 2, Math.atan2(along.x, along.z), 0);
@@ -106,7 +113,7 @@ async function buildScene(engine, held) {
   return scene;
 }
 
-export default function CprChest3d({ pressed, onDown, onUp }) {
+export default function CprChest3d({ pressed, onDown, onUp, course = false }) {
   const canvas = useRef(null);
   const held = useRef(null);
   useEffect(() => { held.current = pressed ? held.current ?? performance.now() : null; }, [pressed]);
@@ -114,7 +121,7 @@ export default function CprChest3d({ pressed, onDown, onUp }) {
   useEffect(() => {
     const engine = new Engine(canvas.current, true);
     let scene = null, gone = false;
-    buildScene(engine, held).then((s) => {
+    buildScene(engine, held, course ? PLACES.course : PLACES.diner).then((s) => {
       if (gone) { s.dispose(); return; }
       scene = s;
       engine.runRenderLoop(() => s.render());
@@ -122,7 +129,7 @@ export default function CprChest3d({ pressed, onDown, onUp }) {
     const resize = () => engine.resize();
     window.addEventListener("resize", resize);
     return () => { gone = true; window.removeEventListener("resize", resize); engine.stopRenderLoop(); scene?.dispose(); engine.dispose(); };
-  }, []);
+  }, [course]);
 
   // Space pushes too. The handlers are read through a ref so a re-render never drops a held key.
   const act = useRef({ onDown, onUp });
@@ -141,4 +148,9 @@ export default function CprChest3d({ pressed, onDown, onUp }) {
     <canvas ref={canvas} data-cpr-3d="" onPointerDown={onDown} onPointerUp={onUp} onPointerLeave={onUp} onPointerCancel={onUp}
       style={{ width: "100%", height: "min(52vh, 440px)", display: "block", borderRadius: 6, marginBottom: 8, touchAction: "none", cursor: "pointer", userSelect: "none", outline: "none" }} />
   );
+}
+
+/** The same view for the first aid course check: a manikin, with Dana teaching. */
+export function CprCourse3d(props) {
+  return <CprChest3d {...props} course />;
 }

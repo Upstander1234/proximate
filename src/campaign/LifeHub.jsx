@@ -92,7 +92,7 @@ const MG_BTN = { background: "rgba(11,15,18,0.9)", color: "#fff", border: "1px s
 // produced (choiceOutcome). Skip resolves it exactly as before; cancelling Beatrice's cuff returns to the choices.
 function StoryScene({ g, scene, setScene, set, bar }) {
   const ev = eventById(scene.id);
-  const cprView = useContext(CprViewContext);
+  const cprViews = useContext(CprViewContext);
   if (!ev) return null;
   const mgChoice = scene.mg != null ? ev.choices?.[scene.mg] : null;
   const lines = mgChoice ? (mgChoice.bridge || mgChoice.reply || [])
@@ -147,7 +147,7 @@ function StoryScene({ g, scene, setScene, set, bar }) {
         </div>
       </div>
       {mgChoice && scene.playing && <>
-        {mgChoice.minigame === "cpr" && <CprMinigame View={scene.id === "diner_collapse" ? cprView : null} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
+        {mgChoice.minigame === "cpr" && <CprMinigame View={scene.id === "diner_collapse" ? cprViews?.diner : null} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
           onProgress={NOOP} onFinish={(sum) => finish(scene.mg, sum)} onAbort={() => finish(scene.mg, null)} onHandoff={NOOP} />}
         {mgChoice.minigame === "bp" && <BpMinigame open kind="bp" pat={BEA_PAT} interrupted={false} onResolve={onBp} />}
         <div style={MG_CORNER}><button onClick={() => finish(scene.mg, null)} style={MG_BTN}>Skip</button></div>
@@ -160,13 +160,14 @@ function StoryScene({ g, scene, setScene, set, bar }) {
 // pass attends the session with the lecture result unchanged; a miss gets a word from Dana and an unlimited, free
 // Retry (a new key remounts the minigame so its counts reset). "Step out" leaves without attending.
 function FirstAidCheck({ g, check, setCheck, set }) {
+  const cprViews = useContext(CprViewContext);
   const done = (sum) => {
     if (cprGrade(sum) === "good") { set((s) => attendCourse(s, check.result)); setCheck(null); }
     else setCheck({ ...check, failed: true });
   };
   return (
     <>
-      {!check.failed && <CprMinigame key={check.key} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
+      {!check.failed && <CprMinigame key={check.key} View={cprViews?.course} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
         onProgress={NOOP} onFinish={done} onAbort={() => done(null)} onHandoff={NOOP} />}
       {check.failed && (
         <div style={{ position: "fixed", inset: 0, zIndex: 200, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.8)" }}>
