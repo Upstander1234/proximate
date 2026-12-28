@@ -77,7 +77,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
 
   // The body's own posture rules (pose.js) know four: a seat is an edge, as the bed's is, and
   // lying on the sofa is lying on a bed.
-  const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null });
+  const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, legUp: !!sc.staging.legUp });
   // body.update drives the face and chest, then everyone's posture.
   const body = { info: face.info, anim, update(pres, dt, ctx) { face.update(pres, dt); anim.update(pres, dt, ctx); } };
 

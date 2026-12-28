@@ -29,7 +29,7 @@ const C = {
 };
 // Which material a piece of furniture is drawn in. A prop may name its own.
 const PROP_HEX = {
-  couch: "#6D7A6B", coffeeTable: "#7A5B3E", mattress: "#D6D2C6", dresser: "#7A5B3E", shelf: "#7A5B3E",
+  couch: "#6D7A6B", armchair: "#6D7A6B", coffeeTable: "#7A5B3E", mattress: "#D6D2C6", dresser: "#7A5B3E", shelf: "#7A5B3E",
   fridge: "#D8D6D0", stove: "#8E9195", counter: "#B9B2A4", cabinet: "#C7BEAE", tub: "#EFEDE6",
   toilet: "#EFEDE6", vanity: "#C7BEAE", mirrorCab: "#CFD6D9", tvStand: "#4A4A48", backpack: "#4C5A6B",
   crate: "#A98B5F", dryingRack: "#9FA3A6", diningTable: "#7A5B3E", diningChair: "#7A5B3E",

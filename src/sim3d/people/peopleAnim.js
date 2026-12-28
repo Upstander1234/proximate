@@ -42,7 +42,7 @@ function headTurn(person, world) {
   return [clamp(-Math.atan2(d.y, flat), -0.5, 0.6), clamp(yaw, -1.1, 1.1)];
 }
 
-export function createPeopleAnim({ scene, patient, posture: posture0, facing, bystander, painAt = null }) {
+export function createPeopleAnim({ scene, patient, posture: posture0, facing, bystander, painAt = null, legUp = false }) {
   // The posture can change mid-call: a patient sitting on a sofa gets laid flat on the floor
   // (life/apartmentSearch.js's lower), and the joints have to follow the root or they stay folded
   // into a sofa that is no longer under them.
@@ -157,7 +157,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     const partnerAt = mover && mover.mode !== "seat" ? mover.position : null;
     const ptHead = patient.joints.Head.getAbsolutePosition();
 
-    const pose = patientPose({ posture, levels, t, breath: pres.chest, painAt });
+    const pose = patientPose({ posture, levels, t, breath: pres.chest, painAt, legUp });
     const speaker = t < talkUntil ? (talker === "partner" ? mover?.head : eye) : eye && Vector3.Distance(eye, ptHead) < 3 ? eye : null;
     turnHead(patient, pose, look.pt, speaker, now.awake ? 1 - 0.6 * levels.panic : now.drowsy && t < talkUntil ? 0.4 : 0, dt);
     // Hands on the head: brought to midline, and tipped back for a head tilt (a jaw thrust keeps it neutral).

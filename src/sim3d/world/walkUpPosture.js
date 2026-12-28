@@ -33,6 +33,8 @@ export const SURFACES = {
   // A sofa seat cushion sits at about 0.43 m under a 0.82 m back. Backs onto the -z wall with the
   // coffee table in front of it, so whoever is on it faces the room, +z.
   couch: { seat: 0.43 / 0.82, yaw: 180 },
+  // An armchair cushion at about 0.45 m under a 0.85 m back, facing the room like the couch.
+  armchair: { seat: 0.45 / 0.85, yaw: 180 },
   // A dining chair seat is about 0.45 m under a 0.92 m back. It stands at the living room's +x
   // side, a spare chair out of the nook, turned back across the room toward the sofa: from the
   // chair at (4.15, -2.95) to the coffee table at (1.90, -3.60) is mostly -x and a little -z.
@@ -44,7 +46,7 @@ export const SURFACES = {
 
 /** Which piece each posture is on. A posture absent from this is on the floor. */
 export const POSTURE_PIECE = {
-  bed: "mattress", bedProp: "mattress", bedLegUp: "mattress", bedLeft: "mattress", bedRight: "mattress", bedSit: "mattress", sofaSit: "couch", sofaLie: "couch", chairSit: "diningChair",
+  bed: "mattress", bedProp: "mattress", bedLegUp: "mattress", bedLeft: "mattress", bedRight: "mattress", bedSit: "mattress", sofaSit: "couch", sofaLie: "couch", chairSit: "armchair",
 };
 
 /** The postures that lie flat rather than sit up. pose.js groups them the same way. */
@@ -74,12 +76,13 @@ const facing = (t) => ({ x: -Math.sin(t), z: -Math.cos(t) });
  * Throws on a room or a piece this flat does not have, rather than quietly staging them in the
  * street: a scenario naming a room that is not here is a scenario to fix, not a patient to lose.
  */
-export function walkUpPosture(plan, { room, posture }, build = "a") {
+export function walkUpPosture(plan, { room, posture, seat }, build = "a") {
   const anchor = plan.rooms?.[room];
   if (!anchor) throw new Error(`walkUpPosture: no room "${room}" in this plan`);
   const hip = HIP[build] ?? HIP.a;
   const lying = LYING.has(posture);
-  const pieceId = POSTURE_PIECE[posture] ?? null;
+  // A call that names a hard chair says so with `seat`; a chair is otherwise the armchair.
+  const pieceId = (posture === "chairSit" && seat) || (POSTURE_PIECE[posture] ?? null);
   const base = { floor: anchor.floor, lying, piece: pieceId, onFloor: !pieceId };
 
   if (!pieceId) {
