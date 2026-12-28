@@ -5,7 +5,7 @@ import { WALK_CYCLE_M, SIT_IDLE, SIT_TALK } from "./clipPose.js";
 import { Vector3, Ray, Matrix } from "@babylonjs/core";
 import { basePose, kneelPose, kneelSpot, leanFor, lockedLean, inLeanedSpine, handsTo, torsoFrame, ARM_REACH_M, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
 import { CPR_ARM_STRAIGHT, CPR_MAX_LEAN } from "./cprStroke.js";
-import { descent, stairCarryPose } from "./stairCarry.js";
+import { descent, stairCarryPose, stairBackPose } from "./stairCarry.js";
 import { standIdle } from "./standIdle.js";
 
 const WALK = 1.5;     // m/s, ordinary walking pace
@@ -91,17 +91,18 @@ export function createPartnerMover({ person, seat, door, ground }) {
    * Down a flight behind a stair chair (stairCarry.js). The caller owns where the flight is and how
    * far down it the carry has got; this puts the body there and shows it stepping.
    * @param {object} c  { origin: the first tread's middle on the pitch line, yaw: the way down, steps: how far
-   *   into the flight (fractional), rise, run, hands: the two world points the hands go to }
+   *   into the flight (fractional), rise, run, hands: the two world points the hands go to, back: true for the
+   *   rescuer at the foot end, who faces up the flight and backs down it }
    */
   function carrying(c, dt) {
     const d = descent(c.steps, c), dx = Math.sin(c.yaw), dz = Math.cos(c.yaw);
     pos().set(c.origin.x + dx * d.root.fwd, c.origin.y + d.root.up, c.origin.z + dz * d.root.fwd);
-    person.root.rotation.set(0, c.yaw, 0);
+    person.root.rotation.set(0, c.back ? c.yaw + Math.PI : c.yaw, 0);
     person.root.computeWorldMatrix(true);
     const into = person.root.getWorldMatrix().clone().invert();
     const hands = c.hands?.map((h) => { const v = Vector3.TransformCoordinates(h, into); return [v.x, v.y, v.z]; }) ?? null;
     mode = "carrying";
-    show(stairCarryPose(c.steps, { hands, rise: c.rise, run: c.run }).pose, dt, CARRY_RATE);
+    show((c.back ? stairBackPose : stairCarryPose)(c.steps, { hands, rise: c.rise, run: c.run }).pose, dt, CARRY_RATE);
     return true;
   }
 

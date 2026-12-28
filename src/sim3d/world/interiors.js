@@ -17,6 +17,7 @@ import { walkUpPlan, FLOOR_TO_FLOOR as WALK_UP_FLOOR_H } from "./walkUpPlan.js";
 import { CEILING_HEIGHT_M } from "../../world/units.js";
 import { PLACE_LAYOUTS } from "./places/registry.js";
 import { homeLayout, HOME_PLANS } from "../life/homePlans.js";
+import { storeLayout } from "./storeLayout.js";
 
 export const CEILING_H = CEILING_HEIGHT_M;
 export const WALL_T = 0.15;     // [A] 2x4 stud wall with board both sides
@@ -80,6 +81,8 @@ const LAYOUTS = {
       },
     };
   },
+  // A shop from the street: open floor, a counter and shelving (./storeLayout.js).
+  store: storeLayout,
   // Hospital ground floor: the lobby inside the street door, a corridor down the
   // length of it, and treatment bays off both sides, open to the corridor as a
   // curtain is. The ambulance entrance is the second street door, in the -z wall.
@@ -274,7 +277,8 @@ export function stairSurface(st, lx, lz, feet) {
 
 const BY_TYPE = {
   house: "residence", bungalow: "residence", pencil: "residence", apartment: "corridorBlock",
-  business: "business", shop: "business", restaurant: "business",
+  business: "business", restaurant: "business",
+  shop: "store", "corner store": "store", bodega: "store", pharmacy: "store", "gas station": "store",
   hospital: "hospital", emsStation: "station", fireStation: "station",
   school: "corridorBlock", police: "corridorBlock", office: "corridorBlock",
 };

@@ -34,20 +34,20 @@ Which list an item sits in is an estimate.
 - The world still looks too empty.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
-- More animations: the two-person lift of a patient from the floor onto the cot, the second rescuer at the foot bar of the stair chair and the player's own hands on it. They need reference video (the stair chair carry has it; a supine lift does not).
+- More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
 - First person hands and gear still need checking for clipping at the cot, the kit bags and against walls.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
-- People at places (staff at counters, crews at stations).
+- People at places: crews at stations.
 
 ## 3. Playable for a friend
 
 ### Feel of a call
 - Let the player get the partner to help with the stretcher.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
-- Stair chair: it is built but not in the call. Needs straps, the second rescuer on the stairs, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it (docs/design/animation_reference/stair_carry.md).
+- Stair chair: it is built but not in the call. Needs straps, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it. The real chair sits about 17 degrees from vertical on a 37 degree flight with its tracks at the lower rear; the model hangs them from the top of the back frame, so the model's tracks and `TRACK_RAKE_DEG` need to change together (docs/design/animation_reference/stair_carry.md). Both rescuers' bodies are done (carrier and foot end).
 - After one call is perfect, vary it: who is in the apartment and what they know.
 
 ### Phone and iPad
@@ -99,7 +99,7 @@ Which list an item sits in is an estimate.
 
 ### Story mode (Zero-To-Hero) in 3D
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
-- Chapters, story scenes and story minigames as 3D (they play on the 2D screens over the city today).
+- Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
 - A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
 - Chapter 1's outdoor frequent-flyer calls (the court, the wall by the campus store, the quad benches) staged outside. A PATROL shift swaps an indoor call in for them.
 - The credit union's checking and savings are a separate ledger from the money you spend, so moving or saving there never changes what you can buy.
@@ -111,7 +111,7 @@ Which list an item sits in is an estimate.
 - Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 
 ### Still borrowed from the 2D game (needed before 2D can be deleted)
-- Story screens with no 3D scene of their own run the 2D game over the city: the opening chapters, story scenes, most minigames, the phone, shops, job and course boards and the week and town panels, with their 2D art.
+- Story screens with no 3D scene of their own run the 2D game over the city: most minigames, the phone, shops, job and course boards and the week and town panels, with their 2D art.
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### Only the 2D game has (open it with `?2d` on the web address)
@@ -119,7 +119,6 @@ Which list an item sits in is an estimate.
 - The custom scenario builder.
 - Choosing your level, department, vehicles, partners and bag loadout for a shift.
 - Saves for 2D shifts.
-- Voice commands.
 
 ### 2D game and classic story mode (being replaced by 3D)
 
@@ -155,7 +154,11 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 
 Detail and sources: `docs/physiology-expansion-plan.md`.
 
-Airway pull requests: 38 and 44 are closed (branches kept). 73 is a held draft and yours to finish. Claude sessions should not pick it up, because a safety check stopped that work. Left on it:
+Airway pull requests: 38, 44 and 73 are closed without merging (branches kept). The combined build is on branch `3d-airway-combined` and is yours to finish. Claude sessions should not pick it up, because a safety check stopped that work.
+
+Worth keeping from it (on that branch only): a throat that falls shut as consciousness drops, held open by position, your hands, an airway adjunct or the bag (`src/physio/airwayPatency.js`), with snoring that follows it, its checks (`verifyAirwayPatency.mjs`) and its write-up in `docs/design/3d.md`.
+
+Left on it:
 - The bag-mask jaw lift from 38.
 - The overdose patient reading more awake as gases worsen.
 - Bring over the arrest fix and settle its two failing checks.
@@ -166,6 +169,9 @@ Wrong today:
 - Direct pressure or packing on one wound stops the bleeding from every wound, and it stays stopped when the hands come off.
 - Hyperventilating a head injury is rewarded.
 - The airway never closes again once opened.
+- With almost no breathing, CO2 climbs far too fast (noted in the airway pull requests, not rechecked).
+- The breathing controller has not settled by 60 seconds, so two tick sizes can disagree (same source).
+- An opioid-suppressed patient should not breathe faster as CO2 climbs (same source).
 - Lying a pregnant patient flat raises blood pressure instead of lowering it.
 - One needle cures a tension pneumothorax forever.
 - After a restart of the heart the patient runs "hot" instead of going into shock (recheck).
@@ -292,4 +298,4 @@ If I were choosing only five to add right now:
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others. The shared state is built (`src/incident/`: roads, units, casualties); each new system adds its own file in `src/incident/domains/`.
-- Every Zero-To-Hero story screen now has a first-pass 3D room (`tools/blender/story_<id>.py`, `src/sim3d/life/storyScenes.js`). Still open: load them in the frame and check them in a browser, add detail and lighting, and shrink the heavy stocked scenes (grocery, library, lecture hall, 1 to 2.6 MB) for mobile. Every 3D asset should use real, realistic dimensions.
+- Every Zero-To-Hero story screen now has a first-pass 3D room (`tools/blender/story_<id>.py`, `src/sim3d/life/storyScenes.js`). Chapter scenes use them. Still open: add detail and lighting, and shrink the heavy stocked scenes (grocery, library, lecture hall, 1 to 2.6 MB) for mobile. Every 3D asset should use real, realistic dimensions.

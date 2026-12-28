@@ -15,6 +15,8 @@ import { isWater } from "./maps/region.js";
 import { VertexData, CreateBoxVertexData, Matrix, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 import { worldUVs, surfaceTints } from "../render/surfaces.js";
+import { dressFoliage } from "../render/foliage.js";
+import { treePieces } from "./trees.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
 import { buildWalkUp } from "./walkUp.js";
@@ -130,6 +132,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const m = toonMaterial(scene, `w_${key}`, null, { vertexColors: true });
       const r = FAMILY_RESPONSE[key];
       if (r) { m.roughness = r[0]; m.metallic = r[1]; }
+      dressFoliage(scene, key, m);
       mats.set(key, m);
     }
     return mats.get(key);
@@ -529,13 +532,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     // [G] about one tree to 400 m^2, thinner on a paved plaza.
     const n = Math.min(120, Math.round((w * d) / (bld.park === "plaza" ? 800 : 400)));
     for (let i = 0; i < n; i++) {
-      const p = scatter(), tall = 2.4 + rnd() * 1.4, spread = 1.5 + rnd();
-      if (inBuilding(p.x, p.y, spread)) continue;
-      const trunk = MeshBuilder.CreateCylinder("trunk", { diameter: 0.35, height: tall, tessellation: 6 }, scene);
-      trunk.position.set(p.x, tall / 2, p.z); add(trunk, "trunk", "#6B4F38");
-      const crown = MeshBuilder.CreateIcoSphere("crown", { radius: spread, subdivisions: 1 }, scene);
-      crown.position.set(p.x, tall + 1.2, p.z); add(crown, "leaf", "#4E7A45");
-      deferBox("scol_tree", p.x, 1, p.z, 0.35, 2, 0.35, 0);
+      const p = scatter(), spread = 1.5 + rnd();
+      if (inBuilding(p.x, p.z, spread)) continue;
+      plantTree(p.x, p.z, rnd);
     }
   }
 
@@ -1470,14 +1469,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       }
     }
   }
-  function tree(x, z, rnd) {
-    const tall = 2.4 + rnd() * 1.4, spread = 1.5 + rnd() * 1.5;
-    if (inBuilding(x, z, spread)) return;
-    const trunk = MeshBuilder.CreateCylinder("trunk", { diameter: 0.35, height: tall, tessellation: 6 }, scene);
-    trunk.position.set(x, tall / 2, z); add(trunk, "trunk", "#6B4F38");
-    const crown = MeshBuilder.CreateIcoSphere("crown", { radius: spread, subdivisions: 1 }, scene);
-    crown.position.set(x, tall + 1.2, z); add(crown, "leaf", "#4E7A45");
+  /** A park or woodland tree, built with its chunk and lighter than a street's: seen from far off. */
+  function plantTree(x, z, rnd) {
+    const kind = ["maple", "maple", "zelkova", "pear", "pine"][Math.floor(rnd() * 5)];
+    colored.add(treePieces(kind, rnd, { s: 0.85 + rnd() * 0.4, lod: true }), { x, y: z }, rnd() * Math.PI * 2);
     deferBox("scol_tree", x, 1, z, 0.35, 2, 0.35, 0);
+  }
+  function tree(x, z, rnd) {
+    if (!inBuilding(x, z, 1.5 + rnd() * 1.5)) plantTree(x, z, rnd);
   }
 
   /** Merge what the jobs just made, per material and tile, to keep draw calls low. */

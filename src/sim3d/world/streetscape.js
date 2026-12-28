@@ -16,6 +16,8 @@ export const PARK_CORNER = 9;        // m: no parking closer to a junction [A: 2
 export const PARK_SPACE = 6.2;       // [A] parallel space
 const FLAT_TYPES = new Set(["arterial", "local", "lane", "shoppingStreet"]);
 
+import { treePieces, shrubPieces, CROWN_MAX } from "./trees.js";
+
 const hashSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const seeded = (seed) => { let rs = seed >>> 0; return () => { rs = (rs + 0x6d2b79f5) >>> 0; let t = rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
@@ -144,7 +146,9 @@ export function planStreet(road, { blocked = () => false, hits = () => false, ke
     if (rules.planters) for (let s = s0 + 15; s < s1 - 9; s += 17) if (rnd() < rules.planters) put("planter", side, s, 0.5, {}, 0.8);
     if (rules.carts) for (let s = s0 + 14; s < s1 - 9; s += 19) if (rnd() < rules.carts / 2) put("carts", side, s, 0.55, {}, 0.9);
     if (rules.tree) {
-      for (let s = s0 + CORNER_CLEAR + 1 + rnd() * 4; s <= s1 - CORNER_CLEAR; s += rules.tree * (0.85 + rnd() * 0.3)) put("tree", side, s, 0.65, {}, 0.9);
+      // Some Los Angeles blocks are planted with palms from end to end.
+      const palms = zone === "la" && hashSeed(road.id) % 3 === 0 ? { sp: "palm" } : {};
+      for (let s = s0 + CORNER_CLEAR + 1 + rnd() * 4; s <= s1 - CORNER_CLEAR; s += rules.tree * (0.85 + rnd() * 0.3)) put("tree", side, s, 0.65, palms, 0.9);
     }
   }
 
@@ -167,11 +171,11 @@ export function planStreet(road, { blocked = () => false, hits = () => false, ke
 
 // How a prop may give way to a wall behind it, in the order tried: [inset from the curb, changes].
 // Crowns: s scales the radius, dz moves the crown toward the road (never further than the widest
-// crown already reaches). Poles: arm moves the crossarms and wires toward the road.
-const CROWNS = [[1, 0], [1, 0.5], [0.75, 0.6], [0.55, 0.8], [0.4, 0.9]];
+// crown already reaches, ./trees.js CROWN_MAX). Poles: arm moves the crossarms and wires toward the road.
+const CROWNS = [[1, 0], [0.75, 0.6], [0.55, 1.1], [0.4, 1.5]];
 const MIN_INSET = { bin: 0.38, bench: 0.35, planter: 0.3, news: 0.28, mail: 0.34, vending: 0.42, carts: 0.43, aframe: 0.35, nobori: 0.45, lamp: 0.25, hydrant: 0.28, shelter: 0.65 };
 function placements(k, inset) {
-  if (k === "tree") return [...CROWNS.map(([s, dz]) => [inset, { s, dz }]), [0.45, { s: 0.4, dz: 1 }]];
+  if (k === "tree") return [...CROWNS.map(([s, dz]) => [inset, { s, dz }]), [0.45, { s: 0.4, dz: 1.5 }]];
   if (k === "yardTree") return CROWNS.map(([s]) => [inset, { s }]).filter((_, i, a) => i === 0 || a[i][1].s !== a[i - 1][1].s);
   if (k === "pole") return [[inset, {}], [inset, { arm: 0.4 }], [inset, { arm: 0.75 }], [0.2, { arm: 0.8 }]];
   const near = MIN_INSET[k];
@@ -234,32 +238,14 @@ export function planYard(house, { blocked = () => false, hits = () => false, kee
 
 // ---- What each thing looks like: pieces for ./detailMesh.js, base on the sidewalk ----
 
-const M = "fx_metal", T = "fx_trim", L = "fx_leaf";
+const M = "fx_metal", T = "fx_trim";
+const STREET_TREES = ["maple", "maple", "zelkova", "pear"];
+const YARD_TREES = ["maple", "apple", "apple", "pear", "pine"];
 const Y = CURB_Y;
 const box = (k, c, x0, x1, y0, y1, z0, z1) => ({ k, c, b: [x0, x1, Y + y0, Y + y1, z0, z1] });
 const cyl = (k, c, cx, cz, r, y0, y1, n = 8) => ({ k, c, cyl: [cx, cz, r, Y + y0, Y + y1], n });
 const cone = (k, c, cx, cz, r, y0, y1, n = 8) => ({ k, c, cone: [cx, cz, r, Y + y0, Y + y1], n });
 
-/** A rough ball of leaves: an icosahedron split once, each corner pushed in or out. */
-function leafBall(c, cx, cy, cz, r, rnd, split = true) {
-  const g = (1 + Math.sqrt(5)) / 2;
-  const unit = (v) => { const n = Math.hypot(...v); return v.map((x) => x / n); };
-  const v = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map(unit);
-  let f = [[0,11,5], [0,5,1], [0,1,7], [0,7,10], [0,10,11], [1,5,9], [5,11,4], [11,10,2], [10,7,6], [7,1,8], [3,9,4], [3,4,2], [3,2,6], [3,6,8], [3,8,9], [4,9,5], [2,4,11], [6,2,10], [8,6,7], [9,8,1]];
-  if (split) {
-    const mids = new Map();
-    const mid = (i, j) => {
-      const key = i < j ? `${i},${j}` : `${j},${i}`;
-      if (!mids.has(key)) mids.set(key, v.push(unit(v[i].map((x, n) => x + v[j][n]))) - 1);
-      return mids.get(key);
-    };
-    f = f.flatMap(([a, b, d]) => { const ab = mid(a, b), bd = mid(b, d), da = mid(d, a); return [[a, ab, da], [b, bd, ab], [d, da, bd], [ab, bd, da]]; });
-  }
-  const at = v.map(([x, y, z]) => { const k = r * (0.82 + rnd() * 0.36); return [cx + x * k, Y + cy + y * k * 0.85, cz + z * k]; });
-  return { k: L, c, tris: f.flat().map((i) => at[i]), in: [cx, Y + cy, cz] };
-}
-
-const LEAVES = ["#4E7A45", "#5C8548", "#466B3C", "#6B8A3F"];
 const NEWS = ["#2F5D8C", "#9A3B33", "#D0A62C", "#2E3236"];
 const AWN = ["#8E3B36", "#2F4A3A", "#23457A", "#C98A2B"];
 
@@ -268,8 +254,9 @@ export function propBounds(p) {
   const out = [];
   for (const q of propPieces(p)) {
     if (q.b) { if (q.b[3] > CURB_Y + 0.05) out.push([q.b[0], q.b[1], q.b[4], q.b[5]]); continue; }
-    if (q.tris) {
-      const xs = q.tris.map((v) => v[0]), zs = q.tris.map((v) => v[2]);
+    if (q.tris || q.mesh) {
+      const xs = q.tris ? q.tris.map((v) => v[0]) : q.mesh.p.filter((_, i) => i % 3 === 0);
+      const zs = q.tris ? q.tris.map((v) => v[2]) : q.mesh.p.filter((_, i) => i % 3 === 2);
       out.push([Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]);
       continue;
     }
@@ -289,28 +276,14 @@ export function propPieces(p) {
       box(T, "#E9E4C9", -0.15, 0.15, 7.27, 7.3, 1.56, 2.04),
     ];
     case "tree": {
-      const tall = 2.5 + rnd() * 0.9, leaf = pick(LEAVES), r = (1.2 + rnd() * 0.6) * (p.s ?? 1);
-      const lean = Math.min(p.dz ?? 0, Math.max(0, 1.8 - r)); // m toward the road
-      const crown = [
-        box(T, "#4A3B2C", -0.55, 0.55, 0, 0.015, -0.5, 0.5),
-        cyl(T, "#5E4632", 0, 0, 0.13, 0, tall, 6),
-        leafBall(leaf, 0, tall + r * 0.7, 0, r, rnd),
-        leafBall(leaf, (rnd() - 0.5) * r, tall + r * 1.35, (rnd() - 0.5) * r * 0.6, r * 0.75, rnd, false),
-        leafBall(leaf, (rnd() - 0.5) * r * 1.4, tall + r * 0.55, (rnd() - 0.5) * r * 0.6, r * 0.65, rnd, false),
-      ];
-      if (lean) for (const ball of crown.slice(2)) { for (const t of ball.tris) t[2] += lean; ball.in[2] += lean; }
-      return crown;
+      // Its own stream for the shape, so the crown's scale and lean do not change the kind.
+      const kind = p.sp ?? pick(STREET_TREES), s = p.s ?? 1;
+      const lean = Math.min(p.dz ?? 0, Math.max(0, CROWN_MAX - CROWN_MAX * s)); // m toward the road
+      return [box(T, "#4A3B2C", -0.55, 0.55, 0, 0.015, -0.5, 0.5), ...treePieces(kind, rnd, { base: Y, s, lean })];
     }
-    case "yardTree": {
-      // Grows from the ground, not the sidewalk.
-      const tall = 1.8 + rnd() * 1.6, leaf = pick(LEAVES), r = (1.3 + rnd() * 1.1) * (p.s ?? 1);
-      return [
-        { k: T, c: "#5E4632", cyl: [0, 0, 0.14, 0, tall], n: 6 },
-        leafBall(leaf, 0, tall + r * 0.6 - Y, 0, r, rnd),
-        leafBall(leaf, (rnd() - 0.5) * r, tall + r * 1.2 - Y, (rnd() - 0.5) * r, r * 0.7, rnd, false),
-      ];
-    }
-    case "shrub": return [-0.45, 0, 0.45].slice(0, 2 + (p.v % 2)).map((x) => leafBall(pick(LEAVES), x, 0.3 - Y + rnd() * 0.1, 0, 0.3 + rnd() * 0.14, rnd, false));
+    case "yardTree": // Grows from the ground, not the sidewalk.
+      return treePieces(p.sp ?? pick(YARD_TREES), rnd, { s: (p.s ?? 1) * (0.75 + rnd() * 0.25) });
+    case "shrub": return [-0.45, 0, 0.45].slice(0, 2 + (p.v % 2)).map((x) => shrubPieces(rnd, x, 0, 0, 0.3 + rnd() * 0.14));
     case "shed": {
       const c = pick(["#8A6A48", "#9C988F", "#6F8791", "#8E3B36"]);
       return [{ k: T, c, b: [-1.2, 1.2, 0, 2.0, -0.95, 0.95] }, { k: M, c: "#5A5E63", b: [-1.35, 1.35, 2.0, 2.14, -1.1, 1.1] },
@@ -391,7 +364,7 @@ export function propPieces(p) {
       ]);
     }
     case "planter": return [box(T, "#9C988F", -0.6, 0.6, 0, 0.48, -0.25, 0.25), box(T, "#4A3B2C", -0.54, 0.54, 0.48, 0.5, -0.2, 0.2),
-      ...[-0.36, 0, 0.36].map((x) => leafBall(pick(LEAVES), x, 0.62, 0, 0.24, rnd, false))];
+      ...[-0.36, 0, 0.36].map((x) => shrubPieces(rnd, x, Y + 0.45, 0, 0.22))];
     default: return [];
   }
 }

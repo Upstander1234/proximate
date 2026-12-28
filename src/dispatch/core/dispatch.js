@@ -20,12 +20,23 @@ import { RELEASED } from "../../incident/domains/dispatch.js";
 import { createGeo } from "./geo.js";
 import { buildRoster, unitRecord, CORE_STATIONS } from "./roster.js";
 import { recommend } from "./recommend.js";
+import { coverageCost } from "../generate/coverage.js";
+import { hospitalsFor } from "../generate/hospitals.js";
+import { trafficAt } from "../generate/clock.js";
+import { SIREN_TRAFFIC_SHARE } from "../generate/travel.js";
 import { INCIDENT_TYPES, PRIORITIES, UNIT_KINDS, UNIT_STATUS_LABELS } from "./types.js";
 
 const copy = (x) => (x === undefined ? undefined : structuredClone(x));
 
-export function createDispatch({ map, incident = createIncident(), stations = CORE_STATIONS } = {}) {
-  const geo = createGeo(map, { closed: () => closedEdges(incident) });
+export function createDispatch({ map, incident = createIncident(), stations = CORE_STATIONS, startHour = 14, weather = "clear" } = {}) {
+  // The shift's clock and sky: what the traffic on the roads and the calls that come in go by.
+  const hourAt = (t) => (startHour + t / 3600) % 24;
+  const weatherNow = () => (typeof weather === "function" ? weather() : weather);
+  const geo = createGeo(map, { closed: () => closedEdges(incident), slow: (code3) => roadSlowdown(code3) });
+  const roadSlowdown = (code3) => {
+    const traffic = trafficAt(hourAt(now), weatherNow());
+    return code3 ? 1 + (traffic - 1) * SIREN_TRAFFIC_SHARE : traffic;
+  };
   const data = () => incident.read("dispatch");
   const unitState = (id) => incident.read("unit").byId[id];
   const positions = new Map(), trips = new Map(), arriveListeners = new Set();
@@ -223,8 +234,16 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
 
   function recommendFor(id) {
     const inc = need(data().incidents, id, "incident");
-    if (!inc.address) return { needs: [], short: [] };
-    return recommend(inc.type, units(), { incident: id, eta: (u) => eta(u.id, inc.address), stationName: (s) => geo.placeOf(s)?.name ?? s });
+    if (!inc.address) return { needs: [], short: [], add: [], reasons: [], priority: null, divert: [], mutualAid: [], hospitals: [] };
+    const homes = [...new Set(Object.values(data().roster).filter((u) => u.kind === "ambALS" || u.kind === "ambBLS").map((u) => geo.placeOf(u.home)?.node))];
+    const coverage = (free) => coverageCost(map, free.filter((u) => u.pos).map((u) => ({ id: u.id, node: geo.nearestNode(u.pos).id })), { homes, hour: hourAt(now), closed: closedEdges(incident) });
+    const reported = Object.fromEntries(Object.entries(inc.reported).map(([k, v]) => [k, v.value]));
+    const hospitals = hospitalsFor(map, geo.placeOf(inc.address).node, { type: inc.type, age: reported.age, hour: hourAt(now), weather: weatherNow(), closed: closedEdges(incident) });
+    const advice = recommend(inc.type, units(), {
+      incident: id, reported, priority: inc.priority, coverage, eta: (u) => eta(u.id, inc.address),
+      priorityOf: (other) => data().incidents[other]?.priority, stationName: (s) => geo.placeOf(s)?.name ?? s,
+    });
+    return { ...advice, hospitals };
   }
 
   /** What a crew has been told. Their own findings are theirs; nothing here reads the patient. */
@@ -291,6 +310,9 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
   return {
     incident, map, geo,
     get time() { return now; },
+    get hour() { return hourAt(now); },
+    get weather() { return weatherNow(); },
+    hourAt,
     on: (type, fn) => incident.on(type, fn),
     ring, answer, hold, hangUp, line, heard,
     create, link, report, note, destination, close,

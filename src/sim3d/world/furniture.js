@@ -2,6 +2,7 @@
 // plain boxes in the building's local frame. Sizes are [A] ordinary furniture.
 // Each piece is [x, z, width (x), depth (z), height, color, lift].
 import { PLACES } from "./places/registry.js";
+import { storePieces } from "./storeLayout.js";
 
 const WOOD = "#8A6A48", CLOTH = "#4F6070", METAL = "#8C9298", WHITE = "#E4E6E2", DARK = "#3A3F45", RED = "#8E3B36";
 
@@ -30,6 +31,7 @@ const PLANS = {
     for (let x = q + 1.3; x < X - 1.2; x += 2.4) out.push([x, -Z + 1.1, 0.95, 2.0, 0.5, CLOTH], [x, -Z + 1.1, 0.95, 2.0, 0.12, CLOTH, 1.5], ...(Math.abs(x - (X - 4)) > 1 ? [[x, -0.45, 0.6, 0.55, 1.9, METAL]] : [])); // none across the door
     return out;
   },
+  store: (X, Z, rooms, layout) => storePieces(layout),
   business(X, Z) {
     const out = [];
     for (let x = -X + 7; x < X - 7; x += 2.4) out.push([x, 0, 0.5, Math.max(1, 2 * Z - 3.6), 1.5, METAL]);
@@ -85,6 +87,6 @@ export function furnitureFor(layout) {
     if (side === "px") keep.push([X - 1.5, X, g0, g1]); else if (side === "mx") keep.push([-X, -X + 1.5, g0, g1]);
     else if (side === "pz") keep.push([g0, g1, Z - 1.5, Z]); else keep.push([g0, g1, -Z, -Z + 1.5]);
   }
-  return (PLANS[layout.plan]?.(X, Z, layout.rooms) ?? []).filter(([x, z, w, d]) =>
+  return (PLANS[layout.plan]?.(X, Z, layout.rooms, layout) ?? []).filter(([x, z, w, d]) =>
     Math.abs(x) + w / 2 <= X && Math.abs(z) + d / 2 <= Z && !keep.some((k) => hits(x, z, w, d, ...k)));
 }

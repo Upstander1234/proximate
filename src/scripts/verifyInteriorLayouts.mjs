@@ -86,6 +86,7 @@ const at = (r, p) => !!r.seen[r.iz(p.z) * r.nx + r.ix(p.x)];
 const CASES = [
   ["house", { w: 12, d: 10 }], ["house", { w: 9, d: 8 }], ["house", { w: 16, d: 13 }],
   ["business", { w: 22, d: 16 }], ["business", { w: 16, d: 12 }],
+  ["shop", { w: 6, d: 10 }], ["corner store", { w: 14, d: 12 }],
   ["hospital", { w: 70, d: 45 }], ["hospital", { w: 50, d: 34 }],
   ["emsStation", { w: 30, d: 22 }], ["fireStation", { w: 34, d: 24 }],
   ["school", { w: 60, d: 40 }], ["police", { w: 26, d: 20 }], ["apartment", { w: 24, d: 18 }],

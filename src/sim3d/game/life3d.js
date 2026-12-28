@@ -409,7 +409,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if ((saveAcc += n / 60) >= SAVE_EVERY_S) { saveAcc = 0; onSave(g); }
     scene.render();
   });
-  on("resize", () => engine.resize());
+  on("resize", () => { engine.resize(); if (away) scene.render(); }); // a story screen may show the city behind it
 
   if (devBridge) window.__proximateLife = { get g() { return g; }, set, places, index, world, foot, third, menu, story, hud, lifeClock, standAt, scene };
 

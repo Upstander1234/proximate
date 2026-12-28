@@ -6,7 +6,8 @@ import { buildRoadGraph, route } from "../../sim3d/traffic/traffic.js";
 const CODE3 = 1.2;
 const OFF_ROAD_MS = 6; // [G] the last stretch between the street and a door
 
-export function createGeo(map, { closed = () => null } = {}) {
+// slow(code3): what the hour's traffic and the weather multiply a drive by.
+export function createGeo(map, { closed = () => null, slow = () => 1 } = {}) {
   const graph = buildRoadGraph(map);
   const nodes = new Map(map.nodes.map((n) => [n.id, n]));
   const buildings = new Map(map.buildings.map((b) => [b.id, b]));
@@ -39,7 +40,7 @@ export function createGeo(map, { closed = () => null } = {}) {
     const a = nearestNode(from), b = place ? nodes.get(place.node) : nearestNode(end);
     const path = a.id === b.id ? [] : route(graph, a.id, b.id, closed());
     if (!path) return null;
-    const factor = code3 ? CODE3 : 1;
+    const factor = (code3 ? CODE3 : 1) / slow(code3);
     const legs = [];
     const leg = (p, q, speed) => { const len = Math.hypot(q.x - p.x, q.y - p.y); if (len > 0.01) legs.push({ a: { x: p.x, y: p.y }, b: { x: q.x, y: q.y }, len, speed }); };
     leg(from, a, OFF_ROAD_MS);
