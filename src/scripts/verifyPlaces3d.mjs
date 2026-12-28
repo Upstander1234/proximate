@@ -1,7 +1,7 @@
 // verifyPlaces3d.mjs: every place a call can happen (../sim3d/world/places/) gets a building,
 // its pieces stay where they belong, and nobody is put inside one of them. No browser.
 import { gameMap } from "../sim3d/world/maps/gameMap.js";
-import { PLACES, PLACE_STAGING } from "../sim3d/world/places/registry.js";
+import { PLACES, PLACE_STAGING, streetFrame } from "../sim3d/world/places/registry.js";
 import { interiorLayout } from "../sim3d/world/interiors.js";
 import { planDoor, walkWorld } from "../sim3d/world/doors.js";
 import { loadScenario } from "../sim3d/call/scenario3d.js";
@@ -25,16 +25,27 @@ for (const p of Object.values(PLACES)) {
   const called = gameMap("city", p.id);
   check(`${p.id}: the call goes there`, called.callAddress === id && called.callPlace === p.id);
 
-  // The footprint the game builds, after the street door is placed.
-  const plan = planDoor({ ...b, pos, footprint: b.footprint, floors: b.floors ?? 1 }, world);
-  const fp = plan && !plan.unreached ? plan.footprint : b.footprint;
-  const X = fp.w / 2, Z = fp.d / 2;
-  const items = p.items(X, Z), stage = p.stage(X, Z);
+  // Indoors, the footprint the game builds after the street door is placed; outside, the frame
+  // facing the street.
   const indoors = !!p.layout;
+  const plan = indoors ? planDoor({ ...b, pos, footprint: b.footprint, floors: b.floors ?? 1 }, world) : null;
+  const fp = plan && !plan.unreached ? plan.footprint : b.footprint;
+  const frame = indoors ? { X: fp.w / 2, Z: fp.d / 2 } : streetFrame(map, b);
+  const { X, Z } = frame;
+  const items = p.items(X, Z, frame), stage = p.stage(X, Z, frame);
   if (indoors) {
     const L = interiorLayout(p.id, fp, b.floors ?? 1, plan?.door);
     const out = items.filter((i) => Math.abs(i.x) + i.w / 2 > L.X + 1e-6 || Math.abs(i.z) + i.d / 2 > L.Z + 1e-6);
     check(`${p.id}: every piece is inside the walls`, !out.length, JSON.stringify(out[0]));
+  }
+  if (!indoors) {
+    // Outside: past our own wall, inside no other building, and off the roadway unless the call
+    // is in it (inRoad).
+    for (const [who, q, r] of [["the patient", stage.patient, 0.3], ["the other person", stage.bystander, 0.3], ["the player", stage.player, 0.3], ["the partner", stage.partner, 0.3], ...items.map((i, n) => [`piece ${n + 1}`, i, Math.min(i.w, i.d) / 2])]) {
+      const w = frame.toW(q.x, q.z);
+      check(`${p.id}: ${who} is outside every building`, !world.blockedBy(w.x, w.y, null, r - 0.05), `${q.x.toFixed(1)},${q.z.toFixed(1)}`);
+      if (!p.inRoad) check(`${p.id}: ${who} is off the roadway`, q.x + r <= X + frame.curb + 0.05, `${(q.x - X).toFixed(1)} m out, curb ${frame.curb.toFixed(1)}`);
+    }
   }
   const solid = items.filter((i) => !i.lift && i.h > 0.2);
   const inPiece = (q, r) => solid.find((i) => Math.abs(q.x - i.x) < i.w / 2 + r && Math.abs(q.z - i.z) < i.d / 2 + r);
