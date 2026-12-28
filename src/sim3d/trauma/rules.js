@@ -3,6 +3,7 @@
 // (tools/browser/verifyTraumaRules.mjs). Nothing here writes physiology: the sessions call the 2D
 // game's own procedures (directPressure, pack) once the hands have done the work.
 import { woundDef } from "../../physio/wounds.js";
+import { ankleFinding } from "../../campaign/ankle.js";
 
 export const LIMBS = ["armR", "armL", "legR", "legL"];
 export const SITE_NAME = { armR: "right arm", armL: "left arm", legR: "right thigh", legL: "left thigh",
@@ -119,5 +120,52 @@ export function createTourniquet() {
     },
     /** The artery under it is closed. */
     get occluding() { return this.placed && angle >= turnsNeeded(tight) - 1e-9; },
+  };
+}
+
+// ── Splint ──────────────────────────────────────────────────────────────
+/** Limbs that want immobilizing: a deformity or swelling the conditions declare, or a sprained ankle. */
+export function splintable(conditions = [], condKey = null) {
+  const all = Object.assign({}, ...conditions.map((c) => c?.wounds ?? {}));
+  const out = Object.entries(all)
+    .filter(([loc, w]) => LIMBS.includes(loc) && ["deformity", "swelling", "tenderness"].includes(w.type))
+    .map(([loc, w]) => ({ loc, type: w.type, side: sideOfNote(w.note), name: SITE_NAME[loc] }));
+  if (ankleFinding(condKey, "legR")) {
+    out.push({ loc: "ankleR", type: "sprain", side: "right", name: "right ankle" });
+  }
+  return out;
+}
+
+// Length of the padded splint used on each place, meters: a long board for a leg, a folded SAM
+// splint for an arm or an ankle. [A]
+export const splintLength = (loc) => (loc.startsWith("leg") ? 0.9 : loc.startsWith("arm") ? 0.45 : 0.5);
+// It has to reach this far past the injury both ways, and a tie has to sit this far off it. [A]
+export const SPLINT_MARGIN_M = 0.1, TIE_CLEAR_M = 0.06;
+// A tie that holds without cutting off the limb below it, as a share of the pull. [G]
+export const SNUG_MIN = 0.4, SNUG_MAX = 0.85;
+
+/** A splint laid along a limb and tied to it. Places are meters from the injury, toward the trunk. */
+export function createSplint(length) {
+  let at = null;
+  const ties = [];
+  const good = (t) => t.snug >= SNUG_MIN && t.snug <= SNUG_MAX;
+  return {
+    length, ties,
+    get at() { return at; }, get laid() { return at != null; },
+    lay(c) { at = c; },
+    get covers() { return at != null && Math.abs(at) <= length / 2 - SPLINT_MARGIN_M; },
+    /** The tie under the hand at `d`, or a new one there. Null off the end of the splint. */
+    tie(d) {
+      if (at == null || Math.abs(d - at) > length / 2) return null;
+      let t = ties.find((x) => Math.abs(x.d - d) < 0.035);
+      if (!t && ties.length < 6) ties.push(t = { d, snug: 0 });
+      return t ?? null;
+    },
+    pull(t, px) { t.snug = Math.max(0, Math.min(1, t.snug + px / STRAP_PX)); },
+    /** It holds the injury still: long enough both ways, tied above and below, neither slack nor cutting. */
+    get holds() {
+      return this.covers && ties.every((t) => t.snug <= SNUG_MAX)
+        && ties.some((t) => good(t) && t.d >= TIE_CLEAR_M) && ties.some((t) => good(t) && t.d <= -TIE_CLEAR_M);
+    },
   };
 }
