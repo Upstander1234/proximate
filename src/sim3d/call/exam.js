@@ -31,7 +31,7 @@ import { skinByTouch, TOO_DIM } from "./patientLight.js";
  * `region` is the 2D library's own region key, so the acts are looked up and
  * not listed here. Head and airway are missing on purpose: pupils, the airway
  * look and AVPU are each their own step in the medical menu already, and the
- * only remaining head act (the stroke screen) sits at the top of the sweep.
+ * stroke check is too, so the head only shows for a provider with more to do there.
  */
 export const SWEEP = [
   { id: "sweep_head", label: "Head and face", region: "head" },
@@ -50,7 +50,8 @@ export const SWEEP = [
 // has as "look"; askThirst is a question and belongs in the interview, not in a
 // pair of hands running down a body. fetalHeartTones stays: it answers honestly for
 // a patient who is not pregnant, and ruling it out is itself a finding worth filing.
-const ELSEWHERE = new Set(["loc", "pupils", "airwayLook", "skin", "cyan", "lungs", "heart",
+// The stroke screen is done on the patient, step by step (./strokeCheck.js).
+const ELSEWHERE = new Set(["loc", "pupils", "airwayLook", "skin", "cyan", "lungs", "heart", "strokeScreen",
   "bpR", "bpL", "breathingCheck", "askThirst"]);
 
 /** Every assessment act a region has, at or below `maxLevel`, minus the ones on the menu elsewhere. */
