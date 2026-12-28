@@ -58,6 +58,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Touch controls: stick, drag to look, buttons and a list menu.
 - Lighter graphics settings on touch devices.
 - The driving status line stays clear of the touch controls at any text size.
+- Installs to a phone or iPad home screen as an app with its own icon (needs a connection to play).
 - A build finds its models, pictures and sounds when hosted in a subfolder.
 
 ## Story mode in 3D (development page only)
