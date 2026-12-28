@@ -1,12 +1,13 @@
 # Zero-To-Hero story scene: the university library study floor (2D screen public/assets/backgrounds/life/library.jpg).
 #   blender -b -P tools/blender/story_library.py -- [--preview out.png]
 # Writes public/models/story/library.glb. Real dimensions: tables 1.6 x 0.8 x 0.74 m, chairs 0.45 m seat, bookcases 2.1 m.
+import math
 import os
 import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, bookcase, box, cam_marker, chair, cyl, desk, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
+from story_common import PREVIEW, polyhaven, bookcase, box, cam_marker, chair, cyl, desk, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
 
 reset_scene()
 rng = random.Random(11)
@@ -36,11 +37,8 @@ for row, x in enumerate((-3.2, -0.4)):
         for cy in (y0 + 0.4, y0 + 1.2):
             for sx in (x - 0.75, x + 0.75):
                 k += 1
-                c = chair(f"C{k}", sx, cy, 0, m)
-                parts += c
-        parts.append(cyl(f"LampBase{row}{t}", x, y0 + 0.4, 0.74, 0.76, 0.1, m["lamp"]))
-        parts.append(box(f"LampArm{row}{t}", x - 0.02, x + 0.02, y0 + 0.38, y0 + 0.42, 0.76, 1.2, m["lamp"], 0))
-        parts.append(cyl(f"LampShade{row}{t}", x, y0 + 0.4, 1.2, 1.3, 0.1, m["lamp"]))
+                polyhaven("SchoolChair_01", sx, cy, yaw=(-math.pi / 2 if sx < x else math.pi / 2), height=0.85)   # Poly Haven, CC0; seat 0.45 m
+        polyhaven("desk_lamp_arm_01", x, y0 + 0.4, z=0.74, height=0.5)
 # computer desks, 3 m back on the right
 for t in range(3):
     y0 = 6.0 + 2.2 * t

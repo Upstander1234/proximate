@@ -185,39 +185,45 @@ if not os.path.isdir(PH_ROOT):   # worktrees do not carry the (uncommitted) libr
     PH_ROOT = os.path.join(os.path.expanduser("~"), "Documents", "proximate", "assets_library", "polyhaven")
 
 
+_PH = {}   # asset -> (first placed root, size in meters at scale 1); later placements share its meshes and materials
+
+
 def polyhaven(asset, x, y, yaw=0.0, z=0.0, height=None, width=None, depth=None):
     """Place a Poly Haven model (CC0, polyhaven.com/a/<asset>) with its base center at (x, y, z), turned by yaw about +z.
     Its front is -y at yaw 0 (the scene faces +y, so a prop faces the camera). The size is forced to real dimensions in meters:
-    pass the real height, width (x) or depth (y); the others scale with it (uniform). The parts keep their own textured materials."""
-    import math
-    from mathutils import Vector
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(PH_ROOT, asset, f"{asset}_1k.gltf"))
-    new = [o for o in bpy.data.objects if o not in before]
-    meshes = [o for o in new if o.type == "MESH"]
-    root = bpy.data.objects.new(f"PH_{asset}", None)
-    bpy.context.scene.collection.objects.link(root)
-    for o in new:
-        if o.parent is None:
-            o.parent = root
-    bpy.context.view_layer.update()
-    pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
-    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
-    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-    size = hi - lo
-    s = 1.0
-    if height:
-        s = height / size.z
-    elif width:
-        s = width / size.x
-    elif depth:
-        s = depth / size.y
-    c = (lo + hi) / 2
-    root.matrix_world = __import__("mathutils").Matrix.Identity(4)
-    # the glTF importer is Y-up converted to Z-up: front is -y already; move the base center to the origin, scale, then place
-    for o in new:
-        if o.parent is root:
-            o.location = (o.location - Vector((c.x, c.y, lo.z)))
+    pass the real height, width (x) or depth (y); the others scale with it (uniform). The parts keep their own textured materials.
+    A second placement of the same asset shares the first one's meshes and textures, so repeats cost almost nothing in the file."""
+    from mathutils import Matrix, Vector
+    if asset in _PH:
+        src, size = _PH[asset]
+        root = bpy.data.objects.new(f"PH_{asset}", None)
+        bpy.context.scene.collection.objects.link(root)
+        for o in src.children_recursive:
+            c = o.copy()
+            c.parent = root
+            c.matrix_parent_inverse = o.matrix_parent_inverse.copy()
+            bpy.context.scene.collection.objects.link(c)
+    else:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(PH_ROOT, asset, f"{asset}_1k.gltf"))
+        new = [o for o in bpy.data.objects if o not in before]
+        meshes = [o for o in new if o.type == "MESH"]
+        root = bpy.data.objects.new(f"PH_{asset}", None)
+        bpy.context.scene.collection.objects.link(root)
+        for o in new:
+            if o.parent is None:
+                o.parent = root
+        bpy.context.view_layer.update()
+        pts = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        size = hi - lo
+        c = (lo + hi) / 2
+        for o in new:
+            if o.parent is root:
+                o.location = o.location - Vector((c.x, c.y, lo.z))
+        _PH[asset] = (root, size)
+    s = height / size.z if height else (width / size.x if width else (depth / size.y if depth else 1.0))
     root.scale = (s, s, s)
     root.rotation_euler = (0, 0, yaw)
     root.location = (x, y, z)
