@@ -4,6 +4,7 @@
 // each frame, and telling the transport when the patient is across. It decides nothing: every refusal is
 // the rule's own sentence. Pure (no Babylon), so node can run it with stand-ins.
 import { createBedTransfer, BED_STEP } from "./edBay.js";
+import { bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
 import { HEIGHTS } from "../equipment/stretcher.js";
 
 /** The cot's mattress is this much above its deck (tools/blender/stretcher.py: the pad is 70 mm). */
@@ -19,7 +20,7 @@ export const ALONGSIDE_M = 1.6;
  * weightKg: () => the patient's weight. onBed: called once when the patient is across.
  */
 export function createBayMove({ transport, cot, cotPos, bedPos, crew = () => 2, say = () => {}, now = () => 0, weightKg = () => 80, onBed = () => {} }) {
-  let tr = null, reported = false;
+  let tr = null, reported = false, ease = null;
   const staff = [];
 
   function transfer() {
@@ -29,7 +30,11 @@ export function createBayMove({ transport, cot, cotPos, bedPos, crew = () => 2, 
       tr = createBedTransfer({
         cot, bed: bay.bed, staff, crew,
         alongside: () => { const a = cotPos(), b = bedPos(); return Math.hypot(a.x - b.x, a.z - b.z) < ALONGSIDE_M; },
-        on: (kind, info) => { if (kind === "slideStart") say(`You and the team start the slide across. About ${Math.round(info.seconds)} seconds.`); },
+        on: (kind, info) => {
+          if (kind !== "slideStart") return;
+          ease = info.ease;
+          say(`You and the team start the slide across. About ${Math.round(info.seconds)} seconds.`);
+        },
       });
       // From here the transport will not let the crew clear with the patient still on our cot (transport.js clear).
       transport.attachBedTransfer(tr);
@@ -89,6 +94,8 @@ export function createBayMove({ transport, cot, cotPos, bedPos, crew = () => 2, 
       if (tr.state.done && !reported) {
         reported = true;
         transport.patientToBed(now());
+        // A move the team strained through gets a word from whoever had the sheet (edStaffTalk.js).
+        for (const line of bayVoiceLines(bayQuestions({ ease, staff }))) say(line);
         onBed();
         return true;
       }

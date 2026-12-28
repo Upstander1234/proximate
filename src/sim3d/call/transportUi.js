@@ -231,8 +231,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   function askAtBay(said) {
     const gaps = reportGaps(parseRadioReport(said), recordForReport());
     const staff = transport.staffNow(now());
-    // No `ease` here: the move onto the bed happens after the handoff, so how it went is not known
-    // yet. The line about it is wired where the move finishes, once a scene performs one.
+    // No `ease` here: what the team says about the move onto the bed is said when the move
+    // finishes (bayMove.js).
     const ask = (g) => bayQuestions({ gaps: g, staff, ...(patient.pr ? { pr: patient.pr } : {}) });
     const first = ask(gaps);
     if (!judge || !answerable(first).length) { hearBay(first); return; }

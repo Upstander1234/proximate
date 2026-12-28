@@ -9,7 +9,7 @@ import { SLICE_MAP } from "../sim3d/world/maps/sliceMap.js";
 let pass = 0, fail = 0;
 const check = (n, ok, d = "") => { if (ok) pass++; else { fail++; console.log(`FAIL ${n} ${d}`); } };
 
-function setup({ radio = true, cotAt = { x: 0, z: 0 } } = {}) {
+function setup({ radio = true, cotAt = { x: 0, z: 0 }, weightKg = 80 } = {}) {
   const log = [], t = { v: 0 };
   const tr = createTransport({ map: SLICE_MAP, log, now: () => t.v });
   const cot = createStretcher({ patient: { id: "patient" } });
@@ -19,7 +19,7 @@ function setup({ radio = true, cotAt = { x: 0, z: 0 } } = {}) {
   tr.update(0.1, 60, { x: bay.x, y: bay.y, vx: 0, vy: 0 });
   const said = [];
   let across = 0;
-  const mv = createBayMove({ transport: tr, cot, cotPos: () => cotAt, bedPos: () => ({ x: 1.1, z: 0 }), say: (s) => said.push(s), now: () => t.v, onBed: () => { across++; } });
+  const mv = createBayMove({ transport: tr, cot, cotPos: () => cotAt, bedPos: () => ({ x: 1.1, z: 0 }), say: (s) => said.push(s), now: () => t.v, weightKg: () => weightKg, onBed: () => { across++; } });
   return { tr, cot, mv, said, t, get across() { return across; } };
 }
 
@@ -83,6 +83,24 @@ w5.mv.entries().find((e) => e.id === "bed_slide").run();
 for (let i = 0; i < 40; i++) w5.mv.update(1);
 w5.tr.state.phase = "handoff";
 check("and once the patient is across, clearing is allowed", w5.tr.clear(90) === true);
+// heights matched first: the slide is easy and nobody says anything
+const w7 = setup();
+w7.cot.state.brake = true; w7.cot.state.railL = "down"; w7.cot.state.railR = "down"; w7.cot.state.strapped = false; w7.tr.bay.bed.state.rails = "down";
+w7.tr.bay.bed.state.height = HEIGHTS[w7.cot.state.heightIndex] + COT_PAD;
+w7.mv.entries().find((e) => e.id === "bed_slide").run();
+for (let i = 0; i < 40; i++) w7.mv.update(1);
+check("an easy move gets no remark", w7.mv.done && !w7.said.some((s) => /more hands/.test(s)), w7.said.join("|"));
+
+// a heavy patient on a few hands, heights matched as far as the controls go: it goes, but not smoothly
+const w6 = setup({ weightKg: 180 });
+w6.cot.state.brake = true; w6.cot.state.railL = "down"; w6.cot.state.railR = "down"; w6.cot.state.strapped = false; w6.tr.bay.bed.state.rails = "down";
+w6.tr.bay.bed.state.board = false;
+w6.tr.bay.bed.state.height = HEIGHTS[w6.cot.state.heightIndex] + COT_PAD + 0.1;
+w6.mv.entries().find((e) => e.id === "bed_slide").run();
+check("the heavy move still starts", w6.mv.moving, w6.said.join("|"));
+check("nothing is said about it while it runs", !w6.said.some((s) => /more hands/.test(s)));
+for (let i = 0; i < 80; i++) w6.mv.update(1);
+check("a rough move gets one remark, once it is across", w6.mv.done && w6.said.filter((s) => /more hands/.test(s)).length === 1, w6.said.join("|"));
 check("the cot pad constant is the model's 70 mm", COT_PAD === 0.07 && HEIGHTS.length > 0);
 
 console.log(`verifyBayMove: ${pass}/${pass + fail} passed`);
