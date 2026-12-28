@@ -21,6 +21,7 @@ import { createGeo } from "./geo.js";
 import { buildRoster, unitRecord, CORE_STATIONS } from "./roster.js";
 import { recommend } from "./recommend.js";
 import { coverageCost } from "../generate/coverage.js";
+import { hospitalsFor } from "../generate/hospitals.js";
 import { trafficAt } from "../generate/clock.js";
 import { SIREN_TRAFFIC_SHARE } from "../generate/travel.js";
 import { INCIDENT_TYPES, PRIORITIES, UNIT_KINDS, UNIT_STATUS_LABELS } from "./types.js";
@@ -233,14 +234,16 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
 
   function recommendFor(id) {
     const inc = need(data().incidents, id, "incident");
-    if (!inc.address) return { needs: [], short: [], add: [], reasons: [], priority: null, divert: [], mutualAid: [] };
+    if (!inc.address) return { needs: [], short: [], add: [], reasons: [], priority: null, divert: [], mutualAid: [], hospitals: [] };
     const homes = [...new Set(Object.values(data().roster).filter((u) => u.kind === "ambALS" || u.kind === "ambBLS").map((u) => geo.placeOf(u.home)?.node))];
     const coverage = (free) => coverageCost(map, free.filter((u) => u.pos).map((u) => ({ id: u.id, node: geo.nearestNode(u.pos).id })), { homes, hour: hourAt(now), closed: closedEdges(incident) });
     const reported = Object.fromEntries(Object.entries(inc.reported).map(([k, v]) => [k, v.value]));
-    return recommend(inc.type, units(), {
+    const hospitals = hospitalsFor(map, geo.placeOf(inc.address).node, { type: inc.type, age: reported.age, hour: hourAt(now), weather: weatherNow(), closed: closedEdges(incident) });
+    const advice = recommend(inc.type, units(), {
       incident: id, reported, priority: inc.priority, coverage, eta: (u) => eta(u.id, inc.address),
       priorityOf: (other) => data().incidents[other]?.priority, stationName: (s) => geo.placeOf(s)?.name ?? s,
     });
+    return { ...advice, hospitals };
   }
 
   /** What a crew has been told. Their own findings are theirs; nothing here reads the patient. */
