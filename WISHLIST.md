@@ -23,13 +23,11 @@ Which list an item sits in is an estimate.
 
 ## Already lined up
 
-- Full call check: fix the automated 3D call test (`tools/browser/verifyCallLoop.mjs`). It is out of date at the stretcher load and reported a missing dose and finding. Cause not confirmed.
 - Start in the station: pick the spot from our city map, and let the player explore before the tones drop.
 - Shortcut to start a test call already on scene, then test touch and frame rate on real devices.
 
 ## 1. Quick wins
 
-- A landing light switch works the floor above.
 - The sidewalk slab runs under building fronts set back less than 2.5 m.
 - The 3D game only shows up with `?3d` on the web address. Decide how a friend gets to it.
 
@@ -40,7 +38,7 @@ Which list an item sits in is an estimate.
 - Trees, lamps, parked cars and trim pop in about 150 m ahead. Measure frame rate on a real device first.
 - More animations, including CPR and lifts copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
-- Hair tips are thin and wispy. Fuller fringe. Eye color.
+- Eye color.
 - Posture on screen: the patient does not visibly sit up or roll.
 - Patient postures on the wrong furniture, and a missing pose: a raised leg. (Propped in bed and lying on a side now exist.)
 - The ambulance bay has no room: the hospital's bed and staff stand on the open apron, with no canopy or treatment room around them.

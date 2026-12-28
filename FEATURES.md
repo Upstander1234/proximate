@@ -11,6 +11,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
 - A furnished walk-up apartment with stairs, doors, searchable cabinets, movable furniture and clues to find.
 - The bathroom mirror cabinet swings open onto shelves stocked with what each call says is in it.
+- The light switches on the walk-up's stairs and landings work the light for that floor.
 - Patient lying or sitting where the call says, in the recovery position when rolled, with gloves, dark rooms and a loose needle that can stick you.
 
 ### Hands-on care
@@ -39,6 +40,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Leave in the pause menu asks before it leaves.
 - The receiving bay shows the hospital's stretcher (rails and height follow the radio patch) beside where the cot comes off, with the nurse, technician and physician from the report standing round it in scrubs and a white coat.
 - A patient can be staged propped up in bed or lying on their left or right side (the recovery position). Symptomatic bradycardia starts propped, testicular torsion on the left side; a side lie starts drained and rolled, and a patient laid on the floor from the bed is flat on their back again.
+- Hair: fuller fringe that covers the forehead, and blunter, fuller tips on every style (all 26 hair models rebuilt from `tools/blender/hair_texture.py` and `hair_groom.py`).
 
 ## 3D world
 
@@ -84,3 +86,4 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## Repo
 
 - Stray files removed from the top of the repo (old `CLAUDE.md` backup, one-off scripts, lint output, `temp/`).
+- The full 3D call check (`tools/browser/verifyCallLoop.mjs`) passes from dispatch to the filed care report, and the partner steers correctly on a slow or fast-forwarded frame.

@@ -2,6 +2,8 @@
 // patient, the partner drives to the hospital, the bay screen offers the report, the
 // report carries only what was measured, given or seen, and the debrief closes the
 // call. Runs the dev page at ?timescale=8.
+// Every wait is on the game's own state, never on wall time: a headless browser draws a few
+// frames a second, so a fixed sleep covers far less sim time than it does on a real machine.
 // Needs the dev server: PROXIMATE_URL (default http://127.0.0.1:5391).
 import { chromium } from "playwright";
 
@@ -17,6 +19,8 @@ pg.on("console", (m) => m.type() === "error" && errs.push(m.text()));
 await pg.goto(URL, { waitUntil: "load" });
 await pg.waitForFunction(() => window.__proximate3d?.transportUi, null, { timeout: 180000 });
 await pg.waitForTimeout(1500);
+const LONG = { timeout: 600000, polling: 200 };
+const until = (fn, arg) => pg.waitForFunction(fn, arg, LONG);
 
 // Phase 4 gate (proposal 10): physiology runs continuously from dispatch to handoff with no reset. A sampler
 // in the page records the patient's clock and body every 100 ms of wall time for the whole call; the end of
@@ -40,19 +44,30 @@ await pg.keyboard.press("KeyP");
 await pg.waitForFunction(() => window.__proximate3d.call.state.phase !== "available", null, { timeout: 30000 });
 await pg.waitForTimeout(500);
 
-// Work the patient: the same action handlers the on-scene menu runs.
+// Walk up to the patient: on foot, a step to one side. Nothing is done to them from the cab.
 await pg.evaluate(() => {
-  const ui = window.__proximate3d.sceneUi;
-  ui.run("rouse"); ui.run("pupils"); ui.run("ox");
+  const d = window.__proximate3d, p = d.scenePeople.patient.root.getAbsolutePosition();
+  d.foot.enter({ x: p.x + 1, z: p.z }, -Math.PI / 2);
 });
-await pg.waitForTimeout(3000);   // timescale 8: well past the oximeter's 6 s acquire
-// Naloxone is worked by hand: the same moves the mouse makes (verifyNaloxone3d does it with a real mouse).
-const spray = () => pg.evaluate(async () => {
-  const s = window.__proximate3d.sceneUi, h = s.hands3d; s.run("narcan"); const m = h.moves;
-  m.grip(true); for (let i = 0; i < 60; i++) m.drag(6, 8, 1 / 60); m.grip(true); for (let i = 0; i < 30; i++) m.drag(0, -8, 1 / 60);
+
+// Work the patient: the same action handlers the on-scene menu runs. An assessment holds the
+// player's hands for its own sim seconds (call/examTime.js) and a second one started meanwhile
+// is refused, so each is waited out before the next.
+const act = async (id) => {
+  const n = await pg.evaluate((id) => { const d = window.__proximate3d, n = d.callEvents.length; d.sceneUi.run(id); return n; }, id);
+  await until((n) => window.__proximate3d.callEvents.length > n, n);
+};
+await act("rouse"); await act("pupils"); await act("ox");
+await until(() => !!window.__proximate3d.sceneUi.observed().spo2);
+// Naloxone is worked by hand: the same moves the mouse makes (verifyNaloxone3d does it with a real
+// mouse): open the carton, draw the card out, peel it, lift the device, seat it and press.
+await pg.evaluate(() => {
+  const s = window.__proximate3d.sceneUi; s.run("narcan");
+  const h = s.hands3d, m = h.moves;
+  const pull = (dx, dy, n) => { m.grip(true); for (let i = 0; i < n; i++) m.drag(dx, dy, 1 / 60); m.grip(false); };
+  pull(0, -8, 20); pull(0, -9, 32); pull(6, 8, 60); pull(0, -9, 24);
   m.drag((-0.009 - m.state.x) / 0.00022, m.state.y / 0.00022, 1); m.grip(true); for (let i = 0; i < 80; i++) m.tick(1 / 60); h.press(); h.end();
 });
-await spray();
 const rec = await pg.evaluate(() => ({
   kinds: window.__proximate3d.callEvents.map((e) => e.kind),
   measured: Object.keys(window.__proximate3d.sceneUi.observed()),
@@ -69,26 +84,25 @@ check("the truck will not leave with the patient still on the floor",
 
 // Load the patient: out to the back of the truck, cot out, patient on it, strapped,
 // rails up, raised to the floor height, then rolled in.
+// Stands the player at a point, on foot.
+const standAt = (x, z) => pg.evaluate(([x, z]) => window.__proximate3d.foot.enter({ x, z }, 0), [x, z]);
+const rear = await pg.evaluate(() => { const r = window.__proximate3d.rearPoint(); return { x: r.x, z: r.z }; });
 await pg.evaluate(() => window.__proximate3d.doors.set(["rearDriver", "rearCurb"], true));
-await pg.evaluate(() => { const d = window.__proximate3d, r = d.rearPoint(); d.foot.enter({ x: r.x, z: r.z }, 0); d.cotAction("KeyU"); });
-await pg.waitForFunction(() => window.__proximate3d.cot.state.site === "ground", null, { timeout: 30000 });
-await pg.evaluate(() => { const d = window.__proximate3d, p = d.scenePeople.patient?.root.getAbsolutePosition(); if (p) d.cotView.place(p.x + 1, p.z); });
-await pg.evaluate(() => { const d = window.__proximate3d; d.cotAction("KeyG"); d.cotAction("KeyT"); });
-await pg.evaluate(() => { const d = window.__proximate3d, r = d.rearPoint(); d.cotView.place(r.x, r.z); });
-for (let i = 0; i < 12; i++) {
-  const ready = await pg.evaluate(() => {
-    const d = window.__proximate3d;
-    if (d.cot.state.moving) return false;
-    if (d.cot.canLoad().ok) return true;
-    d.cotAction("BracketRight");
-    return false;
-  });
-  if (ready) break;
-  await pg.waitForTimeout(500);
-}
+await standAt(rear.x, rear.z);
+await pg.evaluate(() => window.__proximate3d.cotAction("KeyU"));
+await until(() => window.__proximate3d.cot.state.site === "ground" && !window.__proximate3d.cot.state.moving);
+// The cot goes to the patient and the player goes with it: it is only worked by someone at it.
+const pt = await pg.evaluate(() => { const p = window.__proximate3d.scenePeople.patient.root.getAbsolutePosition(); return { x: p.x, z: p.z }; });
+await pg.evaluate((p) => window.__proximate3d.cotView.place(p.x + 1, p.z), pt);
+await standAt(pt.x + 1.6, pt.z);
+check("the patient is moved onto the cot and strapped",
+  await pg.evaluate(() => window.__proximate3d.cotAction("KeyG") === true && window.__proximate3d.cotAction("KeyT") === true));
+await pg.evaluate((r) => window.__proximate3d.cotView.place(r.x, r.z), rear);
+await standAt(rear.x, rear.z);
+// The cot comes off the mount at floor height, so it goes straight back in.
 await pg.evaluate(() => window.__proximate3d.doors.set(["rearDriver", "rearCurb"], true));
 await pg.evaluate(() => window.__proximate3d.cotAction("KeyU"));
-await pg.waitForFunction(() => window.__proximate3d.cot.state.site === "mount", null, { timeout: 30000 });
+await until(() => window.__proximate3d.cot.state.site === "mount");
 check("the patient is loaded on the cot", await pg.evaluate(() => !!window.__proximate3d.cot.state.patient));
 
 // The patient went aboard when the cot locked in, not when the truck rolled.
@@ -99,16 +113,12 @@ check("the patient is recorded aboard at the moment the cot locked in",
 // The partner drives to the hospital.
 await pg.evaluate(() => window.__proximate3d.foot.exit());
 await pg.keyboard.press("KeyO");
-let phase = null;
-for (let i = 0; i < 90; i++) {
-  await pg.waitForTimeout(500);
-  phase = await pg.evaluate(() => window.__proximate3d.transport.state.phase);
-  if (phase === "atHospital" || phase === "handoff") break;
-}
+await until(() => ["atHospital", "handoff"].includes(window.__proximate3d.transport.state.phase));
+const phase = await pg.evaluate(() => window.__proximate3d.transport.state.phase);
 check("the drive ends at the hospital", phase === "atHospital", `phase ${phase}`);
 
 // The bay screen opens by itself and offers the report.
-await pg.waitForTimeout(600);
+await until(() => window.__proximate3d.transportUi.screen === "handoff");
 const at = await pg.evaluate(() => ({ screen: window.__proximate3d.transportUi.screen, text: window.__proximate3d.transportUi.reportText,
   shown: document.querySelector("[data-transport-panel]")?.style.display }));
 check("the bay screen opens on arrival", at.screen === "handoff" && at.shown === "block", `${at.screen} / ${at.shown}`);
@@ -133,11 +143,18 @@ const deb = await pg.evaluate(() => ({ screen: window.__proximate3d.transportUi.
 check("giving the report moves the call to handoff", deb.screen === "debrief" && deb.phase === "handoff", `${deb.screen} / ${deb.phase}`);
 check("the debrief recounts the call in order", /Handoff given\./.test(deb.text) && /\d+:\d\d dose naloxone_in/.test(deb.text) && /loaded to rolling \d+:\d\d/.test(deb.text), deb.text.slice(0, 160));
 check("the debrief times the gap between loading and rolling", /loaded to rolling \d+:\d\d/.test(deb.text), (deb.text.match(/loaded to rolling \d+:\d\d/) ?? [""])[0]);
+// Closing the debrief clears the call and opens the patient care report, then its review.
 await pg.click("[data-transport-action]");
-await pg.waitForTimeout(300);
-const done = await pg.evaluate(() => ({ phase: window.__proximate3d.transport.state.phase, screen: window.__proximate3d.transportUi.screen,
-  shown: document.querySelector("[data-transport-panel]")?.style.display }));
-check("closing the debrief clears the call", done.phase === "cleared" && done.screen === null && done.shown === "none", JSON.stringify(done));
+await until(() => window.__proximate3d.transportUi.screen === "chart");
+check("closing the debrief clears the call and opens the care report",
+  await pg.evaluate(() => window.__proximate3d.transport.state.phase === "cleared"));
+await pg.fill("[data-transport-entry]", "Adult male found unresponsive. Naloxone 4 mg nasal given. Transported, report given to the ED team.");
+await pg.click("[data-transport-action]");
+await until(() => window.__proximate3d.transportUi.screen === "chartReview");
+await pg.click("[data-transport-action]");
+await until(() => window.__proximate3d.transportUi.screen === null);
+const done = await pg.evaluate(() => ({ shown: document.querySelector("[data-transport-panel]")?.style.display }));
+check("filing the report closes the last screen", done.shown === "none", JSON.stringify(done));
 const cont = await pg.evaluate(() => window.__continuity.samples);
 let backward = 0, lostDose = 0, swapped = 0;
 for (let i = 1; i < cont.length; i++) {

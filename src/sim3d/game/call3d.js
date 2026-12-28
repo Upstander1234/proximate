@@ -27,7 +27,7 @@ import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
 import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
 import { createScenePpe } from "../call/scenePpe.js";
-import { floorOfY } from "../world/walkUpPlan.js";
+import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
@@ -79,7 +79,7 @@ import { PI } from "../../gear.js";
 import { registerPatientSource } from "../../debug/physioDebug.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
 import { createImmersion } from "./immersion.js";
-import { createOnFoot } from "../player/onFoot.js";
+import { createOnFoot, EYE_M } from "../player/onFoot.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot } from "../equipment/kitBag.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
@@ -728,7 +728,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!ppe.gloved) out.push({ id: "ppe_don", label: "Pull on gloves and eye protection",
       run: () => { const r = ppe.donPpe(); if (r.why) say(r.why); } });
     const l = toLocal(foot.position.x, foot.position.z);
-    const floor = floorOfY(foot.position.y);
+    const floor = switchFloorOfY(foot.position.y - EYE_M);
     const room = apartment ? apartment.nameOfPoint(l, floor) : null;
     const lamp = lampForRoom(room, floor);
     if (lamp && interiorLights?.ids().includes(lamp)) {
@@ -1506,15 +1506,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (foot.active) { keys.clear(); veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; wheel.reset(); }
     // The partner overwrites the inputs the keys just wrote, so the two can never
-    // fight over the wheel.
-    if (partnerDriver) {
-      wheel.reset();
-      const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix());
-      for (let i = 0; i < n; i++) {
+    // fight over the wheel. They look at the road again before every physics step: steering
+    // once a frame from one old position drove the truck off the road on a slow device.
+    if (partnerDriver) wheel.reset();
+    for (let i = 0; i < n; i++) {
+      if (partnerDriver) {
+        const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.computeWorldMatrix(true));
         partnerDriver.update(1 / 60, { x: chassis.position.x, z: chassis.position.z, yaw: Math.atan2(f.x, f.z) }, traffic?.cars);
       }
+      veh.step(1 / 60); pe._step(1 / 60);
     }
-    for (let i = 0; i < n; i++) { veh.step(1 / 60); pe._step(1 / 60); }
     if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
     third.update(n / 60);
     pushCot();

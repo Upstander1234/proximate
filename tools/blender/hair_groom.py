@@ -407,6 +407,8 @@ def pull(strands, group, amount, rng):
 
 
 def card_from(group, strands, mesh, col, rng, wmin=0.004, wmax=0.02, swing=(0.07, 0.45)):
+    if group and all(getattr(strands[i], "bang", False) for i in group):
+        wmin, wmax = 0.008, 0.024   # fringe locks run wider, so the forehead is covered rather than striped
     """One card down the middle of a lock, as wide as the lock, lying flat on the hair surface."""
     ss = [strands[i] for i in group]
     n = sorted(len(s.pts) for s in ss)[int(len(ss) * 0.7)] if len(ss) > 1 else len(ss[0].pts)
@@ -437,7 +439,7 @@ def card_from(group, strands, mesh, col, rng, wmin=0.004, wmax=0.02, swing=(0.07
         spread = math.sqrt(sum(((p - c).dot(across)) ** 2 for p in pts) / len(pts)) * 2.6
         w = min(wmax, max(wmin, spread)) * (1 if k else 0.8)
         if bang:  # a fringe piece narrows to its ends instead of stopping square across
-            w *= 1 - 0.45 * (k / max(1, len(rings) - 1)) ** 3
+            w *= 1 - 0.2 * (k / max(1, len(rings) - 1)) ** 3
         lift = o * w * 0.08  # a lock is a little rounded across
         verts.append((c - across * w * 0.5, c + lift, c + across * w * 0.5, o, across))
     u0 = col / COLS + 0.004
@@ -581,7 +583,7 @@ def groom(style, st):
         depth = sum(strands[i].layer for i in g) / len(g)
         bang = all(getattr(strands[i], "bang", False) for i in g)
         # The fringe takes one dense and two wispier columns, whose strands end at staggered lengths.
-        col = rng.choice((1, 3, 4)) if bang else rng.choice((0, 1, 2)) if depth < 0.45 else rng.choice((2, 3, 4)) if depth < 0.8 else rng.choice((4, 5, 5))
+        col = rng.choice((1, 1, 1, 3)) if bang else rng.choice((0, 1, 2)) if depth < 0.45 else rng.choice((2, 3, 4)) if depth < 0.8 else rng.choice((4, 5, 5))
         card_from(g, strands, mesh, col, rng)
         cards += 1
     for g in tgroups:
