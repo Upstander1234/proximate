@@ -1,7 +1,7 @@
 // Neutrals are warm charcoal (a rig's cab at night), not blue-gray; the vitals
 // hues after them follow real monitor conventions and stay as they are.
 export const C={bg:"#0E100E",panel:"#151815",panelHi:"#1E221E",line:"#30352F",text:"#D6D4CA",
-  dim:"#858880",faint:"#4A4E47",hr:"#46E39B",spo2:"#56C5E8",bp:"#E8EDEF",rr:"#B79BE8",
+  dim:"#858880",faint:"#7C8076",hr:"#46E39B",spo2:"#56C5E8",bp:"#E8EDEF",rr:"#B79BE8",
   amber:"#F2A33C",red:"#FF4D5A",blue:"#4D7CFF",violet:"#A78BFA"};
 export const MONO="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace";
 export const SANS="'Barlow', system-ui, sans-serif";
