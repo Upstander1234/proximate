@@ -8,6 +8,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## 3D call
 
 - One call from dispatch to chart: drive with lights and siren (or let the partner drive), walk in, assess, treat, carry the cot, transport, hand off, debrief.
+- Dispatch lines give what the caller saw or was told without naming the diagnosis (2D and 3D). Known conditions come out in the history.
 - 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
 - A furnished walk-up apartment with stairs, doors, searchable cabinets, movable furniture and clues to find.
 - The bathroom mirror cabinet swings open onto shelves stocked with what each call says is in it.
