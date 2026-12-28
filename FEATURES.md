@@ -23,6 +23,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ### People
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
+- Talk to your partner from the cab seat; they gesture while they answer.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.

@@ -706,6 +706,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (interior && view === "back") out.push({ id: "seatcab", label: "Move to the driver's seat", run: () => { view = "cab"; } });
       if (transport) out.push({ id: "partner", label: () => (partnerDriver ? "Take the wheel back" : "Have your partner drive to the hospital"),
         run: () => togglePartnerDriving() });
+      // The only way to talk to them from a seat; on foot the player looks at them.
+      if (talk && partnerTalk && !PATROL) out.push({ id: "talk_partner", label: `Talk to ${partner.name}`, run: () => talk.show(mate()) });
     }
     return out;
   });
@@ -1098,7 +1100,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const mover = partner && partnerPerson && world && !PATROL ? createPartnerMover({ person: partnerPerson, seat: seatPartner, door: passengerPoint,
     ground: (x, z, from) => world.groundAt(x, z, from) ?? 0 }) : null;
   const patientSpine = () => scenePeople.patient?.joints.Spine.getAbsolutePosition();
-  const partnerSays = (r) => { if (r?.say) sceneUi.note(r.say); };
+  // The seated partner gestures for as long as their line takes to say (partnerMover.js `speaking`).
+  // Timed here, not from the people at the scene, so it also works before anyone is on scene.
+  let partnerTalksUntil = 0;
+  const partnerSays = (r) => {
+    if (!r?.say) return;
+    sceneUi.note(r.say);
+    // Only their own lines ("SAM: ..."), not a refusal the game words about them.
+    if (r.say.startsWith(`${partner.name.toUpperCase()}: `)) partnerTalksUntil = clock.simTime + Math.min(8, Math.max(3, r.say.length / 15)); // [G] about 15 characters a second
+  };
   function orderPartner(id) {
     const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id });
     const r = why ? { say: why, kind: "warn" } : partner.order(id);
@@ -1110,7 +1120,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const partnerLooked = (ctx) => !!(!PATROL && partner && partnerPerson && ctx.mesh && ctx.distance <= HEARING_M && isUnder(ctx.mesh, partnerPerson.root));
   const partnerTalk = partner ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
     // What the partner can see of the patient, which is what the family sees: call/patientSigns.js.
-    signs: () => patientRt.pres.signs, pr: sc.pr,
+    // Nothing from the cab: they cannot see the patient from a seat.
+    signs: () => (mover?.mode === "seat" ? null : patientRt.pres.signs), pr: sc.pr,
     order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
   function partnerSpeaks(lines) {
     for (const l of lines) {
@@ -1250,7 +1261,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           hands: onPatient.hands, key: onPatient.key, prefer: onPatient.prefer };
       }
       const p = foot.active ? foot.position : null;
-      handsOn = mover.update(dt, { player: p, work, speaking: scenePeople.partnerSpeaking });
+      handsOn = mover.update(dt, { player: p, work, speaking: clock.simTime < partnerTalksUntil });
       if (!p && partner.job) partner.cancel();
     }
     if (fetch?.leg === "last" && handsOn) {

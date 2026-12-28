@@ -29,7 +29,6 @@ Which list an item sits in is an estimate.
 
 ## 1. Quick wins
 
-- The partner's talking gesture never plays.
 - On a narrow phone, the driving status line covers the touch buttons and joystick.
 - "Leave" in the pause menu goes home without asking (may be on purpose).
 - A landing light switch works the floor above.
@@ -108,6 +107,7 @@ Which list an item sits in is an estimate.
 - The team never remarks on a rough bed move (written, but nothing triggers it).
 
 ### People and dialogue
+- Talking to your partner from the cab can still get on-scene offers, like taking vitals on the way over.
 - Callers who describe only what they could see, with different skill and panic levels. Dispatch text should not give away the diagnosis.
 - Family and bystanders: their own personalities, two who disagree, the ability to fetch things.
 - Partner repeats orders back, asks "say again?", and challenges a bad call.
