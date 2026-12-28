@@ -27,7 +27,7 @@ export default function MedEd3d({ onBack, onShift, onCase, level, onLevel }) {
         <p className="mt-3 text-[14px] text-[#9C9E93]">
           Go on shift runs calls one after another and scores the shift. Or pick one case below.
         </p>
-        <label className="mt-6 flex items-center gap-3 text-[14px] text-[#9C9E93]">Your level for a picked case
+        <label className="mt-6 flex items-center gap-3 text-[14px] text-[#9C9E93]">Your certification
           <select value={level} onChange={(e) => onLevel(e.target.value)} className="px-home-card p-2 text-[16px] text-[#E8E6DD] bg-[#16181a]">
             {Object.entries(LEVELS).filter(([k]) => k !== "layperson").map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
           </select>
