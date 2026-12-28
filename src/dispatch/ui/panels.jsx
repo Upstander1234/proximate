@@ -52,7 +52,7 @@ export function CallTalk({ call, dispatch, caller, act, inputRef, onLocate, onCa
   const ask = (words) => { if (talking && words.trim()) act(() => { caller.say(call.id, words.trim()); setSay(""); }); };
   return (
     <>
-      <Section title={call ? `Call ${call.id}` : "Call"} right={call?.ali ? <button type="button" className="dx-btn" onClick={onLocate}>Phone ping, about {Math.round(call.ali.accuracyM)} m</button> : null}>
+      <Section title={call ? `Call ${call.id}` : "Call"} right={call?.ali ? <button type="button" className="dx-btn" onClick={onLocate}>{call.ali.accuracyM ? `Phone ping, about ${Math.round(call.ali.accuracyM)} m` : "Landline location"}</button> : null}>
         {!call ? <p className="dx-pad dx-dim">Answer a line to start the interview.</p> : (
           <div className="dx-pad dx-talk" aria-live="polite">
             {!call.lines.length ? <p className="dx-dim">{call.state === "ringing" ? "Ringing." : call.state === "active" ? "The line is open. Start the interview." : "Nothing was said."}</p> : null}
@@ -61,7 +61,7 @@ export function CallTalk({ call, dispatch, caller, act, inputRef, onLocate, onCa
             ))}
             {call.state === "ended" ? (
               <div className="dx-line">
-                <span className="dx-hot">{call.endedBy === "dispatcher" ? "Call ended." : "The line dropped."}</span>
+                <span className="dx-hot">{call.endedBy === "dispatcher" ? "Call ended." : call.endedBy === "caller" ? "The caller hung up." : "The line dropped."}</span>
                 <button type="button" className="dx-btn" onClick={() => onCallBack(call.id)}>Call back</button>
               </div>
             ) : null}

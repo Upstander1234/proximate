@@ -25,7 +25,9 @@ import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { createInteraction } from "../ui/interact.js";
 import { createGamepadControls } from "../ui/gamepad.js";
 import { installPhotoreal } from "../render/photoreal.js";
+import { createBodycam } from "../render/bodycam.js";
 import { buildWorld } from "../world/buildWorld.js";
+import { createRail3d } from "../rail/rail3d.js";
 import { createParkedCars } from "../world/parkedCars.js";
 import { gameMap } from "../world/maps/gameMap.js";
 import { createOnFoot } from "../player/onFoot.js";
@@ -111,6 +113,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   settings.subscribe((v) => look.setQuality(v.graphicsQuality));
   const world = buildWorld(scene, MAP, { lightDir: new Vector3(-0.4, -1, 0.3), parked: true });
   const parkedCars = await createParkedCars(scene, world);
+  const rail = createRail3d(scene, { map: MAP, hour: g.life.hour });
 
   // Home: pinned so its rooms stay built, and furnished.
   let homeId = places.get("home").building;
@@ -125,6 +128,9 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const third = createThirdPerson(scene, foot, { signal: ac.signal, look: lookNow });
   settings.subscribe((v) => applyViewSettings(v, scene, [[foot.camera, 1.05], [third.camera, 1.05]]));
   let wearing = lookNow().outfit;
+  // First person filmed as a chest-worn camera sees it (render/bodycam.js); the stamp sits under the day bar.
+  const bodycam = createBodycam(scene, { settings, stampTop: 128 });
+  third.setChestView(() => bodycam.active);
 
   // Stand at a place: at home, inside by the door; anywhere else, at its street spot
   // facing the building.
@@ -297,6 +303,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     senses.start(audio);
     ambient = createAmbient(audio, ...senses.ambientOut().map((o, i) => (i === 1 ? { ...o, engine: false } : o)));
     ambient.setVolume(ambientGain(settings.get()));
+    rail?.startSound(audio, senses.ambientOut()[0]); rail?.setVolume(ambientGain(settings.get()));
     // Shops, cafes and bars play music on their own speakers, heard inside and muffled through the walls.
     const byId = new Map(world.buildings.map((r) => [r.id, r]));
     for (const id of MUSIC_PLACES) {
@@ -305,7 +312,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     }
   }
   addEventListener("keydown", startSound, { once: true, signal: ac.signal });
-  settings.subscribe((v) => ambient?.setVolume(ambientGain(v)));
+  settings.subscribe((v) => { ambient?.setVolume(ambientGain(v)); rail?.setVolume(ambientGain(v)); });
 
   const pause = createPauseMenu({ settings, ai, signal: ac.signal, leaveNote: "Your game is saved first.",
     onLeave: () => { onSave(g); guard.release(); (onLeave ?? (() => location.assign("/")))(g); },
@@ -362,7 +369,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     touchUi?.update();
     // A call brings its own sound; the life's street goes quiet under it and in the pause menu.
     if (audio && hushed !== (pause.open || calling || away)) { hushed = pause.open || calling || away; if (hushed) audio.suspend(); else audio.resume(); }
-    if (away) return;
+    if (away) { bodycam.off(); return; }
     if (pause.open || story.open || trips.open || calling) { scene.render(); return; }
     const n = clock.advance(dtReal);
     if (n) foot.update(n / 60);
@@ -403,7 +410,10 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     }
     world.update(clock.simTime);
     parkedCars.sync();
+    rail?.update(clock.simTime, { eye: foot.position, dist: pause.distance, shelter: heard.room === "open" || heard.room === "street" ? 0 : 1 });
     hud.update(g, { where: here ? here.ids.map((id) => places.get(id).display)[0] : null });
+    bodycam.update(dtReal, { camera: scene.activeCamera, mode: !third.active && scene.activeCamera === foot.camera ? "foot" : null, base: 1.05,
+      x: foot.position.x, z: foot.position.z, yaw: foot.viewYaw, seconds: g.life.hour * 3600 });
     const f = scene.activeCamera.getForwardRay(1).direction;
     minimap.draw(now, { x: foot.position.x, y: foot.position.z, heading: Math.atan2(f.x, f.z) }, [], goal());
     if ((saveAcc += n / 60) >= SAVE_EVERY_S) { saveAcc = 0; onSave(g); }
@@ -419,8 +429,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     engine.stopRenderLoop();
     try { onSave(g); } catch { /* the caller's store may be gone */ }
     restoreGeo();
-    try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); foot.dispose(); } catch { /* already gone */ }
-    try { ambient?.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
+    try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); foot.dispose(); bodycam.dispose(); } catch { /* already gone */ }
+    try { ambient?.dispose(); rail?.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
     scene.dispose();
     engine.dispose();
     if (devBridge) delete window.__proximateLife;

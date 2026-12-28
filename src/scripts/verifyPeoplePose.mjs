@@ -4,6 +4,7 @@ import { cprPush, CPR_RATE_PER_MIN, CPR_DEPTH_M, CPR_ARM_STRAIGHT, CPR_MAX_LEAN 
 import { WALK, WALK_CYCLE_M, SIT_IDLE, SIT_TALK, clipPose } from "../sim3d/people/clipPose.js";
 import { basePose } from "../sim3d/people/pose.js";
 import { legPoints, ANKLE_H, THIGH, LINK, legIK } from "../sim3d/people/legs.js";
+import { CARRIED, HANDLE_Y, CASE_BACK, THIGH_OUT } from "../sim3d/people/holdCase.js";
 import { standIdle, CLASP, BREATH_PER_MIN, BREATH_M, SHIFT_M, SHIFT_PERIOD_S, STANCE_M } from "../sim3d/people/standIdle.js";
 import { descent, stairCarryPose, stairBackPose, carryHands, carryWrist, footHands, FOOT_LEAN, FOOT_TRUNK, FOOT_SPAN, trunkLine, spineBendFor, STEP_S, HIP_ABOVE_TREAD, TORSO_M, HAND_DROP_TORSO, CARRY_ARM_STRAIGHT, PALM_M, FOOT_CLEAR } from "../sim3d/people/stairCarry.js";
 
@@ -320,6 +321,22 @@ check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 
   check("stair carry: the swing foot lifts off by at least the clearance", Math.max(...steps.map((st) => { const d = descent(st, flight), f = d[d.swing]; return f.up + flight.rise * (f.fwd / flight.run - 0.5); })) >= FOOT_CLEAR - 1e-9);
   check("stair carry: a flight of other proportions still reaches (a 7 inch riser on a 11 inch tread)", (() => { let w = 0; const fl = { rise: 0.178, run: 0.279 }; for (let st = 0; st < 10; st += 0.01) { const d = descent(st, fl); for (const side of ["L", "R"]) { const f = d[side]; w = Math.max(w, Math.hypot(f.up - d.root.up + ANKLE_H - HIP_ABOVE_TREAD, f.fwd - d.root.fwd)); } } return w < THIGH + LINK; })());
   check("stair carry: a flight too steep for the legs is caught by the reach check (the helper is two-sided)", (() => { const fl = { rise: 0.3, run: 0.2 }; let w = 0; for (let st = 0; st < 6; st += 0.01) { const d = descent(st, fl); for (const side of ["L", "R"]) { const f = d[side]; w = Math.max(w, Math.hypot(f.up - d.root.up + ANKLE_H - HIP_ABOVE_TREAD, f.fwd - d.root.fwd)); } } return w > THIGH + LINK; })());
+}
+
+{ // A case carried by its handle in the right hand (holdCase.js). The grip has to be somewhere the arm hangs to.
+  const g = CARRIED, spineStand = 1.08;
+  const hang = (x, y, z, bob) => {
+    const t = [x, y - (spineStand + bob), z], r = reach("L", t), a = armPoints(r.upper, r.lower[0]);
+    return { err: Math.hypot(a.hand[0] - t[0], a.hand[1] - t[1], a.hand[2] - t[2]), straight: Math.hypot(a.hand[0] - SHOULDER[0], a.hand[1] - SHOULDER[1], a.hand[2]) / ARM_REACH_M };
+  };
+  let err = 0, lo = 9, hi = 0;   // over the walk clip's own hip bob, every frame (-4.5 to +0.4 cm)
+  for (const bob of WALK.hips.map((h) => h[1])) { const h = hang(g.x, g.gripY, g.z, bob); err = Math.max(err, h.err); lo = Math.min(lo, h.straight); hi = Math.max(hi, h.straight); }
+  check("carry case: the hand reaches the grip through the walk clip's whole hip bob", err < 0.015, `${(err * 100).toFixed(1)} cm`);
+  check("carry case: the arm hangs nearly straight to it (0.85 to 1.0 of its reach)", lo >= 0.85 && hi <= 1.0, `${lo.toFixed(2)} to ${hi.toFixed(2)}`);
+  check("carry case: the case's inner face clears the thigh at the extreme of the pelvis sway by at least 1 cm", g.x - CASE_BACK - THIGH_OUT >= 0.01, `${((g.x - CASE_BACK - THIGH_OUT) * 100).toFixed(1)} cm`);
+  check("carry case: the case's base is clear of the floor by more than a step's knee lift (0.4 m)", g.gripY - HANDLE_Y > 0.4, (g.gripY - HANDLE_Y).toFixed(3));
+  // Two-sided: the handle where the monitor used to hang (0.755 m) was out of reach, and the check says so.
+  check("carry case: the old handle height (0.755 m) is out of the arm's reach (the check bites)", hang(0.28, 0.755, 0.05, 0).err > 0.05, hang(0.28, 0.755, 0.05, 0).err.toFixed(3));
 }
 
 { // The rescuer at the foot end, facing up the flight and backing down it (stairBackPose). Reference: ceLw5yTkG8g, same document.

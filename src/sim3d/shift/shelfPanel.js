@@ -1,0 +1,78 @@
+// shelfPanel.js: the station's supply shelves, where the bags are stocked for the shift. The 2D
+// loadout screen's limited items in the 3D overlay look (ui/look.js): off, the bags never run out;
+// on, each supply has a count in the bags and a spare on the truck. The rules are ./shiftSetup.js.
+import { ensureLook, FONT, INK } from "../ui/look.js";
+import { SHELF_ITEMS, itemName, capacity, loadoutFor, stockFor, packItem } from "./shiftSetup.js";
+
+export function createShelfPanel({ setup, signal, mount = document.body, onClose = () => {} }) {
+  ensureLook();
+  const scrim = document.createElement("div");
+  scrim.className = "px-scrim";
+  scrim.dataset.shelfPanel = "";         // the automated checks find it by this
+  const panel = document.createElement("div");
+  panel.className = "px-panel";
+  panel.style.cssText = "padding:20px 22px;width:min(520px,92vw);max-height:88vh;overflow:auto;box-sizing:border-box";
+  scrim.append(panel);
+  mount.append(scrim);
+  let open = false;
+
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  function button(label, run, { quiet = false, disabled = false, id } = {}) {
+    const b = el("button", `px-btn${quiet ? " px-quiet" : ""}`, label);
+    b.type = "button"; b.disabled = disabled; b.dataset.shelf = id;
+    b.style.cssText = "width:auto;justify-content:center;min-width:40px";
+    b.onclick = () => { run(); draw(); };
+    return b;
+  }
+  function stepper(pool, id, now) {
+    const box = el("div");
+    box.style.cssText = "display:flex;align-items:center;gap:6px;justify-content:center";
+    const set = (n) => setup.set(packItem(setup.get(), pool, id, n));
+    const n = el("span", null, String(now));
+    n.style.cssText = `min-width:22px;text-align:center;font:600 16px ${FONT.mono}`;
+    box.append(button("-", () => set(now - 1), { disabled: now <= 0, id: `${pool}-${id}-less` }), n,
+      button("+", () => set(now + 1), { disabled: now >= capacity(setup.get(), id), id: `${pool}-${id}-more` }));
+    return box;
+  }
+  function draw() {
+    const s = setup.get(), full = loadoutFor(s), left = stockFor(s);
+    panel.replaceChildren(el("div", "px-head", "Supply shelves"));
+    panel.append(button(s.limited ? "Limited supplies: on" : "Limited supplies: off", () => setup.set({ limited: !s.limited }), { id: "limited" }));
+    const note = el("div", null, s.limited ? "What you use comes out of your bags. The truck's spares refill them."
+      : "Your bags never run out.");
+    note.style.cssText = `margin:8px 0 12px;color:${INK.dim}`;
+    panel.append(note);
+    if (s.limited) {
+      const grid = el("div");
+      grid.style.cssText = "display:grid;grid-template-columns:1fr auto auto;gap:6px 14px;align-items:center;margin-bottom:12px";
+      const head = (t) => { const h = el("div", "px-label", t); h.style.textAlign = "center"; return h; };
+      grid.append(el("div"), head("In your bags"), head("Spare on the truck"));
+      // Above the certification there is nothing on the shelf to take.
+      for (const id of SHELF_ITEMS.filter((k) => capacity(s, k) > 0)) {
+        grid.append(el("div", null, itemName(id)), stepper("bags", id, full.bags[id]), stepper("truck", id, full.truck[id]));
+      }
+      panel.append(grid);
+      const short = SHELF_ITEMS.some((id) => left.bags[id] < full.bags[id] || left.truck[id] < full.truck[id]);
+      panel.append(button(short ? "Restock from the shelves" : "Fully stocked", () => setup.set({ stock: undefined }), { disabled: !short, id: "restock" }));
+    }
+    const done = button("Done", () => {}, { id: "done" });
+    done.classList.add("px-go");
+    done.onclick = close;
+    done.style.cssText = "margin-top:8px;justify-content:center";
+    panel.append(done);
+  }
+  function close() {
+    if (!open) return;
+    open = false; scrim.style.display = "none"; onClose();
+  }
+  // Escape closes this and not the game: taken before the pause menu sees it.
+  addEventListener("keydown", (e) => { if (open && e.code === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); } },
+    { capture: true, signal });
+
+  return {
+    get open() { return open; },
+    show() { open = true; draw(); scrim.style.display = "flex"; if (document.pointerLockElement) document.exitPointerLock(); },
+    close,
+    dispose() { open = false; scrim.remove(); },
+  };
+}

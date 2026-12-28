@@ -300,6 +300,12 @@ export function inLeanedSpine(targets, spineY, lean) {
   return targets.map(([x, y, z]) => { const dy = y - spineY; return [x, dy * c + z * s, z * c - dy * s]; });
 }
 
+/** Put one hand on a target in the spine frame (x positive on the rig's L side, as handsTo takes it): the arm goes there with weight w. */
+export function handTo(p, side, target, w = 1) {
+  hand(p, side, side === "L" ? target : [-target[0], target[1], target[2]], w);
+  return p;
+}
+
 /** Put both hands on targets given in the spine frame: the further left one takes the left hand. */
 export function handsTo(p, targets, w = 1, step = 0.02) {
   const [l, r] = targets[0][0] >= targets[1][0] ? targets : [targets[1], targets[0]];
@@ -436,6 +442,14 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
   if (retch > 0.001) {
     add(p, "Spine", RETCH_SPINE * retch);
     add(p, "Head", RETCH_HEAD_X * retch, RETCH_HEAD_Y * retch);
+  }
+  // A shock: the muscles in the current's path fire at once, so the trunk arches and the arms jump.
+  // Modeling choice, no anchor.
+  const jerk = clamp(L.jerk ?? 0);
+  if (jerk > 0.001) {
+    add(p, "Spine", -0.22 * jerk); add(p, "Head", -0.2 * jerk);
+    for (const s of ["L", "R"]) { add(p, `UpperArm_${s}`, -0.35 * jerk); add(p, `LowerArm_${s}`, -0.5 * jerk); }
+    p.lift = (p.lift ?? 0) + 0.03 * jerk;
   }
   return p;
 }

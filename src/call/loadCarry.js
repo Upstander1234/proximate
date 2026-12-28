@@ -77,7 +77,7 @@ export const BAG_FOR_ACTION = Object.freeze({
   // drug: "IV/IO kit, fluids, formulary"
   narcan: "drug", naloxone_in: "drug", naloxone_iv: "drug", iv: "drug", io: "drug",
   // trauma: "Dressings, TQs, seals, decompression"
-  tourniquet: "trauma", chestSeal: "trauma", needleD: "trauma", dressing: "trauma",
+  tourniquet: "trauma", chestSeal: "trauma", needleD: "trauma", dressing: "trauma", splint: "trauma",
 });
 
 /**

@@ -8,6 +8,7 @@
 import { parkingOn } from "./streetRules.js";
 import { sidePoint } from "./doors.js";
 import { CURB_HEIGHT_M } from "../../world/units.js";
+import { fillPieces } from "./streetFill.js";
 
 export const CURB_Y = CURB_HEIGHT_M; // sidewalk top, as buildWorld lays it
 export const HYDRANT_CLEAR = 4.6;    // [A] no parking within 15 ft of a hydrant (Cal. Veh. Code 22514)
@@ -16,7 +17,7 @@ export const PARK_CORNER = 9;        // m: no parking closer to a junction [A: 2
 export const PARK_SPACE = 6.2;       // [A] parallel space
 const FLAT_TYPES = new Set(["arterial", "local", "lane", "shoppingStreet"]);
 
-import { treePieces, shrubPieces, CROWN_MAX } from "./trees.js";
+import { treePieces, shrubPieces, meshPiece, limb, CROWN_MAX } from "./trees.js";
 
 const hashSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const seeded = (seed) => { let rs = seed >>> 0; return () => { rs = (rs + 0x6d2b79f5) >>> 0; let t = rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -270,11 +271,16 @@ export function propBounds(p) {
 export function propPieces(p) {
   const rnd = seeded(p.v * 7919 + 13), pick = (a) => a[Math.floor(rnd() * a.length)];
   switch (p.k) {
-    case "lamp": return [
-      cyl(M, "#5A5E63", 0, 0, 0.14, 0, 0.3), cyl(M, "#5A5E63", 0, 0, 0.09, 0.3, 7.5),
-      box(M, "#5A5E63", -0.05, 0.05, 7.4, 7.5, 0, 1.6), box(M, "#44484D", -0.2, 0.2, 7.3, 7.46, 1.5, 2.1),
-      box(T, "#E9E4C9", -0.15, 0.15, 7.27, 7.3, 1.56, 2.04),
-    ];
+    case "lamp": {
+      // [A] a US cobra head on a tapered steel pole, its arm sweeping up and out over the road.
+      const steel = meshPiece(M, "#8B9094"), head = meshPiece(M, "#6D7277");
+      limb(steel, [0, Y + 0.3, 0], [0, Y + 6.8, 0], 0.11, 0.07, 10);
+      const arm = [[0, 6.8, 0], [0, 7.2, 0.18], [0, 7.42, 0.55], [0, 7.5, 1.05], [0, 7.48, 1.55]];
+      for (let i = 0; i + 1 < arm.length; i++) limb(steel, [0, Y + arm[i][1], arm[i][2]], [0, Y + arm[i + 1][1], arm[i + 1][2]], 0.05, 0.045, 8);
+      limb(head, [0, Y + 7.48, 1.5], [0, Y + 7.47, 1.82], 0.07, 0.17, 10);
+      limb(head, [0, Y + 7.47, 1.82], [0, Y + 7.43, 2.12], 0.17, 0.05, 10);
+      return [cyl(M, "#7C8186", 0, 0, 0.19, 0, 0.3, 10), steel, head, box(T, "#E9E4C9", -0.1, 0.1, 7.28, 7.33, 1.68, 1.98)];
+    }
     case "tree": {
       // Its own stream for the shape, so the crown's scale and lean do not change the kind.
       const kind = p.sp ?? pick(STREET_TREES), s = p.s ?? 1;
@@ -308,7 +314,11 @@ export function propPieces(p) {
     }
     case "pole": {
       const arm = p.arm ?? 0;
-      const out = [cyl(T, "#6B5440", 0, 0, 0.15, 0, 9.6, 7), box(T, "#5E4A38", -0.06, 0.06, 9.1, 9.22, arm - 0.8, arm + 0.8)];
+      // A weathered creosote pole: the bark texture stands in for its grain. Braced crossarm.
+      const wood = meshPiece("fx_bark", "#C4B4A4"), brace = meshPiece(M, "#777C80");
+      limb(wood, [0, Y, 0], [0, Y + 9.6, 0], 0.17, 0.11, 9);
+      for (const z of [-0.45, 0.45]) limb(brace, [0.1, Y + 8.6, 0], [0.07, Y + 9.12, arm * 0.4 + z], 0.016, 0.016, 4);
+      const out = [wood, brace, box(T, "#5E4A38", -0.06, 0.06, 9.1, 9.22, arm - 0.8, arm + 0.8)];
       for (const z of [-0.7, 0, 0.7]) out.push(cyl(T, "#7FA6A0", 0, z + arm, 0.04, 9.22, 9.34, 6));
       if (p.v % 4 === 0) out.push(cyl(M, "#8C9298", 0, 0.38, 0.24, 7.6, 8.4));
       if (p.len) for (const z of [-0.7, 0, 0.7]) {
@@ -365,6 +375,6 @@ export function propPieces(p) {
     }
     case "planter": return [box(T, "#9C988F", -0.6, 0.6, 0, 0.48, -0.25, 0.25), box(T, "#4A3B2C", -0.54, 0.54, 0.48, 0.5, -0.2, 0.2),
       ...[-0.36, 0, 0.36].map((x) => shrubPieces(rnd, x, Y + 0.45, 0, 0.22))];
-    default: return [];
+    default: return fillPieces(p) ?? [];
   }
 }

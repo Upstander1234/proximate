@@ -18,12 +18,13 @@ import { applyToon } from "../render/toon.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
 import { keepHeadOnNeck } from "../people/headWeights.js";
+import { createUndershirt } from "../people/undershirt.js";
 import { EYE_M } from "./onFoot.js";
 
 const BACK = 2.4, UP = 0.35, STRIDE = WALK_CYCLE_M; // camera distance and rise (m); one gait cycle per WALK_CYCLE_M
 // First person: how far the body stands behind the eye, so the neck and shoulders stay out of the near plane,
 // and how far its own eye height may differ from the camera's before the feet would show it [G].
-const FP_BACK = 0.16, FP_EYE_SLACK = 0.2, EYE_ABOVE_HEAD_JOINT = 0.09;
+const FP_BACK = 0.16, FP_BACK_CHEST = 0.34, FP_EYE_SLACK = 0.2, EYE_ABOVE_HEAD_JOINT = 0.09;
 const FOLD = 0.001; // a joint scaled to this is out of sight
 
 const onDuty = () => ({ ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" });
@@ -33,16 +34,19 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
   cam.minZ = 0.1; // as onFoot.js
   cam.fov = foot.camera.fov;
   let on = false, person = null, loading = null, phase = 0, last = null, gone = false;
+  let chestView = () => false;
   let handsShown = () => false, bodyEye = null, mode = null;
   const own = new Set();
-  let outfits = null, model = null, hair = null;
+  let outfits = null, model = null, hair = null, undershirt = null;
 
   // Put the look on the loaded body: a file outfit loads the first time it is worn.
   async function wear(p, look) {
     const meshes = p.root.getChildMeshes(false).filter((m) => !outfits.meshes.includes(m));
+    undershirt?.off(); // the body is redrawn for the new clothes
     const worn = await applyLook(meshes, p.root, look, outfits);
-    for (const m of worn) { if (!own.has(m)) applyToon({ getChildMeshes: () => [m] }, scene); m.checkCollisions = false; own.add(m); }
+    for (const m of worn) { if (!own.has(m)) { applyToon({ getChildMeshes: () => [m] }, scene); keepHeadOnNeck(m); } m.checkCollisions = false; own.add(m); }
     showHair(look);
+    if (mode === "first") undershirt?.on();
   }
   // Some outfits cover the hair (a hijab).
   function showHair(look) { for (const m of hair?.meshes ?? []) m.setEnabled(!HIDES_HAIR.has(look.outfit)); }
@@ -57,6 +61,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       const meshes = p.root.getChildMeshes(false);
       for (const m of meshes) keepHeadOnNeck(m);
       outfits = createOutfitSlot(scene, bodyMeshOf(meshes), { prefix: "self_" });
+      undershirt = createUndershirt(bodyMeshOf(meshes), meshes.find((m) => /(?:^|_)base_0$/.test(m.name)));
       await wear(p, look);
       if (gone || scene.isDisposed) { p.dispose(); return null; }
       hair = createHairSlot(scene, p.joints.Head);
@@ -119,6 +124,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     if (shown !== mode) {
       mode = shown; last = null;
       fold(person.joints.Neck, mode === "first"); // the head hangs from the neck, so it goes too
+      if (mode === "first") undershirt?.on(); else undershirt?.off();
       for (const j of ["UpperArm_L", "UpperArm_R"]) fold(person.joints[j], false);
     }
     if (!shown) return;
@@ -131,7 +137,9 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       // Its own eye at the camera's height (within the slack), standing a hand's width behind it.
       bodyEye ??= measureEye();
       const lift = Math.max(-FP_EYE_SLACK, Math.min(FP_EYE_SLACK, EYE_M - bodyEye));
-      r.position.set(eye.x - Math.sin(yaw) * FP_BACK, ground + lift, eye.z - Math.cos(yaw) * FP_BACK);
+      // Filmed from the chest (render/bodycam.js) the view is down inside the collar, so the body stands further back.
+      const back = chestView() ? FP_BACK_CHEST : FP_BACK;
+      r.position.set(eye.x - Math.sin(yaw) * back, ground + lift, eye.z - Math.cos(yaw) * back);
     } else r.position.set(eye.x, ground, eye.z);
     r.rotation.set(0, yaw + Math.PI, 0);
     const moved = last ? Math.hypot(eye.x - last.x, eye.z - last.z) : 0;
@@ -165,6 +173,8 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     get active() { return on; },
     /** fn() -> true while the hands-on arms are out; the first-person body folds its own arms then. */
     setHandsShown(fn) { handsShown = fn ?? (() => false); },
+    /** fn() -> true while first person is filmed from the chest. */
+    setChestView(fn) { chestView = fn ?? (() => false); },
     /** True for a mesh of the player's own body or hair (not a wall, for sound and camera probes). */
     owns: (m) => own.has(m),
     /** Put opts.look() on again (the clothes changed). A change of build reloads the body. */
@@ -173,7 +183,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       const look = lookOf();
       if (look.body !== model) {
         const old = person; person = null; loading = null; swing = null; bodyEye = null; mode = null;
-        outfits?.dispose(); old.dispose(); own.clear();
+        outfits?.dispose(); undershirt = null; old.dispose(); own.clear();
         const p = await load();
         p?.root.setEnabled(on);
         return;

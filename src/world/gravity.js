@@ -21,6 +21,43 @@ export const LOOSE = {
 };
 
 /**
+ * Light things on the sidewalk that a vehicle knocks over where they stand: size [w, h, d], mass,
+ * and how far the middle of that box sits along x from the prop's own origin (streetscape.js). [A]
+ * Lamps, poles, trees, hydrants, mail boxes, benches and planters are fixed or too heavy and stay.
+ */
+export const KNOCKABLE = {
+  aframe: { w: 0.6, h: 0.85, d: 0.45, mass: 6, cx: 0 },
+  nobori: { w: 0.72, h: 2.5, d: 0.34, mass: 9, cx: -0.09 }, // a banner flag on its weighted foot
+  bin: { w: 0.66, h: 1.04, d: 0.66, mass: 18, cx: 0 },
+  carts: { w: 1.44, h: 1.09, d: 0.76, mass: 30, cx: 0 },
+  news: { w: 1.62, h: 1.08, d: 0.42, mass: 60, cx: 0 },
+};
+
+/**
+ * Is (x, z), with radius r, in the way of a moving thing? m: { x, z, yaw (0 faces +z), vx, vz,
+ * halfLen, halfWid, y (middle of its body, optional) }. It looks `lead` seconds ahead, so a knock
+ * happens as the bumper arrives. y: the thing's base, so a floor upstairs is out of its way.
+ */
+export function inPath(m, x, z, r = 0, y = null, lead = 0.12) {
+  const speed = Math.hypot(m.vx, m.vz);
+  if (speed < KNOCK_MPS) return false;
+  if (y !== null && m.y !== undefined && Math.abs(y - m.y) > 2) return false;
+  const s = Math.sin(m.yaw), c = Math.cos(m.yaw), dx = x - m.x, dz = z - m.z;
+  return Math.abs(dx * c - dz * s) <= m.halfWid + r && Math.abs(dx * s + dz * c) <= m.halfLen + r + speed * lead;
+}
+/** Below this a vehicle only leans on a thing (m/s). [A] */
+export const KNOCK_MPS = 0.8;
+
+/**
+ * The velocity a struck thing leaves with: momentum shared by weight, so a 6 t ambulance sends a
+ * sign off at nearly its own speed and barely notices, with a little lift off the bumper. [A]
+ */
+export function struckVelocity(m, mass) {
+  const k = (1.1 * (m.mass ?? 1500)) / ((m.mass ?? 1500) + mass);
+  return { x: m.vx * k, y: Math.min(2, 0.15 * Math.hypot(m.vx, m.vz)), z: m.vz * k };
+}
+
+/**
  * One step of a thing that only moves up and down: a cot, a chair, anything that keeps its wheels
  * or feet under it. `s` is { y, vy }; `support` is the height under it, or null when unknown (then
  * it stays where it is). Going up is immediate (it was carried or rolled up a step); going down is

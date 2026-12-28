@@ -24,7 +24,8 @@ check("a call with an incident no longer shows as a bare ping", !v.phones.some((
 
 d.assign(id, "medic1");
 d.send(id);
-for (let t = 11; t <= 14; t++) s.step(t);
+// The crew copies and turns out before it rolls.
+for (let t = 11; t <= 200 && d.unit("medic1").status !== "enroute"; t++) s.step(t);
 v = viewOf(d);
 const medic = v.units.find((u) => u.id === "medic1");
 check("a driving unit has a route and time left", medic.route?.length > 0 && medic.etaS > 0 && medic.bound.length > 0);
