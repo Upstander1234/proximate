@@ -156,7 +156,11 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 
 Detail and sources: `docs/physiology-expansion-plan.md`.
 
-Airway pull requests: 38 and 44 are closed (branches kept). 73 is a held draft and yours to finish. Claude sessions should not pick it up, because a safety check stopped that work. Left on it:
+Airway pull requests: 38, 44 and 73 are closed without merging (branches kept). The combined build is on branch `3d-airway-combined` and is yours to finish. Claude sessions should not pick it up, because a safety check stopped that work.
+
+Worth keeping from it (on that branch only): a throat that falls shut as consciousness drops, held open by position, your hands, an airway adjunct or the bag (`src/physio/airwayPatency.js`), with snoring that follows it, its checks (`verifyAirwayPatency.mjs`) and its write-up in `docs/design/3d.md`.
+
+Left on it:
 - The bag-mask jaw lift from 38.
 - The overdose patient reading more awake as gases worsen.
 - Bring over the arrest fix and settle its two failing checks.
@@ -167,6 +171,9 @@ Wrong today:
 - Direct pressure or packing on one wound stops the bleeding from every wound, and it stays stopped when the hands come off.
 - Hyperventilating a head injury is rewarded.
 - The airway never closes again once opened.
+- With almost no breathing, CO2 climbs far too fast (noted in the airway pull requests, not rechecked).
+- The breathing controller has not settled by 60 seconds, so two tick sizes can disagree (same source).
+- An opioid-suppressed patient should not breathe faster as CO2 climbs (same source).
 - Lying a pregnant patient flat raises blood pressure instead of lowering it.
 - One needle cures a tension pneumothorax forever.
 - After a restart of the heart the patient runs "hot" instead of going into shock (recheck).
