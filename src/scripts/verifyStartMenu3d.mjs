@@ -5,6 +5,9 @@ import { openStory, asStory } from "../sim3d/menu/storySlot.js";
 import { readFileSync } from "node:fs";
 import { newLifeGame, isLifeSave } from "../sim3d/life/lifeWorld.js";
 import { PATHS } from "../campaign/life.js";
+import { PARTNERS, partnerById, partnerNotes, savedPartnerId } from "../call/partnerRoster.js";
+import { partnerStats } from "../call/partnerTraits.js";
+import { mulberry32 } from "../mapGraph.js";
 
 let pass = 0, fail = 0;
 const ok = (c, name) => { if (c) pass++; else { fail++; console.log("FAIL", name); } };
@@ -42,7 +45,9 @@ const load = (id) => saves[id];
 const cont = openStory({ saveId: "b" }, load, newId);
 ok(cont.id === "b" && !cont.fresh && cont.g.life === life3d.life && cont.g.lifePath === "workforce", "Continue opens that slot's own life");
 const bad = openStory({ saveId: "c" }, load, newId);
-ok(bad.fresh && bad.id === "new1" && isLifeSave(bad.g), "a slot that is not a life yet starts a fresh life in a new slot, never over it");
+ok(!bad.fresh && bad.id === "c" && !bad.g.life, "a story still in its opening chapters resumes in its own slot");
+const opening = openStory({ opening: true }, load, newId);
+ok(opening.fresh && opening.g.phase === "lifePathPick" && opening.g.learningMode === "zth" && !opening.g.life, "a new story from the beginning starts at the opening chapters");
 for (const path of Object.keys(PATHS)) {
   const s = openStory({ path, difficulty: "hard" }, load, newId);
   ok(s.fresh && s.g.lifePath === path && isLifeSave(s.g), `a new story starts on the ${path} path`);
@@ -75,11 +80,17 @@ ok(metaOf(fresh.g).ok && metaOf(fixed).ok, "both pass the 2D Story Mode's own fi
 const read = (f) => readFileSync(new URL(f, import.meta.url), "utf8");
 const app = read("../App.jsx"), root = read("../RootApp.jsx"), title = read("../campaign/StoryTitle.jsx");
 ok(app.includes('import { zthStart } from "./campaign/zthStart.js"') && !app.includes("function zthStart("), "the 2D game uses the shared zthStart");
-ok((app.match(/renderMode:"2d"/g) || []).length === 2, "both 2D autosaves mark the save as last played in 2D");
+ok((app.match(/renderMode:"2d"/g) || []).length === 3, "the 2D autosaves (timed, phase change, story hub) mark the save as last played in 2D");
 ok(app.includes("onContinue3d={onOpen3d?(id)=>onOpen3d({saveId:id}):null}") && title.includes('item("Continue in 3D"'), "2D Story Mode offers Continue in 3D");
 ok(root.includes("startStory={story3d}") && root.includes("onOpen3d={show3d() ?"), "the home page passes the story to the 3D menu, only where 3D is shown");
 
 ok(DISCLAIMER_KEY === "proximate_disclaimer_seen", "the notice shares the 2D game's key, so it is accepted once per browser");
+
+// ── The partner picker ────────────────────────────────────────────────────
+ok(savedPartnerId() === "sam", "with nothing saved (or no storage) the partner is Sam");
+ok(partnerById("nobody") === null && partnerById(undefined) === null, "a call that picks nobody gets no roster partner");
+ok(JSON.stringify(partnerById("sam").person) === JSON.stringify(partnerStats(mulberry32(7 + 101))), "Sam keeps the traits the default seed drew before there was a choice");
+ok(new Set(PARTNERS.map((p) => partnerNotes(p).join())).size === PARTNERS.length, "no two partners read the same on the menu");
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

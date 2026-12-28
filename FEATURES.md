@@ -8,6 +8,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## 3D call
 
 - One call from dispatch to chart: drive with lights and siren (or let the partner drive), walk in, assess, treat, carry the cot, transport, hand off, debrief.
+- Dispatch lines give what the caller saw or was told without naming the diagnosis (2D and 3D). Known conditions come out in the history.
 - 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
 - A furnished walk-up apartment with stairs, doors, searchable cabinets, movable furniture and clues to find.
 - The bathroom mirror cabinet swings open onto shelves stocked with what each call says is in it.
@@ -25,12 +26,15 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ### People
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
+- Choose your partner on the 3D start menu before a Medical Education call: Sam, Mateo or Ama, who differ in experience, pace, how soon they speak up and looks. The choice is remembered.
 - Talk to your partner from the cab seat; they gesture while they answer.
+- The partner says each order back aloud, including ones picked from the menu, asks "Say again?" when they cannot place what you said, and holds off when told not to do something.
 - From the cab the partner offers nothing for the patient, and a plan made there starts once they are with the patient.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - A shift score with a grade after each call.
+- The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
 ### Menu and controls
 - Hold-key interaction menu grouped by task, which returns after each action with that entry marked. A tap of the key puts it away; holding it takes the next one.
@@ -46,7 +50,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The 3D character screen has an eye color picker (six colors). The iris is recolored in the texture, so the white of the eye and the pupil stay as they are.
 - A patient can lie in bed with a leg raised on pillows (deep vein thrombosis now starts that way, in the bedroom). A patient who is rolled onto a side now visibly rolls in the walk-up flat, and one who starts on a side starts rolled. Awake patients lying in bed no longer sink their legs into the mattress when they sit up a little.
 - The hospital's ambulance bay has a concrete apron and a flat canopy with a red fascia over the spot where the ambulance stops.
-- At the receiving bay, standing by the hospital's bed offers raise, lower, rails and "Slide the patient across". The slide follows the bed's own rules (brake, rails, height gap, staff with free hands), and the crew cannot clear while the patient is still on your cot. Once across, the patient lies on the hospital's bed.
+- At the receiving bay, standing by the hospital's bed offers raise, lower, rails and "Slide the patient across". The slide follows the bed's own rules (brake, rails, height gap, staff with free hands), and the crew cannot clear while the patient is still on your cot. Once across, the patient lies on the hospital's bed. A move the team had to strain through gets a remark from them.
 - The Zero-To-Hero corner diner story screen has a modeled 3D room (windows onto the street, red booths, counter with display cases, stools), ready for the story frame to plug in through `storyScene("diner")`.
 
 ## Testing
@@ -55,6 +59,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Medical Education Mode in 3D: pick any written case (grouped by body system, with search and random), or go on shift. Cases not staged by hand are placed in the flat from their own description. A picked case has the 2D controls over the 3D view (the Full controls button, or K) on the same patient, at the level you choose.
 - The Zero-To-Hero coffee shop story screen has a modeled 3D room (counter with espresso machine, grinders and brewers, menu boards, bar tables, chairs).
 - The Zero-To-Hero grocery story screen has a modeled 3D room (two aisle gondolas with stocked shelves, end shelving, a basket).
+- The Zero-To-Hero library story screen has a modeled 3D room (window wall, bookcases, lamp-lit study tables with chairs, computer desks).
+- The Zero-To-Hero apartment story screen has a modeled 3D room (queen bed, desk, kitchenette, round dining table, window with curtains).
 
 ## 3D world
 
@@ -62,6 +68,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Every building can be walked into. Detailed fronts for each kind of building.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
+- Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - Sound of rooms, streets and footsteps, lighting by time of day.
@@ -80,18 +87,29 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Installs to a phone or iPad home screen as an app with its own icon (needs a connection to play).
 - A build finds its models, pictures and sounds when hosted in a subfolder.
 
-## Story mode in 3D (development page only)
+## Story mode in 3D
 
+- Every Zero-To-Hero chapter line is written (chapters 2 to 10), replacing the placeholders.
 - Every story location has a place in the city.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
 - One save shared with the 2D game, and a written review after a shift.
+- The phone, shops, car dealer, garage, job and course boards and story minigames open over the 3D city on the same save (the 2D screens for now).
+- A new story can start at the opening chapters from the 3D menu, and a story saved partway through them continues there.
 
 ## 2D game
 
+- On a phone, the title, boot screen and question bank tabs fit the screen, each new screen opens at the top, and grey text is readable.
 - Go on shift: medical simulation with 188 scenarios, scope of practice, protocols, crew orders, arriving units, hands-on procedure minigames, transport and debrief.
+- Northwood's own protocols and scope of practice, merged from the national guidelines and two county sets, one file each to edit (`src/protocols/northwood.js`, `src/scopes/northwood.js`). Players can still save custom scopes.
 - Custom scenario builder, co-op, monitor alarms, indication checks on procedures, a crash screen.
+- Story intro text and scene titles read over bright art. On a phone, story characters stay below the top bar, the town map stays visible with the place list under it, and campus map names do not collide.
+- The local AI download badge scrolls away with the top of the page instead of floating over it.
 - Story mode (Zero-To-Hero): an open week in Northwood with school paths, jobs, courses and certifications, rent and money, transport, a phone, a town map and 27 content packs (dating, family, health, business, travel and more).
-- Story mode buttons show what an activity really costs on your difficulty, and money always reads with two decimals.
+- Story mode buttons show what an activity really costs on your difficulty, "Can't afford it" goes by that same price, and money always reads with two decimals.
+- Transport destinations: the community option goes to the nearest general ED, specialty options go to the most capable center, and the debrief no longer faults you when two options lead to the same hospital.
+- Story progress in the open week is saved as it happens, so a reload keeps it.
+- The unit screen shows once, when an arriving unit first takes command from you. Later arrivals are log lines.
+- The crew never gives a sedating drug (midazolam, ketamine, olanzapine, fentanyl, morphine) without your order. They say they would, then wait, and take that go-ahead even if they outrank you.
 
 ## Physiology engine
 

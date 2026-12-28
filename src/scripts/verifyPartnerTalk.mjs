@@ -103,5 +103,17 @@ ok("a plan made on the way is agreed", /Copy/.test(await said("you get a set of 
 inCab = false; state.onSceneAt = 400;
 ok("and starts once they are with the patient", talk.tick().some((l) => /Doing vitals/.test(l.say)) && given.join() === "vitals", given.join());
 
+// A job named in a "don't" is not ordered.
+talk = make(); partner.job = null; given.length = 0;
+ok("told not to, they hold off", /holding off/.test(await said("Don't put the cuff on yet")) && !given.length, given.join());
+
+partner.job = null; given.length = 0;
+ok("but don't forget is still an order", /Doing vitals/.test(await said("Don't forget a set of vitals")) && given.join() === "vitals", given.join());
+
+// An order is said back in words that do not sound already done.
+const { createPartner } = await import("../call/partner.js");
+const real = createPartner({ state: { doses: [] }, name: "Sam" });
+ok("the pulse ox order is read back", real.order("attachPulseOx").say === 'SAM: "Pulse ox, copy."');
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

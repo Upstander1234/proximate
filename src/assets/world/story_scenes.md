@@ -19,3 +19,5 @@ and falls back to the 2D picture when it returns null.
 | diner | diner.glb | first pass: windows, booths, counter, stools |
 | coffee | coffee.glb | first pass: counter with machines, menu boards, bar tables, chairs |
 | grocery | grocery.glb | first pass: two aisle gondolas with stocked shelves, end shelving, a basket |
+| library | library.glb | first pass: window wall, bookcases, lamp-lit study tables with chairs, computer desks |
+| apartment | apartment.glb | first pass: queen bed, desk, kitchenette, round dining table, window with curtains |

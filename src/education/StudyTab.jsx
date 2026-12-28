@@ -342,7 +342,7 @@ function CustomSetup({ pool, progress, level, setLevel, initialDomain, onBack, o
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="block text-sm text-slate-400 mb-1">
-            Difficulty {loadingBands && <span className="text-slate-600">(loading…)</span>}
+            Difficulty {loadingBands && <span className="text-slate-500">(loading…)</span>}
           </label>
           <select
             value={difficulty}

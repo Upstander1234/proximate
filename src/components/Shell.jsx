@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { C, SANS } from "../theme.js";
 import SettingsOverlay from "./SettingsOverlay.jsx";
 import AchievementsOverlay from "./AchievementsOverlay.jsx";
@@ -14,6 +15,8 @@ import { BACKGROUNDS } from "../assets.js";
 import { PHASE_BACKDROPS } from "../phaseBackdrops.js";
 
 export default function Shell({children,css,lights,full,g,setG}){
+  // A new screen starts at the top. On a phone the last screen's scroll would cut off the next one's heading.
+  useEffect(()=>{window.scrollTo(0,0);},[g?.phase]);
   const pb=g&&PHASE_BACKDROPS[g.phase];   // screens without their own scene art (phaseBackdrops.js)
   return (<div style={{background:C.bg,color:C.text,fontFamily:SANS,minHeight:"100dvh",width:"100%",position:"relative",overflowX:"hidden",padding:"clamp(12px,2vw,24px)"}}>
     <style>{css}</style>
@@ -22,7 +25,7 @@ export default function Shell({children,css,lights,full,g,setG}){
     {g&&setG&&<RelationshipsOverlay g={g} setG={setG}/>}
     {g&&setG&&<AchievementToast g={g} setG={setG}/>}
     {g&&setG&&<ClinicalEventAlert g={g} setG={setG}/>}
-    <div style={{position:"fixed", top:12, right:156, zIndex:60, display:"flex", gap:8, justifyContent:"flex-end", maxWidth:"calc(100vw - 168px)", pointerEvents:"none"}}>
+    <div style={{position:"absolute", top:12, right:156, zIndex:60, display:"flex", gap:8, justifyContent:"flex-end", maxWidth:"calc(100vw - 168px)", pointerEvents:"none"}}>
       <AiDownloadIndicator/>
       <AiReadyNotice phase={g?.phase}/>
     </div>

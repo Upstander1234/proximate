@@ -46,7 +46,7 @@ export const UNANSWERED_COST = 3;
 
 export const gradeOf = (score) => (score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F");
 
-/** One call's rating: { stab, practice, overall, grade, line, gaps, outOfRange }. */
+/** One call's rating: { stab, practice, overall, grade, line, gaps, unstable, outOfRange }. */
 export function rateCall(r) {
   const v = r.vitals ?? {};
   const bands = BANDS.map(([name, ok]) => [name, !!ok(v)]);
@@ -103,7 +103,10 @@ export function rateCall(r) {
         : overall >= 55 ? "Shaky. Go back through what was left undone."
           : "Rough call. Work the fundamentals.";
   return { stab, practice, overall, grade, line, gaps, radio: radioGrade, chart: chartGrade,
-    outOfRange: bands.filter(([, ok]) => !ok).map(([n]) => n) };
+    unstable: inBand < bands.length,
+    // What the player is told. The saturation band reads the true value, so it is named only if the
+    // oximeter gave a reading, as in the 2D debrief. stab and unstable still count it.
+    outOfRange: bands.filter(([n, ok]) => !ok && (n !== "oxygen saturation" || measured.has("spo2"))).map(([n]) => n) };
 }
 
 /**
@@ -188,7 +191,7 @@ export function qaReview(results, job = {}) {
   const good = [];
   if (correct.length === n) good.push("Your impressions matched what the patients turned out to have, every time.");
   else if (correct.length) good.push(`You were right about what was going on with ${correct.length === 1 ? name(correct[0]) : `${say(correct.length)} of your patients`}.`);
-  if (!died.length && !unstable.length) good.push("Everyone was handed over stable.");
+  if (!died.length && !calls.some((c) => c.rating.unstable)) good.push("Everyone was handed over stable.");
   if (!noReport.length && n) good.push("Your handoff reports were given at the bedside, which the receiving staff notice.");
   if (calls.every((c) => !c.rating.gaps.some((gp) => gp.endsWith("not measured")))) good.push("A full set of vitals is on every chart.");
   if (!thin.length) good.push("Your assessments are written up well enough that I could follow your thinking.");

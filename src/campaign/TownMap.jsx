@@ -314,7 +314,7 @@ export default function TownMap({ g, onPick, mode, setMode, risky, setRisky, ski
   ) : null;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 500, overflow: "hidden" }}>
+    <div style={{ display: "flex", flexDirection: "column", minHeight: 500 }}>
       {/* Travel mode controls */}
       <div style={{ ...glass, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, padding: 10, marginBottom: 12 }}>
         <strong style={{ fontSize: 13, marginRight: 4 }}>Travel mode</strong>
@@ -356,11 +356,12 @@ export default function TownMap({ g, onPick, mode, setMode, risky, setRisky, ski
       </div>
 
       {/* Map area with searchable list */}
-      <div style={{ display: "flex", height: "min(70vh, 640px)", overflow: "hidden", gap: 12 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
         {/* SVG Map */}
         <div
           style={{
-            flex: 1,
+            flex: "999 1 320px",
+            height: "min(70vh, 640px, 100vw)",
             position: "relative",
             background: "#0b0f12",
             borderRadius: RADIUS.md,
@@ -518,7 +519,7 @@ export default function TownMap({ g, onPick, mode, setMode, risky, setRisky, ski
         </div>
 
         {/* Searchable list */}
-        <div style={{ width: 280, flexShrink: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ flex: "1 1 280px", height: "min(70vh, 640px)", display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ ...glass, padding: 8 }}>
             <input
               type="text"

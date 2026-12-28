@@ -1,18 +1,19 @@
 // verifyCrewAutonomy.mjs: protocol-driven crew direction (src/call/crewAutonomy.js), moved out of
 // App.jsx's tick so the 2D game and the 3D call share one copy. Two-sided checks on real scenario
-// patients under the national protocol.
+// patients under the Northwood protocol.
 //   node src/scripts/verifyCrewAutonomy.mjs
 import { readFileSync } from "node:fs";
-import { crewAutonomyTick, exclConflict, URGENT_TASKS, MONITOR_DEVICES } from "../call/crewAutonomy.js";
+import { crewAutonomyTick, exclConflict, URGENT_TASKS, MONITOR_DEVICES, ORDER_ONLY_TASKS } from "../call/crewAutonomy.js";
 import { createCrewTask } from "../call/crewTask.js";
 import { physio } from "../physiology.js";
-import national from "../protocols/national.js";
+import northwood from "../protocols/northwood.js";
+import { evaluateProtocol } from "../protocols/engine.js";
 
 let pass = 0, fail = 0;
 const ok = (c, name, info = "") => { if (c) pass++; else { fail++; console.log(`FAIL ${name}${info ? "  " + info : ""}`); } };
 
 const crewFn = createCrewTask();
-const opt = (rng = () => 0.99) => ({ crewFn, getProtocol: () => national, rng });
+const opt = (rng = () => 0.99) => ({ crewFn, getProtocol: () => northwood, rng });
 const person = (id, name, level, extra = {}) => ({ id, name, level, morale: 90, fatigue: 0, ...extra });
 const call = (scen, { level = "emt", crew = null, onSceneAt = 1, t = 6, ...rest } = {}) => {
   const n = { scen, t, doses: [], given: {}, devices: {}, vitals: {}, log: [], level, cBusy: {}, done: {}, onSceneAt, morale: 80,
@@ -126,6 +127,40 @@ const tasks = (n) => Object.values(n.cBusy).map((b) => b.taskId);
   const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
   ok(app.includes("crewAutonomyTick(n,physio,{crewFn,getProtocol})"), "App.jsx calls crewAutonomyTick in its tick");
   ok(!app.includes("const assignHand=") && !app.includes("const URGENT_TASKS="), "App.jsx keeps no copy of the rules");
+}
+
+// 12. Northwood's own choices, on made-up vitals (rule ids that should be running).
+{
+  const run = (v, s = {}, patient = {}) => evaluateProtocol(northwood, {
+    v: { hr: 90, sbp: 120, dbp: 80, rr: 16, spo2: 98, rhythm: "sinus", _cons: "awake", temp: 37, pain: 0, ...v },
+    s: { t: 100, doses: [], done: {}, devices: {}, vitals: {}, ...s, _roster: [{ id: "a", patient }], activePatientId: "a" },
+  }, []).map((r) => r.ruleId);
+  ok(run({ rr: 6, spo2: 88, _cons: "unconscious" }).includes("opioidNaloxone"), "slow breathing gets naloxone");
+  ok(!run({ rr: 26, spo2: 88 }).includes("opioidNaloxone"), "low oxygen with fast breathing does not get naloxone");
+  ok(!run({ rr: 0, spo2: 60, _cons: "unconscious" }).includes("opioidNaloxone"), "not breathing without opioid signs does not get naloxone");
+  ok(run({ rr: 0, spo2: 60, _cons: "unconscious" }, {}, { respDriveSuppression: 0.8 }).includes("opioidNaloxone"), "opioid apnea gets naloxone");
+  const bleed = run({ hr: 130, sbp: 80, pain: 6 }, {}, { activeBleedRate: 0.3 });
+  ok(bleed.includes("traumaMinorSaline"), "active bleeding gets the small bolus");
+  ok(!bleed.some((id) => /Saline$/.test(id) && id !== "traumaMinorSaline"), "and no full bolus", bleed.join(","));
+  ok(run({ hr: 130, sbp: 80 }).includes("shockSaline"), "shock without bleeding gets a full bolus");
+  ok(run({ rhythm: "torsades", hr: 180, sbp: 70 }).includes("torsadesShock"), "unstable torsades is shocked");
+  ok(!run({ rhythm: "torsades", hr: 180, sbp: 70 }).includes("cardiovertNow"), "and not synchronized");
+  ok(!run({ rhythm: "afib", hr: 140 }).some((id) => /Diltiazem|Metoprolol/i.test(id)), "stable AF gets no rate control");
+  ok(run({ pain: 8 }, { ivSites: ["armL"] }).includes("painFentanyl"), "severe pain gets fentanyl");
+  ok(!run({ spo2: 85, _cons: "unconscious", bronch: 0.5 }).includes("asthmaCpap"), "no CPAP when not awake");
+  ok(run({ spo2: 85, bronch: 0.5 }).includes("asthmaCpap"), "CPAP when awake");
+}
+
+// 13. Sedating drugs wait for the player's order: an active seizure gets one ask, never an auto-assigned push.
+{
+  const crew = [person("p0", "Avery", "paramedic"), person("p1", "Sam", "paramedic")];
+  const n = call("statusEpilepticus", { level: "paramedic", crew, devices: { pulseox: { at: 0 } } });
+  while (!n.patient.seizing && n.t < 180) { n.t += 5; physio(n); }
+  const log = [];
+  for (let i = 0; i < 4; i++) { n.t += 5; n.cBusy = {}; crewAutonomyTick(n, physio, opt()); log.push(...tasks(n)); }
+  ok(!!n.patient.seizing, "the patient is seizing");
+  ok(!log.some((id) => ORDER_ONLY_TASKS.has(id)), "no sedating drug without an order", JSON.stringify(log));
+  ok(n.log.filter((l) => /I'd give midazolam here/.test(l.text)).length === 1, "the crew asks once", JSON.stringify(n.log.map((l) => l.text)));
 }
 
 console.log(`${pass} passed, ${fail} failed`);

@@ -23,7 +23,6 @@ Which list an item sits in is an estimate.
 
 ## Already lined up
 
-- The game focuses only on the fictional city of Northwood. The real-life protocol and scope choices can be removed. Northwood's protocols and scope are based on the real ones, with some creative liberties.
 - **Important:** things in the game should have real and realistic dimensions.
 - Start in the station: pick the spot from our city map, and let the player explore before the tones drop.
 - Test touch and frame rate on real devices (`?3d&onscene` on the web address starts a call already on scene).
@@ -50,7 +49,6 @@ Which list an item sits in is an estimate.
 
 ### Feel of a call
 - Stretcher handling feels bad. Let the player get the partner to help.
-- Choose your partner before the shift.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
 - Stair chair: it is built but not in the call. Needs straps, the two-person carry on the stairs, and a seated patient.
 - The caller says nothing about what happened while you drove.
@@ -89,11 +87,10 @@ Which list an item sits in is an estimate.
 - The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
 - Radio claims are still judged by keywords. No real local model has been tried on them.
 - Handoff scored against what mattered for that patient, not what you happened to gather.
-- The team never remarks on a rough bed move (written, but nothing triggers it).
 
 ### People and dialogue
-- Callers who describe only what they could see, with different skill and panic levels. Dispatch text should not give away the diagnosis.
-- Partner repeats orders back, asks "say again?", and challenges a bad call.
+- Callers who describe only what they could see, with different skill and panic levels.
+- Partner challenges a bad call.
 - Better local AI dialogue. Never let it invent history or findings.
 - A large library of prerecorded voice lines. Check the voices by ear.
 
@@ -116,8 +113,8 @@ Which list an item sits in is an estimate.
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
-- Phone, shops, car dealer, garage and bank screens.
-- Chapters, story scenes and story minigames. Every campaign dialogue line is still a placeholder (102 in the code).
+- Story screens as 3D scenes in place of the 2D ones shown over the city.
+- Chapters, story scenes and story minigames as 3D (they play on the 2D screens over the city today).
 - Home should follow the player's housing.
 - Patrol calls placed where Chapter 1 puts them.
 
@@ -131,24 +128,18 @@ Which list an item sits in is an estimate.
 ### 2D game and classic story mode (being replaced by 3D)
 
 Seen in a click-through on Dec 22 and not fixed:
-- Story progress is lost on reload after hub actions.
 - The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
-- Every transport destination can end up at the same hospital.
-- The crew gave a sedating drug with no order.
 - Call screen buttons move as the crew panel grows.
-- Phone size clips the title, boot screen and question bank tabs. Some grey text is hard to read.
-- "Can't afford it" checks an activity's price before the difficulty discount, so on Easy an $8.40 meal is blocked below $12.
-- Intro captions are hard to read, sprites overlap dialogue boxes, map labels overlap.
+- The campus library scene reads "when they approaches".
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
-- "Take command" popup on every unit arrival (still in the code).
 - Em dashes in player-facing text.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
-- Ankle call: no leg exam, splint or ice. Debrief shows SpO2 with no oximeter.
+- Ankle call: no leg exam, splint or ice.
 - Near-duplicate and placeholder place names.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
-- The AI download badge overlaps other things, and the gear-up button moves.
+- The gear-up button moves.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
 - Public transport not linked to travel; travel time uses straight-line distance.
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.
@@ -158,7 +149,7 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Story ideas: a moral compass, secrets that can leak, callbacks to small early choices, several measures per relationship.
 - Relationships: on-shift moments, eight relationships not built, partner morale.
 - More lore and characters.
-- Protocols: baseline monitoring rules for LA County and San Diego; missing drugs.
+- Northwood protocols: missing drugs.
 - Mass casualty with several transport units. Active shooter and rectal foreign body scenarios.
 - Co-op: merge changes made at the same time.
 - Untested: declare death, leaving against advice, abandoning a call, and most of the 188 scenarios.
@@ -190,7 +181,7 @@ Wrong today:
 - Sodium can stick at exactly 100 after death.
 - Complete airway obstruction scripts its own slow heart rate.
 - A tube in the esophagus only counts as a failed attempt.
-- A few unused engine fields, and two out-of-date notes in the LA County protocol.
+- A few unused engine fields.
 - The newer drug retuning still needs a full test run.
 - Test suites with failures not yet investigated (last full run Dec 21).
 
@@ -307,4 +298,4 @@ If I were choosing only five to add right now:
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others.
-- The other 30 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.
+- The other 28 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.

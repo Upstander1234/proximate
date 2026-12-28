@@ -58,6 +58,10 @@ const medic = () => unit("u1", "Medic 4", 90, [staff("Riley", "paramedic"), staf
   ok(n.commandLevel === 4 && n.commander?.name === "Riley", "the paramedic takes command", JSON.stringify(n.commander));
   ok(!!n.forcedTask && n.forcedTask.by === "Riley", "and gives the player an order", JSON.stringify(n.forcedTask));
   ok(n.newUnit?.unit?.id === "u1", "the arrival raises the unit screen");
+  n.newUnit = null;
+  n.sceneUnits = [...n.sceneUnits, unit("u5", "Medic 9", 90, [staff("Sam", "paramedic")])];
+  unitArrivalsTick(n, physio, opt);
+  ok(n.crew.some((c) => c.name === "Sam") && !n.newUnit, "a later arrival does not raise it again");
 }
 
 // 4. Medical Education's "always have medical authority" keeps command with the player: a log line, no screen.
@@ -82,6 +86,7 @@ const medic = () => unit("u1", "Medic 4", 90, [staff("Riley", "paramedic"), staf
   ok(n.pendingHandoffUnit === "u1", "the transporting unit is noted for the handoff");
   ok(!n.forcedTask && n.commandLevel === 4, "help arrives without ordering the layperson about");
   ok(n.log.some((l) => /five minutes/.test(l.text)), "the layperson is told how the handoff works");
+  ok(!n.newUnit, "and no unit screen");
 }
 
 // 7. Chapter 1: an EMR+ unit takes over at once and the call ends.
@@ -89,6 +94,7 @@ const medic = () => unit("u1", "Medic 4", 90, [staff("Riley", "paramedic"), staf
   const n = call({ level: "layperson", learningMode: "zth", ch1Done: 0, units: [unit("u4", "County 7", 90, [staff("Pat", "emt")])] });
   unitArrivalsTick(n, physio, opt);
   ok(n.ch1CallEnding?.by === "Pat", "Chapter 1's takeover is marked for the tick to end the call");
+  ok(!n.newUnit, "with no unit screen over the end of the call");
   const after = call({ level: "layperson", learningMode: "zth", ch1Done: 1, units: [unit("u4", "County 7", 90, [staff("Pat", "emt")])] });
   unitArrivalsTick(after, physio, opt);
   ok(!after.ch1CallEnding, "after Chapter 1 the ordinary layperson handoff applies");

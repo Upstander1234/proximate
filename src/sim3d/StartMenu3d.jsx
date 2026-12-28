@@ -6,6 +6,7 @@
 // downloads none of them.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import CreditsScreen from "../components/CreditsScreen.jsx";
+import PartnerPick from "./menu/PartnerPick.jsx";
 import { deleteSave } from "../saves.js";
 import { PATHS } from "../campaign/life.js";
 import { DISCLAIMER_KEY, seenDisclaimer, storySlots } from "./menu/frontDoor.js";
@@ -21,8 +22,8 @@ const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
 const MedEd3d = lazy(() => import("./MedEd3d.jsx"));
 
-/** What each certification level adds, under the national scope (the 2D "Scope of practice" page). */
-function scopeTable(scope = getScope("national2019")) {
+/** What each certification level adds, under the Northwood scope (the 2D "Scope of practice" page). */
+function scopeTable(scope = getScope("northwood")) {
   const at = (n) => ({
     procs: Object.entries(PROCS).filter(([id, p]) => effectiveLvl(id, p.lvl, scope) === n).map(([, p]) => p.name),
     drugs: Object.entries(DRUGS).filter(([id, d]) => effectiveLvl(id, d.lvl, scope) === n).map(([, d]) => d.name),
@@ -108,7 +109,7 @@ function ScopePage({ onBack }) {
   return (
     <Page title="Scope of practice" onBack={onBack}>
       <p className="text-[15px] leading-relaxed text-[#A9AB9F] mb-4">
-        National EMS model, 2019. Scope is cumulative: each level can do everything below it, plus what is new here.
+        Northwood EMS. Scope is cumulative: each level can do everything below it, plus what is new here.
         The 3D game does not have every procedure yet; the rest are being brought over from the 2D game.
       </p>
       <div className="flex flex-col gap-3">
@@ -164,12 +165,22 @@ function StoryPick({ onBack, onPlay }) {
           </div>
         </>
       ) : null}
-      {slots.early ? (
-        <p className="px-tag mb-6">
-          {slots.early === 1 ? "One story is" : `${slots.early} stories are`} still in the opening chapters, which are 2D for now. Continue {slots.early === 1 ? "it" : "them"} from Classic 2D.
-        </p>
+      {slots.chapters.length ? (
+        <>
+          <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Still in the opening chapters</h2>
+          <div className="flex flex-col gap-2 mb-8">
+            {slots.chapters.map((s) => (
+              <button key={s.id} className="px-home-card p-3 text-left font-semibold text-[#E8E6DD]" onClick={() => onPlay({ saveId: s.id })}>{s.name}</button>
+            ))}
+          </div>
+        </>
       ) : null}
-      <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">New story: where do you start?</h2>
+      <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">New story</h2>
+      <button className="px-home-card p-4 text-left w-full mb-8 hover:border-[#9C9E93]" onClick={() => onPlay({ opening: true })}>
+        <div className="font-semibold text-[#E8E6DD]">From the beginning</div>
+        <div className="text-[14px] text-[#A9AB9F] mt-1">The opening chapters, then your week in the city.</div>
+      </button>
+      <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Or skip the opening: where do you start?</h2>
       <div className="flex flex-col gap-3">
         {Object.entries(PATHS).map(([id, p]) => (
           <button key={id} className="px-home-card p-4 text-left hover:border-[#9C9E93]" onClick={() => setPath(id)}>
@@ -221,6 +232,7 @@ export default function StartMenu3d({ onExit, onClassic, startStory = null, star
       <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
         Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.
       </p>
+      <PartnerPick />
       <div className="mt-10 flex flex-wrap gap-6">
         <button className="px-home-link" onClick={() => setScreen("how")}>How it works</button>
         <button className="px-home-link" onClick={() => setScreen("scope")}>Scope of practice</button>

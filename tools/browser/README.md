@@ -387,7 +387,7 @@ that gap generally, not just for one feature.
   being a no-op — and that redirecting them inside a 60-second grace window
   costs a small Career-only reputation hit, free everywhere else (Sandbox,
   or after the grace window). Uses a real ALS ambulance crew (Paramedic
-  level, one recruited partner), `laCounty` protocol, and 4x sim speed so
+  level, one recruited partner), Northwood protocol, and 4x sim speed so
   the ~4s auto-direction re-evaluation cycle and ~10-25s task durations
   complete in a reasonable wall-clock window. Adds a
   `data-testid="crew-order-card"` to the crew-order panel's own card div

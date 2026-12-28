@@ -18,7 +18,7 @@ const embedRequest = () => {
 const EMBED = embedRequest();
 
 export default function RootApp() {
-  return EMBED ? <App embed={EMBED} /> : <Root />;
+  return EMBED ? <App call3d={EMBED} /> : <Root />;
 }
 
 function Root() {
