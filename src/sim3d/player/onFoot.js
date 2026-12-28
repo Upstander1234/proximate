@@ -11,6 +11,9 @@ import { onKeysLost } from "./keyGuard.js";
 export const WALK_MPS = 1.4, HURRY_MPS = 2.5;
 // Eye height of a 1.75 m adult about 1.63 m (eye at ~93% of stature). [A]
 export const EYE_M = 1.63;
+// Colliders in this group do not stop the walker: a low step like the sidewalk is stood on through
+// setGround, because the ellipsoid cannot reliably climb a 0.15 m ledge.
+export const STEP_GROUP = 2;
 // How far the head turns from the body in free look, and how far the view tips, radians [G].
 const HEAD_YAW = 2.4, PITCH_MAX = 1.45;
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
@@ -25,6 +28,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   cam.ellipsoid = new Vector3(0.25, EYE_M / 2, 0.25);
   cam.ellipsoidOffset = new Vector3(0, 0, 0);
   cam.checkCollisions = true;
+  cam.collisionMask = ~STEP_GROUP;
   cam.applyGravity = false; // gravity is in the displacement passed to the collider below
   cam.inputs.clear(); // movement and look are driven below, not by Babylon's defaults
   let yaw = 0, pitch = 0, active = false;

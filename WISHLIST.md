@@ -30,7 +30,6 @@ Which list an item sits in is an estimate.
 
 ## 1. Quick wins
 
-- The sidewalk slab runs under building fronts set back less than 2.5 m.
 - The 3D game only shows up with `?3d` on the web address. Decide how a friend gets to it.
 
 ## 2. Looks

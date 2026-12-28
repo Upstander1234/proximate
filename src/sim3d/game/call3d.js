@@ -424,7 +424,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // On foot: F gets out at the driver's door, and back in when standing at it.
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
     invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry });
-  if (world) foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
+  if (world) foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY) ?? world.pavementAt(x, z));
   // C while on foot: see yourself from behind (player/thirdPerson.js).
   // look: the player body to show (a life save's own, in its work clothes); by default the browser's, on duty.
   // allowed: third person is for walking about, so every hands-on session at the face takes it away.
