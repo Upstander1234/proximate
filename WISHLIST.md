@@ -38,7 +38,6 @@ Which list an item sits in is an estimate.
 - Trees, lamps, parked cars and trim pop in about 150 m ahead. Measure frame rate on a real device first.
 - More animations, including CPR and lifts copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
-- Posture on screen: the patient does not visibly sit up.
 - Patient postures on the wrong furniture.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).

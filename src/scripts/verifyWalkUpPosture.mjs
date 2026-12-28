@@ -195,5 +195,27 @@ check("shoving the coffee table changes where they can be laid down",
   spotBefore && spotAfter && (spotBefore.x !== spotAfter.x || spotBefore.z !== spotAfter.z),
   `(${spotBefore?.x}, ${spotBefore?.z}) -> (${spotAfter?.x}, ${spotAfter?.z})`);
 
+// ---- sat forward and laid back (call/exam.js) ---------------------------------------------------
+const flat = made({ room: "bathroom", posture: "supine" });
+const lay = { ...flat.patient.local }, layYaw = flat.patient.yaw;
+flat.sitUp("floorSit");
+const hips = Math.hypot(flat.patient.local.x - lay.x, flat.patient.local.z - lay.z);
+check("sat forward off the floor they are upright, hips where the hips were",
+  !flat.patient.lying && flat.patient.posture === "floorSit" && near(hips, HIP.a) && flat.patient.yaw === layYaw
+  && near(flat.patient.up + HIP.a, BODY_HALF), `hips ${hips.toFixed(2)} m along from the feet`);
+flat.layBack();
+check("and laid back they are exactly where they were",
+  flat.patient.lying && flat.patient.posture === "supine" && near(flat.patient.local.x, lay.x) && near(flat.patient.local.z, lay.z));
+const onSofa = made({ room: "living", posture: "sofaLie" });
+onSofa.sitUp("sofaSit");
+const want = walkUpPosture(plan, { room: "living", posture: "sofaSit" });
+check("sat forward on the sofa they sit on its seat",
+  !onSofa.patient.lying && !onSofa.patient.onFloor && near(onSofa.patient.up, want.up) && near(onSofa.patient.local.z, want.z));
+onSofa.lower();
+for (let i = 0; i < 2000 && onSofa.dragging; i++) onSofa.update(0.05, {});
+onSofa.layBack();
+check("lifted to the floor after that, a late lay back does not put them back on the sofa",
+  onSofa.patient.onFloor && onSofa.patient.lying && onSofa.patient.posture === "supine");
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

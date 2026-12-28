@@ -195,7 +195,11 @@ const loc = LIB.find((a) => a.id === "loc");
   check("the move is on the record, with where they went",
     events.some((e) => e.kind === "position" && e.to === "floorSit" && e.held === true),
     JSON.stringify(events.find((e) => e.kind === "position") ?? null));
-  check("and there is nothing left to move them into", exam.moves().length === 0, exam.moves().length);
+  check("and the only move left is laying them back down",
+    exam.moves().map((m) => m.id).join(",") === "lay_back" && exam.satForward === "floorSit", exam.moves().map((m) => m.id).join(","));
+  exam.layBack();
+  check("which puts them flat again, with the back out of reach",
+    exam.posture === "supine" && exam.satForward === null && !exam.backReachable(), exam.posture);
 }
 {
   // The roll: the back is open only while somebody is holding them there.

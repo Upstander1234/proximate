@@ -14,7 +14,7 @@ const BODY_HALF = 0.09;     // [A] half the depth of a supine trunk
 const HIP = { a: 0.9, b: 0.849 };
 // [A] the hips sit about 10 cm in front of the middle of a sofa or armchair seat, on its cushion.
 const SEAT_IN = 0.1;
-const ANIM_POSTURE = { sofaSit: "bedSit", chairSit: "bedSit", sofaLie: "bed" };
+export const ANIM_POSTURE = { sofaSit: "bedSit", chairSit: "bedSit", sofaLie: "bed" };
 
 /** Height of the top surface of a piece of furniture under a point. */
 function surfaceAt(scene, root, name, at) {
