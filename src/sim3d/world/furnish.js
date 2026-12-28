@@ -5,6 +5,7 @@
 import { LoadAssetContainerAsync, TransformNode, Vector3 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { FLOOR_TOP } from "./interiors.js";
+import { publicUrl } from "../../publicUrl.js";
 
 // [file, local x, local z, yaw (rad, in the house frame), size: {y | long (m), lift (m above floor)}]
 // Sizes: toilet 0.76 m tall, bathtub 1.52 m long (60 in), vanity sink 0.86 m tall,
@@ -38,7 +39,7 @@ export async function furnishHouse(scene, room) {
   const root = new TransformNode("furniture", scene);
   const cache = new Map();
   const load = async (f) => {
-    if (!cache.has(f)) cache.set(f, await LoadAssetContainerAsync(`/models/library/furniture/${f}.glb`, scene));
+    if (!cache.has(f)) cache.set(f, await LoadAssetContainerAsync(publicUrl(`/models/library/furniture/${f}.glb`), scene));
     return cache.get(f);
   };
   const items = layout(room.local);

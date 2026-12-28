@@ -8,6 +8,7 @@ import { createHairSlot } from "../people/playerHair.js";
 import { createOutfitSlot } from "../people/playerOutfit.js";
 import { BASE_OUTFITS, MORE_OUTFITS, MORE_INDEX, SAME_AS, coversMore } from "../people/outfitIds.js";
 import { ensureLook, FONT, INK } from "./look.js";
+import { publicUrl } from "../../publicUrl.js";
 
 // A choice chip: nearly square and thin-ruled, in the condensed face the other overlays use.
 const CHIP = `padding:6px 10px 5px;border-radius:3px;border:1px solid ${INK.rule};cursor:pointer;background:${INK.raised};color:${INK.text};`
@@ -102,7 +103,7 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
   let current = null;
   async function show() {
     const body = look.body;
-    if (!loaded.has(body)) loaded.set(body, LoadAssetContainerAsync(`/models/player_${body}.glb`, scene));
+    if (!loaded.has(body)) loaded.set(body, LoadAssetContainerAsync(publicUrl(`/models/player_${body}.glb`), scene));
     const c = await loaded.get(body);
     if (body !== look.body || scene.isDisposed) return;
     if (current !== c) { current?.removeAllFromScene(); for (const [k, h] of slots) if (k !== c) h.hide(); for (const [k, o] of dressed) if (k !== c) o.hide(); c.addAllToScene(); current = c; }

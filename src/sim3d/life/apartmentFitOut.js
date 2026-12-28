@@ -5,12 +5,13 @@ import "@babylonjs/loaders/glTF";
 import { furnishHouse } from "../world/furnish.js";
 import { FLOOR_TOP } from "../world/interiors.js";
 import { apartmentStations } from "./apartmentPlan.js";
+import { publicUrl } from "../../publicUrl.js";
 
 const WARDROBE_H = 1.9; // [A] freestanding wardrobe, about 75 in
 
 export async function furnishApartment(scene, room) {
   const root = await furnishHouse(scene, room);
-  const c = await LoadAssetContainerAsync("/models/library/furniture/bookcaseClosedDoors.glb", scene);
+  const c = await LoadAssetContainerAsync(publicUrl("/models/library/furniture/bookcaseClosedDoors.glb"), scene);
   const inst = c.instantiateModelsToScene((n) => `${n}_wardrobe`, false);
   const holder = new TransformNode("f_wardrobe", scene);
   holder.parent = root;

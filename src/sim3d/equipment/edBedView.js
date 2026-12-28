@@ -5,10 +5,11 @@ import "@babylonjs/loaders/glTF";
 import { ImportMeshAsync, TransformNode } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
 import { BED_BUILT_H, bedParts } from "./edBedParts.js";
+import { publicUrl } from "../../publicUrl.js";
 
 export { BED_BUILT_H, bedParts };
 
-export async function createEdBedView(scene, { url = "/models/ed_bed.glb", lightDir } = {}) {
+export async function createEdBedView(scene, { url = publicUrl("/models/ed_bed.glb"), lightDir } = {}) {
   const res = await ImportMeshAsync(url, scene);
   const root = res.meshes[0];
   const host = new TransformNode("edBed", scene);

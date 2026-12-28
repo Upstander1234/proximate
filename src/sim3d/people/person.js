@@ -6,6 +6,7 @@ import "@babylonjs/loaders/glTF";
 import { LoadAssetContainerAsync, Quaternion, Color3, Vector3, Matrix, Mesh, VertexData, VertexBuffer } from "@babylonjs/core";
 import { applyToon, toonMaterial, TOON_STYLE } from "../render/toon.js";
 import { basePose } from "./pose.js";
+import { publicUrl } from "../../publicUrl.js";
 
 // One loaded model per scene and build. A container belongs to the scene it was
 // loaded into and is disposed with it, so a second 3D session must load its own.
@@ -14,7 +15,7 @@ async function container(scene, build) {
   let byBuild = containers.get(scene);
   if (!byBuild) containers.set(scene, (byBuild = new Map()));
   if (!byBuild.has(build)) {
-    const p = LoadAssetContainerAsync(`/models/${/^(patient|player)_/.test(build) ? build : `person_${build}`}.glb`, scene);
+    const p = LoadAssetContainerAsync(publicUrl(`/models/${/^(patient|player)_/.test(build) ? build : `person_${build}`}.glb`), scene);
     // A failed load is not kept, so the next spawn tries again.
     p.catch(() => { if (byBuild.get(build) === p) byBuild.delete(build); });
     byBuild.set(build, p);
