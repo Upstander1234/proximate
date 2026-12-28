@@ -52,6 +52,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ### Menu and controls
 - Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own.
+- Story saves can be exported to a file and imported from the Story Mode screen.
 - Weather in settings (clear, rain, fog, snow, heat): the sky and light change, fog shortens the view, rain and snow fall outdoors, rain can be heard, the truck grips less on a wet or snowy road and a partner at the wheel drives slower.
 - Call speed in settings (0.5x to 4x): how fast the patient changes. Walking and driving keep their own pace.
 - A game controller on desktop does the whole 3D game: walk, look, drive (right trigger gas, left trigger brake and reverse), the interaction menu, close-up hand work, pause and the 3D menus. Typing and the 2D controls panel still need the mouse and keyboard. The pause menu lists the buttons once a controller is connected. Checked with a simulated controller, not yet a real one.
