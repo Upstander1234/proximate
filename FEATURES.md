@@ -106,6 +106,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero arrived_street story screen has a modeled 3D room (two-story house with porch and gable roof, curb-side ambulance van, cot on the lawn, trees and fence).
 - The Zero-To-Hero response_windshield story screen has a modeled 3D room (ambulance cab (dash, wheel, pillars, headliner) looking down a 12 m avenue with traffic, lamps, trees and the lead ambulance).
 - The Zero-To-Hero campus_map story screen has a modeled 3D room (aerial campus diorama: two-story brick halls, quad lawn, student center, dorm, two parking lots with marked stalls and cars, cross street).
+- The Zero-To-Hero town_map story screen has a modeled 3D room (aerial town diorama: 12 m street grid with 70 x 55 m blocks, mid-rise brick and cream buildings, stadium, pond, training center with ambulance, trees and cars).
 
 ## 3D world
 
