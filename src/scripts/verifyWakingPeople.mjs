@@ -200,7 +200,7 @@ check("and ordinary questions are not", !reassuresPatient("What is your name?") 
   check("the player can read it all in the feed", log.length > 4, `${log.length} lines`);
   const d = buildDebrief({ events, times: {}, handoff: null });
   check("and the debrief recounts the refusal, not just lists it",
-    /Refusal: patient refuses care/.test(d.text) && /Capacity: awake/.test(d.text),
+    /refused care at \d+:\d\d\./.test(d.text) && /Capacity: awake/.test(d.text),
     d.lines.filter((l) => /Refusal|Capacity/.test(l)).join(" / "));
   check("the debrief counts refusals alongside the other kinds", d.counts.refusal === 1);
 

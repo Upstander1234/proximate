@@ -141,8 +141,8 @@ while (await pg.evaluate(() => window.__proximate3d.transportUi.screen === "bay"
 const deb = await pg.evaluate(() => ({ screen: window.__proximate3d.transportUi.screen, phase: window.__proximate3d.transport.state.phase,
   text: document.querySelector("[data-transport-panel] pre")?.textContent ?? "" }));
 check("giving the report moves the call to handoff", deb.screen === "debrief" && deb.phase === "handoff", `${deb.screen} / ${deb.phase}`);
-check("the debrief recounts the call in order", /Handoff given\./.test(deb.text) && /\d+:\d\d dose naloxone_in/.test(deb.text) && /loaded to rolling \d+:\d\d/.test(deb.text), deb.text.slice(0, 160));
-check("the debrief times the gap between loading and rolling", /loaded to rolling \d+:\d\d/.test(deb.text), (deb.text.match(/loaded to rolling \d+:\d\d/) ?? [""])[0]);
+check("the debrief recounts the call in order", /Handoff given\./.test(deb.text) && /\d+:\d\d  You gave 4 mg of naloxone/.test(deb.text) && !/\b(dose|attach|finding) \w/.test(deb.text), deb.text.slice(0, 160));
+check("the debrief times the gap between loading and rolling", /From loading to rolling took \d+ /.test(deb.text), (deb.text.match(/From loading to rolling took [^.]*/) ?? [""])[0]);
 // Closing the debrief clears the call and opens the patient care report, then its review.
 await pg.click("[data-transport-action]");
 await until(() => window.__proximate3d.transportUi.screen === "chart");

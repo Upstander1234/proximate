@@ -12,9 +12,13 @@ import { reviewCareReport, reviewCareReportJudged, reviewLines } from "./careRep
 import { parseRadioReport, reportGaps } from "./radioReport.js";
 import { answerable, bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
 import { judgeReportGaps } from "./radioGrade.js";
+import { REVIEW_STYLES, callMoments, callStory, clockText, givenText, plain, readingText, readingsAt, transportMoments } from "./review.js";
 import { scoreHandoff, handoffLines } from "./handoffScore.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
+// How long the replay holds each moment.
+const REPLAY_STEP_MS = 1800;
+const STYLE_NAMES = { debrief: "Debrief", replay: "Replay", story: "Story" };
 // A reading older than this is called out as stale in the report, the same bar the
 // 2D game's monitor uses.
 const STALE_S = 120;
@@ -36,18 +40,18 @@ function speechRecognizer() {
   } catch { return null; }
 }
 
-export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, mount = document.body }) {
+export function createTransportUi({ transport, observed, events, patient = {}, impressions = [], conclude, now, judge = null, speak = null, settings = null, mount = document.body }) {
   ensureLook();
   const panel = document.createElement("div");
   panel.dataset.transportPanel = "";       // the automated checks click through these
   panel.className = "px-panel";
-  panel.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:12;"
+  panel.style.cssText = "position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:21;"
     + "padding:16px 20px 18px;width:min(620px,90vw);max-height:94vh;overflow:auto;box-sizing:border-box;display:none";
   const title = document.createElement("div");
   title.className = "px-head";
   title.style.cssText = "font-size:22px;margin-bottom:10px";
   const body = document.createElement("pre");
-  body.style.cssText = `margin:0 0 12px;font:13px/1.55 ${FONT.mono};color:${INK.text};white-space:pre-wrap;max-height:60vh;overflow:auto;`
+  body.style.cssText = `margin:0 0 12px;font:14px/1.6 ${FONT.body};color:${INK.text};white-space:pre-wrap;max-height:60vh;overflow:auto;`
     + `background:${INK.bg};border:1px solid ${INK.rule};padding:10px 12px`;
   const act = document.createElement("button");
   act.dataset.transportAction = "";
@@ -91,7 +95,42 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     if (listening) { try { rec?.stop(); } catch { /* already stopped */ } }
     hide();
   };
-  panel.append(title, body, entry, pick, talk, act, shut);
+  // The review's own controls: which way to look back over the call, and the replay's transport.
+  const button = (text, label) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "px-btn";
+    b.textContent = text;
+    b.style.cssText = "width:auto;min-width:88px;justify-content:center";
+    if (label) b.setAttribute("aria-label", label);
+    return b;
+  };
+  const tabs = document.createElement("div");
+  tabs.style.cssText = "display:none;flex-wrap:wrap;gap:8px;margin:0 0 10px";
+  const tabButtons = REVIEW_STYLES.map((id) => {
+    const b = button(STYLE_NAMES[id]);
+    b.dataset.review = id;
+    b.onclick = () => { reviewStyle = id; settings?.set("callReview", id); renderReview(); };
+    tabs.append(b);
+    return b;
+  });
+  const replayBar = document.createElement("div");
+  replayBar.style.cssText = "display:none;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px";
+  const back = button("Back", "Previous moment"), play = button("Play"), ahead = button("Next", "Next moment");
+  const scrub = document.createElement("input");
+  scrub.type = "range";
+  scrub.dataset.replayScrub = "";
+  scrub.min = "0"; scrub.step = "1";
+  scrub.setAttribute("aria-label", "Moment in the call");
+  scrub.style.cssText = `flex:1;min-width:120px;accent-color:${INK.vis}`;
+  scrub.addEventListener("keydown", (e) => e.stopPropagation());
+  back.dataset.replayBack = ""; play.dataset.replayPlay = ""; ahead.dataset.replayNext = "";
+  back.onclick = () => { stopReplay(); seek(step - 1); };
+  ahead.onclick = () => { stopReplay(); seek(step + 1); };
+  play.onclick = () => { if (playing) stopReplay(); else startReplay(); };
+  scrub.oninput = () => { stopReplay(); seek(Number(scrub.value)); };
+  replayBar.append(back, play, ahead, scrub);
+  panel.append(title, tabs, body, replayBar, entry, pick, talk, act, shut);
   mount.append(panel);
 
   let screen = null;   // null | "radio" | "handoff" | "bay" | "debrief" | "chart" | "chartReview"
@@ -104,9 +143,18 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   let rec = null, listening = false;
   let judged = null, impression = null;   // the scenario's judgement, once the debrief has shown it
   let chart = null, chartReview = null;   // the patient care report and the audit of it
+  let reviewStyle = settings?.get?.().callReview ?? "debrief";
+  let review = null;            // what the review screens draw from, fixed when the call ends
+  let step = 0, playing = null; // the replay's moment, and its timer while it plays
+  const history = [];           // every reading as it changed, for the replay: { t, key, value }
+  const lastRead = new Map();
 
-  function show(which, head, text, button, onPress) {
+  function show(which, head, text, label, onPress) {
+    stopReplay();
+    tabs.style.display = which === "debrief" ? "flex" : "none";
+    replayBar.style.display = "none";
     screen = which;
+    body.style.maxHeight = "60vh";
     title.textContent = head;
     body.textContent = text;
     const typing = which === "handoff" || which === "radio" || which === "chart" || which === "bay";
@@ -118,12 +166,12 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     entry.setAttribute("aria-label", which === "bay" ? "Your answer" : "Your report");
     shut.style.display = which === "radio" ? "inline-block" : "none";
     act.disabled = false;
-    act.textContent = button;
+    act.textContent = label;
     act.onclick = onPress;
     panel.style.display = "block";
     if (document.pointerLockElement) document.exitPointerLock();
   }
-  function hide() { screen = null; panel.style.display = "none"; }
+  function hide() { stopReplay(); screen = null; panel.style.display = "none"; }
 
   /**
    * What was given or done to the patient: drugs, and the hands-on airway and ventilation.
@@ -274,25 +322,114 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   function openDebrief() {
     handoffScore = scoreHandoff({ scen: patient.scen, said: transport.report ?? "", asked: bayAsked,
       treatments: treatments(), complaint: patient.chiefComplaint });
-    const d = buildDebrief({ events, times: transport.times(), handoff: transport.report });
+    const also = transportMoments(transport.state, transport.hospital?.name);
+    const d = buildDebrief({ events, times: transport.times(), handoff: transport.report, pr: patient.pr, also });
     // The scenario's own debrief. The impression is judged here and nowhere earlier.
     const chosen = impressions.find((i) => i.code === pick.value);
     const r = conclude?.(chosen?.code ?? null);
     judged = r ?? null; impression = chosen?.code ?? null;
-    const verdict = r ? ["", `Your impression: ${chosen?.label ?? "none declared"}${r.correct ? " (correct)" : ""}`,
-      `What it was: ${r.truth}`, ...(r.died && r.cause ? ["", r.cause] : []), ...(r.notes ?? []).map((n) => `\n${n}`)].join("\n") : "";
+    review = { d, also, verdict: judged, chosen: chosen?.label ?? null, moments: callMoments(events, { pr: patient.pr, also }) };
+    step = 0;
+    show("debrief", "The call", "", "Close", () => { transport.clear(now()); openChart(); });
+    renderReview();
+  }
+
+  /** The whole record: what it was, what happened, what was measured and what was said. */
+  function debriefText() {
+    const { d, verdict: r, chosen } = review;
+    const sections = [];
+    if (r) {
+      sections.push([`What it was: ${r.truth}`, `Your impression: ${chosen ?? "none declared"}${r.correct ? " (correct)" : ""}`,
+        ...(r.died && r.cause ? [plain(r.cause)] : []), ...(r.notes ?? []).map(plain)].join("\n"));
+    }
+    sections.push(`On the call\n${d.text}`);
+    const readings = Object.entries(observed() ?? {})
+      .map(([k, v]) => `${readingText(k, v.value)}${v.at != null ? `, last read at ${clockText(v.at)}` : ""}`);
+    sections.push(`What you measured\n${readings.length ? readings.join("\n") : "No vitals were taken."}`);
+    if (bayAsked.length) {
+      sections.push(`Asked at the bay\n${bayAsked.map((q) => `${q.line}\n${q.answer ? `You: ${q.answer}` : "(no answer)"}`).join("\n")}`);
+    }
+    sections.push(`Your report\n${transport.report ?? "You gave none."}`);
+    if (handoffScore) sections.push(handoffLines(handoffScore).join("\n"));
     // The patch, its grade and the reference it was graded against. Shown here and nowhere earlier:
     // before the player writes it, a reference would be a script to copy.
-    const patch = radioGrade
-      ? `\nYour patch (${radioGrade.via === "speech" ? "dictated" : "typed"}): ${radioGrade.score} of 100`
-        + `${radioGrade.missing?.length ? `\n  Left out: ${radioGrade.missing.join(", ")}` : ""}`
-        + `\n  A full patch for this call: ${radioGrade.reference}\n`
-      : "\nNo patch to the hospital.\n";
-    const asked = bayAsked.length
-      ? `\nAsked at the bay:\n${bayAsked.map((q) => `  ${q.line}\n    ${q.answer ? `You: ${q.answer}` : "(no answer)"}`).join("\n")}\n`
-      : "";
-    show("debrief", "The call", `Your report:\n${transport.report ?? ""}\n${asked}\n${handoffLines(handoffScore).join("\n")}\n\nOn the record:\n${report.text}\n${patch}\n${d.text}\n${verdict}`,
-      "Close", () => { transport.clear(now()); openChart(); });
+    sections.push(radioGrade
+      ? `Your patch (${radioGrade.via === "speech" ? "dictated" : "typed"}): ${radioGrade.score} of 100`
+        + `${radioGrade.missing?.length ? `\nLeft out: ${radioGrade.missing.join(", ")}` : ""}`
+        + `\nA full patch for this call: ${radioGrade.reference}`
+      : "No patch to the hospital.");
+    return sections.join("\n\n");
+  }
+
+  /** One moment of the call: what happened, and what was on record by then. */
+  function replayText() {
+    const { moments } = review;
+    if (!moments.length) return "Nothing went on the record.";
+    const m = moments[step];
+    const given = events.filter((e) => e.kind === "dose" && (e.t ?? 0) <= m.t);
+    const readings = readingsAt(history, m.t);
+    const before = moments.slice(Math.max(0, step - 4), step).reverse();
+    return [
+      `${clockText(m.t)}  ${m.text}`,
+      `Moment ${step + 1} of ${moments.length}. The call ended at ${clockText(moments[moments.length - 1].t)}.`,
+      `\nMeasured by then\n${readings.length ? readings.join("\n") : "Nothing yet."}`,
+      given.length ? `Given by then: ${givenText(given)}` : "No drugs given yet.",
+      ...(before.length ? [`\nBefore this\n${before.map((x) => `${clockText(x.t)}  ${x.text}`).join("\n")}`] : []),
+    ].join("\n");
+  }
+
+  function storyText() {
+    return callStory({
+      events, pr: patient.pr, also: review.also, complaint: patient.chiefComplaint ?? "", said: transport.report ?? "",
+      asked: bayAsked, impression: review.chosen, verdict: review.verdict,
+    });
+  }
+
+  function renderReview() {
+    if (screen !== "debrief") return;
+    stopReplay();
+    for (const b of tabButtons) {
+      b.dataset.on = b.dataset.review === reviewStyle ? "1" : "0";
+      b.setAttribute("aria-pressed", String(b.dataset.review === reviewStyle));
+    }
+    replayBar.style.display = reviewStyle === "replay" && review.moments.length ? "flex" : "none";
+    // A phone on its side is short: the review's own rows come out of the text's height.
+    body.style.maxHeight = `min(60vh, calc(94vh - ${reviewStyle === "replay" ? 230 : 180}px))`;
+    if (reviewStyle === "replay") seek(step);
+    else body.textContent = reviewStyle === "story" ? storyText() : debriefText();
+    body.scrollTop = 0;
+  }
+
+  function seek(to) {
+    step = Math.max(0, Math.min(review.moments.length - 1, to));
+    scrub.max = String(Math.max(0, review.moments.length - 1));
+    scrub.value = String(step);
+    body.textContent = replayText();
+    body.scrollTop = 0;
+  }
+  function startReplay() {
+    if (step >= review.moments.length - 1) seek(0);
+    play.textContent = "Pause";
+    playing = setInterval(() => {
+      seek(step + 1);
+      if (step >= review.moments.length - 1) stopReplay();
+    }, REPLAY_STEP_MS);
+  }
+  function stopReplay() {
+    if (playing) clearInterval(playing);
+    playing = null;
+    play.textContent = "Play";
+  }
+
+  /** Note each reading as it changes, at most every few seconds, so the replay can go back to it. */
+  function sampleReadings() {
+    const t = now();
+    for (const [key, v] of Object.entries(observed() ?? {})) {
+      const prev = lastRead.get(key);
+      if (prev && (prev.value === v.value || t - prev.seen < 5)) continue;
+      history.push({ t: v.at ?? t, key, value: v.value });
+      lastRead.set(key, { value: v.value, seen: t });
+    }
   }
 
   /**
@@ -330,6 +467,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
 
   /** Call once a frame: the bay screen opens when the ambulance has arrived. */
   function update() {
+    sampleReadings();
     if (screen) return;
     if (transport.state.phase === "atHospital") openHandoff();
   }
@@ -344,6 +482,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     get chart() { return chart; },
     get chartReview() { return chartReview; },
     get screen() { return screen; },
+    /** How the player is looking back over the call: "debrief", "replay" or "story". */
+    get reviewStyle() { return reviewStyle; },
     /** The patch's grade, once one has been given and judged. Null until then, which is what the
      *  shift score marks as no radio report. */
     get radioGrade() { return radioGrade; },
@@ -352,6 +492,6 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     /** The impression the player chose and the scenario's verdict on it (shift scoring reads these). */
     get verdict() { return judged; },
     get impression() { return impression; },
-    dispose() { clearTimeout(bayTimer); panel.remove(); },
+    dispose() { clearTimeout(bayTimer); stopReplay(); panel.remove(); },
   };
 }

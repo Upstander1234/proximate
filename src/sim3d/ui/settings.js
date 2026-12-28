@@ -7,10 +7,12 @@ import { isTouchDevice } from "./touchControls.js";
 export const SETTINGS_KEY = "proximate3d.settings";
 
 // The settings page shows these headings, with the rows of each in SPEC order.
-export const GROUPS = { graphics: "Graphics", audio: "Audio", controls: "Controls", access: "Accessibility" };
+export const GROUPS = { game: "Game", graphics: "Graphics", audio: "Audio", controls: "Controls", access: "Accessibility" };
 
 // touch: only offered on a phone or tablet. keys: only offered with a keyboard.
 export const SPEC = {
+  // How a finished call is looked back over (call/review.js); the review screen can switch it too.
+  callReview: { group: "game", label: "Call review", choices: ["debrief", "replay", "story"], def: "debrief" },
   // Lighting cost (render/photoreal.js QUALITY): shadows, ambient occlusion, antialiasing, bloom.
   graphicsQuality: { group: "graphics", label: "Graphics quality", choices: ["low", "medium", "high"], def: "medium" },
   fieldOfView: { group: "graphics", label: "Field of view", min: 50, max: 85, step: 5, def: 60, unit: "deg" },
