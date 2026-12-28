@@ -77,6 +77,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero lecture_hall story screen has a modeled 3D room (tiered rows of desks and seats, windows, stage with screen, lectern and projector).
 - The Zero-To-Hero dorm_room story screen has a modeled 3D room (platform bed, window with sill, desk and chair, moving boxes).
 - The Zero-To-Hero rec_center story screen has a modeled 3D room (treadmills, power rack, track lane, glass CPR classroom with manikins).
+- The Zero-To-Hero arena story screen has a modeled 3D room (concourse with doors, stage opening, red-cross signs, cot, counter and supply bins).
 
 ## 3D world
 

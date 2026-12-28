@@ -30,3 +30,4 @@ and falls back to the 2D picture when it returns null.
 | lecture_hall | lecture_hall.glb | first pass: tiered rows of desks and seats, windows, stage with screen, lectern and projector |
 | dorm_room | dorm_room.glb | first pass: platform bed, window with sill, desk and chair, moving boxes |
 | rec_center | rec_center.glb | first pass: treadmills, power rack, track lane, glass CPR classroom with manikins |
+| arena | arena.glb | first pass: concourse with doors, stage opening, red-cross signs, cot, counter and supply bins |
