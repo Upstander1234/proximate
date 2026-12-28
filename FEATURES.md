@@ -71,6 +71,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero bar story screen has a modeled 3D room (back shelves with bottles, bar with stools and foot rail, pendant lamps, high tables).
 - The Zero-To-Hero bikeshop story screen has a modeled 3D room (workbenches, helmet shelves, hung bikes, repair stand and platform bikes).
 - The Zero-To-Hero dispatch story screen has a modeled 3D room (console desks with monitors, task chairs, wall map displays, back desk).
+- The Zero-To-Hero hospital story screen has a modeled 3D room (curtained bays, hand rail, parked stretcher, nurses station with window).
 
 ## 3D world
 
