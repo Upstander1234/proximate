@@ -29,6 +29,7 @@ needs `--ground` off. Round trip on `Walk_Loop`: ankle position within 1.8 cm of
 |---|---|---|
 | `Walk_Loop` | UAL 1 | every walk: pedestrians, the partner, the bystander, the player in third person, the far-LOD bake |
 | `Sitting_Idle_Loop` (`--hips0`) | UAL 1 | the partner seated in the cab (`basePose("sitIdle")`, played by `partnerMover` while they are in the seat) |
+| `Sitting_Talking_Loop` (`--hips0`) | UAL 1 | the same seat while the partner is speaking (`basePose("sitTalk")`; `peopleAnim.partnerSpeaking` is passed to `partnerMover.update`) |
 
 Walk numbers: 40 frames at 30 fps (1.33 s), 0.98 m/s, 1.31 m per cycle (the old hand-written walk assumed 1.4 m).
 

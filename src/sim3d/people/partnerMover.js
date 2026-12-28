@@ -1,7 +1,7 @@
 // partnerMover.js: where the partner's body is. Seated in the cab, walking the path the player
 // walked (so doors and stairs are the ones the player used), or kneeling beside the patient with
 // their hands on the work. Presentation only: what a task does is call/partner.js.
-import { WALK_CYCLE_M, SIT_IDLE } from "./clipPose.js";
+import { WALK_CYCLE_M, SIT_IDLE, SIT_TALK } from "./clipPose.js";
 import { Vector3, Ray } from "@babylonjs/core";
 import { basePose, kneelPose, kneelSpot, leanFor, handsTo, torsoFrame, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
 
@@ -100,10 +100,10 @@ export function createPartnerMover({ person, seat, door, ground }) {
      * @param {object} o.work    { at, along } the patient's chest and head direction, while a job is on
      * @returns true while their hands are on the patient
      */
-    update(dt, { player, work }) {
+    update(dt, { player, work, speaking = false }) {
       if (!player) {
         if (mode !== "seat") { seat(); mode = "seat"; trail = []; kneel = 0; seatT = 0; }
-        else { seatT += dt; show(basePose("sitIdle", (seatT / SIT_IDLE.seconds) % 1), dt, 10); }   // breathing and shifting in the cab
+        else { seatT += dt; show(speaking ? basePose("sitTalk", (seatT / SIT_TALK.seconds) % 1) : basePose("sitIdle", (seatT / SIT_IDLE.seconds) % 1), dt, 10); }   // breathing and shifting in the cab
         return false;
       }
       if (mode === "seat") stepOut();
