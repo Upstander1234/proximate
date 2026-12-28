@@ -75,7 +75,8 @@ import { createParkedCars } from "../world/parkedCars.js";
 import { createCrowd } from "../people/crowd.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { linkCall } from "../call/incidentLink.js";
-import { createPeopleMemory, rememberIncident, linkCaller } from "../people/memory.js";
+import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
+import { reactTo, STILL_PHASE } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
 import { closedEdges } from "../../incident/domains/roads.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
@@ -107,7 +108,7 @@ import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
 import { createCotPush, cotPace, footprintSegments, overlapsBox } from "../equipment/cotPush.js";
-import { LYING_POSES } from "../people/pose.js";
+import { basePose, reach, LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { createBayMove } from "../call/bayMove.js";
 import { crewAtBed } from "../call/edBay.js";
@@ -452,20 +453,43 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     peds.push({ p, r, a: a0, cx, cz, v: 1.1 + crowdRng() * 0.4, dir: crowdRng() < 0.5 ? 1 : -1, phase: 0 });
   }
   const crowd = world ? createCrowd({ roads: world.roads, rng: crowdRng, count: nPeds, focus: { x: chassis.position.x, z: chassis.position.z }, inBuilding: world.inBuilding }) : null;
+  // What passers-by make of the player (../people/reactions.js): the truck, and an emergency it is
+  // standing at. A town that has been nearly run down keeps its distance.
+  const townWary = (peopleMemory?.about(TOWN).fear ?? 0) >= WARY;
+  let nearMisses = 0;
+  function whatPedsSee() {
+    const v = veh.body.getLinearVelocity(), speed = Math.hypot(v.x, v.z);
+    const truck = { x: chassis.position.x, z: chassis.position.z, speed, siren: !!controls && controls.state.siren !== "OFF" };
+    const onScene = call?.state.arrivedAt != null && transport?.state.phase === "scene";
+    const out = cot?.state.patient && cot.state.site === "ground" ? cotView?.host.position : null;
+    const at = out ?? (onScene && speed < 0.5 ? chassis.position : null);
+    return { truck, emergency: at ? { x: at.x, z: at.z } : null, wary: townWary };
+  }
   function stepPeds(dt) {
     if (crowd) {
       const eye = scene.activeCamera?.globalPosition;
-      crowd.step(dt, eye ?? chassis.position, scene.activeCamera?.getForwardRay(1).direction);
+      const what = whatPedsSee();
+      crowd.step(dt, eye ?? chassis.position, scene.activeCamera?.getForwardRay(1).direction, (w, i, s) => {
+        const r = reactTo(w, i, what, s);
+        if (r.nearMiss) {
+          nearMissed(incident, ++nearMisses, clock.simTime);
+          if (r.shout) sceneUi?.note(`A passerby shouts, "${r.shout}"`);
+        }
+        return r;
+      });
       crowd.walkers.forEach((w, i) => {
         const q = peds[i];
         q.p.root.setEnabled(!!w.road);
+        showPhone(q, !!w.road && w.stance === "film", w.yaw);
         if (!w.road) return;
         // Sidewalk top is the curb height (0.15 m).
         q.p.root.position.set(w.x, 0.15, w.z);
         q.p.root.rotationQuaternion = null;
         q.p.root.rotation.set(0, w.yaw + Math.PI, 0);
-        q.p.setPose("walk", w.phase);
-        if (eye) q.p.lod(eye, w.phase);
+        const walking = w.stance === "walk";
+        if (walking) q.p.setPose("walk", w.phase);
+        else q.p.drive(w.stance === "film" ? filmPose() : basePose("stand"), Math.min(1, 8 * dt));
+        if (eye) q.p.lod(eye, walking ? w.phase : STILL_PHASE);
       });
       return;
     }
@@ -480,6 +504,28 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       q.p.setPose("walk", q.phase);
       if (scene.activeCamera) q.p.lod(scene.activeCamera.globalPosition, q.phase);
     }
+  }
+  // A phone held up at chest height: the right arm solved to it, and a handset-sized slab in the hand.
+  let filming = null, phoneMat = null;
+  function filmPose() {
+    if (filming) return filming;
+    filming = basePose("stand");
+    const arm = reach("R", [0.08, 0.36, 0.34]);
+    filming.a.UpperArm_R = arm.upper; filming.a.LowerArm_R = arm.lower;
+    return filming;
+  }
+  function showPhone(q, on, yaw) {
+    if (!on) { q.phone?.setEnabled(false); return; }
+    if (!q.phone) {
+      if (!phoneMat) { phoneMat = new StandardMaterial("pedPhone", scene); phoneMat.diffuseColor = new Color3(0.02, 0.02, 0.03); }
+      q.phone = MeshBuilder.CreateBox("pedPhone", { width: 0.075, height: 0.15, depth: 0.009 }, scene);
+      q.phone.material = phoneMat;
+      q.phone.isPickable = false;
+    }
+    q.phone.setEnabled(true);
+    const hand = q.p.joints.Hand_R.getAbsolutePosition();
+    q.phone.position.set(hand.x, hand.y + 0.05, hand.z);
+    q.phone.rotation.set(0, yaw, 0);
   }
   // Views, cycled by C: the driver's seat (the default), the attendant seat in the
   // back when there is a compartment to sit in, then an outside chase view.
@@ -2048,7 +2094,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { incident, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();
