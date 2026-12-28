@@ -18,6 +18,7 @@ import {
   RISE, RUN, RISERS_PER_FLIGHT, FLOOR_TO_FLOOR, CEILING, SLAB_T, SOFFIT_T, FLIGHT_RUN,
   RAIL_H, WALL_T, flightHeight, stairSurfaceAt, stairColliders, floorY,
 } from "./walkUpPlan.js";
+import { FLOOR_TOP } from "./interiors.js";
 
 // Colours. Interior finishes of a tired rent-controlled walk-up, picked by eye, no anchor. [A]
 const C = {
@@ -165,7 +166,7 @@ export function buildWalkUp(ctx, plan) {
   for (const [floorKey, list] of Object.entries(plan.floors)) {
     const y = floorY(Number(floorKey));
     list.forEach((f, i) => {
-      box("finish", f.x0 + 0.04, f.x1 - 0.04, f.z0 + 0.04, f.z1 - 0.04, y + 0.004 * i, y + 0.03 + 0.004 * i,
+      box("finish", f.x0 + 0.04, f.x1 - 0.04, f.z0 + 0.04, f.z1 - 0.04, y, y + FLOOR_TOP + 0.0015 * i,
         `floor_${f.mat}`, FLOOR_HEX[f.mat] ?? C.wall, false);
     });
   }

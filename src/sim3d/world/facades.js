@@ -935,11 +935,11 @@ function houseGround(ctx) {
     solids.push(solid(Fs, x - 0.1, x + 0.1, 0, 1.22, OUT + gap - 0.55, OUT + gap - 0.05));
   }
 }
-/** A flat walk from (x0, z0) to (x1, z1), width w, just above the ground. */
+/** A flat walk from (x0, z0) to (x1, z1), width w, millimeters above the ground so soles do not sink into it. */
 function flat(x0, z0, x1, z1, w) {
   const xa = Math.min(x0, x1) - (x0 === x1 ? w / 2 : 0), xb = Math.max(x0, x1) + (x0 === x1 ? w / 2 : 0);
   const za = Math.min(z0, z1) - (z0 === z1 ? w / 2 : 0), zb = Math.max(z0, z1) + (z0 === z1 ? w / 2 : 0);
-  return { k: "sidewalk", c: "#FFFFFF", b: [xa, xb, 0.004, 0.035, za, zb] };
+  return { k: "sidewalk", c: "#FFFFFF", b: [xa, xb, 0.002, 0.008, za, zb] };
 }
 const cylAt = (Fs, s, o, r, y0, y1) => { const [x, z] = at(Fs, s, o); return { cyl: [x, z, r, y0, y1], n: 12 }; };
 

@@ -7,6 +7,7 @@ export const WALK_IN = 1.75;      // m in from the curb: clear of the lamps, tre
 const REACH = 100;                // [G] m: streets this near are walked
 const FAR = 140;                  // [G] m: past this a walker is moved
 const UNSEEN = 45;                // [G] m: nobody is put down closer than this to the eye
+const AHEAD = 90;                 // [G] m: nor closer than this where the eye is looking, so nobody appears in view
 const REFRESH = 30;               // m the eye moves before the nearby streets are listed again
 
 /**
@@ -22,7 +23,7 @@ export function createCrowd({ roads, rng, count, focus }) {
     at = { x: f.x, z: f.z };
     near = usable.filter((r) => segDist(f.x, f.z, r) < REACH);
   }
-  function place(w, f, unseen) {
+  function place(w, f, unseen, look) {
     for (let tries = 0; tries < 24 && near.length; tries++) {
       const r = near[Math.floor(rng() * near.length)];
       const dx = r.b.x - r.a.x, dy = r.b.y - r.a.y, L = Math.hypot(dx, dy);
@@ -33,7 +34,8 @@ export function createCrowd({ roads, rng, count, focus }) {
       w.off = r.width / 2 + WALK_IN + (rng() - 0.5) * 0.4;
       position(w);
       const d = Math.hypot(w.x - f.x, w.z - f.z);
-      if (d < FAR - 20 && (!unseen || d > UNSEEN)) return true;
+      const ahead = look && (w.x - f.x) * look.x + (w.z - f.z) * look.z > 0;
+      if (d < FAR - 20 && (!unseen || d > (ahead ? AHEAD : UNSEEN))) return true;
     }
     return false;
   }
@@ -49,15 +51,16 @@ export function createCrowd({ roads, rng, count, focus }) {
     place(w, focus, false);
     walkers.push(w);
   }
-  function step(dt, f) {
+  /** focus: the eye; look: the way it faces ({ x, z }), when known. */
+  function step(dt, f, look) {
     list(f);
     for (const w of walkers) {
-      if (!w.road) { place(w, f, true); continue; }
+      if (!w.road) { place(w, f, true, look); continue; }
       w.s += w.dir * w.v * dt;
       if (w.s < w.margin || w.s > w.L - w.margin) { w.dir = -w.dir; w.s = Math.min(Math.max(w.s, w.margin), w.L - w.margin); }
       w.phase += (w.v * dt) / 1.4; // one gait cycle per ~1.4 m (two 0.7 m steps)
       position(w);
-      if (Math.hypot(w.x - f.x, w.z - f.z) > FAR) place(w, f, true);
+      if (Math.hypot(w.x - f.x, w.z - f.z) > FAR) place(w, f, true, look);
     }
   }
   return { walkers, step };

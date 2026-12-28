@@ -2,13 +2,13 @@
 // posture, and whoever is with them.
 import { Vector3, Ray } from "@babylonjs/core";
 import { furnishHouse } from "../world/furnish.js";
+import { FLOOR_TOP as FLOOR } from "../world/interiors.js";
 import { spawnPerson, randomLook } from "../people/person.js";
 import { attachPatientBody } from "../people/patientBody.js";
 import { createPeopleAnim } from "../people/peopleAnim.js";
 import { createHandsOn } from "../people/handsOn.js";
 import { savedLook, DEFAULT_LOOK } from "../ui/customize.js";
 
-const FLOOR = 0.04;         // top of the floor finish
 const BODY_HALF = 0.09;     // [A] half the depth of a supine trunk
 // Hip joint above the feet of a standing rig: 0.90 m for build a (1.75 m), 0.849 for b (1.65 m).
 const HIP = { a: 0.9, b: 0.849 };
@@ -72,7 +72,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   by.setPose("stand");
   by.root.rotationQuaternion = null;
   const spot = house[sc.staging.bystander.room];
-  by.root.position.set(spot.x, 0.02, spot.y);
+  by.root.position.set(spot.x, FLOOR, spot.y);
   by.root.rotation.y = house.rotY - Math.PI / 2;
 
   // The body's own posture rules (pose.js) know four: a seat is an edge, as the bed's is, and
