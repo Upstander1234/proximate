@@ -1,6 +1,16 @@
-// keyList.js: the driving and radio keys, as the pause menu lists them. They are bound in
-// game/call3d.js, player/freeLook.js and player/keyGuard.js: change a key there, change it here.
+// keyList.js: the keys, as the pause menu lists them. They are bound in game/call3d.js and
+// player/ (onFoot.js, thirdPerson.js, freeLook.js, keyGuard.js): change a key there, change it here.
 export const KEY_LIST = [
+  { title: "On foot", rows: [
+    ["W A S D", "Walk"],
+    ["Shift", "Hurry"],
+    ["Mouse", "Click the view, then move to look"],
+    ["Q", "Hold on what you look at, point at an entry, let go to use it"],
+    ["Tab", "The same, for yourself and what you carry"],
+    ["E", "Take hold of the cot, or let go"],
+    ["F", "Open or close a door, or get in the driver's seat"],
+    ["C", "Change view"],
+  ] },
   { title: "Driving", rows: [
     ["W", "Drive forward, or brake while rolling back"],
     ["S", "Brake, then reverse"],
