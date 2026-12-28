@@ -45,6 +45,9 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
     const onScene = picked ? null : onSceneRequest(location.search, PLAYABLE);
     const scen = picked ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
     const params = onScene ? { scen, onscene: "1" } : { scen };
+    // ?fire: a building fire near where the call starts (world/fire.js), to see and try it.
+    const fire = new URLSearchParams(location.search).get("fire");
+    if (fire !== null) params.fire = fire;
     // A call counts toward achievements once, whether it ends in the view or in the controls over it.
     let counted = false;
     const count = (result) => {

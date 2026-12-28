@@ -38,7 +38,7 @@ Which list an item sits in is an estimate.
 - First person hands and gear still need checking for clipping at the cot, the kit bags and against walls.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
-- Outfits still only drawn in 2D: police patrol, cropped EMS polo, both parkas, both raincoats, leather jacket, pencil skirt, T-shirt dress, sporty skirt, sports set, rave outfit, two ao dai, gothic dress, scrubs with hijab (needs hair hidden). Accessories and legwear have no 3D yet.
+- Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
 - People at places (staff at counters, crews at stations).
 
@@ -105,6 +105,7 @@ Which list an item sits in is an estimate.
 - Home should follow the player's housing.
 - A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
 - Chapter 1's outdoor frequent-flyer calls (the court, the wall by the campus store, the quad benches) staged outside. A PATROL shift swaps an indoor call in for them.
+- The credit union's checking and savings are a separate ledger from the money you spend, so moving or saving there never changes what you can buy.
 
 ### Code cleanup
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
@@ -238,8 +239,8 @@ Rough names only; check the code before building, since some have shipped.
 - Weather that changes during a shift, settles on the ground, slows other traffic and affects patient exposure and scene safety (today it is one choice in settings).
 
 ### Fire and rescue
-- Fire propagation through connected rooms and buildings, influenced by fuel, ventilation, wind and suppression.
-- Smoke accumulation, visibility reduction, heat exposure and toxic inhalation that affect both patients and responders.
+- Fire: spread room by room and from building to building (it now climbs floor to floor), wind that changes how it burns, fire crews that put water on it, and fires that break out during normal play.
+- Heat exposure and toxic smoke inhalation that affect both patients and responders (smoke already cuts visibility). Physiology work.
 - Firefighter PPE and SCBA with realistic air consumption, heat exposure and equipment limitations.
 - Search-and-rescue mechanics, including room searches, victim location, evacuation and carrying patients.
 - Vehicle extrication with doors, windows, roofs and vehicle structures that can be cut or moved. Includes patients pinned or trapped.

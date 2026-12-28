@@ -2,12 +2,13 @@
 #   blender -b -P tools/blender/story_bar.py -- [--preview out.png]
 # Writes public/models/story/bar.glb. Real dimensions: bar top 1.1 m, stools 0.75 m seat, back shelves to 2.2 m, bottles 0.3 m,
 # high tables 1.05 m, ceiling 3 m.
+import math
 import os
 import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
 
 reset_scene()
 rng = random.Random(3)
@@ -41,10 +42,7 @@ parts.append(box("FootRail", -1.85, -1.8, 1.4, 7.8, 0.18, 0.22, m["iron"], 0))
 for i in range(7):
     y = 1.9 + i * 0.95
     x = -1.35
-    parts.append(cyl(f"StoolSeat{i}", x, y, 0.72, 0.77, 0.19, m["top"]))
-    for k, (dx, dy) in enumerate(((-0.14, -0.14), (0.14, -0.14), (-0.14, 0.14), (0.14, 0.14))):
-        parts.append(box(f"StoolLeg{i}{k}", x + dx - 0.015, x + dx + 0.015, y + dy - 0.015, y + dy + 0.015, 0, 0.72, m["darkwood"], 0))
-    parts.append(cyl(f"StoolRing{i}", x, y, 0.27, 0.29, 0.17, m["darkwood"]))
+    polyhaven("bar_chair_round_01", x, y, yaw=math.pi / 2, height=0.78)   # Poly Haven, CC0
 # pendant lamps over the bar
 for i in range(5):
     y = 1.8 + i * 1.5
@@ -57,9 +55,7 @@ for i, y in enumerate((2.0, 4.8, 7.4)):
     parts.append(box(f"TablePole{i}", 2.57, 2.63, y - 0.03, y + 0.03, 0, 1.02, m["iron"], 0))
     parts.append(box(f"TableBase{i}", 2.4, 2.8, y - 0.2, y + 0.2, 0, 0.03, m["iron"], 0))
     for j, dy in enumerate((-0.6, 0.6)):
-        parts.append(cyl(f"TStool{i}{j}", 2.6, y + dy, 0.68, 0.72, 0.17, m["top"]))
-        for k, (dx, dz) in enumerate(((-0.12, -0.12), (0.12, 0.12))):
-            parts.append(box(f"TStoolLeg{i}{j}{k}", 2.6 + dx - 0.015, 2.6 + dx + 0.015, y + dy + dz - 0.015, y + dy + dz + 0.015, 0, 0.68, m["darkwood"], 0))
+        polyhaven("bar_chair_round_01", 2.6, y + dy, yaw=(0.0 if dy > 0 else math.pi), height=0.78)
 
 join("Bar", [p for p in parts if p is not None and p.type == "MESH"])
 cam_marker((0.6, 0.3, 1.5), (-1.5, D, 1.3))
