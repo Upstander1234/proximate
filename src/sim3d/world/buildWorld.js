@@ -34,6 +34,9 @@ const LAYER_DEPTH = {
   ground: 8, field: 4, fallow: 4, sand: 4, grass: 4, dirt: 4, plaza: 4,
   asphalt: 0, apron: 0, intersection: -2, yellow: -4, white: -4,
 };
+/** The ambulance bay canopy at a hospital: along the way the truck drives, across it, and the underside height. [A] a US emergency entrance canopy clears 3.5 m or more (the ambulance is about 2.9 m); no anchor for the plan size, which holds one truck with room to open the doors. */
+const CANOPY = { along: 9, across: 6.5, h: 3.7 };
+
 // Default building footprints for map buildings that give only node + offset. [A]
 const BUILDING_DEFAULT = {
   house: { w: 12, d: 10, floors: 1 }, business: { w: 22, d: 16, floors: 1 },
@@ -1234,6 +1237,27 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
           batchBox(pos.x + lx * cos + lz * sin, h - 0.6, pos.y - lx * sin + lz * cos, w, 0.8, d, rotY, "hred", "#C8312B");
         }
       });
+      // The ambulance bay: a concrete apron and a flat canopy over the spot where the ambulance stops
+      // (the map's own `bay` point, the one call/transport.js sends the truck to), so the bed and the staff
+      // that come out to meet it stand under cover. Visual only, no collider: the truck's stop is the
+      // map's, not this canopy's.
+      if (bld.bay && node) {
+        const bx = node.x + (bld.bay.dx ?? 0), bz = node.y - (bld.bay.dy ?? 0), { rotY } = rec, cs = Math.cos(rotY), sn = Math.sin(rotY);
+        later(bx, bz, () => {
+          const at = (lx, lz) => [bx + lx * cs + lz * sn, bz - lx * sn + lz * cs];
+          const [px, pz] = at(0, 0);
+          batchBox(px, 0.02, pz, CANOPY.along + 2, 0.05, CANOPY.across + 2, rotY, "hapron", "#8A8D91");
+          batchBox(px, CANOPY.h, pz, CANOPY.along, 0.22, CANOPY.across, rotY, "hcanopy", "#D8DBDE");
+          for (const sx of [1, -1]) {
+            const [fx, fz] = at(sx * CANOPY.along / 2, 0);
+            batchBox(fx, CANOPY.h - 0.18, fz, 0.1, 0.5, CANOPY.across + 0.1, rotY, "hred", "#C8312B");   // the red fascia at both ends
+          }
+          for (const sx of [1, -1]) for (const sz of [1, -1]) {
+            const [qx, qz] = at(sx * (CANOPY.along / 2 - 0.3), sz * (CANOPY.across / 2 - 0.3));
+            batchBox(qx, 0, qz, 0.3, CANOPY.h, 0.3, rotY, "hpost", "#B7BBC0");
+          }
+        });
+      }
     }
     if (bld.zone === "commercial") later(pos.x, pos.y, () => apron(rec));
     buildingRecords.push({ id: bld.id, type: bld.type, name: bld.name, pos, height: h, floors,
