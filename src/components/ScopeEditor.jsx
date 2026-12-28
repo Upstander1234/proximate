@@ -9,7 +9,7 @@ import { listCustomScopes, getCustomScope, saveCustomScope, deleteCustomScope, n
 
 const ALL_IDS=[...Object.keys(DRUGS),...Object.keys(PROCS)];
 const GROUPS={...PROC_CATEGORIES,
-  ...Object.fromEntries(Object.entries(DRUG_CATEGORIES).map(([cat,ids])=>[`Medications — ${cat}`,ids]))};
+  ...Object.fromEntries(Object.entries(DRUG_CATEGORIES).map(([cat,ids])=>[`Medications: ${cat}`,ids]))};
 const QUICK_PRESETS={
   "Rural BLS only":(activeScope)=>Object.fromEntries(ALL_IDS.filter(k=>effectiveLvl(k,(DRUGS[k]||PROCS[k]).lvl,activeScope)>2).map(k=>[k,1])),
   "No RSI / no blood":()=>({ett:1,cric:1,rocuronium:1,etomidate:1,blood:1,plasma:1}),
@@ -79,7 +79,7 @@ export default function ScopeEditor({g,setG,locked}){
         {offCount===0&&overCount===0&&"No changes from this scope's own defaults."}
       </div>
       <div style={{fontSize:11,color:C.faint,marginTop:8,lineHeight:1.6}}>
-        This save's scope is locked — it was fixed at the moment the character was created and can't
+        This save's scope is locked; it was fixed at the moment the character was created and can't
         be changed mid-career.
       </div>
     </div>);
@@ -124,12 +124,12 @@ export default function ScopeEditor({g,setG,locked}){
 
     {gridOpen&&<>
       <div style={{display:"flex",gap:14,flexWrap:"wrap",marginBottom:8}}>
-        {[["available",C.hr,"☑"],["you disabled",C.red,"☐"],["above your level",C.faint,"—"],["overridden — out of scope",C.violet,"⚠"]].map(([lab,col,sym])=>(
+        {[["available",C.hr,"☑"],["you disabled",C.red,"☐"],["above your level",C.faint,"-"],["overridden: out of scope",C.violet,"⚠"]].map(([lab,col,sym])=>(
           <span key={lab} style={{fontFamily:MONO,fontSize:9.5,color:C.dim,display:"inline-flex",alignItems:"center",gap:5}}>
             <span style={{color:col}}>{sym}</span>{lab}</span>))}
       </div>
       <div style={{fontSize:11,color:C.dim,marginBottom:10,lineHeight:1.5}}>
-        Items above your level show an OVERRIDE button — add them to your kit anyway. Every overridden
+        Items above your level show an OVERRIDE button: add them to your kit anyway. Every overridden
         item you actually use in a call is logged as out-of-scope practice and costs points on the
         debrief's scope-compliance axis.
       </div>
@@ -148,12 +148,12 @@ export default function ScopeEditor({g,setG,locked}){
                       border:`1px solid ${lock?C.line:off?"#4A2226":override?C.violet:"#223A2E"}`,borderLeft:`3px solid ${col}`,
                       padding:"5px 9px",fontSize:11,opacity:lock?.4:1,cursor:lock?"not-allowed":"pointer",
                       color:lock?C.faint:C.text}}>
-                    <span style={{color:col,fontFamily:MONO}}>{lock?"—":override?"⚠":off?"☐":"☑"}</span> {src.name}
+                    <span style={{color:col,fontFamily:MONO}}>{lock?"-":override?"⚠":off?"☐":"☑"}</span> {src.name}
                     <span style={{color:C.faint,fontFamily:MONO,fontSize:9}}> · {LNAME(eLvl)}</span>
                   </button>
                   {eLvl>L&&L<5&&<button onClick={()=>setG(s=>({...s,scopeOverride:{...s.scopeOverride,[id]:override?0:1},
                       scopeOff:override?s.scopeOff:{...s.scopeOff,[id]:0}}))}
-                    title="Override — add this item to your kit despite being above your certification level. Logged as out-of-scope practice if used."
+                    title="Override: add this item to your kit despite being above your certification level. Logged as out-of-scope practice if used."
                     style={{fontFamily:MONO,fontSize:9,padding:"0 7px",borderRadius:6,cursor:"pointer",
                       background:override?"#2E2140":"transparent",border:`1px solid ${override?C.violet:C.line}`,
                       color:override?C.violet:C.faint}}>{override?"UNDO":"OVERRIDE"}</button>}
@@ -165,7 +165,7 @@ export default function ScopeEditor({g,setG,locked}){
     <div className="mt-4 pt-4" style={{borderTop:`1px solid ${C.line}`}}>
       <div style={{fontFamily:MONO,fontSize:9.5,letterSpacing:".14em",color:C.dim,marginBottom:8}}>SAVE THIS AS A CUSTOM SCOPE</div>
       <div style={{fontSize:11,color:C.faint,marginBottom:8,lineHeight:1.5}}>
-        Permanent for you — it'll show up as a preset (marked ★) in every save from now on, until you delete it.
+        Permanent for you: it'll show up as a preset (marked ★) in every save from now on, until you delete it.
       </div>
       <div style={{display:"flex",gap:8,marginBottom:10}}>
         <input value={customName} onChange={e=>setCustomName(e.target.value)} placeholder="Name this scope…"

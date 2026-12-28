@@ -133,7 +133,7 @@ export function createCrewTask() {
         // Same real safety guard the scenario's own nbComp action already
         // enforces: newborn arrests are hypoxic — compressions without
         // ventilation first is the wrong order, not just a suboptimal one.
-        if(!nb._neo.ppv) return {say:`${c.name.toUpperCase()}: "Not without ventilating first — their arrests are hypoxic."`,kind:"warn"};
+        if(!nb._neo.ppv) return {say:`${c.name.toUpperCase()}: "Not without ventilating first, their arrests are hypoxic."`,kind:"warn"};
         nb._neo.compressions=true;
         return {say:`${c.name.toUpperCase()}: "Three-to-one compressions, coordinated with the bag."`,kind:"good"};}
       if(t.neoAction==="epi"){
@@ -149,12 +149,12 @@ export function createCrewTask() {
         // header comment above) — the newborn's course is not modeled as a
         // continuous receptor/concentration curve, so there is no PK
         // consumer for a routed dose to feed.
-        if(!nb._neo.compressions) return {say:`${c.name.toUpperCase()}: "Not yet — this needs effective compressions and ventilation first."`,kind:"warn"};
+        if(!nb._neo.compressions) return {say:`${c.name.toUpperCase()}: "Not yet, this needs effective compressions and ventilation first."`,kind:"warn"};
         const wt=nb.weight||3.3, mg=Math.round(wt*0.01*1000)/1000;
         // A real routed dose on the newborn (patientId stamped directly; giveDose would stamp the active patient). The
         // dose resolves to 0.01 mg/kg of the baby's own weight and acts through the PK layer's alpha drive.
         m.doses=[...(m.doses||[]),{id:"epiIV",at:m.t,route:"IV/IO",patientId:nb._id}];
-        return {say:`${c.name.toUpperCase()}: "Epi, ${mg} mg IV/IO — ${wt} kilo baby, point-oh-one per kilo."`,kind:"good"};}
+        return {say:`${c.name.toUpperCase()}: "Epi, ${mg} mg IV/IO: ${wt} kilo baby, point-oh-one per kilo."`,kind:"good"};}
       if(t.neoAction==="saline"){
         // NRP volume expansion for suspected blood loss: 10 mL/kg normal saline as a real
         // weight-sized fluid dose on the newborn (the fluid PK path scales every load by volumeL).
@@ -207,8 +207,8 @@ export function createCrewTask() {
           if(take>0){m.supplyStock={...m.supplyStock,[id]:m.supplyStock[id]+take};
             m.truckReserve={...m.truckReserve,[id]:avail-take}; topped.push(STOCK_ITEMS[id]?.label||id);}});
         return {say:topped.length?`${c.name.toUpperCase()}: "Grabbed more ${topped.slice(0,3).join(", ").toLowerCase()}${topped.length>3?", and a few other things,":""} off the truck."`
-          :`${c.name.toUpperCase()}: "Truck's reserve is empty too — this is all we've got."`,kind:topped.length?"good":"warn"};}
-      return {say:`${c.name.toUpperCase()}: "Nothing left on the truck to bring — this rig's out of bags."`,kind:"good"};}
+          :`${c.name.toUpperCase()}: "Truck's reserve is empty too, this is all we've got."`,kind:topped.length?"good":"warn"};}
+      return {say:`${c.name.toUpperCase()}: "Nothing left on the truck to bring, this rig's out of bags."`,kind:"good"};}
     // Registers the SAME s.devices[id] entry deviceActs()'s own attach_<id>
     // player action does — a real device on the patient, not just a report.
     if(t.attachDevice){
@@ -250,7 +250,7 @@ export function createCrewTask() {
     const dCap=DRUGS[t.dose];
     if(dCap&&dCap.max){
       const given=(m.given?.[t.dose]||0)+1;
-      if(given>dCap.max) return {say:`${c.name.toUpperCase()}: "We're already at max dose on that — call Base."`,kind:"warn"};
+      if(given>dCap.max) return {say:`${c.name.toUpperCase()}: "We're already at max dose on that, call Base."`,kind:"warn"};
       m.given={...(m.given||{}),[t.dose]:given};
     }
     if(t.dose&&!(NOSTACK.includes(t.dose)&&doseActive(m,t.dose))) giveDose(m,{id:t.dose,at:m.t});

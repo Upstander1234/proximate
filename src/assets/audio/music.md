@@ -10,16 +10,16 @@ Code: `src/sim3d/audio/music.js`. Files: `public/music/`, listed in `public/musi
   (for example Pixabay's), not public domain by assumption. The page that states the license
   is recorded for every track.
 - No brand names or logos in titles or file names.
+- CC0 tracks are still credited on the credits screen (`src/credits.js`, "Music").
 - Keep files small: MP3 or Ogg at about 128 to 160 kbps; under 25 MiB each (Cloudflare Pages).
 - `use` in the manifest: `radio` (radios, car radios, TVs), `store` (shop and cafe speakers),
   `background` (the optional score). A track can have several.
 
-## Found so far (not yet downloaded)
+## In the game
 
 Holizna (released as HoliznaCC0) publishes whole albums under CC0 1.0 Universal on the Free
-Music Archive. Each album page reads "The songs in this album are licensed under: CC0 1.0
-Universal" (checked 2026-12-21). Free Music Archive asks for a sign-in to download, so these
-are waiting for the owner to download them.
+Music Archive; 28 tracks from Winter Lofi, Power Pop, Spring at last and Only In The Milky Way Part 1 are in `public/music/` (owner downloaded them 2026-12-28, each track page checked for CC0 the same day, re-encoded to 128 kbps). Each album page reads "The songs in this album are licensed under: CC0 1.0
+Universal" (checked 2026-12-21). Free Music Archive asks for a sign-in to download, so the owner downloads them.
 
 | Album | Page | Fits |
 |---|---|---|
@@ -33,6 +33,11 @@ page says to check individual tracks), then add a manifest entry with that page 
 
 Not used: OpenGameArt pages (could not be read from here to confirm each license), and
 Wikimedia Commons recordings that are "released into the public domain" without a CC0 tag.
+
+## Credits
+
+CC0 needs no credit, but the owner wants every music source credited anyway (2026-12-28). Add each new
+source to the "Music" section of `src/credits.js` when its tracks ship.
 
 ## Manifest entry
 

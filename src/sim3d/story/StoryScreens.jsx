@@ -2,7 +2,7 @@
 // own (scenes/), it is the 2D game itself (App.jsx, embedded) playing the same save, so chapters,
 // story scenes, minigames, the phone, shops, the dealer, the garage and the bank all work with the
 // campaign's own rules. The 3D city owns the save; this reports every change back through onState.
-import { createElement, useEffect, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import App from "../../App.jsx";
 import { startShift3d } from "../life/lifeWorld.js";
@@ -40,14 +40,20 @@ export default function StoryScreens({ state, panel = null, onState, onClose, on
     close: () => onClose(),
   }));
 
+  // A screen with a 3D scene that was opened from inside the 2D one (the week screen's "Get dressed").
+  const [inner, setInner] = useState(null);
+  const onPanel = useCallback((p) => { if (p && sceneFor(p)) setInner(p); }, []);
+
   const call = g.life?.pendingCall;
   const canClose = week && !handsOnDue(g) && !(call && !PLAYABLE.includes(call.scen));
-  const scene = sceneFor(screenKey(g, panel));
+  const key = inner ?? screenKey(g, panel);
+  const scene = sceneFor(key);
+  const closeScene = inner ? () => setInner(null) : onClose;
   // On the body: the city's HUD, map and touch controls live there and would otherwise draw over it.
   return createPortal((
     <div data-story-screens="" style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "auto", background: "#0E100E" }}>
-      {scene ? createElement(scene, { g, setG, close: onClose, exit: onExit })
-        : <CprViewContext.Provider value={CPR_VIEWS}><App embed={{ ...embed, state: g }} /></CprViewContext.Provider>}
+      {scene ? createElement(scene, { g, setG, close: closeScene, exit: onExit, sceneKey: key })
+        : <CprViewContext.Provider value={CPR_VIEWS}><App embed={{ ...embed, onPanel, state: g }} /></CprViewContext.Provider>}
       {canClose ? (
         <button type="button" onClick={onClose}
           style={{ position: "fixed", left: 12, top: 8, zIndex: 400, padding: "8px 14px", minHeight: 36, font: "600 14px system-ui, sans-serif",

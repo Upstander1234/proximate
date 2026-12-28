@@ -241,7 +241,7 @@ export function createHandsOn({ scene, patient, skin }) {
     const right = camera.getDirection(Vector3.Right()), up = camera.getDirection(UP), forward = camera.getDirection(Vector3.Forward());
     for (const side of ["L", "R"]) {
       const arm = props[side], to = want?.[side];
-      const elbow = eye.add(forward.scale(0.06)).addInPlace(right.scale(side === "L" ? -0.22 : 0.22)).addInPlace(up.scale(-0.4));
+      const elbow = want?.[`elbow${side}`] ?? eye.add(forward.scale(0.06)).addInPlace(right.scale(side === "L" ? -0.22 : 0.22)).addInPlace(up.scale(-0.4));
       if (!to) { arm.n.setEnabled(false); arm.at = null; continue; }
       arm.at ??= eye.add(forward.scale(0.3)).addInPlace(V(0, -0.4, 0));
       arm.at = Vector3.Lerp(arm.at, to, ease(12, dt));

@@ -1185,10 +1185,10 @@ const sandboxRating=(g,o)=>{
   practice=Math.max(0,Math.min(100,practice));
   const overall=Math.round(0.55*stab+0.45*practice);
   const grade=overall>=90?"A":overall>=80?"B":overall>=70?"C":overall>=60?"D":"F";
-  const line=o.died?"The patient died — stabilization is the first job, and it wasn't done."
-    :overall>=85?"Strong call — a stable patient and scope-appropriate care."
+  const line=o.died?"The patient died: stabilization is the first job, and it wasn't done."
+    :overall>=85?"Strong call: a stable patient and scope-appropriate care."
     :overall>=70?"Solid, with room to tighten up."
-    :overall>=55?"Shaky — go back through what was left undone."
+    :overall>=55?"Shaky: go back through what was left undone."
     :"Rough call. Work the fundamentals.";
   // What the player is shown: the SpO2 band reads the engine's true value, so
   // it is dropped when SpO2 was never measured. stab above keeps every band.
@@ -1734,7 +1734,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     return {...s,...bump,...ch5Bump,lifetimeStats:stats,achievements:[...(s.achievements||[]),...unlocked],
       // F7: the actual at-the-moment notification — see AchievementToast.jsx.
       toastQueue:[...(s.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))],
-      log:[...s.log,...names.map(n=>({t:s.t,kind:"good",text:`🏆 Achievement unlocked — ${n}.`}))]};
+      log:[...s.log,...names.map(n=>({t:s.t,kind:"good",text:`🏆 Achievement unlocked: ${n}.`}))]};
   };
   const resolve=(s,a)=>{const base=scenOf(s).resolve(s,physio(s),a);
     const dNote=destinationNote(scenOf(s),s.destHospitalType,s);
@@ -1809,7 +1809,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           // central circulation while the tourniquet is on. Real teaching
           // point (start the line ABOVE the tourniquet, or on the other arm).
           if(ivOnly&&s.done?.[`tq@${region}`]){
-            if(!ov) return {say:`The tourniquet is still on this limb — nothing pushed below it reaches central circulation. Use the other arm, or remove the tourniquet first.`,kind:"warn"};
+            if(!ov) return {say:`The tourniquet is still on this limb, nothing pushed below it reaches central circulation. Use the other arm, or remove the tourniquet first.`,kind:"warn"};
             // Confirmed anyway: the dose is spent but never reaches the patient.
             s.given={...s.given,[id]:(s.given[id]||0)+1};s.prepped=0;
             return {say:`You push it below the tourniquet. It pools in the limb and never reaches central circulation.`,kind:"warn"};}
@@ -1868,8 +1868,8 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           if(scAllergy===id&&s.patient){
             s.patient.broncho=Math.min(0.9,(s.patient.broncho||0)+0.35);
             s.patient.edema=Math.min(0.85,(s.patient.edema||0)+0.25);
-            s.evidence=[...(s.evidence||[]),`Allergic reaction to ${d.name} — wheeze and swelling within moments of administration.`];
-            allergyNote=` ALLERGIC REACTION — the chart never had this listed, but the patient's airway does not agree. Wheeze, swelling, tightening fast.`;
+            s.evidence=[...(s.evidence||[]),`Allergic reaction to ${d.name}: wheeze and swelling within moments of administration.`];
+            allergyNote=` ALLERGIC REACTION: the chart never had this listed, but the patient's airway does not agree. Wheeze, swelling, tightening fast.`;
           }
           // Bug U: the log used to append raw engine fx keys ("[SHUNT ↓0.35 COAG ↓30 · onset 300s]").
           // Effects are for the player to observe on the patient, not read off a tag.
@@ -1893,9 +1893,9 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
 
   const procActs=()=>PROC_ACTS.map(p=>({...p,lvl:lvlOf(p.id,p.lvl),run:(s,v,a)=>{const pr=PROCS[p.id];
     if(pr.hold){const h=pr.hold(v);if(h)return {say:h,kind:"warn"};}
-    if(NOSTACK.includes(p.id)&&doseActive(s,p.id)) return {say:`${pr.name} is already running — it does not need starting twice.`,kind:"warn"};
+    if(NOSTACK.includes(p.id)&&doseActive(s,p.id)) return {say:`${pr.name} is already running: it does not need starting twice.`,kind:"warn"};
     {const conflict=exclConflict(s,p.id);
-      if(conflict) return {say:`You already have ${(PROCS[conflict]?.name||conflict).toLowerCase()} running — only one at a time. Stop that first.`,kind:"warn"};}
+      if(conflict) return {say:`You already have ${(PROCS[conflict]?.name||conflict).toLowerCase()} running, only one at a time. Stop that first.`,kind:"warn"};}
     if(p.id==="iv"||p.id==="io"){
       // F6: sternal IO is the one non-limb site — LIMBS.includes would
       // otherwise fall it back to "armR" and silently relocate it.
@@ -1913,10 +1913,10 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     if(["opa","npa","sga","bvm","suction","mouthMask"].includes(p.id)&&s.vomited&&!s.rolled){s.aspirated=1;const pr=pron(scenOf(s));
       return {say:`You go into an airway full of vomit and drive it down. ${pr.Subj} ${pr.v("aspirate")}. CLEAR the airway before you MANAGE it: ROLL ${pr.obj.toUpperCase()} FIRST.`,kind:"crit"};}
     if(p.id==="suction"){s.suctioned=1;return {say:"Clear.",kind:"good"};}
-    if(p.id==="recovery"){s.rolled=1;return {say:(v.hr>0&&v.rr>=10)?"On the side. Pulse present, breathing adequately — exactly where they belong.":"Onto the side. It drains. The airway is theirs again.",kind:"good"};}
+    if(p.id==="recovery"){s.rolled=1;return {say:(v.hr>0&&v.rr>=10)?"On the side. Pulse present, breathing adequately: exactly where they belong.":"Onto the side. It drains. The airway is theirs again.",kind:"good"};}
     if(p.id==="bvm"||p.id==="mouthMask"||p.id==="mouthMouth"){s.bvm=1;
       giveDose(s,{id:p.id,at:s.t});
-      return {say:`${pr.name}. You squeeze until the chest rises — and then you STOP and let it fall. Every six seconds. Not faster.`,kind:"good",
+      return {say:`${pr.name}. You squeeze until the chest rises, and then you STOP and let it fall. Every six seconds. Not faster.`,kind:"good",
         evid:"Ventilating with visible chest rise and complete exhalation."};}
     // F1 (Layperson-scope audit): this used to check the literal scenario
     // key ("fbao"), so `choking40` — which reuses the SAME fbao condition
@@ -1931,7 +1931,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // and choking40 (now real).
     if(p.id==="cpr"&&conditionHas(scenOf(s).condition,"fbao")&&!s.cleared&&!s.pushedDeeper){s.cleared=1;giveDose(s,{id:"cpr",at:s.t});const pr=pron(scenOf(s));
       return {say:`Compressions. Third one, and the bolus comes up into ${pr.poss} mouth. You sweep it out with a finger because now you can SEE it. ${pr.Poss} chest rises on the next breath.`,kind:"good",
-        evid:"Compressions in an unconscious complete FBAO — the correct maneuver (NREMT 14898)."};}
+        evid:"Compressions in an unconscious complete FBAO: the correct maneuver (NREMT 14898)."};}
     // Same gap, the ALS side: the GENERIC laryngoscopy procedure (unlike
     // fbao's own scenario-specific `clearFB` extra) never set s.cleared
     // either — so even a paramedic picking the generic action in EITHER
@@ -1942,7 +1942,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // describes — wiring it here makes the mechanic match the text.
     if(p.id==="laryngoscopy"&&conditionHas(scenOf(s).condition,"fbao")&&!s.cleared&&!s.pushedDeeper){s.cleared=1;giveDose(s,{id:p.id,at:s.t});const pr=pron(scenOf(s));
       return {say:`Blade in, direct visualization, and the forceps take the obstruction out under vision. ${pr.Poss} chest rises on the next breath.`,kind:"good",
-        evid:"Direct laryngoscopy + Magill forceps — definitive removal of a visualized foreign body."};}
+        evid:"Direct laryngoscopy + Magill forceps: definitive removal of a visualized foreign body."};}
     if(p.id==="abdThrust"&&v.hr===0){const pr=pron(scenOf(s));
       return {say:`${pr.Subj} ${pr.is} on the floor and unconscious. You cannot get behind ${pr.obj}. Abdominal thrusts do nothing here.`,kind:"warn"};}
     if((p.id==="needleD")&&!v.ptx){giveDose(s,{id:p.id,at:s.t});
@@ -1953,14 +1953,14 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       if(shockable) return {say:'"SHOCK ADVISED." Stand clear.',kind:"warn"};
       return (v.hr>0&&v.sbp>=LIM.sbpCarotid)
         ?{say:applyPron('"No shock advised." {Subj} {has} a pulse. It was never going to shock.',pron(scenOf(s)))}
-        :{say:'"No shock advised." No pulse, and no shock — that is PEA. The AED can see the electricity and it knows a shock will not help. COMPRESSIONS.',kind:"warn",
+        :{say:'"No shock advised." No pulse, and no shock; that is PEA. The AED can see the electricity and it knows a shock will not help. COMPRESSIONS.',kind:"warn",
           evid:"AED: no shock advised + pulseless → PEA."};}
     if(p.id==="aedShock"){s.lastAnalysis=null;giveDose(s,{id:p.id,at:s.t});
       return {say:shockResultLine(p.id),kind:"obs"};}
     if(p.id==="defib"){
       const padsOn=s.padsOn||s.devices?.pads;
       if(!padsOn) return {say:"Nothing is connected to the patient. Apply defib pads (and the monitor cable) before you charge.",kind:"warn"};
-      if(!s.defib||s.defib.energy==null) return {say:"Select an energy on the monitor first. You do not charge — or shock — at an unknown dose.",kind:"warn"};
+      if(!s.defib||s.defib.energy==null) return {say:"Select an energy on the monitor first. You do not charge, or shock, at an unknown dose.",kind:"warn"};
       if(!s.defib.charged) return {say:`Charge to ${s.defib.energy} J first. On the monitor: select energy, CHARGE, then shock.`,kind:"warn"};
       const j=s.defib.energy; s.lastAnalysis=null; giveDose(s,{id:p.id,at:s.t}); s.defib={energy:j,charged:0};
       return {say:shockResultLine(p.id,j),kind:"obs"};
@@ -1971,17 +1971,17 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       // (TwelveLeadPrint — a real self-quiz: the player commits to a
       // rhythm/finding before the key is revealed) or transmitted to base
       // for a physician readback. No interpretation is stated here.
-      if(g.patient?.seizing) return {say:"Twelve-lead acquired, but too much motion artifact for a clean strip — the patient is actively seizing. Wait it out.",kind:"warn",find:"12-lead acquired (motion artifact)."};
-      return {say:"Twelve-lead acquired. The strip is live on the monitor — read it yourself, print it, or transmit it to base.",
+      if(g.patient?.seizing) return {say:"Twelve-lead acquired, but too much motion artifact for a clean strip: the patient is actively seizing. Wait it out.",kind:"warn",find:"12-lead acquired (motion artifact)."};
+      return {say:"Twelve-lead acquired. The strip is live on the monitor: read it yourself, print it, or transmit it to base.",
         kind:"obs",find:"12-lead acquired."};}
     if(p.id==="valsalva"&&v.ecg!=="svt") return {say:"Sinus tachycardia does not respond to a vagal maneuver. Treat the CAUSE.",kind:"warn"};
-    if(p.id==="etco2"){const pr=pron(scenOf(s));return {say:`EtCO₂ ${v.etco2}.`+(v.etco2<25?` Low. In a tachypnoeic patient that is dead space — ${pr.subj} ${pr.is} ventilating lung that has no blood in it.`:v.etco2>50?" High, with a low rate. Respiratory failure.":""),
+    if(p.id==="etco2"){const pr=pron(scenOf(s));return {say:`EtCO₂ ${v.etco2}.`+(v.etco2<25?` Low. In a tachypnoeic patient that is dead space: ${pr.subj} ${pr.is} ventilating lung that has no blood in it.`:v.etco2>50?" High, with a low rate. Respiratory failure.":""),
       kind:(v.etco2<25||v.etco2>50)?"warn":"obs",meas:{"EtCO₂":`${v.etco2}`},find:`EtCO₂ ${v.etco2}.`,
-      evid:v.etco2<25&&v.rr>22?"Low EtCO₂ with tachypnea — dead-space ventilation.":null};}
+      evid:v.etco2<25&&v.rr>22?"Low EtCO₂ with tachypnea: dead-space ventilation.":null};}
     if(["manualBP","autoBP"].includes(p.id)){
       if(!s.devices?.bpcuff) return {say:"No cuff on the arm. Apply the BP cuff first.",kind:"warn"};
       if(p.id==="autoBP"){ s.autoBPAt=s.t;   // cycles in the background — hands stay free
-        return {say:"Cuff cycling on automatic. I'll call the pressure when it lands — go ahead and keep working.",kind:"obs"};}
+        return {say:"Cuff cycling on automatic. I'll call the pressure when it lands: go ahead and keep working.",kind:"obs"};}
       // manual: you had to wait the full cycle, and it is the exact number
       return {say:`${v.sbp} over ${v.dbp}, by auscultation.`,meas:{"BP (R)":`${v.sbp}/${v.dbp}`},find:`BP ${v.sbp}/${v.dbp} (manual).`};
     }
@@ -1999,11 +1999,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       const luq=(s.patient?.gutInjury??0)>0.1;
       const lungPos=!!v.ptx;
       const hits=[peri&&"pericardial effusion",ruq&&"free fluid, RUQ (Morison's pouch)",luq&&"free fluid, LUQ",
-        lungPos&&`absent lung sliding${v.ptxSide?` (${v.ptxSide})`:""}${v.ptx==="tptx"?" — tension physiology":""}`].filter(Boolean);
+        lungPos&&`absent lung sliding${v.ptxSide?` (${v.ptxSide})`:""}${v.ptx==="tptx"?": tension physiology":""}`].filter(Boolean);
       giveDose(s,{id:p.id,at:s.t});
-      const summary=hits.length?`eFAST positive — ${hits.join("; ")}.`:"eFAST negative — no pericardial or free peritoneal fluid, lung sliding present bilaterally.";
+      const summary=hits.length?`eFAST positive: ${hits.join("; ")}.`:"eFAST negative: no pericardial or free peritoneal fluid, lung sliding present bilaterally.";
       return {say:summary,kind:hits.length?"crit":"obs",find:summary,
-        evid:peri?"Pericardial effusion on eFAST — tamponade physiology.":(ruq||luq)?"Free intraperitoneal fluid on eFAST — intra-abdominal hemorrhage.":null};
+        evid:peri?"Pericardial effusion on eFAST: tamponade physiology.":(ruq||luq)?"Free intraperitoneal fluid on eFAST: intra-abdominal hemorrhage.":null};
     }
     // "glucometer" itself is dead as an action id — the real, reachable
     // action is "gluc" (its own run() above, via GlucometerMinigame). This
@@ -2026,12 +2026,12 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       // leading with it here gives size-up actual content instead of a stock line.
       run:(s)=>{s.sizedUp=1; const hz=SC.hazard;
         return {say:hz?`SCENE: ${hz} ${SC.impression}`:SC.impression,kind:hz?"crit":"obs",
-          find:"Scene size-up complete.",evid:hz?`Scene hazard identified — ${hz}`:null};}},
+          find:"Scene size-up complete.",evid:hz?`Scene hazard identified: ${hz}`:null};}},
     {id:"ppe",region:g.region,tab:"general",label:"Don PPE: gloves, eye protection",gerund:"Gloving up",cost:5,lvl:0,once:1,
       run:(s)=>{s.ppe=1;return {say:"Gloved and eye-protected. Your hands are clean to work.",kind:"good",find:"PPE donned."};}},
     {id:"genImp",region:g.region,tab:"general",label:"General impression",gerund:"Forming a general impression",cost:15,lvl:0,once:1,
       run:(s)=>{const inj=SC.injuries||[]; s.injuries=inj; const names=inj.map(k=>RN[k]).join(", ");
-        return {say:inj.length?`Obvious on first look: ${names.toLowerCase()}.`:"No gross external injury. They look their complaint — no worse, no better.",
+        return {say:inj.length?`Obvious on first look: ${names.toLowerCase()}.`:"No gross external injury. They look their complaint: no worse, no better.",
           kind:inj.length?"warn":"obs",find:inj.length?`Obvious injury: ${names}.`:"No obvious external injury."};}},
     // General: reveals g.patientName (drawn once, at dispatch — see the
     // "kit" phase's own comment) rather than showing it by default, so it
@@ -2055,12 +2055,12 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     ...(!g.practiceScenarios&&!g.call911?[{id:"call911",region:g.region,tab:"general",label:"Call 911",gerund:"Calling 911",cost:10,lvl:0,once:1,
       // §2.5's tutorial exception (see call911Now's own matching branch):
       // Northwood PATROL, not a real dispatch, on a scripted one-minute ETA.
-      run:(s)=>{if(s.tutorialHeatStrokeActive) return {say:'911 — "Northwood PATROL is already in the area, they\'re closer than we are — they\'re on their way."',
+      run:(s)=>{if(s.tutorialHeatStrokeActive) return {say:'911 ("Northwood PATROL is already in the area, they\'re closer than we are) they\'re on their way."',
           kind:"beat",set:{call911:1,call911Asked:1,tutorialHeatStroke911At:s.t}};
         let units=genUnits(s.mode,{allowed:effectiveAllowedKinds(s.allowedKinds,s.allowedDepartments),severity:s.code});
         if(!units.some(u=>u.vehicle.transport)) units.push(blsAmbulance(s.mode));
         units=uniqueUnitNames(units).map(u=>({...u,eta:s.t+u.eta})).sort((a,b)=>a.eta-b.eta);
-        return {say:"911 — help is on the way.",kind:"beat",set:{call911:1,call911Asked:1,sceneUnits:units}};}}]:[]),
+        return {say:"911: help is on the way.",kind:"beat",set:{call911:1,call911Asked:1,sceneUnits:units}};}}]:[]),
     // F2: "call police" — only offered when the scenario has actually flagged
     // a crime/unsafe-scene concern (SC.crimeSuspected), not on every call. PD
     // shows up as a unit like any other, on the same eta/arrival machinery.
@@ -2072,7 +2072,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         const unit={id:"pd_req_"+Math.round(s.t), kind:"pd", label:KINDS.pd.label, agency:KINDS.pd.agency,
           name:"PD "+(100+Math.floor(Math.random()*799)), vehicle:KINDS.pd.vehicle, personnel:KINDS.pd.crewFn({emrBias:0.3}),
           solo:false, eta:s.t+Math.round(etaBase*(0.85+Math.random()*0.3)), arrived:false};
-        return {say:"Dispatch copies — PD is responding for scene safety.",kind:"beat",
+        return {say:"Dispatch copies: PD is responding for scene safety.",kind:"beat",
           set:{policeCalled:1,sceneUnits:[...(s.sceneUnits||[]),...uniqueUnitNames([unit],(s.sceneUnits||[]).map(u=>u.name))].sort((a,b)=>a.eta-b.eta)}};}}]:[]),
     // F2: BLS/ALS acuity is a live decision, not a fixed label — request an
     // ALS intercept if none is coming, or (AEMT+ only, since that's the
@@ -2085,11 +2085,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         const unit={id:"als_req_"+Math.round(s.t), kind, label:KINDS[kind].label, agency:KINDS[kind].agency,
           name:"Medic "+(1+Math.floor(Math.random()*9)), vehicle:KINDS[kind].vehicle, personnel:KINDS[kind].crewFn({key:s.mode,emrBias:0.3}),
           solo:false, eta:s.t+Math.round(etaBase*(0.85+Math.random()*0.3)), arrived:false};
-        return {say:"Dispatch copies — ALS is responding to intercept.",kind:"beat",
+        return {say:"Dispatch copies: ALS is responding to intercept.",kind:"beat",
           set:{alsRequested:1,sceneUnits:[...(s.sceneUnits||[]),...uniqueUnitNames([unit],(s.sceneUnits||[]).map(u=>u.name))].sort((a,b)=>a.eta-b.eta)}};}}]:[]),
     ...(!g.practiceScenarios&&L>=3&&(g.sceneUnits||[]).some(u=>topLevel(u)>=3&&!u.arrived)?[{id:"cancelALS",region:g.region,tab:"general",
-      label:"Downgrade — cancel inbound ALS",gerund:"Cancelling ALS response",cost:10,lvl:3,once:1,
-      run:(s)=>({say:"Dispatch copies — ALS response cancelled, BLS will handle transport.",kind:"obs",
+      label:"Downgrade: cancel inbound ALS",gerund:"Cancelling ALS response",cost:10,lvl:3,once:1,
+      run:(s)=>({say:"Dispatch copies: ALS response cancelled, BLS will handle transport.",kind:"obs",
         set:{sceneUnits:(s.sceneUnits||[]).filter(u=>!(topLevel(u)>=3&&!u.arrived))}})}]:[]),
     // SAMPLE/OPQRST history-taking is no longer a pair of fixed buttons —
     // see askPatientFreeText and the narrative panel's own text input. Ask
@@ -2101,14 +2101,14 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // leadsSecured so this has to be done again, same as real practice.
     ...(g.devices?.leads?[{id:"secureLeads",region:"torso",tab:"procedures",label:"Reseat/secure ECG leads",
       gerund:"Reseating the leads",cost:8,lvl:0,
-      run:(s)=>{s.leadsSecured=1;return {say:"Leads reseated — good skin contact, artifact clears.",kind:"obs",find:"Leads reseated."};}}]:[]),
+      run:(s)=>{s.leadsSecured=1;return {say:"Leads reseated: good skin contact, artifact clears.",kind:"obs",find:"Leads reseated."};}}]:[]),
     // Finite oxygen supply: swapping the cylinder is the real field remedy
     // once the tank hits its safe-residual reserve (see the tick effect's
     // O2_FLOW_LPM depletion block) or preemptively if the crew wants a full
     // tank before a long transport.
     {id:"swapO2Tank",region:g.region,tab:"general",label:`Swap O2 cylinder (${Math.round(g.o2Psi??2000)} psi left)`,
       gerund:"Swapping the oxygen cylinder",cost:20,lvl:0,
-      run:(s)=>{s.o2Psi=2000;return {say:"Fresh D cylinder connected — 2000 psi.",kind:"obs",find:"Oxygen cylinder swapped."};}},
+      run:(s)=>{s.o2Psi=2000;return {say:"Fresh D cylinder connected: 2000 psi.",kind:"obs",find:"Oxygen cylinder swapped."};}},
   ]:[];
   // §5.5 — Clothing: 3 ways to expose any locked region (arm sleeve, pant
   // leg/dress hem, or shirt over the chest). All three reach the same end
@@ -2143,12 +2143,12 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       // holding them shut); cutting one pant leg does not touch the other.
       const shearsRun=region==="torso"?revealFull:reveal;
       out.push({id:`undress_${region}`,region,tab:"procedures",doneKey,once:1,
-        label:`Remove ${garment} — ${rl}`,gerund:`Removing the ${garment}`,cost:15,lvl:0,run:revealFull});
+        label:`Remove ${garment}: ${rl}`,gerund:`Removing the ${garment}`,cost:15,lvl:0,run:revealFull});
       out.push({id:`rollup_${region}`,region,tab:"procedures",doneKey,once:1,
-        label:region==="torso"?`Lift shirt — ${rl}`:`Roll up ${garment} — ${rl}`,
+        label:region==="torso"?`Lift shirt: ${rl}`:`Roll up ${garment}: ${rl}`,
         gerund:region==="torso"?"Lifting the shirt":`Rolling up the ${garment}`,cost:10,lvl:0,run:reveal});
       out.push({id:`shears_${region}`,region,tab:"procedures",doneKey,once:1,pocket:"shears",
-        label:`Cut ${garment} — ${rl} (shears)`,gerund:`Cutting the ${garment}`,cost:5,lvl:0,run:shearsRun});
+        label:`Cut ${garment}: ${rl} (shears)`,gerund:`Cutting the ${garment}`,cost:5,lvl:0,run:shearsRun});
     });
     return out;};
 
@@ -2158,7 +2158,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   // inverse action per limb, wherever one is currently on.
   const tqRemoveActs=()=>LIMBS.filter(l=>g.done?.[`tq@${l}`]).map(l=>({
     id:`tqRemove_${l}`,region:l,tab:"procedures",lvl:0,cost:10,
-    label:`Remove tourniquet — ${REGION_LABEL[l]}`,gerund:"Removing the tourniquet",
+    label:`Remove tourniquet: ${REGION_LABEL[l]}`,gerund:"Removing the tourniquet",
     run:(s)=>{const dn={...s.done}; delete dn[`tq@${l}`]; s.done=dn;
       // The dose on THIS limb; an old save's tourniquet dose has no location.
       let idx=(s.doses||[]).findIndex(d=>d.id==="tq"&&d.location===l);
@@ -2429,7 +2429,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   const handoffResolve=(n)=>{physio(n);   // ensure n.patient is populated before the snapshot below
     return creditOutcome({...n,phase:"debrief",busy:null,cBusy:{},forcedTask:null,newUnit:null,physioOutcome:outcomeReport(n),
     outcome:{died:0,correct:1,handoff:true,truth:"You handed over care.",
-      cause:`As a ${LEVELS[n.level].name}, your task was to keep this patient alive until a higher license arrived. ${n.commander?.name||"A higher-level provider"} has taken over and is transporting. Handing off cleanly is the right outcome — you did the part that was yours to do.`,
+      cause:`As a ${LEVELS[n.level].name}, your task was to keep this patient alive until a higher license arrived. ${n.commander?.name||"A higher-level provider"} has taken over and is transporting. Handing off cleanly is the right outcome; you did the part that was yours to do.`,
       notes:[]}});};
 
   // Chapter 1 background dispatch — a real per-unit availability state
@@ -2624,7 +2624,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       if(n.ch1CallEnding){
         return {...n,phase:"shiftSummary",busy:null,
           log:[...n.log,{t:n.t,kind:"good",
-            text:`${n.ch1CallEnding.by} arrives, takes over, and tells you to manage bystanders. Thanks for the good work — call over.`}]};
+            text:`${n.ch1CallEnding.by} arrives, takes over, and tells you to manage bystanders. Thanks for the good work; call over.`}]};
       }
       /* The scene's own events: src/call/sceneEvents.js (shared with the 3D call runtime). An unsafe,
          unmitigated scene can interrupt the work once; a layperson's care passes to EMS after five
@@ -2844,8 +2844,8 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         // at pickImpression() below, which is the actual "debrief" transition.
         return {...n,phase:"arrived",busy:null,arrivalArrest:critical(physio(n),n),physioOutcome:outcomeReport(n),receivingTeam,
           log:[...n.log,{t:n.t,kind:"beat",text:receivingTeam
-            ?`Backing into the bay. ${receivingTeam.doc.name} and ${receivingTeam.nurse.name} meet you at the doors — give them your impression.`
-            :"Backing into the bay. Doors open — give them your impression."}]};}
+            ?`Backing into the bay. ${receivingTeam.doc.name} and ${receivingTeam.nurse.name} meet you at the doors: give them your impression.`
+            :"Backing into the bay. Doors open: give them your impression."}]};}
       oxygenSupplyTick(n,dt,doseActive);   // finite oxygen: src/call/patientEvents.js
       if(n.phase==="scene"&&n.onSceneAt&&(n.t-n.onSceneAt)>=S.limit) return resolve(n,critical(physio(n),n));
       return n;
@@ -3183,7 +3183,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   const cancelAction=()=>setG(s=>{if(!s.busy) return s;
     const dn={...s.done}; if(s.busy.doneKey) delete dn[s.busy.doneKey];
     return {...s,busy:null,done:dn,
-      log:[...s.log,{t:s.t,kind:"obs",text:`You stop — ${s.busy.label.toLowerCase()} cancelled.`}]};});
+      log:[...s.log,{t:s.t,kind:"obs",text:`You stop: ${s.busy.label.toLowerCase()} cancelled.`}]};});
 
   // Resolves any of the four mini-games (AccessMinigame/AirwayMinigame/
   // CricMinigame/SGAMinigame.jsx) through one named-outcome contract (Spec
@@ -3343,7 +3343,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       // if the player's read was wrong.
       setG(s=>{const note=detail&&(detail.hear||detail.think);
         return {...s,accessMinigame:null,log:note?[...s.log,
-          {t:s.t,kind:"disp",text:`YOU: "${detail.what}${detail.hear?` — ${detail.hear}`:""}${detail.think?`. I think ${detail.think}.`:""}"`}]:s.log};});
+          {t:s.t,kind:"disp",text:`YOU: "${detail.what}${detail.hear?`: ${detail.hear}`:""}${detail.think?`. I think ${detail.think}.`:""}"`}]:s.log};});
       start({...mg.action,_skipMinigame:true,cost:POST_MINIGAME_CONFIRM_S});
       return;
     }
@@ -3442,7 +3442,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   const cancelCrew=(cid)=>setG(s=>{const b=s.cBusy[cid]; if(!b) return s;
     const cb={...s.cBusy}; delete cb[cid];
     return {...s,cBusy:cb,monitorBy:s.monitorBy===cid?null:s.monitorBy,
-      log:[...s.log,{t:s.t,kind:"obs",text:`${b.name} stops — ${b.task.toLowerCase()} cancelled.`}]};});
+      log:[...s.log,{t:s.t,kind:"obs",text:`${b.name} stops: ${b.task.toLowerCase()} cancelled.`}]};});
 
   // Crew AI batch: a crew member is no longer locked to whatever they were
   // last ordered to do — the player can redirect them at any time, the same
@@ -3455,7 +3455,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   const order=(c,t,target)=>setG(s=>{
     const prev=s.cBusy[c.id];
     if(isTaskBlocked(c,t.id)) return {...s,log:[...s.log,{t:s.t,kind:"warn",
-      text:`${c.name.toUpperCase()}: "I can't — ${LIMITATIONS[c.limitation].note.toLowerCase()}"`}]};
+      text:`${c.name.toUpperCase()}: "I can't: ${LIMITATIONS[c.limitation].note.toLowerCase()}"`}]};
     if(t.monitor&&!MONITOR_DEVICES.some(d=>s.devices?.[d])) return {...s,log:[...s.log,{t:s.t,kind:"warn",
       text:`${c.name.toUpperCase()}: "Nothing's attached to read from, get a pulse ox, cuff, or leads on first."`}]};
     if(t.attachDevice&&deviceRegionLocked(s,t.attachDevice)) return {...s,log:[...s.log,{t:s.t,kind:"warn",
@@ -3484,7 +3484,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         ...(redirected?[{t:s.t,kind:"obs",text:`${c.name.toUpperCase()}: stops, ${prev.task.toLowerCase()} cancelled.`}]:[]),
         {t:s.t,kind:"disp",text:`YOU: "${c.name}, ${t.name.toLowerCase()}${tg?.limb?`, ${RN[tg.limb].toLowerCase()}${t.ivAttempt?`, ${tg.gauge} gauge`:""}`:""}."`},
         {t:s.t,kind:"good",text:`${c.name.toUpperCase()}: ${applyPron(t.readback,pron(scenOf(s)))}`},
-        ...(tooSoon?[{t:s.t,kind:"warn",text:`Pulling ${c.name} off a task that fast reads as indecisive — a small reputation hit.`}]:[])]};
+        ...(tooSoon?[{t:s.t,kind:"warn",text:`Pulling ${c.name} off a task that fast reads as indecisive: a small reputation hit.`}]:[])]};
     if(t.monitor){ n.monitorBy=c.id; n.lastMon=n.t-99;   // start live immediately
       n.cBusy={...n.cBusy,[c.id]:{name:c.name,task:"Monitoring vitals",taskId:"monitor",dur:9999,left:9999,startedAt:n.t,fn:()=>null}};
       n.done=startHold(n.done,t,c.id,n.t);
@@ -3532,7 +3532,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     return creditOutcome({...s,phase:"debrief",busy:null,cBusy:{},forcedTask:null,confirmDeath:0,physioOutcome:outcomeReport(s),
       outcome:{died:1,correct:trulyDead,truth:trulyDead?"Field pronouncement.":"You pronounced a patient who was not dead.",
         cause:trulyDead?`Prolonged arrest with no reversible cause on the table. ${arr.story}`
-          :`There were still signs of life. Pronouncing here is outside sound practice — this patient had a rhythm and a pressure worth transporting.`,
+          :`There were still signs of life. Pronouncing here is outside sound practice; this patient had a rhythm and a pressure worth transporting.`,
         arrest:arr,notes:[]}});});
 
   // §3 — transport crew rules. Partners live in s.crew from the start now
@@ -3566,20 +3566,20 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   const depart=()=>setG(s=>{if(isPinned(scenOf(s), s)) return s;const myAmb=s.myVeh&&s.myVeh.transport,pool=s.crew,find=(id)=>pool.find(p=>p.id===id);
     const {driver,riders:riderIds}=autoAssign(s);
     const driverObj=find(driver);
-    const driverName=driverObj?.name||(myAmb?"You, no crew to drive, took the wheel yourself":"—");
+    const driverName=driverObj?.name||(myAmb?"You, no crew to drive, took the wheel yourself":"-");
     // A driver borrowed from another unit on scene (pickFallbackDriver in
     // autoAssign): the transporting rig had no crew of its own to drive it.
     const transportUnitId=myAmb?"own":ambUnitOf(s)?.id;
     const borrowedDriver=driverObj&&driverObj.unitId!==transportUnitId?driverObj:null;
     const riders=riderIds.map(find).filter(Boolean);
     const meName=(`${s.playerFirst||""} ${s.playerLast||""}`).trim()||"You";
-    const occupants=[`${meName} — lead`,driverName+" — driver",...riders.map(r=>r.name)];
+    const occupants=[`${meName}: lead`,driverName+": driver",...riders.map(r=>r.name)];
     const abandoned=[];
     if(!myAmb){const taken=new Set([driver,...riderIds]);
       const spare=pool.find(p=>!taken.has(p.id));
-      abandoned.push(spare?`Your chase car — ${spare.name} driving it back to station`:"Your chase car — LEFT ON SCENE (no one to drive it)");}
+      abandoned.push(spare?`Your chase car: ${spare.name} driving it back to station`:"Your chase car: LEFT ON SCENE (no one to drive it)");}
     [...(borrowedDriver?[borrowedDriver]:[]),...riders].forEach(r=>{if(r.solo&&r.vehicle&&!["bls","als"].includes(r.vehicle.type))
-      abandoned.push(`${r.name}'s ${r.vehicle.type} left on scene — arrived alone`);});
+      abandoned.push(`${r.name}'s ${r.vehicle.type} left on scene: arrived alone`);});
     // §T — only the hands actually riding in this truck keep working. Whoever
     // was left on scene stops whatever they were doing the instant the doors shut.
     const ridingIds=new Set([driver,...riderIds].filter(Boolean));
@@ -3591,9 +3591,9 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // they don't come strolling onto an empty scene mid-transport.
     const enRoute=(s.sceneUnits||[]).filter(u=>!u.arrived&&!u.cancelled);
     const sceneUnits=(s.sceneUnits||[]).map(u=>(!u.arrived&&!u.cancelled)?{...u,cancelled:true}:u);
-    const cancelLog=enRoute.length?[{t:s.t,kind:"obs",text:`Dispatch cancels ${enRoute.length} unit${enRoute.length>1?"s":""} still en route — you are transporting.`}]:[];
+    const cancelLog=enRoute.length?[{t:s.t,kind:"obs",text:`Dispatch cancels ${enRoute.length} unit${enRoute.length>1?"s":""} still en route: you are transporting.`}]:[];
     const ceaseLog=leftBehind.filter(p=>s.cBusy[p.id]).map(p=>({t:s.t,kind:"obs",
-      text:`${p.name} stays on scene and stops — ${s.cBusy[p.id].task.toLowerCase()} ends here.`}));
+      text:`${p.name} stays on scene and stops: ${s.cBusy[p.id].task.toLowerCase()} ends here.`}));
     return {...s,phase:"transport",committedAt:s.t,busy:null,crew,cBusy,monitorBy,sceneUnits,
       panel:"report",loadOpen:0,occupants,abandoned,
       log:[...s.log,{t:s.t,kind:"beat",text:`${occupants.length} in the box. Doors shut. Code ${s.code}. Wheels rolling.`},
@@ -3612,13 +3612,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // campaignHeatStrokeAftermath, which narrates a real ambulance still
     // separately "four minutes out" once PATROL is on scene).
     if(s.tutorialHeatStrokeActive) return {...s,call911:1,call911Asked:1,tutorialHeatStroke911At:s.t,
-      log:[...s.log,{t:s.t,kind:"beat",text:'911 — "Northwood PATROL is already in the area, they\'re closer than we are — they\'re on their way."'}]};
+      log:[...s.log,{t:s.t,kind:"beat",text:'911 ("Northwood PATROL is already in the area, they\'re closer than we are) they\'re on their way."'}]};
     let units=genUnits(s.mode,{allowed:effectiveAllowedKinds(s.allowedKinds,s.allowedDepartments),severity:s.code});
     if(!units.some(u=>u.vehicle.transport)) units.push(blsAmbulance(s.mode));
     if(s.lifeCallActive) units=lifeUnits(units);
     units=uniqueUnitNames(units).map(u=>({...u,eta:s.t+u.eta})).sort((a,b)=>a.eta-b.eta);
     return {...s,call911:1,call911Asked:1,sceneUnits:units,
-      log:[...s.log,{t:s.t,kind:"beat",text:"911 — help is on the way."}]};});
+      log:[...s.log,{t:s.t,kind:"beat",text:"911: help is on the way."}]};});
 
   // F22: patient refusal / AMA. Reuses the SAME "arrived" impression-pick
   // screen a hospital handoff uses (see the branch on g.ama in that render)
@@ -3633,7 +3633,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   // regardless of scenario, so this is a real signal, not a decorative one).
   const amaCapacityYes=()=>setG(s=>({...s,amaStep:"risks"}));
   const amaCapacityNo=()=>setG(s=>({...s,amaOpen:0,amaStep:null,
-    log:[...s.log,{t:s.t,kind:"good",text:"Correctly recognized the patient does not currently have the capacity to refuse care — continuing care instead."}]}));
+    log:[...s.log,{t:s.t,kind:"good",text:"Correctly recognized the patient does not currently have the capacity to refuse care, continuing care instead."}]}));
   const amaExplainRisks=()=>setG(s=>({...s,amaStep:"signature"}));
   const amaSign=()=>setG(s=>{const vNow=physio(s);   // ensure s.patient is populated before the snapshot below
     // Consciousness can drop while the wizard is open.
@@ -3644,7 +3644,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // forward through withPI/creditOutcome at pickImpression() below.
     return {...s,phase:"arrived",arrivalArrest:null,amaOpen:0,amaStep:null,physioOutcome:outcomeReport(s),
     ama:{capacityChecked:!!s.done.loc},
-    log:[...s.log,{t:s.t,kind:"beat",text:"Refusal of care documented — risks explained, form signed. Care ends here unless they call back."}]};});
+    log:[...s.log,{t:s.t,kind:"beat",text:"Refusal of care documented: risks explained, form signed. Care ends here unless they call back."}]};});
 
   // Arrival at the hospital pauses the run for the impression pick, then hands off to resolve().
   const pickImpression=(pi)=>setG(s=>{const withPI={...s,pi};
@@ -3661,9 +3661,9 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // failure mode this flow exists to catch.
     const objectivelyAlert=v._cons==="awake";
     const notes=[...base.notes];
-    if(s.ama.capacityChecked&&objectivelyAlert) notes.push("Capacity correctly assessed before accepting the refusal — actually checked, not assumed, and the patient really was alert and oriented.");
-    else if(!s.ama.capacityChecked&&objectivelyAlert) notes.push("The refusal itself was valid — the patient did have capacity — but orientation was never actually checked this call to establish that before the form went out. Assessed capacity protects the patient (and you); assumed capacity is a guess that happened to be right.");
-    else notes.push(`This refusal should not have been accepted. At the moment it was signed, the patient's mental status was "${v._cons}" — not the alert, oriented state a valid refusal requires. A patient without capacity cannot refuse care; this needed continued treatment (and transport under implied consent), not a signature.`);
+    if(s.ama.capacityChecked&&objectivelyAlert) notes.push("Capacity correctly assessed before accepting the refusal: actually checked, not assumed, and the patient really was alert and oriented.");
+    else if(!s.ama.capacityChecked&&objectivelyAlert) notes.push("The refusal itself was valid, the patient did have capacity, but orientation was never actually checked this call to establish that before the form went out. Assessed capacity protects the patient (and you); assumed capacity is a guess that happened to be right.");
+    else notes.push(`This refusal should not have been accepted. At the moment it was signed, the patient's mental status was "${v._cons}", not the alert, oriented state a valid refusal requires. A patient without capacity cannot refuse care; this needed continued treatment (and transport under implied consent), not a signature.`);
     return creditOutcome({...withPI,phase:"debrief",busy:null,cBusy:{},
       outcome:{...base,arrest:null,notes,correct:base.correct&&objectivelyAlert,ama:true}});});
 
@@ -3693,7 +3693,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     :(a.bag&&!has(a.bag))?`${BAGS[a.bag].name.toLowerCase()} is in the truck`
     :(a.pocket&&!pk(a.pocket))?`no ${POCKETS[a.pocket].name.toLowerCase()}`
     :procBusy(a.id)?`already running`
-    :(CLOTH_LOCK[a.region]?.includes(a.id)&&!g.exposed?.[a.region])?`covered — expose the ${REGION_LABEL[a.region]} first`
+    :(CLOTH_LOCK[a.region]?.includes(a.id)&&!g.exposed?.[a.region])?`covered: expose the ${REGION_LABEL[a.region]} first`
     :((a.id==="pedL"||a.id==="pedR")&&!g.shoesOff?.[a.region])?`shoe still on`
     :(["aedAnalyze","aedShock","defib","pacing"].includes(a.id)&&!g.padsOn)?`no pads applied`
     :(a.id==="aedShock"&&!g.lastAnalysis?.shockable)?`analyze first`
@@ -3995,11 +3995,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         <button onClick={()=>setG(s=>({...s,gmode:"sandbox",phase:"level"}))} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`}}>
           <div style={{fontSize:17,fontWeight:600}}>Medical Education Mode <span style={{fontFamily:MONO,fontSize:10,color:C.faint,fontWeight:400}}>SANDBOX</span></div>
           <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
-            Run any written scenario on demand, or build your own — pick the condition, the age, the gender — and drop straight into it. No fixed length, no shift summary.</div></button>
+            Run any written scenario on demand, or build your own (pick the condition, the age, the gender) and drop straight into it. No fixed length, no shift summary.</div></button>
         <button onClick={()=>goGmode("coop")} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`}}>
           <div style={{fontSize:17,fontWeight:600}}>Co-op <span style={{fontFamily:MONO,fontSize:10,color:C.faint}}>UP TO {COOP_MAX_PEERS} PLAYERS</span></div>
           <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
-            Share one call with up to {COOP_MAX_PEERS-1} other people — on your Wi-Fi/LAN or anywhere online — by connecting to the same relay and room code.</div></button>
+            Share one call with up to {COOP_MAX_PEERS-1} other people, on your Wi-Fi/LAN or anywhere online, by connecting to the same relay and room code.</div></button>
       </div>
     </div></Shell>);
   }
@@ -4026,15 +4026,15 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const players=g.coop?.players||[];
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:620,margin:"0 auto",paddingTop:40}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        CO-OP — UP TO {COOP_MAX_PEERS} PLAYERS<button onClick={()=>{disconnect();setG(s=>({...s,phase:"gmodePick"}));}}
+        CO-OP: UP TO {COOP_MAX_PEERS} PLAYERS<button onClick={()=>{disconnect();setG(s=>({...s,phase:"gmodePick"}));}}
           style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:12,padding:"6px 12px",borderRadius:6,cursor:"pointer",whiteSpace:"nowrap"}}>← Back</button></div>
       <div style={{fontSize:12.5,color:C.dim,marginTop:12,lineHeight:1.75}}>
-        Everyone connects to the SAME relay address and SAME room code — up to {COOP_MAX_PEERS} people sharing one call.
-        On the same Wi-Fi/LAN, one of you (the host) runs the relay from the project folder —{" "}
-        <code style={{color:C.text}}>npm run coop-server</code> — which prints its own LAN address to use below (NOT
-        "localhost" — everyone else's browser needs to reach it over Wi-Fi/LAN).
+        Everyone connects to the SAME relay address and SAME room code: up to {COOP_MAX_PEERS} people sharing one call.
+        On the same Wi-Fi/LAN, one of you (the host) runs the relay from the project folder: {" "}
+        <code style={{color:C.text}}>npm run coop-server</code>: which prints its own LAN address to use below (NOT
+        "localhost": everyone else's browser needs to reach it over Wi-Fi/LAN).
         <span style={{display:"block",marginTop:8,color:C.faint}}>Playing from an itch.io page (or anywhere not on the
-        same network) instead needs a relay hosted somewhere with a public address — the field below defaults to
+        same network) instead needs a relay hosted somewhere with a public address: the field below defaults to
         whatever this build was configured with. Same-network players also still need to load THIS PAGE from the
         host's machine: the host should be running <code style={{color:C.text}}>npm run dev</code> and share the
         "Network:" URL it prints (not the "Local:" one).</span>
@@ -4060,8 +4060,8 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>▲ Connect</button>}
       {status&&<div className="mt-6 p-4 rounded" style={{background:C.panel,border:`1px solid ${status==="connected"?C.hr:status==="error"||status==="full"?C.red:C.line}`}}>
         <div style={{fontFamily:MONO,fontSize:11,color:status==="connected"?C.hr:status==="error"||status==="full"?C.red:C.dim,letterSpacing:".14em"}}>
-          {status==="connecting"?"CONNECTING…":status==="connected"?`CONNECTED — ${g.coop.peers||1} OF ${COOP_MAX_PEERS} IN THE ROOM`
-            :status==="full"?`ROOM FULL — MAX ${COOP_MAX_PEERS} PLAYERS`:status==="disconnected"?"DISCONNECTED":"COULD NOT CONNECT"}</div>
+          {status==="connecting"?"CONNECTING…":status==="connected"?`CONNECTED: ${g.coop.peers||1} OF ${COOP_MAX_PEERS} IN THE ROOM`
+            :status==="full"?`ROOM FULL: MAX ${COOP_MAX_PEERS} PLAYERS`:status==="disconnected"?"DISCONNECTED":"COULD NOT CONNECT"}</div>
         {status==="full"&&<div style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.6}}>
           Try a different room code, or wait for a seat to open up.</div>}
         {status==="connected"&&<>
@@ -4441,7 +4441,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // prologue-dialogue migration) — imported at the top of this file.
     if(!g.laptopIntroDone){
       return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.apartmentStudio} dim={0.24}>
-        <VNHeader title="YOUR APARTMENT — EVENING"/>
+        <VNHeader title="YOUR APARTMENT: EVENING"/>
         <VNBox>
           <VNDialogue key="laptopIntro" lines={LAPTOP_INTRO_LINES} doneLabel="Open the laptop"
             onDone={()=>setG(s=>({...s,laptopIntroDone:1}))}/>
@@ -4449,7 +4449,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       </VNScene></Shell>);
     }
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.apartmentStudio} dim={0.24}>
-      <VNHeader title="YOUR APARTMENT — EVENING"/>
+      <VNHeader title="YOUR APARTMENT: EVENING"/>
       {/* The laptop "screen" — see CampaignLaptopVideo.md for the intended
           bezel/glow treatment; a dark panel INSIDE the VNBox, distinguishing
           "the video" from "the room around it." Jason renders as a real
@@ -4459,7 +4459,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <VNBox>
         <div className="f1 p-2 rounded" style={{background:"#0A0A0A",border:`1px solid ${C.line}`,boxShadow:"0 0 24px rgba(90,150,255,0.06) inset"}}>
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".14em",color:C.red,padding:"8px 12px 0"}}>
-            ▶ ParamedicStories — recommended for you</div>
+            ▶ ParamedicStories: recommended for you</div>
           {!g.laptopVideoDone
             ? <>
                 {/* Jason's current persona, driven by VNDialogue's
@@ -4500,10 +4500,10 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <div className="flex flex-col gap-2 mt-4">
             <button onClick={()=>choose("yes")} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              Yes — Helping people, quick thinking… and those memes are gold. Maybe I should look into this.</button>
+              Yes: Helping people, quick thinking… and those memes are gold. Maybe I should look into this.</button>
             <button onClick={()=>choose("no")} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              No — Seems chaotic and stressful. I'll stick to business.</button>
+              No: Seems chaotic and stressful. I'll stick to business.</button>
           </div>
         </>)}
       </VNBox>
@@ -4545,7 +4545,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // (BACKGROUNDS.campusQuadDay) instead of reusing the night file as a
     // placeholder shortcut.
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadDay} dim={0.15}>
-      <VNHeader title="NORTHWOOD UNIVERSITY — MAIN QUAD"/>
+      <VNHeader title="NORTHWOOD UNIVERSITY: MAIN QUAD"/>
       <VNBox wide>
         <VNDialogue key="heatStrokeSimIntro" doneLabel="What now?"
           lines={HEATSTROKE_SIM_INTRO_LINES({stats:{fitness:g.fitness,confidence:g.confidence,knowledge:g.knowledge,ambition:g.ambition},
@@ -4604,7 +4604,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // prop comment (VNShell.jsx) and playerPortraitLayers (assets.js).
     const playerLayers=playerPortraitLayers(g.playerGender,g.campaignAppearance);
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadDay} dim={0.15}>
-      <VNHeader title="THE QUAD — MOMENTS LATER"/>
+      <VNHeader title="THE QUAD: MOMENTS LATER"/>
       <div style={{display:"flex"}}>
         <VNSprite src={avatarSrc(g.avatar)} layers={g.avatar?null:playerLayers} side="left"/>
         <VNSprite src={partnerSrc} side="right" pose={g.vnPose?.[partnerFirst]}/>
@@ -4687,7 +4687,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // F8: same player-sprite reuse as campaignHeatStrokeAftermath, above.
     const playerLayers=playerPortraitLayers(g.playerGender,g.campaignAppearance);
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusLibrary}>
-      <VNHeader title="CAMPUS LIBRARY — TWO WEEKS LATER"/>
+      <VNHeader title="CAMPUS LIBRARY: TWO WEEKS LATER"/>
       <div style={{display:"flex"}}>
         <VNSprite src={avatarSrc(g.avatar)} layers={g.avatar?null:playerLayers} side="left"/>
         <VNSprite src={partnerSrc} side="right"/>
@@ -4724,7 +4724,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".3em",color:C.faint}}>ENDING</div>
         <div style={{fontSize:24,fontWeight:700,marginTop:12}}>"Normie…"</div>
         <div style={{fontSize:14,color:C.dim,marginTop:18,lineHeight:1.9}}>
-          You never join Northwood PATROL. You go back to being an ordinary student — classes, parties, the
+          You never join Northwood PATROL. You go back to being an ordinary student: classes, parties, the
           occasional fleeting thought about the person you couldn't help. The ambulance sirens become just another
           part of campus background noise.<br/><br/>Maybe in another life.</div>
         <button onClick={()=>{const next={...blank(),...carry(g),phase:"title"};
@@ -4772,7 +4772,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // function — see that file for why.
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.patrolStation}>
       <CampusMapOverlay open={!!g.campusMapOpen} onClose={()=>setG(s=>({...s,campusMapOpen:0}))}/>
-      <VNHeader title="NORTHWOOD PATROL STATION — STUDENT CENTER BASEMENT"
+      <VNHeader title="NORTHWOOD PATROL STATION: STUDENT CENTER BASEMENT"
         onBack={()=>setG(s=>({...s,campusMapOpen:1}))} backLabel="🗺 Campus map"/>
       <div style={{display:"flex"}}>
         <VNSprite src={supervisorSrc} side="left" pose={g.vnPose?.[supervisorFirst]}/>
@@ -4843,18 +4843,18 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       return {...s2,phase:"campaignSupervisorClass"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadNight}>
-      <VNHeader title="NORTHWOOD UNIVERSITY — PATROL PROGRAM" onBack={()=>setG(s=>({...s,phase:"campaignCustomize"}))}/>
+      <VNHeader title="NORTHWOOD UNIVERSITY: PATROL PROGRAM" onBack={()=>setG(s=>({...s,phase:"campaignCustomize"}))}/>
       <VNBox wide>
         <img src={MODE_ART.zth} onError={onImgError} alt="" style={{width:"100%",maxHeight:140,objectFit:"cover",borderRadius:8,border:`1px solid ${C.line}`,marginBottom:14}}/>
         <div style={{fontSize:20,fontWeight:600}}>You're not EMS. Not yet.</div>
         <div style={{fontSize:14,color:"#C9BFA8",marginTop:12,lineHeight:1.8}}>
-          PATROL — Northwood's trained-layperson campus response program — put you through a weekend of CPR, AED, and
+          PATROL, Northwood's trained-layperson campus response program, put you through a weekend of CPR, AED, and
           bleeding control, handed you a radio and a belt kit, and sent you out walking the quad at night. No uniform
-          that says medic, because you aren't one. No ambulance, because you don't need one to be first — the nearest
+          that says medic, because you aren't one. No ambulance, because you don't need one to be first: the nearest
           real help is still minutes out, and minutes are what you're here to buy.<br/><br/>
           What you know how to do is short: compressions, an AED, a tourniquet, a pocket mask, naloxone if it comes to
           that. What you don't know how to do is long, and you'll find the edges of it the hard way, one call at a
-          time — the same way everyone who's ever done this job first did. Every provider level above yours started
+          time: the same way everyone who's ever done this job first did. Every provider level above yours started
           exactly where you're standing right now.<br/><br/>
           The radio on your belt just went off.
         </div>
@@ -4865,7 +4865,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.hr,marginBottom:6}}>TUTORIAL SHIFT</div>
           <div style={{fontSize:13,lineHeight:1.7}}>
             This is the tutorial shift. Get familiar with the controls! You can click on tabs, drag items, and use the
-            radio. Don't worry about making mistakes — {firstName(g.relationships?.partner_patrol?.name)||"your partner"} has your
+            radio. Don't worry about making mistakes: {firstName(g.relationships?.partner_patrol?.name)||"your partner"} has your
             back.</div>
         </div>
         <button onClick={beginPatrol} className="px-8 py-3 rounded mt-7"
@@ -4931,7 +4931,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // phase's own aftermathTalked — no blank()/CARRY entry needed, reads
     // fine as undefined-falsy.
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
-      <VNHeader title="NORTHWOOD STUDENT HEALTH CENTER — SKILLS LAB"/>
+      <VNHeader title="NORTHWOOD STUDENT HEALTH CENTER: SKILLS LAB"/>
       <div style={{display:"flex"}}>
         <VNSprite src={supervisorSrc} side="left" pose={g.vnPose?.[supervisorFirst]}/>
         <VNSprite src={partnerSrc} side="right" pose={g.vnPose?.[partnerFirst]}/>
@@ -4949,7 +4949,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                   Take the handout and read it over.</button>
                 <button onClick={()=>setG(s=>({...s,phase:"campaignPreCall1"}))} className="text-left px-4 py-3 rounded"
                   style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-                  Pocket the card. You got it — head out.</button>
+                  Pocket the card. You got it: head out.</button>
               </div>
             </>}
       </VNBox>
@@ -4975,7 +4975,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const topics=[
       {icon:"🫀",title:"Chest compressions",body:PROCS.cpr.note},
       {icon:"⚡",title:"The AED",body:"Apply the pads, let it analyze the rhythm, deliver the shock if it tells you to. "+
-        "It will not let you shock a rhythm that doesn't need it — you cannot make this worse by following its prompts."},
+        "It will not let you shock a rhythm that doesn't need it; you cannot make this worse by following its prompts."},
       {icon:"💉",title:"Naloxone",body:DRUGS.naloxone_in.note+` Standard dose is ${DRUGS.naloxone_in.dose} mg, given ${DRUGS.naloxone_in.route}.`},
       {icon:"🩸",title:"Bleeding control",body:PROCS.tq.note+" Direct pressure first if you can hold it; the tourniquet if you can't, or if the bleeding is life-threatening."},
       {icon:"😮‍💨",title:"Rescue breaths",body:PROCS.mouthMask.note},
@@ -4984,11 +4984,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         "and you'll give one after every call."},
     ];
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadNight}>
-      <VNHeader title="PATROL FIELD BRIEFING — HANDOUT"/>
+      <VNHeader title="PATROL FIELD BRIEFING: HANDOUT"/>
       <VNBox wide>
         <div style={{fontSize:18,fontWeight:600}}>The card from class. Here's what you're actually allowed to do.</div>
         <div style={{fontSize:13,color:C.faint,marginTop:6,marginBottom:14,lineHeight:1.6}}>{LEVELS.layperson.note} Skim it or skip
-          it — this is a reference, not a test, and every scope gate in the game will remind you again in the moment.</div>
+          it; this is a reference, not a test, and every scope gate in the game will remind you again in the moment.</div>
         <div style={{display:"flex",flexDirection:"column",gap:10,maxHeight:"38vh",overflowY:"auto",paddingRight:4}}>
           {topics.map((tp,i)=>(
             <div key={i} className="p-3 rounded" style={{background:"#12160C",border:`1px solid ${C.hr}`}}>
@@ -5000,7 +5000,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         </div>
         <div className="flex gap-3 mt-6">
           <button onClick={advance} className="px-8 py-3 rounded"
-            style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:15}}>▲ Pocket it — begin my PATROL</button>
+            style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:15}}>▲ Pocket it: begin my PATROL</button>
           <button onClick={advance} className="px-5 py-3 rounded"
             style={{background:"transparent",border:`1px solid ${C.line}`,color:C.faint,fontSize:13}}>Skip</button>
         </div>
@@ -5070,11 +5070,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <span>WHAT DEPARTMENT ARE YOU WITH</span><BackBtn toPhase="level" setG={setG}/></div>
       <div className="f1" style={{fontSize:13,color:C.dim,marginTop:10,lineHeight:1.7}}>
-        Your department decides which vehicles you can be on — a Fire Dept medic isn't rolling up in a Sheriff's cruiser.
+        Your department decides which vehicles you can be on: a Fire Dept medic isn't rolling up in a Sheriff's cruiser.
         Only departments Department Settings has switched on, that also have at least one vehicle Fleet Settings allows
         AND could actually staff someone at your level, show up here.</div>
       <div className="f2 flex flex-col gap-2 mt-5">
-        {options.length===0&&<div style={{fontSize:12,color:C.red}}>No department has a vehicle enabled that fits {LEVELS[g.level].name} — check Department Settings and Fleet Settings.</div>}
+        {options.length===0&&<div style={{fontSize:12,color:C.red}}>No department has a vehicle enabled that fits {LEVELS[g.level].name}: check Department Settings and Fleet Settings.</div>}
         {options.map(d=>(
           <button key={d} onClick={()=>pick(d)} className="text-left px-4 py-3 rounded"
             style={{background:g.department===d?"#16241C":C.panelHi,border:`1px solid ${g.department===d?C.hr:C.line}`}}>
@@ -5085,7 +5085,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       </div>
       <button onClick={()=>setG(s=>({...s,phase:"deptSettings"}))} className="px-5 py-2 rounded mt-5"
         style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:12}}>
-        ⚙ Department Settings — choose which departments are in this save</button>
+        ⚙ Department Settings: choose which departments are in this save</button>
     </div></Shell>);
   }
 
@@ -5099,7 +5099,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         <span>DEPARTMENT SETTINGS</span><BackBtn toPhase="department" setG={setG}/></div>
       <div className="f1" style={{fontSize:13,color:C.dim,marginTop:10,lineHeight:1.7}}>
         Whole-save setting: which agencies exist in this world at all. Turn off Flight EMS if you're nowhere near a
-        flight catchment, or Campus PD if this isn't a campus save. A department switched off here never shows up —
+        flight catchment, or Campus PD if this isn't a campus save. A department switched off here never shows up,
         not as a department you can join, and not as a unit that responds to your calls.</div>
       <div className="f2 grid grid-cols-1 sm:grid-cols-2 gap-2 mt-5">
         {DEPARTMENT_ORDER.map(d=>{const on=allowedDept.has(d);
@@ -5121,7 +5121,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   if(g.phase==="vehicle"){
     const allowed=effectiveAllowedKinds(g.allowedKinds,g.allowedDepartments);
     const kinds=VEHICLE_KIND_ORDER.filter(k=>allowed.has(k)&&KINDS[k].agency===g.department&&L>=(KIND_MIN_LEVEL_N[k]??0));
-    const onFoot={key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"On foot — no vehicle"};
+    const onFoot={key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"On foot: no vehicle"};
     const chosen=g.myVeh||onFoot;
     const pick=(k)=>{
       const stripFixed=(s)=>({...s,roster:(s.roster||[]).filter(p=>!p.fixed)});
@@ -5139,9 +5139,9 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     };
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:720,margin:"0 auto",paddingTop:24}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <span>WHAT ARE YOU ON — {(g.department||"").toUpperCase()}</span><BackBtn toPhase="department" setG={setG}/></div>
+        <span>WHAT ARE YOU ON: {(g.department||"").toUpperCase()}</span><BackBtn toPhase="department" setG={setG}/></div>
       <div className="f1" style={{fontSize:13,color:C.dim,marginTop:10,lineHeight:1.7}}>
-        Pick the vehicle you're riding today, from what {g.department} runs — only rigs you'd actually be the
+        Pick the vehicle you're riding today, from what {g.department} runs, only rigs you'd actually be the
         highest-level provider on are shown. The seats you have decide how much crew you can carry without
         turning them into students.</div>
       <div className="f2 flex flex-col gap-2 mt-5">
@@ -5151,8 +5151,8 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         {g.gmode!=="sandbox"&&<button onClick={()=>pick("none")} className="text-left px-4 py-3 rounded"
           style={{background:chosen.type==="none"?"#16241C":C.panelHi,border:`1px solid ${chosen.type==="none"?C.hr:C.line}`}}>
           <span style={{fontSize:15,fontWeight:600,color:chosen.type==="none"?C.hr:C.text}}>On foot</span>
-          <div style={{fontSize:12,color:C.dim,marginTop:3}}>No vehicle of your own — you're already on scene, or riding in with whoever responds.</div></button>}
-        {kinds.length===0&&<div style={{fontSize:12,color:C.red}}>{g.department} has no vehicle enabled that you'd be senior on — check Fleet Settings{g.gmode!=="sandbox"?", or you're stuck on foot here":""}.</div>}
+          <div style={{fontSize:12,color:C.dim,marginTop:3}}>No vehicle of your own; you're already on scene, or riding in with whoever responds.</div></button>}
+        {kinds.length===0&&<div style={{fontSize:12,color:C.red}}>{g.department} has no vehicle enabled that you'd be senior on; check Fleet Settings{g.gmode!=="sandbox"?", or you're stuck on foot here":""}.</div>}
         {kinds.map(k=>{const K=KINDS[k],on=chosen.kind===k,seats=seatsFor(K.vehicle);
           return (<button key={k} onClick={()=>pick(k)} className="text-left px-4 py-3 rounded"
             style={{background:on?"#16241C":C.panelHi,border:`1px solid ${on?C.hr:C.line}`}}>
@@ -5167,7 +5167,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       </div>
       <button onClick={()=>setG(s=>({...s,phase:"fleet"}))} className="px-5 py-2 rounded mt-5"
         style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:12}}>
-        ⚙ Fleet Settings — choose which units can respond</button>
+        ⚙ Fleet Settings: choose which units can respond</button>
     </div></Shell>);
   }
 
@@ -5225,17 +5225,17 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
 
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:760,margin:"0 auto",paddingTop:24}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <span>{LEVELS[g.level].name.toUpperCase()} · RECRUIT CREW — {(g.department||"").toUpperCase()}</span><BackBtn toPhase="vehicle" setG={setG}/></div>
+        <span>{LEVELS[g.level].name.toUpperCase()} · RECRUIT CREW: {(g.department||"").toUpperCase()}</span><BackBtn toPhase="vehicle" setG={setG}/></div>
       <div className="f1" style={{fontSize:13,color:C.dim,marginTop:10,lineHeight:1.7}}>
-        {veh.name} has {officialSeats} official seat{officialSeats===1?"":"s"} — you
+        {veh.name} has {officialSeats} official seat{officialSeats===1?"":"s"}: you
         {fixedCrew.length>0?`, ${fixedCrew.map(p=>(p.title||p.role||"crew").toLowerCase()).join(" and ")} (always assigned, automatic)`:""}
         , plus up to {recruitableRealSlots} more real partner{recruitableRealSlots===1?"":"s"} to recruit
         {studentCap>0?`, and room for up to ${studentCap} student${studentCap===1?"":"s"} beyond that`:""}. Students ride for
-        +5s on everything they do and a real chance to fumble a skill at their own certification level — that starts at 10%
+        +5s on everything they do and a real chance to fumble a skill at their own certification level; that starts at 10%
         and drops half a point every call, down to zero. You can recruit anyone at your own level or below, and you have a
         {" "}{RECRUIT_BUDGET}-point budget for this department to spend on them.</div>
       {needsCrew&&<div className="f1" style={{fontSize:12,color:C.amber,marginTop:8,lineHeight:1.6}}>
-        {veh.name} can't be crewed solo — you need at least one other person to roll on this rig.</div>}
+        {veh.name} can't be crewed solo; you need at least one other person to roll on this rig.</div>}
       <div className="f1 mt-4 p-3 rounded" style={{background:C.panelHi,border:`1px solid ${remaining<0?C.red:C.line}`,
           display:"flex",justifyContent:"space-between",fontFamily:MONO,fontSize:12}}>
         <span style={{color:C.dim}}>BUDGET</span>
@@ -5253,7 +5253,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                 {/* F7: a second fixedCrew consumer (patrol's foot partner)
                     besides flight's pilot means this text can no longer
                     assume "flies the aircraft" — generalize on p.pilot. */}
-                Always assigned — {p.pilot?"flies the aircraft":"rides along automatically"}, not part of your recruit budget.</div>
+                Always assigned: {p.pilot?"flies the aircraft":"rides along automatically"}, not part of your recruit budget.</div>
             </div>
             <span style={{fontFamily:MONO,fontSize:10,color:C.faint,padding:"4px 9px"}}>fixed crew</span>
           </div>);
@@ -5306,8 +5306,8 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                   {LEVELS[cand.level].name.toUpperCase()} · {cand.sourceKind}</span></div>
                 <div style={{fontFamily:MONO,fontSize:9.5,color:C.faint,marginTop:2}}>
                   fatigue {cand.fatigue} · morale {cand.morale} · skill {cand.baseSkill} · {cand.yearsExp}yr exp</div>
-                {overStudentCap&&<div style={{fontSize:10.5,color:C.red,marginTop:2}}>No student seats left on {veh.name} — it's at total capacity.</div>}
-                {overRealSlots&&!asStudent&&<div style={{fontSize:10.5,color:C.amber,marginTop:2}}>No real seats left — toggle "student" to still bring them on.</div>}
+                {overStudentCap&&<div style={{fontSize:10.5,color:C.red,marginTop:2}}>No student seats left on {veh.name}: it's at total capacity.</div>}
+                {overRealSlots&&!asStudent&&<div style={{fontSize:10.5,color:C.amber,marginTop:2}}>No real seats left: toggle "student" to still bring them on.</div>}
               </div>
               <div style={{display:"flex",alignItems:"center",gap:10}}>
                 <label style={{display:"flex",alignItems:"center",gap:5,fontFamily:MONO,fontSize:10,color:C.dim,cursor:"pointer"}}>
@@ -5339,7 +5339,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <span>FLEET SETTINGS</span><BackBtn toPhase="vehicle" setG={setG}/></div>
       <div className="f1" style={{fontSize:13,color:C.dim,marginTop:10,lineHeight:1.7}}>
-        Choose which agencies and vehicle types are even eligible to be dispatched to your calls — or that you can
+        Choose which agencies and vehicle types are even eligible to be dispatched to your calls, or that you can
         select as your own rig. Turn on a campus EMR golf cart and PSO bike for a school scenario; turn off air
         medical if you're not near a flight catchment. Whatever you leave off will never show up, regardless of mode or severity.</div>
       <div className="f2 grid grid-cols-1 sm:grid-cols-2 gap-2 mt-5">
@@ -5367,7 +5367,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         The system around you is not the same everywhere. Your setting decides who else responds, how fast they get there,
         and how long your own drive takes.</div>
       {g.department==="Campus PD"&&<div className="f1" style={{fontSize:12,color:C.amber,marginTop:8,lineHeight:1.6}}>
-        Northwood University only exists in the city — every PATROL/PSO/Campus EMR shift runs there.</div>}
+        Northwood University only exists in the city; every PATROL/PSO/Campus EMR shift runs there.</div>}
       <div className="f2 flex flex-col gap-2 mt-5">
         {Object.values(MODES).filter(m=>g.department!=="Campus PD"||m.key==="city").map(m=>{
           // A real, map-derived figure — the player's own department's
@@ -5401,7 +5401,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           {vehicleArt((g.myVeh||myVehicle(g.level,null)).type)&&<img src={vehicleArt((g.myVeh||myVehicle(g.level,null)).type)} onError={onImgError} alt=""
             width={28} height={28} style={{borderRadius:4,objectFit:"cover",border:`1px solid ${C.line}`}}/>}
           {g.myVeh?g.myVeh.name:myVehicle(g.level,null).name}
-          {g.myVeh&&!g.myVeh.transport&&<span style={{color:C.red,fontSize:11}}> — you will need an ambulance to transport</span>}</div>
+          {g.myVeh&&!g.myVeh.transport&&<span style={{color:C.red,fontSize:11}}>: you will need an ambulance to transport</span>}</div>
         {g.roster.length>0&&<div style={{fontSize:12,color:C.dim,marginTop:4}}>
           Crew: {g.roster.map(p=>`${p.name} (${p.pilot?"Pilot":LEVELS[p.level].name}${p.student?" · student":""})`).join(", ")}</div>}
       </div>
@@ -5478,7 +5478,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             <span style={{fontSize:14,fontWeight:600,color:g.alwaysCommand?C.hr:C.text}}>Always have medical authority</span>
             <div style={{fontSize:11.5,color:C.dim,marginTop:3,lineHeight:1.5}}>
               A higher-level arriving unit normally takes command and directs you. Turn this on to stay in command
-              regardless of who shows up — this mode is for running the call and getting feedback on your own calls,
+              regardless of who shows up; this mode is for running the call and getting feedback on your own calls,
               nothing more.</div>
           </span>
           <span style={{fontFamily:MONO,fontSize:18,color:g.alwaysCommand?C.hr:C.faint}}>{g.alwaysCommand?"☑":"☐"}</span>
@@ -5500,7 +5500,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             <div style={{fontSize:11.5,color:C.dim,marginTop:3,lineHeight:1.5}}>
               Your bags and truck carry a realistic, finite amount of every drug and disposable supply instead of an
               unlimited one. Configure what's loaded from the kit screen; it refreshes automatically every 5 calls.
-              The station itself is always fully stocked — only what's actually loaded onto the rig is limited.</div>
+              The station itself is always fully stocked, only what's actually loaded onto the rig is limited.</div>
           </span>
           <span style={{fontFamily:MONO,fontSize:18,color:g.limitedItems?C.hr:C.faint}}>{g.limitedItems?"☑":"☐"}</span>
         </button>
@@ -5636,11 +5636,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const relForEvent=downtimeEvent?.relId&&g.relationships?.[downtimeEvent.relId];
     const PARTNER_TONE_TEXT={
       cold:{title:"Someone from PATROL stopped by. It's awkward.",
-        text:"Your old partner from the Northwood PATROL program is at the station, out of uniform. Neither of you says much — whatever's between you hasn't been talked out, and it shows."},
+        text:"Your old partner from the Northwood PATROL program is at the station, out of uniform. Neither of you says much: whatever's between you hasn't been talked out, and it shows."},
       neutral:{title:"Someone from PATROL stopped by.",
         text:"Your old partner from the Northwood PATROL program is at the station, out of uniform, just passing through campus. \"Heard you're actually doing this now. Figured I'd see it for myself.\""},
       warm:{title:"Your old partner from PATROL is here, grinning.",
-        text:"They didn't even call ahead — just showed up at the station, out of uniform, clearly glad to see you. \"Heard you're actually doing this now. Had to see it for myself.\""},
+        text:"They didn't even call ahead, just showed up at the station, out of uniform, clearly glad to see you. \"Heard you're actually doing this now. Had to see it for myself.\""},
     };
     const eventTitle=relForEvent?PARTNER_TONE_TEXT[toneBucket(relForEvent.friendship)].title:downtimeEvent?.title;
     const eventText=relForEvent?PARTNER_TONE_TEXT[toneBucket(relForEvent.friendship)].text:downtimeEvent?.text;
@@ -5690,11 +5690,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             return withLoadoutRefresh({...s,scen:k,phase:"kit",...SCEN[k].seed(),
               exposed:initialExposure(SCEN[k].clothing),shoesOff:initialShoes(SCEN[k].clothing),
               tutorialInterludeSeen:{...(s.tutorialInterludeSeen||{}),1:true},
-              log:[{t:0,kind:"obs",text:`📻 ${partnerName}: "Give the naloxone now — one spray in each nostril."`}]});
+              log:[{t:0,kind:"obs",text:`📻 ${partnerName}: "Give the naloxone now, one spray in each nostril."`}]});
           });
           return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadNight}>
             <VNSprite src={interludePartnerSrc}/>
-            <VNBox label="MORRISON HALL — DISPATCHED" wide>
+            <VNBox label="MORRISON HALL: DISPATCHED" wide>
               <VNDialogue key="odPreCall" doneLabel="Move in" lines={OD_PRECALL_LINES({partnerName})} onDone={beginOd}/>
             </VNBox>
           </VNScene></Shell>);
@@ -5704,10 +5704,10 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         const pick=(o)=>setG(s=>({...s,...o.apply(s),interlude1Picks:[...(s.interlude1Picks||[]),o.id]}));
         return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.patrolStation}>
           <VNSprite src={interludePartnerSrc}/>
-          <VNBox label="BACK AT THE STATION — AFTER YOUR FIRST CALL" wide>
+          <VNBox label="BACK AT THE STATION: AFTER YOUR FIRST CALL" wide>
             <div style={{fontSize:13.5,color:C.dim,lineHeight:1.7}}>
               You return to the basement station. The whiteboard now has a tally mark for "Fainting." There's a
-              bit of time before the next call — pick two things to do.</div>
+              bit of time before the next call: pick two things to do.</div>
             <div className="flex flex-col gap-2 mt-4">
               {OPTS.map(o=>{const used=picks.includes(o.id);
                 return (<button key={o.id} disabled={used||picks.length>=2} onClick={()=>pick(o)}
@@ -5768,7 +5768,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           const postCallLines=OD_POSTCALL_LINES({partnerName,pr:interludePr});
           return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.patrolStation}>
             <VNSprite src={interludePartnerSrc} pose={g.vnPose?.[partnerName]}/>
-            <VNBox label="OUTSIDE MORRISON HALL — AFTER THE CALL" wide>
+            <VNBox label="OUTSIDE MORRISON HALL: AFTER THE CALL" wide>
               {!g.interlude2Talked
                 ? <VNDialogue key="postCallOd" lines={postCallLines} doneLabel="Pick where to eat"
                     onLineChange={vnLineChange(setG)}
@@ -5804,7 +5804,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             </div>
             <VNBox label="LATE-NIGHT STATION" wide>
               <div style={{fontSize:13.5,color:C.dim,lineHeight:1.7}}>
-                Only a few lamps are on now. A new face is at the radio — {radioName}, a quiet second-year nursing
+                Only a few lamps are on now. A new face is at the radio: {radioName}, a quiet second-year nursing
                 student. "Last call should be any minute," {partnerName} says. "Until then… got any questions? Or
                 just want to chill?"</div>
               <div className="flex flex-col gap-2 mt-4">
@@ -5833,7 +5833,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         });
         return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadNight}>
           <VNSprite src={interludePartnerSrc}/>
-          <VNBox label="THE ARTS BUILDING — LATE" wide>
+          <VNBox label="THE ARTS BUILDING: LATE" wide>
             <VNDialogue key="seizurePreCall" doneLabel="Move in" lines={SEIZURE_PRECALL_LINES({partnerName,binderReviewed:g.binderReviewed})} onDone={beginSeizure}/>
           </VNBox>
         </VNScene></Shell>);
@@ -5901,7 +5901,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       </VNScene></Shell>);
     }
     if(downtimeEvent) return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:560,margin:"0 auto",paddingTop:60}}>
-      <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.violet,marginBottom:10}}>AT THE STATION — BETWEEN CALLS</div>
+      <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.violet,marginBottom:10}}>AT THE STATION: BETWEEN CALLS</div>
       {realArt(EVENT_ART[downtimeEvent.art])&&<img src={EVENT_ART[downtimeEvent.art]} onError={onImgError} alt=""
         style={{width:"100%",maxHeight:180,objectFit:"cover",borderRadius:8,border:`1px solid ${C.line}`,marginBottom:16}}/>}
       <div style={{fontSize:19,fontWeight:600}}>{eventTitle}</div>
@@ -5970,10 +5970,10 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
               <img src={ICON_ART.reputation} onError={onImgError} alt="" width={11} height={11} style={{opacity:.75}}/>Reputation</span>
             <span style={{fontFamily:MONO,color:needsRemedialTraining(g.reputation)?C.red:g.reputation<0?C.amber:C.hr}}>{g.reputation}</span></div>
           {needsRemedialTraining(g.reputation)&&<div style={{fontSize:11,color:C.red,marginTop:6,lineHeight:1.5}}>
-            Reputation critically low — remedial training may be required.</div>}
+            Reputation critically low: remedial training may be required.</div>}
           <div style={{fontSize:11,color:C.faint,marginTop:8,lineHeight:1.5}}>
             {g.learningMode==="zth"&&"Fitness speeds up physical actions and recovers between calls. Confidence and knowledge lower your fumble chance. High fatigue blunts your effective fitness. "}
-            Crew morale nudges how often your crew fumbles a task. Reputation tracks how your career's going —
+            Crew morale nudges how often your crew fumbles a task. Reputation tracks how your career's going,
             good calls and training raise it; deaths and scope violations lower it.</div>
         </div>}
       </>}
@@ -6004,7 +6004,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                 className="text-left px-3 py-2 rounded" style={{background:C.panelHi,
                   border:`1px solid ${C.line}`,opacity:away?0.4:1,cursor:away?"default":"pointer"}}>
                 <div className="flex justify-between">
-                  <span style={{fontSize:13}}>{campaignName(g,n.relId)} — {n.label}</span>
+                  <span style={{fontSize:13}}>{campaignName(g,n.relId)}: {n.label}</span>
                   <span style={{fontFamily:MONO,fontSize:10,color:away?C.faint:talkedAlready?C.dim:C.violet}}>
                     {away?"OUT ON A CALL":talkedAlready?"talk again":"talk"}</span>
                 </div>
@@ -6023,7 +6023,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <div style={{fontSize:12,color:C.dim,marginBottom:10,lineHeight:1.6}}>
             Stop the marker as close to the center as you can. A clean stop shaves time off every action
             you perform on your NEXT call. {g.speedBoost<1?`Current boost: ${Math.round((1-g.speedBoost)*100)}% faster.`
-              :g.speedBoost>1?`Still shaken from the drive in — ${Math.round((g.speedBoost-1)*100)}% slower right now.`:""}</div>
+              :g.speedBoost>1?`Still shaken from the drive in: ${Math.round((g.speedBoost-1)*100)}% slower right now.`:""}</div>
           <button onClick={()=>setPractice({running:true,pos:0,result:null})} className="px-4 py-2 rounded"
             style={{background:C.panelHi,border:`1px solid ${C.spo2}`,color:C.spo2,fontSize:12.5}}>Practice</button>
         </>:practice.result==null?<>
@@ -6037,7 +6037,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             className="px-4 py-2 rounded" style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:12.5}}>Stop!</button>
         </>:<>
           <div style={{fontSize:13,marginBottom:10}}>
-            Score {Math.round(practice.result)}/100 — {Math.round((1-(g.speedBoost||1))*100)}% faster next call.</div>
+            Score {Math.round(practice.result)}/100: {Math.round((1-(g.speedBoost||1))*100)}% faster next call.</div>
           <button onClick={()=>setPractice(null)} className="px-4 py-2 rounded"
             style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:12}}>Close</button>
         </>}
@@ -6052,15 +6052,15 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           just clutter — found while suppressing this board for the
           tutorial shift, not guessed at. */}
       {upcoming.length>1&&!isTutorialShift(g)?(<div className="p-4 rounded mt-6 text-left" style={{background:C.panel,border:`1px solid ${C.line}`}}>
-        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.amber,marginBottom:8}}>DISPATCH BOARD — PICK WHAT YOU RUN NEXT</div>
+        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.amber,marginBottom:8}}>DISPATCH BOARD: PICK WHAT YOU RUN NEXT</div>
         <div style={{fontSize:11.5,color:C.dim,marginBottom:10,lineHeight:1.6}}>
-          More than one call is holding. You don't have to take them in the order they came in — triage which one goes first.</div>
+          More than one call is holding. You don't have to take them in the order they came in: triage which one goes first.</div>
         <div className="flex flex-col gap-2">
           {upcoming.map(k=>{const SCk=SCEN[k],acuity=callAcuity(k);
             return (<button key={k} onClick={()=>takeCall(k)} className="text-left px-4 py-3 rounded"
               style={{background:C.panelHi,border:`1px solid ${acuity==="HIGH"?C.red:C.line}`}}>
               <div className="flex justify-between items-baseline">
-                <span style={{fontSize:13.5,fontWeight:600}}>{SCk.cat==="trauma"?"TRAUMA":"MEDICAL"} — {SCk.dispatch[0]}</span>
+                <span style={{fontSize:13.5,fontWeight:600}}>{SCk.cat==="trauma"?"TRAUMA":"MEDICAL"}: {SCk.dispatch[0]}</span>
                 <span style={{fontFamily:MONO,fontSize:10,color:acuity==="HIGH"?C.red:C.dim}}>{acuity}</span></div>
             </button>);})}
         </div>
@@ -6068,7 +6068,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <button onClick={getCall} className="px-8 py-3 rounded mt-8"
         style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:15}}>▲ Get the call</button>)}
       <button onClick={()=>setG(s=>({...blank(),...carry(s),phase:"saves"}))} className="px-5 py-2.5 rounded mt-6 block mx-auto"
-        style={{background:"transparent",border:`1px solid ${C.faint}`,color:C.faint,fontSize:12.5}}>End shift — back to saves</button>
+        style={{background:"transparent",border:`1px solid ${C.faint}`,color:C.faint,fontSize:12.5}}>End shift: back to saves</button>
     </div></Shell>);
   }
 
@@ -6116,13 +6116,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             <div style={{fontSize:11.5,color:C.dim,marginTop:3,lineHeight:1.5,maxWidth:480}}>
               One of your recruited partners might roll a physical limitation (a broken leg, a
               third-trimester pregnancy, an injured wrist) that blocks some of their tasks for the
-              call — practice directing a crew that isn't at full capability.</div></span>
+              call: practice directing a crew that isn't at full capability.</div></span>
           <span style={{fontFamily:MONO,fontSize:18,color:g.partnerLimited?C.amber:C.faint}}>{g.partnerLimited?"☑":"☐"}</span>
         </button>
       </div>}
       <div className="f2 mt-6">
         <div className="flex justify-between items-center" style={{marginBottom:8}}>
-          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim}}>OR PICK A SPECIFIC CASE — BY BODY SYSTEM</div>
+          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim}}>OR PICK A SPECIFIC CASE: BY BODY SYSTEM</div>
           <div className="flex gap-1">
             {[["list","List"],["map","Map"]].map(([v,n])=>(
               <button key={v} onClick={()=>setMapView(v==="map")} className="px-2.5 py-1 rounded"
@@ -6198,7 +6198,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <div className="f2 mt-6 p-4 rounded" style={{background:C.panel,border:`1px solid ${C.violet}`}}>
         <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.violet,marginBottom:10}}>BUILD YOUR OWN</div>
         <div style={{fontSize:11.5,color:C.dim,marginBottom:10}}>
-          CONDITION(S) — pick one or more. Combine an emergent presentation with any number of
+          CONDITION(S): pick one or more. Combine an emergent presentation with any number of
           chronic comorbidities (e.g. "Pneumonia + Diabetes", "Stroke + AFib + Diabetes").</div>
         {(()=>{const taxGroups={};
           CONDITION_LIST.forEach(k=>{const t=CONDITION_TAXONOMY[k]; if(!t) return;
@@ -6269,7 +6269,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
               color:g.speed===v?C.amber:C.dim,fontFamily:MONO,fontSize:10}}>{n}</button>))}</div>
       </div>
       <button onClick={()=>setG(s=>({...blank(),...carry(s),phase:"saves"}))} className="px-5 py-2.5 rounded mt-6"
-        style={{background:"transparent",border:`1px solid ${C.faint}`,color:C.faint,fontSize:12.5}}>End shift — back to saves</button>
+        style={{background:"transparent",border:`1px solid ${C.faint}`,color:C.faint,fontSize:12.5}}>End shift: back to saves</button>
       </div></Shell>);
   }
 
@@ -6318,7 +6318,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <div className="f1 p-4 rounded mt-4" style={{background:C.panel,border:`1px solid ${C.line}`}}>
         {L!==0||onDuty(g)?<>
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.spo2,marginBottom:8}}>DISPATCH</div>
-          {SC.dispatch.map((d,i)=><div key={i} style={{fontSize:14,lineHeight:1.7}}>— {d}</div>)}
+          {SC.dispatch.map((d,i)=><div key={i} style={{fontSize:14,lineHeight:1.7}}>: {d}</div>)}
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim,marginTop:10}}>
             {(g.mode?MODES[g.mode].name.toUpperCase():"SUBURBAN")} RESPONSE · {(g.myVeh?.name||myVehicle(g.level,null).name).toUpperCase()}</div>
           {/* Practice Scenarios suppress every other responding unit, so this
@@ -6331,7 +6331,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
               : `Also responding: ${(MODES[g.mode||"suburban"].units).map(u=>u.toUpperCase()).join(" · ")}. You'll get their ETAs and can pre-assign tasks en route.`}</div>
         </>:<>
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.spo2,marginBottom:8}}>ON SCENE</div>
-          <div style={{fontSize:14,lineHeight:1.7}}>You're already here. No dispatch, no siren, no idea who — if anyone — is coming until you decide to call.</div>
+          <div style={{fontSize:14,lineHeight:1.7}}>You're already here. No dispatch, no siren, no idea who, if anyone, is coming until you decide to call.</div>
         </>}
       </div>
       {/* A layperson on foot has no vehicle, no lights, no siren — "what
@@ -6352,7 +6352,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       {(L>=1||ch1LaypersonGearup)&&(<div className="f2 mt-5">
         <div className="flex justify-between mb-2">
           <span style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim}}>
-            {g.stretcher?"ON THE DECK — EVERYTHING":`${bagCap===1?"ONE BAG":bagCap===2?"TWO BAGS":"THREE BAGS"} — ${bagCap-g.bags.length} LEFT`}</span>
+            {g.stretcher?"ON THE DECK: EVERYTHING":`${bagCap===1?"ONE BAG":bagCap===2?"TWO BAGS":"THREE BAGS"}: ${bagCap-g.bags.length} LEFT`}</span>
           {!g.stretcher&&<span style={{fontFamily:MONO,fontSize:10,color:C.faint}}>HANDS {hands}/2 · BACK {back}/1</span>}</div>
         {vehBags&&<div style={{fontSize:11,color:C.faint,marginBottom:8}}>This rig only carries: {vehBags.map(k=>BAGS[k].name).join(", ")}.</div>}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -6369,7 +6369,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         {!ch1LaypersonGearup&&<button className="text-left px-4 py-3 rounded mt-2 w-full"
           onClick={()=>setG(s=>({...s,stretcher:!s.stretcher,bags:!s.stretcher?bagChoices.map(([k])=>k):[]}))}
           style={{background:g.stretcher?"#1A1510":C.panelHi,border:`1px solid ${g.stretcher?C.amber:C.line}`}}>
-          <div className="flex justify-between"><span style={{fontSize:14,fontWeight:500,color:g.stretcher?C.amber:C.text}}>Bring the stretcher — everything on the deck</span>
+          <div className="flex justify-between"><span style={{fontSize:14,fontWeight:500,color:g.stretcher?C.amber:C.text}}>Bring the stretcher, everything on the deck</span>
             <span style={{fontFamily:MONO,fontSize:10,color:C.red}}>+80s</span></div>
           <div style={{fontSize:11,color:C.dim,marginTop:3}}>Nothing left behind. Eighty seconds late.</div></button>}
       </div>)}
@@ -6378,7 +6378,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         return (<div className="f2 mt-5 p-3 rounded" style={{background:C.panel,border:`1px solid ${low.length?C.red:C.line}`}}>
           <div className="flex justify-between items-center">
             <div>
-              <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim}}>🎒 LOADOUT — LIMITED ITEMS</div>
+              <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim}}>🎒 LOADOUT: LIMITED ITEMS</div>
               <div style={{fontSize:11.5,color:low.length?C.red:C.faint,marginTop:4}}>
                 {low.length?`Out of stock: ${low.slice(0,4).map(([id])=>STOCK_ITEMS[id]?.label).join(", ")}${low.length>4?`, +${low.length-4} more`:""}.`
                   :"Carried supply is stocked from your last restock."}</div>
@@ -6432,18 +6432,18 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const Stepper=({pool,id})=>{const val=draft[pool][id]||0, locked=isLocked(id,L);
       return (<div style={{display:"flex",alignItems:"center",gap:6}}>
         <button disabled={locked} onClick={()=>setQty(pool,id,-1)} style={stepBtn(locked)}>−</button>
-        <span style={{width:20,textAlign:"center",fontFamily:MONO,fontSize:12.5,color:locked?C.faint:C.text}}>{locked?"—":val}</span>
+        <span style={{width:20,textAlign:"center",fontFamily:MONO,fontSize:12.5,color:locked?C.faint:C.text}}>{locked?"-":val}</span>
         <button disabled={locked} onClick={()=>setQty(pool,id,1)} style={stepBtn(locked)}>+</button>
       </div>);};
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:840,margin:"0 auto",paddingTop:16}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".22em",color:C.amber,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <span>🎒 LOADOUT — {g.gmode==="career"?"THIS SHIFT":"MEDICAL EDUCATION MODE"}</span>
+        <span>🎒 LOADOUT: {g.gmode==="career"?"THIS SHIFT":"MEDICAL EDUCATION MODE"}</span>
         <button onClick={cancel} style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:6,color:C.faint,fontFamily:MONO,fontSize:11,padding:"5px 10px",cursor:"pointer"}}>← Cancel</button>
       </div>
       <div style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.65}}>
         Choose what's loaded into each bag and what's kept in reserve on the truck. Every rig has a realistic
-        cap — you cannot carry everything, and you cannot pack a drug or procedure above {LNAME(L)} scope
-        (greyed out below — the same gate every action already respects mid-call). {g.gmode==="career"
+        cap; you cannot carry everything, and you cannot pack a drug or procedure above {LNAME(L)} scope
+        (greyed out below: the same gate every action already respects mid-call). {g.gmode==="career"
           ?"This is locked in once you head to your first call of the shift; restocking between calls refills exactly this mix from the (unlimited) station, it doesn't let you repack the truck."
           :"With Limited Items on, this refreshes automatically every 5 calls."}
       </div>
@@ -6454,7 +6454,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         const used=carriedUsed(draft.carried,cat), budget=categoryBudget(cat);
         return (<div key={cat} className="f2 mt-5">
           <div className="flex justify-between items-baseline">
-            <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim}}>{CATEGORY_LABEL[cat].toUpperCase()} — CARRIED</div>
+            <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim}}>{CATEGORY_LABEL[cat].toUpperCase()}: CARRIED</div>
             <div style={{fontFamily:MONO,fontSize:10,color:used>=budget?C.red:C.faint}}>{used}/{budget} SLOTS</div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
@@ -6468,7 +6468,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       })}
       <div className="f2 mt-6">
         <div className="flex justify-between items-baseline">
-          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim}}>TRUCK RESERVE — NOT HAND-CARRIED</div>
+          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim}}>TRUCK RESERVE: NOT HAND-CARRIED</div>
           <div style={{fontFamily:MONO,fontSize:10,color:truckUsed(draft.truck)>=truckBudget()?C.red:C.faint}}>{truckUsed(draft.truck)}/{truckBudget()} SLOTS</div>
         </div>
         <div style={{fontSize:11,color:C.faint,marginTop:4,marginBottom:6,lineHeight:1.5}}>
@@ -6536,14 +6536,14 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             // free walk-in glimpse actually describes what the scene looks like.
             log:[...s.log,{t:s.t,kind:SC.hazard?"crit":"obs",text:SC.hazard?`SCENE (as you approach): ${SC.hazard} ${SC.impression}`:SC.impression}],
             findings:[...s.findings,"Scene size-up complete."],
-            evidence:SC.hazard?[...s.evidence,`Scene hazard identified — ${SC.hazard}`]:s.evidence}))}
+            evidence:SC.hazard?[...s.evidence,`Scene hazard identified: ${SC.hazard}`]:s.evidence}))}
           className="text-left px-4 py-2.5 rounded w-full mt-2" style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:13}}>
           Scene size-up<div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>Look it over before you're committed to it.</div></button>}
         {!app&&<DispatchUpdate updates={SC.update} panel={C.panel} line={C.line} accent={C.spo2} font={MONO}/>}
         {!app&&g.sceneUnits&&g.sceneUnits.length>0&&(<div className="p-4 rounded mt-5" style={{background:C.panel,border:`1px solid ${C.line}`}}>
-          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.amber,marginBottom:4}}>RESPONDING UNITS — PLAN THE SCENE</div>
+          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.amber,marginBottom:4}}>RESPONDING UNITS: PLAN THE SCENE</div>
           <div style={{fontSize:11.5,color:C.dim,marginBottom:10,lineHeight:1.6}}>
-            Give a unit a job now and they start it the instant they arrive. One task per unit — pick within their scope.</div>
+            Give a unit a job now and they start it the instant they arrive. One task per unit: pick within their scope.</div>
           <div style={{display:"flex",flexDirection:"column",gap:10}}>
             {g.sceneUnits.map(u=>{const tl=topLevel(u),avail=preArrivalTasks(TASKS.filter(t=>obstetricOk(g,t)),SC,tl);
               return (<div key={u.id} style={{borderTop:`1px solid ${C.line}`,paddingTop:8}}>
@@ -6579,22 +6579,22 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const driver=find(g.loadDriver);
     const riders=g.loadRiders.map(find).filter(Boolean);
     const leftBehind=pool.filter(p=>p.id!==g.loadDriver&&!g.loadRiders.includes(p.id));
-    const vehName=myAmb?g.myVeh.name:(amb?`${amb.name} · ${amb.vehicle.type.toUpperCase()}`:"—");
+    const vehName=myAmb?g.myVeh.name:(amb?`${amb.name} · ${amb.vehicle.type.toUpperCase()}`:"-");
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:600,margin:"0 auto",paddingTop:60}}>
       <div className="f1 p-6 rounded" style={{background:C.panel,border:`1px solid ${(waiting||choosing)?C.amber:C.hr}`}}>
         <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:(waiting||choosing)?C.amber:C.hr,marginBottom:12}}>LOAD THE TRUCK</div>
         {waiting?<>
-          <div style={{fontSize:15,fontWeight:600,color:C.amber}}>Your rig can't transport — you're waiting on an ambulance.</div>
+          <div style={{fontSize:15,fontWeight:600,color:C.amber}}>Your rig can't transport; you're waiting on an ambulance.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
             Hold on scene. The moment a transport-capable unit is here, you'll be able to choose it to carry your patient.</div>
           <div style={{marginTop:12}}>{g.sceneUnits.filter(u=>u.vehicle&&u.vehicle.transport).map(u=>(
             <div key={u.id} style={{fontFamily:MONO,fontSize:11,color:u.arrived?C.hr:C.spo2,marginTop:2}}>
-              {u.name} — {u.arrived?"ON SCENE":`ETA ${clk(Math.max(0,u.eta-g.t))}`}</div>))}
+              {u.name}: {u.arrived?"ON SCENE":`ETA ${clk(Math.max(0,u.eta-g.t))}`}</div>))}
             {g.sceneUnits.filter(u=>u.vehicle&&u.vehicle.transport).length===0&&<div style={{fontSize:12,color:C.red}}>No transport unit is responding to this call.</div>}</div>
         </>:choosing?<>
-          <div style={{fontSize:15,fontWeight:600,color:C.amber}}>Your rig can't transport — pick which unit takes the patient.</div>
+          <div style={{fontSize:15,fontWeight:600,color:C.amber}}>Your rig can't transport: pick which unit takes the patient.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            Multiple transport-capable units are on scene. Choose one — the rest stay available.</div>
+            Multiple transport-capable units are on scene. Choose one: the rest stay available.</div>
           <div style={{marginTop:14,display:"flex",flexDirection:"column",gap:8}}>
             {candidates.map(u=>(<button key={u.id} onClick={()=>chooseTransportUnit(u.id)}
               className="text-left px-4 py-3 rounded" style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.text,fontSize:13}}>
@@ -6607,20 +6607,20 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:4}}>Lowest level drives. Highest level, plus up to one more, rides in back with you.</div>
           <div style={{marginTop:14}}>
             <div style={{fontFamily:MONO,fontSize:10,color:C.spo2,letterSpacing:".14em"}}>DRIVER</div>
-            <div style={{fontSize:13,marginTop:3}}>{driver?`${driver.name} — ${driver.pilot?"Pilot":LEVELS[driver.level].name}${driver.student?" (student)":""}`:"You, no crew to drive, took the wheel yourself"}</div>
+            <div style={{fontSize:13,marginTop:3}}>{driver?`${driver.name}: ${driver.pilot?"Pilot":LEVELS[driver.level].name}${driver.student?" (student)":""}`:"You, no crew to drive, took the wheel yourself"}</div>
           </div>
           <div style={{marginTop:14}}>
             <div style={{fontFamily:MONO,fontSize:10,color:C.spo2,letterSpacing:".14em"}}>IN THE BACK WITH YOU</div>
             {riders.length===0&&<div style={{fontSize:12,color:C.faint,marginTop:5}}>Just you and the patient.</div>}
-            {riders.map(r=>(<div key={r.id} style={{fontSize:13,marginTop:3}}>{r.name} — {LEVELS[r.level].name}{r.student?" (student)":""}</div>))}
+            {riders.map(r=>(<div key={r.id} style={{fontSize:13,marginTop:3}}>{r.name}: {LEVELS[r.level].name}{r.student?" (student)":""}</div>))}
           </div>
           {leftBehind.length>0&&<div style={{marginTop:14}}>
             <div style={{fontFamily:MONO,fontSize:10,color:C.amber,letterSpacing:".14em"}}>STAYING ON SCENE</div>
-            {leftBehind.map(p=>(<div key={p.id} style={{fontSize:12,color:C.dim,marginTop:2}}>{p.name} — {LEVELS[p.level].name}</div>))}
+            {leftBehind.map(p=>(<div key={p.id} style={{fontSize:12,color:C.dim,marginTop:2}}>{p.name}: {LEVELS[p.level].name}</div>))}
           </div>}
           <div style={{marginTop:14}}>
             <div style={{fontFamily:MONO,fontSize:10,color:C.spo2,letterSpacing:".14em"}}>DESTINATION</div>
-            {g.mode==="rural"&&<div style={{fontSize:11,color:C.amber,marginTop:4}}>Rural — thin coverage, long roads. Every option below is further out than it would be in town.</div>}
+            {g.mode==="rural"&&<div style={{fontSize:11,color:C.amber,marginTop:4}}>Rural: thin coverage, long roads. Every option below is further out than it would be in town.</div>}
             <div style={{marginTop:8,display:"flex",flexDirection:"column",gap:8}}>
               {HOSPITAL_ORDER.map(k=>{const h=HOSPITAL_TYPES[k],mins=Math.round(effTransportTime(SC,k,g)/60);
                 // Resolve the REAL building this option commits to, same call
@@ -6652,7 +6652,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <button onClick={depart} disabled={!!isPinned(SC, g)||!g.destHospitalType} className="px-6 py-3 rounded mt-5"
             style={{background:g.destHospitalType?"#16241C":"#12100E",border:`1px solid ${g.destHospitalType?C.hr:C.line}`,
               color:g.destHospitalType?C.hr:C.faint,fontSize:14,cursor:g.destHospitalType?"pointer":"not-allowed"}}>
-            {isPinned(SC, g)?pinnedReason(SC, g):g.destHospitalType?"▲ Doors shut — transport":"Pick a destination first"}</button>
+            {isPinned(SC, g)?pinnedReason(SC, g):g.destHospitalType?"▲ Doors shut: transport":"Pick a destination first"}</button>
         </>}
         <button onClick={()=>setG(s=>({...s,loadOpen:0,transportUnitId:null}))} className="px-4 py-2 rounded mt-3"
           style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:12,marginLeft:10}}>Back to scene</button>
@@ -6686,11 +6686,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     };
     const submit=()=>setG(s=>{const grade=gradeHandoff(s.handoffText||"");
       return {...s,handoffDone:1,handoffGrade:grade,
-        log:[...s.log,{t:s.t,kind:"obs",text:`Verbal handoff given — ${grade.pct}% of gathered findings mentioned.`}]};});
+        log:[...s.log,{t:s.t,kind:"obs",text:`Verbal handoff given: ${grade.pct}% of gathered findings mentioned.`}]};});
     const grade=g.handoffGrade;
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:600,margin:"0 auto",paddingTop:60}}>
       <div className="p-6 rounded" style={{background:C.panel,border:`1px solid ${C.spo2}`}}>
-        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.spo2,marginBottom:8}}>VERBAL HANDOFF — GIVE YOUR REPORT</div>
+        <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.spo2,marginBottom:8}}>VERBAL HANDOFF: GIVE YOUR REPORT</div>
         <div style={{fontSize:13,color:C.dim,marginBottom:14,lineHeight:1.7}}>
           The doors are opening.</div>
         {!grade
@@ -6703,7 +6703,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                   style={{background:"#0F2A1E",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Give report</button>
                 <button onClick={()=>setG(s=>({...s,handoffDone:1,handoffAck:1,handoffGrade:{pct:0,covered:[],missed:g.evidence||[]}}))}
                   className="px-5 py-2.5 rounded" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.faint,fontSize:12.5}}>
-                  Skip — hand off silently</button>
+                  Skip: hand off silently</button>
               </div>
             </>
           : <>
@@ -6722,10 +6722,10 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:600,margin:"0 auto",paddingTop:60}}>
       <div className="p-6 rounded" style={{background:"#1A1013",border:`1px solid ${C.red}`}}>
         <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.red,marginBottom:8}}>
-          {g.ama?"REFUSAL DOCUMENTED — PROVIDER IMPRESSION":"WHEELS DOWN — PROVIDER IMPRESSION"}</div>
+          {g.ama?"REFUSAL DOCUMENTED: PROVIDER IMPRESSION":"WHEELS DOWN: PROVIDER IMPRESSION"}</div>
         <div style={{fontSize:13,color:C.dim,marginBottom:14,lineHeight:1.7}}>
           {g.ama
-            ?"The refusal is signed and this call is closed. Declare what you think this was anyway — it goes on the paperwork, and it's what you'll have to defend if this patient calls back worse."
+            ?"The refusal is signed and this call is closed. Declare what you think this was anyway; it goes on the paperwork, and it's what you'll have to defend if this patient calls back worse."
             :g.handoffDone
               ?"Report given. Now commit to what you think this is. It goes on the chart, and it is what the receiving team will hold you to."
               :"The doors are about to open. Declare what you think this is. It goes on the chart, and it is what the receiving team will hold you to."}
@@ -6765,7 +6765,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       if(k==="a"){const t=M.onAccept(n);n.log=[...n.log,{t:n.t,kind:"disp",text:M.order},{t:n.t,kind:M.correct?"good":"crit",text:t}];}
       else if(k==="q"){n.micnOpen=1;n.log=[...n.log,{t:n.t,kind:"disp",text:M.onQuestion}];}
       else{if(can){n.refused=1;n.log=[...n.log,{t:n.t,kind:"good",text:M.onRefuseYes}];
-          n.evidence=[...n.evidence,"Refused a physician's order — with a documented finding — and was correct."];}
+          n.evidence=[...n.evidence,"Refused a physician's order, with a documented finding, and was correct."];}
         else{n.log=[...n.log,{t:n.t,kind:"crit",text:M.onRefuseNo}];n.micnOpen=1;}}
       return n;});
     // Recurring Medical Director — the same named physician for the whole
@@ -6788,7 +6788,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             <b>Accept.</b> <span style={{color:C.dim,fontSize:12.5}}>"Copy, base."</span></button>
           <button onClick={()=>ans("q")} className="text-left px-4 py-3 rounded"
             style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:14}}>
-            <b>Question it.</b> <span style={{color:C.dim,fontSize:12.5}}>"Doc — can we talk about that?"</span></button>
+            <b>Question it.</b> <span style={{color:C.dim,fontSize:12.5}}>"Doc, can we talk about that?"</span></button>
           <button onClick={()=>ans("r")} className="text-left px-4 py-3 rounded"
             style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>
             <b>Refuse, and cite your finding.</b>
@@ -6873,7 +6873,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         <DiagnosisInput value={mdInput} onChange={setmdInput} onSubmit={submitDdGuess}/>
         <button onClick={()=>setG(s=>({...s,mdSkipped:1}))} className="mt-3 block"
           style={{background:"transparent",border:"none",color:C.faint,fontSize:11.5,textDecoration:"underline",cursor:"pointer"}}>
-          Skip — just show me</button>
+          Skip: just show me</button>
       </div>}
       {mdDone&&(()=>{
         // F22 follow-up: finer-grained outcome bands than a binary died/
@@ -6887,13 +6887,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         const hasComplication=!o.died&&!lucky&&o.notes.length>0;
         const band=o.died?{label:"PATIENT DIED",color:C.red}
           :lucky?{label:"SURVIVED, BUT UNEARNED",color:C.amber}
-          :hasComplication?{label:"SURVIVED — WITH A DEFICIT",color:C.amber}
+          :hasComplication?{label:"SURVIVED: WITH A DEFICIT",color:C.amber}
           :{label:"PATIENT SURVIVED",color:C.hr};
         return (<div className="f1 p-6 rounded" style={{background:C.panel,border:`1px solid ${band.color}`}}>
         <div style={{fontFamily:MONO,fontSize:11,letterSpacing:".2em",color:band.color}}>
           {band.label}</div>
         {hasComplication&&<div style={{fontSize:12.5,color:C.dim,marginTop:6,lineHeight:1.6}}>
-          The patient lived, but something in how you got there is worth a second look — see PROTOCOL below.</div>}
+          The patient lived, but something in how you got there is worth a second look: see PROTOCOL below.</div>}
         <div style={{fontSize:22,fontWeight:600,marginTop:12}}>{o.handoff?o.truth:`It was ${o.truth.toLowerCase()}.`}</div>
         {truthKeys.length>0&&!g.mdSkipped&&<div style={{fontFamily:MONO,fontSize:11,color:C.spo2,marginTop:6}}>
           Diagnosis game: {mdSolvedSet.size}/{truthKeys.length} correct in {mdGuesses.length} guess{mdGuesses.length===1?"":"es"}.</div>}
@@ -6925,20 +6925,20 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         {g.physioOutcome&&(()=>{const po=g.physioOutcome;
           const neuroColor={intact:C.hr,mild:C.amber,severe:C.red,brainDead:C.red}[po.neuroOutcome]||C.dim;
           const neuroLabel={
-            intact:"neurologically intact — no lasting brain injury from the arrest",
-            mild:"mild neurological injury from the arrest — some deficit likely, but most patients in this range recover meaningfully",
-            severe:"severe neurological injury from the arrest — significant, probably permanent impairment",
-            brainDead:"brain death — no cerebral function returned after the arrest",
+            intact:"neurologically intact: no lasting brain injury from the arrest",
+            mild:"mild neurological injury from the arrest: some deficit likely, but most patients in this range recover meaningfully",
+            severe:"severe neurological injury from the arrest: significant, probably permanent impairment",
+            brainDead:"brain death: no cerebral function returned after the arrest",
           }[po.neuroOutcome];
           const tropLabel=po.troponin==="positive (subendocardial)"
-            ?"Troponin came back positive at the hospital — a bounded, subendocardial injury."
+            ?"Troponin came back positive at the hospital: a bounded, subendocardial injury."
             :po.troponin==="positive (transmural)"
-            ?"Troponin came back positive at the hospital — a large, transmural infarct."
+            ?"Troponin came back positive at the hospital: a large, transmural infarct."
             :null;
           const mechLabel=(!po.survived&&po.lethalMechanismTreatable!=null)
             ?(po.lethalMechanismTreatable
-              ?`The mechanism that killed this patient was, in principle, treatable — the lever was ${po.lethalMechanismLever}.`
-              :`The mechanism that killed this patient was not something a field intervention could have reversed once established — ${po.lethalMechanismLever}.`)
+              ?`The mechanism that killed this patient was, in principle, treatable: the lever was ${po.lethalMechanismLever}.`
+              :`The mechanism that killed this patient was not something a field intervention could have reversed once established: ${po.lethalMechanismLever}.`)
             :null;
           const hasContent=po.arrestOccurred||po.irreversibleInjuries.length>0||po.reversibleFindings.length>0||tropLabel||mechLabel;
           if(!hasContent) return null;
@@ -6946,14 +6946,14 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim,marginBottom:10}}>THE CHART</div>
             {po.arrestOccurred&&<div style={{fontSize:13.5,lineHeight:1.75,marginBottom:8}}>
               Cardiac arrest at minute {po.arrestAtMin}{po.roscOccurred
-                ?` — circulation returned at minute ${po.roscAtMin} (${po.downtimeMin} minute${po.downtimeMin===1?"":"s"} of downtime).`
-                :" — circulation never returned."}
+                ?`: circulation returned at minute ${po.roscAtMin} (${po.downtimeMin} minute${po.downtimeMin===1?"":"s"} of downtime).`
+                :": circulation never returned."}
               {po.roscOccurred&&neuroLabel&&<> <span style={{color:neuroColor}}>{neuroLabel}</span>.</>}
             </div>}
             {po.irreversibleInjuries.length>0&&<div style={{fontSize:13.5,lineHeight:1.75,marginBottom:8}}>
-              <span style={{color:C.red}}>Lasting damage —</span> {po.irreversibleInjuries.join("; ")}.</div>}
+              <span style={{color:C.red}}>Lasting damage: </span> {po.irreversibleInjuries.join("; ")}.</div>}
             {po.reversibleFindings.length>0&&<div style={{fontSize:13.5,lineHeight:1.75,marginBottom:8}}>
-              <span style={{color:C.amber}}>Likely reversible —</span> {po.reversibleFindings.join("; ")}.</div>}
+              <span style={{color:C.amber}}>Likely reversible: </span> {po.reversibleFindings.join("; ")}.</div>}
             {tropLabel&&<div style={{fontSize:13.5,lineHeight:1.75,marginBottom:8}}>{tropLabel}</div>}
             {mechLabel&&<div style={{fontSize:13.5,lineHeight:1.75}}>{mechLabel}</div>}
           </div>);})()}
@@ -6979,7 +6979,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                   <div style={{fontSize:11,color:C.dim,marginTop:4}}>{lab}</div></div>))}
             </div>
             <div style={{fontSize:11,color:C.dim,marginTop:10,lineHeight:1.6}}>
-              {R.inBand}/{R.total} key vitals left in a safe range{R.outVitals.length?` — out of range: ${R.outVitals.join(", ")}`:""}.</div>
+              {R.inBand}/{R.total} key vitals left in a safe range{R.outVitals.length?`: out of range: ${R.outVitals.join(", ")}`:""}.</div>
             {Object.keys(g.oosUsed||{}).length>0&&<div style={{fontSize:11,color:C.violet,marginTop:6,lineHeight:1.6}}>
               Used out-of-scope, via override: {Object.keys(g.oosUsed).map(id=>(DRUGS[id]||PROCS[id])?.name||id).join(", ")}.</div>}
             <div style={{fontSize:13,color:C.text,marginTop:8,lineHeight:1.6}}>{R.line}</div>
@@ -6989,23 +6989,23 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           return (<div className="mt-6 pt-5" style={{borderTop:`1px solid ${C.line}`}}>
             <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.dim,marginBottom:8}}>RIG STATUS</div>
             {g.restockedThisCall
-              ?<div style={{fontSize:13,color:C.hr}}>🧹 Decontaminated and restocked — the rig is back to full loadout.</div>
+              ?<div style={{fontSize:13,color:C.hr}}>🧹 Decontaminated and restocked: the rig is back to full loadout.</div>
               :short.length
                 ?<div>
                   <div style={{fontSize:13,color:C.amber,lineHeight:1.6}}>
                     {short.length} item{short.length>1?"s":""} used this call ({short.slice(0,4).map(([id])=>STOCK_ITEMS[id]?.label).join(", ")}{short.length>4?", …":""})
-                    and not yet restocked. Skip this and you'll roll into the next call short — worse outcomes if you need
+                    and not yet restocked. Skip this and you'll roll into the next call short: worse outcomes if you need
                     them again, and it won't look good on your record.</div>
                   {/* F30 follow-up: make the escalation visible before it bites,
                       not just felt afterward as a bigger-than-expected reputation drop. */}
                   {(g.skippedRestockStreak||0)>0&&<div style={{fontSize:11,color:C.red,marginTop:6,lineHeight:1.6}}>
-                    ⚠ {g.skippedRestockStreak} call{g.skippedRestockStreak>1?"s":""} in a row without restocking — the
+                    ⚠ {g.skippedRestockStreak} call{g.skippedRestockStreak>1?"s":""} in a row without restocking: the
                     reputation hit gets worse each time you skip it again.</div>}
                   <button onClick={()=>setG(s=>restockLoadout(s))} className="px-4 py-2 rounded mt-3"
                     style={{background:"#0F2A1E",border:`1px solid ${C.hr}`,color:C.hr,fontSize:12.5}}>
                     🧹 Decontaminate &amp; restock</button>
                 </div>
-                :<div style={{fontSize:13,color:C.faint}}>Nothing used this call — the rig is still fully stocked.</div>}
+                :<div style={{fontSize:13,color:C.faint}}>Nothing used this call: the rig is still fully stocked.</div>}
           </div>);})()}
         <div className="flex gap-2 mt-7">
           {g.gmode==="career"&&g.career
@@ -7048,7 +7048,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                 const unlocked=perfect?newlyUnlocked(stats,g.achievements||[]):[];
                 const achievements=unlocked.length?[...(g.achievements||[]),...unlocked]:g.achievements;
                 const log=unlocked.length?[...g.log,...unlocked.map(id=>({t:g.t,kind:"good",
-                  text:`🏆 Achievement unlocked — ${ACHIEVEMENTS.find(a=>a.id===id)?.name||id}.`}))]:g.log;
+                  text:`🏆 Achievement unlocked: ${ACHIEVEMENTS.find(a=>a.id===id)?.name||id}.`}))]:g.log;
                 // F7: same toast queue creditOutcome writes to — this is the other
                 // achievement-credit site (shift-level, not call-level).
                 const toastQueue=unlocked.length?[...(g.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:g.toastQueue;
@@ -7085,7 +7085,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                   // supplyStock/truckReserve are in CARRY, so a skipped
                   // restock genuinely carries its depletion into the next
                   // call — this line is just telling the player why.
-                  log:wentOutShort?[{t:0,kind:"warn",text:"You rolled out without decontaminating and restocking — the rig is still short on whatever you used last call."}]:[]};
+                  log:wentOutShort?[{t:0,kind:"warn",text:"You rolled out without decontaminating and restocking: the rig is still short on whatever you used last call."}]:[]};
                 writeSave(next.saveId,next,{name:next.saveName,gmode:"career",level:next.level,careerIdx:idx});
                 setG(()=>next);
               }}}
@@ -7125,14 +7125,14 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       // sense at a single moment, not a persistent lifetimeStats counter.
       const unlocked=newlyUnlocked({completedTutorialShift:true},s.achievements||[]);
       const log=unlocked.length?[...s.log,...unlocked.map(id=>({t:s.t,kind:"good",
-        text:`🏆 Achievement unlocked — ${ACHIEVEMENTS.find(a=>a.id===id)?.name||id}.`}))]:s.log;
+        text:`🏆 Achievement unlocked: ${ACHIEVEMENTS.find(a=>a.id===id)?.name||id}.`}))]:s.log;
       const toastQueue=unlocked.length?[...(s.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:s.toastQueue;
       return {...s,...applied,tutorialFinaleChoice:o.id,log,toastQueue,
         achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadNight}>
       <VNSprite src={partnerSrc} pose={g.vnPose?.[partnerFirst]}/>
-      <VNBox label="THE ARTS BUILDING STEPS — AFTER THE CALL" wide>
+      <VNBox label="THE ARTS BUILDING STEPS: AFTER THE CALL" wide>
         {!g.tutorialFinaleTalked
           ? <VNDialogue key="tutorialFinaleIntro" doneLabel="How do you feel?" onLineChange={vnLineChange(setG)} lines={TUTORIAL_FINALE_INTRO_LINES({partnerFirst,partnerPr})} onDone={()=>setG(s=>({...s,tutorialFinaleTalked:1}))}/>
           : !chosen
@@ -7232,7 +7232,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const startShift=embed&&g.ch1Done?(jobId)=>setG(s=>embed.startShift(s,jobId)):startCallShift;
     const runCall=()=>{if(!embed?.runIn3d(g)) runLifeCall();};
     return (<Shell g={g} setG={setG} css={css}><LifeHub g={g} setG={setG} onStartCallShift={startShift} onRunCall={runCall}
-      initialPanel={embed?.panel??null} onPanelsClosed={embed?.close} roomPicture={embed?.roomPicture}/></Shell>);
+      initialPanel={embed?.panel??null} onPanelsClosed={embed?.close} roomPicture={embed?.roomPicture} onPanel={embed?.onPanel}/></Shell>);
   }
   if(g.phase==="campaignArrivalPrompt"){
     const isDebut=!g.arrivalPromptSeen;
@@ -7352,11 +7352,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <button onClick={accept} className="text-left px-4 py-3 rounded"
             style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.hr}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
             <div style={{fontWeight:600,color:C.hr}}>Enroll in EMR school</div>
-            <div style={{fontSize:12,color:C.dim,marginTop:4}}>Free — covered by PATROL as a recruitment investment (design doc §1.6.2.1).</div>
+            <div style={{fontSize:12,color:C.dim,marginTop:4}}>Free: covered by PATROL as a recruitment investment (design doc §1.6.2.1).</div>
           </button>
           <button onClick={delay} className="text-left px-4 py-3 rounded"
             style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-            <div style={{fontWeight:600}}>Not yet — a few more shifts first</div>
+            <div style={{fontWeight:600}}>Not yet: a few more shifts first</div>
             <div style={{fontSize:12,color:C.dim,marginTop:4}}>No penalty. The offer stands whenever you're ready.</div>
           </button>
         </div>
@@ -7398,7 +7398,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       return {...s,relationships,phase:fired?"campaignFundingCut":"campaignCh2Practice",fundingCutReturnPhase:"campaignCh2Practice"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
-      <VNHeader title="EMR SCHOOL — FIRST DAY OF CLASS"/>
+      <VNHeader title="EMR SCHOOL: FIRST DAY OF CLASS"/>
       <VNBox wide>
         <VNDialogue key="ch2Intro" doneLabel="What now?" onLineChange={vnLineChange(setG)} lines={[
             {text:`The classroom smells like alcohol wipes. There's a mannequin on the table and ${emr.name} a few seats over, already doodling on the handout.`},
@@ -7494,7 +7494,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   if(g.phase==="campaignCh2ExamResult"){
     const outcome=g.ch2ExamOutcome;
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
-      <VNHeader title="EMR CERTIFICATION EXAM — RESULT"/>
+      <VNHeader title="EMR CERTIFICATION EXAM: RESULT"/>
       <VNBox wide>
         <div style={{fontFamily:MONO,fontSize:11,color:C.dim,marginBottom:10}}>
           Field: {g.ch2ExamFieldScore}/100 · Written: {g.ch2ExamWrittenCorrect}/{g.ch2ExamWrittenTotal} ·
@@ -7646,7 +7646,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // being Layperson, not to this vehicle kind).
     const finish=()=>setG(s=>({...s,chapter3Path:"patrol",phase:"campaignCh3End"}));
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationGarage}>
-      <VNHeader title="NORTHWOOD PATROL — EMR"/>
+      <VNHeader title="NORTHWOOD PATROL: EMR"/>
       <VNBox wide>
         <VNDialogue key="ch3Patrol" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
             {text:"First shift with the card in your pocket. The same campus, but the things you used to wait for the ambulance to do are now yours to start."},
@@ -7668,7 +7668,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     });
     // the volunteer station (stationExterior): a two-bay house with its rigs inside (stationGarage is the county garage)
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationExterior}>
-      <VNHeader title="VOLUNTEER FIRE — ENGINE 42"/>
+      <VNHeader title="VOLUNTEER FIRE: ENGINE 42"/>
       <VNBox wide>
         <VNDialogue key="ch3Fire" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
             {text:`Engine 42 is older than some of the people who ride it. ${partner.name} tosses you a pair of gloves and says you're partners now. ${chief.name} runs a good house.`},
@@ -7793,13 +7793,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <div className="flex flex-col gap-2">
             <button onClick={takePartTime} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              Work a part-time job to cover it — safe, slow, real.</button>
+              Work a part-time job to cover it: safe, slow, real.</button>
             <button onClick={dropOut} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              Drop the degree, work full-time — the EMS track keeps going either way.</button>
+              Drop the degree, work full-time: the EMS track keeps going either way.</button>
             <button onClick={tryBalance} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              Try to balance both — risky, but no delay if it works.</button>
+              Try to balance both: risky, but no delay if it works.</button>
           </div>
         </>}
         {stage==="balanceFail"&&<>
@@ -7834,7 +7834,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       return {...s,relationships,money:money-TUITION.emt,debt,phase:"campaignCh4Practice"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
-      <VNHeader title="EMT SCHOOL — DAY ONE"/>
+      <VNHeader title="EMT SCHOOL: DAY ONE"/>
       <VNBox wide>
         {!g.ch4Day1TuitionShown
           ?<VNDialogue key="ch4Day1" doneLabel="About that tuition..." onLineChange={vnLineChange(setG)} lines={[
@@ -7851,7 +7851,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             </>
             :<>
               <div style={{fontSize:13.5,lineHeight:1.7,marginBottom:14}}>
-                EMT tuition: ${TUITION.emt}. You have ${g.money||0} — you're ${shortfall} short.
+                EMT tuition: ${TUITION.emt}. You have ${g.money||0}: you're ${shortfall} short.
                 That number sits on the page a while. You check your account again, as if it might have changed.</div>
               <button onClick={finishEnroll} className="px-6 py-2.5 rounded"
                 style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>
@@ -7974,7 +7974,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <VNBox wide>
         <VNDialogue key={`ch4Exam-${attempts}`} doneLabel="Take the exam" onLineChange={vnLineChange(setG)} lines={[
             {text:"Five field scenarios and a written test: the rights of medication administration, 12-lead placement, spinal motion restriction, and more."},
-            {text:attempts>0?`(This is attempt ${attempts+1}. You've studied since the last one — for whatever that's worth.)`:"(Deep breath. This is the real thing.)"},
+            {text:attempts>0?`(This is attempt ${attempts+1}. You've studied since the last one, for whatever that's worth.)`:"(Deep breath. This is the real thing.)"},
           ]} onDone={run}/>
       </VNBox>
     </VNScene></Shell>);
@@ -7983,7 +7983,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   if(g.phase==="campaignCh4ExamResult"){
     const outcome=g.ch4ExamOutcome;
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
-      <VNHeader title="EMT CERTIFICATION EXAM — RESULT"/>
+      <VNHeader title="EMT CERTIFICATION EXAM: RESULT"/>
       <VNBox wide>
         <div style={{fontFamily:MONO,fontSize:11,color:C.dim,marginBottom:10}}>
           Field: {g.ch4ExamFieldScore}/100 · Written: {g.ch4ExamWrittenCorrect}/{g.ch4ExamWrittenTotal} ·
@@ -8092,23 +8092,23 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             return (<button key={id} disabled={held} onClick={()=>emp.exam?startExam("911"):pickInstant(id)}
               className="text-left px-4 py-3 rounded" style={{background:held?"rgba(40,60,45,0.5)":"rgba(27,36,43,0.9)",
                 border:`1px solid ${held?C.hr:C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6,opacity:held?0.7:1}}>
-              <div style={{fontWeight:600}}>{emp.name} — {emp.jobType==="ift"?"IFT":emp.jobType==="event"?"Event EMT":"911"}
+              <div style={{fontWeight:600}}>{emp.name}: {emp.jobType==="ift"?"IFT":emp.jobType==="event"?"Event EMT":"911"}
                 {held?" (current)":""}</div>
               <div style={{fontSize:12,color:C.dim,marginTop:3}}>{emp.blurb}</div>
               <div style={{fontFamily:MONO,fontSize:11,color:C.amber,marginTop:4}}>
-                ${JOB_SHIFT_PAY[emp.jobType]}/shift{emp.exam?" — competitive entrance exam":" — always accepted, no exam"}</div>
+                ${JOB_SHIFT_PAY[emp.jobType]}/shift{emp.exam?": competitive entrance exam":": always accepted, no exam"}</div>
             </button>);
           })}
           {fireEligible&&<button disabled={jobs.includes("fire911")||cooldownActive("fire")}
             onClick={()=>startExam("fire")} className="text-left px-4 py-3 rounded"
             style={{background:jobs.includes("fire911")?"rgba(40,60,45,0.5)":"rgba(43,27,27,0.9)",
               border:`1px solid ${C.red}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-            <div style={{fontWeight:600}}>{CH5_EMPLOYERS.fire911.name} — paid Fire-Rescue entrance exam
+            <div style={{fontWeight:600}}>{CH5_EMPLOYERS.fire911.name}: paid Fire-Rescue entrance exam
               {jobs.includes("fire911")?" (current)":""}</div>
             <div style={{fontSize:12,color:C.dim,marginTop:3}}>{CH5_EMPLOYERS.fire911.blurb} The only route to a
-              paid fire wage — your volunteer standing at Engine 42 gives you a real internal-candidate edge.</div>
+              paid fire wage: your volunteer standing at Engine 42 gives you a real internal-candidate edge.</div>
             <div style={{fontFamily:MONO,fontSize:11,color:C.amber,marginTop:4}}>
-              ${JOB_SHIFT_PAY.fire911}/shift — competitive entrance exam</div>
+              ${JOB_SHIFT_PAY.fire911}/shift: competitive entrance exam</div>
           </button>}
         </div>
         {jobs.length>0&&<div style={{fontSize:12,color:C.dim,marginTop:16,fontStyle:"italic"}}>
@@ -8149,13 +8149,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         phase:"campaignCh5ExamResult"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
-      <VNHeader title={track==="fire"?"CITY OF NORTHWOOD FIRE-RESCUE — ENTRANCE EXAM":"NORTHWOOD COUNTY EMS — ENTRANCE EXAM"}/>
+      <VNHeader title={track==="fire"?"CITY OF NORTHWOOD FIRE-RESCUE: ENTRANCE EXAM":"NORTHWOOD COUNTY EMS: ENTRANCE EXAM"}/>
       <VNBox wide>
         <VNDialogue key={`ch5Exam-${track}-${attempts}`} doneLabel="Take the exam" onLineChange={vnLineChange(setG)} lines={[
             {text:track==="fire"
               ? "The Fire-Rescue entrance exam: a written test and field stations in front of a panel, for one of very few paid seats."
               : "No friendly interview. A run of high acuity scenarios, scored by people who have run those calls."},
-            {text:attempts>0?`(This is attempt ${attempts+1}. You've put in more calls since the last try — for whatever that's worth.)`:
+            {text:attempts>0?`(This is attempt ${attempts+1}. You've put in more calls since the last try, for whatever that's worth.)`:
               "(Deep breath. This is the real thing.)"},
           ]} onDone={run}/>
       </VNBox>
@@ -8171,7 +8171,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const accept=()=>setG(s=>({...s,jobs:[emp.id],phase:"campaignCh5EmployerIntro",ch5PendingEmployer:emp.id}));
     const backToChoice=()=>setG(s=>({...s,phase:"campaignCh5JobChoice"}));
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
-      <VNHeader title={`${emp.name.toUpperCase()} — RESULT`}/>
+      <VNHeader title={`${emp.name.toUpperCase()}: RESULT`}/>
       <VNBox wide>
         <div style={{fontFamily:MONO,fontSize:11,color:C.dim,marginBottom:6}}>Score: {score}/100</div>
         {outcome==="hire"&&<>
@@ -8182,7 +8182,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Report for your first shift</button>
         </>}
         {outcome==="conditional"&&<>
-          <div style={{fontSize:16,fontWeight:600,color:C.amber}}>Conditional — not yet.</div>
+          <div style={{fontSize:16,fontWeight:600,color:C.amber}}>Conditional: not yet.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
             "You're close. Your assessments were fine, but we want to see more patient contacts." Come back with roughly {shortfall} more
             qualifying calls (IFT/Event experience counts) and reapply.</div>
@@ -8240,7 +8240,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       {text:"The radio says your unit number. Your partner is already buckling in."},
     ];
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationGarage}>
-      <VNHeader title={`${emp.name.toUpperCase()} — FIRST SHIFT`}/>
+      <VNHeader title={`${emp.name.toUpperCase()}: FIRST SHIFT`}/>
       <VNBox wide>
         <VNDialogue key={`ch5Intro-${empId}`} doneLabel="Clock in" onLineChange={vnLineChange(setG)} lines={introLines} onDone={finish}/>
       </VNBox>
@@ -8335,34 +8335,34 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <VNBox wide>
         <VNDialogue key="ch6Offer" doneLabel="What now?" onLineChange={vnLineChange(setG)} lines={[
             {speaker:raiserFirst,text:"\"Have you thought about AEMT? IVs, a few more meds, better airways. You don't have to, but I think you'd be good at it.\""},
-            {text:`(AEMT — IV/IO, a real drug list, supraglottic airways. ${eligible?"":"Or maybe not yet — you've got some reputation to build first."})`},
+            {text:`(AEMT: IV/IO, a real drug list, supraglottic airways. ${eligible?"":"Or maybe not yet; you've got some reputation to build first."})`},
           ]} onDone={()=>{}}/>
         {eligible?(
           <div className="flex flex-col gap-2 mt-5">
             <button onClick={enroll} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.hr}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
               <div style={{fontWeight:600,color:C.hr}}>Enroll in AEMT school</div>
-              <div style={{fontSize:12,color:C.dim,marginTop:4}}>Tuition ${TUITION.aemt} (§1.6.2.1) — the first tier scholarship money can realistically help with.</div>
+              <div style={{fontSize:12,color:C.dim,marginTop:4}}>Tuition ${TUITION.aemt} (§1.6.2.1): the first tier scholarship money can realistically help with.</div>
             </button>
             <button onClick={skip} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              <div style={{fontWeight:600}}>Skip AEMT — apply straight to paramedic school later</div>
+              <div style={{fontWeight:600}}>Skip AEMT: apply straight to paramedic school later</div>
               <div style={{fontSize:12,color:C.dim,marginTop:4}}>
                 Honest odds: possible per design doc §1.6.8.1, but paramedic admission is weighted heavily
-                toward having AEMT first — this makes it considerably harder, not impossible. Not permanent:
+                toward having AEMT first, this makes it considerably harder, not impossible. Not permanent:
                 you can still come back for AEMT later.</div>
             </button>
           </div>
         ):(
           <div className="flex flex-col gap-2 mt-5">
             <div style={{fontSize:12.5,color:C.amber,lineHeight:1.6}}>
-              Reputation {g.reputation||0} — AEMT school wants a supervisor recommendation, which needs
+              Reputation {g.reputation||0}: AEMT school wants a supervisor recommendation, which needs
               reputation above {AEMT_REPUTATION_FLOOR} (§1.6.7). Keep working; this isn't a permanent lockout.</div>
             <button onClick={notReady} className="px-5 py-2.5 rounded"
-              style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>Not yet — keep working</button>
+              style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>Not yet: keep working</button>
             <button onClick={skip} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              <div style={{fontWeight:600}}>Or skip AEMT entirely — apply straight to paramedic school later</div>
+              <div style={{fontWeight:600}}>Or skip AEMT entirely: apply straight to paramedic school later</div>
             </button>
           </div>
         )}
@@ -8411,7 +8411,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.hr}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
               <div style={{fontWeight:600,color:C.hr}}>Accept the scholarship</div>
               <div style={{fontSize:12,color:C.dim,marginTop:4}}>
-                {quote.coveragePct}% covered (${quote.full-quote.effective} of ${quote.full}) — you owe ${quote.effective}.
+                {quote.coveragePct}% covered (${quote.full-quote.effective} of ${quote.full}): you owe ${quote.effective}.
                 In return: a {AEMT_SERVICE_COMMITMENT_MONTHS}-month service commitment. Leaving that employer early
                 converts the unserved portion to debt (§1.6.2.1).</div>
             </button>
@@ -8439,10 +8439,10 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             <button onClick={takeOutLoan} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.amber}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
               <div style={{fontWeight:600,color:C.amber}}>Take out a loan for the ${short} shortfall</div>
-              <div style={{fontSize:12,color:C.dim,marginTop:4}}>No interest (a stated game-balance simplification) — 15% of every paycheck goes toward it once employed.</div>
+              <div style={{fontSize:12,color:C.dim,marginTop:4}}>No interest (a stated game-balance simplification): 15% of every paycheck goes toward it once employed.</div>
             </button>
             <button onClick={notYet} className="px-5 py-2.5 rounded"
-              style={{background:"#1A1510",border:`1px solid ${C.dim}`,color:C.dim,fontSize:13}}>Not yet — keep saving</button>
+              style={{background:"#1A1510",border:`1px solid ${C.dim}`,color:C.dim,fontSize:13}}>Not yet: keep saving</button>
           </div>
         )}
       </VNBox>
@@ -8458,11 +8458,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       return {...s,relationships,phase:"campaignCh6ScheduleConflict",ch6ConflictRound:0};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
-      <VNHeader title="AEMT SCHOOL — FIRST DAY"/>
+      <VNHeader title="AEMT SCHOOL: FIRST DAY"/>
       <VNBox wide>
         <VNDialogue key="ch6ClassIntro" doneLabel="Weeks pass" onLineChange={vnLineChange(setG)} lines={[
             {speaker:firstName(instructor.name),text:"\"You again. Good. This time it's IV and IO access, blood glucose, a short drug list, and supraglottic airways. No intubation. That's paramedic work.\""},
-            {text:"(A shorter, more accessible bridge than EMT was — but a real one. Now the actual grind: fitting a class schedule around a job that doesn't stop needing you.)"},
+            {text:"(A shorter, more accessible bridge than EMT was, but a real one. Now the actual grind: fitting a class schedule around a job that doesn't stop needing you.)"},
           ]} onDone={finish}/>
       </VNBox>
     </VNScene></Shell>);
@@ -8487,7 +8487,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const appeal=()=>advance((s)=>({knowledge:(s.knowledge||10)+1,
       relationships:{...s.relationships,...(s.relationships?.job_supervisor?{job_supervisor:adjustFriendship(s.relationships.job_supervisor,2)}:{})}}));
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationBreakroom}>
-      <VNHeader title={`AEMT SCHOOL — WEEK ${round+1}`}/>
+      <VNHeader title={`AEMT SCHOOL: WEEK ${round+1}`}/>
       <VNBox wide>
         {isFrictionRound?(<>
           <div style={{fontSize:13,color:C.dim,lineHeight:1.7,marginBottom:14}}>
@@ -8495,13 +8495,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <div className="flex flex-col gap-2">
             <button onClick={confront} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              <div style={{fontWeight:600}}>Push back — the schedule is the schedule</div></button>
+              <div style={{fontWeight:600}}>Push back: the schedule is the schedule</div></button>
             <button onClick={comply} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              <div style={{fontWeight:600}}>Comply — pick up the awkward shifts anyway</div></button>
+              <div style={{fontWeight:600}}>Comply: pick up the awkward shifts anyway</div></button>
             <button onClick={appeal} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-              <div style={{fontWeight:600}}>Appeal — go over their head to HR/the program</div></button>
+              <div style={{fontWeight:600}}>Appeal: go over their head to HR/the program</div></button>
           </div>
         </>):(<>
           <div style={{fontSize:13,color:C.dim,lineHeight:1.7,marginBottom:14}}>
@@ -8510,11 +8510,11 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             <button onClick={attendClass} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.hr}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
               <div style={{fontWeight:600,color:C.hr}}>Go to class</div>
-              <div style={{fontSize:12,color:C.dim,marginTop:4}}>Miss the shift — a little knowledge, a little fatigue.</div></button>
+              <div style={{fontSize:12,color:C.dim,marginTop:4}}>Miss the shift: a little knowledge, a little fatigue.</div></button>
             <button onClick={coverShift} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
               <div style={{fontWeight:600}}>Cover the shift</div>
-              <div style={{fontSize:12,color:C.dim,marginTop:4}}>Miss the class — a little money, a little reputation.</div></button>
+              <div style={{fontSize:12,color:C.dim,marginTop:4}}>Miss the class: a little money, a little reputation.</div></button>
           </div>
         </>)}
       </VNBox>
@@ -8561,7 +8561,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         knowledge:Math.max(0,(s.knowledge||10)+penalty.knowledgeDelta),phase:"campaignCh6Exam"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
-      <VNHeader title="AEMT BOARDS — RESULT"/>
+      <VNHeader title="AEMT BOARDS: RESULT"/>
       <VNBox wide>
         <div style={{fontFamily:MONO,fontSize:11,color:C.dim,marginBottom:6}}>
           Field {g.ch6ExamFieldScore}/100 · Written {g.ch6ExamWrittenCorrect}/{g.ch6ExamWrittenTotal} · Combined {g.ch6ExamCombinedScore}/100</div>
@@ -8627,7 +8627,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:560,margin:"0 auto",paddingTop:70}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim}}>BACK TO IT</div>
       <div className="f1" style={{fontSize:14,color:C.dim,marginTop:10,lineHeight:1.7}}>
-        No shift results to show yet — nothing's actually been run since the last one.</div>
+        No shift results to show yet, nothing's actually been run since the last one.</div>
       <button onClick={()=>setG(s=>({...s,phase:"offDuty"}))} className="px-5 py-3 rounded mt-6"
         style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13}}>Off duty →</button>
     </div></Shell>);
@@ -8640,13 +8640,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const luckyN=R.filter(r=>r.lucky).length;
     const avgEvid=(R.reduce((a,r)=>a+r.evidence,0)/n).toFixed(1);
     const baseN=R.filter(r=>r.base).length;
-    const rating=correctPct>=80&&luckyN===0?"Solid — this is what scope-appropriate reasoning looks like.":
-      correctPct>=60?"Getting there — some calls were guesses that happened to land.":
+    const rating=correctPct>=80&&luckyN===0?"Solid: this is what scope-appropriate reasoning looks like.":
+      correctPct>=60?"Getting there: some calls were guesses that happened to land.":
       "Rough shift. Go back through the debriefs before your next one.";
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:720,margin:"0 auto",paddingTop:24}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim}}>SHIFT COMPLETE — {LEVELS[g.level].name.toUpperCase()}</div>
+      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim}}>SHIFT COMPLETE: {LEVELS[g.level].name.toUpperCase()}</div>
       {isTutorialShift(g)&&<div className="f1" style={{fontSize:13,color:C.hr,marginTop:6}}>
-        🎓 Tutorial shift complete — you're a probationary Northwood PATROL responder now.</div>}
+        🎓 Tutorial shift complete; you're a probationary Northwood PATROL responder now.</div>}
       <div className="f1" style={{fontSize:22,fontWeight:600,marginTop:8}}>{R.length} call{R.length===1?"":"s"} run.</div>
       <div className="f1" style={{fontFamily:MONO,fontSize:12,color:C.amber,marginTop:4}}>Balance: ${g.money||0}</div>
       <div className="f2 grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
@@ -8671,7 +8671,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.spo2,marginBottom:8}}>CREW, END OF SHIFT</div>
           <div style={{fontSize:13,lineHeight:1.7}}>
             Average crew morale {avgMorale}/100, average fatigue {avgFatigue}/100.
-            {worst&&worst.morale<60?` ${worst.name} is running low on morale — worth checking on ${(PRONOUN_SETS[worst.pronouns]||PRONOUN_SETS.they).obj} before the next shift.`:""}
+            {worst&&worst.morale<60?` ${worst.name} is running low on morale: worth checking on ${(PRONOUN_SETS[worst.pronouns]||PRONOUN_SETS.they).obj} before the next shift.`:""}
           </div>
         </div>);})()}
       <div className="f2 mt-5 flex flex-col gap-2">
@@ -8755,7 +8755,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     const OFF_DUTY=[
       {id:"rest",label:"Rest",desc:"Sleep in, do nothing EMS-related. The single best way to recover.",
         effects:{money:0,speedBoost:0,fatigue:-60}},
-      {id:"train",label:"Train on your own time",desc:"Extra skills practice. A small speed edge on your next shift's first call — less restful than doing nothing.",
+      {id:"train",label:"Train on your own time",desc:"Extra skills practice. A small speed edge on your next shift's first call: less restful than doing nothing.",
         effects:{money:0,speedBoost:0.05,fatigue:-20}},
       {id:"family",label:"See family",desc:"Time away from the job entirely. Costs a little (dinner out, gas) but it's not nothing.",
         effects:{money:-5,speedBoost:0,fatigue:-35}},
@@ -8801,7 +8801,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     // saves, or a campaign save that hasn't reached campaignIntro).
     const partnerRel=g.learningMode==="zth"?g.relationships?.partner_patrol:null;
     const CALL_CHOICES=[
-      {id:"talk",label:"Actually talk — ask how they're doing",
+      {id:"talk",label:"Actually talk: ask how they're doing",
         desc:"Not just a status update. A real conversation.",friendshipDelta:5,romanceDelta:1},
       {id:"light",label:"Quick call, keep it light",
         desc:"Catch up for a few minutes without going deep.",friendshipDelta:1,romanceDelta:0},
@@ -8948,7 +8948,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <VNHeader title="A NAME ON THE LETTERHEAD"/>
       <VNBox wide>
         <VNDialogue key="ch7AdvocateReveal" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:`It's ${advocate.name} — your ${(advocate.role||"advocate").toLowerCase()}.`},
+            {text:`It's ${advocate.name}: your ${(advocate.role||"advocate").toLowerCase()}.`},
             {text:"You read the name again and think about the last time you talked, and how you'd like the next time to go."},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh7End"}))}/>
       </VNBox>
@@ -8963,8 +8963,8 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         <VNDialogue key="ch7End" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
             {text:"Every call at this level counts toward paramedic school now."},
             {text:floor>=PARAMEDIC_APPLICATION_FLOOR_MIN
-              ?"You've put in enough real work to apply. Paramedic school (Chapter 8) is a real, reachable next step whenever you're ready — not yet built; see CLAUDE.md's queue."
-              :"Not quite enough experience to apply yet — a few more shifts and you will be."},
+              ?"You've put in enough real work to apply. Paramedic school (Chapter 8) is a real, reachable next step whenever you're ready, not yet built; see CLAUDE.md's queue."
+              :"Not quite enough experience to apply yet: a few more shifts and you will be."},
           ]}
           // Returns to ordinary Career play; Chapter 8 is reached from
           // shiftSummary's own conditional re-entry button (see the
@@ -9023,7 +9023,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       ?`${firstName(g.paramedicAdvocate?.name)||"Your advocate"} already said they'd put in a good word once you applied.`
       :null;
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
-      <VNHeader title="PARAMEDIC SCHOOL — THE LONG HAUL"/>
+      <VNHeader title="PARAMEDIC SCHOOL: THE LONG HAUL"/>
       <VNBox wide>
         <VNDialogue key="ch8Intro" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
             {text:g.aemtCertified
@@ -9043,7 +9043,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <VNBox wide>
         <div style={{fontSize:13.5,lineHeight:1.7,marginBottom:14}}>
           {eligible?"Your call history clears the bar to apply.":
-            `Not quite enough call experience yet (need ${PARAMEDIC_APPLICATION_FLOOR_MIN}, at ${floor.toFixed(1)}) — a few more shifts first.`}</div>
+            `Not quite enough call experience yet (need ${PARAMEDIC_APPLICATION_FLOOR_MIN}, at ${floor.toFixed(1)}): a few more shifts first.`}</div>
         {eligible&&<button onClick={()=>setG(s=>({...s,phase:"campaignCh8EntranceExam"}))} className="px-6 py-2.5 rounded"
           style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Submit application</button>}
         {!eligible&&<button onClick={()=>setG(s=>({...s,phase:"shiftSummary"}))} className="px-6 py-2.5 rounded"
@@ -9196,7 +9196,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                 style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Attempt intubation</button>
             :<button onClick={finishOr} className="px-6 py-2.5 rounded"
                 style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>
-                {successes>=target?"Clean run — continue":"Needed the extension — continue"}</button>}
+                {successes>=target?"Clean run: continue":"Needed the extension: continue"}</button>}
         </VNBox>
       </VNScene></Shell>);
     }
@@ -9240,7 +9240,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         phase:"campaignCh8FinalExam"};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
-      <VNHeader title={`${campaignName(g,CH8_FTO.slotId).toUpperCase()} — CAPSTONE REVIEW`}/>
+      <VNHeader title={`${campaignName(g,CH8_FTO.slotId).toUpperCase()}: CAPSTONE REVIEW`}/>
       <VNBox wide>
         <div style={{fontFamily:MONO,fontSize:12,color:clean?C.hr:C.amber,marginBottom:10}}>
           {results.length} calls run · {correctPct}% correctly identified/managed</div>
@@ -9284,7 +9284,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationTraining}>
-      <VNHeader title="PARAMEDIC CERTIFICATION — THE GAUNTLET"/>
+      <VNHeader title="PARAMEDIC CERTIFICATION: THE GAUNTLET"/>
       <VNBox wide>
         <VNDialogue key={`ch8Final-${attempts}`} doneLabel="Take the exam" onLineChange={vnLineChange(setG)} lines={[
             {text:"Six field scenarios and eight written questions. For the first time the written side counts for more than your hands."},
@@ -9297,7 +9297,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   if(g.phase==="campaignCh8FinalExamResult"){
     const outcome=g.ch8FinalExamOutcome;
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
-      <VNHeader title="PARAMEDIC CERTIFICATION — RESULT"/>
+      <VNHeader title="PARAMEDIC CERTIFICATION: RESULT"/>
       <VNBox wide>
         <div style={{fontFamily:MONO,fontSize:11,color:C.dim,marginBottom:10}}>
           Field: {g.ch8FinalExamFieldScore}/100 · Written: {g.ch8FinalExamWrittenCorrect}/{g.ch8FinalExamWrittenTotal} ·
@@ -9361,7 +9361,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   if(g.phase==="campaignCh9Hub"){
     const postCertCalls=Math.max(0,(g.lifetimeStats?.callsRun||0)-(g.paramedicCertCallsSnapshot||0));
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
-      <VNHeader title="PARAMEDIC — OPEN WORLD"/>
+      <VNHeader title="PARAMEDIC: OPEN WORLD"/>
       <VNBox wide>
         <div style={{fontFamily:MONO,fontSize:11,color:C.dim,marginBottom:14}}>
           {postCertCalls} calls run since certification.</div>
@@ -9378,7 +9378,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           </button>
           {!g.advancedRole&&<button onClick={()=>setG(s=>({...s,phase:"campaignCh10Intro"}))} className="text-left px-4 py-3 rounded"
             style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.amber}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-            <div style={{fontWeight:600,color:C.amber}}>Advanced Roles — Critical Care / Flight (optional)</div>
+            <div style={{fontWeight:600,color:C.amber}}>Advanced Roles: Critical Care / Flight (optional)</div>
             <div style={{fontSize:12,color:C.dim,marginTop:4}}>Chapter 10 (design doc §10.1).</div>
           </button>}
           <button onClick={()=>setG(s=>({...s,phase:"shiftSummary"}))} className="text-left px-4 py-3 rounded"
@@ -9441,7 +9441,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           {Object.entries(HOUSING_TIERS).filter(([id])=>id!==(g.housingTier||"dorm")).map(([id,tier])=>(
             <button key={id} onClick={()=>pick(id)} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5}}>
-              Move to {id.replace("_"," ")} — ${tier.cost}{tier.recurring?` (+$${tier.recurring}/shift)`:tier.cost===8000?" (mortgage, 10%/shift)":""}
+              Move to {id.replace("_"," ")}: ${tier.cost}{tier.recurring?` (+$${tier.recurring}/shift)`:tier.cost===8000?" (mortgage, 10%/shift)":""}
             </button>))}
           {Object.entries(LIFESTYLE_PURCHASES).map(([key])=>(
             <button key={key} onClick={()=>buyLifestyle(key)} className="text-left px-4 py-3 rounded"
@@ -9479,13 +9479,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh10CCP"}))} className="text-left px-4 py-3 rounded"
             style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
             <div style={{fontWeight:600}}>Critical Care Paramedic</div>
-            <div style={{fontSize:12,color:C.dim,marginTop:4}}>Tuition ${CCP_TUITION}. Ventilators, infusion pumps, invasive lines — long interfacility transports (design doc §10.1).</div>
+            <div style={{fontSize:12,color:C.dim,marginTop:4}}>Tuition ${CCP_TUITION}. Ventilators, infusion pumps, invasive lines: long interfacility transports (design doc §10.1).</div>
           </button>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh10Flight"}))} className="text-left px-4 py-3 rounded"
             style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
             <div style={{fontWeight:600}}>Flight Medic</div>
             <div style={{fontSize:12,color:C.dim,marginTop:4}}>
-              Tuition ${FLIGHT_TUITION}. Needs fitness {FLIGHT_FITNESS_MIN}+ (currently {g.fitness??10}) — a real physical fitness test, cabin-size/weight limits, altitude physiology (design doc §10.1).</div>
+              Tuition ${FLIGHT_TUITION}. Needs fitness {FLIGHT_FITNESS_MIN}+ (currently {g.fitness??10}): a real physical fitness test, cabin-size/weight limits, altitude physiology (design doc §10.1).</div>
           </button>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh9Hub"}))} className="text-left px-4 py-3 rounded"
             style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:13}}>Not right now</button>
@@ -9534,7 +9534,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             {text:"A fitness test, a psych exam, a day of simulations. You get weighed for the cabin and learn what altitude does to a pneumothorax, a tube cuff, and an IV rate."},
           ]} onDone={()=>{}}/>
         {!fitOk&&<div style={{fontSize:13,color:C.amber,marginTop:14}}>
-          Fitness test not yet cleared — need {FLIGHT_FITNESS_MIN}+, currently {g.fitness??10}.</div>}
+          Fitness test not yet cleared: need {FLIGHT_FITNESS_MIN}+, currently {g.fitness??10}.</div>}
         {fitOk&&(afford
           ?<button onClick={enroll} className="px-6 py-2.5 rounded mt-5"
               style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Pay tuition (${FLIGHT_TUITION}) and certify</button>
@@ -9551,7 +9551,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             {text:g.advancedRole==="ccp"
               ?"A new rig and a longer kind of call. The critical care unit is waiting on its next transfer."
               :"The AirLink helicopter is waiting on the pad."},
-            {text:"New vehicles, call types, and crew are layered onto the open world from here — no forced ending."},
+            {text:"New vehicles, call types, and crew are layered onto the open world from here: no forced ending."},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh9Hub"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9821,12 +9821,12 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <div className="p-5 rounded" style={{background:C.panel,border:`1px solid ${C.amber}`,maxWidth:360}}>
         <div style={{fontSize:15,fontWeight:600,color:C.amber}}>Call 911?</div>
         <div style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.6}}>
-          Nobody is coming until somebody calls. That can be you, right now — or you can start working the patient first and call (or have a bystander call) later.</div>
+          Nobody is coming until somebody calls. That can be you, right now, or you can start working the patient first and call (or have a bystander call) later.</div>
         <div style={{display:"flex",gap:8,marginTop:16}}>
           <button onClick={call911Now} className="px-4 py-2 rounded" style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>
             Yes</button>
           <button onClick={()=>setG(s=>({...s,call911Asked:1}))} className="px-4 py-2 rounded" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:13}}>
-            No — not yet</button>
+            No: not yet</button>
         </div>
       </div>
     </div>}
@@ -9837,10 +9837,10 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <div className="p-5 rounded" style={{background:C.panel,border:`1px solid ${C.red}`,maxWidth:360}}>
         <div style={{fontSize:15,fontWeight:600,color:C.red}}>Are you sure?</div>
         <div style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.6}}>
-          This is a field pronouncement of death. It ends the call — there is no undoing it.</div>
+          This is a field pronouncement of death. It ends the call; there is no undoing it.</div>
         <div style={{display:"flex",gap:8,marginTop:16}}>
           <button onClick={declareDeath} className="px-4 py-2 rounded" style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13}}>
-            Yes — declare death</button>
+            Yes: declare death</button>
           <button onClick={()=>setG(s=>({...s,confirmDeath:0}))} className="px-4 py-2 rounded" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:13}}>
             Cancel</button>
         </div>
@@ -9865,9 +9865,9 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <div style={{fontSize:13,color:C.text,marginTop:12}}>Does this patient have the capacity to refuse care right now?</div>
           <div style={{display:"flex",gap:8,marginTop:12}}>
             <button onClick={amaCapacityYes} className="px-4 py-2 rounded" style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>
-              Yes — has capacity</button>
+              Yes: has capacity</button>
             <button onClick={amaCapacityNo} className="px-4 py-2 rounded" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:13}}>
-              No — continue care</button>
+              No: continue care</button>
           </div>
         </>}
         {g.amaStep==="risks"&&<>
@@ -9885,7 +9885,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         {g.amaStep==="signature"&&<>
           <div style={{fontSize:15,fontWeight:600,color:C.amber}}>Get the signature</div>
           <div style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.6}}>
-            Have {pr.obj} sign the refusal-of-care form. This ends the call — there is no undoing it.</div>
+            Have {pr.obj} sign the refusal-of-care form. This ends the call; there is no undoing it.</div>
           <div style={{display:"flex",gap:8,marginTop:16}}>
             <button onClick={amaSign} className="px-4 py-2 rounded" style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13}}>
               Patient signs</button>
@@ -9972,8 +9972,8 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           return (<div className="p-3 rounded" style={{background:"#1A1510",border:`1px solid ${C.amber}`}}>
             <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.amber}}>ALONE ON SCENE</div>
             <div style={{fontSize:13.5,marginTop:3}}>{ch1Active
-              ?"As a layperson on Chapter 1 patrol, backup arrives fast — hold the scene until PATROL/EMR gets here, about a minute out."
-              :"As a layperson you hold this scene solo for at least five minutes. Stabilize as best you can — care doesn't pass to EMS until the ambulance is here and that clock runs out."}</div>
+              ?"As a layperson on Chapter 1 patrol, backup arrives fast: hold the scene until PATROL/EMR gets here, about a minute out."
+              :"As a layperson you hold this scene solo for at least five minutes. Stabilize as best you can: care doesn't pass to EMS until the ambulance is here and that clock runs out."}</div>
             <div style={{fontFamily:MONO,fontSize:16,color:C.amber,marginTop:6}}>{clk(cap-(g.t-g.onSceneAt))} remaining</div></div>);
         })()}
         {g.forcedTask&&<div className="p-3 rounded" style={{background:"#1A1510",border:`1px solid ${C.amber}`}}>
@@ -9996,14 +9996,14 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
               woundColors={SC?Object.fromEntries(Object.entries(woundsFor(SC.condition)).filter(([r])=>g.exposed?.[r]).map(([r,w])=>[r,woundColor(w)])):{}}
               onPick={(k)=>setG(s=>({...s,region:k,tab:"assess",panel:"actions"}))}/>
             <div style={{fontFamily:MONO,fontSize:10,color:C.amber,textAlign:"center",marginTop:4}}>{RN[g.region].toUpperCase()}</div>
-            {g.ivSites?.length>0&&<div style={{fontFamily:MONO,fontSize:9.5,color:C.hr,textAlign:"center"}}>IV/IO — {g.ivSites.map(l=>RN[l]).join(", ").toUpperCase()}</div>}
+            {g.ivSites?.length>0&&<div style={{fontFamily:MONO,fontSize:9.5,color:C.hr,textAlign:"center"}}>IV/IO: {g.ivSites.map(l=>RN[l]).join(", ").toUpperCase()}</div>}
           </div>
           {(()=>{const rows=doneRowsFor(shownDone,inR,g.region,RN[g.region]);
             const wound=g.exposed?.[g.region]?woundsFor(SC.condition)[g.region]:null;
             const ankle=wound?null:ankleFindingVisible(SC.condition,g.region,g.exposed,g.shoesOff);
             const ws=wound?woundShown(g,g.region,wound):null;
             return (<div className="p-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,flex:"1 1 200px",maxWidth:280}}>
-              <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:6}}>DONE — {RN[g.region].toUpperCase()}</div>
+              <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:6}}>DONE: {RN[g.region].toUpperCase()}</div>
               {ws&&<div className="mb-2 pb-2" style={{borderBottom:`1px solid ${C.line}`}}>
                 <div style={{fontSize:12,fontWeight:600,color:ws.color==="red"?C.red:C.amber}}>
                   ● {ws.label}, {ws.severity}</div>
@@ -10050,10 +10050,10 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         </div>)}
 
         {g.panel==="triage"&&(<div className="p-4 rounded" style={{background:C.panel,border:`1px solid ${C.amber}`}}>
-          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.amber,marginBottom:6}}>MULTIPLE PATIENTS — TRIAGE</div>
+          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.amber,marginBottom:6}}>MULTIPLE PATIENTS: TRIAGE</div>
           <div style={{fontSize:11.5,color:C.faint,marginBottom:12,lineHeight:1.6}}>
             Every patient here keeps deteriorating whether or not you're the one looking at them.
-            Switch who the monitor and your actions are bound to — everything you do only affects
+            Switch who the monitor and your actions are bound to, everything you do only affects
             whoever is highlighted below.</div>
           <div style={{display:"flex",flexDirection:"column",gap:8}}>
             {rosterList.map(p=>{const tagColor={red:C.red,yellow:C.amber,green:C.hr}[p.role]||C.dim;
@@ -10061,8 +10061,8 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                 style={{background:p.active?"#1B242B":"#12100E",border:`1px solid ${p.active?tagColor:C.line}`,color:C.text}}>
                 <div className="flex justify-between items-center" style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
                   <span style={{fontSize:13,fontWeight:600}}>
-                    <span style={{fontFamily:MONO,fontSize:10,color:tagColor,marginRight:6}}>{(p.role||"—").toUpperCase()}</span>
-                    {p.name||p.id}{p.active?" — ACTIVE":""}</span>
+                    <span style={{fontFamily:MONO,fontSize:10,color:tagColor,marginRight:6}}>{(p.role||"-").toUpperCase()}</span>
+                    {p.name||p.id}{p.active?": ACTIVE":""}</span>
                   {p.dead&&<span style={{fontFamily:MONO,fontSize:10,color:C.red}}>DECEASED</span>}
                 </div>
                 {!p.dead&&<div style={{fontFamily:MONO,fontSize:10.5,color:C.dim,marginTop:3}}>
@@ -10075,7 +10075,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.hr,marginBottom:6}}>CLOSED-LOOP COMMAND</div>
           <div style={{fontSize:11.5,color:C.faint,marginBottom:12,lineHeight:1.6}}>
             Name them. Give the order. They read it back, they do it, they report the result.
-            Only tasks within their licence show up — and anyone who outranks you takes no orders, except your go-ahead on sedating drugs.
+            Only tasks within their licence show up, and anyone who outranks you takes no orders, except your go-ahead on sedating drugs.
           </div>
           <div className="flex flex-col gap-3">
             {crew.map(c=>{const busy=g.cBusy[c.id], open=openCrewId===c.id;
@@ -10093,7 +10093,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                 {c.fatigue!=null&&<div style={{fontFamily:MONO,fontSize:9,color:C.faint,marginTop:-4,marginBottom:6}}>
                   fatigue {c.fatigue} · morale {c.morale} · skill {c.baseSkill} · {c.yearsExp}yr{c.student?" · +5s every task":""}</div>}
                 {c.limitation&&<div style={{fontSize:10.5,color:C.amber,marginTop:-4,marginBottom:6,lineHeight:1.5}}>
-                  ⚠ {LIMITATIONS[c.limitation].name} — {LIMITATIONS[c.limitation].note}</div>}
+                  ⚠ {LIMITATIONS[c.limitation].name}: {LIMITATIONS[c.limitation].note}</div>}
                 {c.id==="bys"&&<div className="flex gap-2 mb-2">
                   {!g.call911&&<button onClick={call911Now} className="text-left px-2.5 py-1.5 rounded flex-1"
                     style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:11.5}}>
@@ -10106,10 +10106,10 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                 {c.id!=="bys"&&<button disabled={!!busy} onClick={()=>setG(s=>({...s,securedIds:[...(s.securedIds||[]),c.id],
                     log:[...s.log,{t:s.t,kind:"obs",text:`${c.name} peels off to secure the scene.`}]}))}
                   className="text-left px-2.5 py-1.5 rounded w-full mb-2" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.faint,fontSize:11,opacity:busy?0.4:1}}>
-                  Assign — secure the scene<div style={{fontFamily:MONO,fontSize:9,color:C.faint}}>Off the roster for the rest of this call.</div></button>}
+                  Assign: secure the scene<div style={{fontFamily:MONO,fontSize:9,color:C.faint}}>Off the roster for the rest of this call.</div></button>}
                 {!busy&&<div data-testid="crew-status" style={{fontSize:12,color:C.faint,marginBottom:6,minHeight:24}}>Idle</div>}
                 {busy&&<div data-testid="crew-status" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:6,minHeight:24}}>
-                  <span style={{fontSize:12,color:C.hr}}>Working — {busy.task}{busy.taskId==="monitor"?" ● LIVE":` (${busy.left>9000?"ongoing":Math.ceil(busy.left)+"s"})`}</span>
+                  <span style={{fontSize:12,color:C.hr}}>Working: {busy.task}{busy.taskId==="monitor"?" ● LIVE":` (${busy.left>9000?"ongoing":Math.ceil(busy.left)+"s"})`}</span>
                   {busy.taskId==="monitor"
                     ?<button onClick={()=>stopMonitor(c.id)}
                       style={{background:"transparent",border:`1px solid ${C.line}`,borderRadius:6,color:C.dim,fontFamily:MONO,fontSize:10,padding:"3px 8px",cursor:"pointer"}}>release</button>
@@ -10185,13 +10185,13 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
             </div>}
             {leadsLive&&artifact>0.25&&
               <div style={{fontFamily:MONO,fontSize:10,color:C.amber||"#F2A33C",marginBottom:6}}>
-                ⚠ ARTIFACT — {movement>0?"patient movement is defeating the leads"
+                ⚠ ARTIFACT: {movement>0?"patient movement is defeating the leads"
                   :loose>0?"check lead contact, reseat if loose"
                   :placementNoise>0.15?"electrodes are poorly seated, remove and reapply for a clean trace"
                   :"leads are still settling"}</div>}
             {o2Active&&
               <div style={{fontFamily:MONO,fontSize:10,color:o2Psi<=400?(C.amber||"#F2A33C"):C.dim,marginBottom:6}}>
-                O2 CYLINDER — {o2Psi} psi{o2Psi<=400?" — LOW, swap soon":""}</div>}
+                O2 CYLINDER: {o2Psi} psi{o2Psi<=400?": LOW, swap soon":""}</div>}
             {dv.pulseox&&<PulseOxScreen spo2={DEVICES.pulseox.reads(V)?V.spo2:null} pr={DEVICES.pulseox.reads(V)?pulseRateFrom(V):null} perf={perf}/>}
             {waves.length===0&&!dv.pulseox
               ?<div data-monitor-empty style={{fontFamily:MONO,fontSize:12,color:C.faint,padding:"24px 0",textAlign:"center",background:"#05080A",borderRadius:6}}>
@@ -10255,7 +10255,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                   gets a genuine physician readback via Transmit. */}
               {g.ecgInterp
                 ?<div style={{fontSize:13,color:C.spo2,lineHeight:1.6}}>
-                   <span style={{fontFamily:MONO,fontSize:9,letterSpacing:".14em",color:C.dim,display:"block",marginBottom:3}}>BASE HOSPITAL READ — TRANSMITTED 12-LEAD</span>
+                   <span style={{fontFamily:MONO,fontSize:9,letterSpacing:".14em",color:C.dim,display:"block",marginBottom:3}}>BASE HOSPITAL READ: TRANSMITTED 12-LEAD</span>
                    {g.ecgInterp}
                    {/* A transmitted read is a snapshot, not a live feed — if the
                        rhythm changes after base already read one back (a stable
@@ -10301,7 +10301,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                 Select an energy, charge, then shock. Sync/energy must be set before every shock.</div>
             </div>}
             {padsOn&&L<4&&<div style={{marginTop:12,paddingTop:10,borderTop:`1px solid ${C.line}`,fontSize:12,color:C.amber,lineHeight:1.6}}>
-              Pads are on for AED use. Manual (energy-select) defibrillation is a paramedic skill — use ANALYZE / SHOCK from the chest.</div>}
+              Pads are on for AED use. Manual (energy-select) defibrillation is a paramedic skill: use ANALYZE / SHOCK from the chest.</div>}
 
             {/* ── Remove attached equipment ── */}
             {attached.length>0&&<div style={{marginTop:12,paddingTop:10,borderTop:`1px solid ${C.line}`}}>
@@ -10325,7 +10325,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                       same fix as the DONE panel/radio-report readouts. */}
                   {st?`STALE · ${clk(g.t-v.at)} OLD`:`taken ${clk(v.at-(g.onSceneAt??0))}`}</div>}</div></div>);})}
           {g.doses.length>0&&<div className="mt-4 pt-4" style={{borderTop:`1px solid ${C.line}`}}>
-            <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:8}}>ACTIVE — ONSET / DECAY</div>
+            <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:8}}>ACTIVE: ONSET / DECAY</div>
             {g.doses.map((d,i)=>{const s2=DRUGS[d.id]||PROCS[d.id];
               if(!s2?.fx||!Object.keys(s2.fx).length) return null;
               const k=curve(g.t-d.at,s2.onset||30,s2.dur||600); if(k<=0) return null;
@@ -10366,7 +10366,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
                 style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:12}}>Stay and assess</button>
             </div></div>}
           {L===0&&<div style={{fontSize:11.5,color:C.amber,marginTop:10,lineHeight:1.6}}>
-            As a layperson you cannot transport. Keep them alive — care passes to EMS the moment a licensed unit arrives.</div>}
+            As a layperson you cannot transport. Keep them alive: care passes to EMS the moment a licensed unit arrives.</div>}
           {/* F22: patient refusal / AMA. A layperson can't process a legal
               refusal — same scope boundary as not being able to transport —
               so this only opens at EMR and above. Deliberately NOT
@@ -10382,7 +10382,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
           {L>=4&&L<5&&SC.micn&&<button disabled={!!g.busy||!!g.base} onClick={()=>setG(s=>({...s,micnOpen:1}))}
             className="text-left px-3 py-2 rounded w-full mt-3"
             style={{background:C.panelHi,border:`1px solid ${C.spo2}`,color:g.base?C.faint:C.spo2,fontSize:13}}>
-            Contact Base — online medical direction
+            Contact Base: online medical direction
             <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>{g.base?"already consulted":"the physician may be wrong"}</div>
           </button>}
           {g.crew.some(c=>LEVELS[c.level].n>=5)&&g.commandLevel<5&&<button onClick={()=>setG(s=>{const doc=s.crew.find(c=>LEVELS[c.level].n>=5);
@@ -10417,7 +10417,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         {Object.keys(g.cBusy).length>0&&<div className="p-3 rounded" style={{background:"#101C18",border:`1px solid ${C.hr}`}}>
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.hr,marginBottom:6}}>CREW WORKING</div>
           {Object.entries(g.cBusy).map(([k,b])=>(<div key={k} style={{fontSize:11.5,marginBottom:4}}>
-            <div className="flex justify-between" style={{display:"flex",justifyContent:"space-between"}}><span>{b.name} — {b.task}</span>
+            <div className="flex justify-between" style={{display:"flex",justifyContent:"space-between"}}><span>{b.name}: {b.task}</span>
               <span style={{fontFamily:MONO,color:C.hr}}>{b.left>9000?"∞":Math.ceil(b.left)+"s"}</span></div>
             <div style={{height:3,background:"#16241C",borderRadius:2,marginTop:2}}>
               <div style={{height:"100%",width:`${b.left>9000?100:(1-b.left/b.dur)*100}%`,background:C.hr,borderRadius:2}}/></div>

@@ -44,7 +44,7 @@ const CORE_ITEMS = [
   { label: "Scenario data", detail: () => `${Object.keys(SCEN).length} scenarios loaded` },
   { label: "Map data", detail: () => `${Object.keys(MAPS).length} maps loaded` },
   { label: "UI assets", detail: () => `${Object.keys(BAGS).length} equipment bags loaded` },
-  { label: "Audio", detail: () => "synthesized (siren, tones, voice) — no external files to fetch" },
+  { label: "Audio", detail: () => "synthesized (siren, tones, voice): no external files to fetch" },
 ];
 
 // aiStatusLine()/continueHint() (F0 items 4/5's status + threshold-aware
@@ -120,10 +120,10 @@ export default function BootScreen({ g, setG }) {
         )}
         <div style={{ fontSize: 11.5, color: C.dim, marginTop: 8, lineHeight: 1.6 }}>
           {ai.status === "failed"
-            ? `This device reports ${ai.backend === "wasm" ? "WebAssembly" : "WebGPU"} support but local AI failed to load. Proximate uses contextual template dialogue instead — nothing about the simulation depends on this.`
+            ? `This device reports ${ai.backend === "wasm" ? "WebAssembly" : "WebGPU"} support but local AI failed to load. Proximate uses contextual template dialogue instead, nothing about the simulation depends on this.`
             : ai.supported
             ? `Runs entirely on this device${ai.backend === "wasm" ? " via WebAssembly (broad-compatibility mode)" : ""}. No account, no API key, nothing about this call is ever sent anywhere.`
-            : "This browser or device can't run local AI dialogue. Proximate uses contextual template dialogue instead — nothing about the simulation depends on this."}
+            : "This browser or device can't run local AI dialogue. Proximate uses contextual template dialogue instead, nothing about the simulation depends on this."}
         </div>
         {ai.supported&&<label style={{display:"block",margin:"10px 0",fontFamily:MONO,fontSize:11,color:C.faint}}>
             MODEL TO DOWNLOAD

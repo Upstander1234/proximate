@@ -62,7 +62,7 @@ export default function StatsTab({ user, onStartStudy, onNavigate, onStartDaily 
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <Stat label="Questions answered" value={stats.questionsAnswered} />
-        <Stat label="Overall accuracy" value={stats.accuracy != null ? `${stats.accuracy}%` : "—"} />
+        <Stat label="Overall accuracy" value={stats.accuracy != null ? `${stats.accuracy}%` : "-"} />
         <Stat label="Due for review" value={stats.dueCount} accent />
         <Stat label="Mastered" value={stats.masteredCount} />
       </div>
@@ -91,7 +91,7 @@ export default function StatsTab({ user, onStartStudy, onNavigate, onStartDaily 
         <div className="rounded-xl bg-slate-900 border border-slate-800 p-4">
           <div className="font-semibold mb-1">Recommended next steps</div>
           <div className="text-xs text-slate-500 mb-3">
-            Built only from your real results — assessments, mistakes, reviews, and quizzes.
+            Built only from your real results: assessments, mistakes, reviews, and quizzes.
           </div>
           <div className="space-y-2">
             {recommendations.map((r) => (
@@ -135,7 +135,7 @@ export default function StatsTab({ user, onStartStudy, onNavigate, onStartDaily 
 
       {stats.leechCount > 0 && (
         <div className="rounded-xl bg-amber-950/30 border border-amber-900 p-4 text-sm text-amber-200">
-          {stats.leechCount} question{stats.leechCount === 1 ? "" : "s"} keep coming back wrong (leeches) — worth a
+          {stats.leechCount} question{stats.leechCount === 1 ? "" : "s"} keep coming back wrong (leeches): worth a
           closer look at the explanation next time you see them.
         </div>
       )}
@@ -145,7 +145,7 @@ export default function StatsTab({ user, onStartStudy, onNavigate, onStartDaily 
           <div className="rounded-xl bg-emerald-950/30 border border-emerald-900 p-4">
             <div className="font-semibold text-emerald-300 mb-1">Strongest domain</div>
             <div className="text-sm text-slate-300">
-              {stats.strongestDomain.domain} — {stats.strongestDomain.accuracy}%
+              {stats.strongestDomain.domain}: {stats.strongestDomain.accuracy}%
             </div>
           </div>
         )}
@@ -153,7 +153,7 @@ export default function StatsTab({ user, onStartStudy, onNavigate, onStartDaily 
           <div className="rounded-xl bg-red-950/30 border border-red-900 p-4">
             <div className="font-semibold text-red-300 mb-1">Weakest domain</div>
             <div className="text-sm text-slate-300">
-              {stats.weakestDomain.domain} — {stats.weakestDomain.accuracy}%
+              {stats.weakestDomain.domain}: {stats.weakestDomain.accuracy}%
             </div>
           </div>
         )}
@@ -191,7 +191,7 @@ export default function StatsTab({ user, onStartStudy, onNavigate, onStartDaily 
                     <div key={lvl} className="flex items-center justify-between text-sm">
                       <span className="text-slate-300">{lvl}</span>
                       <span className="text-slate-500">
-                        {v.seen ? Math.round((v.correct / v.seen) * 100) : "—"}% ({v.questions} question
+                        {v.seen ? Math.round((v.correct / v.seen) * 100) : "-"}% ({v.questions} question
                         {v.questions === 1 ? "" : "s"})
                       </span>
                     </div>
@@ -228,7 +228,7 @@ export default function StatsTab({ user, onStartStudy, onNavigate, onStartDaily 
             {stats.needsReview.length > 0 && (
               <div className="py-3">
                 <div className="text-sm font-medium text-slate-300 mb-1">Questions needing review</div>
-                <div className="text-sm text-slate-500">{stats.needsReview.length} due right now — head to MCQ Practice.</div>
+                <div className="text-sm text-slate-500">{stats.needsReview.length} due right now: head to MCQ Practice.</div>
               </div>
             )}
 

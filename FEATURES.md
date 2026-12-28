@@ -26,8 +26,11 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
+- Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
+- Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
+- Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
@@ -43,11 +46,15 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
+- Refusal of care: when a patient refuses, a form to fill in (orientation, risks explained, patient, witness and crew signatures). It is audited after filing against what was actually asked and true at the signature, and the call ends on scene with no transport.
 - A shift score with a grade after each call.
 - Pick how you review a call: a debrief in plain sentences, a timeline replay that steps through the call with the readings you had at each moment, or a story with no score (on the review screen, or Settings, Game, Call review).
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
 ### Menu and controls
+- Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own.
+- Weather in settings (clear, rain, fog, snow, heat): the sky and light change, fog shortens the view, rain and snow fall outdoors, rain can be heard, the truck grips less on a wet or snowy road and a partner at the wheel drives slower.
+- Call speed in settings (0.5x to 4x): how fast the patient changes. Walking and driving keep their own pace.
 - A game controller on desktop does the whole 3D game: walk, look, drive (right trigger gas, left trigger brake and reverse), the interaction menu, close-up hand work, pause and the 3D menus. Typing and the 2D controls panel still need the mouse and keyboard. The pause menu lists the buttons once a controller is connected. Checked with a simulated controller, not yet a real one.
 - Hold-key interaction menu grouped by task, which returns after each action with that entry marked. A tap of the key puts it away; holding it takes the next one.
 - Mouse turns you, Option or Alt looks around freely. Looking down or back shows your body, never your own head from inside.
@@ -128,7 +135,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
 - Partly cloudy daytime sky from a photograph, with smooth haze at the horizon (no smeared reflection).
 - Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits, including doctor coats, nurse scrubs, flight suit, hi-vis jacket, wildland firefighter, chef whites and work shirt.
-- Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video.
+- Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video. A person carrying a stair chair down a flight: feet landing on the treads at 45 steps a minute, arms nearly straight to the handle (the body only; the chair is not in the call yet).
 
 ## Phone and iPad
 
@@ -146,11 +153,13 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Every story location has a place in the city.
 - Northwood Motors and Riverside Cycles are 3D rooms: click a car or bike to look it over, then buy, finance or sell it there.
 - The garage is a 3D room at your apartment: your own car and bike stand in it, and a board on the wall shows the license, passes, parking tickets and car loan.
+- PATROL calls happen at student houses by University Hill, a different one from page to page, and the county crew takes over even when a tree or parked car holds their truck short.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
 - One save shared with the 2D game, and a written review after a shift.
 - The phone, shops, car dealer, garage, job and course boards and story minigames open over the 3D city on the same save (the 2D screens for now).
 - Story screens at the diner, coffee shop, grocery and library show a modeled 3D room behind them.
 - A new story can start at the opening chapters from the 3D menu, and a story saved partway through them continues there.
+- Getting dressed and clothes shopping are 3D: your own body in the bedroom, the thrift store or the mall, clothes on rails that you click to put on or try on, then buy. Shopping online keeps the same room with its order list.
 
 ## 2D game
 
@@ -186,5 +195,6 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## Repo
 
+- Player-facing text outside the physiology engine uses plain punctuation instead of em dashes.
 - Stray files removed from the top of the repo (old `CLAUDE.md` backup, one-off scripts, lint output, `temp/`).
 - The full 3D call check (`tools/browser/verifyCallLoop.mjs`) passes from dispatch to the filed care report, and the partner steers correctly on a slow or fast-forwarded frame.

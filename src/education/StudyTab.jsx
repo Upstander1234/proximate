@@ -372,7 +372,7 @@ function CustomSetup({ pool, progress, level, setLevel, initialDomain, onBack, o
       {difficulty !== "any" && (
         <div className="text-xs text-slate-500">
           Difficulty is only applied to questions with at least {MIN_RESPONSES_FOR_DISPLAY} recorded community
-          responses — questions without enough data are excluded rather than guessed at.
+          responses: questions without enough data are excluded rather than guessed at.
         </div>
       )}
 
@@ -385,7 +385,7 @@ function CustomSetup({ pool, progress, level, setLevel, initialDomain, onBack, o
           {insufficient
             ? `Only ${preview.available} question${preview.available === 1 ? "" : "s"} match${
                 preview.available === 1 ? "es" : ""
-              } these filters — you asked for ${preview.requested}. Widening a filter would get you closer to a full set.`
+              } these filters: you asked for ${preview.requested}. Widening a filter would get you closer to a full set.`
             : `${preview.available} question${preview.available === 1 ? "" : "s"} available. ${
                 preview.requested
               } will be selected.`}
@@ -429,7 +429,7 @@ function WeakestSetup({ pool, progress, level, setLevel, onBack, onStart }) {
 
       {ranking.length === 0 ? (
         <div className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-400">
-          Not enough answered questions at this level yet to identify a real weak area — this session will pull
+          Not enough answered questions at this level yet to identify a real weak area; this session will pull
           from due reviews instead.
         </div>
       ) : (

@@ -9,7 +9,7 @@ export const CH8_ROTATIONS = [
   { id: "ed", label: "Emergency Department", fixedPreceptor: null },
   { id: "icu", label: "ICU", fixedPreceptor: { slotId: "ch8IcuPreceptor", gender: "male" } },
   { id: "obgyn", label: "L&D / OB", fixedPreceptor: { slotId: "ch8ObgynPreceptor", gender: "female" } },
-  { id: "or", label: "OR / Anesthesia — Intubation Rotation",
+  { id: "or", label: "OR / Anesthesia: Intubation Rotation",
     fixedPreceptor: { slotId: "ch8OrPreceptor", gender: "male" }, intubationTarget: 5 },
   { id: "psych", label: "Psychiatric", fixedPreceptor: { slotId: "ch8PsychPreceptor", gender: "female" } },
 ];
