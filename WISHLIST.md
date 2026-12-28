@@ -115,6 +115,7 @@ Which list an item sits in is an estimate.
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Chapters, story scenes and story minigames as 3D (they play on the 2D screens over the city today).
 - Home should follow the player's housing.
+- A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
 - Patrol calls placed where Chapter 1 puts them.
 
 ### Code cleanup
