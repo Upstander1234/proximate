@@ -160,13 +160,12 @@ const sofaAsChair = fit(byId.get("diningChair"), ["library/furniture/loungeDesig
 check("and a sofa squeezed into a chair fails it too", sofaAsChair.spread > MAX_DISTORTION,
   `${(sofaAsChair.spread * 100).toFixed(0)}%`);
 
-// And the floor test has to be failable: the bath mat covers the other side of him, so a syringe
-// put there would be on a mat and not on the tile the line names.
+// The needle is where the patient is, and on the floor beside him, not inside the stroller or the bins.
 {
-  const r = plan.rooms.bathroom, x = r.x + 0.17, z = r.z - 0.12;
-  const covered = plan.props.filter((q) => Math.abs(q.x - x) < q.w / 2 && Math.abs(q.z - z) < q.d / 2 && !(q.lift > 0.3));
-  check("a syringe on the other side of him would land on the bath mat", covered.some((q) => q.id === "bathMat"),
-    covered.map((q) => q.id).join(", ") || "clear");
+  const row = CLUE_PROPS.bathroomFloor[0], r = plan.rooms[row.room], x = r.x + row.at[0], z = r.z + row.at[2];
+  const covered = plan.props.filter((q) => q.room === row.room && !q.pass && Math.abs(q.x - x) < q.w / 2 && Math.abs(q.z - z) < q.d / 2);
+  check("the syringe is in the room the overdose patient is in", row.room === STAGING.od.room, row.room);
+  check("and lies on open floor", covered.length === 0, covered.map((q) => q.id).join(", ") || "clear");
 }
 
 // ---- what a clue object is standing on ------------------------------------------------------------

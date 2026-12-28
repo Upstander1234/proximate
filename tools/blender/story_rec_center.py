@@ -6,13 +6,14 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+from gym_kit import bench, dumbbell_rack, kettlebell, power_rack, rolled_mat, treadmill  # noqa: E402
 from story_common import PREVIEW, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
 
 reset_scene()
 W, D, H = 14.0, 14.0, 3.4
 m = mats({"floor": "#E4D6BC", "wall": "#EBD9B8", "ceil": "#F2EFE6", "track": "#B5553E", "line": "#F1EEE6", "dark": "#26292B", "steel": "#8D9196",
           "frame": "#9A8B72", "glass": "#DCEBEE", "plate": "#2E3033", "mat": "#C0584A", "manikin": "#E7E2D8", "table": "#C9A06A", "chair": "#A87A45",
-          "panel": "#F1EFE6", "wood": "#B98550"})
+          "panel": "#F1EFE6", "wood": "#B98550", "screen": "#1B2B3A", "chrome": "#C9CDD1", "pad": "#2B2D30"})
 m["glass"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.25   # see the classroom through the glass
 m["glass"].surface_render_method = "BLENDED"
 parts = shell(W, D, H, m)
@@ -29,26 +30,16 @@ parts.append(box("TrackA", -1.0, 0.2, 1.5, 9.0, 0, 0.01, m["track"], 0))
 parts.append(box("TrackB", -1.0, 5.5, 3.0, 4.2, 0, 0.01, m["track"], 0))
 for i, x in enumerate((-1.0, 0.2)):
     parts.append(box(f"TrackLine{i}", x - 0.03, x + 0.03, 4.2, 9.0, 0.01, 0.012, m["line"], 0))
-# treadmills along the back-left: 0.9 wide, 2.0 long, console to 1.4 m
+# treadmills along the back-left (0.9 x 2.0 x 1.4 m), a power rack with a loaded bar at the left, a two-tier dumbbell rack, a flat bench, kettlebells and rolled mats (gym_kit.py)
 for i in range(3):
-    x = -5.5 + i * 1.3
-    parts.append(box(f"TreadBelt{i}", x - 0.45, x + 0.45, D - 3.3, D - 1.3, 0.12, 0.3, m["dark"], 0.02))
-    for s in (-1, 1):
-        parts.append(box(f"TreadPost{i}{s}", x + s * 0.4 - 0.025, x + s * 0.4 + 0.025, D - 1.5, D - 1.45, 0.3, 1.2, m["steel"], 0.005))
-    parts.append(box(f"TreadConsole{i}", x - 0.3, x + 0.3, D - 1.6, D - 1.35, 1.1, 1.4, m["dark"], 0.02))
-# power rack at the left, 1.3 x 1.6 x 2.3, with plates stacked on the posts
-rx, ry = -6.1, 4.5
-for dx in (-0.65, 0.65):
-    for dy in (-0.8, 0.8):
-        parts.append(box(f"RackPost{dx}{dy}", rx + dx - 0.04, rx + dx + 0.04, ry + dy - 0.04, ry + dy + 0.04, 0, 2.3, m["dark"], 0))
-parts.append(box("RackTop", rx - 0.65, rx + 0.65, ry - 0.8, ry - 0.7, 2.25, 2.3, m["dark"], 0))
-parts.append(box("RackTopB", rx - 0.65, rx + 0.65, ry + 0.7, ry + 0.8, 2.25, 2.3, m["dark"], 0))
-parts.append(box("Barbell", rx - 1.1, rx + 1.1, ry - 0.8, ry - 0.75, 1.3, 1.33, m["steel"], 0))
-for i, (dx, z) in enumerate(((-0.95, 0), (-0.85, 0), (0.85, 0), (0.95, 0))):
-    parts.append(cyl(f"Plate{i}", rx + dx, ry - 0.78, 1.315 - 0.225, 1.315 + 0.225, 0.225, m["plate"], 16))
-# dumbbell rack and bench on the right
-parts.append(box("DumbbellRack", W / 2 - 0.9, W / 2 - 0.2, 2.5, 4.5, 0, 0.8, m["dark"], 0.01))
-parts.append(box("Bench", W / 2 - 1.2, W / 2 - 0.4, 6.5, 8.0, 0.4, 0.5, m["dark"], 0.02))
+    parts += treadmill(f"Tread{i}", -5.5 + i * 1.3, D - 3.3, m)
+parts += power_rack("Rack", -6.1, 4.5, m)
+parts += dumbbell_rack("Db", W / 2 - 0.9, W / 2 - 0.4, 2.5, 4.5, m)
+parts += bench("Bench", W / 2 - 1.2, W / 2 - 0.4, 6.5, 8.0, m)
+for i in range(4):
+    parts += kettlebell(f"Kb{i}", W / 2 - 0.9 + (i % 2) * 0.3, 5.0 + (i // 2) * 0.3, m, r=0.08 + 0.01 * i)
+for i in range(3):
+    parts += rolled_mat(f"Ym{i}", -3.0, 11.0 + i * 0.15, m)
 # glass classroom room on the right middle: wall panels 3 m high, door, table with chairs, three manikins on the floor
 parts.append(box("GlassRoomWall", 3.5, 3.56, 5.0, 12.0, 0, 3.0, m["glass"], 0))
 for i in range(5):

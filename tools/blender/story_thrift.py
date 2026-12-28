@@ -2,12 +2,13 @@
 #   blender -b -P tools/blender/story_thrift.py -- [--preview out.png]
 # Writes public/models/story/thrift.glb. Real dimensions: shop 4.6 x 5.2 x 2.6 m, clothes rails 1.7 m high and 1.4 m long, garments 0.55 m wide
 # on 0.4 m hangers, counter 1.0 m high and 0.6 m deep, mirror 0.8 x 1.8 m, window 1.8 x 1.2 m at 0.9 m.
+import math
 import os
 import random
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell  # noqa: E402
 
 reset_scene()
 rng = random.Random(21)
@@ -65,8 +66,12 @@ parts.append(box("Cardboard", -1.2, -0.5, D - 0.6, D - 0.1, 2.0, 2.3, m["box"], 
 # counter 1.0 m high, 0.6 m deep, with a register and a leaning mirror
 parts.append(box("CounterBody", W / 2 - 0.7, W / 2, 3.6, D - 0.3, 0, 0.95, m["dark"], 0.01))
 parts.append(box("CounterTop", W / 2 - 0.75, W / 2, 3.55, D - 0.25, 0.95, 1.0, m["wood"], 0.01))
-parts.append(box("Register", W / 2 - 0.55, W / 2 - 0.15, 4.0, 4.5, 1.0, 1.15, m["reg"], 0.02))
-parts.append(box("RegScreen", W / 2 - 0.5, W / 2 - 0.2, 4.1, 4.4, 1.15, 1.4, m["screen"], 0.01))
+# Poly Haven (CC0) at real size: cash register and a radio on the counter, an armchair, a rocking chair, a suitcase and a wicker basket on the floor
+polyhaven("CashRegister_01", W / 2 - 0.35, 4.25, yaw=math.pi / 2, z=1.0, height=0.42)
+polyhaven("boombox", W / 2 - 0.3, 4.95, yaw=math.pi / 2, z=1.0, height=0.3)
+polyhaven("ArmChair_01", -0.7, 3.3, yaw=math.pi - 0.3, height=0.95)
+polyhaven("Rockingchair_01", 0.9, 3.4, yaw=math.pi + 0.5, height=0.95)
+polyhaven("wicker_basket_01", -1.5, 4.0, height=0.3)
 parts.append(box("Mirror", W / 2 - 0.12, W / 2 - 0.06, 4.3, 5.1, 0.2, 1.9, m["mirror"], 0.01))
 parts.append(box("MirrorFrame", W / 2 - 0.14, W / 2 - 0.12, 4.25, 5.15, 0.15, 1.95, m["wood"], 0))
 join("Thrift", [p for p in parts if p.type == "MESH"])
