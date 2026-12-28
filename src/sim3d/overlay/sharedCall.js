@@ -2,13 +2,23 @@
 // (App.jsx's `call3d`) owns the call's state and steps the physiology; the 3D call reads that same
 // state and writes what the player's hands do into it (call/patientRuntime.js, `host`).
 import { createOverlayHost, embedUrl } from "./overlayHost.js";
+import { SCEN } from "../../data/scenarios.js";
+import { PI } from "../../gear.js";
+
+/** What a call finished in the controls says about how it went, for achievements. */
+export const sharedResult = (s) => ({ scen: s.scen, died: !!s.outcome?.died, correct: !!s.outcome?.correct,
+  highAcuity: (SCEN[s.scen]?.imps ?? []).some((code) => PI[code]?.base) });
 
 /** Open the 2D call for `scen` behind the 3D view. Resolves once its patient exists. */
-export function openSharedCall({ scen, level = "paramedic", onDone, onClose, timeoutMs = 30000 }) {
+export function openSharedCall({ scen, level = "paramedic", onDone, onDebrief, onClose, timeoutMs = 30000 }) {
   const host = createOverlayHost({
     url: embedUrl({ embed: "call", scen, level }), label: "Full controls", onClose,
     onMessage: (m) => {
-      if (m?.proximate === "call3d-debrief") host.open(); // the call is over: its debrief is in the controls
+      if (m?.proximate === "call3d-debrief") { // the call is over: its debrief is in the controls
+        const state = host.frame.contentWindow?.__proximateCall?.state();
+        if (state?.outcome) onDebrief?.(sharedResult(state));
+        host.open();
+      }
       if (m?.proximate === "call3d-done") onDone?.();
     },
   });
