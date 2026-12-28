@@ -83,7 +83,13 @@ export function bindRingKeys({ signal, menu, open, blocked = () => false, win = 
     if (isTyping(e.target) || e.ctrlKey || e.metaKey || (self && (e.altKey || !onGame(e.target))) || blocked()) return;
     e.preventDefault(); // Tab would walk the focus out of the page
     if (e.repeat) return;
-    if (menu.isOpen) { menu.close(); return; }
+    // A pinned ring is taken in hand: a tap puts it away, hold and slide takes an entry.
+    if (menu.isOpen) {
+      if (menu.isHeld) { menu.close(); return; }
+      heldBy = e.code;
+      menu.grab();
+      return;
+    }
     heldBy = e.code;
     open(self);
   }, { signal });

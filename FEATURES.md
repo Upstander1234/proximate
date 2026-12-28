@@ -32,7 +32,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A shift score with a grade after each call.
 
 ### Menu and controls
-- Hold-key interaction menu grouped by task, which returns after each action.
+- Hold-key interaction menu grouped by task, which returns after each action with that entry marked. A tap of the key puts it away; holding it takes the next one.
 - Mouse turns you, Option or Alt looks around freely.
 - In a hands-on close-up the mouse or finger works your hands and leaves your body still.
 - Keyboard presses stay inside the game (hold Q for the menu, full screen in the pause menu).
