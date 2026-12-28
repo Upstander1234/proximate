@@ -6,6 +6,7 @@ const BASE = (typeof import.meta !== "undefined" && import.meta.env?.BASE_URL) |
 /** Place id (src/campaign/life.js LOCATIONS) -> model file under public/models/story/. */
 export const STORY_SCENES = {
   diner: "diner.glb",
+  coffee: "coffee.glb",
 };
 
 /** { id, url, cam } for a place with a 3D room, else null. `cam` is the node the GLB names for the 2D screen's viewpoint. */

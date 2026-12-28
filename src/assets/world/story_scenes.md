@@ -8,6 +8,8 @@ One screen per PR; the 2D image is the reference for layout, furniture and mood.
 Shared helpers are in `tools/blender/story_common.py`. Meters, Z up, a room spans x -w/2..w/2, y 0..d.
 Plain flat-color materials (the game lights the scene); no people, no readable text (boards stay blank).
 
+**Dimensions:** real ones (counter 0.92 m, table 0.75 m or bar 1.05 m, chair seat 0.45 m, door 2.05 m, ceiling 2.4 to 3 m).
+
 **Contract with the frame:** the GLB has one mesh (the room) and an empty node named `StoryCam` placing the viewpoint of
 the 2D screen. `src/sim3d/life/storyScenes.js` lists which ids have a model, so the frame asks `storyScene(id)`
 and falls back to the 2D picture when it returns null.
@@ -15,3 +17,4 @@ and falls back to the 2D picture when it returns null.
 | Place id | File | Status |
 |---|---|---|
 | diner | diner.glb | first pass: windows, booths, counter, stools |
+| coffee | coffee.glb | first pass: counter with machines, menu boards, bar tables, chairs |
