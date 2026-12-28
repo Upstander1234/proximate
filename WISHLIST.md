@@ -185,11 +185,16 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - A cleaner 2D base figure, arm poses that match, a masculine body.
 - 2D outfit pipeline: fix torn outlines, compare against the raw picture, rebuild 116 failing outfits.
 - Old browser test scripts need running and updating; several 3D ones have never run.
-- itch.io upload: the build is about 740 MB in 7,500 files, over itch's web limits of 500 MB and 1,000 files, and the 3D button only shows with `?3d` on the address.
 
 ### Physiology (all engine work)
 
-Detail and sources: `docs/physiology-expansion-plan.md`. Airway draft pull requests 38, 44 and 73 are held.
+Detail and sources: `docs/physiology-expansion-plan.md`.
+
+Airway pull requests: 38 and 44 are closed (branches kept). 73 is a held draft and yours to finish. Claude sessions should not pick it up, because a safety check stopped that work. Left on it:
+- The bag-mask jaw lift from 38.
+- The overdose patient reading more awake as gases worsen.
+- Bring over the arrest fix and settle its two failing checks.
+- Its conflict with 3d-game.
 
 Wrong today:
 - CPR produces no blood flow to the heart, whatever the quality.
@@ -207,7 +212,6 @@ Wrong today:
 
 To add:
 - Airway: cough and swallow, aspiration, tube position, laryngospasm.
-- Bag-mask jaw lift from draft PR 38 is not in PR 73 yet; add it later.
 - Heart and lungs: breathing rate affecting blood pressure, oxygen reserve in the lungs, collapse around intubation, two-phase bleeding response, trauma triad links, lung congestion.
 - Shock as one connected model.
 - Everyday calls: brain sugar supply, fainting, fluid loss, after-seizure state, belly pain, attention, injury mechanics.
