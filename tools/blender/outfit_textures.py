@@ -82,6 +82,15 @@ def paint(part):
                         d.ellipse([x - 4, y - 4, x, y], fill=c)
                         d.ellipse([x, y - 4, x + 4, y], fill=c)
                         d.polygon([(x - 4, y - 2), (x + 4, y - 2), (x, y + 4)], fill=c)
+        elif pat["type"] == "houndstooth":
+            # A broken check, about 2 cm to the repeat.
+            n = 10
+            for y in range(0, H, n * 2):
+                for x in range(0, W, n * 2):
+                    d.rectangle([x, y, x + n - 1, y + n - 1], fill=c)
+                    d.polygon([(x + n, y), (x + n + n // 2, y), (x + n, y + n // 2)], fill=c)
+                    d.polygon([(x, y + n), (x + n // 2, y + n), (x, y + n + n // 2)], fill=c)
+                    d.polygon([(x + n + n // 2, y + n), (x + n * 2, y + n // 2), (x + n * 2, y + n)], fill=c)
         elif pat["type"] == "bands":
             # Reflective trim: bands round the body at the given heights (and the same height on the sleeves).
             for h in pat["at"]:
@@ -203,6 +212,39 @@ def paint(part):
             for back in (False, True):
                 for k in range(-60, 61):
                     line([(k * 0.008, hem), (k * 0.008 + random.uniform(-0.003, 0.003), hem + random.uniform(0.005, 0.02))], back, fill=(232, 232, 236), width=2)
+        elif name == "stethoscope":
+            # Round the neck, 1 cm tubing, the 4.5 cm chest piece on one side and the earpieces on the other.
+            tube, metal = (38, 40, 46), (184, 188, 196)
+            line([(-0.062, 0.84), (-0.07, 0.77), (-0.075, 0.71)], fill=tube, width=7)
+            line([(0.062, 0.84), (0.07, 0.775), (0.06, 0.74)], fill=tube, width=7)
+            line([(0.06, 0.74), (0.045, 0.71)], fill=metal, width=4)
+            line([(0.06, 0.74), (0.078, 0.71)], fill=metal, width=4)
+            x, y = px(-0.075, 0.697)
+            d.ellipse([x - 12, y - 13, x + 12, y + 13], fill=metal, outline=tube)
+            d.ellipse([x - 6, y - 7, x + 6, y + 7], fill=(128, 132, 140))
+        elif name == "coatpockets":
+            for s in (1, -1):
+                box(s * 0.065, 0.47, s * 0.17, 0.39)
+                line([(s * 0.065, 0.458), (s * 0.17, 0.458)], width=2)
+        elif name == "patches":
+            box(-0.125, 0.765, -0.045, 0.74, fill=(38, 40, 34))
+            box(0.05, 0.775, 0.11, 0.73, fill=(54, 66, 96), outline=(205, 190, 130))
+            line([(0.062, 0.752), (0.098, 0.752)], fill=(205, 190, 130), width=3)
+        elif name == "hemband":
+            hem = part.get("hem", 0.5)
+            for back in (False, True):
+                box(-0.5, hem + 0.035, 0.5, hem - 0.02, back, fill=rgb(color), outline=rgb(color))
+        elif name == "doublebreasted":
+            for back in (False,):
+                line([(0.075, 0.82), (0.075, part.get("hem", 0.53))])
+                for s in (1, -1):
+                    for k in range(4):
+                        x, y = px(s * 0.042, 0.755 - k * 0.055)
+                        d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=(52, 52, 58), outline=(20, 20, 24))
+        elif name == "epaulettes":
+            for back in (False, True):
+                for s in (1, -1):
+                    box(s * 0.085, 0.83, s * 0.165, 0.805, back, fill=(44, 48, 60))
         elif name == "wrap":
             line([(0.09, 0.79), (-0.11, 0.625)])
             line([(-0.09, 0.79), (-0.01, 0.705)])

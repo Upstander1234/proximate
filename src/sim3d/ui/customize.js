@@ -7,7 +7,7 @@ import { tintEyes } from "../people/irisTint.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
 import { createOutfitSlot } from "../people/playerOutfit.js";
-import { BASE_OUTFITS, MORE_OUTFITS, MORE_INDEX, SAME_AS, coversMore } from "../people/outfitIds.js";
+import { BASE_OUTFITS, MORE_OUTFITS, MORE_INDEX, SAME_AS, CARRIED, coversMore, coverBits } from "../people/outfitIds.js";
 import { ensureLook, FONT, INK } from "./look.js";
 import { publicUrl } from "../../publicUrl.js";
 
@@ -29,18 +29,19 @@ export const OUTFITS = [["tshirtjeans", "T-shirt and jeans"], ["breton", "Stripe
   ["polkadress", "Polka dot dress"], ["flannel", "Flannel and black jeans"], ["scrubsteal", "Teal scrubs"], ["emsuniform", "EMS uniform"],
   ...MORE_OUTFITS.filter(([id]) => !SAME_AS[id])]; // the rest load from their own files (people/playerOutfit.js)
 // tools/blender/outfits.json order: bit k of a vertex's second UV says outfit k covers it. The outfits in their
-// own files have a third UV, "hide2" (people/playerOutfit.js coversMore).
+// own files have a third UV, "hide2" (people/playerOutfit.js coversMore), or a mask in their file (cover).
 const OUTFITS_ORDER = BASE_OUTFITS;
 const full = new WeakMap();
-function hideCovered(meshes, outfit) {
-  const k = OUTFITS_ORDER.indexOf(outfit), j = MORE_INDEX.get(outfit) ?? -1;
+function hideCovered(meshes, outfit, cover = null) {
+  const k = OUTFITS_ORDER.indexOf(outfit), j = CARRIED.has(outfit) ? -1 : MORE_INDEX.get(outfit) ?? -1;
   for (const m of meshes) {
     if (/^MH_Hair/.test(m.material?.name ?? "") || !m.getVerticesData?.("uv2")) continue; // hair's second UV is its swing, not a cover mask
     if (!full.has(m)) full.set(m, Array.from(m.getIndices()));
-    const mask = m.getVerticesData(k >= 0 ? "uv2" : "uv3");
-    if (!mask || (k < 0 && j < 0)) { m.setIndices(full.get(m)); continue; }
+    const own = cover?.[/(?:^|_)(body|base_\d)(?:_primitive\d+)?$/.exec(m.name)?.[1]];
+    const mask = own ? null : m.getVerticesData(k >= 0 ? "uv2" : "uv3");
+    if (!own && (!mask || (k < 0 && j < 0))) { m.setIndices(full.get(m)); continue; }
     const all = full.get(m), keep = [];
-    const on = k >= 0 ? (i) => (Math.round(mask[2 * i]) >> k) & 1 : (i) => coversMore(mask[2 * i], mask[2 * i + 1], j);
+    const on = own ? coverBits(own) : k >= 0 ? (i) => (Math.round(mask[2 * i]) >> k) & 1 : (i) => coversMore(mask[2 * i], mask[2 * i + 1], j);
     for (let t = 0; t < all.length; t += 3) if (!(on(all[t]) && on(all[t + 1]) && on(all[t + 2]))) keep.push(all[t], all[t + 1], all[t + 2]);
     m.setIndices(keep);
   }
@@ -75,7 +76,13 @@ export function applyLook(meshes, root, look, outfits = null) {
   hideCovered(meshes, look.outfit);
   root.scaling.setAll(look.height);
   root.scaling.z *= -1; // the glTF loader's handedness flip
-  return outfits ? outfits.wear(look.body, look.outfit, look.shapes) : Promise.resolve([]);
+  if (!outfits) return Promise.resolve([]);
+  const { body, outfit } = look; // the customizer changes look while a file loads
+  return outfits.wear(body, outfit, look.shapes).then((worn) => {
+    const cover = outfits.coverFor(body, outfit); // null unless that file is the one now worn
+    if (cover) hideCovered(meshes, outfit, cover);
+    return worn;
+  });
 }
 
 /** Open the screen; resolves with the look when the player is done. opts.look starts from a given look (a

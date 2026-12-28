@@ -4,7 +4,7 @@
 // with the body's shape keys; the player models' hide2 cover mask; the id lists; the wardrobe and uniform rules.
 //   node src/scripts/verifyPlayerOutfit.mjs
 import fs from "node:fs";
-import { MORE_OUTFITS, MORE_INDEX, BASE_OUTFITS, SAME_AS, coversMore, hasOutfit3d, boneRemap } from "../sim3d/people/outfitIds.js";
+import { MORE_OUTFITS, MORE_INDEX, BASE_OUTFITS, SAME_AS, CARRIED, coversMore, coverBits, hasOutfit3d, boneRemap } from "../sim3d/people/outfitIds.js";
 import { outfitFromWardrobe, uniformFor, lifeLook, withLook3d, UNIFORM_3D } from "../sim3d/life/lifeLook.js";
 import { JOBS } from "../campaign/life.js";
 
@@ -37,7 +37,9 @@ const LIMIT = 25 * 1024 * 1024; // Cloudflare's limit for one file
 const spec = JSON.parse(fs.readFileSync(new URL("tools/blender/outfits_more.json", root)));
 const specIds = Object.keys(spec).filter((k) => !k.startsWith("_"));
 ok(JSON.stringify(specIds) === JSON.stringify(MORE_OUTFITS.map(([id]) => id)), "MORE_OUTFITS is outfits_more.json's order");
-ok(specIds.length <= 48, "hide2 holds 48 outfits");
+ok(specIds.length - CARRIED.size <= 48, "hide2 holds 48 outfits");
+for (const id of specIds) ok((spec[id].cover === "file") === CARRIED.has(id), `${id}: CARRIED_OUTFITS matches the spec's "cover"`);
+ok(coverBits(Buffer.from([0b10000001, 0b10]).toString("base64"))(7) === 1 && coverBits(Buffer.from([1, 2]).toString("base64"))(8) === 0, "a carried mask reads bit by bit");
 for (const [id, label] of MORE_OUTFITS) {
   if (!SAME_AS[id]) ok(spec[id].label === label, `${id}: label matches the spec`);
   ok(!/\u2014/.test(label), `${id}: no em dash in the label`);
@@ -104,7 +106,28 @@ for (const sex of ["f", "m"]) {
   const hide = player.read(bodyPr.attributes.TEXCOORD_2), pos = player.read(bodyPr.attributes.POSITION);
   const count = (j) => { let c = 0; for (let k = 0; k < hide.length; k += 2) c += coversMore(hide[k], hide[k + 1], j); return c; };
   const n = hide.length / 2;
-  for (const [id] of MORE_OUTFITS) { const c = count(MORE_INDEX.get(id)); ok(c > 0 && c < n, `player_${sex}: ${id} covers some skin (${c} of ${n})`); }
+  for (const [id] of MORE_OUTFITS) if (!CARRIED.has(id)) { const c = count(MORE_INDEX.get(id)); ok(c > 0 && c < n, `player_${sex}: ${id} covers some skin (${c} of ${n})`); }
+  // A carried mask is one bit per vertex in the player model's order, so a re-exported player model makes it
+  // stale: the skin it hides must lie within the garments' height, and none of the head.
+  const span = (a) => { let lo = Infinity, hi = -Infinity; for (let k = 1; k < a.length; k += 3) { lo = Math.min(lo, a[k]); hi = Math.max(hi, a[k]); } return [lo, hi]; };
+  for (const id of CARRIED) {
+    const f = glb(new URL(`public/models/player_${sex}_outfit_${id}.glb`, root));
+    const cover = f.json.nodes.map((q) => q.extras?.cover).find(Boolean);
+    ok(!!cover, `${sex} ${id}: carries its cover mask`);
+    if (!cover) continue;
+    const garments = f.json.nodes.filter((q) => q.mesh != null).map((q) => span(f.read(f.json.meshes[q.mesh].primitives[0].attributes.POSITION)));
+    const lo = Math.min(...garments.map((g) => g[0])), hi = Math.max(...garments.map((g) => g[1]));
+    for (const name of ["body", "base_0", "base_1"]) {
+      const node = player.json.nodes.find((q) => q.name === name);
+      const at = player.read(player.json.meshes[node.mesh].primitives[0].attributes.POSITION);
+      ok(Buffer.from(cover[name] ?? "", "base64").length === Math.ceil(at.length / 24), `${sex} ${id}: one bit per vertex of ${name}`);
+      const on = coverBits(cover[name] ?? "");
+      let c = 0, out = 0;
+      for (let k = 0; k < at.length / 3; k++) if (on(k)) { c++; if (at[3 * k + 1] < lo - 0.04 || at[3 * k + 1] > hi + 0.04) out++; }
+      if (name === "body") ok(c > 0 && c < at.length / 3, `${sex} ${id}: covers some skin (${c})`);
+      ok(out === 0, `${sex} ${id}: hides only ${name} skin its garments reach (${out} outside)`);
+    }
+  }
   ok(count(MORE_INDEX.get("bikini")) < count(MORE_INDEX.get("turnoutq")) / 3, `player_${sex}: a bikini covers far less than turnout gear`);
   ok(count(MORE_INDEX.get("tornshorts")) < count(MORE_INDEX.get("blazer")), `player_${sex}: shorts and a tee cover less than a blazer and slacks`);
   // The face is never covered (y is up in glTF; the head is the top eighth).
@@ -135,7 +158,8 @@ ok(outfitFromWardrobe({ top: { id: "breton:top" }, bottom: { id: "breton:bottom"
 ok(outfitFromWardrobe({ outer: { id: "blazer:outer" }, top: { id: "blazer__inner:top" } }) === "blazer", "the outer layer names the outfit");
 ok(outfitFromWardrobe({ dress: { id: "cheongsam:dress" } }) === "cheongsam", "a dress");
 ok(outfitFromWardrobe({ underwear: { id: "underwear:underwear" } }) === null, "underwear alone is no outfit");
-ok(outfitFromWardrobe({ top: { id: "chefedit:top" }, bottom: { id: "chefedit:bottom" } }) === null, "a drawing-only outfit falls back");
+ok(outfitFromWardrobe({ top: { id: "leather:top" }, bottom: { id: "leather:bottom" } }) === null, "a drawing-only outfit falls back");
+ok(outfitFromWardrobe({ outer: { id: "doctor:outer" }, top: { id: "doctor__inner:top" } }) === "doctor", "the doctor's coat from the wardrobe");
 ok(outfitFromWardrobe(undefined) === null, "no wardrobe");
 const jobUniforms = new Set(Object.values(JOBS).map((j) => j.uniform).filter(Boolean));
 for (const [k, v] of Object.entries(UNIFORM_3D)) ok(jobUniforms.has(k) && hasOutfit3d(v), `uniform ${k} -> ${v}`);

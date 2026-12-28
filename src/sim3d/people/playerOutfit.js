@@ -3,7 +3,7 @@
 // here it is loaded when worn and its garments are skinned to the person's own skeleton (by bone name), so it
 // bends, poses and takes the body sliders as the body does. The player model's "hide2" mask (glTF TEXCOORD_2,
 // Babylon "uv3") says which skin each of these outfits covers: index j of MORE_OUTFITS is bit j of u (j < 24)
-// or bit j - 24 of v.
+// or bit j - 24 of v. That mask is full: an outfit in CARRIED_OUTFITS brings its own, in its file's extras.
 import { LoadAssetContainerAsync, VertexBuffer } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 
@@ -30,43 +30,55 @@ function load(scene, url) {
  */
 export function createOutfitSlot(scene, body, { load: loader = (url) => load(scene, url), prefix = "" } = {}) {
   const worn = new Map(); // url -> meshes
-  let now = null, want = null;
+  const covers = new Map(); // url -> the file's own cover mask, if it has one
+  let now = null, want = null, on = null;
   const skel = body.skeleton;
+  const loading = new Map(); // url -> Promise, while a file is on its way
+  async function fetchIn(url) {
+    const c = await loader(url);
+    if (body.isDisposed()) return;
+    const carried = [...(c.meshes ?? []), ...(c.transformNodes ?? [])].find((n) => n.metadata?.gltf?.extras?.cover);
+    if (carried) covers.set(url, carried.metadata.gltf.extras.cover);
+    const inst = c.instantiateModelsToScene((n) => `${prefix}outfit_${n}`, false, { doNotInstantiate: true });
+    const own = inst.skeletons[0];
+    const map = own ? boneRemap(bonesOf(own, `${prefix}outfit_`), bonesOf(skel, prefix)) : [];
+    const meshes = inst.rootNodes.flatMap((r) => r.getChildMeshes(false)).filter((m) => m.getTotalVertices() > 0);
+    for (const m of meshes) {
+      for (const kind of [VertexBuffer.MatricesIndicesKind, VertexBuffer.MatricesIndicesExtraKind]) {
+        const idx = m.getVerticesData(kind);
+        if (!idx) continue;
+        const out = Array.from(idx, (k) => Math.max(0, map[k] ?? 0));
+        m.setVerticesData(kind, out, false, 4);
+      }
+      m.skeleton = skel;
+      m.parent = body.parent;
+      m.position.copyFrom(body.position);
+      m.rotationQuaternion = body.rotationQuaternion?.clone() ?? null;
+      m.rotation.copyFrom(body.rotation);
+      m.scaling.copyFrom(body.scaling);
+      m.isPickable = false;
+      m.setEnabled(false);
+    }
+    for (const r of inst.rootNodes) r.dispose(false); // the file's own rig: the garments have left it
+    own?.dispose();
+    worn.set(url, meshes);
+  }
   return {
     async wear(sex, id, shapes = {}) {
       if (!MORE_INDEX.has(id)) { this.hide(); return []; }
       const url = publicUrl(`/models/player_${sex}_outfit_${id}.glb`);
       want = url;
       if (!worn.has(url)) {
-        const c = await loader(url);
+        // One load a file: a second call while it loads (a slider being dragged) must not make a second set of
+        // garments, which nothing would ever take off again.
+        if (!loading.has(url)) loading.set(url, fetchIn(url).finally(() => loading.delete(url)));
+        await loading.get(url);
         if (body.isDisposed()) return [];
-        const inst = c.instantiateModelsToScene((n) => `${prefix}outfit_${n}`, false, { doNotInstantiate: true });
-        const own = inst.skeletons[0];
-        const map = own ? boneRemap(bonesOf(own, `${prefix}outfit_`), bonesOf(skel, prefix)) : [];
-        const meshes = inst.rootNodes.flatMap((r) => r.getChildMeshes(false)).filter((m) => m.getTotalVertices() > 0);
-        for (const m of meshes) {
-          for (const kind of [VertexBuffer.MatricesIndicesKind, VertexBuffer.MatricesIndicesExtraKind]) {
-            const idx = m.getVerticesData(kind);
-            if (!idx) continue;
-            const out = Array.from(idx, (k) => Math.max(0, map[k] ?? 0));
-            m.setVerticesData(kind, out, false, 4);
-          }
-          m.skeleton = skel;
-          m.parent = body.parent;
-          m.position.copyFrom(body.position);
-          m.rotationQuaternion = body.rotationQuaternion?.clone() ?? null;
-          m.rotation.copyFrom(body.rotation);
-          m.scaling.copyFrom(body.scaling);
-          m.isPickable = false;
-          m.setEnabled(false);
-        }
-        for (const r of inst.rootNodes) r.dispose(false); // the file's own rig: the garments have left it
-        own?.dispose();
-        worn.set(url, meshes);
       }
       if (want !== url) return now ?? [];
       for (const [u, ms] of worn) for (const m of ms) m.setEnabled(u === url);
       now = worn.get(url);
+      on = url;
       this.shape(shapes);
       return now;
     },
@@ -78,7 +90,9 @@ export function createOutfitSlot(scene, body, { load: loader = (url) => load(sce
       }
     },
     get meshes() { return now ?? []; },
-    hide() { want = null; for (const ms of worn.values()) for (const m of ms) m.setEnabled(false); now = null; },
-    dispose() { for (const ms of worn.values()) for (const m of ms) m.dispose(); worn.clear(); now = null; },
+    /** What the worn file hides of the body, by mesh name ({ body, base_0, base_1 }), or null. */
+    coverFor(sex, id) { const url = publicUrl(`/models/player_${sex}_outfit_${id}.glb`); return on === url ? covers.get(url) ?? null : null; },
+    hide() { want = null; on = null; for (const ms of worn.values()) for (const m of ms) m.setEnabled(false); now = null; },
+    dispose() { for (const ms of worn.values()) for (const m of ms) m.dispose(); worn.clear(); covers.clear(); now = null; on = null; },
   };
 }
