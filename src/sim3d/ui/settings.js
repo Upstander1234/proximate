@@ -3,6 +3,7 @@
 // distance is not here: pauseMenu.js keeps its own.
 
 import { isTouchDevice } from "./touchControls.js";
+import { speechRecognitionAvailable } from "../../hooks/useVoiceCommands.js";
 
 export const SETTINGS_KEY = "proximate3d.settings";
 
@@ -10,6 +11,7 @@ export const SETTINGS_KEY = "proximate3d.settings";
 export const GROUPS = { game: "Game", graphics: "Graphics", audio: "Audio", controls: "Controls", access: "Accessibility" };
 
 // touch: only offered on a phone or tablet. keys: only offered with a keyboard.
+// speech: only offered where the browser has speech recognition.
 export const SPEC = {
   // How a finished call is looked back over (call/review.js); the review screen can switch it too.
   callReview: { group: "game", label: "Call review", choices: ["debrief", "replay", "story"], def: "debrief" },
@@ -29,6 +31,8 @@ export const SPEC = {
   // Off by default: the owner's notes have no score under a call (owner, 2026-12-21: music is a setting).
   backgroundMusic: { group: "audio", label: "Background music", toggle: true, def: false },
   musicVolume: { group: "audio", label: "Music volume", min: 0, max: 1, step: 0.05, def: 0.5 },
+  // The 2D game's open microphone for spoken commands (call/voiceCommands.js). Off until asked for.
+  handsFreeVoice: { group: "controls", label: "Hands-free voice commands (uses the browser's speech service)", toggle: true, def: false, speech: true },
   mouseSensitivity: { group: "controls", label: "Look sensitivity", min: 0.25, max: 3, step: 0.05, def: 1, unit: "x" },
   invertLook: { group: "controls", label: "Invert looking up and down", toggle: true, def: false },
   tapToHurry: { group: "controls", label: "Tap Shift to hurry, instead of holding it", toggle: true, def: false, keys: true },
@@ -132,7 +136,7 @@ export function settingsRows(store, doc = document, touch = isTouchDevice()) {
     head.textContent = title;
     out.push(head);
     for (const [key, s] of Object.entries(SPEC)) {
-      if (s.group !== group || (s.touch && !touch) || (s.keys && touch)) continue;
+      if (s.group !== group || (s.touch && !touch) || (s.keys && touch) || (s.speech && !speechRecognitionAvailable())) continue;
       out.push(settingRow(store, key, s, v, doc));
     }
   }
