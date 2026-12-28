@@ -90,7 +90,6 @@ Which list an item sits in is an estimate.
 ### Scene safety and the crew
 - Police when a scene is unsafe.
 - More sharps than one syringe, eye protection that does something, follow-up after a needlestick.
-- Darkness judged from the light actually on the patient.
 - Jolts that restart bleeding or dislodge a tube. Nothing in the game produces a jolt yet.
 - Which way a patient visibly rolls is reasoned in the code, not yet seen on screen.
 
