@@ -36,6 +36,8 @@ export function bodySites(patient) {
     // Hand places on the head, a little off the skin (head frame: y up the face, z out of it).
     forehead: on(j.Head, 0, 0.125, 0.12), chin: on(j.Head, 0, -0.065, 0.085),
     jawL: on(j.Head, 0.072, -0.03, 0.03), jawR: on(j.Head, -0.072, -0.03, 0.03),
+    // Over the ears, where the head is held in line, and a point past the crown to kneel level with.
+    earL: on(j.Head, 0.082, 0.06, 0.01), earR: on(j.Head, -0.082, 0.06, 0.01), crown: on(j.Head, 0, 0.3, 0),
   };
 }
 
@@ -56,6 +58,8 @@ export function taskHands(id, s, t, p, squeeze) {
     const eye = Math.sin(t * 2.2) > 0 ? s.eyeL : s.eyeR;
     return { at: s.eyeL, hands: [near(eye, 0, 0.11, 0), near(s.eyeR, 0, 0.045, -0.02)], key: "head", light: eye };
   }
+  // Holding the head in line: from the top end, a hand over each ear, well clear of the neck.
+  if (id === "cspine") return { at: s.crown, hands: [s.earL, s.earR], key: "head" };
   // Bag and mask: one hand seals the mask, the other works the bag above it.
   return { at: s.mouth, hands: [near(s.mouth, 0, 0.07, 0), near(s.mouth, 0, 0.2 - 0.05 * squeeze, 0).addInPlace(s.chest.subtract(s.mouth).normalize().scale(-0.12))], key: "head", bag: true };
 }

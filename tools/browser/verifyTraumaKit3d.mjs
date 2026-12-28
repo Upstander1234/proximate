@@ -13,13 +13,13 @@ const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? 
 const b = await chromium.launch({ headless: true, executablePath: process.env.PROXIMATE_CHROMIUM || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const errs = [];
 let pg;
-async function onScene(scen) {
+async function onScene(scen, base = BASE) {
   await pg?.close();
   pg = await b.newPage({ viewport: { width: 1000, height: 640 } });
   pg.setDefaultTimeout(240000);
   pg.on("pageerror", (e) => errs.push(e.message));
   pg.on("console", (m) => m.type() === "error" && errs.push(m.text()));
-  await pg.goto(BASE + scen, { waitUntil: "load" });
+  await pg.goto(base + scen, { waitUntil: "load" });
   await pg.waitForFunction(() => window.__proximate3d?.sceneUi && window.__proximate3d?.scenePeople?.patient, null, { timeout: 240000 });
   await pg.keyboard.press("KeyF");
   await pg.waitForFunction(() => window.__proximate3d.foot.active);
@@ -70,6 +70,61 @@ const ITEMS = {
       await shot(`splint-${loc}-after`);
       check(`${scen}: it is not offered again`, !(await offered()).includes(`trauma_splint_${loc}`));
     }
+  },
+  async collar() {
+    await onScene("fall", BASE.replace("map=slice&", "")); // a roadside call: the slice map has no road for it
+    const list = await offered();
+    check("fall: a collar and a head hold are offered", list.includes("trauma_collar") && list.includes("trauma_head_hold"), list.join(" "));
+    // The partner has to be out of the ambulance and at the patient before they take the head. The
+    // player was put there without driving, so the partner is too.
+    await pg.evaluate(() => {
+      const d = window.__proximate3d, at = d.scenePeople.patient.joints.Spine.getAbsolutePosition(), q = d.partnerPerson.root.position;
+      q.x = at.x - 1.5; q.z = at.z + 0.5; q.y = d.scenePeople.patient.root.position.y;
+    });
+    for (let i = 0; i < 40 && !(await offered()).includes("trauma_head_release"); i++) {
+      await pg.evaluate(() => window.__proximate3d.trauma.actions()[0].children().find((c) => c.id === "trauma_head_hold")?.run());
+      await pg.waitForTimeout(3000);
+    }
+    check("the partner takes the head", (await offered()).includes("trauma_head_release"));
+    await pg.waitForTimeout(8000);
+    await run("trauma_collar");
+    await pg.waitForTimeout(1500);
+    await shot("collar-1-in-hands");
+    let s = await tool();
+    const need = s.need;
+    await click();
+    s = await tool();
+    check("a click puts it round the neck at the smallest size", s.wrapped && s.size === 0, JSON.stringify(s));
+    const tighten = async () => { await pg.mouse.down(); await pg.waitForTimeout(250); await drag([[0, 90], [0, 70]]); await pg.mouse.up(); await pg.waitForTimeout(400); };
+    if (need !== 0) {
+      await tighten();
+      await shot("collar-2-wrong-size");
+      check("the wrong size does not count", await given("cCollar") === 0);
+      await putDown();
+      await run("trauma_collar");
+      await pg.waitForTimeout(1500);
+    } else {
+      await putDown();
+      await run("trauma_collar");
+      await pg.waitForTimeout(1500);
+    }
+    // Draw the chin support out, toward the head as it lies on the screen.
+    await pg.mouse.down(); await pg.waitForTimeout(250);
+    for (let i = 0; i < 20 && (await tool()).size < need; i++) await pg.evaluate(() => { const t = window.__proximate3d.trauma.tool; for (const [x, y] of [[30, 0], [-30, 0], [0, 30], [0, -30]]) { const before = t.state.size; t.drag(x, y); if (t.state.size < before) t.drag(-x, -y); if (t.state.size >= t.state.need) return; } });
+    await pg.mouse.up(); await pg.waitForTimeout(400);
+    s = await tool();
+    check("drawn out to the neck's size, still in the hands", s.size === need && !s.wrapped, JSON.stringify(s));
+    await click();
+    check("round the neck, nothing reaches the engine until it is strapped", (await tool()).wrapped && await given("cCollar") === 0);
+    await tighten();
+    s = await tool();
+    check("snug at the right size, it holds and is given once", s.holds && s.given && await given("cCollar") === 1, JSON.stringify(s));
+    await shot("collar-3-on");
+    await putDown();
+    await shot("collar-4-after");
+    check("the head was held, so it did not roll", await pg.evaluate(() => window.__proximate3d.sceneUi && window.__proximate3d.call.log.every((l) => !l.text.startsWith("The head rolls"))));
+    const after = await offered();
+    check("it is not offered again, and the partner can let go", !after.includes("trauma_collar") && after.includes("trauma_head_release"), after.join(" "));
   },
 };
 

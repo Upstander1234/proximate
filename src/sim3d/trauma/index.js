@@ -6,21 +6,27 @@ import { createBlood } from "./blood.js";
 import { createPressureTool } from "./pressure.js";
 import { createTourniquetTool } from "./tourniquet.js";
 import { createSplintTool } from "./splint.js";
+import { createCollarTool } from "./collar.js";
 import { giveDose } from "../../physiology.js";
 import { remeasure } from "./sites.js";
-import { bleedingWounds, packable, splintable, LIMBS, SITE_NAME } from "./rules.js";
+import { bleedingWounds, packable, splintable, collarIndicated, COLLAR_HEIGHTS, LIMBS, SITE_NAME } from "./rules.js";
 
 /**
  * gate(item): why the thing cannot be done for want of its bag, or null (call/loadCarry.js ids).
  * sceneUi: the feed, the call record, and whatever else has the player's hands.
+ * crew: the partner who can hold the head, { name, holding(), busy(), hold(), release() }, or null.
  */
-export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, signal }) {
+export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, crew = null, signal }) {
   const wounds = bleedingWounds(runtime.patient?._conditions);
   const fractures = splintable(runtime.patient?._conditions, runtime.scenario?.S?.condition);
   const blood = createBlood({ scene, patient, wounds });
   const closeUp = createCloseUp({ scene, canvas, handsOn, signal, patient });
   const tools = new Map();   // one per wound and kind, so a half-packed wound stays half packed
   const done = new Set();    // "press:legR", "pack:legR", "tq:legR"
+  const spine = collarIndicated(runtime.patient?._conditions);
+  // Which collar setting this neck takes, drawn as in the 2D procedure.
+  const neckSize = Math.floor(Math.random() * COLLAR_HEIGHTS.length);
+  let headMoved = false;
 
   /** Both hands are needed: let go of the head and set the mask down. */
   function freeHands() {
@@ -59,11 +65,49 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     sceneUi.note(`The splint holds the ${limb.name} still.`);
   }
 
+  /** The collar is round the neck: with nobody holding the head, it moves. */
+  function collarRound() {
+    if (!crew || crew.holding()) return;
+    headMoved = true;
+    sceneUi.note("The head rolls as the back of the collar goes under the neck.");
+  }
+
+  function collared() {
+    done.add("collar:neck");
+    runtime.give("cCollar");
+    runtime.state.done.cCollar = 1;
+    sceneUi.record("procedure", { id: "cCollar", headMoved });
+    sceneUi.note("The collar sits snug under the chin.");
+  }
+
+  function holdHead() {
+    sceneUi.freeHands?.();
+    if (!crew.hold()) return;
+    runtime.give("cspine");
+    runtime.state.done.cspine = 1;
+    sceneUi.record("procedure", { id: "cspine" });
+  }
+
+  function collars() {
+    if (!spine) return [];
+    const out = [];
+    if (crew) {
+      if (crew.busy()) out.push({ id: "trauma_head_release", label: `Have ${crew.name} let go of the head`, run: () => crew.release() });
+      else if (!done.has("collar:neck")) out.push({ id: "trauma_head_hold", label: `Have ${crew.name} hold the head`, run: holdHead });
+    }
+    if (!done.has("collar:neck")) {
+      const why = gate("cCollar");
+      out.push({ id: "trauma_collar", label: "Put on a neck collar", ...(why ? { disabled: true, reason: why } : {}), run: () => open("collar", { loc: "neck" }) });
+    }
+    return out;
+  }
+
   function open(kind, wound) {
     const key = `${kind}:${wound.loc}`;
     let tool = tools.get(key);
     if (!tool) {
-      tool = kind === "tq" ? createTourniquetTool({ scene, patient, handsOn, wound, onClip: () => tourniquetOn(wound) })
+      tool = kind === "collar" ? createCollarTool({ scene, patient, handsOn, need: neckSize, onWrap: collarRound, onHold: collared, say: sceneUi.note })
+        : kind === "tq" ? createTourniquetTool({ scene, patient, handsOn, wound, onClip: () => tourniquetOn(wound) })
         : kind === "splint" ? createSplintTool({ scene, patient, handsOn, wound, onHold: () => splinted(wound), say: sceneUi.note })
         : createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound) });
       tool.loc = wound.loc; tool.kind = kind;
@@ -82,7 +126,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   }
 
   function entries() {
-    return [...bleeds(), ...splints()];
+    return [...bleeds(), ...splints(), ...collars()];
   }
 
   function bleeds() {

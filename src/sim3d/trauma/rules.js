@@ -169,3 +169,30 @@ export function createSplint(length) {
     },
   };
 }
+
+// ── Cervical collar ─────────────────────────────────────────────────────
+/** Spinal control goes with any injury the conditions declare: the 2D game's own rule for a collar. */
+export const collarIndicated = (conditions = []) => conditions.some((c) => Object.keys(c?.wounds ?? {}).length > 0);
+// Chin support height of the adjustable collar at its three settings, meters. [A]
+export const COLLAR_HEIGHTS = [0.06, 0.075, 0.09];
+// Drag that moves the chin support one setting, pixels. A feel setting.
+export const COLLAR_STEP_PX = 90;
+// How tight the strap may be, as a share of the pull: the 2D procedure's own window (collarSnug).
+export const COLLAR_SNUG_MIN = 0.37, COLLAR_SNUG_MAX = 0.73;
+
+/** A collar on one patient whose neck takes setting `need`: sized, put round the neck, strapped. */
+export function createCollar(need) {
+  let setting = 0, wrapped = false, snug = 0;
+  return {
+    need,
+    get size() { return Math.round(setting); }, get height() { return COLLAR_HEIGHTS[Math.round(setting)]; },
+    get wrapped() { return wrapped; }, get snug() { return snug; },
+    /** Pull the chin support out (positive) or push it in. Fixed once the collar is on. */
+    adjust(px) { if (!wrapped) setting = Math.max(0, Math.min(COLLAR_HEIGHTS.length - 1, setting + px / COLLAR_STEP_PX)); },
+    wrap() { wrapped = true; },
+    pull(px) { if (wrapped) snug = Math.max(0, Math.min(1, snug + px / STRAP_PX)); },
+    get fits() { return Math.round(setting) === need; },
+    /** On, the right size, and neither slack nor cutting. */
+    get holds() { return wrapped && this.fits && snug >= COLLAR_SNUG_MIN && snug <= COLLAR_SNUG_MAX; },
+  };
+}
