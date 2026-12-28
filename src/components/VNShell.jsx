@@ -9,7 +9,8 @@
 // called as plain functions), so hooks here are unconditional per React's
 // own rules and don't need the "funnel everything through setG" workaround
 // App.jsx's inline phase branches use for the same reason.
-import { useState, useEffect } from "react";
+import { useState, useEffect, useContext, useId } from "react";
+import { VnViewContext } from "./vnView.js";
 import { VN_MIN_HEIGHT } from "./aiStatus.js";
 import { C, MONO } from "../theme.js";
 import { onImgError, posePath, realArt } from "../assets.js";
@@ -19,10 +20,11 @@ import { onImgError, posePath, realArt } from "../assets.js";
 // content (VNBox below) still renders in normal flow on top of it, so it
 // gets Shell's usual margins without needing its own layout system.
 export function VNBackdrop({ bg, dim = 0.32 }) {
+  const vn = useContext(VnViewContext);
+  const painting = <img src={bg} onError={onImgError} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />;
   return (
     <div aria-hidden style={{ position: "fixed", inset: 0, zIndex: 0, pointerEvents: "none" }}>
-      <img src={bg} onError={onImgError} alt=""
-        style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      {vn ? <vn.View bg={bg} fallback={painting} /> : painting}
       <div style={{ position: "absolute", inset: 0,
         background: `linear-gradient(180deg, rgba(6,8,10,${dim}) 0%, rgba(6,8,10,${dim * 0.6}) 35%, rgba(6,8,10,0.88) 78%, rgba(4,5,6,0.96) 100%)` }} />
     </div>
@@ -73,9 +75,19 @@ export function VNBox({ label, children, wide, style }) {
 // `src` is ignored in that case. Every existing NPC call site is unaffected
 // — none of them pass `layers`, so they all still take the plain `src` path
 // exactly as before.
-export function VNSprite({ src, layers, side = "center", faded = false, pose = null }) {
+export function VNSprite({ src, layers, side = "center", faded, pose = null }) {
   const layerSrcs = Array.isArray(layers) ? layers.filter(Boolean) : [];
-  if (!src && !layerSrcs.length) return null;
+  // In 3D the player is the camera (their sprite passes `layers`) and a character portrait becomes a
+  // person in the room. Other pictures, such as a video still, are drawn as usual.
+  const vn = useContext(VnViewContext), id = useId();
+  const inRoom = !!vn && (layers !== undefined || !!src?.includes("/portraits/"));
+  useEffect(() => {
+    // `faded` is only passed for someone on the other end of a phone call: they are not in the room.
+    if (!vn || !inRoom || layers !== undefined || faded !== undefined) return undefined;
+    vn.store.report(id, { sprite: src });
+    return () => vn.store.remove(id);
+  }, [vn, inRoom, layers, faded, src, id]);
+  if (inRoom || (!src && !layerSrcs.length)) return null;
   const justify = side === "left" ? "flex-start" : side === "right" ? "flex-end" : "center";
   const filterStyle = { filter: faded ? "brightness(0.55) saturate(0.65)" : "drop-shadow(0 14px 30px rgba(0,0,0,0.55))",
     opacity: faded ? 0.7 : 1, transition: "filter .25s, opacity .25s" };
@@ -169,6 +181,15 @@ export function VNDialogue({ lines, onDone, doneLabel = "Continue", onLineChange
   const [i, setI] = useState(0);
   const line = lines[i];
   const isLast = i >= lines.length - 1;
+  // In 3D, everyone with a line stands in the room and the one talking is picked out.
+  const vn = useContext(VnViewContext), id = useId();
+  const speakers = lines.map((l) => l.speaker).filter(Boolean).join("\n");
+  const current = line?.speaker ?? null;
+  useEffect(() => {
+    if (!vn) return undefined;
+    vn.store.report(id, { speakers: speakers ? speakers.split("\n") : [], current });
+    return () => vn.store.remove(id);
+  }, [vn, id, speakers, current]);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: see comment above
   useEffect(() => { onLineChange && onLineChange(lines[0], 0); }, []);
   const advance = () => {
