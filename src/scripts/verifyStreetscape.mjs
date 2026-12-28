@@ -19,7 +19,8 @@ for (const [type, width] of [["local", 11], ["arterial", 22]]) {
     ok(`${label}: something stands on the street`, props.length > 10);
     ok(`${label}: cars park`, cars.length > 0);
     ok(`${label}: every prop is on the sidewalk, off the roadway and off the walking line`,
-      props.every((p) => Math.abs(p.z) > half && Math.abs(p.z) < half + WALK_IN - 0.3 - 0.29));
+      props.every((p) => ["manhole", "drain"].includes(p.k) ? Math.abs(p.z) < half
+        : Math.abs(p.z) > half && Math.abs(p.z) < half + WALK_IN - 0.3 - 0.29));
     ok(`${label}: every car is wholly inside its parking lane`, cars.every((c) => {
       const w = CAR_SIZE[c.kind].w / 2, off = Math.abs(c.z);
       return off + w <= half - 0.05 && off - w >= half - PARK_W - 0.2;
@@ -31,6 +32,14 @@ for (const [type, width] of [["local", 11], ["arterial", 22]]) {
     ok(`${label}: right-hand parking`, cars.every((c) => Math.abs(Math.sin(c.yaw) - (c.z < 0 ? 1 : -1)) < 0.01));
     ok(`${label}: the same road plans the same way twice`, JSON.stringify(planStreet(r)) === JSON.stringify(planStreet(r)));
   }
+}
+{
+  const seen = new Set();
+  for (let i = 0; i < 20; i++) for (const zone of ["residential", "downtown", "commercial", "campus"]) {
+    for (const p of planStreet(road({ id: `c${i}${zone}`, zone })).props) seen.add(p.face ?? p.k);
+  }
+  for (const k of ["speed", "hours", "noPark", "cabinet", "bollard", "rack", "manhole", "drain"]) ok(`curb details: ${k} turns up`, seen.has(k));
+  for (const face of ["speed", "hours", "noPark"]) ok(`sign ${face}: finite shape`, propPieces({ k: "sign", face, mph: 25, v: 1 }).every((q) => q.b.every(Number.isFinite)));
 }
 ok("a space is long enough for the longest car", Object.values(CAR_SIZE).every((s) => s.len < PARK_SPACE - 0.4));
 for (const [type, width] of [["lane", 5.5], ["shoppingStreet", 8]]) {

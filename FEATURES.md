@@ -181,6 +181,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Painted street lines follow the lanes the cars drive in, end at stop lines, carry on across bridge ends, and stay on top of the road across the whole city.
 - Faster frames at the default graphics: shadows are drawn only for what can fall in view of each shadow map (about nine tenths fewer shadow draw calls, same picture).
 - Lots behind the sidewalk are fenced by district (picket fences, hedges, low walls, iron railings, chain link), and works yards hold pallets, drums, dumpsters, containers, transformers and barriers, all at real sizes, with every doorway left clear.
+- Curb details: speed limit, 2 hour parking and no parking signs, manhole covers, storm drain grates, equipment cabinets, bollards, and bike racks with bikes, at real sizes and placed by district.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
 - Its patient box has a stocked cabinet run behind clear sliding doors, a three-place squad bench with belts, a wall of oxygen outlets and suction, grab rails, a sharps box, an extinguisher and a floor you can see.

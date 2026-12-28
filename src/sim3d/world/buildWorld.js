@@ -26,7 +26,7 @@ import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
 import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
 import { KNOCKABLE, KNOCK_MPS, inPath } from "../../world/gravity.js";
 import { planFill, FILL_REACH, FILL_VIEW } from "./streetFill.js";
-import { PARK_W, parkingOn, CAR_SIZE, travelWidth } from "./streetRules.js";
+import { PARK_W, parkingOn, CAR_SIZE, travelWidth, ROAD_Y } from "./streetRules.js";
 import { slabRuns } from "./sidewalkCut.js";
 import { STEP_GROUP } from "../player/onFoot.js";
 import { SIDEWALK_WIDTH_M, CURB_HEIGHT_M } from "../../world/units.js";
@@ -42,7 +42,7 @@ const SIDEWALK_W = SIDEWALK_WIDTH_M, CURB_H = CURB_HEIGHT_M;
 // depth-buffer steps (LAYER_DEPTH), which keeps the order at any distance. Roads lie over land cover.
 // Paint stands 12 mm proud of the road: at 2 mm it sank into the asphalt kilometers from the map's
 // origin, where 32-bit vertex positions are coarser.
-const LAND_Y = 0.003, ROAD_Y = 0.006, PAD_Y = 0.007, MARK_H = 0.012;
+const LAND_Y = 0.003, PAD_Y = 0.007, MARK_H = 0.012;
 const STOP_LINE_AT = 0.5; // m from the edge of the intersection pad to the stop line
 const FIELD_CELL = 60; // m: fields are laid in squares no longer than this
 const LAYER_DEPTH = {
