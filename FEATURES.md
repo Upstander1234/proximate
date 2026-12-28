@@ -88,6 +88,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## Story mode in 3D
 
+- Every Zero-To-Hero chapter line is written (chapters 2 to 10), replacing the placeholders.
 - Every story location has a place in the city.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
 - One save shared with the 2D game, and a written review after a shift.

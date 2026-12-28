@@ -7422,7 +7422,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="EMR SCHOOL — FIRST DAY OF CLASS"/>
       <VNBox wide>
         <VNDialogue key="ch2Intro" doneLabel="What now?" onLineChange={vnLineChange(setG)} lines={[
-            {text:`*Placeholder — a real classroom: a mannequin on the table, ${emr.name} a few seats over.*`},
+            {text:`The classroom smells like alcohol wipes. There's a mannequin on the table and ${emr.name} a few seats over, already doodling on the handout.`},
             {speaker:instr.name,text:"\"Forty-eight hours over the next six weeks. That's not a lot of time to learn to keep someone alive until help that's better equipped than you shows up, because that's the whole job description at this level. You are not the definitive treatment. You are the bridge. Get comfortable with that.\""},
           ]} onDone={rollFundingCut}/>
       </VNBox>
@@ -7434,7 +7434,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="PRACTICE SCENARIOS"/>
       <VNBox wide>
         <VNDialogue key="ch2Practice" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — the EMR program's own zero-stakes practice scenarios: CPR/AED, bleeding control, splinting, recovery position, OPA insertion once the course reaches airway week (design doc §2.2/§1.6.11).*"},
+            {text:"Practice scenarios. CPR and AED until your arms ache, direct pressure and tourniquets, recovery position, then airway week and your first OPA. Nothing here is real, which is the point."},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh2Classmate"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -7444,11 +7444,11 @@ export default function App({onHome,onOpen3d,embed}={}){
     const emr={...CH2_CAST.classmateEmr,name:campaignName(g,CH2_CAST.classmateEmr.relId)};
     const OPTIONS=[
       {id:"warm",label:`"You seem like you've got this down already. Done something like this before?"`,
-        response:`${emr.name} laughs, a little sheepish. "*Placeholder — he admits he's retaking the course after failing once elsewhere (design doc §2.3's own grounding-scene note — the ${'`wet_behind_the_ears`'} achievement's framing, not a shame marker).*"`,delta:5},
+        response:`${emr.name} laughs, a little sheepish. "Honestly? I've taken this before. Failed the skills station last spring. So if I look calm, it's because I already know exactly how it goes wrong."`,delta:5},
       {id:"guarded",label:`"Just trying to get through the material, honestly."`,
         response:`${emr.name} nods. "Fair enough. No judgment."`,delta:1},
       {id:"banter",label:`"Think either of us is walking out of here able to actually save someone?"`,
-        response:`${emr.name} grins. "*Placeholder — a light, nervous-energy joke about the mannequin's questionable CPR feedback.*"`,delta:3},
+        response:`${emr.name} grins. "If that mannequin's clicker is anything to go by, I've saved him forty times. He has not thanked me once."`,delta:3},
     ];
     const chosen=OPTIONS.find(o=>o.id===g.ch2ClassmateChoice);
     const choose=(o)=>setG(s=>({...s,ch2ClassmateChoice:o.id,
@@ -7458,7 +7458,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNBox wide>
         {!g.ch2ClassmateTalked
           ?<VNDialogue key="ch2ClassmateIntro" doneLabel="Say something" onLineChange={vnLineChange(setG)} lines={[
-              {text:`*Placeholder — a study-session moment with ${emr.name} (design doc §2.3).*`},
+              {text:`Late study session. ${emr.name} has flash cards spread across the whole break room table and moves a stack so you can sit.`},
             ]} onDone={()=>setG(s=>({...s,ch2ClassmateTalked:1}))}/>
           :!chosen
             ?<div className="flex flex-col gap-2">
@@ -7505,7 +7505,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="EMR CERTIFICATION EXAM"/>
       <VNBox wide>
         <VNDialogue key={`ch2Exam-${attempts}`} doneLabel="Take the exam" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — 5 EMR-scope field scenarios plus a written component: scene safety, BSI/PPE, basic anatomy terminology, an EMR scope-of-practice boundary question, and a CPR/AED ratio-and-sequence question (design doc §2.5).*"},
+            {text:"Five field scenarios and a written test. Scene safety, PPE, basic anatomy, where an EMR's job stops, and CPR ratios in the right order."},
             {text:attempts>0?`(This is attempt ${attempts+1}. A short remediation stretch behind you.)`:"(Deep breath. First real cert exam of your life.)"},
           ]} onDone={run}/>
       </VNBox>
@@ -7523,15 +7523,14 @@ export default function App({onHome,onOpen3d,embed}={}){
         {outcome==="pass"&&<>
           <div style={{fontSize:16,fontWeight:600,color:C.hr}}>Pass. You're EMR certified.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — a real certification-day beat, not a form letter (design doc §2.5).*</div>
+            The instructor reads your name, hands you the card, and shakes your hand a second longer than needed. "Don't let it get dusty," they say. You read it twice on the walk out.</div>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh2Departure"}))} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Continue</button>
         </>}
         {outcome==="fail"&&<>
           <div style={{fontSize:16,fontWeight:600,color:C.red}}>Not this time.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — a 24-hour remediation beat, narrated as a study weekend (design doc §1.6.3). Not
-            locked out — you keep working PATROL shifts and can retake whenever you're ready.*</div>
+            You spend the weekend with the textbook open and a friend playing patient on the floor. You're not locked out. PATROL still needs you on shift, and you can retake the exam whenever you're ready.</div>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh2ExamPrep"}))} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>Retake the exam</button>
         </>}
@@ -7555,7 +7554,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="A TURNING POINT"/>
       <VNBox wide>
         <VNDialogue key="ch2Departure" doneLabel="What now?" onLineChange={vnLineChange(setG)} lines={[
-            {speaker:partnerFirst,text:`*Placeholder — ${partnerFirst} tells you they're leaving PATROL: a job at the outdoor rec center, teaching kayaking. Realistic, not a contrived exit (design doc §2.6) — a genuinely common trajectory, not a failure.*`},
+            {speaker:partnerFirst,text:`"So, I wanted you to hear it from me. The outdoor rec center offered me a job teaching kayaking, and I said yes. I'm not burned out. I just want to be on the water while I can."`},
           ]} onDone={()=>{}}/>
         <div className="flex flex-col gap-2 mt-5">
           <button onClick={()=>finish("quiet")} className="text-left px-4 py-3 rounded"
@@ -7563,7 +7562,7 @@ export default function App({onHome,onOpen3d,embed}={}){
             A quiet, appreciative goodbye. Wish them well.</button>
           {bittersweetEligible&&<button onClick={()=>finish("bittersweet")} className="text-left px-4 py-3 rounded"
             style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.hr}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
-            *Placeholder — a bittersweet, more-than-friends beat, gated on the friendship built over the Prologue/Ch.1.*</button>}
+            "Before you go: I'm going to miss this more than the job. I'm going to miss you. Come find me on the river."</button>}
         </div>
       </VNBox>
     </VNScene></Shell>);
@@ -7574,8 +7573,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="END OF CHAPTER 2"/>
       <VNBox wide>
         <VNDialogue key="ch2End" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a closing beat: EMR-certified, a familiar partner gone, the station a little different now.*"},
-            {text:"*Placeholder — connective text into Chapter 3 (Fork in the Road: PATROL or Volunteer Fire).*"},
+            {text:"EMR certified, and the partner who showed you the ropes is gone. The station sounds a little different now."},
+            {text:"Then your supervisor asks you to stop by the office. There's a choice to make about where you go from here."},
           ]} onDone={()=>setG(s=>({...s,ch2Done:1,phase:"campaignCh3Intro"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -7671,9 +7670,9 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="NORTHWOOD PATROL — EMR"/>
       <VNBox wide>
         <VNDialogue key="ch3Patrol" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — with EMR certification, campus-scope calls widen for real: still institutionally Layperson-adjacent, but EMR-scope interventions PATROL previously deferred to arriving EMS are now yours to give, starting this shift (design doc §3.2).*"},
-            {text:"*Placeholder — and you're off the ground: pick up the e-bike or the golf cart next time you head out, instead of walking the quad on foot. Either one covers the campus faster than walking ever did (design doc §3.2).*"},
-            {text:"*Placeholder — a mentoring beat: some shifts, you're leading a rookie of your own now — a small mirror of the crew-task delegation system, not new machinery.*"},
+            {text:"First shift with the card in your pocket. The same campus, but the things you used to wait for the ambulance to do are now yours to start."},
+            {text:"There's an e-bike and a golf cart parked by the door with your name on the sign-out sheet. No more crossing the quad on foot."},
+            {text:"Some shifts now you're the senior one, walking a brand new volunteer through the radio and telling them it's fine to be nervous."},
           ]} onDone={finish}/>
       </VNBox>
     </VNScene></Shell>);
@@ -7693,8 +7692,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="VOLUNTEER FIRE — ENGINE 42"/>
       <VNBox wide>
         <VNDialogue key="ch3Fire" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:`*Placeholder — Engine 42, older than some of the members. ${partner.name} is your new partner; ${chief.name} runs a good house (design doc §3.3).*`},
-            {text:"*Placeholder — basic fire-suppression skill checks, kept genuinely minor — texture for the setting and the relationships, not a second simulator.*"},
+            {text:`Engine 42 is older than some of the people who ride it. ${partner.name} tosses you a pair of gloves and says you're partners now. ${chief.name} runs a good house.`},
+            {text:"Hose lays, ladder carries, air packs. Enough fire work to be safe on a scene, and a lot of coffee with the crew afterward."},
             {text:`${chief.name}: "Nobody joins a volunteer house for the money. You already know that part."`},
           ]} onDone={finish}/>
       </VNBox>
@@ -7706,8 +7705,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="END OF CHAPTER 3"/>
       <VNBox wide>
         <VNDialogue key="ch3End" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a closing beat naming the path taken and what it's already changed.*"},
-            {text:"*Placeholder — connective text into Chapter 4 (EMT School: \"It Gets Real\").*"},
+            {text:"You picked your side. Your name is on a locker, people expect you, and that already feels different."},
+            {text:"The next rung is EMT school. It's longer, harder, and it's where this starts to get real."},
           ]} onDone={()=>setG(s=>({...s,ch3Done:1,phase:"campaignCh4Intro"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -7754,8 +7753,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="A FEW WEEKS LATER"/>
       <VNBox wide>
         <VNDialogue key="ch4Intro" doneLabel="What now?" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — EMR-certified, some PATROL/Fire seasoning behind you now. Time for the next real step: EMT school.*"},
-            {text:"*Placeholder — a classmate remarks on how much longer this program is than EMR (design doc §1.6.5's own texture note — the ~150-190 hour gap is real and worth a line of dialogue)."},
+            {text:"EMR certified, with a few real shifts behind you. Time for the next step: EMT school."},
+            {text:"Someone in the next row flips through the syllabus and whistles. \"A hundred and seventy hours? EMR was forty-eight.\""},
           ]} onDone={rollFundingCut}/>
       </VNBox>
     </VNScene></Shell>);
@@ -7779,16 +7778,16 @@ export default function App({onHome,onOpen3d,embed}={}){
     });
     const takePartTime=()=>grant("partTime",
       {money:(g.money||0)+Math.max(0,TUITION.emt-(g.money||0)),fatigue:clampFatigue((g.fatigue||0)+8)},
-      "*Placeholder — a modest campus job (dining hall, retail, tutoring), taken purely for the money. Slower, safer, real.*");
+      "You pick up a campus job. Dining hall shifts, shelving returns, whatever pays. It's slower going, but tuition is covered.");
     const dropOut=()=>grant("dropOut",
       {money:(g.money||0)+Math.round(TUITION.emt*1.5)},
-      "*Placeholder — dropping the degree, not the EMS track. The job takes over first, the same way it does for plenty of real working medics.*");
+      "You withdraw from your degree and go full time at work. The EMS track stays. Plenty of working medics got there this way.");
     const failPartTime=()=>grant("partTime",
       {money:(g.money||0)+Math.max(0,TUITION.emt-(g.money||0)),fatigue:clampFatigue((g.fatigue||0)+8)},
-      "*Placeholder — the burnout beat resolves into the safer choice. Something had to give; this is what gave.*");
+      "Something had to give, so you keep the steady job and let the rest slow down. It's the safer call.");
     const failDropOut=()=>grant("dropOut",
       {money:(g.money||0)+Math.round(TUITION.emt*1.5)},
-      "*Placeholder — the burnout beat resolves into walking away from the degree instead.*");
+      "You walk away from the degree. It stings, but you can finally sleep, and EMS is still yours.");
     const tryBalance=()=>setG(s=>{
       const chance=balanceBothSuccessChance(s.ambition,s.fitness,s.confidence,s.fatigue);
       const success=Math.random()*100<chance;
@@ -7798,7 +7797,7 @@ export default function App({onHome,onOpen3d,embed}={}){
         return {...s,ambition:(s.ambition??10)+2,confidence:(s.confidence??10)+2,
           fundingCutFired:true,fundingCutResolution:"balancedSuccess",fundingCutStage:"resolved",
           achievements:unlocked.length?[...(s.achievements||[]),...unlocked]:s.achievements,toastQueue,
-          log:[...s.log,{t:s.t,kind:"good",text:"*Placeholder — a real relief beat. You pulled it off, for now.*"}]};
+          log:[...s.log,{t:s.t,kind:"good",text:"Somehow it all fits: classes, shifts, and the job. You sleep for eleven hours straight and count it as a win."}]};
       }
       const unlocked=newlyUnlocked({fundingCutBalanceFailed:true},s.achievements||[]);
       const toastQueue=unlocked.length?[...(s.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:s.toastQueue;
@@ -7811,9 +7810,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNBox wide>
         {stage==="choice"&&<>
           <div style={{fontSize:13,color:C.dim,fontStyle:"italic",lineHeight:1.7,marginBottom:14}}>
-            *Placeholder — the funding-cut letter itself (design doc §1.6.12 deliberately leaves the cause flexible:
-            a financial-aid restructuring, a scholarship renewal denied, a work-study cut, or a family situation).
-            Whatever it is, EMT tuition (${TUITION.emt}) is suddenly a real problem.*</div>
+            Your financial aid was restructured, and the grant you were counting on is gone. EMT tuition (${TUITION.emt}) is suddenly a real problem.</div>
           <div className="flex flex-col gap-2">
             <button onClick={takePartTime} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
@@ -7828,8 +7825,7 @@ export default function App({onHome,onOpen3d,embed}={}){
         </>}
         {stage==="balanceFail"&&<>
           <div style={{fontSize:13,color:C.dim,fontStyle:"italic",lineHeight:1.7,marginBottom:14}}>
-            *Placeholder — the forced burnout beat: a missed shift, a missed class, something had to give.
-            Now the same choice, for real this time.*</div>
+            You slept through a shift and missed a quiz in the same week. Something has to give. Same choice, for real this time.</div>
           <div className="flex flex-col gap-2">
             <button onClick={failPartTime} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
@@ -7863,9 +7859,9 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNBox wide>
         {!g.ch4Day1TuitionShown
           ?<VNDialogue key="ch4Day1" doneLabel="About that tuition..." onLineChange={vnLineChange(setG)} lines={[
-              {text:`*Placeholder — a real classroom this time, longer than EMR's. A classmate introduces herself: ${emt.name}, energetic, already talking about event medicine.*`},
-              {speaker:instr.name,text:"*Placeholder — the instructor's own opening line, procedural and a little wry (design doc §2.1's calibration line, one tier up).*"},
-              {text:`*Placeholder — ${campaignName(g,CH4_CAST.rivalClassmate.slotId)} is here too, a little too confident about the skills stations.*`},
+              {text:`A real classroom this time, and a longer course. The student beside you is already talking before she sits down. "I'm ${emt.name}. I want to do event medicine. Concerts, marathons, all of it."`},
+              {speaker:instr.name,text:"\"Welcome to EMT. You'll learn to give medications, which means you'll also learn to give the wrong one. We'd like you to do that here, on plastic, where nobody files a report.\""},
+              {text:`${campaignName(g,CH4_CAST.rivalClassmate.slotId)} is here too, telling anyone who'll listen that the skills stations are easy. He hasn't touched one yet.`},
             ]} onDone={()=>setG(s=>({...s,ch4Day1TuitionShown:1}))}/>
           :shortfall<=0
             ?<>
@@ -7877,7 +7873,7 @@ export default function App({onHome,onOpen3d,embed}={}){
             :<>
               <div style={{fontSize:13.5,lineHeight:1.7,marginBottom:14}}>
                 EMT tuition: ${TUITION.emt}. You have ${g.money||0} — you're ${shortfall} short.
-                *Placeholder — the first real gut-punch tuition beat (design doc §1.6.3/§1.6.5's own framing).*</div>
+                That number sits on the page a while. You check your account again, as if it might have changed.</div>
               <button onClick={finishEnroll} className="px-6 py-2.5 rounded"
                 style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>
                 Take a loan for the shortfall (${shortfall}, no interest)</button>
@@ -7904,8 +7900,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="PRACTICE SCENARIOS"/>
       <VNBox wide>
         <div style={{fontSize:13,color:C.dim,fontStyle:"italic",lineHeight:1.7,marginBottom:14}}>
-          *Placeholder — the EMT program's own bank of zero-stakes practice scenarios, replayable for a small
-          capped knowledge/confidence boost (design doc §1.6.11).*</div>
+          The program keeps a room open for practice scenarios. Nobody grades them, so you can get it wrong as many times as you need.</div>
         {!chosenEd?<>
           <div style={{fontSize:13.5,marginBottom:10}}>{edEvent.text}</div>
           <div className="flex flex-col gap-2">
@@ -7929,11 +7924,11 @@ export default function App({onHome,onOpen3d,embed}={}){
     // event-medic hook (§4.3) lives in the banter response.
     const OPTIONS=[
       {id:"warm",label:`"You seem really into this. What got you started?"`,
-        response:`${emt.name} lights up. "*Placeholder — her real backstory answer (design doc §1.10.2's 'backstory' topic tier).*"`,delta:4},
+        response:`${emt.name} lights up. "My little brother went down at a track meet. There was a medic there before my parents even got out of the stands. I still don't know her name."`,delta:4},
       {id:"guarded",label:`"Just trying to get through the material, honestly."`,
         response:`${emt.name} nods. "Fair. Not everyone's here for the same reason."`,delta:1},
       {id:"banter",label:`"So when do we get to the exciting stuff?"`,
-        response:`${emt.name} laughs. "*Placeholder — a light, event-medicine-flavored joke, foreshadowing Ch.5's Event EMT option (design doc §4.3).*"`,delta:3},
+        response:`${emt.name} laughs. "Right after they teach us to dance in a mosh pit. I'm serious, I want the music festival tent. Free earplugs."`,delta:3},
     ];
     const chosen=OPTIONS.find(o=>o.id===g.ch4ClassmateChoice);
     const choose=(o)=>setG(s=>({...s,ch4ClassmateChoice:o.id,
@@ -7943,7 +7938,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNBox wide>
         {!g.ch4ClassmateTalked
           ?<VNDialogue key="ch4ClassmateIntro" doneLabel="Say something" onLineChange={vnLineChange(setG)} lines={[
-              {text:`*Placeholder — a between-lectures moment with ${emt.name} (design doc §4.3).*`},
+              {text:`Between lectures. ${emt.name} is eating vending machine crackers and quizzing herself on vital sign ranges.`},
             ]} onDone={()=>setG(s=>({...s,ch4ClassmateTalked:1}))}/>
           :!chosen
             ?<div className="flex flex-col gap-2">
@@ -7999,7 +7994,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="EMT CERTIFICATION EXAM"/>
       <VNBox wide>
         <VNDialogue key={`ch4Exam-${attempts}`} doneLabel="Take the exam" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — 5 EMT-scope field scenarios plus a written component: the five rights of medication administration, 12-lead acquisition, spinal motion restriction, and more (design doc §1.6.5).*"},
+            {text:"Five field scenarios and a written test: the rights of medication administration, 12-lead placement, spinal motion restriction, and more."},
             {text:attempts>0?`(This is attempt ${attempts+1}. You've studied since the last one — for whatever that's worth.)`:"(Deep breath. This is the real thing.)"},
           ]} onDone={run}/>
       </VNBox>
@@ -8017,15 +8012,14 @@ export default function App({onHome,onOpen3d,embed}={}){
         {outcome==="pass"&&<>
           <div style={{fontSize:16,fontWeight:600,color:C.hr}}>Pass. You're EMT certified.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — the certification moment itself, a real beat, not a form letter (design doc §1.6.5).*</div>
+            The instructor hands over the patch still in its plastic. "Sew it on straight," she says, and almost smiles.</div>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh4End"}))} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Continue</button>
         </>}
         {outcome==="fail"&&<>
           <div style={{fontSize:16,fontWeight:600,color:C.red}}>Not this time.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — an escalating remediation beat (design doc §1.6.5/§1.6.3: a longer "remediation semester"
-            on a second failure). Not permanent — retake once you've had time to study.*</div>
+            You didn't pass. There's remediation, and another failure would mean a longer stretch of it. It isn't permanent. Study, then retake it.</div>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh4ExamPrep"}))} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>Retake the exam</button>
         </>}
@@ -8038,8 +8032,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="END OF CHAPTER 4"/>
       <VNBox wide>
         <VNDialogue key="ch4End" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a closing beat: EMT-Basic, certified, patch on the bag. Whatever the funding-cut incident cost you (design doc §1.6.12's own Ch.4->Ch.5 callback), it's behind you now.*"},
-            {text:"*Placeholder — connective text into Chapter 5 (Employment: IFT, 911, or Event EMT).*"},
+            {text:"EMT, certified, with the patch on your bag. Whatever it cost to stay in the course, it's behind you now."},
+            {text:"Now you need someone to pay you to use it."},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh5Intro"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -8072,8 +8066,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="A FEW WEEKS LATER"/>
       <VNBox wide>
         <VNDialogue key="ch5Intro" doneLabel="What now?" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — the EMT patch, the graduation-adjacent beat, a short montage of the last stretch of school.*"},
-            {text:"*Placeholder — a callback to how the funding-strain incident resolved, if it fired (design doc §1.6.12's Ch.4->Ch.5 connective text), otherwise straight into: it's time to find a real EMS job.*"},
+            {text:"The last weeks of school blur together: skills nights, cold pizza, one very long practical, and then a patch."},
+            {text:"Money was tight for a while, and you got through it. Either way, it's time to find a real EMS job."},
             {text:"(EMT-Basic. Certified. Now what? IFT, 911, Event... time to figure out where you actually fit.)"},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh5JobChoice"}))}/>
       </VNBox>
@@ -8111,9 +8105,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="FINDING WORK"/>
       <VNBox wide>
         <div style={{fontSize:13,color:C.dim,fontStyle:"italic",lineHeight:1.7,marginBottom:14}}>
-          *Placeholder — a short framing beat naming the three real employers
-          (Crosswind Medical Transport for IFT, Northwood County EMS for 911,
-          EventMed for Event), per design doc §1.6.6.*</div>
+          Three places are hiring. Crosswind Medical Transport moves patients between facilities, Northwood County EMS runs 911, and EventMed covers events.</div>
         <div className="flex flex-col gap-3">
           {EMP_ORDER.map(id=>{
             const emp=CH5_EMPLOYERS[id];
@@ -8182,8 +8174,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNBox wide>
         <VNDialogue key={`ch5Exam-${track}-${attempts}`} doneLabel="Take the exam" onLineChange={vnLineChange(setG)} lines={[
             {text:track==="fire"
-              ? "*Placeholder — a scored field/written entrance-exam battery for the paid Fire-Rescue seat, modeled the same shape as the EMT-tier exam (design doc §1.6.6).*"
-              : "*Placeholder — a scored high-acuity scenario battery, distinct from a plain interview (design doc §1.6.6's own framing).*"},
+              ? "The Fire-Rescue entrance exam: a written test and field stations in front of a panel, for one of very few paid seats."
+              : "No friendly interview. A run of high acuity scenarios, scored by people who have run those calls."},
             {text:attempts>0?`(This is attempt ${attempts+1}. You've put in more calls since the last try — for whatever that's worth.)`:
               "(Deep breath. This is the real thing.)"},
           ]} onDone={run}/>
@@ -8206,14 +8198,14 @@ export default function App({onHome,onOpen3d,embed}={}){
         {outcome==="hire"&&<>
           <div style={{fontSize:16,fontWeight:600,color:C.hr}}>Hired.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — the call/letter confirming the hire, a real beat, not a form email.*</div>
+            Your phone rings from a county number. "We'd like to offer you the position. Can you start on the next rotation?" You say yes before they finish.</div>
           <button onClick={accept} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Report for your first shift</button>
         </>}
         {outcome==="conditional"&&<>
           <div style={{fontSize:16,fontWeight:600,color:C.amber}}>Conditional — not yet.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — the panel's real, specific feedback.* Come back with roughly {shortfall} more
+            "You're close. Your assessments were fine, but we want to see more patient contacts." Come back with roughly {shortfall} more
             qualifying calls (IFT/Event experience counts) and reapply.</div>
           <button onClick={backToChoice} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>
@@ -8222,7 +8214,7 @@ export default function App({onHome,onOpen3d,embed}={}){
         {outcome==="rejected"&&<>
           <div style={{fontSize:16,fontWeight:600,color:C.red}}>Rejected.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — a real, honest letdown beat, not a game-over.* Not permanent — reapply after more
+            The email is short and polite, and you read it three times anyway. Not permanent. Reapply after more
             experience and reputation (roughly {CH5_REAPPLY_COOLDOWN_SHIFTS} shifts' worth is a reasonable target).</div>
           <button onClick={backToChoice} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#1A1510",border:`1px solid ${C.dim}`,color:C.dim,fontSize:13}}>
@@ -8263,10 +8255,10 @@ export default function App({onHome,onOpen3d,embed}={}){
         phase:canAddSecond?"campaignCh5AddSecondJob":"campaignCh5JobChoice"};
     });
     const introLines=[
-      {text:`*Placeholder — the first-shift-jitters beat (design doc's own "worth adding" note under §1.6.6): a real, distinct anxiety from PATROL's sheltered, campus-scoped calls.*`},
-      ...(supervisorName?[{speaker:supervisorName,text:"*Placeholder — the supervisor's own introduction, and this employer's personality as an organization.*"}]:[]),
-      ...(partnerName?[{speaker:partnerName,text:"*Placeholder — the new partner's own introduction.*"}]:[]),
-      {text:"*Placeholder — the actual first shift/first call, narrated or handed off to a real scenario run.*"},
+      {text:`First shift. On campus, help was minutes away and you knew every building. Here the patients are strangers and you're the one they called.`},
+      ...(supervisorName?[{speaker:supervisorName,text:"\"Glad you're here. We check the rig before anything else, we write it up honestly, and we don't leave a mess for the next crew. Ask when you don't know.\""}]:[]),
+      ...(partnerName?[{speaker:partnerName,text:"\"I'm your partner. I drive mean and I chart slow. Tell me how you take your coffee and we'll be fine.\""}]:[]),
+      {text:"The radio says your unit number. Your partner is already buckling in."},
     ];
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationGarage}>
       <VNHeader title={`${emp.name.toUpperCase()} — FIRST SHIFT`}/>
@@ -8286,9 +8278,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="A SECOND JOB?"/>
       <VNBox wide>
         <div style={{fontSize:13,color:C.dim,fontStyle:"italic",lineHeight:1.7,marginBottom:14}}>
-          *Placeholder — a downtime beat weighing a second, part-time role at {other.name} alongside your
-          current work. IFT and Event are the only two jobs this campaign lets you hold at once (design doc
-          §1.6.6) — more income, more fatigue, a real "moonlighter" schedule.*</div>
+          There's room for part-time work with {other.name} too. IFT and Event are the only two jobs you can hold at once. More money, less sleep.</div>
         <div className="flex gap-3">
           <button onClick={addSecond} className="px-5 py-2.5 rounded"
             style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>
@@ -8306,8 +8296,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="END OF CHAPTER 5"/>
       <VNBox wide>
         <VNDialogue key="ch5End" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a closing beat naming what the player is now: working EMS, for real pay (or, if Fire-only and unpaid, working EMS for the experience), somewhere on the IFT/911/Event/Fire ladder.*"},
-            {text:"*Placeholder — connective text into Chapter 6 (AEMT school, optional per design doc §1.6.8.1).*"},
+            {text:"You're working EMS now. A year ago you were the one hoping somebody would show up."},
+            {text:"A few months in, people start asking when you're going to get your AEMT."},
           ]}
           // Ch.5's own exit point — see the big banner comment above these
           // phases. Chapter 6 now exists (campaignCh6Offer, below) — see
@@ -8365,7 +8355,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="GOING ADVANCED?"/>
       <VNBox wide>
         <VNDialogue key="ch6Offer" doneLabel="What now?" onLineChange={vnLineChange(setG)} lines={[
-            {speaker:raiserFirst,text:"*Placeholder — the supervisor (or whoever's closest at hand) explicitly raises AEMT as the next step, per design doc §1.6.8.1's own instruction that this be a real, offered choice, not a hidden option.*"},
+            {speaker:raiserFirst,text:"\"Have you thought about AEMT? IVs, a few more meds, better airways. You don't have to, but I think you'd be good at it.\""},
             {text:`(AEMT — IV/IO, a real drug list, supraglottic airways. ${eligible?"":"Or maybe not yet — you've got some reputation to build first."})`},
           ]} onDone={()=>{}}/>
         {eligible?(
@@ -8406,7 +8396,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="A DIFFERENT ROUTE"/>
       <VNBox wide>
         <VNDialogue key="ch6Skip" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a real, non-judgmental beat: the player is choosing to gamble on paramedic admission straight from EMT rather than take the AEMT bridge. Someone (supervisor/partner) can voice honest skepticism without it reading as a wrong choice.*"},
+            {text:"\"Straight to paramedic? People do it,\" your partner says. \"It's a steeper climb. Just go in knowing that.\""},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh6End"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -8436,8 +8426,7 @@ export default function App({onHome,onOpen3d,embed}={}){
         <VNHeader title="AEMT TUITION"/>
         <VNBox wide>
           <div style={{fontSize:13,color:C.dim,lineHeight:1.7,marginBottom:14}}>
-            *Placeholder — {CH5_EMPLOYERS[quote.employerId]?.name||"your employer"} offers to cover part of AEMT
-            tuition (design doc §1.6.2.1), reflecting your standing there.*</div>
+            {CH5_EMPLOYERS[quote.employerId]?.name||"Your employer"} offers to cover part of your AEMT tuition. You've earned some standing there.</div>
           <div className="flex flex-col gap-2">
             <button onClick={acceptScholarship} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.hr}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
@@ -8467,7 +8456,7 @@ export default function App({onHome,onOpen3d,embed}={}){
         ):(
           <div className="flex flex-col gap-2">
             <div style={{fontSize:12.5,color:C.dim,lineHeight:1.6}}>
-              *Placeholder — a real beat naming the shortfall, not a silent block (§1.6.2.1).*</div>
+              You run the numbers twice. You're short, and the seat won't hold itself.</div>
             <button onClick={takeOutLoan} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.amber}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
               <div style={{fontWeight:600,color:C.amber}}>Take out a loan for the ${short} shortfall</div>
@@ -8493,7 +8482,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="AEMT SCHOOL — FIRST DAY"/>
       <VNBox wide>
         <VNDialogue key="ch6ClassIntro" doneLabel="Weeks pass" onLineChange={vnLineChange(setG)} lines={[
-            {speaker:firstName(instructor.name),text:"*Placeholder — the same instructor from EMT school, now teaching the AEMT bridge: IV/IO access, blood glucose monitoring, the closed AEMT drug list, supraglottic airway devices (design doc §1.6.7). Explicitly NOT endotracheal intubation — that stays Paramedic-tier.*"},
+            {speaker:firstName(instructor.name),text:"\"You again. Good. This time it's IV and IO access, blood glucose, a short drug list, and supraglottic airways. No intubation. That's paramedic work.\""},
             {text:"(A shorter, more accessible bridge than EMT was — but a real one. Now the actual grind: fitting a class schedule around a job that doesn't stop needing you.)"},
           ]} onDone={finish}/>
       </VNBox>
@@ -8523,8 +8512,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNBox wide>
         {isFrictionRound?(<>
           <div style={{fontSize:13,color:C.dim,lineHeight:1.7,marginBottom:14}}>
-            *Placeholder — {supervisorFirst} isn't thrilled about accommodating the class schedule
-            (design doc §1.6.7's "workplace friction" note — a real, common AEMT-bridge-student complaint).*</div>
+            {supervisorFirst} isn't thrilled about working the schedule around your classes, and says so.</div>
           <div className="flex flex-col gap-2">
             <button onClick={confront} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.line}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
@@ -8538,7 +8526,7 @@ export default function App({onHome,onOpen3d,embed}={}){
           </div>
         </>):(<>
           <div style={{fontSize:13,color:C.dim,lineHeight:1.7,marginBottom:14}}>
-            *Placeholder — a class session and a work shift land on the same night, again (design doc §1.6.7).*</div>
+            A class and a shift land on the same night. Again.</div>
           <div className="flex flex-col gap-2">
             <button onClick={attendClass} className="text-left px-4 py-3 rounded"
               style={{background:"rgba(27,36,43,0.9)",border:`1px solid ${C.hr}`,color:"#EDE7DA",fontSize:13.5,lineHeight:1.6}}>
@@ -8571,7 +8559,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="THE AEMT BOARDS"/>
       <VNBox wide>
         <VNDialogue key={`ch6Exam-${attempts}`} doneLabel="Take the exam" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a field component (real vascular-access priority order tested, per §1.6.7) plus a written component (IV/IO priority, a weight-based dose calculation, the AEMT scope boundary).*"},
+            {text:"A field station on vascular access priorities, then a written test on IV and IO order, a weight-based dose, and where the AEMT scope stops."},
             {text:attempts>0?`(Attempt ${attempts+1}. You know the material better this time, at least.)`:"(Deep breath. This is the real thing.)"},
           ]} onDone={run}/>
       </VNBox>
@@ -8601,13 +8589,13 @@ export default function App({onHome,onOpen3d,embed}={}){
         {passed?(<>
           <div style={{fontSize:16,fontWeight:600,color:C.hr}}>Passed. AEMT-certified.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — a real beat marking the milestone, not a form letter.*</div>
+            You peel the old patch off your bag and put the new one in its place.</div>
           <button onClick={accept} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Continue</button>
         </>):(<>
           <div style={{fontSize:16,fontWeight:600,color:C.red}}>Not this time.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — {attempts<=1?"a study-weekend remediation beat":"a longer, several-week remediation stretch"}, not a game over (§1.6.3's own escalating-but-survivable pattern).*</div>
+            {attempts<=1?"A weekend of studying":"Several more weeks of remediation"}, then another try. It isn't over.</div>
           <button onClick={retry} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>Retake the boards</button>
         </>)}
@@ -8621,9 +8609,9 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNBox wide>
         <VNDialogue key="ch6End" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
             {text:g.aemtCertified
-              ?"*Placeholder — a closing beat naming what the player is now: AEMT-certified, real IV/IO and a real drug list in the box.*"
-              :"*Placeholder — a closing beat naming the choice made: skipping the bridge, applying straight to paramedic school later at harder odds.*"},
-            {text:"*Placeholder — connective text into Chapter 7 (AEMT: New Responsibilities, §1.6.8.3's advocate draw).*"},
+              ?"AEMT certified. IV and IO access and a real drug box are yours now."
+              :"You skip the bridge. Paramedic school will be there, at harder odds."},
+            {text:"Back to work, with more expected of you."},
           ]}
           // Ch.6's real exit point: BOTH the enroll+pass path and the skip
           // path (campaignCh6SkipConfirm) land here. Per design doc's own
@@ -8952,9 +8940,9 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="NEW RESPONSIBILITIES"/>
       <VNBox wide>
         <VNDialogue key="ch7Intro" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — the weight of AEMT-level leadership landing for real: IV/IO access, the limited medication set, a supraglottic airway device now genuinely available on scene (design doc §7.1).*"},
-            {speaker:partnerFirst,text:`*Placeholder — ${partnerFirst} (or whoever's riding along) noticing the felt difference on a real call — "Good to have the extra hands that can actually do something."*`},
-            {text:"*Placeholder — a burnout-caution beat, checking in on pace now that the responsibility is heavier (design doc §7.1).*"},
+            {text:"The first shift as an AEMT. The IV kit is yours, the supraglottic airway is yours, and so is the decision to use them."},
+            {speaker:partnerFirst,text:`"Good to have the extra hands that can actually do something."`},
+            {text:"A few weeks of this and you notice you're skipping meals. More skills means more calls that stay with you. Pace yourself."},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh7Advocate"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -8973,7 +8961,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="A NAME ON THE LETTERHEAD"/>
       <VNBox wide>
         <VNDialogue key="ch7AdvocatePre" doneLabel="Open the envelope" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — the reveal beat (design doc §1.6.8.3/§7.2): the medical director of the paramedic program you'll eventually apply to turns out to be someone you already know.*"},
+            {text:"An envelope from the paramedic program. The medical director's name is printed at the bottom, and you know it."},
           ]} onDone={reveal}/>
       </VNBox>
     </VNScene></Shell>);
@@ -8982,7 +8970,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNBox wide>
         <VNDialogue key="ch7AdvocateReveal" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
             {text:`It's ${advocate.name} — your ${(advocate.role||"advocate").toLowerCase()}.`},
-            {text:"*Placeholder — the player's own reaction, colored by however that relationship actually stands right now.*"},
+            {text:"You read the name again and think about the last time you talked, and how you'd like the next time to go."},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh7End"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -8994,7 +8982,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="END OF CHAPTER 7"/>
       <VNBox wide>
         <VNDialogue key="ch7End" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a closing beat naming the accumulating call experience (design doc §7.2) — every call at AEMT scope is now genuinely moving the needle toward Paramedic school.*"},
+            {text:"Every call at this level counts toward paramedic school now."},
             {text:floor>=PARAMEDIC_APPLICATION_FLOOR_MIN
               ?"You've put in enough real work to apply. Paramedic school (Chapter 8) is a real, reachable next step whenever you're ready — not yet built; see CLAUDE.md's queue."
               :"Not quite enough experience to apply yet — a few more shifts and you will be."},
@@ -9053,15 +9041,15 @@ export default function App({onHome,onOpen3d,embed}={}){
     const advId=g.paramedicAdvocate?.relationshipId;
     const advFriendship=advId?g.relationships?.[advId]?.friendship:null;
     const advocateNote=(advId&&advFriendship!=null&&advFriendship>=ADVOCATE_FRIENDSHIP_FLOOR)
-      ?`*Placeholder — ${firstName(g.paramedicAdvocate?.name)||"your advocate"} already mentioned they'd put in a good word once you applied.*`
+      ?`${firstName(g.paramedicAdvocate?.name)||"Your advocate"} already said they'd put in a good word once you applied.`
       :null;
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.stationOffice}>
       <VNHeader title="PARAMEDIC SCHOOL — THE LONG HAUL"/>
       <VNBox wide>
         <VNDialogue key="ch8Intro" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
             {text:g.aemtCertified
-              ?"*Placeholder — enough real AEMT-scope calls behind you now to actually apply. Twelve to eighteen months, the longest single step yet (design doc §8).*"
-              :"*Placeholder — applying straight from EMT, skipping the AEMT bridge. Harder odds, but not a closed door (design doc §1.6.8.1).*"},
+              ?"You have the calls behind you to apply. Twelve to eighteen months, the longest step yet."
+              :"You're applying straight from EMT, without the bridge. The odds are harder, but the door is open."},
             ...(advocateNote?[{text:advocateNote}]:[]),
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh8Apply"}))}/>
       </VNBox>
@@ -9094,7 +9082,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="ENTRANCE EXAM"/>
       <VNBox wide>
         <VNDialogue key="ch8Entrance" doneLabel="Sit the exam" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — the program's own entrance exam: a mix of cognitive screening and a few field-judgment scenarios (design doc §8.1).*"},
+            {text:"The entrance exam: a cognitive screen, then field scenarios where the right answer is mostly knowing what to do first."},
           ]} onDone={run}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9105,7 +9093,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="THE INTERVIEW"/>
       <VNBox wide>
         <VNDialogue key="ch8Interview" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:`*Placeholder — a short interview beat, colored by confidence (${g.confidence??10}) and ambition (${g.ambition??10}) — design doc §8.1.*`},
+            {text:`Three people across a table. "Tell us about a call that didn't go well." ${(g.confidence??10)>=15?"You answer plainly and hold their eye.":"You start too fast, stop, and start again."} ${(g.ambition??10)>=15?"When they ask why paramedic, you have the answer ready.":"When they ask why paramedic, you take a while."}`},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh8Wait"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9144,7 +9132,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="THE WAIT"/>
       <VNBox wide>
         <VNDialogue key="ch8Wait" doneLabel="Open the letter" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — the genuine wait-for-the-letter beat design doc §8.1 asks for. Days of checking the mailbox, narrated, not skipped past.*"},
+            {text:"Days of checking the mailbox. A pizza flyer. A bill. Another pizza flyer. Then a thick envelope."},
           ]} onDone={openLetter}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9157,16 +9145,13 @@ export default function App({onHome,onOpen3d,embed}={}){
         {g.paramedicAdmitted?<>
           <div style={{fontSize:16,fontWeight:600,color:C.hr}}>You're in.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — a real, earned acceptance beat (design doc §8.1). Whoever put in a good word gets a
-            real acknowledgment here, not just an invisible number.*</div>
+            Accepted. Somebody vouched for you, and you owe them a thank you in person.</div>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh8Rotations"}))} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Continue</button>
         </>:<>
           <div style={{fontSize:16,fontWeight:600,color:C.red}}>Not this cycle.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — an honest, non-catastrophic disappointment beat (design doc §8.1's "rejection is not
-            permanent"). More calls, an optional cert, AEMT if you skipped it, or just more reputation would
-            each move the needle — whichever fits your build.*</div>
+            Not this cycle. More calls, another certification, or a better name around the service would each help. You can apply again.</div>
           <button onClick={()=>setG(s=>({...s,phase:"shiftSummary"}))} className="px-6 py-2.5 rounded mt-5"
             style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:13}}>Back to work</button>
         </>}
@@ -9187,7 +9172,7 @@ export default function App({onHome,onOpen3d,embed}={}){
         <VNHeader title="ROTATIONS COMPLETE"/>
         <VNBox wide>
           <div style={{fontSize:13.5,lineHeight:1.7,marginBottom:14}}>
-            *Placeholder — all five clinical rotations behind you (design doc §8.2). The field internship is next.*</div>
+            All five clinical rotations are behind you. The field internship is next.</div>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh8Internship"}))} className="px-6 py-2.5 rounded"
             style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Continue</button>
         </VNBox>
@@ -9224,8 +9209,7 @@ export default function App({onHome,onOpen3d,embed}={}){
         <VNHeader title={rot.label.toUpperCase()}/>
         <VNBox wide>
           <div style={{fontSize:13,color:C.dim,fontStyle:"italic",lineHeight:1.7,marginBottom:14}}>
-            *Placeholder — {preceptor.name} precepts. The one clinical scene meant to feel genuinely tense
-            (design doc §8.2) — a hard numeric target, not a soft time-passed beat.*</div>
+            {preceptor.name} hands you the laryngoscope. "Real patient, real airway. I need you to get your number. Talk me through what you see."</div>
           <div style={{fontFamily:MONO,fontSize:12,color:C.hr,marginBottom:12}}>
             Successful intubations: {successes}/{target} (attempt {attempts})</div>
           {!done
@@ -9241,7 +9225,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title={rot.label.toUpperCase()}/>
       <VNBox wide>
         <VNDialogue key={`ch8Rot-${rot.id}`} doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:`*Placeholder — ${preceptor.name} precepts (design doc §8.2). At least two or three real exchanges specific to this rotation's own flavor.*`},
+            {text:`${({ed:`${preceptor.name} points at the board. "Bed four. Go assess, then tell me what you think before you look at the chart."`,icu:`${preceptor.name} stops at a ventilated patient. "Every line and every drip. What is it, and what happens if it stops?"`,obgyn:`${preceptor.name} speaks quietly. "Most births go fine without you. Your job is to see the one that won't."`,psych:`${preceptor.name} pulls up a chair. "Sit down before you ask anything. Then listen longer than feels comfortable."`})[rot.id]||`${preceptor.name} walks you through the rotation and expects you to keep up.`}`},
           ]} onDone={advanceRotation}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9258,7 +9242,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="FIELD INTERNSHIP"/>
       <VNBox wide>
         <VNDialogue key="ch8Internship" doneLabel="Begin" onLineChange={vnLineChange(setG)} lines={[
-            {text:`*Placeholder — ${campaignName(g,CH8_FTO.slotId)}, your FTO for the capstone: ${CH8_INTERNSHIP_CALLS_REQUIRED} team-lead calls, evaluated for real (design doc §8.2). 12-lead interpretation acting on a real diagnosis, appropriate medication administration, team leadership.*`},
+            {text:`${campaignName(g,CH8_FTO.slotId)}, your FTO for the capstone, is brief. "${CH8_INTERNSHIP_CALLS_REQUIRED} calls as team lead. You read the 12-lead, you choose the meds, you run the crew. I'll only speak up if I have to."`},
           ]} onDone={begin}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9282,8 +9266,8 @@ export default function App({onHome,onOpen3d,embed}={}){
         <div style={{fontFamily:MONO,fontSize:12,color:clean?C.hr:C.amber,marginBottom:10}}>
           {results.length} calls run · {correctPct}% correctly identified/managed</div>
         <div style={{fontSize:13.5,lineHeight:1.7,marginBottom:14}}>
-          {clean?"*Placeholder — a clean capstone. FTO Salcedo signs off without reservation (design doc §8.2).*"
-            :"*Placeholder — a real, honest critique. Not a fail, but a repeat rotation is recommended before the final exam (design doc §8.2's own competency checklist).*"}</div>
+          {clean?"FTO Salcedo signs the last sheet without a single note. \"You're ready.\""
+            :"FTO Salcedo doesn't soften it. \"Not a fail. But I want you to repeat a rotation before the final.\""}</div>
         <button onClick={finish} className="px-6 py-2.5 rounded"
           style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Continue</button>
       </VNBox>
@@ -9324,7 +9308,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="PARAMEDIC CERTIFICATION — THE GAUNTLET"/>
       <VNBox wide>
         <VNDialogue key={`ch8Final-${attempts}`} doneLabel="Take the exam" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — 6 paramedic-scope field scenarios plus an 8-question written component, weighted 55/45 toward the written for the first time in the ladder (design doc §1.6.10) — this is the tier where cognitive reasoning finally outweighs raw psychomotor score.*"},
+            {text:"Six field scenarios and eight written questions. For the first time the written side counts for more than your hands."},
             {text:attempts>0?`(Attempt ${attempts+1}.)`:"(Everything since the Prologue has been leading here.)"},
           ]} onDone={run}/>
       </VNBox>
@@ -9342,13 +9326,13 @@ export default function App({onHome,onOpen3d,embed}={}){
         {outcome==="pass"?<>
           <div style={{fontSize:16,fontWeight:600,color:C.hr}}>Pass. You're a Paramedic.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — the gold-patch moment itself (design doc §1.6.8). The long haul, actually over.*</div>
+            The gold patch. You hold it longer than you meant to.</div>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh8End"}))} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Continue</button>
         </>:<>
           <div style={{fontSize:16,fontWeight:600,color:C.red}}>Not this time.</div>
           <div style={{fontSize:13,color:C.dim,marginTop:8,lineHeight:1.7}}>
-            *Placeholder — a real remediation beat (design doc §1.6.8). Not permanent.*</div>
+            Not yet. There's remediation, then another attempt.</div>
           <button onClick={()=>setG(s=>({...s,phase:"campaignCh8FinalExam"}))} className="px-6 py-2.5 rounded mt-5"
             style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:13}}>Retake the exam</button>
         </>}
@@ -9361,8 +9345,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="END OF CHAPTER 8"/>
       <VNBox wide>
         <VNDialogue key="ch8End" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a closing beat: gold patch on the bag, the long haul behind you (design doc §8).*"},
-            {text:"*Placeholder — connective text into Chapter 9 (Paramedic: The Real Deal — the open world, no forced ending).*"},
+            {text:"Gold patch on the bag. The long haul is behind you."},
+            {text:"There's no next chapter to study for. There's just the next call."},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh9Intro"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9389,7 +9373,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="THE REAL DEAL"/>
       <VNBox wide>
         <VNDialogue key="ch9Intro" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a real welcome-to-the-open-world beat: no more chapters ahead with a fixed shape, just the job now (design doc §9.1). Optional Advanced Roles (Critical Care, Flight) are there whenever you want them, not required.*"},
+            {text:"No more school. The job is the job now. Critical care and flight are there if you ever want them."},
           ]} onDone={()=>setG(s=>({...s,ch9Reached:1,paramedicCertCallsSnapshot:g.lifetimeStats?.callsRun||g.paramedicCertCallsSnapshot||0,phase:"campaignCh9Hub"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9439,7 +9423,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="TEACHING THE TEACHER"/>
       <VNBox wide>
         <VNDialogue key="ch9Mentor" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — a real mentoring beat: a newer EMT/AEMT, a practice scenario, your own hard-won reasoning finally paying it forward (design doc §9.1).*"},
+            {text:"A newer EMT freezes halfway through a practice scenario. You ask what they're seeing instead of telling them, and watch them find it."},
           ]} onDone={finish}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9502,7 +9486,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="ADVANCED ROLES"/>
       <VNBox wide>
         <VNDialogue key="ch10Intro" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — Critical Care and Flight, both optional, both a real additional certification on top of Paramedic (design doc §10.1).*"},
+            {text:"Critical care and flight. Both optional, and each one a certification on top of paramedic."},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh10Choice"}))}/>
       </VNBox>
     </VNScene></Shell>);
@@ -9544,7 +9528,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="CRITICAL CARE PARAMEDIC"/>
       <VNBox wide>
         <VNDialogue key="ch10CCP" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — the CCP course itself: ventilator management, infusion pumps, invasive line management, over long interfacility transports — a distinct call SHAPE (longer, more monitoring-over-time) rather than just a vehicle skin (design doc §10.1).*"},
+            {text:"The critical care course: ventilators, infusion pumps, invasive lines, and long transfers where the patient can change under you for hours."},
           ]} onDone={()=>{}}/>
         {afford
           ?<button onClick={enroll} className="px-6 py-2.5 rounded mt-5"
@@ -9568,7 +9552,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNHeader title="FLIGHT MEDIC"/>
       <VNBox wide>
         <VNDialogue key="ch10Flight" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
-            {text:"*Placeholder — the physical fitness test, a psych exam, a simulation gauntlet. A weight/size restriction beat tied to helicopter cabin constraints, and an altitude-physiology teaching beat (pneumothorax expansion, ET tube cuff pressure, IV rates) — design doc §10.1.*"},
+            {text:"A fitness test, a psych exam, a day of simulations. You get weighed for the cabin and learn what altitude does to a pneumothorax, a tube cuff, and an IV rate."},
           ]} onDone={()=>{}}/>
         {!fitOk&&<div style={{fontSize:13,color:C.amber,marginTop:14}}>
           Fitness test not yet cleared — need {FLIGHT_FITNESS_MIN}+, currently {g.fitness??10}.</div>}
@@ -9586,8 +9570,8 @@ export default function App({onHome,onOpen3d,embed}={}){
       <VNBox wide>
         <VNDialogue key="ch10End" doneLabel="Continue" onLineChange={vnLineChange(setG)} lines={[
             {text:g.advancedRole==="ccp"
-              ?"*Placeholder — a new rig, a new call shape, the CCT bird waiting on the next long transport (design doc §10.2).*"
-              :"*Placeholder — the AirLink helicopter, waiting on the pad (design doc §10.2).*"},
+              ?"A new rig and a longer kind of call. The critical care unit is waiting on its next transfer."
+              :"The AirLink helicopter is waiting on the pad."},
             {text:"New vehicles, call types, and crew are layered onto the open world from here — no forced ending."},
           ]} onDone={()=>setG(s=>({...s,phase:"campaignCh9Hub"}))}/>
       </VNBox>
