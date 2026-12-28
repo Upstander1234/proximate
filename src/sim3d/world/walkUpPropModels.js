@@ -143,12 +143,11 @@ export function clueShows({ when = "sight", clue = null, searched = false } = {}
 }
 
 export const CLUE_PROPS = {
-  // "A syringe on the tile by his hip, the plunger down, the cap nowhere." He is lying along z in
-  // a 1.7 by 2.1 m bathroom, so this is a hand's width to one side of him and level with his hip.
-  // The wall side, not the tub side: the bath mat covers the floor to his other side, and the line
-  // says tile. Measured against the plan's own rects by src/scripts/verifyWalkUpProps.mjs.
+  // "A syringe on the tile by his hip, the plunger down, the cap nowhere." He is lying along the
+  // front hall, so this is a hand's width to one side of him and level with his hip. Measured
+  // against the plan's own rects by src/scripts/verifyWalkUpProps.mjs.
   bathroomFloor: [
-    { file: "clues/syringe", room: "bathroom", at: [-0.45, 0, -0.12], yaw: 74, when: "sight" },
+    { file: "clues/syringe", room: "hall", at: [-0.1, 0, -0.42], yaw: 16, when: "sight" },
   ],
   // "A bent spoon, a lighter and a square of torn foil, pushed under the edge of the table."
   coffeeTable: [

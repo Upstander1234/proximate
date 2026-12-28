@@ -88,7 +88,7 @@ export function walkUpPosture(plan, { room, posture, seat }, build = "a") {
   if (!pieceId) {
     // On the floor: flat on their back, or sitting on it with their legs out in front.
     // supine keeps the yaw the bathroom was laid out for, head toward +z along the long side.
-    const yaw = lying ? Math.PI / 2 : rad(FLOOR_SIT_YAW);
+    const yaw = lying ? anchor.lieYaw ?? Math.PI / 2 : rad(FLOOR_SIT_YAW);
     return { ...base, x: anchor.x, z: anchor.z, yaw,
       up: lying ? BODY_HALF : BODY_HALF - hip };
   }
