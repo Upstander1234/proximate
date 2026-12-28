@@ -34,7 +34,7 @@ const shared = (host) => new Proxy({}, {
 export function createPatientRuntime(scenario = "od", { host = null, callerPast = null } = {}) {
   const sc = typeof scenario === "string" ? loadScenario(scenario) : scenario;
   const { S, pr, Subj, Poss } = sc;
-  const s = host ? shared(host) : { scen: sc.key, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
+  const s = host ? shared(host) : { scen: sc.custom ? "custom" : sc.key, customParams: sc.custom, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
     patientName: sc.name, onSceneAt: null, fired: {}, ...(S.seed?.() ?? {}) };
   const latest = () => activePatient(s)?._lastVitals ?? v;
   let acc = 0, v = host ? activePatient(s)._lastVitals : physio(s), breath = 0, atSide = false;

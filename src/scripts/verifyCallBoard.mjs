@@ -1,0 +1,37 @@
+// The station call board's cases: a built case survives the trip through its key, and the 3D call's
+// patient is the one built. Run: node src/scripts/verifyCallBoard.mjs
+import { SCEN } from "../data/scenarios.js";
+import { customKey, customParams, conditionGroups, drawCase } from "../sim3d/call/customCase.js";
+import { loadScenario } from "../sim3d/call/scenario3d.js";
+import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
+import { CONDITION_LIST } from "../data/customScenario.js";
+import { CONDITION_TAXONOMY } from "../data/conditionTaxonomy.js";
+
+let pass = 0, fail = 0;
+const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
+
+const picks = { conditions: ["opioidOD", "diabetesT2"], age: 58, gender: "male" };
+const key = customKey(picks);
+check("a built case round-trips", JSON.stringify(customParams(key)) === JSON.stringify(picks), key);
+check("a written case is not a built one", customParams("od") === null);
+check("a key with no known condition is refused", customParams("custom:nothing|40|female") === null);
+// As in the 2D builder, a condition with no place in the taxonomy is not offered (WISHLIST).
+check("the picker lists every classified condition once",
+  conditionGroups().flatMap((g) => g.keys).sort().join() === CONDITION_LIST.filter((k) => CONDITION_TAXONOMY[k]).sort().join());
+
+const sc = loadScenario(key);
+check("it loads as a 3D scenario", sc.sex === "male" && sc.age === 58 && sc.staging.posture === "supine", JSON.stringify(sc.staging));
+
+const run = (k) => { const rt = createPatientRuntime(loadScenario(k)); for (let i = 0; i < 600; i++) rt.update(0.1); return rt.vitals; };
+const od = run(customKey({ conditions: ["opioidOD"], age: 30, gender: "female" })), well = run("baseline");
+check("the built overdose breathes slower than a healthy adult", od.rr < well.rr - 2, `rr ${od.rr} vs ${well.rr}`);
+
+for (const kind of ["any", "medical", "trauma"]) {
+  const k = drawCase(kind);
+  check(`a random ${kind} case is a written one`, !!SCEN[k] && k !== "baseline" && (kind === "any" || SCEN[k].cat === kind), k);
+}
+const trauma = Object.keys(SCEN).filter((k) => SCEN[k].cat === "trauma");
+check("none twice until all are run", drawCase("trauma", new Set(trauma.slice(1))) === trauma[0]);
+
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

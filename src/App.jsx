@@ -98,6 +98,7 @@ import { cprBlockReason, chestKitOffered, keepVisibleReason, woundDisplay, amaAl
 import { buildIndicationCtx, splitByIndication, declareDeathIndicated } from "./indications.js";
 import { friendshipTier, toneBucket, createRelationship, adjustFriendship, adjustRomance, wasQuietMomentEligible } from "./relationships.js";
 import { CONDITION_LIST, CONDITION_META, buildCustomScenario } from "./data/customScenario.js";
+import { customParams } from "./sim3d/call/customCase.js";
 import { TAXONOMY, CONDITION_TAXONOMY } from "./data/conditionTaxonomy.js";
 import { DEVICES, WAVE_META, DEFIB_ENERGIES, pulseRateFrom } from "./devices.js";
 import { getProtocol, PROTOCOLS, PROTOCOL_ORDER } from "./protocols/index.js";
@@ -1349,9 +1350,11 @@ function StickyLog({count,children,...props}){
 // its own (the 3D view behind it has the sound).
 const call3dState=({level,scen})=>{const k=LEVELS[level]?level:"paramedic";
   const s={...blank(),gmode:"sandbox",level:k,...defaultManualSetup(k),scopeLocked:1,muted:1,phase:"cat"};
-  if(!SCEN[scen]) return s;
-  return withLoadoutRefresh({...s,scen,phase:"kit",...SCEN[scen].seed(),
-    exposed:initialExposure(SCEN[scen].clothing),shoesOff:initialShoes(SCEN[scen].clothing)});};
+  // A case built at the 3D station's call board arrives as one string (sim3d/call/customCase.js).
+  const built=customParams(scen), sc=built?buildCustomScenario(built):SCEN[scen];
+  if(!sc) return s;
+  return withLoadoutRefresh({...s,scen:built?"custom":scen,customParams:built,phase:"kit",...sc.seed(),
+    exposed:initialExposure(sc.clothing),shoesOff:initialShoes(sc.clothing)});};
 
 // `embed`: the 3D story's screens (sim3d/story/StoryScreens.jsx) run this component on their own save.
 export default function App({onHome,onOpen3d,embed,call3d=null}={}){

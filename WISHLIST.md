@@ -59,7 +59,8 @@ Which list an item sits in is an estimate.
 
 ### Calls and places
 - Every case now runs in 3D. Cases without hand staging still need places of their own (outdoor cases happen in the flat, children are shown adult size).
-- 3D Medical Education Mode: pick level, scope and protocols, and build your own case.
+- 3D Medical Education Mode: pick scope and protocols.
+- 65 conditions have no group in the case builder, so neither the call board nor the 2D builder offers them (`data/conditionTaxonomy.js`; 36 of them also have no dispatch line in `data/customScenario.js`).
 
 ## 4. Everything else
 
@@ -117,7 +118,6 @@ Which list an item sits in is an estimate.
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### Only the 2D game has (open it with `?2d` on the web address)
-- The custom scenario builder.
 - Choosing your department for a shift.
 - Saves for 2D shifts.
 
