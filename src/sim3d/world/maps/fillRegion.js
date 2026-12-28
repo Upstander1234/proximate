@@ -99,7 +99,7 @@ export function localLines() {
   }
   return placed;
 }
-const ord = (k) => `${k}${["th", "st", "nd", "rd"][(k % 100 > 10 && k % 100 < 14) || k % 10 > 3 ? 0 : k % 10]}`;
+export const ord = (k) => `${k}${["th", "st", "nd", "rd"][(k % 100 > 10 && k % 100 < 14) || k % 10 > 3 ? 0 : k % 10]}`;
 
 /**
  * Lots along every street beyond the core, from the kit rows of each district's zone. Water,

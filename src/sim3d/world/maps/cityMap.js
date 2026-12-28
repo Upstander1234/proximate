@@ -27,7 +27,7 @@ import { fillLots, rectCorners, rectHitsSegment } from "./fillLots.js";
 import { addSkeleton } from "./skeleton.js";
 import { addSites } from "./sites.js";
 import { addSignals } from "./signals.js";
-import { localLines, fillRegion } from "./fillRegion.js";
+import { localLines, fillRegion, ord } from "./fillRegion.js";
 
 export const CITY_BOUNDS = { width: 2400, height: 1900 };
 
@@ -42,13 +42,13 @@ const BLV_Y_NAMES = ["Route 9", "Olympic Boulevard", "Wilshire Boulevard", "Fran
 // spacing. `zone` is what fillLots packs the frontages with.
 export const DISTRICTS = [
   { id: "downtown", name: "Downtown", zone: "downtown", rect: [700, 700, 1700, 1200],
-    vx: 250, hy: 85, vType: "arterial", hType: "local", vName: (i) => `${i + 2}nd Avenue`, hName: (i) => `${i + 3}rd Street` },
+    vx: 250, hy: 85, vType: "arterial", hType: "local", vName: (i) => `${ord(i + 2)} Avenue`, hName: (i) => `${ord(i + 3)} Street` },
   { id: "littleTokyo", name: "Little Tokyo", zone: "tokyo", rect: [200, 700, 700, 1200],
     vx: 70, hy: 70, vType: "lane", hType: "lane", vName: () => "Lane", hName: () => "Lane", shopping: true },
   { id: "westTracts", name: "West Tracts", zone: "residential", rect: [200, 1200, 700, 1700],
-    vx: 110, hy: 110, vType: "local", hType: "local", vName: (i) => `Larch Street ${i + 1}`, hName: (i) => `West ${i + 1}st Avenue` },
+    vx: 110, hy: 110, vType: "local", hType: "local", vName: (i) => `Larch Street ${i + 1}`, hName: (i) => `West ${ord(i + 1)} Avenue` },
   { id: "eastTracts", name: "East Tracts", zone: "residential", rect: [1700, 200, 2200, 1200],
-    vx: 125, hy: 125, vType: "local", hType: "local", vName: (i) => `Hillside Street ${i + 1}`, hName: (i) => `East ${i + 1}st Avenue` },
+    vx: 125, hy: 125, vType: "local", hType: "local", vName: (i) => `Hillside Street ${i + 1}`, hName: (i) => `East ${ord(i + 1)} Avenue` },
   { id: "southStrip", name: "South Strip", zone: "commercial", rect: [700, 200, 1700, 700],
     vx: 200, hy: 170, vType: "local", hType: "local", vName: (i) => `Industry Street ${i + 1}`, hName: (i) => `Slauson Place ${i + 1}` },
   { id: "university", name: "University Hill", zone: "campus", rect: [1700, 1200, 2200, 1700],

@@ -40,6 +40,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## 3D world
 
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
+- Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Every building can be walked into. Detailed fronts for each kind of building.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
