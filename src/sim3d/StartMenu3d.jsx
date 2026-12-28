@@ -57,7 +57,12 @@ function Page({ children, onBack, title }) {
 
 function Disclaimer({ onDone }) {
   return (
-    <Page title="Before you start">
+    <Page title="Proximate">
+      <p className="mb-6 text-[17px] leading-relaxed text-[#D2D0C6]">
+        A fictional EMS game set in the city of Northwood. Run calls in 3D, or study with NREMT-style
+        practice questions. Free, in your web browser.
+      </p>
+      <h2 className="px-study-head mb-3">Before you start</h2>
       <div className="px-home-card p-5 text-[16px] leading-relaxed text-[#D2D0C6]">
         This is a training simulation, not medical direction. It does not replace certified EMS education,
         your local protocols, or your medical director's authority. Nothing here is a substitute for
