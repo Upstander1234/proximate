@@ -6,7 +6,7 @@ import { hasPulse } from "../../sim3d/equipment/monitorLogic.js";
 
 /** The patient behind a call, or null when there is no written case for it. */
 export function patientFor(truth) {
-  if (!truth?.scen || truth.patients === 0) return null;
+  if (!truth?.scen || truth.patients === 0 || truth.scen === "prankCall") return null;
   try {
     return createPatientRuntime(truth.scen);
   } catch (err) {

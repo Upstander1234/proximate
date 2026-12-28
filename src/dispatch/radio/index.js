@@ -23,8 +23,9 @@ const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
 const DEST_WAIT_S = 45, TURNOVER_S = [300, 480], EMPTY_S = [45, 90], SUPPORT_CLEAR_S = [90, 180], UPDATE_S = 4;
 
 const isAmbulance = (u) => u.kind === "ambALS" || u.kind === "ambBLS";
-const HAZARD_POLICE = /violen|weapon|assault|aggress|gun|knife/i;
-const HAZARD_FIRE = /fire|smoke|gas|wire|water|chemical|fuel|entrap|extric/i;
+const HAZARD_POLICE = /violen|weapon|assault|aggress|gun|knife|traffic/i;
+const HAZARD_FIRE = /fire|smoke|gas|wire|water|chemical|hazmat|fuel|entrap|extric/i;
+const FIRE_S = [600, 900];
 
 export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = patientFor } = {}) {
   const crews = new Map(); // unit id -> what that crew is doing
@@ -101,7 +102,11 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     if (!isAmbulance(view)) return support(c, view, call);
     const x = callOf(c.incident);
     if (x.taken) return then(c, between(EMPTY_S), () => goClear(c, "Patient already transported. Clear and returning."));
-    if (!patientOn(c.incident)) return then(c, between(EMPTY_S), () => goClear(c, "No patient found. Clear and returning."));
+    if (!patientOn(c.incident)) {
+      // At a fire an ambulance stands by for whoever comes out.
+      const fire = call.type === "fire";
+      return then(c, between(fire ? FIRE_S : EMPTY_S), () => goClear(c, fire ? "No patients from the fire. Clear and returning." : "No patient found. Clear and returning."));
+    }
     then(c, between(CONTACT_S), () => {
       c.stage = "contact";
       x.patient?.arrive();
@@ -145,7 +150,8 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
       if (HAZARD_POLICE.test(hazards) && view.agency !== "police" && !others.some((u) => u.agency === "police")) own(c, () => c.radio.request("police", "the scene is not safe"));
       if (HAZARD_FIRE.test(hazards) && view.agency !== "fire" && !others.some((u) => u.agency === "fire")) own(c, () => c.radio.request("engine", "there is a hazard here"));
       // Nothing to hold the scene for: an ambulance has already left, or there was never a patient.
-      if (x.taken || (!rt && call.type !== "fire")) then(c, between(SUPPORT_CLEAR_S), () => goClear(c));
+      if (call.type === "fire") then(c, between(FIRE_S), () => goClear(c));
+      else if (x.taken || !rt) then(c, between(SUPPORT_CLEAR_S), () => goClear(c));
     });
   }
 
@@ -183,8 +189,13 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     c.hospital = hospital; c.stage = "transporting";
     own(c, () => c.radio.transporting(hospital));
     dispatch.drive(c.id, hospital, { code3: c.found?.critical ?? true });
-    // Whoever is only holding the scene has nothing left to hold.
-    for (const o of crews.values()) if (o.incident === c.incident && o.stage === "holding") then(o, between(SUPPORT_CLEAR_S), () => goClear(o));
+    release(c.incident);
+  }
+
+  /** Whoever is only holding the scene has nothing left to hold, unless it is still burning. */
+  function release(id) {
+    if (inc(id)?.type === "fire") return;
+    for (const o of crews.values()) if (o.incident === id && o.stage === "holding") then(o, between(SUPPORT_CLEAR_S), () => { if (o.stage === "holding") goClear(o); });
   }
 
   // ---- Going home ----
@@ -193,8 +204,12 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     dispatch.drive(c.id, dispatch.unit(c.id).home, { code3: false });
   }
   function goClear(c, text) {
+    const id = c.incident;
+    const ambulance = isAmbulance(dispatch.unit(c.id));
     own(c, () => c.radio.clear(text));
     home(c);
+    // The last ambulance leaving ends what the others were there for.
+    if (ambulance && !onCall(id).some(isAmbulance)) release(id);
   }
   /** Dispatch took the unit off the call, or closed it. */
   function cancelled(c) {
@@ -321,7 +336,8 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     for (const [id, x] of calls) {
       if (!x.patient || !dt) continue;
       const status = inc(id)?.status;
-      if (status === "cleared" || status === "closed") x.patient = null;
+      // Once they are through the hospital's doors there is nobody left for a crew to look at.
+      if (status === "cleared" || status === "closed" || status === "atHospital") x.patient = null;
       else x.patient.update(dt);
     }
     for (;;) {
