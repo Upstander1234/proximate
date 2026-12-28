@@ -31,6 +31,7 @@ Which list an item sits in is an estimate.
 
 ## 2. Looks
 
+- Body camera look: compare it with the reference footage on a real screen, and measure its frame rate on a real GPU.
 - The world still looks too empty.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
