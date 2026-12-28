@@ -1257,7 +1257,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
           hands: onPatient.hands, key: onPatient.key, prefer: onPatient.prefer };
       }
       const p = foot.active ? foot.position : null;
-      handsOn = mover.update(dt, { player: p, work });
+      handsOn = mover.update(dt, { player: p, work, speaking: scenePeople.partnerSpeaking });
       if (!p && partner.job) partner.cancel();
     }
     if (fetch?.leg === "last" && handsOn) {

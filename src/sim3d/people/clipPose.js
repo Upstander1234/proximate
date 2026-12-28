@@ -4,6 +4,7 @@
 import { emptyPose } from "./pose.js";
 import walkLoop from "./clips/walkLoop.js";
 import sitIdleLoop from "./clips/sitIdleLoop.js";
+import sitTalkLoop from "./clips/sitTalkLoop.js";
 
 /** One gait cycle (two steps) covers this many metres: measured off the clip's planted foot. */
 export const WALK_CYCLE_M = walkLoop.cycleM;
@@ -23,3 +24,4 @@ export function clipPose(clip, phase) {
 
 export const WALK = walkLoop;
 export const SIT_IDLE = sitIdleLoop;
+export const SIT_TALK = sitTalkLoop;
