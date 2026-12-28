@@ -37,6 +37,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - In a hands-on close-up the mouse or finger works your hands and leaves your body still.
 - Keyboard presses stay inside the game (hold Q for the menu, full screen in the pause menu).
 - Pause menu, settings, minimap, captions, start menu.
+- Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
 - Leave in the pause menu asks before it leaves.
 - The receiving bay shows the hospital's stretcher (rails and height follow the radio patch) beside where the cot comes off, with the nurse, technician and physician from the report standing round it in scrubs and a white coat.
 - A patient can be staged propped up in bed or lying on their left or right side (the recovery position). Symptomatic bradycardia starts propped, testicular torsion on the left side; a side lie starts drained and rolled, and a patient laid on the floor from the bed is flat on their back again.

@@ -43,8 +43,12 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
   const leavePage = () => [head("Leave?"), label(leaveNote), button("Yes, leave", () => onLeave?.()),
     button("Stay", () => show("main"), { go: true })];
   function show(page) {
+    const size = settings?.get().textSize ?? 1; // applied per page, so a slider does not move under the finger
+    panel.style.zoom = String(size);
+    panel.style.maxHeight = `${88 / size}vh`;
+    panel.style.width = `min(420px,${90 / size}vw)`;
     panel.replaceChildren(...(page === "leave" ? leavePage() : page === "settings"
-      ? [head("Settings"), label("Render distance"), distanceRow(), ...(settings ? [label("Sound and controls"), ...settingsRows(settings)] : []),
+      ? [head("Settings"), label("Render distance"), distanceRow(), ...(settings ? [...settingsRows(settings), button("Reset to defaults", () => { settings.reset(); show("settings"); })] : []),
         ...(ai ? aiRows(ai, () => show("settings")) : []), button("Back", () => show("main"), { key: "Esc" })]
       : [head("Paused"), button("Resume", () => set(false), { go: true, key: "Esc" }), button("Settings", () => show("settings")),
         // Full screen also lets the game keep the close-tab shortcuts (Chrome and Edge).

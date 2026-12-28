@@ -9,6 +9,7 @@ export function createCaptions({ parent = globalThis.document?.body, doc = globa
   if (!doc || !parent) return { show() {}, setEnabled() {}, setScale() {}, dispose() {} };
   const box = doc.createElement("div");
   box.setAttribute("aria-live", "polite");
+  box.setAttribute("data-captions", "");
   box.style.cssText = "position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:12;max-width:min(760px,86vw);"
     + "display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none;font:16px system-ui,sans-serif;";
   parent.append(box);
