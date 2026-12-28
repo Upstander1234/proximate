@@ -14,7 +14,8 @@ import { createClothesStage } from "../clothesStage.js";
 
 export const keys = ["dress", "shop:thrift", "shop:mall", "shop:online"]; // eslint-disable-line react-refresh/only-export-components
 
-const ROOM = { dress: ["home", "home"], "shop:online": ["home", "home"], "shop:thrift": ["thrift", "thrift"], "shop:mall": ["mall", "mall"] };
+// [the story room's place id (life/storyScenes.js), the room built here when it has none]
+const ROOM = { dress: ["apartment", "home"], "shop:online": ["apartment", "home"], "shop:thrift": ["thrift", "thrift"], "shop:mall": ["mall", "mall"] };
 const OUTFIT_NAME = new Map(OUTFITS);
 // A piece's own cloth color in the illustrated wardrobe.
 const colorOf = (id) => WARDROBE.items.get(id)?.layers?.find((l) => l.bind === "slot")?.base ?? "#8A8F98";

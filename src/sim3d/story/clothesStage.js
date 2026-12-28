@@ -16,9 +16,9 @@ import { storyScene } from "../life/storyScenes.js";
 
 // Real sizes: a double-hang rail pair, an adult hanger, a shop counter and a chair-height bench.
 const RAIL_HIGH = 1.95, RAIL_LOW = 1.02, HANGER_W = 0.42, CEILING = 2.7, COUNTER = 0.92, SEAT = 0.45;
-const RAIL_Z = -0.85;
+const RAIL_Z = -0.35;
 /** Where garments hang, filled in this order: nearest the player first, top rail before bottom. */
-export const HANG_SPOTS = [0.85, 1.35, 1.85].flatMap((x) => [RAIL_HIGH, RAIL_LOW].flatMap((y) => [{ x: -x, y }, { x, y }]));
+export const HANG_SPOTS = [0.75, 1.2, 1.65].flatMap((x) => [RAIL_HIGH, RAIL_LOW].flatMap((y) => [{ x: -x, y }, { x, y }]));
 
 const ROOMS = {
   thrift: { floor: "#8A6A4A", wall: "#E4D6C2", trim: "#7A5534", rail: "#7A5534", metal: 0 },
@@ -35,7 +35,8 @@ export function createClothesStage(canvas, { place = "home", room = "home", onPi
   cam.lowerAlphaLimit = Math.PI / 2 - 0.55; cam.upperAlphaLimit = Math.PI / 2 + 0.55;
   cam.lowerBetaLimit = 1.15; cam.upperBetaLimit = 1.6;
   cam.lowerRadiusLimit = 1.4; cam.upperRadiusLimit = 3.8; cam.wheelPrecision = 80; cam.minZ = 0.05; cam.panningSensibility = 0;
-  new HemisphericLight("h", new Vector3(0, 1, 0), scene).intensity = 0.9;
+  const sky = new HemisphericLight("h", new Vector3(0, 1, 0), scene);
+  sky.intensity = 0.9; sky.groundColor = new Color3(0.55, 0.52, 0.48); // bounce light, or a ceiling reads black
   new DirectionalLight("d", new Vector3(-0.35, -0.6, -0.72), scene).intensity = 1.5;
 
   const mats = new Map();
@@ -139,11 +140,11 @@ export function createClothesStage(canvas, { place = "home", room = "home", onPi
   function rails() {
     const m = mat(look3.rail, { rough: 0.35, metal: look3.metal });
     for (const s of [-1, 1]) {
-      for (const x of [0.6, 2.1]) {
+      for (const x of [0.5, 1.92]) {
         cyl(0.035, RAIL_HIGH + 0.04, s * x, (RAIL_HIGH + 0.04) / 2, RAIL_Z - 0.04, m);
         box(0.05, 0.03, 0.45, s * x, 0.015, RAIL_Z - 0.04, m);
       }
-      for (const y of [RAIL_HIGH, RAIL_LOW]) cyl(0.025, 1.5, s * 1.35, y, RAIL_Z - 0.04, m).rotation.z = Math.PI / 2;
+      for (const y of [RAIL_HIGH, RAIL_LOW]) cyl(0.025, 1.42, s * 1.21, y, RAIL_Z - 0.04, m).rotation.z = Math.PI / 2;
     }
   }
 
@@ -157,7 +158,8 @@ export function createClothesStage(canvas, { place = "home", room = "home", onPi
     if (!eye) return false;
     eye.computeWorldMatrix(true);
     const from = eye.getAbsolutePosition().clone();
-    const dir = Vector3.TransformNormal(new Vector3(0, 0, -1), eye.getWorldMatrix());
+    // Blender's "forward" for an empty (its -Z) is the node's -Y once exported to glTF (roomPicture.js).
+    const dir = Vector3.TransformNormal(new Vector3(0, -1, 0), eye.getWorldMatrix()).normalize();
     const holder = new TransformNode("storyRoom", scene);
     root.parent = holder;
     holder.rotation.y = Math.PI - Math.atan2(dir.x, dir.z);
