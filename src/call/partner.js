@@ -29,6 +29,10 @@ export const PARTNER_TASKS = [
 ];
 const FETCH = new Map([["fetchMonitor", { name: "Bringing the monitor", readback: '"Getting the monitor."', done: '"Monitor is here."' }]]);
 
+// Said back when the order is given, so the player hears what was understood. The 2D readbacks for
+// these two ("Cuff on.") sound like the job is already done.
+const READBACK = { attachPulseOx: '"Pulse ox, copy."', attachBpCuff: '"BP cuff, copy."' };
+
 /** `state` is the patient runtime's own call state, so crew work and player work land in one place. */
 export function createPartner({ state, name = "Sam", level = "emt", rng = Math.random,
   // Who the partner is. fleet.js's failChance reads baseSkill and yearsExp straight off this, and
@@ -79,7 +83,7 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
       const secs = taskSecs(task.dur, c);
       job = { task, left: secs };
       state.cBusy = { partner: { name, task: task.name, taskId: id, dur: secs, left: secs } };
-      return say(task.readback ?? '"Copy."');
+      return say(READBACK[id] ?? task.readback ?? '"Copy."');
     },
     /** Returns the finished task's result once, otherwise null. */
     tick(dt, handsOn) {
