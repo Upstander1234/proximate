@@ -1668,6 +1668,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     partnerSpeaks([r]); // the readback is heard, as it is when the order is typed or spoken
     return r;
   }
+  // The partner holding the head for a neck collar (trauma/): a job with no end until told to stop.
+  let partnerHandsOn = false;
+  const holdingHead = () => partner?.job?.task.id === "cspine";
+  const headHolder = partner && !coop && !PATROL ? {
+    name: partner.name,
+    busy: holdingHead,
+    holding: () => holdingHead() && partnerHandsOn,
+    hold: () => { orderPartner("cspine"); return holdingHead(); },
+    release: () => { if (holdingHead()) { partner.cancel(); partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "Letting go of the head."` }]); } },
+  } : null;
   // Talking with the partner: orders, questions, ideas both ways and a shared plan.
   const mate = () => ({ id: "partner", name: partner.name });
   const partnerLooked = (ctx) => !!(!PATROL && !coop && partner && partnerPerson && ctx.mesh && ctx.distance <= HEARING_M && isUnder(ctx.mesh, partnerPerson.root));
@@ -1850,7 +1860,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     stick?.update(dt);
     if (!trauma && scenePeople.handsOn && sceneUi) {
-      trauma = createTrauma({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal,
+      trauma = createTrauma({ scene, canvas, patient: scenePeople.patient, handsOn: scenePeople.handsOn, runtime: patientRt, sceneUi, signal: ac.signal, crew: headHolder,
         gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });
     }
     trauma?.update(dt);
@@ -1881,6 +1891,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const p = foot.active ? foot.position : null;
       work = helpWork() ?? work;
       handsOn = mover.update(dt, { player: p, work, speaking: clock.simTime < partnerTalksUntil });
+      partnerHandsOn = !!handsOn;
       if (!p && partner.job) partner.cancel();
     }
     if (fetch?.leg === "last" && handsOn) {

@@ -55,7 +55,7 @@ function depthFor(patient, wound, from, n, guess) {
 export const remeasure = (patient) => measured.delete(patient);
 
 /** Away from the middle of the body, on the wound's side: where the rescuer kneels. */
-function kneelingSide(patient, wound, n, along) {
+export function kneelingSide(patient, wound, n, along) {
   const spine = patient.joints.Spine, right = wound.side === "right" || /R$/.test(wound.loc);
   spine.computeWorldMatrix(true);
   let out = Vector3.TransformNormal(V(right ? -1 : 1, 0, 0), spine.getWorldMatrix());
