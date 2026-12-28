@@ -25,6 +25,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
+- Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
 - A monitor for ECG, oxygen saturation and cuff pressure.
