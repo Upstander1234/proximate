@@ -115,3 +115,25 @@ export const CALL_TYPES = {
   doa: T("welfare", "home", 0.6), prankCall: T("welfare", `${HOME} school`, 0.15), chronicBackPain: T("medical", "home", 2),
   sickleCellCrisis: T("medical", HOME, 0.4), refractorySepticShock: T("transfer", "hospital", 0.3), ardsTransfer: T("transfer", "hospital", 0.3),
 };
+
+// The CAD incident type (core/types.js INCIDENT_TYPES) a call turns out to be. The nature decides,
+// except for the cases below.
+const TYPE_OF_NATURE = {
+  cardiac: "chestPain", respiratory: "breathing", trauma: "trauma", fall: "fall", mvc: "mvc", assault: "assault",
+  overdose: "overdose", alcohol: "sick", psych: "behavioral", neuro: "sick", medical: "sick", abdominal: "sick",
+  obstetric: "sick", allergic: "allergic", hazmat: "breathing", environment: "sick", drowning: "cardiacArrest",
+  welfare: "unconscious", transfer: "sick", fire: "fire",
+};
+const TYPE_OF_CASE = {
+  fbao: "choking", choking40: "choking",
+  respArrest: "unconscious", electricalStorm: "cardiacArrest", hypoxicBrainInjuryPostArrest: "cardiacArrest", prankCall: "cardiacArrest",
+  maskedBleed: "unconscious", severeHypoglycemiaFound: "unconscious", myxedemaComaCold: "unconscious", accidentalHypothermia: "unconscious",
+  seizure: "seizure", seizureCombative: "seizure", activeSeizureGTC: "seizure", statusEpilepticus: "seizure",
+  febrileSeizureToddler: "seizure", simplePartialSeizure: "seizure", complexPartialSeizure: "seizure", absenceSeizureChild: "seizure",
+  centralVertigoStroke: "stroke", ischemicStrokeSudden: "stroke", transientIschemicAttack: "stroke",
+  intracerebralHemorrhageCollapse: "stroke", subarachnoidHemorrhageThunderclap: "stroke", bellsPalsyOnset: "stroke",
+  anaph: "allergic", boxJellyfishSting: "sick", neurogenicShock: "trauma", drowning: "cardiacArrest",
+  rocuroniumOverdose: "breathing", cocaineToxicity: "chestPain", methemoglobinemia: "breathing", hyponatremia: "sick",
+};
+
+export const incidentTypeOf = (scen, nature) => TYPE_OF_CASE[scen] ?? TYPE_OF_NATURE[nature] ?? "other";
