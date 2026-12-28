@@ -64,6 +64,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Every building can be walked into. Detailed fronts for each kind of building.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
+- Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - Sound of rooms, streets and footsteps, lighting by time of day.
