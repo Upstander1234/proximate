@@ -131,7 +131,6 @@ Which list an item sits in is an estimate.
 ### 2D game and classic story mode (being replaced by 3D)
 
 Seen in a click-through on Dec 22 and not fixed:
-- Story progress is lost on reload after hub actions.
 - The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
 - Every transport destination can end up at the same hospital.
 - The crew gave a sedating drug with no order.

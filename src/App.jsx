@@ -1480,6 +1480,13 @@ export default function App({onHome,onOpen3d}={}){
       writeSave(g.saveId,g,{name:g.saveName,gmode:g.gmode,level:g.level,careerIdx:g.career?.idx??0,renderMode:"2d"});
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[g.phase,g.saveId]);
+  // The story hub stays on one screen while the player eats, sleeps or shops, so the phase-change
+  // autosave above never sees it. Save every change made there, or a reload loses it.
+  const onLifeHub=g.phase==="life"||(g.phase==="campaignArrivalPrompt"&&!!g.life&&!g.lifeShiftReady);
+  useEffect(()=>{
+    if(g.saveId&&onLifeHub)
+      writeSave(g.saveId,g,{name:g.saveName,gmode:g.gmode,level:g.level,careerIdx:g.career?.idx??0,renderMode:"2d"});
+  },[g,onLifeHub]);
   useEffect(()=>{
     if(g.phase!=="loading") return;
     // candidatePool/hospitalStaff (recruit pool, recurring hospital staff)
