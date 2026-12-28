@@ -93,6 +93,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Custom scenario builder, co-op, monitor alarms, indication checks on procedures, a crash screen.
 - Story mode (Zero-To-Hero): an open week in Northwood with school paths, jobs, courses and certifications, rent and money, transport, a phone, a town map and 27 content packs (dating, family, health, business, travel and more).
 - Story mode buttons show what an activity really costs on your difficulty, and money always reads with two decimals.
+- Transport destinations: the community option goes to the nearest general ED, specialty options go to the most capable center, and the debrief no longer faults you when two options lead to the same hospital.
 
 ## Physiology engine
 

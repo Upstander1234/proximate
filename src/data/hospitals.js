@@ -30,7 +30,7 @@ import { shortestPath } from "../mapGraph.js";
 // further from a given incident than the nearest general ED).
 export const HOSPITAL_TYPES = {
   community: {id: "community", name: "Nearest Community Hospital",
-    tag: "General ED — no specialty team in-house", distMult: 1.0},
+    tag: "General ED, not a major specialty center", distMult: 1.0},
   trauma: {id: "trauma", name: "Trauma Center",
     tag: "Trauma team activates on your ETA", distMult: 1.4},
   cardiac: {id: "cardiac", name: "Cardiac Center",
@@ -48,18 +48,17 @@ export const HOSPITAL_TYPES = {
 export const HOSPITAL_ORDER = ["community", "trauma", "cardiac", "stroke"];
 
 // Destination CHOICE is its own concern, kept separate from the time
-// function below — nearest-hospital-THAT-QUALIFIES by default, then a real
-// bypass tie-break (below) among whichever qualify, rather than
+// function below — the best-designated hospital that qualifies, rather than
 // effTransportTime silently assuming "nearest" is always the answer.
 //
 // `designations` (src/data/maps.js, on each hospital building) is the real
-// ACS-style vocabulary this ties the bypass decision to: Trauma Center
+// ACS-style vocabulary this ties the choice to: Trauma Center
 // Level 1 (most capable) .. 4 (least), stroke center tier
 // (comprehensive > primary > acute-ready), and a boolean `stemi` flag.
 // Only hospitals.js reads it — a hospital with no `designations` object at
 // all (nothing currently ships without one, but nothing requires it either)
 // ranks as "no special capability," which is exactly right: it just won't
-// win a tie-break against one that has the designation.
+// be picked over one that has the designation.
 function designationRank(h, capability) {
   const d = h.designations || {};
   if (capability === "trauma") return d.traumaLevel ? 5 - d.traumaLevel : 0;
@@ -68,13 +67,14 @@ function designationRank(h, capability) {
   return 0;
 }
 
-// How much EXTRA real drive time (relative to the nearest qualifying
-// hospital) this bypass logic will tolerate to reach a materially
-// higher-designation facility. A reasonable, stated approximation of real
-// regional trauma/stroke bypass protocols (which vary by state/EMS
-// system) — not a specific jurisdiction's actual numbers, said honestly
-// rather than presented as a literature citation it isn't.
-const BYPASS_TOLERANCE = 1.5;
+// "Community" means a general ED, so it skips the major centers (trauma level
+// I or II, comprehensive stroke) and any hospital with no listed capability.
+// Without this it was whatever stood closest, often the one center that the
+// other three options also resolve to. A map with nothing else falls back.
+function isCommunityHospital(h) {
+  const d = h.designations || {};
+  return (h.capabilities || []).length > 0 && !(d.traumaLevel <= 2) && d.stroke !== "comprehensive";
+}
 
 export function chooseDestination(map, incidentPoint, neededCapability, weather = "clear") {
   if (!map || !incidentPoint) return null;
@@ -82,7 +82,7 @@ export function chooseDestination(map, incidentPoint, neededCapability, weather 
   if (!hospitals.length) return null;
   const qualifying = neededCapability
     ? hospitals.filter((h) => (h.capabilities || []).includes(neededCapability))
-    : hospitals;
+    : hospitals.filter(isCommunityHospital);
   const pool = qualifying.length ? qualifying : hospitals;
 
   const timed = pool
@@ -92,20 +92,13 @@ export function chooseDestination(map, incidentPoint, neededCapability, weather 
   const nearest = timed[0];
   if (!nearest) return null;
 
-  // "community" (no capability requested) stays nearest-only — the closest
-  // general ED has nothing to bypass FOR. Same for a request with only one
-  // real candidate (the tie-break loop below would just re-pick it anyway,
-  // but skip the work).
-  if (!neededCapability || timed.length === 1) return nearest.h;
-
-  const cap = BYPASS_TOLERANCE * nearest.seconds;
-  let best = nearest.h, bestRank = designationRank(nearest.h, neededCapability), bestSeconds = nearest.seconds;
-  for (const { h, seconds } of timed) {
-    if (seconds > cap) continue;
-    const rank = designationRank(h, neededCapability);
-    if (rank > bestRank || (rank === bestRank && seconds < bestSeconds)) { best = h; bestRank = rank; bestSeconds = seconds; }
-  }
-  return best;
+  // "community" is the closest general ED. A specialty option means the most
+  // capable center for it, with drive time only breaking ties: the picker shows
+  // the ETA, so the longer drive is the player's call. A drive-time cap here
+  // used to send all four options to whichever hospital was next door.
+  if (!neededCapability) return nearest.h;
+  return timed.reduce((best, x) =>
+    (designationRank(x.h, neededCapability) > designationRank(best.h, neededCapability) ? x : best)).h;
 }
 
 // A short, real designation summary for a hospital building — used by the
@@ -164,12 +157,18 @@ export function effTransportTime(scen, destType, state) {
 // scenario's declared specialty need. Silent (returns null) whenever the
 // scenario has no opinion (`destSpecialty` unset) or the player got it right
 // — this is additive information, not a new pass/fail axis on its own.
-export function destinationNote(scen, destType) {
+export function destinationNote(scen, destType, state) {
   if (!scen || !scen.destSpecialty || !destType) return null;
   if (destType === scen.destSpecialty) return null;
+  // Two options can land on the same building; arriving there is not a mistake.
+  if (state?.locations?.incident) {
+    const at = (type) => chooseDestination(mapFor(state), state.locations.incident,
+      type === "community" ? null : type, state.weather || "clear")?.id;
+    if (at(destType) && at(destType) === at(scen.destSpecialty)) return null;
+  }
   const wanted = HOSPITAL_TYPES[scen.destSpecialty];
   const got = HOSPITAL_TYPES[destType];
   return `Destination: you took this patient to the ${got.name.toLowerCase()}. `
-    + `This presentation needed the ${wanted.name.toLowerCase()} — the extra transport time to get there is the tradeoff `
+    + `This presentation needed the ${wanted.name.toLowerCase()}. The extra transport time to get there is the tradeoff `
     + `"closest hospital" doesn't account for.`;
 }
