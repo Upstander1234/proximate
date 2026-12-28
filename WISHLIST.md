@@ -100,7 +100,6 @@ Which list an item sits in is an estimate.
 ### Story mode (Zero-To-Hero) in 3D
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Chapters, story scenes and story minigames as 3D (they play on the 2D screens over the city today).
-- Home should follow the player's housing.
 - A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
 - Chapter 1's outdoor frequent-flyer calls (the court, the wall by the campus store, the quad benches) staged outside. A PATROL shift swaps an indoor call in for them.
 - The credit union's checking and savings are a separate ledger from the money you spend, so moving or saving there never changes what you can buy.
