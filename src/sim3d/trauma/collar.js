@@ -112,11 +112,12 @@ export function createCollarTool({ scene, patient, handsOn, need, onWrap, onHold
       if (moved < CLICK_PX) { collar.wrap(); onWrap?.(); }
     },
     drag(dx, dy) {
-      if (!held || !site) return;
+      if (!held) return;
       if (collar.wrapped) { collar.pull(dy); return; } // toward the player is down the screen
       moved += Math.hypot(dx, dy);
-      // Toward the head, as it lies on the screen.
-      collar.adjust(dx * Vector3.Dot(site.along, site.right) - dy * Vector3.Dot(site.along, site.away));
+      // Toward the head, as it lies on the screen. The mouse can move before the first frame has
+      // said which way that is.
+      if (site?.right) collar.adjust(dx * Vector3.Dot(site.along, site.right) - dy * Vector3.Dot(site.along, site.away));
     },
     update(dt, v) {
       site = { ...site, ...v };
