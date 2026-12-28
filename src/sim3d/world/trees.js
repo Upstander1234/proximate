@@ -20,7 +20,7 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const norm = (a) => mul(a, 1 / (Math.hypot(...a) || 1));
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const piece = (k, c) => ({ k, c, mesh: { p: [], n: [], uv: [], shade: [], i: [] } });
+export const meshPiece = (k, c) => ({ k, c, mesh: { p: [], n: [], uv: [], shade: [], i: [] } });
 
 function vert(m, p, n, u, v, shade = 1) {
   m.p.push(p[0], p[1], p[2]); m.n.push(n[0], n[1], n[2]); m.uv.push(u, v); m.shade.push(shade);
@@ -28,8 +28,8 @@ function vert(m, p, n, u, v, shade = 1) {
 }
 const quad = (m, a, b, c, d) => m.i.push(a, b, c, a, c, d);
 
-/** A tapering round limb from a to b; UVs in meters for the bark. */
-function limb(out, a, b, r0, r1, sides = 6, v0 = 0) {
+/** A tapering round limb from a to b; UVs in meters for the bark. Also lamp posts and poles. */
+export function limb(out, a, b, r0, r1, sides = 6, v0 = 0) {
   const m = out.mesh, axis = norm(sub(b, a)), len = Math.hypot(...sub(b, a));
   const e1 = norm(cross(axis, Math.abs(axis[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0])), e2 = cross(axis, e1);
   const base = m.shade.length;
@@ -85,8 +85,8 @@ function crown(out, c, r, n, size, rnd) {
 
 /** Trunk to a fork, then limbs up into the crown. Returns the pieces. */
 function broadleaf(rnd, { fork, center, radii, limbs, cards, size, trunk }, { base, s, lean, lod }) {
-  const bark = piece(BARK, BARK_TINTS[Math.floor(rnd() * BARK_TINTS.length)]);
-  const leaves = piece(LEAF, LEAF_TINTS[Math.floor(rnd() * LEAF_TINTS.length)]);
+  const bark = meshPiece(BARK, BARK_TINTS[Math.floor(rnd() * BARK_TINTS.length)]);
+  const leaves = meshPiece(LEAF, LEAF_TINTS[Math.floor(rnd() * LEAF_TINTS.length)]);
   const up = Math.sqrt(s);
   const r = [radii[0] * s, radii[1] * up, radii[2] * s];
   const c = [(rnd() - 0.5) * 0.3, base + fork + (center - fork) * up, lean + (rnd() - 0.5) * 0.3];
@@ -113,7 +113,7 @@ const SHAPES = {
 };
 
 function pine(rnd, { base, s, lod }) {
-  const bark = piece(BARK, "#C9B7A8"), leaves = piece(NEEDLE, LEAF_TINTS[Math.floor(rnd() * 2)]);
+  const bark = meshPiece(BARK, "#C9B7A8"), leaves = meshPiece(NEEDLE, LEAF_TINTS[Math.floor(rnd() * 2)]);
   const tall = (6 + rnd() * 3) * Math.sqrt(s), wide = (1.6 + rnd() * 0.5) * s;
   limb(bark, [0, base, 0], [0, base + tall * 0.55, 0], 0.17, 0.1, 6);
   limb(bark, [0, base + tall * 0.55, 0], [0, base + tall * 0.95, 0], 0.1, 0.02, 4, tall * 0.55);
@@ -135,7 +135,7 @@ function pine(rnd, { base, s, lod }) {
 }
 
 function palm(rnd, { base, lean }) {
-  const bark = piece(BARK, "#E8D8C0"), leaves = piece(FROND, "#FFFFFF");
+  const bark = meshPiece(BARK, "#E8D8C0"), leaves = meshPiece(FROND, "#FFFFFF");
   const tall = 7.5 + rnd() * 2.5, bend = [(rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7 + lean];
   const at = (f) => [bend[0] * f * f, base + tall * f, bend[1] * f * f];
   limb(bark, at(0), at(0.06), 0.3, 0.2, 7);
@@ -175,7 +175,7 @@ export function treePieces(kind, rnd, { base = 0, s = 1, lean = 0, lod = false }
 
 /** A low shrub about `r` m round, sitting on height y at (x, z). */
 export function shrubPieces(rnd, x, y, z, r) {
-  const leaves = piece(LEAF, LEAF_TINTS[Math.floor(rnd() * LEAF_TINTS.length)]);
+  const leaves = meshPiece(LEAF, LEAF_TINTS[Math.floor(rnd() * LEAF_TINTS.length)]);
   crown(leaves, [x, y + r * 0.75, z], [r * 1.15, r, r * 1.15], 18, r * 1.25, rnd);
   return leaves;
 }

@@ -44,7 +44,7 @@ const shown = (v) => (v && typeof v === "object" ? `${v.sys ?? v.sbp ?? "?"} ove
  * @param {function} p.away     true while the partner cannot reach the patient: a planned job waits
  */
 export function createPartnerTalk({ partner, order, state, observed = () => ({}), now = () => state.t ?? 0,
-  signs = () => null, seated = () => false, away = () => false,
+  signs = () => null, seated = () => false, away = () => false, cotEnd = () => null,
   pr = { subj: "he", obj: "him", poss: "his" }, config, ask = askModel }) {
   let plan = [], offer = null, lastVolunteer = 0, start = null;
   const offered = new Set();
@@ -160,7 +160,14 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     if (/\b(never ?mind|cancel|forget|scrap) (that|it|the plan)\b|^\s*stop\b/i.test(t)) {
       plan = []; offer = null;
       if (partner.job) partner.cancel();
+      cotEnd(false);
       return [line("Okay, stopping.")];
+    }
+    if (/\blet go\b/i.test(t)) { const r = cotEnd(false); if (r) return [r]; }
+    // Asking for a second pair of hands on the cot, as against putting "the cot" on the plan.
+    if (/\b(other end|help (me )?(with )?(the |this )?(cot|stretcher|gurney)|(grab|take|get|hold) (the |that |this )?(cot|stretcher|gurney))\b/i.test(t)) {
+      const r = cotEnd(true);
+      if (r) return [r];
     }
     if (/how long|what time|\btimer?\b|time check/i.test(t)) return [line(`${mins(now() - (start ?? 0))} on scene.`)];
     if (/what('?s| is) (the |our )?plan|where are we|what's left/i.test(t)) return [line(plan.length ? describe() : "No plan yet. What are you thinking?")];

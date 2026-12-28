@@ -3,18 +3,36 @@
 // grips or presses, Escape or the right button puts everything down. No prompts and no targets are
 // drawn. A tool is data and handlers: { begin(), end(), site(), grip(down), drag(dx, dy, dt),
 // key(code), update(dt, view) } where `view` turns meters on the skin into world points.
-import { Vector3, FreeCamera } from "@babylonjs/core";
+import { Vector3, FreeCamera, Ray } from "@babylonjs/core";
 
 // Where the eyes and elbows are for someone kneeling at the patient's side, meters. [G]
 const EYE_UP = 0.42, EYE_OUT = 0.26, ELBOW_UP = 0.17, ELBOW_OUT = 0.36, ELBOW_APART = 0.2;
 
-export function createCloseUp({ scene, canvas, handsOn, signal }) {
+export function createCloseUp({ scene, canvas, handsOn, signal, patient }) {
   const cam = new FreeCamera("traumaClose", new Vector3(0, 1, 0), scene);
   cam.minZ = 0.22; cam.fov = 0.8; // a table or a sofa arm right under the eyes is not drawn over the work
-  let tool = null, before = null, locked = false, lastT = 0, view = null;
+  let tool = null, before = null, locked = false, lastT = 0, view = null, flip = 1;
 
-  function frame(site) {
-    cam.position = site.at.add(site.n.scale(EYE_UP)).add(site.side.scale(EYE_OUT));
+  const eyeAt = (site, side) => { const k = site.far ?? 1; return site.at.add(site.n.scale(EYE_UP * k)).add(side.scale(EYE_OUT * k)); };
+  const isPatient = (m) => { for (let p = m; p; p = p.parent) if (p === patient.root) return true; return false; };
+  // The player's own hands, and what these tools draw, are never in the way.
+  const ours = (m) => /^(tr|tq|sp|cc|cs|nd)_/.test(m.name) || /^hands_/.test(m.material?.name ?? "");
+  const scenery = (m) => m.isVisible && m.isEnabled() && !ours(m) && !isPatient(m);
+  /** How much of the work a table or a sofa hides from someone kneeling on that side. */
+  function blocked(site, side) {
+    const eye = eyeAt(site, side);
+    let hidden = 0;
+    for (const [along, out] of [[0, 0], [-0.18, 0], [0.18, 0], [0, 0.15], [-0.18, 0.15], [0.18, 0.15]]) {
+      const from = site.at.add(site.along.scale(along)).add(side.scale(out)).add(site.n.scale(0.05));
+      const to = eye.subtract(from), far = to.length();
+      if (scene.pickWithRay(new Ray(from, to.normalize(), far), scenery)?.hit) hidden++;
+    }
+    return hidden;
+  }
+
+  function frame(raw) {
+    const site = flip > 0 ? raw : { ...raw, side: raw.side.scale(-1) };
+    cam.position = eyeAt(site, site.side);
     cam.upVector = site.n.clone();
     cam.setTarget(site.at.clone());
     const fwd = site.at.subtract(cam.position).normalize();
@@ -31,6 +49,8 @@ export function createCloseUp({ scene, canvas, handsOn, signal }) {
     const site = next.site();
     if (!site) return false;
     tool = next; before = scene.activeCamera;
+    // Kneel on the other side of the patient when something is in the way on this one.
+    flip = blocked(site, site.side.scale(-1)) < blocked(site, site.side) ? -1 : 1;
     frame(site);
     scene.activeCamera = cam;
     canvas.requestPointerLock?.()?.catch?.(() => {});

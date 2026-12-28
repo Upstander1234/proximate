@@ -1,0 +1,82 @@
+// stationSignOn.js: the shift setup done with your hands in EMS Station 1. Look at your lockers to
+// choose the certification you work under today, at the ambulance in the bay to sign on to a unit,
+// and at the supply shelves to stock your bags. The choices and their rules are ./shiftSetup.js; this only says what is being looked at and
+// what the ring offers there.
+//
+// The station's furniture is merged into unpickable meshes (world/buildWorld.js), so the lockers are
+// found by casting the eye's ray against the same pieces the floor plan lays out, as plain numbers.
+import { LEVELS } from "../../scope.js";
+import { quartersFixtures } from "../world/furniture.js";
+import { SHIFT_LEVELS, RIGS, rigName, rigAllowed } from "./shiftSetup.js";
+
+const REACH_M = 2.5;  // arm's length plus a step, as far as the ring's other furniture
+const BAY_DEPTH_M = 8; // quarters take the last 8 m of the plan (world/interiors.js `quarters`)
+
+/** Distance along the ray (unit `d`) to the box, or null when it misses. */
+export function rayBox(o, d, min, max) {
+  let near = 0, far = Infinity;
+  for (let i = 0; i < 3; i++) {
+    if (Math.abs(d[i]) < 1e-9) { if (o[i] < min[i] || o[i] > max[i]) return null; continue; }
+    const a = (min[i] - o[i]) / d[i], b = (max[i] - o[i]) / d[i];
+    near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b));
+    if (near > far) return null;
+  }
+  return near;
+}
+
+/**
+ * `home` is the station's room record (buildWorld `rooms`: toW, local). `eye()` is the player's eye
+ * as { x, z, up (above the floor), dir: {x, y, z} }, in world axes. `open()` says whether the crew
+ * may still sign on (in quarters, nobody reached yet). `isTruck(mesh)` says the crosshair is on the
+ * ambulance while it stands in the bay.
+ */
+export function createStationSignOn({ home, setup, eye, open, isTruck, say, openShelves = null }) {
+  const o = home.toW(0, 0);
+  const ax = home.toW(1, 0), cos = ax.x - o.x, sin = -(ax.y - o.y);
+  const { X, Z } = home.local;
+  const { lockers, shelves } = quartersFixtures(X, Z);
+
+  /** Whether the player, in the bay, is looking at one of these pieces within reach. */
+  function lookingAt(pieces) {
+    const e = eye();
+    const dx = e.x - o.x, dz = e.z - o.y;
+    const from = [dx * cos - dz * sin, e.up, dx * sin + dz * cos];
+    // Behind the day room wall the lockers are on the other side of it.
+    if (Math.abs(from[2]) > Z || from[0] < -X || from[0] > X - BAY_DEPTH_M) return false;
+    const dir = [e.dir.x * cos - e.dir.z * sin, e.dir.y, e.dir.x * sin + e.dir.z * cos];
+    return pieces.some(([x, z, w, d, h]) => {
+      const t = rayBox(from, dir, [x - w / 2, 0, z - d / 2], [x + w / 2, h, z + d / 2]);
+      return t != null && t <= REACH_M;
+    });
+  }
+
+  const sign = (patch) => {
+    const was = setup.get(), now = setup.set(patch);
+    if (now.level !== was.level) say(`You sign on as ${LEVELS[now.level].name}.`);
+    if (now.rig !== was.rig) say(`Your unit today is the ${rigName(now.rig)}.`);
+  };
+  const levelNode = () => ({ id: "signon_level", label: `Certification: ${LEVELS[setup.get().level].name}`,
+    children: () => SHIFT_LEVELS.map((k) => ({ id: `signon_level_${k}`,
+      label: k === setup.get().level ? `${LEVELS[k].name} (signed on)` : LEVELS[k].name, run: () => sign({ level: k }) })) });
+  const rigNode = () => ({ id: "signon_rig", label: `Unit: ${rigName(setup.get().rig)}`,
+    children: () => RIGS.map((k) => ({ id: `signon_${k}`,
+      label: k === setup.get().rig ? `${rigName(k)} (signed on)` : rigName(k),
+      ...(rigAllowed(k, setup.get().level) ? {} : { disabled: true, reason: "Your certification cannot lead that crew." }),
+      run: () => sign({ rig: k }) })) });
+
+  return {
+    /** A ring provider (ui/interact.js). */
+    actions(ctx) {
+      if (ctx.self || !ctx.onFoot || !open()) return [];
+      if (lookingAt(lockers)) return [levelNode()];
+      if (openShelves && lookingAt(shelves)) return [{ id: "signon_shelves", label: "Stock your bags", run: openShelves }];
+      return ctx.distance <= REACH_M && isTruck(ctx.mesh) ? [rigNode()] : [];
+    },
+    /** What the ring says it is pointed at, or null when that is not one of the station's own. */
+    labelFor(ctx) {
+      if (!ctx.onFoot || !open()) return null;
+      if (lookingAt(lockers)) return "Your lockers";
+      return openShelves && lookingAt(shelves) ? "Supply shelves" : null;
+    },
+  };
+}

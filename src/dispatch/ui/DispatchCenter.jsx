@@ -73,6 +73,13 @@ export default function DispatchCenter({ onExit }) {
 
   useEffect(() => { sim.current.speed = speed; }, [speed]);
 
+  // Dev builds only: the browser check (tools/browser/verifyDispatchSlice.mjs) reads the shift and runs it faster.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !shift) return;
+    window.__dispatch = { shift, speed: setSpeed };
+    return () => { delete window.__dispatch; };
+  }, [shift]);
+
   useEffect(() => {
     if (!shift) return;
     let gone = false, made = null;

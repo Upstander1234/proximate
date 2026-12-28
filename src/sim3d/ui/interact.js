@@ -19,6 +19,7 @@
 // The patient's own actions come grouped, through ./medicalMenu.js.
 
 import { ensureLook, FONT, INK } from "./look.js";
+import { spreadBoxes } from "./ringSpread.js";
 
 const Z = 20;
 const RADIUS = 150;        // px from the crosshair to the root ring
@@ -131,6 +132,18 @@ export function createInteraction({ host = document.body, signal, list = false }
     extra("menu_close", "Close", () => close());
   }
 
+  // The root labels sit on a circle, so the wide ones near the horizontal axis land on their
+  // neighbours (./ringSpread.js). A moved label takes its node's new place, so a branch still
+  // opens from where the label is.
+  function spreadRoot(nodes, els) {
+    const boxes = nodes.map((node, i) => ({ x: node._at.x, y: node._at.y, w: els[i].offsetWidth, h: els[i].offsetHeight }));
+    spreadBoxes(boxes);
+    nodes.forEach((node, i) => {
+      node._at.x = boxes[i].x; node._at.y = boxes[i].y;
+      els[i].style.left = `${boxes[i].x}px`; els[i].style.top = `${boxes[i].y}px`;
+    });
+  }
+
   function draw() {
     clear();
     if (column) { drawList(); return; }
@@ -138,12 +151,13 @@ export function createInteraction({ host = document.body, signal, list = false }
     const n = state.nodes.length;
     // The ring starts at the top and goes clockwise, so the first action is where
     // the eye already is.
-    state.nodes.forEach((node, i) => {
+    const rootPills = state.nodes.map((node, i) => {
       const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, n);
       node._depth = 0;
       node._at = { x: cx + Math.cos(a) * RADIUS, y: cy + Math.sin(a) * RADIUS, a };
-      pillFor(node, node._at.x, node._at.y);
+      return pillFor(node, node._at.x, node._at.y);
     });
+    spreadRoot(state.nodes, rootPills);
     // Children stack outward from the branch they hang from, away from the
     // crosshair, so the mouse keeps moving in one direction to reach them. A
     // column that would run off the window stops at the edge and shares the one

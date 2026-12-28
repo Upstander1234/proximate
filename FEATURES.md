@@ -8,6 +8,9 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## 3D call
 
 - A shift starts on foot in EMS Station 1, picked from the city map: day room, bunks, the ambulance in the bay, and 90 seconds to look round before the tones drop.
+- Sign on in the station before a call: your lockers set your certification (EMR to Unlimited) and the ambulance sets your unit (BLS or ALS). Patient actions above your certification are greyed out.
+- First person looks like body camera footage: a chest-high wide lens, sway from walking, turning and kneeling, auto exposure, grain, compression and a date stamp. Settings turn it off or turn the shake down, and Reduced motion stills it.
+- Stock your bags at the station's supply shelves: turn on limited supplies, set what you carry and the spares on the truck, and top up from the truck at an open door.
 - One call from dispatch to chart: drive with lights and siren (or let the partner drive), walk in, assess, treat, carry the cot, transport, hand off, debrief.
 - Dispatch lines give what the caller saw or was told without naming the diagnosis (2D and 3D). Known conditions come out in the history.
 - 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
@@ -29,11 +32,13 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - A windlass tourniquet by hand on a bleeding limb: wrap it between the wound and the body, pull the strap, wind the rod in circles and let go with it in its clip. A slack strap or the wrong place does not stop the bleeding.
+- Splinting a deformed limb or a sprained ankle by hand: lay the padded splint so it reaches past the injury both ways, then tie it snugly above and below. A tie pulled too tight turns the skin below it pale.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
 - Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
 - Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
+- Cardiac arrest on the monitor: defib pads (two placements), an AED that analyzes and charges, a manual defibrillator with energy, charge and shock keys, synchronized cardioversion, a pacer you dial up until it captures, capnography, and calling "Clear!".
 - A 12-lead with your own hands: ten stickers placed by mouse or finger, ribs found by feel, and a printed tracing that records from wherever you put them (swapped or misplaced wires show).
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
@@ -140,12 +145,15 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Station training room: CC0 plastic chairs at the tables
 - EMS station bay: CC0 tool cart, toolbox, extinguisher, first aid box and day room armchair
 - The rec center story scene has modeled gym equipment at real size: treadmills with consoles and rails, a power rack with a loaded barbell, a dumbbell rack, a bench, kettlebells and mats (`tools/blender/gym_kit.py`).
+- The lecture hall story scene has modeled auditorium seats with headrests, armrests and standards.
+- The grocery story scene has modeled products on the shelves (cans, bottles, jars, boxes, cartons, bags), price rails, a shopping cart and an aisle sign.
 
 ## 3D world
 
 - One shared incident state for the world, medical and agency sides (`src/incident/`): closed roads, every agency's units and the casualties bound for each hospital. The 3D call records its unit and patient there, and its GPS and a driving partner go round closed roads (nothing closes a road yet).
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
 - Bags and the monitor have weight: set down, they drop the last bit and rest on the floor or the stairs, fall if what held them is moved, and can be stacked. The stretcher stays on the ground under its wheels and drops off a curb.
+- Street things give way: an ambulance that drives into a sidewalk sign, banner, bin, news box or vendor cart knocks it off its spot, and it tumbles and lies where it lands. A bag or the monitor in the road is knocked by the ambulance or by traffic.
 - One scale everywhere: one unit is one meter. House kitchens and bathrooms, camp tents and the hospital's ambulance bay canopy stand at real sizes.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Places and city streets have their own names: no near-duplicate places (one market, one cafe of each name), no generic ones like "Bistro" or "Home Town", and no bare "Lane" or "Larch Street 1" streets.
@@ -155,18 +163,21 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
 - Trees with bark trunks, limbs and leafy crowns: several broadleaf shapes, pines in yards and parks, palms along some Los Angeles streets, and leafy shrubs.
 - Sidewalks are poured concrete squares with tooled joints.
+- Street lamps have tapered posts with curved arms, and utility poles are weathered wood with braced crossarms.
 - Windows mirror the sky, many with blinds or curtains, and towers are glazed from the lobby up.
 - On a computer at 600 m render distance or more, trees, lamps and parked cars appear about 280 m out (trim 240 m, signs 220 m), so they no longer pop in close ahead.
+- Painted street lines follow the lanes the cars drive in, end at stop lines, carry on across bridge ends, and stay on top of the road across the whole city.
 - Faster frames at the default graphics: shadows are drawn only for what can fall in view of each shadow map (about nine tenths fewer shadow draw calls, same picture).
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
+- Ask your partner to take the other end of the stretcher (menu, or just say so). They walk round to it, hold on while you push, pull and turn, and the two of you move it faster. They let go for another job.
 - Sound of rooms, streets and footsteps, lighting by time of day.
 - The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
 - Partly cloudy daytime sky from a photograph, with smooth haze at the horizon (no smeared reflection).
 - Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits, including doctor coats, nurse scrubs, flight suit, hi-vis jacket, wildland firefighter, chef whites, work shirt, police uniform, parkas, raincoats, leather jacket, dresses, ao dai, sports wear and scrubs with hijab.
-- Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video. The partner standing by is no longer a statue: hands clasped low, breathing 19 a minute, a slow shift of weight, turning to face you, looking at you and gesturing when they speak (measured from a reference video). A person carrying a stair chair down a flight: feet landing on the treads at 45 steps a minute, arms nearly straight to the handle; and the rescuer at the foot end, bent over, facing the chair and backing down the flight (the bodies only; the chair is not in the call yet).
+- Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video. The partner fetching the monitor carries it by its handle in their right hand (the arm hangs straight to it and does not swing; before, the handle hung 10 cm below the hand and the arm swung through the case). The partner standing by is no longer a statue: hands clasped low, breathing 19 a minute, a slow shift of weight, turning to face you, looking at you and gesturing when they speak (measured from a reference video). A person carrying a stair chair down a flight: feet landing on the treads at 45 steps a minute, arms nearly straight to the handle; and the rescuer at the foot end, bent over, facing the chair and backing down the flight (the bodies only; the chair is not in the call yet).
 - Visiting Northwood Credit Union on foot in the story, or choosing to visit it from the week screen, opens a 3D lobby with a cash machine, teller and loan desk. Each screen shows your money, savings and loans, and the bank's actions are done there (click a station or press 1, 2 or 3).
 - Cedar Court Care Home, a one-story nursing home in the city (lobby, day room, nurses' station, corridor with handrails, resident rooms). The nursing home transfer call now happens there, with the patient in a wheelchair and an aide with them.
 
@@ -234,6 +245,9 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The front page has a title, description, canonical address, sitemap, structured data and a link preview image (`public/social-card.png`). The first-visit screen names the game and says what it is, so a search engine reads more than the notice.
 
 ## Dispatch
+- One incident record for the whole job (`src/dispatch/core/`, `src/incident/domains/dispatch.js`): numbers, priorities, statuses, a unit roster read off the map's stations, assignment, road travel, radio log and a timeline built from what actually happened. What is reported is kept apart from what is really going on. Test: `src/scripts/verifyDispatch.mjs`.
+- AI crews (`src/dispatch/radio/`) take the page, turn out, drive, report what they see and measure, ask for help or a hospital, transport, clear and return, and answer the dispatcher's radio. Test: `src/scripts/verifyDispatchRadio.mjs`.
+- One call played through the workstation from ring to cleared by `tools/browser/verifyDispatchSlice.mjs`. A caller still on the line hangs up when the crew walks in.
 - The 911 caller (`src/dispatch/caller/`): typed free-text interview with a caller who has a relation to the patient and a temperament, gives up only what is asked, can misread breathing, guess an age or give a wrong house number, may need asking twice, can hang up and be rung back, and notices the patient getting worse. What they claim lands on the call and the incident. Test: `src/scripts/verifyDispatchCaller.mjs`.
 - Calls that come out of the city (`src/dispatch/generate/`): the district, call type and address follow population, hour, weather and what each building is used for, at a city-sized call rate. Every written case can be raised.
 - City calls ring into the dispatch center with a patient, a caller (who they are, how well they talk, how well they know where they are), a phone location fix, second callers on road crashes and calls for world fires, up to six lines at once. Test: `src/scripts/verifyDispatchCalls.mjs`.

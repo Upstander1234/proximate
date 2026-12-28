@@ -27,6 +27,8 @@ import { SIREN_TRAFFIC_SHARE } from "../generate/travel.js";
 import { INCIDENT_TYPES, PRIORITIES, UNIT_KINDS, UNIT_STATUS_LABELS } from "./types.js";
 
 const copy = (x) => (x === undefined ? undefined : structuredClone(x));
+// Reported fields whose key is not the word a person would use.
+const FIELD_WORDS = { clue: "also said", sceneSafe: "scene safe", patientName: "patient", callerName: "caller", crossStreet: "cross street" };
 
 export function createDispatch({ map, incident = createIncident(), stations = CORE_STATIONS, startHour = 14, weather = "clear" } = {}) {
   // The shift's clock and sky: what the traffic on the roads and the calls that come in go by.
@@ -285,7 +287,7 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
       else if (type === "report") {
         locate(e, f.fields.address);
         const said = Object.entries(f.fields).filter(([k]) => k !== "address")
-          .map(([k, v]) => (k === "type" ? INCIDENT_TYPES[v]?.label : k === "priority" ? PRIORITIES[v]?.label : `${k}: ${v}`)).filter(Boolean);
+          .map(([k, v]) => (k === "type" ? INCIDENT_TYPES[v]?.label : k === "priority" ? PRIORITIES[v]?.label : `${FIELD_WORDS[k] ?? k}: ${String(v).replace(/\.$/, "")}`)).filter(Boolean);
         if (said.length) add(e, "info", `${f.from === "dispatcher" || f.from === "caller" ? "Updated" : `${sign(f.from)} reports`}: ${said.join(", ")}`);
       } else if (type === "note") add(e, "note", `Note: ${f.text}`);
       else if (type === "assign") add(e, "unit", `${sign(f.unit)} assigned`, f.unit);

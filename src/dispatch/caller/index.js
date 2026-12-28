@@ -106,6 +106,17 @@ export function attachCaller(dispatch, { rng = Math.random } = {}) {
     }),
     dispatch.on("dispatch.hold", ({ fact }) => live.get(fact.call)?.caller.hold(fact.t)),
     dispatch.on("dispatch.end", ({ fact }) => live.get(fact.call)?.caller.release(fact.t)),
+    // A caller waiting at the address sees the first crew walk in, says so and hangs up.
+    dispatch.on("dispatch.unitStatus", ({ fact }) => {
+      if (fact.status !== "onscene") return;
+      const incident = dispatch.incidentById(fact.incident);
+      for (const id of incident.calls) {
+        const state = dispatch.call(id)?.state;
+        if ((state !== "active" && state !== "held") || dispatch.truth(id)?.at !== incident.address) continue;
+        dispatch.line(id, "caller", "They're here. Thank you.", fact.t);
+        dispatch.hangUp(id, "caller", fact.t);
+      }
+    }),
   ];
 
   return {

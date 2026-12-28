@@ -31,6 +31,7 @@ Which list an item sits in is an estimate.
 
 ## 2. Looks
 
+- Body camera look: compare it with the reference footage on a real screen, and measure its frame rate on a real GPU.
 - The world still looks too empty.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
@@ -45,7 +46,6 @@ Which list an item sits in is an estimate.
 ## 3. Playable for a friend
 
 ### Feel of a call
-- Let the player get the partner to help with the stretcher.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
 - Stair chair: it is built but not in the call. Needs straps, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it. The real chair sits about 17 degrees from vertical on a 37 degree flight with its tracks at the lower rear; the model hangs them from the top of the back frame, so the model's tracks and `TRACK_RAKE_DEG` need to change together (docs/design/animation_reference/stair_carry.md). Both rescuers' bodies are done (carrier and foot end).
 - After one call is perfect, vary it: who is in the apartment and what they know.
@@ -63,9 +63,9 @@ Which list an item sits in is an estimate.
 
 ### Procedures not in 3D yet
 - Drugs (draw up and give), IV and IO, fluids.
-- Cardiac arrest: AED, pads, shocks, pacing, capnography, ending resuscitation.
+- Cardiac arrest: your own chest compressions, and a partner who keeps compressing between shocks. A pacer rate you can set (the engine only paces at 70).
 - 12-lead follow-ups: send it to the hospital for a physician's read (2D has this), show swapped wires on the monitor's own trace, and a chest for women and children.
-- Trauma: splint, neck collar, chest seal, needle decompression.
+- Trauma: neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
@@ -117,7 +117,7 @@ Which list an item sits in is an estimate.
 ### Only the 2D game has (open it with `?2d` on the web address)
 - Co-op.
 - The custom scenario builder.
-- Choosing your level, department, vehicles, partners and bag loadout for a shift.
+- Choosing your department for a shift.
 - Saves for 2D shifts.
 
 ### 2D game and classic story mode (being replaced by 3D)
@@ -128,7 +128,7 @@ Seen in a click-through on Dec 22 and not fixed:
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes are still in the log lines of the physiology engine (src/physio, src/physiology.js) and in src/data/procedures.js.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
-- Ankle call: no leg exam, splint or ice.
+- Ankle call: no leg exam or ice.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
@@ -167,6 +167,8 @@ Left on it:
 Wrong today:
 - CPR produces no blood flow to the heart, whatever the quality.
 - Direct pressure or packing on one wound stops the bleeding from every wound, and it stays stopped when the hands come off.
+- A delivered shock stays on the patient and converts every later arrest too (2D and 3D).
+- A patient in untreated VF still breathes fast and reads an EtCO2 near 100, so the capnograph shows it.
 - Hyperventilating a head injury is rewarded.
 - The airway never closes again once opened.
 - With almost no breathing, CO2 climbs far too fast (noted in the airway pull requests, not rechecked).
@@ -229,8 +231,8 @@ Rough names only; check the code before building, since some have shipped.
 ### World and physics
 - Gravity still to reach: things finished with in the hands (gloves, sharps, drug cartons) vanish instead of dropping, the furniture in ordinary houses can be walked through, and the walk-up also gets a ranch house's furniture on its ground floor that should not be there.
 - Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
-- Vehicle weight: what an ambulance hits, and how it handles, follows what it and the other thing weigh.
-- Sizes still off: the diner story room's booth seats are about 0.6 m high (real is about 0.46), the first-person eye height is the same for every body, and vehicle models nothing loads yet are not to scale (the golf cart is 80 m long).
+- Vehicle weight: the ambulance already sends signs, banners, bins, news boxes and carts flying by their weight. Parked cars and posts still stop it like walls, hitting something costs it no damage or handling, knocked things can be walked through, and there is a brief stutter as each one comes loose.
+- Sizes still off: the Type III ambulance model is 7.4 m long over a 7 m collision box, so its bumpers can poke into things, the diner story room's booth seats are about 0.6 m high (real is about 0.46), the first-person eye height is the same for every body, and vehicle models nothing loads yet are not to scale (the golf cart is 80 m long).
 - Structural damage: buildings, walls, floors, ceilings and roofs can crack, deform, collapse and create debris based on damage and load-bearing structure.
 - Vehicles can collide with buildings, other vehicles, pedestrians and objects, with damage affecting vehicle handling and occupant injuries.
 - Doors, windows, gates, furniture and other objects should be physically interactable, movable and destructible where appropriate.
@@ -258,6 +260,15 @@ Rough names only; check the code before building, since some have shipped.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.
 - Responders should have individual skill levels, experience, fatigue, stress and procedural competence.
 - NPCs should be able to make mistakes, misunderstand instructions and communicate incomplete or inaccurate information.
+
+### Dispatch center, still to do
+- Play the field side of a dispatched call in 3D: today the dispatcher's crews are all AI, and the 3D call still sends its own page. A person can already claim a unit (`crews.claim`), but nothing in 3D does.
+- A dispatcher and a field crew as two players in co-op, and an AI dispatcher for when you play the field.
+- Save and resume a shift (the incident state restores from a snapshot, the screen never saves one).
+- Hear it: voiced callers and radio, and talking to the caller instead of typing.
+- Take a unit out of service and put it back from the roster.
+- AI crews assess and transport but do not treat.
+- The workstation on a phone or iPad, and a pass on a real graphics card and speakers.
 
 ### Emergency response systems
 - Shared incident command across EMS, fire and police, with agencies able to request additional resources.

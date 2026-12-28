@@ -2,6 +2,7 @@
 #   blender -b -P tools/blender/story_lecture_hall.py -- [--preview out.png]
 # Writes public/models/story/lecture_hall.glb. Real dimensions: rows 1.0 m apart rising 0.18 m each, writing desks 0.4 m deep at
 # 0.74 m above the step, seats 0.5 m wide, aisle 1.2 m, stage 0.4 m up, screen 4.2 x 2.4 m, ceiling 4.5 m.
+import math
 import os
 import sys
 
@@ -31,8 +32,16 @@ for r in range(ROWS):
         parts.append(box(f"Desk{r}{side}", x0, x1, y + 0.2, y + 0.45, z + 0.72, z + 0.75, m["wood"], 0.004))
         for k in range(SEATS):
             x = x0 + 0.4 + k * (x1 - x0 - 0.8) / (SEATS - 1)
-            parts.append(box(f"Seat{r}{side}{k}", x - 0.22, x + 0.22, y - 0.25, y + 0.15, z + 0.43, z + 0.47, m["seat"], 0.01))
-            parts.append(box(f"Back{r}{side}{k}", x - 0.22, x + 0.22, y - 0.28, y - 0.23, z + 0.47, z + 0.92, m["seat"], 0.02))
+            # an auditorium seat: cushion 0.44 x 0.4 at 0.43 m, backrest leaning 8 degrees to 0.95 m with a headrest roll, armrests at 0.63 m on steel standards
+            parts.append(box(f"Seat{r}{side}{k}", x - 0.22, x + 0.22, y - 0.25, y + 0.15, z + 0.41, z + 0.47, m["seat"], 0.03))
+            bk = box(f"Back{r}{side}{k}", x - 0.21, x + 0.21, y - 0.31, y - 0.25, z + 0.47, z + 0.9, m["seat"], 0.03)
+            bk.rotation_euler = (math.radians(-8), 0, 0)   # about its own center: leans back, away from the stage
+            parts.append(bk)
+            parts.append(box(f"Head{r}{side}{k}", x - 0.2, x + 0.2, y - 0.33, y - 0.27, z + 0.88, z + 0.95, m["seat"], 0.025))
+            for sx in (-0.245, 0.245):
+                parts.append(box(f"Arm{r}{side}{k}{sx}", x + sx - 0.025, x + sx + 0.025, y - 0.2, y + 0.12, z + 0.61, z + 0.64, m["dark"], 0.012))
+                parts.append(box(f"Std{r}{side}{k}{sx}", x + sx - 0.015, x + sx + 0.015, y - 0.02, y + 0.02, z, z + 0.61, m["dark"], 0.004))
+            parts.append(box(f"SeatPost{r}{side}{k}", x - 0.015, x + 0.015, y - 0.02, y + 0.02, z, z + 0.41, m["dark"], 0.004))
         parts.append(box(f"DeskLegA{r}{side}", x0, x0 + 0.05, y + 0.22, y + 0.43, z, z + 0.72, m["frame"], 0))
         parts.append(box(f"DeskLegB{r}{side}", x1 - 0.05, x1, y + 0.22, y + 0.43, z, z + 0.72, m["frame"], 0))
 # stage at the far end, 0.4 m up over the front step, with a wood panel wall, screen 4.2 x 2.4 m, lectern, projector, door

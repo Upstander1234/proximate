@@ -121,6 +121,8 @@ const FIELD_SEVERE = new Set(["absent", "diminished", "none", "dull", "stridor"]
  * `seesColor()` is whether there is light enough on the patient to tell color (./patientLight.js).
  */
 export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null, seesColor = () => true }) {
+  // A number, or a function read each time: a shift's certification can change at the lockers.
+  const top = () => (typeof maxLevel === "function" ? maxLevel() : maxLevel);
   const s = runtime.state;
   const probes = () => scenOf(s)?.probes ?? {};
   const done = new Set();
@@ -319,7 +321,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
 
   /** The heart spots on offer. Like the act in 2D, it takes a provider who carries a scope. */
   function heartSpots() {
-    if ((LIB.find((a) => a.id === "heart").lvl ?? 0) > maxLevel) return [];
+    if ((LIB.find((a) => a.id === "heart").lvl ?? 0) > top()) return [];
     return HEART_SPOTS.map((h) => ({
       id: `heart_${h.id}`, label: h.label,
       run: () => auscultate(`heart_${h.id}`, () => listenHeart(h)),
@@ -345,7 +347,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
    */
   function sweep() {
     return SWEEP.map((r) => {
-      const acts = regionActs(r.region, maxLevel);
+      const acts = regionActs(r.region, top());
       if (!acts.length) return null;
       return {
         id: r.id,
