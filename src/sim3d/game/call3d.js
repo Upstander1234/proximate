@@ -75,6 +75,7 @@ import { createTransport, extendToBay } from "../call/transport.js";
 import { createTrafficView } from "../traffic/trafficView.js";
 import { createParkedCars } from "../world/parkedCars.js";
 import { createCrowd } from "../people/crowd.js";
+import { createPlacePeople } from "../people/placePeople.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { linkCall } from "../call/incidentLink.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
@@ -1809,28 +1810,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   }
 
-  // Somebody is home: a person or two in the buildings whose rooms are built.
-  const residents = new Map(); // building id -> people (or null while loading)
-  let peopleAcc = 0;
-  function streetPeople() {
-    if (!world || ++peopleAcc % 30) return;
-    const active = new Set(world.interiors.active);
-    for (const [id, list] of residents) if (!active.has(id)) { list?.forEach((q) => q.dispose()); residents.delete(id); }
-    for (const id of active) {
-      if (residents.has(id) || id === MAP.callAddress || (home && id === MAP.homeStation) || residents.size >= 8) continue;
-      const rooms = world.rooms.get(id);
-      const spots = Object.entries(rooms).filter(([k, v]) => v?.x !== undefined && v?.y !== undefined && /living|sales|counter|dayRoom|lobby|triage|room1a|corridor/.test(k)).slice(0, 2);
-      residents.set(id, null);
-      Promise.all(spots.map(async ([, at], i) => {
-        const q = await spawnPerson(scene, randomLook(rng), { name: `resident_${id}_${i}` });
-        q.root.position.set(at.x, 0, at.y);
-        q.root.rotationQuaternion = null; q.root.rotation.y = rng() * Math.PI * 2;
-        return q;
-      })).then((list) => {
-        if (ac.signal.aborted || !residents.has(id)) list.forEach((q) => q.dispose()); else residents.set(id, list);
-      });
-    }
-  }
+  // People at places: shop clerks, hospital staff, somebody at home (../people/placePeople.js).
+  const places = world ? createPlacePeople(scene, world, { skip: [MAP.callAddress, ...(home ? [MAP.homeStation] : [])] }) : null;
 
   // Escape pauses; render distance is how far out the city is drawn.
   let ambient = null, ownAudio = null;
@@ -2044,7 +2025,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     pushCot(n / 60);
     settleCot(n / 60);
     if (n) stepWeight(n / 60);
-    streetPeople();
+    if (scene.activeCamera) places?.update(scene.activeCamera.globalPosition, n / 60);
     doors?.update(n / 60);
     world?.doors.update(n / 60);
     // Walking off while the door swings leaves it open: nobody is pulled into the cab from there.
@@ -2281,14 +2262,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(),
-      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
+      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
       () => third.dispose?.(), () => foot.dispose?.(), () => senses.dispose()]) {

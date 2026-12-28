@@ -137,6 +137,31 @@ def tile():
     rough = np.where(joint, 0.9, 0.3 + 0.1 * t)
     save("FacadeTile", alb, h, rough, 2.0)
 
-for f in (brick, siding, shingles, corrugated, brownstone, tile):
+def sidewalk():
+    # Poured concrete sidewalk: 1.5 m (5 ft) squares with tooled joints, 3 m to the tile.
+    u, v = (xx * 2) % 1, (yy * 2) % 1
+    edge = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)) * 1.5  # m to the nearest joint
+    joint = edge < 0.008
+    tooled = np.clip((edge - 0.008) / 0.05, 0, 1)  # the smooth band the edging tool leaves
+    rng = np.random.default_rng(71)
+    slab = rng.random((2, 2))[(yy * 2).astype(int) % 2, (xx * 2).astype(int) % 2]
+    grain = noise(72, 180, 2) - 0.5
+    broom = noise(73, 90, 2) - 0.5
+    blotch = noise(74, 5, 5) - 0.5
+    lum = 0.6 + 0.05 * (slab - 0.5) + 0.11 * blotch + 0.14 * grain * (0.5 + 0.5 * tooled)
+    lum = lum + 0.03 * (1 - tooled)
+    # Dark grit and the odd flat spot of old gum.
+    lum = np.where(rng.random((N, N)) > 0.992, lum * 0.7, lum)
+    for _ in range(14):
+        cx, cy, r = rng.random(), rng.random(), rng.uniform(0.004, 0.009)
+        dx = np.abs(xx - cx); dy = np.abs(yy - cy)
+        lum = np.where(np.minimum(dx, 1 - dx) ** 2 + np.minimum(dy, 1 - dy) ** 2 < r * r, lum * 0.72, lum)
+    alb = np.stack([lum, lum * 0.985, lum * 0.95], -1)
+    alb = np.where(joint[..., None], np.array([0.34, 0.33, 0.31]), alb)
+    h = np.where(joint, 0.0, 0.6 + 0.25 * grain * tooled + 0.1 * broom * tooled)
+    rough = np.where(joint, 0.95, 0.82 + 0.1 * grain)
+    save("Sidewalk", alb, h, rough, 1.6)
+
+for f in (brick, siding, shingles, corrugated, brownstone, tile, sidewalk):
     f()
     print("made", f.__name__)
