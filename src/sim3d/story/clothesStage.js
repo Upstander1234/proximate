@@ -20,6 +20,10 @@ const RAIL_Z = -0.35;
 /** Where garments hang, filled in this order: nearest the player first, top rail before bottom. */
 export const HANG_SPOTS = [0.75, 1.2, 1.65].flatMap((x) => [RAIL_HIGH, RAIL_LOW].flatMap((y) => [{ x: -x, y }, { x, y }]));
 
+// Modeled rooms with furniture standing between the camera and the player (the thrift shop's middle rail):
+// the camera cuts away everything nearer than this short of the player (m).
+const CUT_AWAY = { thrift: 0.75 };
+
 const ROOMS = {
   thrift: { floor: "#8A6A4A", wall: "#E4D6C2", trim: "#7A5534", rail: "#7A5534", metal: 0 },
   mall: { floor: "#D8D2C6", wall: "#EEEBE4", trim: "#8E9398", rail: "#B8BCC2", metal: 0.85 },
@@ -172,9 +176,10 @@ export function createClothesStage(canvas, { place = "home", room = "home", onPi
   }
 
   const model = storyScene(place);
+  let cut = 0;
   (model ? modeled(model.url, model.cam).catch(() => false) : Promise.resolve(false)).then((used) => {
     if (scene.isDisposed) return;
-    if (!used) { buildShell(); decorate(); }
+    if (!used) { buildShell(); decorate(); } else cut = CUT_AWAY[place] ?? 0;
     rails();
   });
 
@@ -285,6 +290,7 @@ export function createClothesStage(canvas, { place = "home", room = "home", onPi
   engine.runRenderLoop(() => {
     const dt = engine.getDeltaTime() / 1000;
     swing?.update(dt);
+    if (cut) cam.minZ = Math.max(0.05, cam.radius - cut);
     scene.render();
   });
   const resize = new ResizeObserver(() => engine.resize());
