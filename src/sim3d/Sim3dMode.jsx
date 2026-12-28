@@ -8,6 +8,7 @@ import { startCall3d } from "./game/call3d.js";
 import { PLAYABLE } from "./call/scenario3d.js";
 import { openCustomizer, savedLook } from "./ui/customize.js";
 import { createShiftPanel } from "./shift/shiftPanel.js";
+import { onSceneRequest } from "./call/onScene.js";
 
 // One character screen at a time, however often the effect below runs (React runs it twice in development).
 let customizing = null;
@@ -34,7 +35,10 @@ export default function Sim3dMode({ onExit }) {
     const done = new Set(s.results.map((r) => r.scen));
     const fresh = PLAYABLE.filter((k) => !done.has(k));
     const pool = fresh.length ? fresh : PLAYABLE;
-    const scen = pool[Math.floor(Math.random() * pool.length)];
+    // ?onscene: the test shortcut plays the call it names, already on scene (call/onScene.js).
+    const onScene = onSceneRequest(location.search, PLAYABLE);
+    const scen = onScene ?? pool[Math.floor(Math.random() * pool.length)];
+    const params = onScene ? { scen, onscene: "1" } : { scen };
     const finish = () => {
       if (!s.results.length) { leave.current?.(); return; }
       s.panel.summary(s.results, { onDone: () => leave.current?.() });
@@ -48,9 +52,9 @@ export default function Sim3dMode({ onExit }) {
       s.results.push(result);
       s.panel.between(result, s.results.length, { onNext: () => setRound((n) => n + 1), onEnd: finish });
     };
-    // First play: the player makes their character before the call.
-    ensureLook()
-      .then(() => (disposed ? null : startCall3d({ params: { scen }, canvas: canvasRef.current, hud: hudRef.current, onLeave })))
+    // First play: the player makes their character before the call (not on the test shortcut).
+    (onScene ? Promise.resolve() : ensureLook())
+      .then(() => (disposed ? null : startCall3d({ params, canvas: canvasRef.current, hud: hudRef.current, onLeave })))
       .then((h) => {
         if (!h) return;
         // Unmounted while the models were still loading: throw the scene away.

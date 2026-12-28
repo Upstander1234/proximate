@@ -72,7 +72,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   function enter(at, facingYaw) {
     active = true; hurrying = false; lone = null; yaw = facingYaw; pitch = 0; headYaw = 0; headPitch = 0;
     // Place the ellipsoid center: eye at EYE_M above the ground under `at`.
-    cam.position.set(at.x, EYE_M + 0.05, at.z);
+    cam.position.set(at.x, (at.y ?? 0) + EYE_M + 0.05, at.z); // at.y: the floor, for an upper storey
     scene.activeCamera = cam;
     keys.clear();
   }

@@ -66,7 +66,7 @@ import { createTrafficView } from "../traffic/trafficView.js";
 import { createParkedCars } from "../world/parkedCars.js";
 import { createCrowd } from "../people/crowd.js";
 import { createSliceCall } from "../call/sliceCall.js";
-import { loadScenario } from "../call/scenario3d.js";
+import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
 import { spawnCallScene } from "../call/callStage.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { createTalkVoice } from "../call/talkVoice.js";
@@ -95,6 +95,7 @@ import { LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { publicUrl } from "../../publicUrl.js";
+import { onSceneSpots, parkedPose } from "../call/onScene.js";
 
 /**
  * Start the call. `params` takes the same keys the dev page reads from its query
@@ -156,6 +157,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // ?unit=patrol: a PATROL volunteer on foot, and this ambulance is the county unit that takes
   // over (call/patrolCall.js). Otherwise the player is this ambulance's crew.
   const PATROL = qs.get("unit") === "patrol";
+  // ?onscene: a test shortcut that starts the call already on scene (call/onScene.js).
+  const ON_SCENE = qs.has("onscene") && !PATROL;
   // Dev only: ?timescale=N runs the whole sim N times faster (for automated checks).
   const TIME_SCALE = Math.max(0.1, Math.min(20, Number(qs.get("timescale") ?? 1)));
   // The city is the default; ?map=slice is the small test map, ?world=lot the flat test lot.
@@ -187,7 +190,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const chassis = MeshBuilder.CreateBox("chassis", { width: 2.4, height: 2.6, depth: 7 }, scene);
   chassis.material = mat(0.92, 0.92, 0.9);
   const TYPE = AMBULANCE_TYPES[qs.get("type")] ? qs.get("type") : "III";
-  const veh = createRaycastVehicle(scene, chassis, AMBULANCE_TYPES[TYPE], world ? spawnOnRoad(world, MAP) : { yaw: Number(qs.get("yaw") ?? 0) });
+  const veh = createRaycastVehicle(scene, chassis, AMBULANCE_TYPES[TYPE], world ? (ON_SCENE ? parkedPose(MAP, MAP.callAddress) : spawnOnRoad(world, MAP)) : { yaw: Number(qs.get("yaw") ?? 0) });
   // Driver's eye in chassis space: left seat, behind the windshield top, eye
   // height from the ground (~1.85-2.0 m in these cabs) minus the box center height.
   const EYE = { I: [-0.45, 1.78, 1.12], II: [-0.45, 1.85, 1.12], III: [-0.45, 1.92, 1.15] }[TYPE];
@@ -251,7 +254,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
   const parkedCars = world ? await createParkedCars(scene, world) : null;
   // The call, loaded as data (?scen=, default `od`), at the map's call address: dispatched 15 s in (or press P).
-  const SCEN_KEY = qs.get("scen") ?? "od";
+  const SCEN_KEY = qs.get("scen") ?? (PLAYABLE.includes(qs.get("onscene")) ? qs.get("onscene") : "od");
   const sc = loadScenario(SCEN_KEY);
   const { pr, Subj, Poss, staging } = sc;
   const be = pr.plural ? "are" : "is";
@@ -1357,6 +1360,34 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       return done;
     },
   };
+
+  // ?onscene: dispatched and arrived, the crew in the flat with their bags, the truck at the curb.
+  if (ON_SCENE && call) {
+    call.dispatchNow(0);
+    call.arriveNow(0);
+    const q = apartment?.patient;
+    const spots = q ? onSceneSpots(walkUp.plan, q.floor, q.local, sc.staging.room) : null;
+    if (spots) {
+      const at = (p) => walkUp.worldAt(p.x, p.z, q.floor);
+      const pt = at(q.local), me = at(spots.player);
+      // The front door, the patient's room and the street door stand open, as the crew left them.
+      for (const d of walkUp.doors()) {
+        const def = walkUp.plan.doors.find((x) => x.id === d.id);
+        if (d.id !== "apt2a" && def?.room !== sc.staging.room) continue;
+        walkUp.setDoor(d.id, true); apartment.setDoor?.(d.id, true);
+      }
+      world.doors.openBuilding(MAP.callAddress);
+      // On foot, facing the patient and looking down at them (eyes at 1.63 m).
+      foot.enter({ x: me.x, y: me.y, z: me.z }, Math.atan2(pt.x - me.x, pt.z - me.z));
+      foot.pitch = -Math.atan2(1.4, Math.hypot(pt.x - me.x, pt.z - me.z));
+      foot.aim();
+      const mine = at(spots.monitor);
+      monitor?.setDown(mine.x, mine.z, mine.y, pt);
+      let i = 0;
+      for (const bag of kits.values()) { const b = at(spots.bags[i++]); bag.setDown(b.x, b.z, b.y); }
+      mover?.join(at(spots.partner), pt);
+    }
+  }
 
   // Somebody is home: a person or two in the buildings whose rooms are built.
   const residents = new Map(); // building id -> people (or null while loading)
