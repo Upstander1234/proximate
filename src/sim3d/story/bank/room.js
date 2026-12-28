@@ -236,13 +236,15 @@ export async function buildBankRoom(scene, { shadows = true } = {}) {
   // ---- staff: a teller standing, a loan officer seated --------------------------------------
   let seed = 7;
   const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const SEAT = 0.46; // m, the chair's seat: a seated body keeps its standing hip height until lowered onto it
   async function person(name, pose, pos, rotY, station) {
     try {
-      const p = await spawnPerson(scene, { ...randomLook(rng), top: "#1f4e79", bottom: "#2E3440", shoes: "#2A2A2E" }, { name });
+      const p = await spawnPerson(scene, { ...randomLook(rng), role: "office", shoes: "#2A2A2E" }, { name });
       const holder = new TransformNode(`${name}_at`, scene);
       holder.position.set(pos[0], pos[1], pos[2]); holder.rotation.y = rotY;
       p.root.parent = holder;
       p.setPose(pose);
+      if (pose === "sit") holder.position.y = SEAT - p.seatDrop;
       for (const m of p.root.getChildMeshes(false)) { m.isPickable = true; m.metadata = { ...m.metadata, station }; shadow?.addShadowCaster(m); }
     } catch (e) {
       console.warn("bank: a staff model did not load", e);   // the room works without them
@@ -250,8 +252,7 @@ export async function buildBankRoom(scene, { shadows = true } = {}) {
   }
   await Promise.all([
     person("bank_teller", "stand", [-0.55, 0, tz + 0.72], Math.PI, "teller"),
-    // Hips of a seated rig sit at standing height; lowered onto the 0.46 m seat.
-    person("bank_officer", "sit", [dx - 0.1, -0.36, dz + 0.68], Math.PI, "loans"),
+    person("bank_officer", "sit", [dx - 0.1, 0, dz + 0.68], Math.PI, "loans"),
   ]);
 
   const screens = { atm: atmScreen, teller: tellerScreen, loans: loanScreen };

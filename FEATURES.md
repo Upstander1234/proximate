@@ -46,6 +46,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
 ### People
+- Everyone in 3D has a realistic body and face: partner, police, hospital and shop staff, bank staff, dispatchers, bystanders and passers-by, with varied faces, builds, skin tones, hair and clothes. Patients differ in skin tone and hair.
 - People at places: a clerk behind the counter in every shop (sometimes with a customer), a triage nurse and another nurse in each general hospital, and crews in every EMS and fire station (on the couch, at the kitchen, at the gear lockers). Shops are an open floor with a counter and stocked shelves, and staff look up when you come close.
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
 - The person who called remembers you the next time you take that call: one who trusts you says so, starts calmer and is not afraid you will bring the police, and one you left unanswered is quicker to crowd you. Settings, Game, "People remember you" turns it off.

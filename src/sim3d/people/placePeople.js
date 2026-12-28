@@ -15,9 +15,8 @@ const MOST = 12;      // [G] people at once: each is several draw calls
 const NOTICE = 4;     // [A] m: how near somebody gets looked at
 const TURN = 1.2;     // [A] rad: how far a head turns
 const MOVES = 20;     // [G] m: past this nobody can see them breathe, so they are left as they stand
-const HIP_DROP = { a: 0.815, b: 0.76 }; // m: feet to the underside of a seated thigh, by build (game/call3d.js)
-const FIRE_UNIFORM = { top: "#2F333B", bottom: "#1E1E22", shoes: "#16161A" };
-const POLICE_UNIFORM = { top: "#1B2740", bottom: "#141C2E", shoes: "#16161A" };
+const FIRE_UNIFORM = { role: "ems", topTint: "#A8A8B0", shoes: "#16161A" }; // station wear, greyer than EMS navy
+const POLICE_UNIFORM = { role: "police", shoes: "#16161A" };
 const SHOP_SHIRTS = ["#B8403A", "#2F6E4F", "#2B5C8A", "#C07A2C", "#6B4A7A"]; // a shop's staff shirt
 
 const hash = (s) => { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; };
@@ -32,7 +31,7 @@ function lookFor(role, rng, shirt, type) {
   const look = randomLook(rng);
   if (role === "crew") return { ...look, ...(type === "fireStation" ? FIRE_UNIFORM : EMS_UNIFORM) };
   if (type === "policeStation") return { ...look, ...POLICE_UNIFORM };
-  if (role === "clerk") return { ...look, top: shirt, bottom: "#2E3440" };
+  if (role === "clerk") return { ...look, role: "staff", topTint: shirt };
   if (role === "triage" || role === "nurse") return { ...look, ...SCRUBS.nurse };
   return look;
 }
@@ -61,7 +60,7 @@ export function createPlacePeople(scene, world, { skip = [] } = {}) {
         const look = lookFor(spot.role, rng, shirt, rec.type);
         const person = await spawnPerson(scene, look, { name });
         const q = { person, name, role: spot.role, seat: spot.seat, turn: 0, offset: rng() * 14, ...toMap(spot, rec.pos, rec.rotY) };
-        person.root.position.set(q.x, spot.seat ? spot.seat - HIP_DROP[look.build] : 0, q.z);
+        person.root.position.set(q.x, spot.seat ? spot.seat - person.seatDrop : 0, q.z);
         person.root.rotationQuaternion = null;
         person.root.rotation.set(0, q.heading + Math.PI, 0); // the model faces local -z at yaw 0
         list.push(q);

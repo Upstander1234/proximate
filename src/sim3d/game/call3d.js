@@ -82,7 +82,7 @@ import { createPlacePeople } from "../people/placePeople.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { linkCall } from "../call/incidentLink.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
-import { reactTo, STILL_PHASE } from "../people/reactions.js";
+import { reactTo } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
 import { createFireView } from "../world/fire.js";
 import { createPoliceResponse } from "../call/police.js";
@@ -317,7 +317,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     partner.root.parent = model.host;
     // Thigh underside rests on the cushion: the hip joint sits 0.849 m above the feet
     // for build b (0.90 * 1.65/1.75), minus the 0.085 m thigh radius: 0.76 m. Build a: 0.815 m.
-    const seatDrop = crewmate?.look.build === "a" ? 0.815 : 0.76;
+    const seatDrop = partner.seatDrop ?? (crewmate?.look.build === "a" ? 0.815 : 0.76);
     partner.root.position.set(0.46, SEAT.top - seatDrop, SEAT.back + 0.12);
     partner.setPose("sit");
     seatPartner = () => {
@@ -561,7 +561,6 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         const walking = w.stance === "walk";
         if (walking) q.p.setPose("walk", w.phase);
         else q.p.drive(w.stance === "film" ? filmPose() : basePose("stand"), Math.min(1, 8 * dt));
-        if (eye) q.p.lod(eye, walking ? w.phase : STILL_PHASE);
       });
       return;
     }
@@ -574,7 +573,6 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       q.p.root.rotationQuaternion = null;
       q.p.root.rotation.set(0, Math.atan2(-Math.sin(q.a) * q.dir, Math.cos(q.a) * q.dir) + Math.PI, 0);
       q.p.setPose("walk", q.phase);
-      if (scene.activeCamera) q.p.lod(scene.activeCamera.globalPosition, q.phase);
     }
   }
   // A phone held up at chest height: the right arm solved to it, and a handset-sized slab in the hand.

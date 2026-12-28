@@ -119,6 +119,17 @@ export const CREDITS = [
     ],
   },
   {
+    title: "People",
+    entries: [
+      {
+        name: "3D people: body, face shapes, skin, eyes, eyebrows, shoes and the patient's clothes, by the MakeHuman community",
+        source: "https://static.makehumancommunity.org",
+        license: "CC0 1.0 (public domain)",
+        changes: "Changes: posed, rigged, reshaped and recolored; hair and most clothes built for this project",
+      },
+    ],
+  },
+  {
     title: "Furniture and props",
     entries: [
       {

@@ -153,10 +153,10 @@ export async function createDispatchRoom(canvas, { onPick = () => {}, onReady = 
   // The other dispatchers, at the consoles beside and behind the player. The room works without them.
   const rng = mulberry32(911);
   Promise.all(others.map(async ([x, z], i) => {
-    const look = { ...randomLook(rng), top: "#1F2A44", bottom: "#1B1D22" };
+    const look = { ...randomLook(rng), role: "ems" };
     const p = await spawnPerson(scene, look, { name: `dispatcher${i}` });
-    // Thigh underside on the 0.5 m seat (the same hip figure as the partner in the cab, call3d.js).
-    p.root.position.set(x, 0.505 - (look.build === "a" ? 0.815 : 0.76), z + 0.02);
+    // Thigh underside on the 0.5 m seat.
+    p.root.position.set(x, 0.505 - p.seatDrop, z + 0.02);
     p.root.rotation.set(0, Math.PI, 0);
     p.setPose("sit");
   })).catch(() => {}).finally(onReady);
