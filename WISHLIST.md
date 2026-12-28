@@ -39,7 +39,7 @@ Which list an item sits in is an estimate.
 - Trees, lamps, parked cars and trim pop in about 150 m ahead. Measure frame rate on a real device first.
 - More animations, including CPR and lifts copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
-- Hair tips are thin and wispy. Fuller fringe. Eye color.
+- Eye color.
 - Posture on screen: the patient does not visibly sit up or roll.
 - Patient postures on the wrong furniture, and a missing pose: a raised leg. (Propped in bed and lying on a side now exist.)
 - The ambulance bay has no room: the hospital's bed and staff stand on the open apron, with no canopy or treatment room around them.

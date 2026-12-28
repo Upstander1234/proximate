@@ -15,8 +15,8 @@ rng = np.random.default_rng(7)
 
 # (strands across, how far in from the card edge they gather, shortest strand as a fraction, flyaway)
 KINDS = [
-    (420, 0.06, 0.72, 0.0), (420, 0.06, 0.70, 0.0), (380, 0.08, 0.62, 0.0),   # dense: the body of the hair
-    (240, 0.1, 0.55, 0.0), (200, 0.12, 0.5, 0.0),                              # thinner layers
+    (420, 0.06, 0.84, 0.0), (420, 0.06, 0.82, 0.0), (380, 0.08, 0.76, 0.0),   # dense: the body of the hair
+    (240, 0.1, 0.68, 0.0), (200, 0.12, 0.62, 0.0),                             # thinner layers
     (90, 0.16, 0.45, 0.0),                                                     # wisps, for the outside
     (22, 0.25, 0.4, 0.0),                                                      # a few strands
     (6, 0.3, 0.3, 1.0),                                                        # flyaways
@@ -44,14 +44,14 @@ def tile(n, inset, shortest, fly):
         wave_a = rng.uniform(0.002, 0.008) * w * (3 if fly else 1)
         wave_f, ph = rng.uniform(2, 6), rng.uniform(0, 6.3)
         x = x0 + drift * v ** 1.6 + wave_a * np.sin(v * wave_f * 6.283 + ph)
-        width = rng.uniform(0.6, 1.0) * SS  # hair is 50 to 100 microns: a pixel or so at card scale
+        width = rng.uniform(0.75, 1.15) * SS  # hair is 50 to 100 microns: a pixel or so at card scale
         shade = np.clip(rng.normal(0.86 + sshade, 0.06), 0.5, 1.0)
         # Each strand its own gloss: cuticle wear differs hair to hair, and the lighter ones are duller.
         rough = np.clip(rng.normal(0.47, 0.08) + (shade - 0.86) * 0.4, 0.3, 0.7)
         if fly:  # a lone strand standing out of the hair catches the light along its length: smooth cuticle
             rough = np.clip(rough - 0.2, 0.22, 0.4)
         # Coverage along the strand: fades in at the root, tapers to nothing at its own tip.
-        along = np.clip((v - start) / 0.02, 0, 1) * np.clip((end - v) / (0.18 * end), 0, 1) ** 0.8
+        along = np.clip((v - start) / 0.02, 0, 1) * np.clip((end - v) / (0.1 * end), 0, 1) ** 0.8
         live = np.nonzero(along > 0.003)[0]
         if not len(live):
             continue
