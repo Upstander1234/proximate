@@ -19,6 +19,7 @@ import { ensureLook } from "./ui/look.js";
 
 const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
+const MedEd3d = lazy(() => import("./MedEd3d.jsx"));
 
 /** What each certification level adds, under the national scope (the 2D "Scope of practice" page). */
 function scopeTable(scope = getScope("national2019")) {
@@ -191,6 +192,8 @@ export default function StartMenu3d({ onExit, onClassic, startStory = null, star
   const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : startStory ? "story" : startShift ? "shift" : "title"));
   const [story, setStory] = useState(startStory);
   const title = () => setScreen("title");
+  const [scen, setScen] = useState(null);   // the one case picked in Medical Education Mode
+  const meded = () => setScreen("meded");
 
   if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(story ? "story" : startShift ? "shift" : "title")} />;
   if (screen === "credits") return <CreditsScreen onDone={title} />;
@@ -198,7 +201,8 @@ export default function StartMenu3d({ onExit, onClassic, startStory = null, star
   if (screen === "how") return <How onBack={title} />;
   if (screen === "scope") return <ScopePage onBack={title} />;
   if (screen === "storyPick") return <StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} />;
-  if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode onExit={title} /></Suspense>;
+  if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
+  if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode scen={scen} onExit={meded} /></Suspense>;
   if (screen === "story" && story) return <Suspense fallback={<Loading />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
 
   return (
@@ -210,11 +214,11 @@ export default function StartMenu3d({ onExit, onClassic, startStory = null, star
       <h1 className="px-wordmark">Proximate</h1>
       <p className="px-tag mt-4">3D early build. Expect rough edges.</p>
       <div className="mt-9 flex flex-wrap items-stretch gap-3">
-        <button className="px-cta px-cta-go" onClick={() => setScreen("shift")}>Go on shift</button>
+        <button className="px-cta px-cta-go" onClick={meded}>Medical Education Mode</button>
         <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero</button>
       </div>
       <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
-        Go on shift is Medical Education Mode: calls one after another, each graded, with a score when you end the shift.
+        Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.
       </p>
       <div className="mt-10 flex flex-wrap gap-6">
         <button className="px-home-link" onClick={() => setScreen("how")}>How it works</button>

@@ -14,7 +14,7 @@ import { onSceneRequest } from "./call/onScene.js";
 let customizing = null;
 const ensureLook = () => (savedLook() ? Promise.resolve() : (customizing ??= openCustomizer().finally(() => { customizing = null; })));
 
-export default function Sim3dMode({ onExit }) {
+export default function Sim3dMode({ onExit, scen: picked = null }) {
   const canvasRef = useRef(null);
   const hudRef = useRef(null);
   const [error, setError] = useState(null);
@@ -36,8 +36,9 @@ export default function Sim3dMode({ onExit }) {
     const fresh = PLAYABLE.filter((k) => !done.has(k));
     const pool = fresh.length ? fresh : PLAYABLE;
     // ?onscene: the test shortcut plays the call it names, already on scene (call/onScene.js).
-    const onScene = onSceneRequest(location.search, PLAYABLE);
-    const scen = onScene ?? pool[Math.floor(Math.random() * pool.length)];
+    // A case picked in Medical Education Mode wins over it.
+    const onScene = picked ? null : onSceneRequest(location.search, PLAYABLE);
+    const scen = picked ?? onScene ?? pool[Math.floor(Math.random() * pool.length)];
     const params = onScene ? { scen, onscene: "1" } : { scen };
     const finish = () => {
       if (!s.results.length) { leave.current?.(); return; }
@@ -50,6 +51,7 @@ export default function Sim3dMode({ onExit }) {
       setTimeout(() => h?.dispose(), 0);
       if (!result) { finish(); return; }
       s.results.push(result);
+      if (picked) { finish(); return; } // one picked case: its score, then back to the case list
       s.panel.between(result, s.results.length, { onNext: () => setRound((n) => n + 1), onEnd: finish });
     };
     // First play: the player makes their character before the call (not on the test shortcut).
@@ -63,7 +65,7 @@ export default function Sim3dMode({ onExit }) {
       })
       .catch((e) => { if (!disposed) setError(e.message ?? String(e)); });
     return () => { disposed = true; handle?.dispose(); };
-  }, [round]);
+  }, [round, picked]);
   useEffect(() => () => { shift.current.panel?.dispose(); }, []);
 
   return (

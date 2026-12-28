@@ -64,11 +64,39 @@ export const STAGING = {
 };
 
 export const PLAYABLE = Object.keys(STAGING);
+/** Every written case. Medical Education Mode runs any of them; one with no STAGING row is staged
+ *  from its own `impression` text (generalStaging). PLAYABLE stays the hand-staged set that shifts,
+ *  story pages and the checks draw from. */
+export const CASES = Object.keys(SCEN).filter((k) => k !== "baseline");
+
+/**
+ * A staging for a case nobody has staged by hand, read off the scenario's own `impression`: how the
+ * patient is lying or sitting, and in which room of the flat. Outdoor cases are staged in the flat
+ * too, until there are places for them.
+ */
+export function generalStaging(S) {
+  const t = String(S.impression ?? "").toLowerCase();
+  const room = /bathroom|tub/.test(t) ? "bathroom" : /kitchen (floor|table)/.test(t) ? "kitchen" : "living";
+  const lying = /\b(lying|curled|flat|supine|crumpled|writhing|limp)\b|^on the couch|^down\b|on the floor/.test(t)
+    && !/^sitting|^slumped against/.test(t);
+  let posture;
+  if (/\bin bed\b|in the hospital bed|on (the|her|his) bed\b|exam table|stretcher/.test(t)) posture = /propped|sitting up/.test(t) ? "bedProp" : "bed";
+  else if (/edge of (the |her |his )?bed/.test(t)) posture = "bedSit";
+  else if (/couch|sofa/.test(t)) posture = lying ? "sofaLie" : "sofaSit";
+  else if (lying) posture = "supine";
+  else if (/floor|against|curb|court\b|steps|landing|ground/.test(t)) posture = "floorSit";
+  else posture = "chairSit";
+  const at = posture.startsWith("bed") ? "bedroom" : ["sofaSit", "sofaLie", "chairSit"].includes(posture) ? "living" : room;
+  const first = String(S.dispatch?.[0] ?? "").replace(/^(male|female)[^.]*\.\s*/i, "").replace(/\.\s*$/, "");
+  return { room: at, posture, complaint: first ? first[0].toLowerCase() + first.slice(1) : "a medical complaint",
+    bystander: { label: "bystander", room: "hall" } };
+}
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
 export function loadScenario(key = "od") {
-  const S = SCEN[key], staging = STAGING[key];
-  if (!S || !staging) throw new Error(`no 3D staging for scenario: ${key}`);
+  const S = SCEN[key];
+  if (!S) throw new Error(`no such scenario: ${key}`);
+  const staging = STAGING[key] ?? generalStaging(S);
   const pr = pron(S);
   const sex = scenarioSex(S, S.patient);
   return {
