@@ -70,10 +70,7 @@ Which list an item sits in is an estimate.
 ### Calls and places
 - More calls in 3D: 15 of 188 scenarios play today.
 - A care home, so the nursing home transfer call can be staged.
-- More hospitals to choose from, with real differences in capability and drive time.
-- Dispatch with real stations, units and travel time, and other agencies arriving.
-- A 3D menu to pick the scenario, level, scope and protocols, and to build a custom call.
-- Pack your own kit bags. Patients pinned or trapped.
+- A 3D menu to pick the scenario, level, scope and protocols.
 
 ## 4. Everything else
 
@@ -88,7 +85,6 @@ Which list an item sits in is an estimate.
 - Exposure: cutting and removing clothes, shoes.
 - Heart and breath sounds, skin and stroke exams (the biggest unlocks for more calls).
 - Child bodies.
-- Monitor faults: poor waveform, misplaced leads, motion, skin tone.
 - Crew orders, rank and scope of practice as in 2D, and calling medical control.
 - Achievements, and settings the 2D game has (call speed, weather, scope editor).
 
@@ -102,7 +98,6 @@ Which list an item sits in is an estimate.
 ### People and dialogue
 - Talking to your partner from the cab can still get on-scene offers, like taking vitals on the way over.
 - Callers who describe only what they could see, with different skill and panic levels. Dispatch text should not give away the diagnosis.
-- Family and bystanders: their own personalities, two who disagree, the ability to fetch things.
 - Partner repeats orders back, asks "say again?", and challenges a bad call.
 - Better local AI dialogue. Never let it invent history or findings.
 - A large library of prerecorded voice lines. Check the voices by ear.
@@ -112,7 +107,6 @@ Which list an item sits in is an estimate.
 - More sharps than one syringe, eye protection that does something, follow-up after a needlestick.
 - Darkness judged from the light actually on the patient.
 - Jolts that restart bleeding or dislodge a tube. Nothing in the game produces a jolt yet.
-- The game does not count which crew members have free hands during a move or an exam.
 - Which way a patient visibly rolls is reasoned in the code, not yet seen on screen.
 
 ### Airway and menu follow-ups
@@ -121,9 +115,8 @@ Which list an item sits in is an estimate.
 - A bag-mask with a bad seal or head position should matter more. Partner technique as a trait.
 
 ### Living city (later)
-- Many emergency vehicles working background calls, weather, moving crossing gates, trains, freeway interchanges.
+- Many emergency vehicles working background calls, moving crossing gates, trains, freeway interchanges.
 - Calls that follow population, time of day and place.
-- Fire standby, smoke, hazards, rope and water rescue, mass casualty.
 - A desktop download with higher detail (Mac and Windows), controller support.
 - Co-op multiplayer in 3D.
 - Easy porting: game mods and other platforms.
@@ -171,7 +164,7 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Small clothing and conduct code cleanups (dress over outer layer, unused random number in the drug test).
 - Story ideas: a moral compass, secrets that can leak, callbacks to small early choices, several measures per relationship.
 - Relationships: on-shift moments, eight relationships not built, partner morale.
-- Interpreter and language barrier, more lore and characters.
+- More lore and characters.
 - Protocols: baseline monitoring rules for LA County and San Diego; missing drugs.
 - Mass casualty with several transport units. Active shooter and rectal foreign body scenarios.
 - Co-op: merge changes made at the same time.
@@ -250,3 +243,74 @@ Rough names only; check the code before building, since some have shipped.
 - **Trauma:** Pelvic Fracture with Hemorrhage, Flail Chest, Pulmonary Contusion, Cardiac Contusion, Commotio Cordis, Traumatic Asphyxia, Rib Fracture, Liver Laceration, Splenic Rupture, Retroperitoneal Hemorrhage, Open Skull Fracture, Basilar Skull Fracture, Concussion, Epidural Hematoma, Subdural Hematoma, High Cervical Spinal Cord Injury, Spinal Shock, Central Cord Syndrome, Anterior Cord Syndrome, Brown-Sequard Syndrome, Neurogenic Hypotension, Traumatic Amputation, Degloving Injury, Compartment Syndrome, Crush Hand Injury, Eye Globe Rupture, Penetrating Neck Trauma, Blast Injury, Open Tibia/Fibula Fracture, Open Humerus Fracture, Facial Trauma with Airway Compromise, Hematoma, Contusion, Avulsion, Epistaxis, Strain, Closed Femur Fracture, Hip Fracture, Shoulder Dislocation, Anterior Shoulder Dislocation, Posterior Shoulder Dislocation, Elbow Dislocation, Patellar Dislocation, Hip Dislocation, Ankle Fracture, Wrist Fracture, Clavicle Fracture, Mandibular Fracture, Nasal Fracture, Dental Avulsion, Burn Inhalation Injury, Chemical Burn, Electrical Burn, Radiation Burn, Corneal Abrasion, Foreign Body in Eye, Traumatic Hyphema, Auricular Hematoma, Nail Bed Injury, Finger Amputation, Hand Crush Injury, Tourniquet Syndrome.
 - **Environmental:** Heat Cramps, Heat Exhaustion, Frostbite, Near Lightning Strike, High Altitude Illness, Decompression Sickness, Cold Water Immersion, Near Hanging, Strangulation Injury, Smoke Inhalation, Toxic Gas Exposure, Drowning (Adult), Near Drowning (Adult), Animal Bite, Dog Bite, Human Bite.
 - **Chronic:** Neuropathy, Osteoporosis, Chronic Anemia, Peripheral Arterial Disease, Peripheral Neuropathy, Parkinson Disease, Multiple Sclerosis, Amyotrophic Lateral Sclerosis (ALS), Dementia with Behavioral Disturbance.
+
+## World, fire, people and agencies
+
+### World and physics
+- Structural damage: buildings, walls, floors, ceilings and roofs can crack, deform, collapse and create debris based on damage and load-bearing structure.
+- Vehicles can collide with buildings, other vehicles, pedestrians and objects, with damage affecting vehicle handling and occupant injuries.
+- Doors, windows, gates, furniture and other objects should be physically interactable, movable and destructible where appropriate.
+- Objects can fall, tip, slide or become projectiles during collisions, explosions and structural failures.
+- Water, smoke, fire and hazardous materials should interact with the physical environment rather than being visual effects only.
+- Buildings should have interiors that make physical sense, including connected rooms, doors, stairs, windows and accessible entry points.
+- Elevators, escalators, automatic doors and other building systems that can affect emergency response.
+- Power outages that affect streetlights, traffic signals, building lighting, elevators and medical equipment.
+- Dynamic weather affecting vehicle handling, visibility, patient exposure and scene safety.
+
+### Fire and rescue
+- Fire propagation through connected rooms and buildings, influenced by fuel, ventilation, wind and suppression.
+- Smoke accumulation, visibility reduction, heat exposure and toxic inhalation that affect both patients and responders.
+- Firefighter PPE and SCBA with realistic air consumption, heat exposure and equipment limitations.
+- Search-and-rescue mechanics, including room searches, victim location, evacuation and carrying patients.
+- Vehicle extrication with doors, windows, roofs and vehicle structures that can be cut or moved. Includes patients pinned or trapped.
+- Technical rescue incidents involving ropes, confined spaces, heights, machinery and unstable structures. Also water rescue, hazards, fire standby and mass casualty.
+- Fireground command, staging areas, accountability and crew assignments.
+
+### People and AI
+- NPCs remember previous interactions with the player and can develop trust, fear, frustration or familiarity.
+- Civilians should react to emergencies naturally, including helping, panicking, fleeing, filming, interfering or refusing assistance. Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
+- NPCs should have individual schedules, jobs, homes, relationships and daily routines.
+- Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
+- Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.
+- Responders should have individual skill levels, experience, fatigue, stress and procedural competence.
+- NPCs should be able to make mistakes, misunderstand instructions and communicate incomplete or inaccurate information.
+
+### Emergency response systems
+- Shared incident command across EMS, fire and police, with agencies able to request additional resources.
+- Mutual aid between neighboring jurisdictions when local resources are unavailable.
+- Units should have realistic staffing, equipment, availability, response priorities and station assignments.
+- Hospitals should have changing capacity, staffing, specialty availability, diversion status and treatment capabilities. More hospitals to choose from, with real differences in capability and drive time.
+- Emergency vehicles should be able to become unavailable due to damage, maintenance, fuel or equipment shortages.
+- Dispatch should dynamically prioritize calls based on severity, available resources and location. Real stations, units and travel time, and other agencies arriving.
+- Secondary incidents can develop from an existing emergency, such as traffic collisions caused by congestion around an incident.
+
+### EMS realism
+- Patient positioning should affect breathing, circulation, comfort and treatment effectiveness.
+- Medical equipment should have functional limitations, battery life, consumables, faults and maintenance requirements. Monitor faults: poor waveform, misplaced leads, motion, skin tone.
+- Treatment should have realistic delays, preparation steps, contraindications and possible complications.
+- Patient movement should account for weight, body mechanics, number of rescuers, available space and obstacles. Count which crew members have free hands during a move or an exam.
+- Responders should be able to reassess patients throughout an incident, with findings changing as physiology changes.
+- Communication barriers, hearing impairment, language differences and altered mental status should affect assessments and treatment. Includes an interpreter.
+- A patient's medical history, medications, allergies and baseline function should influence the presentation and treatment of an emergency.
+
+### Game systems
+- A complete equipment inventory system, including restocking, missing supplies, expiration dates and equipment checks. Pack your own kit bags.
+- Vehicle inspections and station readiness checks before beginning a shift.
+- A persistent world where incidents, relationships, injuries and community events can have consequences across multiple shifts.
+- Player reputation should vary between patients, coworkers, supervisors, hospitals and the community.
+- Players should be able to observe and learn from other professions before choosing a career path.
+- A scenario editor that lets players create incidents using locations, patients, injuries, personnel, equipment and environmental conditions. Covers building a custom call.
+- Training scenarios should support instructor observation, playback, performance review and customized evaluation criteria.
+- An observer mode allowing someone to watch an entire response without controlling a character.
+- A spectator or instructor camera with free movement, replay controls and the ability to inspect events from different perspectives.
+
+### My highest-priority additions
+If I were choosing only five to add right now:
+
+1. Structural physics and building destruction, since you're already moving toward structural physics.
+2. Fire and smoke simulation, because it connects the environment, fire service, patient physiology and responder safety.
+3. NPC behavior and memory, because it makes the city feel inhabited rather than populated by decorative characters.
+4. Hospital simulation, because destination choice should have meaningful consequences beyond driving distance.
+5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
+
+One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others.
