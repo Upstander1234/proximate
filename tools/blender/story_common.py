@@ -113,3 +113,42 @@ def chair(tag, x, y, facing, m):
     by = y - facing * 0.2
     out.append(box(f"{tag}Back", x - 0.2, x + 0.2, by - 0.015, by + 0.015, 0.46, 0.85, m["seat"], 0.01))
     return out
+
+
+def tube(name, p0, p1, r, mat, verts=8):
+    """A round tube between two points."""
+    from mathutils import Vector
+    a, b = Vector(p0), Vector(p1)
+    d = b - a
+    bpy.ops.mesh.primitive_cylinder_add(vertices=verts, radius=r, depth=d.length, location=(a + b) / 2)
+    o = bpy.context.active_object
+    o.name = name
+    o.rotation_mode = "QUATERNION"
+    o.rotation_quaternion = d.to_track_quat("Z", "Y")
+    o.data.materials.append(mat)
+    return o
+
+
+def ring(name, x, y, z, r, tube_r, mat, axis="x"):
+    """A wheel rim/tire: a torus about the given axis."""
+    bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=tube_r, major_segments=24, minor_segments=6, location=(x, y, z),
+                                     rotation=(0, 1.5708, 0) if axis == "x" else (1.5708, 0, 0))
+    o = bpy.context.active_object
+    o.name = name
+    o.data.materials.append(mat)
+    return o
+
+
+def bicycle(tag, x, y, z0, m, frame, flip=1, lean=0.0):
+    """A 700c bicycle standing on z0, wheelbase 1.0 m, wheels 0.68 m, top tube 0.78 m, along the y axis (front toward +y*flip)."""
+    f = flip
+    rw, fw = (x, y - 0.5 * f, z0 + 0.34), (x, y + 0.5 * f, z0 + 0.34)
+    bb, seat, head = (x, y - 0.08 * f, z0 + 0.28), (x, y - 0.2 * f, z0 + 0.95), (x, y + 0.38 * f, z0 + 0.88)
+    out = [ring(f"{tag}RWheel", *rw, 0.31, 0.03, m["tire"]), ring(f"{tag}FWheel", *fw, 0.31, 0.03, m["tire"]),
+           tube(f"{tag}Seatstay", rw, seat, 0.012, frame), tube(f"{tag}Chainstay", rw, bb, 0.012, frame),
+           tube(f"{tag}SeatTube", bb, seat, 0.015, frame), tube(f"{tag}TopTube", seat, head, 0.015, frame),
+           tube(f"{tag}DownTube", bb, head, 0.018, frame), tube(f"{tag}Fork", head, fw, 0.012, frame),
+           tube(f"{tag}Bars", (x - 0.2, head[1] + 0.02 * f, head[2] + 0.1), (x + 0.2, head[1] + 0.02 * f, head[2] + 0.1), 0.01, m["tire"]),
+           tube(f"{tag}Stem", head, (x, head[1] + 0.02 * f, head[2] + 0.1), 0.012, m["tire"]),
+           box(f"{tag}Saddle", x - 0.07, x + 0.07, seat[1] - 0.12, seat[1] + 0.1, seat[2] + 0.02, seat[2] + 0.06, m["tire"], 0.01)]
+    return out
