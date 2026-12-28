@@ -96,6 +96,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - On a phone, the title, boot screen and question bank tabs fit the screen, each new screen opens at the top, and grey text is readable.
 - Go on shift: medical simulation with 188 scenarios, scope of practice, protocols, crew orders, arriving units, hands-on procedure minigames, transport and debrief.
+- Northwood's own protocols and scope of practice, merged from the national guidelines and two county sets, one file each to edit (`src/protocols/northwood.js`, `src/scopes/northwood.js`). Players can still save custom scopes.
 - Custom scenario builder, co-op, monitor alarms, indication checks on procedures, a crash screen.
 - Story mode (Zero-To-Hero): an open week in Northwood with school paths, jobs, courses and certifications, rent and money, transport, a phone, a town map and 27 content packs (dating, family, health, business, travel and more).
 - Story mode buttons show what an activity really costs on your difficulty, "Can't afford it" goes by that same price, and money always reads with two decimals.

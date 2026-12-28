@@ -36,9 +36,6 @@ import {
 import { TASKS } from "../gear.js";
 import { LIM } from "../scope.js";
 import { SCEN } from "../data/scenarios.js";
-import national from "../protocols/national.js";
-import laCounty from "../protocols/laCounty.js";
-import sanDiegoCounty from "../protocols/sanDiegoCounty.js";
 import northwood from "../protocols/northwood.js";
 
 let pass = 0, fail = 0;
@@ -209,7 +206,7 @@ const CONS = ["awake", "confused", "drowsy", "unconscious", "coma"];
 const AGIT = [0, 0.4, 0.8];
 const DOSESETS = [[], ["atropine", "atropine", "atropine", "midazolam", "adenosine", "defib", "defib", "defib", "defib", "defib",
   "amiodarone", "epiIV", "magnesium", "saline"].map((id) => ({ id, at: 0 }))];
-const PROTOS = { northwood, national, laCounty, sanDiegoCounty };
+const PROTOS = { northwood };
 const SKIP = new Set(["needleDecompTask"]);   // reads hidden v.ptx; covered by the explicit rows above
 let fired = 0, blockedIndicated = [], padsStranded = [], pulselessFired = 0, pulselessRefused = 0;
 const WITH_PULSE_ONLY = ["pacingTask", "cardiovertTask", "adenosineTask"];

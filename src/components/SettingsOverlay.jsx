@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { C, MONO } from "../theme.js";
-import { PROTOCOLS, PROTOCOL_ORDER } from "../protocols/index.js";
+import { PROTOCOLS, PROTOCOL_ORDER, getProtocol } from "../protocols/index.js";
 import { writeSave } from "../saves.js";
 import ScopeEditor from "./ScopeEditor.jsx";
 import { speechRecognitionAvailable } from "../hooks/useVoiceCommands.js";
@@ -306,20 +306,10 @@ export default function SettingsOverlay({g,setG}){
         </Row>}
 
         {/* Treatment protocol — only meaningful within a shift */}
-        {inShift&&<Row label="CREW TREATMENT PROTOCOL" note="Which protocol a higher-level provider on scene runs when directing the crew. Default is Northwood's own.">
+        {inShift&&<Row label="CREW TREATMENT PROTOCOL" note="The protocol a higher-level provider on scene runs when directing the crew.">
           <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
-            {PROTOCOL_ORDER.map(pid=>{const sel=(g.protocol||"northwood")===pid,empty=pid!=="northwood"&&(PROTOCOLS[pid].rules||[]).length===0;
+            {PROTOCOL_ORDER.map(pid=>{const sel=getProtocol(g.protocol).id===pid,empty=pid!=="northwood"&&(PROTOCOLS[pid].rules||[]).length===0;
               return Chip(sel,()=>setG(s=>({...s,protocol:pid})),`${pid==="northwood"?"◆ ":""}${PROTOCOLS[pid].name}${empty?" (empty)":""}`,pid);})}
-          </div>
-          <button onClick={()=>setG(s=>({...s,protocol:"northwood"}))} style={{background:C.panelHi,border:`1px solid ${C.hr}`,color:C.hr,fontSize:12,padding:"7px 12px",borderRadius:6,cursor:"pointer"}}>
-            Use Default Protocol</button>
-          {/* F19: community-facing invite, not a technical control — the folder
-              this list is generated from (src/protocols/) ships an authoring
-              template (_template.js) with a paste-ready AI prompt for exactly
-              this purpose. */}
-          <div style={{fontSize:11,color:C.faint,marginTop:10,lineHeight:1.6}}>
-            Have a real written protocol from your own agency or region? We'd love to ship it as an option here —
-            send it our way and we'll add it for everyone.
           </div>
         </Row>}
 
@@ -328,12 +318,8 @@ export default function SettingsOverlay({g,setG}){
             grid (moved here from the one-time setup wizard so it's reachable
             any time before a save locks it in — see ScopeEditor's own
             `locked` prop and App.jsx's g.scopeLocked). */}
-        <Row label="SCOPE OF PRACTICE" note="Which real-world scope this save uses, and which certification level a given drug or procedure actually requires. Pick a preset, then override individual items and optionally save your own permanent custom scope.">
+        <Row label="SCOPE OF PRACTICE" note="The scope this save uses, and which certification level a given drug or procedure actually requires. Pick a preset, then override individual items and optionally save your own permanent custom scope.">
           <ScopeEditor g={g} setG={setG} locked={!!g.scopeLocked}/>
-          <div style={{fontSize:11,color:C.faint,marginTop:12,lineHeight:1.6}}>
-            Have a real written scope-of-practice document from your own state or agency? We'd love to ship it as an
-            option here — send it our way and we'll add it for everyone.
-          </div>
         </Row>
 
         {/* First-on-scene multiplier */}

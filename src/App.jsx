@@ -5459,16 +5459,16 @@ export default function App({onHome,onOpen3d,embed}={}){
   }
 
   if(g.phase==="protocols"){
-    const selected=PROTOCOLS[g.protocol]||PROTOCOLS.northwood;
+    const selected=getProtocol(g.protocol);
     const ruleCount=selected.rules?.length||0;
     return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:720,margin:"0 auto",paddingTop:40}}>
       <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
         <span>WHAT ARE YOUR PROTOCOLS</span><BackBtn toPhase="scope" setG={setG}/></div>
       <div className="f1" style={{fontSize:13,color:C.dim,marginTop:10,lineHeight:1.7}}>
-        Choose the treatment protocol your crew will follow when the selected protocol calls for a task.
+        Your crew follows this protocol when it calls for a task.
       </div>
       <div className="f2 flex flex-col gap-2 mt-6">
-        {PROTOCOL_ORDER.map(pid=>{const p=PROTOCOLS[pid],on=(g.protocol||"northwood")===pid,count=p.rules?.length||0,locked=!!g.scopeLocked;
+        {PROTOCOL_ORDER.map(pid=>{const p=PROTOCOLS[pid],on=selected.id===pid,count=p.rules?.length||0,locked=!!g.scopeLocked;
           return (<button key={pid} disabled={locked} onClick={()=>{if(!locked)setG(s=>({...s,protocol:pid}));}} className="text-left px-4 py-3 rounded"
             style={{background:on?"#16241C":C.panelHi,border:`1px solid ${on?C.hr:C.line}`}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:12}}>

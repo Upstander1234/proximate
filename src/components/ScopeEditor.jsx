@@ -87,12 +87,12 @@ export default function ScopeEditor({g,setG,locked}){
 
   return (<div>
     <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:8}}>
-      {SCOPE_ORDER.map(sid=>{const sel=(g.scopeProfile||"northwood")===sid,
+      {SCOPE_ORDER.map(sid=>{const sel=activeScope.id===sid,
         n=Object.keys(SCOPES[sid].levels||{}).length,empty=sid!=="northwood"&&n===0;
         return (<button key={sid} onClick={()=>selectProfile(sid)} style={{background:sel?"#16241C":"transparent",
           border:`1px solid ${sel?C.hr:C.line}`,color:sel?C.hr:C.dim,fontSize:11.5,padding:"6px 10px",borderRadius:6,cursor:"pointer"}}>
           {sid==="northwood"?"◆ ":""}{SCOPES[sid].name}{empty?" (empty)":""}</button>);})}
-      {customList.map(cs=>{const sel=(g.scopeProfile||"northwood")===cs.id;
+      {customList.map(cs=>{const sel=activeScope.id===cs.id;
         return (<span key={cs.id} style={{display:"inline-flex",alignItems:"stretch",gap:2}}>
           <button onClick={()=>selectProfile(cs.id)} style={{background:sel?"#211A2E":"transparent",
             border:`1px solid ${sel?C.violet:C.line}`,borderRight:confirmDeleteId===cs.id?`1px solid ${sel?C.violet:C.line}`:"none",
