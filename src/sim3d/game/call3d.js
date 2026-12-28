@@ -29,6 +29,7 @@ import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
 import { createScenePpe } from "../call/scenePpe.js";
 import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
+import { bodyRoot } from "../world/walkUpPosture.js";
 import { dressWalkUp, createClueProps } from "../world/walkUpProps.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createMinimap } from "../ui/minimap.js";
@@ -92,6 +93,7 @@ import { chartScore } from "../call/careReport.js";
 import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
+import { createCotPush, cotPace, footprintSegments, overlapsBox } from "../equipment/cotPush.js";
 import { LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { createBayMove } from "../call/bayMove.js";
@@ -291,7 +293,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
-    takes: (id, fn) => examHands.takes(id, fn) }) : null;
+    takes: (id, fn) => examHands.takes(id, fn),
+    // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
+    volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
   const say = (text) => { call?.log?.push({ t: clock.simTime, text }); };
   const isUnder = (m, root) => { for (let p = m; p; p = p.parent) if (p === root) return true; return false; };
@@ -368,11 +372,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const placePatient = () => {
     if (onBay) return;   // across to the hospital's bed: the bay owns the body now
     const q = apartment.patient;
-    const w = walkUp.worldAt(q.local.x, q.local.z, q.floor);
+    const at = bodyRoot(q, sc.sex === "female" ? "b" : "a");
+    const w = walkUp.worldAt(at.x, at.z, q.floor);
     scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0), w.z);
     const anim = scenePeople.body?.anim;
     if (anim) anim.hostRolls = true;   // this places the root every frame, so the roll is added here and not written by the body
-    scenePeople.patient.root.rotation.set(q.lying ? Math.PI / 2 : 0, walkUp.rotY + q.yaw + (q.lying ? anim?.rollAngle ?? 0 : 0), 0);
+    scenePeople.patient.root.rotation.set(q.lying ? Math.PI / 2 : 0, walkUp.rotY + at.yaw + (q.lying ? anim?.rollAngle ?? 0 : 0), 0);
   };
   if (apartment && walkUp && scenePeople.patient) placePatient();
   // The person who called is on the landing outside the door, not in the room.
@@ -615,7 +620,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const why = cot.canLoad();
       if (!why.ok) { say(why.why); return false; }
       if (!atRear() || flat(cotView.host.position, rearPoint()) > 2) { say("The cot is not at the back of the ambulance."); return false; }
-      holdingCot = false;
+      releaseCot();
       cot.startLoad();
       cotView.stow(model.host, COT_MOUNT);   // so the roll in is seen from inside too
       say("The cot rolls into the mount.");
@@ -922,27 +927,57 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     ];
   });
 
-  // Pushing the cot: it goes where you walk, ahead of your hands.
-  let holdingCot = false, lastFoot = null;
+  // Pushing the cot: it goes where you walk, ahead of your hands (equipment/cotPush.js).
+  let holdingCot = false, lastFoot = null, solidNear = [], cotFloor = 0;
   const cotNear = (p, m) => !!cotView && flat(cotView.host.position, p) < m;
+  const chassisYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
+  /** Anything solid in the cot's footprint: the street's and the rooms' colliders, and the ambulance. */
+  function cotBlocked(pose) {
+    const c = chassis.position;
+    // The chassis box rides above knee height, so rays along the floor miss it: test it as a flat box.
+    if (overlapsBox(pose, { x: c.x, z: c.z, yaw: chassisYaw(), halfLen: veh.params.halfExtents.z, halfWid: veh.params.halfExtents.x })) return true;
+    // Only what overlaps the footprint's box at those heights is worth casting against.
+    const segs = footprintSegments(pose), xs = segs.map(([a]) => a.x), zs = segs.map(([a]) => a.z);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const hit = solidNear.filter((m) => {
+      const { minimumWorld: lo, maximumWorld: hi } = m.getBoundingInfo().boundingBox;
+      return lo.x <= x1 && hi.x >= x0 && lo.z <= z1 && hi.z >= z0 && lo.y <= cotFloor + 0.75 && hi.y >= cotFloor + 0.3;
+    });
+    return hit.length > 0 && segs.some(([a, b]) => [0.3, 0.75].some((h) => {
+      const from = new Vector3(a.x, cotFloor + h, a.z), to = new Vector3(b.x - a.x, 0, b.z - a.z), len = to.length();
+      const ray = new Ray(from, to.scaleInPlace(1 / len), len);
+      return hit.some((m) => ray.intersectsMesh(m, false).hit);
+    }));
+  }
+  const cotPush = cot ? createCotPush({ blocked: cotBlocked }) : null;
   function holdCot() {
-    if (holdingCot) { holdingCot = false; cot.setBrake(true); say("You let go of the cot and set the brake."); return true; }
+    if (holdingCot) { releaseCot(); say("You let go of the cot and set the brake."); return true; }
     if (!cot || !foot.active || cot.state.site !== "ground" || !cotNear(foot.position, 2.2)) return false;
-    holdingCot = true; lastFoot = null; cot.setBrake(false); say("You take hold of the cot.");
+    const at = cotView.host.position;
+    holdingCot = true; lastFoot = { x: foot.position.x, z: foot.position.z }; cot.setBrake(false);
+    cotPush.grab({ x: at.x, z: at.z, yaw: cotView.host.rotation.y }, { x: foot.position.x, z: foot.position.z, yaw: foot.yaw });
+    say("You take hold of the cot.");
     return true;
   }
+  function releaseCot() { holdingCot = false; cot.setBrake(true); foot.setPace(null); }
   on("keydown", (e) => { if (e.code === "KeyE" && !e.repeat) holdCot(); });
   /** Call after the player has moved: a wall in front of the cot stops both. */
-  function pushCot() {
+  function pushCot(dt) {
     if (!holdingCot) return;
     // Getting into the cab lets go of it, and it is not left free to roll.
-    if (!foot.active || cot.state.site !== "ground") { holdingCot = false; cot.setBrake(true); return; }
-    const f = foot.yaw, p = foot.position, ahead = new Vector3(Math.sin(f), 0, Math.cos(f));
-    // The ambulance body counts as a wall: the cot meets the back bumper, it does not go into it.
-    const hit = scene.pickWithRay(new Ray(new Vector3(p.x, p.y - 1.1, p.z), ahead, 2.3), (m) => m.checkCollisions && m.isEnabled());
-    if (hit?.hit) { if (lastFoot) { p.x = lastFoot.x; p.z = lastFoot.z; } return; }
-    lastFoot = { x: p.x, z: p.z };
-    cotView.place(p.x + ahead.x * 1.4, p.z + ahead.z * 1.4, f, p.y - 1.63);
+    if (!foot.active || cot.state.site !== "ground") { releaseCot(); return; }
+    const p = foot.position, pace = cotPace({ loaded: !!cot.state.patient });
+    foot.setPace(pace.mps);
+    cotFloor = p.y - EYE_M;
+    solidNear = scene.meshes.filter((m) => {
+      if (!m.checkCollisions || m === chassis || !m.isEnabled()) return false;
+      const { minimumWorld: lo, maximumWorld: hi } = m.getBoundingInfo().boundingBox;
+      return lo.x < p.x + 4 && hi.x > p.x - 4 && lo.z < p.z + 4 && hi.z > p.z - 4;
+    });
+    const r = cotPush.step(dt, { x: p.x, z: p.z, yaw: foot.yaw }, lastFoot, pace);
+    p.x = r.player.x; p.z = r.player.z;
+    lastFoot = r.player;
+    cotView.place(r.cot.x, r.cot.z, r.cot.yaw, cotFloor);
   }
   if (cot) menu.addProvider((ctx) => {
     if (!ctx.onFoot) return [];
@@ -1353,7 +1388,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // At the bay: the report, then the call's own record.
   const transportUi = transport && sceneUi ? createTransportUi({
     transport, observed: sceneUi.observed, events: callEvents, now: () => clock.simTime,
-    patient: { age: sc.age, sex: sc.sex === "female" ? "woman" : "man", pr: sc.pr, chiefComplaint: staging.complaint },
+    patient: { scen: sc.key, age: sc.age, sex: sc.sex === "female" ? "woman" : "man", pr: sc.pr, chiefComplaint: staging.complaint },
     impressions: (sc.S.imps ?? []).map((code) => ({ code, label: PI[code].n })), conclude: patientRt.conclude,
     // The in-browser model grades the radio patch, where the player has one and has it switched on.
     // No state is passed: isLocalAiEnabled falls back to the saved preference, which is the player's
@@ -1485,6 +1520,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       impression: transportUi?.impression ?? null, correct: !!verdict?.correct, died: !!verdict?.died, truth: verdict?.truth ?? null,
       vitals: { ...patientRt.vitals }, measured: Object.keys(sceneUi?.observed() ?? {}),
       handoff: !!transport?.report, findings: kinds("finding").length,
+      handoffScore: transportUi?.handoffScore ?? null,   // against what mattered (call/handoffScore.js)
       // What the receiving team asked back and how much of it got no answer (call/transportUi.js).
       bayAsked: transportUi?.bayAsked ?? null,
       // Somebody got hurt on this scene. The score reads it as a safety failure, and whether the
@@ -1501,9 +1537,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60),
     };
   }
-  const pause = createPauseMenu({ settings, ai, signal: ac.signal,
+  const pause = createPauseMenu({ settings, ai, signal: ac.signal, showKeys: true,
     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
-    onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } },
+    onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } sceneUi?.pauseSound(v); },
     onDistance: () => { streamAcc = 1; } });
   paused = () => pause.open;
   const minimap = world ? createMinimap(world.roads) : null;
@@ -1606,7 +1642,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
     third.update(n / 60);
-    pushCot();
+    pushCot(n / 60);
     streetPeople();
     stepPartner(n / 60);
     doors?.update(n / 60);

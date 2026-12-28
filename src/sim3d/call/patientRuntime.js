@@ -121,9 +121,12 @@ export function createPatientRuntime(scenario = "od", { host = null } = {}) {
     }
     // The person who called it in, reacting to what they can see.
     const f = family.update(signs, s.t, { crewWorking: !!(pat.assistedVent || pat.cprActive || airwayHeld),
-      canHear: s.onSceneAt != null && crewNear });
+      canHear: s.onSceneAt != null && crewNear, seizing: !!pat.seizing });
     pres.family = { panic: f.panic, wantDistance: f.wantDistance, interfering: f.interfering };
-    if (f.say) changes.push({ kind: "bystanderSays", say: `${family.label.toUpperCase()}: ${f.say}` });
+    // The first time the crew are there to be told, what they missed; it stands in for any reaction.
+    const missed = s.onSceneAt != null && crewNear ? family.recap() : null;
+    const say = missed ?? f.say;
+    if (say) changes.push({ kind: "bystanderSays", say: `${family.label.toUpperCase()}: ${say}` });
   }
 
   /** Tap and shout. Returns what the player sees, derived from consciousness. */

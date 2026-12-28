@@ -39,8 +39,8 @@ export function buildRoadGraph(map) {
   return { nodeById, out, radius };
 }
 
-/** Dijkstra by travel time. Returns a list of edge records, or null. */
-export function route(g, fromId, toId) {
+/** Dijkstra by travel time, never over an edge id in `closed`. Returns a list of edge records, or null. */
+export function route(g, fromId, toId, closed = null) {
   const dist = new Map([[fromId, 0]]), prev = new Map(), done = new Set();
   while (true) {
     let u = null, du = Infinity;
@@ -49,6 +49,7 @@ export function route(g, fromId, toId) {
     if (u === toId) break;
     done.add(u);
     for (const r of g.out.get(u) ?? []) {
+      if (closed?.has(r.e.id)) continue;
       const d = du + r.len / r.speed;
       if (d < (dist.get(r.b.id) ?? Infinity)) { dist.set(r.b.id, d); prev.set(r.b.id, r); }
     }

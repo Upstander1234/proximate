@@ -9,6 +9,9 @@ import { startShift3d } from "../life/lifeWorld.js";
 import { PLAYABLE } from "../call/scenario3d.js";
 import { EXIT_PHASES, isOpenWeek, handsOnDue, screenKey } from "./keys.js";
 import { sceneFor } from "./scenes/index.js";
+import { roomPicture } from "./roomPicture.js";
+import CprChest3d from "./cpr/CprChest3d.jsx";
+import { CprViewContext } from "./cpr/view.js";
 
 export default function StoryScreens({ state, panel = null, onState, onClose, onExit }) {
   const [g, setG] = useState(state);
@@ -25,6 +28,7 @@ export default function StoryScreens({ state, panel = null, onState, onClose, on
     panel, onExit,
     onState: (next) => { if (!EXIT_PHASES.has(next.phase)) setG(next); },   // a menu screen is never where the story is
     startShift: startShift3d,
+    roomPicture,
     // A call the 3D game can play goes back to the city; any other is run on the 2D screens.
     runIn3d: (s) => {
       if (!PLAYABLE.includes(s.life?.pendingCall?.scen)) return false;
@@ -41,7 +45,7 @@ export default function StoryScreens({ state, panel = null, onState, onClose, on
   return createPortal((
     <div data-story-screens="" style={{ position: "fixed", inset: 0, zIndex: 1000, overflow: "auto", background: "#0E100E" }}>
       {scene ? createElement(scene, { g, setG, close: onClose, exit: onExit })
-        : <App embed={{ ...embed, state: g }} />}
+        : <CprViewContext.Provider value={CprChest3d}><App embed={{ ...embed, state: g }} /></CprViewContext.Provider>}
       {canClose ? (
         <button type="button" onClick={onClose}
           style={{ position: "fixed", left: 12, top: 8, zIndex: 400, padding: "8px 14px", minHeight: 36, font: "600 14px system-ui, sans-serif",

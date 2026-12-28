@@ -21,6 +21,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
 - Skin, head to toe and breath sound findings, including the back of the chest.
+- Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
 - A monitor for ECG, oxygen saturation and cuff pressure.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
@@ -31,8 +32,10 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The partner says each order back aloud, including ones picked from the menu, asks "Say again?" when they cannot place what you said, and holds off when told not to do something.
 - From the cab the partner offers nothing for the patient, and a plan made there starts once they are with the patient.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
+- When you reach them, the family member tells you what they saw change while you drove (breathing, waking or passing out, shaking, being sick, color), or that nothing has that they can tell.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
+- The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
 - A shift score with a grade after each call.
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
@@ -44,6 +47,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Pause menu, settings, minimap, captions, start menu.
 - Settings in the start and pause menus: graphics quality, field of view, brightness, volumes, look sensitivity, inverted look, tap to hurry, a left-handed touch layout, touch button size, captions, text size, high contrast, reduced motion and reset.
 - Leave in the pause menu asks before it leaves.
+- Keys in the pause menu lists the driving and radio keys (with a keyboard).
 - The receiving bay shows the hospital's stretcher (rails and height follow the radio patch) beside where the cot comes off, with the nurse, technician and physician from the report standing round it in scrubs and a white coat.
 - A patient can be staged propped up in bed or lying on their left or right side (the recovery position). Symptomatic bradycardia starts propped, testicular torsion on the left side; a side lie starts drained and rolled, and a patient laid on the floor from the bed is flat on their back again.
 - Hair: fuller fringe that covers the forehead, and blunter, fuller tips on every style (all 26 hair models rebuilt from `tools/blender/hair_texture.py` and `hair_groom.py`), with no pale blocks of shine on the wide fringe locks.
@@ -61,16 +65,20 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero grocery story screen has a modeled 3D room (two aisle gondolas with stocked shelves, end shelving, a basket).
 - The Zero-To-Hero library story screen has a modeled 3D room (window wall, bookcases, lamp-lit study tables with chairs, computer desks).
 - The Zero-To-Hero apartment story screen has a modeled 3D room (queen bed, desk, kitchenette, round dining table, window with curtains).
+- The Zero-To-Hero park story screen has a modeled 3D room (riverside path with rail, benches, trees, lamp post, footbridge and a skyline).
+- The Zero-To-Hero bar story screen has a modeled 3D room (back shelves with bottles, bar with stools and foot rail, pendant lamps, high tables).
 
 ## 3D world
 
+- One shared incident state for the world, medical and agency sides (`src/incident/`): closed roads, every agency's units and the casualties bound for each hospital. The router can go round closed roads.
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
-- Every building can be walked into. Detailed fronts for each kind of building.
+- Every building can be walked into. Detailed fronts for each kind of building. A walk-up between neighbors turns its street door to open ground, never into the wall next door.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
 - Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
+- Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
 - Sound of rooms, streets and footsteps, lighting by time of day.
 - The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
@@ -89,11 +97,14 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## Story mode in 3D
 
+- The diner collapse CPR is played in 3D in the story: the man on the floor of the modeled diner, your hands on his chest, Dana across from you. Mouse or Space.
 - Every Zero-To-Hero chapter line is written (chapters 2 to 10), replacing the placeholders.
 - Every story location has a place in the city.
+- Northwood Motors and Riverside Cycles are 3D rooms: click a car or bike to look it over, then buy, finance or sell it there.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
 - One save shared with the 2D game, and a written review after a shift.
 - The phone, shops, car dealer, garage, job and course boards and story minigames open over the 3D city on the same save (the 2D screens for now).
+- Story screens at the diner, coffee shop, grocery and library show a modeled 3D room behind them.
 - A new story can start at the opening chapters from the 3D menu, and a story saved partway through them continues there.
 
 ## 2D game
@@ -110,6 +121,9 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Story progress in the open week is saved as it happens, so a reload keeps it.
 - The unit screen shows once, when an arriving unit first takes command from you. Later arrivals are log lines.
 - The crew never gives a sedating drug (midazolam, ketamine, olanzapine, fentanyl, morphine) without your order. They say they would, then wait, and take that go-ahead even if they outrank you.
+- Call screen panel buttons stay in place while crew work; the crew working list sits under the open panel.
+- The campus library scene's narration agrees with itself when your partner has no name ("they approach").
+- Putting on a dress takes off the coat or jacket too, and you can put it back on over the dress.
 
 ## Physiology engine
 

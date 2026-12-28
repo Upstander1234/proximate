@@ -10,7 +10,7 @@
 // Two of these are written to fail, and say so: a sitter placed at the top of the box instead of on
 // its seat, and the staging this flat was laid out around compared with every other one.
 import { walkUpPlan } from "../sim3d/world/walkUpPlan.js";
-import { walkUpPosture, SURFACES, POSTURE_PIECE, LYING, BODY_HALF, HIP, SEAT_IN }
+import { walkUpPosture, bodyRoot, STATURE, SURFACES, POSTURE_PIECE, LYING, BODY_HALF, HIP, SEAT_IN }
   from "../sim3d/world/walkUpPosture.js";
 import { createApartmentSearch, DRAG_TWO_MPS } from "../sim3d/life/apartmentSearch.js";
 import { STAGING } from "../sim3d/call/scenario3d.js";
@@ -129,6 +129,29 @@ check("a room this flat has not got throws rather than staging them nowhere", th
 threw = false;
 try { walkUpPosture(plan, { room: "bedroom", posture: "sofaSit" }); } catch { threw = true; }
 check("and a sofa in the bedroom throws rather than reaching through the wall", threw);
+
+// ---- where the body itself ends up ------------------------------------------------------------
+// The rig's origin is its feet, so the root has to sit half a body back from the middle. FAILABLE:
+// with the root at the middle, the overdose patient's trunk was in the tub and the head past the wall.
+for (const [key, st] of stagings) {
+  const made = createApartmentSearch({ plan, staging: st });
+  if (!made.patient.lying) continue;
+  const root = bodyRoot(made.patient, "a");
+  const feet = { x: root.x, z: root.z };
+  const head = { x: root.x + Math.sin(root.yaw) * STATURE.a, z: root.z + Math.cos(root.yaw) * STATURE.a };
+  const q = made.patient.piece ? pieceOf(made.patient.piece) : null;
+  const inside = (p) => (q
+    ? Math.abs(p.x - q.x) <= q.w / 2 + 1e-9 && Math.abs(p.z - q.z) <= q.d / 2 + 1e-9
+    : (() => { const r = plan.rects[st.room]; return p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1; })());
+  check(`${key}: head and feet are both ${q ? `on the ${q.id}` : `inside the ${st.room}`}`, inside(feet) && inside(head),
+    `feet (${feet.x.toFixed(2)}, ${feet.z.toFixed(2)}) head (${head.x.toFixed(2)}, ${head.z.toFixed(2)})`);
+}
+const onTile = bodyRoot(createApartmentSearch({ plan, staging: STAGING.od }).patient, "a");
+const tub = pieceOf("tub"), toilet = pieceOf("toilet");
+// [A] An adult's shoulders are about 0.45 m across and the head about 0.18.
+check("the overdose patient lies clear of the tub, with the head beside the toilet and not in it",
+  onTile.x + 0.22 < tub.x - tub.w / 2 && onTile.x - 0.09 > toilet.x + toilet.w / 2,
+  `body x ${onTile.x.toFixed(2)}, toilet to ${(toilet.x + toilet.w / 2).toFixed(2)}, tub from ${(tub.x - tub.w / 2).toFixed(2)}`);
 
 // ---- getting them off it -----------------------------------------------------------------------
 const recorded = [];

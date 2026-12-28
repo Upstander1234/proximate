@@ -374,6 +374,10 @@ export function planDoor(b, world) {
   const { w, d, rot = 0 } = b.footprint, floors = b.floors ?? 1, type = planType(b);
   const base = interiorLayout(type, { w, d, rot }, floors);
   const hadStair = !!base.stair;
+  // A walk-up's plan is built round its stair and its street door is always mid +x (walkUpPlan.js),
+  // so its door cannot move to another wall: only the whole building turns, and only while the
+  // turned footprint still holds a walk-up.
+  const walkUp = !!base.walkUp;
   // A plan that moves its door must reach as many rooms as it did (a few small shop plans
   // already miss one; this pass does not make any plan worse).
   let baseRooms = null;
@@ -388,11 +392,12 @@ export function planDoor(b, world) {
     return { footprint: fp, door: { side: "px", at: 0 }, turn, fits: () => {
       if (!quarter) return true;
       const L = interiorLayout(type, fp, floors);
+      if (walkUp) return !!L.walkUp;
       return !(hadStair && !L.stair) && roomsOk(L);
     } };
   });
   const moved = [];
-  for (const side of ["pz", "mz", "mx"]) {
+  for (const side of walkUp ? [] : ["pz", "mz", "mx"]) {
     for (const at of doorPlaces(base, side, side === "mx" ? d / 2 : w / 2)) {
       moved.push({ footprint: { w, d, rot }, door: { side, at }, turn: 0, fits: () => {
         const L = interiorLayout(type, { w, d, rot }, floors, { side, at });

@@ -145,7 +145,7 @@ export const AFTERMATH_LINES=(ctx)=>{
 export const LIBRARY_ENCOUNTER_LINES=(ctx)=>{
   const {partnerFirst}=ctx;
   return [
-    {text:`A quiet study area. You're scanning a shelf when ${partnerFirst||"they"} approaches, eyebrow raised.`},
+    {text:`A quiet study area. You're scanning a shelf when ${partnerFirst?`${partnerFirst} approaches`:"they approach"}, eyebrow raised.`},
     {speaker:partnerFirst||"???",text:`"Hey. Been a couple weeks — figured I'd catch you before finals swallow the campus whole."`},
     {speaker:partnerFirst||"???",text:`"I'll actually tell you what it is this time, instead of just grinning about a t-shirt. It's a few shifts a week, unpaid, and most of it is boring — waiting around, refilling supplies, walking a dorm loop where nothing happens. Some of it isn't boring at all."`},
     {speaker:partnerFirst||"???",text:`"Look, I asked once already, so I'm not going to make a whole thing out of asking twice. But I am asking. Last time. So — is this a yes?"`},

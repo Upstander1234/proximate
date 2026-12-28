@@ -22,6 +22,7 @@ import { LIB } from "../../actions.js";
 import { examSource } from "../../palpation.js";
 import { scenOf } from "../../call/crewTask.js";
 import { lungSound } from "../../physio/auscultation.js";
+import { HEART_SPOTS, heartWords } from "./auscultate3d.js";
 import { crewHands } from "./edBay.js";
 
 /**
@@ -114,8 +115,9 @@ const FIELD_SEVERE = new Set(["absent", "diminished", "none", "dull", "stridor"]
  * `takes(id, run)` is how long the act holds the player's hands (call/examTime.js). It answers
  * "later" (it has the act and will run it), "refused" (the hands are full, nothing happens) or
  * "now" (run it). Left out, every act is instant, which is what it was before.
+ * `hear(id)` is called as the stethoscope goes on, so it can be heard (./auscultate3d.js).
  */
-export function createExam({ runtime, note, record, maxLevel = 1, takes = null }) {
+export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null }) {
   const s = runtime.state;
   const probes = () => scenOf(s)?.probes ?? {};
   const done = new Set();
@@ -254,7 +256,41 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null }
     const back = backReachable();
     return LUNG_FIELDS.filter((f) => !f.back || back).map((f) => ({
       id: `lung_${f.id}`, label: f.label,
-      run: () => (!takes || takes(`lung_${f.id}`, () => listen(f)) === "now" ? listen(f) : null),
+      run: () => auscultate(`lung_${f.id}`, () => listen(f)),
+    }));
+  }
+
+  /** The bell goes on: heard at once, and written down when the act is over. */
+  function auscultate(id, find) {
+    const how = takes ? takes(id, find) : "now";
+    if (how !== "refused") hear?.(id);
+    return how === "now" ? find() : null;
+  }
+
+  /** One heart spot. A scenario's own words for this heart win, as they do in 2D. */
+  function listenHeart(spot) {
+    const own = probes().heart;
+    let say, find;
+    if (own) {
+      const out = examSource(LIB.find((a) => a.id === "heart"), own, s, runtime.vitals);
+      say = out.say; find = out.find;
+    } else {
+      const h = heartWords(runtime.patient, runtime.vitals);
+      say = `${spot.label}: ${h.words}.`;
+      if (h.finding !== "normal" && h.finding !== "block") find = `Heart sounds: ${h.words}.`;
+    }
+    done.add("heart");
+    note(say);
+    record("finding", { what: "heart", text: say, ...(find ? { find } : {}) });
+    return { spot: spot.id, say };
+  }
+
+  /** The heart spots on offer. Like the act in 2D, it takes a provider who carries a scope. */
+  function heartSpots() {
+    if ((LIB.find((a) => a.id === "heart").lvl ?? 0) > maxLevel) return [];
+    return HEART_SPOTS.map((h) => ({
+      id: `heart_${h.id}`, label: h.label,
+      run: () => auscultate(`heart_${h.id}`, () => listenHeart(h)),
     }));
   }
 
@@ -291,7 +327,7 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null }
     }).filter(Boolean);
   }
 
-  return { avpu, skin, fields, sweep, listen, backReachable, done, act,
+  return { avpu, skin, fields, heartSpots, sweep, listen, backReachable, done, act,
     moves, sitForward, logroll, rollBack, canSitForward, canLogroll,
     get posture() { return posture; }, get rolled() { return rolled; } };
 }

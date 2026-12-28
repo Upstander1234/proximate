@@ -10,6 +10,8 @@ import { MEDICAL_MENU, groupOf } from "../sim3d/ui/medicalMenu.js";
 import { LIB } from "../actions.js";
 import { createExamTimer, secondsFor, STANDS_FOR, LUNG_FIELDS_IN_A_CHEST, UNPRICED_S } from "../sim3d/call/examTime.js";
 import { SCEN } from "../data/scenarios.js";
+import { createEars, earSpec, heartWords, HEART_SPOTS, FIELD_POINTS, listenSeconds } from "../sim3d/call/auscultate3d.js";
+import { existsSync } from "node:fs";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -319,6 +321,62 @@ const loc = LIB.find((a) => a.id === "loc");
   const ex2 = createExam({ runtime: rt, note: (x) => bare.push(x), record: () => {} });
   ex2.fields()[0].run();
   check("with no timer the finding is immediate", bare.length === 1, `${bare.length}`);
+}
+
+// ---- the stethoscope is heard --------------------------------------------------
+{
+  const ids = [...LUNG_FIELDS.map((f) => `lung_${f.id}`), ...HEART_SPOTS.map((h) => `heart_${h.id}`)];
+  check("every lung field has a place on the chest", LUNG_FIELDS.every((f) => FIELD_POINTS[f.id]));
+
+  const missing = new Set(); let heard = 0;
+  for (const key of PLAYABLE) {
+    const rt = createPatientRuntime(key);
+    for (let i = 0; i < 100; i++) rt.update(0.1);
+    for (const id of ids) {
+      for (const l of earSpec(rt.patient, rt.vitals, id, rt.state)) {
+        heard++;
+        const file = "public/" + l.url.slice(l.url.indexOf("assets/"));
+        if (!existsSync(file)) missing.add(file);
+      }
+    }
+  }
+  check("every sound a 3D call can ask for is a file in the game", heard > 0 && !missing.size, `${heard} layers, missing ${[...missing].slice(0, 3).join(" ")}`);
+
+  const { rt } = at("od");
+  const lung = earSpec(rt.patient, rt.vitals, "lung_RUA", rt.state), heart = earSpec(rt.patient, rt.vitals, "heart_A", rt.state);
+  const g = (ls, k) => ls.find((l) => l.kind === k)?.gain ?? 0;
+  check("a lung field is mostly breath", g(lung, "lung") > g(lung, "heart"), `${g(lung, "lung").toFixed(2)} vs ${g(lung, "heart").toFixed(2)}`);
+  check("and a heart spot mostly heart", g(heart, "heart") > 0.8 && g(heart, "heart") > g(heart, "lung"), `${g(heart, "heart").toFixed(2)}`);
+
+  // Through the exam: heard as the bell goes on, written when the act is over.
+  const wall = { t: 0 }, mixes = [], where = { at: [0, 0] };
+  const fake = () => ({ setMix: async (l) => { mixes.push(l); }, stop: async () => { mixes.push([]); }, close() {} });
+  const ears = createEars({ runtime: rt, make: fake, now: () => wall.t, where: () => where.at, volume: () => 0.5 });
+  const sim = { t: 0 };
+  const hands = createExamTimer({ now: () => sim.t });
+  const lines = [], events = [];
+  const ex = createExam({ runtime: rt, note: (t) => lines.push(t), record: (kind, e) => events.push({ kind, ...e }),
+    takes: (id, fn) => hands.takes(id, fn), hear: (id) => ears.listen(id) });
+  ex.heartSpots()[3].run();
+  check("the sound starts before the finding", ears.on === "heart_A" && mixes.length === 1 && lines.length === 0);
+  check("at the game's volume", Math.abs(g(mixes[0], "heart") - g(heart, "heart") * 0.5) < 1e-9);
+  ex.fields()[0].run();
+  check("busy hands do not move the stethoscope", ears.on === "heart_A" && mixes.length === 1);
+  sim.t = 60; hands.update();
+  check("the heart is written down", lines.length === 1 && /^Apex: /.test(lines[0]) && events[0].what === "heart", lines[0] ?? "");
+  const run = (s) => { for (let i = 0; i < s * 10; i++) { wall.t += 0.1; ears.update(); } };
+  ears.pause(true); run(60);
+  check("pausing holds it", ears.on === "heart_A");
+  ears.pause(false); run(listenSeconds(rt.vitals.rr) + 0.5);
+  check("and it lifts after a couple of breaths", ears.on === null && mixes.at(-1).length === 0);
+  ears.listen("lung_RUA"); where.at = [3, 0]; ears.update();
+  check("walking off lifts it", ears.on === null);
+
+  check("no pulse is no heart sounds", heartWords(rt.patient, { ...rt.vitals, hr: 0 }).words === "no heart sounds");
+  const own = at("tamponade" in SCEN ? "tamponade" : "od");
+  own.exam.heartSpots()[0].run();
+  check("a heart spot files one finding", own.events.length === 1 && own.events[0].what === "heart", own.events[0]?.text ?? "");
+  check("no scope, no heart spots", createExam({ runtime: rt, note() {}, record() {}, maxLevel: 0 }).heartSpots().length === 0);
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
