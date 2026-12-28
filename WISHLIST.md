@@ -189,7 +189,13 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 
 ### Physiology (all engine work)
 
-Detail and sources: `docs/physiology-expansion-plan.md`. Airway draft pull requests 38, 44 and 73 are held.
+Detail and sources: `docs/physiology-expansion-plan.md`.
+
+Airway pull requests: 38 and 44 are closed (branches kept). 73 is a held draft and yours to finish. Claude sessions should not pick it up, because a safety check stopped that work. Left on it:
+- The bag-mask jaw lift from 38.
+- The overdose patient reading more awake as gases worsen.
+- Bring over the arrest fix and settle its two failing checks.
+- Its conflict with 3d-game.
 
 Wrong today:
 - CPR produces no blood flow to the heart, whatever the quality.
@@ -207,7 +213,6 @@ Wrong today:
 
 To add:
 - Airway: cough and swallow, aspiration, tube position, laryngospasm.
-- Bag-mask jaw lift from draft PR 38 is not in PR 73 yet; add it later.
 - Heart and lungs: breathing rate affecting blood pressure, oxygen reserve in the lungs, collapse around intubation, two-phase bleeding response, trauma triad links, lung congestion.
 - Shock as one connected model.
 - Everyday calls: brain sugar supply, fainting, fluid loss, after-seizure state, belly pain, attention, injury mechanics.
