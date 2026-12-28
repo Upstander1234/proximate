@@ -32,3 +32,4 @@ and falls back to the 2D picture when it returns null.
 | rec_center | rec_center.glb | first pass: treadmills, power rack, track lane, glass CPR classroom with manikins |
 | arena | arena.glb | first pass: concourse with doors, stage opening, red-cross signs, cot, counter and supply bins |
 | mall | mall.glb | first pass: glass shopfronts with mannequins and clothes rails, skylights, bench, planters, entrance doors |
+| dealership | dealership.glb | first pass: glass wall showroom with two pearl sedans, sales desk, counter and balloons |
