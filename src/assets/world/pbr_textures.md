@@ -9,3 +9,5 @@
 - In house (tools/textures/makeFacadeTextures.py, ours, no third-party source): FacadeBrick,
   FacadeSiding, FacadeShingle, FacadeCorrugated, FacadeBrownstone, FacadeTile, Sidewalk. 512 color,
   normal and roughness, in `public/textures/pbr/`. What they are for: `building_facades.md`.
+- In house (tools/textures/makeFurnitureTextures.py): FurnitureWood and FurnitureCloth, 256
+  color only, multiplying each piece's own color.

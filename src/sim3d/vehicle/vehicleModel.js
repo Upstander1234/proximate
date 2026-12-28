@@ -5,6 +5,7 @@
 import "@babylonjs/loaders/glTF";
 import { ImportMeshAsync, TransformNode, Quaternion, Vector3 } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
+import { finishCarMaterial } from "../render/finishes.js";
 import { GRAVITY } from "../../world/units.js";
 
 const NAMES = { FL: "Wheel_FL", FR: "Wheel_FR", RL: "Wheel_RL", RR: "Wheel_RR" };
@@ -27,6 +28,7 @@ export async function attachVehicleModel(scene, veh, url, { toon = true, lightDi
   host.position.set(0, -he.y - p.restLength + cStatic - p.wheelRadius, 0);
   root.parent = host;
   const materials = toon ? applyToon(root, scene, lightDir ? { lightDir } : {}) : new Map();
+  materials.forEach(finishCarMaterial); // types I and II came matte
   veh.mesh.isVisible = false;
 
   host.computeWorldMatrix(true);

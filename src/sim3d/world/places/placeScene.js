@@ -4,6 +4,7 @@ import { LoadAssetContainerAsync, MeshBuilder, StandardMaterial, Color3, Transfo
 import "@babylonjs/loaders/glTF";
 import { PLACE_FLOOR } from "./registry.js";
 import { publicUrl } from "../../../publicUrl.js";
+import { finishModel } from "../../render/finishes.js";
 import { spawnPerson, randomLook } from "../../people/person.js";
 import { attachPatientBody } from "../../people/patientBody.js";
 import { createPeopleAnim } from "../../people/peopleAnim.js";
@@ -86,7 +87,8 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
       m.material = mat(it.color); m.isPickable = false;
       continue;
     }
-    if (!cache.has(it.model)) cache.set(it.model, await LoadAssetContainerAsync(publicUrl(`/models/library/furniture/${it.model}.glb`), scene));
+    const url = `/models/library/furniture/${it.model}.glb`;
+    if (!cache.has(it.model)) cache.set(it.model, finishModel(await LoadAssetContainerAsync(publicUrl(url), scene), url));
     const inst = cache.get(it.model).instantiateModelsToScene((n) => `${n}_${it.model}`, false);
     const holder = new TransformNode(`p_${it.model}`, scene), fit = new TransformNode("fit", scene), m = inst.rootNodes[0];
     holder.parent = root; fit.parent = holder; m.parent = fit;
