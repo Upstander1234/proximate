@@ -4,7 +4,7 @@ import { chromium } from "playwright";
 const S = process.argv[2];
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1400, height: 860 } });
 const errs = []; p.on("pageerror", (e) => errs.push(String(e))); p.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); });
-await p.goto("http://localhost:5210/"); await p.getByRole("button", { name: "Run a call" }).click(); await p.waitForFunction(() => typeof window.__proximateTestSetState === "function", null, { timeout: 60000 });
+await p.goto("http://localhost:5210/?2d"); await p.waitForFunction(() => typeof window.__proximateTestSetState === "function", null, { timeout: 60000 });
 await p.evaluate(async () => {
   const L = await import("/src/campaign/life.js");
   window.__proximateTestSetState((s) => ({ ...s, learningMode: "zth", phase: "life", level: "layperson", money: 500, knowledge: 10, fitness: 10, confidence: 10, fatigue: 0, playerFirst: "Alex", life: L.newLife("workforce") }));

@@ -5,7 +5,8 @@
 // camera pulls in where a wall, a vehicle or a person would come between it and the head. Off while kneeling at
 // the patient's face and during close-ups.
 // The same body is there in first person too (owner, 2026-12-21: the full body when looking down): drawn a
-// little behind the eye with its head folded away, so the player sees their own chest, legs and feet. Its arms
+// little behind the eye with its neck and head folded away, so the player sees their own chest, legs and feet
+// and free look never meets the head from inside. Its arms
 // fold away while the hands-on arms (people/handsOn.js) are out, so there are never two pairs.
 import { WALK_CYCLE_M } from "../people/clipPose.js";
 import { FreeCamera, Vector3, Ray } from "@babylonjs/core";
@@ -15,6 +16,7 @@ import { createOutfitSlot } from "../people/playerOutfit.js";
 import { applyToon } from "../render/toon.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
+import { keepHeadOnNeck } from "../people/headWeights.js";
 import { EYE_M } from "./onFoot.js";
 
 const BACK = 2.4, UP = 0.35, STRIDE = WALK_CYCLE_M; // camera distance and rise (m); one gait cycle per WALK_CYCLE_M
@@ -47,7 +49,9 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       model = look.body;
       const p = await spawnPerson(scene, { model: `player_${look.body}` }, { name: "self" });
       if (gone || scene.isDisposed) { p.dispose(); return null; } // left 3D while it loaded
+      p.root.setEnabled(false); // not placed or folded until update(): a half-dressed body must not show
       const meshes = p.root.getChildMeshes(false);
+      for (const m of meshes) keepHeadOnNeck(m);
       outfits = createOutfitSlot(scene, bodyMeshOf(meshes), { prefix: "self_" });
       await wear(p, look);
       if (gone || scene.isDisposed) { p.dispose(); return null; }
@@ -58,7 +62,6 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       swing = createHairSwing(worn, p.joints.Head);
       for (const m of meshes) { m.isPickable = false; m.checkCollisions = false; own.add(m); }
       person = p;
-      person.root.setEnabled(false);
       return p;
     })();
     return loading;
@@ -110,7 +113,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     person.root.setEnabled(!!shown);
     if (shown !== mode) {
       mode = shown; last = null;
-      fold(person.joints.Head, mode === "first");
+      fold(person.joints.Neck, mode === "first"); // the head hangs from the neck, so it goes too
       for (const j of ["UpperArm_L", "UpperArm_R"]) fold(person.joints[j], false);
     }
     if (!shown) return;

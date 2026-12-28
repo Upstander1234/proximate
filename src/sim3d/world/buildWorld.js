@@ -497,6 +497,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const plans = new Map();           // building id -> everything a fit-out needs
   const built = new Map();           // building id -> the meshes and colliders of one fit-out
   const pinned = new Set();          // ids the call needs kept, whatever the distance
+  const kept = new Set();            // the same, but furnished from the plan (the player's station)
 
   /** Open ground, not a building: a surface, and what stands on that kind of park. */
   function buildPark(bld, pos, fp) {
@@ -594,9 +595,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // Window sizes and spacing: ./facades.js (the trim there has to match the openings cut here).
 
   /** An outside wall with its doorways and real window openings, each glazed. */
-  function windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open, floorH = FLOOR_H }) {
+  function windowedWall(ctx, { axis, fixed, half, gaps, partitions, key, color, top, floors, open, floorH = FLOOR_H, bayDoorH }) {
     const thick = 0.2;
-    for (const [g0, g1] of gaps) wallSeg(ctx, axis, fixed, g0, g1, 2.1, top, key, color, thick);
+    for (const [g0, g1] of gaps) wallSeg(ctx, axis, fixed, g0, g1, bayDoorH && g1 - g0 >= 3 ? bayDoorH : 2.1, top, key, color, thick); // 3 m up is a vehicle door
     const wins = wallWindows(half, gaps, partitions, axis, fixed);
     for (const [a, b] of wallSpans(-half, half, gaps)) {
       let from = a;
@@ -975,14 +976,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const ctx = { toW, rotY, emit: (m, key, hex) => add(m, key, hex), box: (...a) => (FAMILY.test(a[7]) ? colorBox(...a) : batchBox(...a)),
       collide: (n, ...rest) => deferBox(`${n}_${rec.id}`, ...rest) };
     const st = styleFor(rec), key = st.wallKey, { X, Z, shellDoors: D } = layout;
-    const ceil = Math.min(CEILING_H, h - 0.2);
+    const ceil = Math.min(layout.ceil ?? CEILING_H, h - 0.2);
     // Which storeys can be seen into: every one where a stair opens them up, else only the ground floor
     // (above it is a solid mass, so those windows are dark panes on the face of the wall).
     const floorH = layout.floorH ?? FLOOR_H;
     const floors = Math.max(1, Math.round((h - 0.6) / floorH));
     const open = layout.stair || layout.walkUp ? floors : 1;
     for (const [axis, fixed, half, gaps] of [["z", X, Z, D.px], ["z", -X, Z, D.mx], ["x", Z, X, D.pz], ["x", -Z, X, D.mz]]) {
-      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH });
+      windowedWall(ctx, { axis, fixed, half, gaps: gaps ?? [], partitions: layout.walls, key, color: st.wallColor, top: h, floors, open, floorH, bayDoorH: layout.bayDoorH });
     }
     // The roof, for a kit with a pitched one: part of the shell, so it is there at any distance.
     if (st.roof) colored.add(clipToNeighbors(roofPieces(st, X, Z, h), neighborsOf(rec)), pos, rotY);
@@ -1066,7 +1067,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const ctx = { toW, rotY,
       emit: (m, key, hex) => { m.material = M(key, hex); (parts.get(key) ?? parts.set(key, []).get(key)).push(m); },
       collide: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) cols.push(c); } };
-    const ceil = Math.min(CEILING_H, rec.h - 0.2);
+    const ceil = Math.min(layout.ceil ?? CEILING_H, rec.h - 0.2);
     // A walk-up draws its own storeys, flights, partitions, finishes and furniture, from the plan
     // src/scripts/verifyApartment.mjs measures. Its street door is still hung below, with every
     // other building's, because that doorway belongs to the shell.
@@ -1123,6 +1124,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const alongZ = side[1] === "x", fixed = side === "px" ? X : side === "mx" ? -X : side === "pz" ? Z : -Z;
       const inward = side === "px" || side === "mz" ? -1 : 1; // every leaf swings into the building
       const double = g1 - g0 > 1.5, w = double ? (g1 - g0) / 2 : g1 - g0;
+      if (rec.layout.bayDoorH && g1 - g0 >= 3) continue; // a tall vehicle door stands rolled up
       for (const [leaf, at, dir] of double ? [[0, g0, 1], [1, g1, -1]] : [[0, g0, 1]]) {
         const hinge = toW(alongZ ? fixed : at, alongZ ? at : fixed), mid = toW(alongZ ? fixed : at + dir * w / 2, alongZ ? at + dir * w / 2 : fixed);
         const pivot = new TransformNode(`door_${rec.id}_${side}${n}_${leaf}`, scene);
@@ -1240,8 +1242,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     streamDetail(x, z, far ? DETAIL_FAR : DETAIL_ON);
     streamStreet(x, z, far ? STREET_FAR : STREET_ON);
     const edge = (rec) => Math.hypot(rec.pos.x - x, rec.pos.y - z) - Math.max(rec.fp.w, rec.fp.d) / 2;
-    for (const id of [...built.keys()]) if (!pinned.has(id) && (!insides || edge(plans.get(id)) > drop)) releaseFitOut(id);
-    for (const id of pinned) fitOut(id);
+    for (const id of [...built.keys()]) if (!pinned.has(id) && !kept.has(id) && (!insides || edge(plans.get(id)) > drop)) releaseFitOut(id);
+    for (const id of [...pinned, ...kept]) fitOut(id);
     if (insides) for (const rec of plansNear(x, z, radius + 60)) if (edge(rec) < radius) fitOut(rec.id);
   }
 
@@ -1617,7 +1619,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     },
     interiors: {
       ensure: (id) => fitOut(id),
-      release: (id) => (pinned.has(id) ? false : releaseFitOut(id)),
+      release: (id) => (pinned.has(id) || kept.has(id) ? false : releaseFitOut(id)),
+      keep: (id) => { kept.add(id); return fitOut(id); },
       pin: (id) => { pinned.add(id); return fitOut(id); },
       unpin: (id) => pinned.delete(id),
       streamTo,

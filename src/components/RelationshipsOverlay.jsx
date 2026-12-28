@@ -47,7 +47,7 @@ export default function RelationshipsOverlay({ g, setG }) {
                 : <div style={{ width: 44, height: 44, borderRadius: 8, border: `1px solid ${C.line}`, display: "flex", alignItems: "center", justifyContent: "center", color: C.dim, fontWeight: 600 }}>{(r.name || "?").charAt(0)}</div>}
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 14, fontWeight: 600 }}>{firstName(r.name) || r.name}</div>
-                <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>{r.role || "—"}</div>
+                <div style={{ fontSize: 11.5, color: C.dim, marginTop: 2 }}>{r.role || "-"}</div>
               </div>
               <div style={{ fontFamily: MONO, fontSize: 11, color: r.friendship < 0 ? C.red : r.friendship >= 60 ? C.hr : C.amber }}>{tier}</div>
             </div>);

@@ -57,7 +57,7 @@ export const STAGING = {
   symptomaticBradycardia: { room: "bedroom", posture: "bedProp", complaint: "dizzy and weak for two days", bystander: { label: "home health aide", room: "hall" } },
   pleuralEffusionCall: { room: "bedroom", posture: "bedSit", complaint: "short of breath, worse today", bystander: { label: "daughter", room: "hall" } },
   // "Right leg elevated": the leg itself is not posed.
-  deepVeinThrombosis: { room: "bedroom", posture: "bedLegUp", complaint: "painful swollen leg", bystander: { label: "daughter", room: "hall" } },
+  deepVeinThrombosis: { room: "living", posture: "sofaSit", legUp: true, complaint: "painful swollen leg", bystander: { label: "daughter", room: "hall" } },
   bowelObstruction: { room: "living", posture: "sofaLie", painAt: "abdomen", complaint: "belly pain and vomiting", bystander: { label: "daughter", room: "living" } },
   firstDegreeAVBlock: { room: "living", posture: "chairSit", complaint: "a fall at home", bystander: { label: "home health aide", room: "living" } },
   covidPneumonia: { room: "living", posture: "chairSit", complaint: "low oxygen reading at home", bystander: { label: "son", room: "living" } },
@@ -77,8 +77,9 @@ export const CASES = Object.keys(SCEN).filter((k) => k !== "baseline");
 export function generalStaging(S) {
   const t = String(S.impression ?? "").toLowerCase();
   const room = /bathroom|tub/.test(t) ? "bathroom" : /kitchen (floor|table)/.test(t) ? "kitchen" : "living";
-  const lying = /\b(lying|curled|flat|supine|crumpled|writhing|limp)\b|^on the couch|^down\b|on the floor/.test(t)
-    && !/^sitting|^slumped against/.test(t);
+  // "flat" alone is not lying: a sitter presses a hand flat to their chest.
+  const lying = /\b(lying|curled|supine|crumpled|writhing|limp|face-down|logrolled)\b|\bflat on (the|a) |^on the couch|^down\b|on the (\w+ ){0,2}floor|on (her|his) back\b|^unresponsive\b|convulsive activity|\bman is down\b/.test(t)
+    && !/^sitting|^slumped against|^curled forward/.test(t);
   let posture;
   if (/\bin bed\b|in the hospital bed|on (the|her|his) bed\b|exam table|stretcher/.test(t)) posture = /propped|sitting up/.test(t) ? "bedProp" : "bed";
   else if (/edge of (the |her |his )?bed/.test(t)) posture = "bedSit";
@@ -88,7 +89,9 @@ export function generalStaging(S) {
   else posture = "chairSit";
   const at = posture.startsWith("bed") ? "bedroom" : ["sofaSit", "sofaLie", "chairSit"].includes(posture) ? "living" : room;
   const first = String(S.dispatch?.[0] ?? "").replace(/^(male|female)[^.]*\.\s*/i, "").replace(/\.\s*$/, "");
-  return { room: at, posture, complaint: first ? first[0].toLowerCase() + first.slice(1) : "a medical complaint",
+  // A kitchen chair or a stool is not the armchair a recliner or "a chair" means.
+  const hard = posture === "chairSit" && /kitchen (chair|table)|stool\b|wheelchair/.test(t);
+  return { room: at, posture, ...(hard ? { seat: "diningChair" } : {}), complaint: first ? first[0].toLowerCase() + first.slice(1) : "a medical complaint",
     bystander: { label: "bystander", room: "hall" } };
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);

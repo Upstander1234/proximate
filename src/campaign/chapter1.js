@@ -139,24 +139,24 @@ export const CH1_DIALOGUE = {
     { speaker: "partnerFirst", text: () => "Oh, heads up. Dispatch has favorites. You'll figure out who after your third or fourth 'unconscious person, corner of the quad.' Same corner, weirdly." },
   ],
   supervisorTalk: [
-    { speaker: "supFirst", text: () => "Not bad out there tonight. You're steadier than you were a month ago — I mean that, not just performance-review filler." },
+    { speaker: "supFirst", text: () => "Not bad out there tonight. You're steadier than you were a month ago; I mean that, not just performance-review filler." },
     { speaker: "supFirst", text: () => "You didn't freeze on that last one. A lot of people freeze the first time something actually looks bad, even something small. You didn't." },
     { speaker: "supFirst", text: () => "I've been doing this long enough to know who sticks around and who's burned out in eight weeks. You're not giving me burnout energy. Yet." },
-    { speaker: "supFirst", text: () => "So — I'll say this once and let you get back to your night." },
-    { speaker: "supFirst", text: () => "PATROL will put you through EMR school if you want it. Fully covered — call it recruitment, not charity. Real cert, real scope, real drugs in your bag instead of just gauze and a stubborn attitude." },
+    { speaker: "supFirst", text: () => "So: I'll say this once and let you get back to your night." },
+    { speaker: "supFirst", text: () => "PATROL will put you through EMR school if you want it. Fully covered: call it recruitment, not charity. Real cert, real scope, real drugs in your bag instead of just gauze and a stubborn attitude." },
     { speaker: "supFirst", text: () => "No pressure either way. The offer doesn't expire, and nobody's going to think less of you for walking the quad exactly as you are for another few months." },
   ],
   partnerTalk: [
     { speaker: "raiserFirst", text: (ctx) => (ctx.sponsorshipAccepted
       ? "Heard the sponsorship talk finally happened. Good. You should take it."
-      : "Heard the sponsorship talk happened. Whenever you're ready — no rush from me either.") },
+      : "Heard the sponsorship talk happened. Whenever you're ready: no rush from me either.") },
     { speaker: "raiserFirst", text: () => "You've settled into this faster than most people do." },
     { speaker: "raiserFirst", text: () => "I remember my first real shift. I dropped an entire bag of trauma dressings into a puddle. In front of the patient." },
     { speaker: "raiserFirst", text: () => "So here's the actual question, since apparently everyone's asking you questions tonight: are you doing this, or are you just doing this for now?" },
     { text: () => "(EMR school. Gain real scope, real skills. Or keep walking the quad as you are. No wrong answer here.)" },
   ],
   frequentFlyerRecognition: [
-    { text: (ctx) => `Dispatch again: "${ctx.name}? Yeah — figures. Same as last time, probably."` },
+    { text: (ctx) => `Dispatch again: "${ctx.name}? Yeah, figures. Same as last time, probably."` },
   ],
 };
 
@@ -177,9 +177,9 @@ export const CH1_PER_CHARACTER_FRIENDSHIP_THRESHOLD = 20;
 export const CH1_STATION_NPC_DIALOGUE = {
   bikeEmr: {
     firstMeeting: [
-      { speaker: "npcFirst", text: () => "Hey — you're the new foot patrol, right? Word travels fast around here." },
+      { speaker: "npcFirst", text: () => "Hey: you're the new foot patrol, right? Word travels fast around here." },
       { speaker: "npcFirst", text: () => "Bike's faster than it looks. First month I kept overshooting every call by half a block." },
-      { speaker: "npcFirst", text: () => "Anyway. Good to have you out here. Radio if you need a hand — I'm usually not far." },
+      { speaker: "npcFirst", text: () => "Anyway. Good to have you out here. Radio if you need a hand; I'm usually not far." },
     ],
     banter: [
       { speaker: "npcFirst", text: () => "Quiet one so far tonight. Don't jinx it." },
@@ -192,7 +192,7 @@ export const CH1_STATION_NPC_DIALOGUE = {
     firstMeeting: [
       { speaker: "npcFirst", text: () => "Oh, you're on foot tonight? Rough. The cart's not much better, honestly, we just complain less." },
       { speaker: "npcFirst", text: () => "Welcome to PATROL. Ignore anyone who tells you the cart has AC. It does not." },
-      { speaker: "npcFirst", text: () => "Let us know if you need backup with anything — that's kind of the whole point of having three units out here." },
+      { speaker: "npcFirst", text: () => "Let us know if you need backup with anything; that's kind of the whole point of having three units out here." },
     ],
     banter: [
       { speaker: "npcFirst", text: () => "We lost the argument over who drives again. It's a whole thing." },
@@ -288,7 +288,7 @@ export const BACKGROUND_CALL_TYPES = [
 // just the plain "back at the rack" log line — at most one per shift.
 export const BACKGROUND_CALL_VIGNETTES = {
   bikeScrape: [
-    "Turns out it was minor — a skinned knee and a bent wheel, more embarrassed than hurt.",
+    "Turns out it was minor: a skinned knee and a bent wheel, more embarrassed than hurt.",
     "Both riders were laughing about it by the time the report got written up.",
   ],
   dininghallFaint: [
@@ -296,6 +296,6 @@ export const BACKGROUND_CALL_VIGNETTES = {
     "She was back at her table before the tray even got cleared.",
   ],
   quadAnkle: [
-    "A real rolled ankle, not a fracture — splinted, iced, and sent off with a friend for support.",
+    "A real rolled ankle, not a fracture: splinted, iced, and sent off with a friend for support.",
   ],
 };

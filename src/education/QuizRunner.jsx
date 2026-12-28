@@ -92,16 +92,16 @@ export default function QuizRunner({ title, mode, level, queue, progress, onUpda
     return (
       <div className="max-w-xl mx-auto space-y-5">
         <div className="text-center">
-          <h1 className="text-2xl font-bold">{title} — results</h1>
+          <h1 className="text-2xl font-bold">{title}: results</h1>
         </div>
         <div className="grid grid-cols-3 gap-3 text-center">
-          <Stat label="Accuracy" value={accuracy != null ? `${accuracy}%` : "—"} accent />
+          <Stat label="Accuracy" value={accuracy != null ? `${accuracy}%` : "-"} accent />
           <Stat label="Correct" value={`${correctCount}/${answeredCount}`} />
-          <Stat label="Time" value={elapsedSec != null ? fmtTime(elapsedSec) : "—"} />
+          <Stat label="Time" value={elapsedSec != null ? fmtTime(elapsedSec) : "-"} />
         </div>
         {unansweredCount > 0 && (
           <div className="rounded-lg border border-amber-800 bg-amber-950/30 px-3 py-2 text-sm text-amber-300">
-            {timedOut ? "Time expired — " : ""}
+            {timedOut ? "Time expired: " : ""}
             {unansweredCount} question{unansweredCount === 1 ? "" : "s"} left unanswered.
           </div>
         )}
@@ -124,7 +124,7 @@ export default function QuizRunner({ title, mode, level, queue, progress, onUpda
           Done
         </button>
         <p className="text-xs text-slate-500 text-center">
-          This session was saved to your Progress page — accuracy, timing, and per-domain results.
+          This session was saved to your Progress page: accuracy, timing, and per-domain results.
         </p>
       </div>
     );

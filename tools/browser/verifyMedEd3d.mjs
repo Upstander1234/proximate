@@ -17,7 +17,6 @@ for (const key of keys) {
   const errs = [];
   pg.on("pageerror", (e) => errs.push(e.message));
   await pg.goto(URL, { waitUntil: "load" });
-  await pg.getByRole("button", { name: "3D game (early preview)" }).click();
   await pg.getByRole("button", { name: "I understand, continue" }).click();
   await pg.getByRole("button", { name: "Medical Education Mode" }).click();
   await pg.getByPlaceholder("Search cases").fill(SCEN[key].title);

@@ -44,3 +44,8 @@ and falls back to the 2D picture when it returns null.
 | campus_quad_night | campus_quad_night.glb | first pass: brick halls with windows glowing at night, lawns, paths, trees, benches, lamp posts |
 | community_college | community_college.glb | first pass: window wall, rows of student desks and chairs, whiteboard, teaching desk, anatomy manikin |
 | volunteer_rescue | volunteer_rescue.glb | first pass: two-bay station and wing with glowing open bays, vans, flagpole, lamp post, trees |
+| station_dusk | station_dusk.glb | first pass: three-bay flat-roofed station with a glowing open bay, parked ambulance, wet street, lamp post and trees |
+| arrived_street | arrived_street.glb | first pass: two-story house with porch and gable roof, curb-side ambulance van, cot on the lawn, trees and fence |
+| response_windshield | response_windshield.glb | first pass: ambulance cab (dash, wheel, pillars, headliner) looking down a 12 m avenue with traffic, lamps, trees and the lead ambulance |
+| campus_map | campus_map.glb | first pass: aerial campus diorama: two-story brick halls, quad lawn, student center, dorm, two parking lots with marked stalls and cars, cross street |
+| town_map | town_map.glb | first pass: aerial town diorama: 12 m street grid with 70 x 55 m blocks, mid-rise brick and cream buildings, stadium, pond, training center with ambulance, trees and cars |

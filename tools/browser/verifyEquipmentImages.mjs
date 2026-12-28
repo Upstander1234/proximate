@@ -4,7 +4,7 @@
 //
 // Run: node tools/browser/verifyEquipmentImages.mjs   (needs `npm run dev -- --port 5174`)
 import { launch, clickText, waitForPhase } from "./driver.mjs";
-const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5174";
+const BASE_URL = (process.env.PROXIMATE_URL || "http://localhost:5174") + "?2d";
 const SCEN = { phase: "scene", gmode: "sandbox", scen: "chest", level: "paramedic", t: 5, onSceneAt: 0, tab: "procedures" };
 const CASES = [
   ["iv", "ivcath", { action: { id: "iv", region: "armR", cost: 15, gerund: "Starting an IV" }, kind: "iv", site: "armR", attempts: 0 }],
@@ -20,7 +20,6 @@ const CASES = [
 
 async function freshCharacter(page) {
   await page.goto(BASE_URL);
-  await clickText(page, "Run a call");
   await clickText(page, "Continue");
   await clickText(page, "Continue without AI");
   await clickText(page, "Go on shift"); await waitForPhase(page, "disclaimer", 5000);

@@ -13,6 +13,11 @@ export const GROUPS = { game: "Game", graphics: "Graphics", audio: "Audio", cont
 export const SPEC = {
   // How a finished call is looked back over (call/review.js); the review screen can switch it too.
   callReview: { group: "game", label: "Call review", choices: ["debrief", "replay", "story"], def: "debrief" },
+  // How fast the patient's body runs against the player's clock (the 2D game's call speed).
+  // Walking and driving keep their own pace.
+  callSpeed: { group: "game", label: "Call speed", min: 0.5, max: 4, step: 0.5, def: 1, unit: "x" },
+  // render/weatherTable.js: how it looks and sounds, and how much the road grips.
+  weather: { group: "game", label: "Weather", choices: ["clear", "rain", "fog", "snow", "heat"], def: "clear" },
   // Lighting cost (render/photoreal.js QUALITY): shadows, ambient occlusion, antialiasing, bloom.
   graphicsQuality: { group: "graphics", label: "Graphics quality", choices: ["low", "medium", "high"], def: "medium" },
   fieldOfView: { group: "graphics", label: "Field of view", min: 50, max: 85, step: 5, def: 60, unit: "deg" },
@@ -31,6 +36,8 @@ export const SPEC = {
   buttonSize: { group: "controls", label: "Touch button size", min: 0.8, max: 1.4, step: 0.1, def: 1, touch: true },
   // One card of control hints during a call (ui/tutorial.js). Opt-in: nothing coaches by default.
   firstCallTutorial: { group: "controls", label: "First-call tutorial", toggle: true, def: false, keys: true },
+  // People on a call remember how this player treated them last time (people/memory.js).
+  peopleRemember: { group: "game", label: "People remember you", toggle: true, def: true },
   captions: { group: "access", label: "Captions", toggle: true, def: true },
   textSize: { group: "access", label: "Text size", min: 0.8, max: 1.6, step: 0.1, def: 1 },
   highContrast: { group: "access", label: "High contrast", toggle: true, def: false },

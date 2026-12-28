@@ -92,7 +92,7 @@ export default function SettingsOverlay({g,setG}){
             border:`1px solid ${C.line}`,borderRadius:6,color:C.dim,fontFamily:MONO,fontSize:11,padding:"4px 9px",cursor:"pointer"}}>close</button></div>
 
         {/* Saving */}
-        <Row label="SAVE" note={canSave?"Autosaves every 5 minutes and around each call. You can also save right now.":"No save slot active yet — start or load a save to enable saving."}>
+        <Row label="SAVE" note={canSave?"Autosaves every 5 minutes and around each call. You can also save right now.":"No save slot active yet; start or load a save to enable saving."}>
           <div style={{display:"flex",alignItems:"center",gap:10}}>
             <button disabled={!canSave} onClick={saveNow} style={{background:canSave?C.panelHi:"transparent",
               border:`1px solid ${canSave?C.hr:C.line}`,color:canSave?C.hr:C.faint,fontSize:12.5,padding:"7px 12px",borderRadius:6,cursor:canSave?"pointer":"default"}}>
@@ -123,7 +123,7 @@ export default function SettingsOverlay({g,setG}){
         </Row>
 
         {/* Call speed */}
-        <Row label="CALL SPEED" note="How fast the clock and physiology run. 1× is real time — one real second is one second in the game.">
+        <Row label="CALL SPEED" note="How fast the clock and physiology run. 1× is real time: one real second is one second in the game.">
           <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
             {SPEEDS.map(([v,l])=>Chip((g.speed??1)===v,()=>setG(s=>({...s,speed:v})),l,l))}
           </div>
@@ -159,7 +159,7 @@ export default function SettingsOverlay({g,setG}){
             row is not a display-only checkbox, see that function's own
             comment for the gate. Status/size text below is genuinely derived
             from aiState (getLocalAiState()), never hand-written. */}
-        <Row label="LOCAL AI DIALOGUE" note={`Lets patients and crew speak with AI-generated, in-the-moment dialogue instead of only fixed/template lines, entirely on your own device — nothing about a call is ever sent anywhere. Disabling this always falls back to the deterministic/template dialogue the game already uses. Download size: ~${aiState.downloadSizeMB} MB, cached after the first download.`}>
+        <Row label="LOCAL AI DIALOGUE" note={`Lets patients and crew speak with AI-generated, in-the-moment dialogue instead of only fixed/template lines, entirely on your own device, nothing about a call is ever sent anywhere. Disabling this always falls back to the deterministic/template dialogue the game already uses. Download size: ~${aiState.downloadSizeMB} MB, cached after the first download.`}>
           <div style={{display:"flex",flexDirection:"column",gap:8}}>
             <div style={{fontFamily:MONO,fontSize:10.5,color:C.faint}}>
               {/* aiState.backend ("webgpu"|"wasm"|"none") says which real
@@ -296,7 +296,7 @@ export default function SettingsOverlay({g,setG}){
             and recent Safari support the underlying SpeechRecognition API;
             Firefox does not, at all, as of this writing. */}
         {inShift&&<Row label="VOICE COMMANDS" note={VOICE_SUPPORTED
-          ?'Say a crew member’s name then a task, "Reyes, start compressions" — or command yourself directly, "Push epinephrine" (you’ll be asked to confirm before it actually happens). Requires microphone permission.'
+          ?'Say a crew member’s name then a task, "Reyes, start compressions", or command yourself directly, "Push epinephrine" (you’ll be asked to confirm before it actually happens). Requires microphone permission.'
           :"This browser doesn't support voice commands (no SpeechRecognition API). Try Chrome, Edge, or Safari."}>
           <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
             {VOICE_SUPPORTED
@@ -340,7 +340,7 @@ export default function SettingsOverlay({g,setG}){
               {[["day","day"],["night","night"],["rush","rush hour"]].map(([w,l])=>Chip((g.timeOfDay||"day")===w,()=>setG(s=>({...s,timeOfDay:w})),l,w))}
             </div>
           </Row>
-          <Row label="SANDBOX — FIRST ON SCENE" note="Takes effect on the next call you roll.">
+          <Row label="SANDBOX: FIRST ON SCENE" note="Takes effect on the next call you roll.">
             <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
               {[["auto",null],["always first",true],["never first",false]].map(([l,val])=>Chip((g.sandboxFirst??null)===val,()=>setG(s=>({...s,sandboxFirst:val})),l,l))}
             </div>

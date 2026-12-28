@@ -24,12 +24,10 @@ Which list an item sits in is an estimate.
 ## Already lined up
 
 - **Important:** things in the game should have real and realistic dimensions.
-- Start in the station: pick the spot from our city map, and let the player explore before the tones drop.
-- Test touch and frame rate on real devices (`?3d&onscene` on the web address starts a call already on scene).
+- Test touch and frame rate on real devices (`?onscene` on the web address starts a call already on scene).
 
 ## 1. Quick wins
 
-- The 3D game only shows up with `?3d` on the web address. Decide how a friend gets to it.
 
 ## 2. Looks
 
@@ -38,10 +36,10 @@ Which list an item sits in is an estimate.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: lifts and carries copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
-- Patient postures on the wrong furniture.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Outfits still only drawn in 2D: police patrol, cropped EMS polo, both parkas, both raincoats, leather jacket, pencil skirt, T-shirt dress, sporty skirt, sports set, rave outfit, two ao dai, gothic dress, scrubs with hijab (needs hair hidden). Accessories and legwear have no 3D yet.
+- The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
 - People at places (staff at counters, crews at stations).
 
 ## 3. Playable for a friend
@@ -75,7 +73,7 @@ Which list an item sits in is an estimate.
 - Skin and stroke exams (the biggest unlocks for more calls).
 - Child bodies.
 - Crew orders, rank and scope of practice as in 2D, and calling medical control.
-- Achievements, and settings the 2D game has (call speed, weather, scope editor).
+- Achievements, and the scope editor from the 2D settings.
 
 ### Radio, handoff and chart
 - The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
@@ -89,8 +87,6 @@ Which list an item sits in is an estimate.
 
 ### Scene safety and the crew
 - Police when a scene is unsafe.
-- More sharps than one syringe, eye protection that does something, follow-up after a needlestick.
-- Darkness judged from the light actually on the patient.
 - Jolts that restart bleeding or dislodge a tube. Nothing in the game produces a jolt yet.
 - Which way a patient visibly rolls is reasoned in the code, not yet seen on screen.
 
@@ -118,13 +114,24 @@ Which list an item sits in is an estimate.
 - Unused files to check and remove.
 - Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 
+### Still borrowed from the 2D game (needed before 2D can be deleted)
+- Story screens with no 3D scene of their own run the 2D game over the city: the opening chapters, story scenes, most minigames, the phone, shops, job and course boards and the week and town panels, with their 2D art.
+- "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
+
+### Only the 2D game has (open it with `?2d` on the web address)
+- Co-op.
+- The custom scenario builder.
+- Choosing your level, department, vehicles, partners and bag loadout for a shift.
+- Saves for 2D shifts, and exporting or importing a save.
+- Voice commands, and the achievements list.
+
 ### 2D game and classic story mode (being replaced by 3D)
 
 Seen in a click-through on Dec 22 and not fixed:
 - The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
-- Em dashes in player-facing text.
+- Em dashes are still in the log lines of the physiology engine (src/physio, src/physiology.js) and in src/data/procedures.js.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
 - Ankle call: no leg exam, splint or ice.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
@@ -192,7 +199,6 @@ To add:
 ### Yours to decide
 - Should level, scope and protocols stay as menus, or move into the world?
 - Story chapters: overlays on the 3D world (fast) or fully staged scenes (slow)?
-- When should the home page button open 3D?
 - Which comes first: stretcher feel, photoreal look, or more call locations and procedures?
 
 ### Conditions to add
@@ -230,7 +236,7 @@ Rough names only; check the code before building, since some have shipped.
 - Buildings should have interiors that make physical sense, including connected rooms, doors, stairs, windows and accessible entry points.
 - Elevators, escalators, automatic doors and other building systems that can affect emergency response.
 - Power outages that affect streetlights, traffic signals, building lighting, elevators and medical equipment.
-- Dynamic weather affecting vehicle handling, visibility, patient exposure and scene safety.
+- Weather that changes during a shift, settles on the ground, slows other traffic and affects patient exposure and scene safety (today it is one choice in settings).
 
 ### Fire and rescue
 - Fire propagation through connected rooms and buildings, influenced by fuel, ventilation, wind and suppression.
@@ -242,7 +248,7 @@ Rough names only; check the code before building, since some have shipped.
 - Fireground command, staging areas, accountability and crew assignments.
 
 ### People and AI
-- NPCs remember previous interactions with the player and can develop trust, fear, frustration or familiarity.
+- NPCs other than the caller remember previous interactions with the player too (partners, ED staff, patients seen again, neighbors).
 - Civilians should react to emergencies naturally, including helping, panicking, fleeing, filming, interfering or refusing assistance. Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
 - NPCs should have individual schedules, jobs, homes, relationships and daily routines.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
@@ -289,4 +295,4 @@ If I were choosing only five to add right now:
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others. The shared state is built (`src/incident/`: roads, units, casualties); each new system adds its own file in `src/incident/domains/`.
-- The other 5 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.
+- Every Zero-To-Hero story screen now has a first-pass 3D room (`tools/blender/story_<id>.py`, `src/sim3d/life/storyScenes.js`). Still open: load them in the frame and check them in a browser, add detail and lighting, and shrink the heavy stocked scenes (grocery, library, lecture hall, 1 to 2.6 MB) for mobile. Every 3D asset should use real, realistic dimensions.

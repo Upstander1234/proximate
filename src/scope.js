@@ -11,7 +11,7 @@ export const GRACE=120;
 export const LEVELS={
   layperson:{n:0,name:"Layperson",note:"Hands, eyes, a phone. Compressions, an AED, a pocket mask, and intranasal naloxone."},
   emr:{n:1,name:"EMR",note:"Public safety first responder. BVM, O₂, OPA, suction, TQ, manual BP, AED, IN naloxone."},
-  emt:{n:2,name:"EMT",note:"BLS. NPA, SGA, CPAP, oximetry, glucometry, nebs, aspirin, IM epi. Can ACQUIRE a 12-lead — not read it."},
+  emt:{n:2,name:"EMT",note:"BLS. NPA, SGA, CPAP, oximetry, glucometry, nebs, aspirin, IM epi. Can ACQUIRE a 12-lead, not read it."},
   aemt:{n:3,name:"AEMT",note:"The needle. IV/IO, fluids, capnography, and a CLOSED list of IV drugs."},
   paramedic:{n:4,name:"Paramedic",note:"The monitor and the tube. 12-lead INTERPRETATION, manual defib, pacing, cric, full box."},
   unlimited:{n:5,name:"Unlimited Scope",note:"Physician / CCP. Every drug, every procedure. No gates. Nothing to hide behind."},

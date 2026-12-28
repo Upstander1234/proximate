@@ -213,7 +213,7 @@ function buildPrompt(event, ctx) {
       .map(([k, v]) => `${k} ${Math.round((v ?? 0) * 100)}%`).join(", ") || "unknown";
     speakerLine = [
       `You are a patient in an EMS call. Age ${brain.knows.age ?? "unknown"}. Personality: ${traits}. Consciousness: ${brain.knows.consciousness}. Pain level ${brain.knows.painLevel}/10.`,
-      `Current emotional state (already determined by the situation, not by you — express it, do not contradict or change it): ${brain.knows.emotionalState}.`,
+      `Current emotional state (already determined by the situation, not by you, express it, do not contradict or change it): ${brain.knows.emotionalState}.`,
       mustNot,
       "Speak as the patient, one short sentence (under 20 words), plain American English, no medical jargon a layperson wouldn't use, no stage directions, no emoji, no em dashes.",
     ].filter(Boolean).join(" ");
@@ -266,7 +266,7 @@ function buildPrompt(event, ctx) {
 function whatHappenedLine(event) {
   if ((event.type === "sample_history" || event.type === "opqrst_history") && event.facts) {
     const asked = event.text ? ` They just asked you: "${event.text}"` : "";
-    return `You already told them this, in these exact words: ${event.facts}${asked} Say it again, in your OWN words, filtered through how you're currently feeling — but every fact in what you already told them (each medication, allergy, condition, time, and detail) must still be true and present, just rephrased. Do not add ANY new fact (no new medication, allergy, condition, number, or detail) that wasn't already in what you told them, and do not drop or reverse any of the facts (if you said "no allergies," do not now claim one; if you named a medication, do not omit it).`;
+    return `You already told them this, in these exact words: ${event.facts}${asked} Say it again, in your OWN words, filtered through how you're currently feeling, but every fact in what you already told them (each medication, allergy, condition, time, and detail) must still be true and present, just rephrased. Do not add ANY new fact (no new medication, allergy, condition, number, or detail) that wasn't already in what you told them, and do not drop or reverse any of the facts (if you said "no allergies," do not now claim one; if you named a medication, do not omit it).`;
   }
   if (event.type === "player_question" && event.text) {
     // A real, live prompt-injection surface: the player's own typed text is
@@ -973,7 +973,7 @@ function buildWasmPrompt(event, ctx) {
   if (isHistoryRestatement) {
     return [
       `You are the patient. You already told them this, in these exact words: ${event.facts}`,
-      "Say it again in your own words, filtered through how you feel right now — but keep EVERY fact (each medication, allergy, condition, and detail) true and present, just rephrased. Do not add a new fact. Do not drop or reverse a fact (if you said no allergies, still say no allergies).",
+      "Say it again in your own words, filtered through how you feel right now, but keep EVERY fact (each medication, allergy, condition, and detail) true and present, just rephrased. Do not add a new fact. Do not drop or reverse a fact (if you said no allergies, still say no allergies).",
       "Output ONLY the restated line, nothing else, at most 40 words.",
     ].join("\n");
   }

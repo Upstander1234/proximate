@@ -118,6 +118,28 @@ const LAYOUTS = {
       shellDoors: { mx: [gap(0, 4.2)] },        // [A] a drive-through bay door is about 4.2 m wide
     };
   },
+  // The player's own station (./maps/gameMap.js). The apparatus bay is the -x side, open to the
+  // street under its rolled-up door and tall enough to drive through; quarters are behind it, a day
+  // room and a bunk room. No stair: the space above is solid.
+  quarters(X, Z) {
+    const q = X - 8;
+    return {
+      walls: [
+        { axis: "z", fixed: q, a: -Z, b: Z, gaps: [gap(2)] },           // bay to day room
+        { axis: "x", fixed: 0, a: q, b: X, gaps: [gap(X - 4)] },        // day room to bunks
+      ],
+      floors: [{ x0: -X, x1: X, z0: -Z, z1: Z, mat: "concrete" }, { x0: q, x1: X, z0: -Z, z1: Z, mat: "vinyl" }],
+      rooms: {
+        bay: { x: -X + 6, z: 0 }, rig: { x: q - 8.5, z: 0 },                // where the ambulance stands
+        dayRoom: { x: q + 4, z: 2 }, crew: { x: q + 3.2, z: 3.2 }, bunks: { x: X - 4, z: -Z / 2 },
+      },
+      shellDoors: { mx: [gap(0, 4.2)] },
+      door: { side: "mx", at: 6 },  // the walk-in door, beside the bay door on the street front
+      ceil: 4.5,       // [A] an apparatus bay is about 4.5 m (15 ft) clear
+      bayDoorH: 4.1,   // [A] under the 4.3 m frame facades.js draws; a Type III is 2.9 m tall
+      noStair: true,
+    };
+  },
   // Anything else: a corridor down the middle with rooms off both sides.
   corridorBlock(X, Z) {
     const hall = 2.4, walls = [], rooms = { corridor: { x: 0, z: 0 } };
@@ -279,15 +301,15 @@ export function interiorLayout(type, fp, floors = 1, door = null) {
   const plan = LAYOUTS[name](X, Z);
   // The street door goes in the +x wall unless the map says otherwise (./doors.js moves it where
   // +x stands against a neighbor). The plan's own extra doors (an ambulance or bay door) stay.
-  const streetDoor = { side: door?.side ?? "px", at: door?.at ?? 0 };
+  const streetDoor = { side: door?.side ?? plan.door?.side ?? "px", at: door?.at ?? plan.door?.at ?? 0 };
   const shellDoors = { px: [], mx: [], pz: [], mz: [] };
   for (const [side, gaps] of Object.entries(plan.shellDoors ?? {})) shellDoors[side] = [...gaps];
   shellDoors[streetDoor.side] = [gap(streetDoor.at, STREET_DOOR_W), ...shellDoors[streetDoor.side]];
-  const stair = stairPlan(X, Z, floors, plan.walls, shellDoors);
+  const stair = plan.noStair ? null : stairPlan(X, Z, floors, plan.walls, shellDoors);
   const OUT = 1.2, s = streetDoor.side, a = streetDoor.at;
   const frontDoor = s === "px" ? { x: X + OUT, z: a } : s === "mx" ? { x: -X - OUT, z: a } : s === "pz" ? { x: a, z: Z + OUT } : { x: a, z: -Z - OUT };
   return { plan: name, X, Z, walls: plan.walls, floors: plan.floors, rooms: plan.rooms,
-    local: plan.local ?? {}, shellDoors, streetDoor, frontDoor, stair };
+    local: plan.local ?? {}, shellDoors, streetDoor, frontDoor, stair, ceil: plan.ceil, bayDoorH: plan.bayDoorH, ownDoor: !!plan.door };
 }
 
 export const INTERIOR_PLANS = Object.keys(LAYOUTS);

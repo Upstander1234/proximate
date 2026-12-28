@@ -43,7 +43,7 @@ export function monitoringTick(n, physioFn, { rng = Math.random, ecgText = null,
     const rv = physioFn(n);
     const read = (ecgText && ecgText(n, rv)) || "Rhythm unclear on the transmitted strip.";
     n.ecgInterp = read; n.ecgTxAt = null;
-    n.log = [...n.log, { t: n.t, kind: "disp", text: `BASE: "We have your twelve-lead. Read is — ${read}"` }];
+    n.log = [...n.log, { t: n.t, kind: "disp", text: `BASE: "We have your twelve-lead. Read is: ${read}"` }];
   }
 
   /* Interval NIBP: starts the same cycle the manual "Cycle the NIBP cuff" action does, and stops with the cuff. */

@@ -17,10 +17,10 @@ export function aiStatusLine(ai) {
   // with real WASM support (the common case) is NOT unsupported — it just
   // runs the broader-compatibility WASM tier instead, and used to be
   // wrongly reported as "no WebGPU" here even though dialogue works fine.
-  if (!ai.supported) return { text: "UNSUPPORTED — this browser/device supports neither WebGPU nor WebAssembly", color: C.faint };
+  if (!ai.supported) return { text: "UNSUPPORTED: this browser/device supports neither WebGPU nor WebAssembly", color: C.faint };
   const via = ai.backend === "wasm" ? " (via WebAssembly, broad-compatibility mode)" : "";
   switch (ai.status) {
-    case "ready": return { text: `READY${via} — local AI dialogue is active`, color: C.hr };
+    case "ready": return { text: `READY${via}: local AI dialogue is active`, color: C.hr };
     // F0 item 8: LocalLLMProvider.status() (dialogueProvider.js) now reports
     // a genuinely different string for each case, driven by the real
     // web-llm hasModelInCache() answer (checkCache()) rather than
@@ -30,7 +30,7 @@ export function aiStatusLine(ai) {
     case "loading": {
       const pct = ai.progress && typeof ai.progress.progress === "number"
         ? ` ${Math.round(ai.progress.progress * 100)}%` : "";
-      const text = ai.progress?.text ? ` — ${ai.progress.text}` : "";
+      const text = ai.progress?.text ? `: ${ai.progress.text}` : "";
       const label = ai.status === "loading-from-cache" ? "LOADING FROM CACHE"
         : ai.status === "downloading" ? "DOWNLOADING"
         : "CHECKING FOR CACHED MODEL"; // brief: cache check itself in flight
@@ -77,7 +77,7 @@ export function aiStatusLine(ai) {
         : "";
       return { text: `UNAVAILABLE. Local AI failed to load on this device${suffix}. Contextual dialogue is used instead; nothing about the medical simulation is affected.${deviceHint}`, color: C.faint };
     }
-    default: return { text: `SUPPORTED${via} — not yet started`, color: C.dim };
+    default: return { text: `SUPPORTED${via}: not yet started`, color: C.dim };
   }
 }
 

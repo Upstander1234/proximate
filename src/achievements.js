@@ -113,7 +113,7 @@ export const ACHIEVEMENTS = [
   {
     id: "wet_behind_the_ears",
     name: "Wet Behind the Ears",
-    desc: "Zero-To-Hero: fail the EMR exam at least once before passing — a badge, not a shame marker; extremely common, rarely stigmatized in real EMS culture (design doc §1.7).",
+    desc: "Zero-To-Hero: fail the EMR exam at least once before passing, a badge, not a shame marker; extremely common, rarely stigmatized in real EMS culture (design doc §1.7).",
     check: (stats) => stats.emrFailedOnceBeforePass === true,
   },
   {
@@ -205,7 +205,7 @@ export const ACHIEVEMENTS = [
   {
     id: "stretched_thin",
     name: "Stretched Thin",
-    desc: "Zero-To-Hero: attempt to balance both during the funding-cut incident and come up short — a badge, not a shame marker (design doc §1.6.12/§1.7).",
+    desc: "Zero-To-Hero: attempt to balance both during the funding-cut incident and come up short, a badge, not a shame marker (design doc §1.6.12/§1.7).",
     check: (stats) => stats.fundingCutBalanceFailed === true,
   },
   // ── Chapter 6 (AEMT School, design doc §1.6.7/§1.6.8.1/§1.7) ────────────
@@ -231,7 +231,7 @@ export const ACHIEVEMENTS = [
   {
     id: "paid_my_own_way",
     name: "Paid My Own Way",
-    desc: "Zero-To-Hero: reach Paramedic certification having never carried debt and never accepted a scholarship — the career-long version of Paying My Own Way (design doc §1.6.2.1).",
+    desc: "Zero-To-Hero: reach Paramedic certification having never carried debt and never accepted a scholarship, the career-long version of Paying My Own Way (design doc §1.6.2.1).",
     check: (stats) => stats.paramedicCertified === true && stats.everCarriedDebt !== true && stats.acceptedScholarship !== true,
   },
   {
@@ -250,7 +250,7 @@ export const ACHIEVEMENTS = [
   {
     id: "straight_to_medic",
     name: "Straight to Medic",
-    desc: "Zero-To-Hero: admitted to paramedic school without ever certifying AEMT — a genuinely rare outlier result (design doc §1.6.8.1).",
+    desc: "Zero-To-Hero: admitted to paramedic school without ever certifying AEMT, a genuinely rare outlier result (design doc §1.6.8.1).",
     check: (stats) => stats.paramedicAdmittedWithoutAemt === true,
   },
   {
@@ -262,7 +262,7 @@ export const ACHIEVEMENTS = [
   {
     id: "preceptor_approved",
     name: "Preceptor Approved",
-    desc: "Zero-To-Hero: finish the paramedic field internship with no repeated shifts — a clean capstone (design doc §1.6.8/§1.7).",
+    desc: "Zero-To-Hero: finish the paramedic field internship with no repeated shifts, a clean capstone (design doc §1.6.8/§1.7).",
     check: (stats) => stats.ch8InternshipClean === true,
   },
   {
@@ -281,14 +281,14 @@ export const ACHIEVEMENTS = [
   {
     id: "keeping_it_professional",
     name: "Keeping It Professional",
-    desc: "Zero-To-Hero: reach Paramedic certification with at least three friendships at 65+ and no romance ever crossing 35 — a real, valid, rewarded way to play (design doc §1.10.3).",
+    desc: "Zero-To-Hero: reach Paramedic certification with at least three friendships at 65+ and no romance ever crossing 35, a real, valid, rewarded way to play (design doc §1.10.3).",
     check: (stats) => stats.paramedicCertified === true && stats.keptItProfessional === true,
   },
   // ── Chapter 9 (Paramedic: The Real Deal, design doc §1.7) ────────────────
   {
     id: "still_here",
     name: "Still Here",
-    desc: "Zero-To-Hero: log 50 career-total calls post-certification — a long-haul achievement rewarding continued play (design doc §1.7).",
+    desc: "Zero-To-Hero: log 50 career-total calls post-certification, a long-haul achievement rewarding continued play (design doc §1.7).",
     check: (stats) => (stats.postCertCalls ?? 0) >= 50,
   },
   {
@@ -313,14 +313,14 @@ export const ACHIEVEMENTS = [
   {
     id: "became_captain",
     name: "Became Captain",
-    desc: "Not yet reachable — depends on Career Mode's rank-progression system (queue item F17), which hasn't been built.",
+    desc: "Not yet reachable: depends on Career Mode's rank-progression system (queue item F17), which hasn't been built.",
     check: () => false,
     locked: true,
   },
   {
     id: "became_chief",
     name: "Became Chief",
-    desc: "Not yet reachable — depends on Career Mode's rank-progression system (queue item F17), which hasn't been built.",
+    desc: "Not yet reachable: depends on Career Mode's rank-progression system (queue item F17), which hasn't been built.",
     check: () => false,
     locked: true,
   },

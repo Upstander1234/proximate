@@ -1,7 +1,7 @@
 // verifyShiftScore.mjs: the end-of-shift score (Medical Education Mode in 3D) and the Zero-To-Hero QA
 // review (src/sim3d/shift/shiftScore.js). Pure: no browser.
 //   node src/scripts/verifyShiftScore.mjs
-import { rateCall, shiftScore, shiftScoreLines, qaReview, gradeOf, CHART_WEIGHT, RADIO_WEIGHT } from "../sim3d/shift/shiftScore.js";
+import { rateCall, shiftScore, shiftScoreLines, qaReview, gradeOf, CHART_WEIGHT, RADIO_WEIGHT, UNWASHED_COST, UNREPORTED_COST } from "../sim3d/shift/shiftScore.js";
 import { JOBS } from "../campaign/life.js";
 
 let pass = 0, fail = 0;
@@ -118,6 +118,18 @@ ok(JSON.stringify(again) === JSON.stringify(qaReview([call(), call({ scen: "x" }
   ok(!clean.gaps.some((g) => /needlestick/.test(g)), "a call where nobody was stuck says nothing about needles");
   ok(rateCall(call({ stuck: [{ gloved: false }, { gloved: false }] })).practice < bareStick.practice,
     "two sticks cost more than one");
+
+  const x = (what, washed, reported) => rateCall(call({ stuck: [{ what, gloved: true, washed, reported }] }));
+  const done = x("needlestick", true, true), left = x("needlestick", false, false);
+  ok(done.practice === gloveStick.practice && !done.gaps.some((g) => /washed|reported/.test(g)), "a stick washed and reported costs the stick alone");
+  ok(left.practice === done.practice - UNWASHED_COST - UNREPORTED_COST, `leaving it alone costs more (${left.practice})`);
+  ok(left.gaps.includes("an exposure or injury was not washed") && left.gaps.includes("an exposure or injury was not reported"), "and the debrief says both");
+  ok(x("needlestick", false, true).practice > x("needlestick", true, false).practice, "not reporting costs more than not washing");
+  const splash = x("splash", true, true), cut = x("cut", true, true);
+  ok(splash.practice > done.practice && cut.practice > done.practice, "a splash and a cut each cost less than a needlestick");
+  ok(![...splash.gaps, ...cut.gaps].some((g) => /needlestick/.test(g)) && splash.gaps.some((g) => /eye protection/.test(g)), "and neither is called a needlestick");
+  const qa = (reported) => qaReview([call({ stuck: [{ what: "needlestick", gloved: true, washed: true, reported }] })]).paragraphs.join(" ");
+  ok(/nobody was told/.test(qa(false)) && !/nobody was told/.test(qa(true)), "the QA review raises an exposure nobody was told about, and only that");
 }
 
 console.log(`${pass} passed, ${fail} failed`);

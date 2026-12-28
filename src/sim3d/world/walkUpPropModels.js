@@ -39,6 +39,7 @@ export const MODELS = {
   coffeeTable: ["library/furniture/tableCoffee", 0, 1],             // 10%
   tvStand: ["library/furniture/cabinetTelevisionDoors", 90, 1],     // 11%
   floorLamp: ["library/furniture/lampRoundFloor", 0, 1],            // 11%
+  armchair: ["library/furniture/loungeChair", 0, 1],
   diningChair: ["library/furniture/chair", 0, 1],                   // 12%  a kitchen chair, not the kit's desk chair
   closetShelf: ["library/furniture/bookcaseClosedWide", 0, 1],      // 13%
   landingBoxes: ["library/furniture/cardboardBoxClosed", 0, 1],     //  9%
@@ -166,6 +167,11 @@ export const CLUE_PROPS = {
   // put down on the lid, only once somebody has gone through the bin. The model's top is shut, so
   // a card any lower is inside it and cannot be seen.
   kitchenBin: [{ file: "clues/blisterCard", at: [0.04, 0.663, 0.03], yaw: 25, tilt: 12, when: "found" }],
+  // "Two more syringes under the loose corner of the sheet, neither of them capped."
+  mattress: [
+    { file: "clues/syringe", at: [0.42, 0.253, 0.7], yaw: 20, when: "found" },
+    { file: "clues/syringe", at: [0.5, 0.253, 0.58], yaw: 65, when: "found" },
+  ],
   // "A blue inhaler and a folded hospital discharge paper", out of the bag and put down beside it.
   backpack: [
     { file: "clues/inhaler", at: [0.27, 0, 0.02], yaw: 30, when: "found" },

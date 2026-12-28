@@ -113,6 +113,8 @@ export function createPartnerMover({ person, seat, door, ground }) {
 
   return {
     join,
+    /** On foot somewhere other than beside the cab door: the start of a shift, in quarters. */
+    place(x, z, yaw) { stepOut(); pos().set(x, ground(x, z, 1), z); person.root.rotation.set(0, yaw, 0); },
     get mode() { return mode; },
     get position() { return person.root.getAbsolutePosition(); },
     get head() { return person.joints.Head.getAbsolutePosition(); },

@@ -9,7 +9,7 @@
 
 import { parseRadioReport, hospitalPrep, prepLabels, bayDelay, radioReadback } from "./radioReport.js";
 import { bayStaff, createEdBed } from "./edBay.js";
-import { callMoments, clockText, timeSentences } from "./review.js";
+import { callMoments, clockText, timeSentences, durationText } from "./review.js";
 
 const PHASES = ["scene", "loading", "transporting", "atHospital", "handoff", "cleared"];
 
@@ -314,7 +314,7 @@ export function buildHandoff({ observed = {}, doses = [], findings = [], hospita
  * (review.js). It reports and does not judge; any scoring belongs somewhere the
  * player can argue with it.
  */
-export function buildDebrief({ events = [], times = {}, handoff = null, pr, also = [] } = {}) {
+export function buildDebrief({ events = [], times = {}, handoff = null, pr, also = [], exposures = [] } = {}) {
   const counts = { attach: 0, dose: 0, finding: 0, refusal: 0 };
   for (const e of events) if (counts[e.kind] !== undefined) counts[e.kind] += 1;
 
@@ -331,6 +331,13 @@ export function buildDebrief({ events = [], times = {}, handoff = null, pr, also
       ? "Capacity: awake, not sedated, oxygenated, able to engage."
       : `Capacity: not established (${(last.blockers ?? []).join("; ") || "unknown"}).`);
     if (refusals.length > 1) after.push(`Changed ${refusals.length - 1} time${refusals.length > 2 ? "s" : ""} after that.`);
+  }
+  // What got through to the crew, and what they did about it (call/scenePpe.js).
+  const NAME = { needlestick: "Needlestick", cut: "Cut on glass", splash: "Splash to the eyes" };
+  for (const x of exposures) {
+    after.push(`${NAME[x.what] ?? "Exposure"} at ${clockText(x.at ?? 0)}. ${
+      x.washedAt == null ? "Not washed" : `Washed ${durationText(x.washedAt - x.at)} later`}. ${
+      x.reportedAt == null ? "Not reported" : `Reported ${durationText(x.reportedAt - x.at)} later`}.`);
   }
   after.push(handoff ? "Handoff given." : "No handoff recorded.");
   lines.push(...after);

@@ -31,7 +31,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const TRACE_DIR = path.join(HERE, "golden", "traces");
 const args = Object.fromEntries(process.argv.slice(3).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const MODE = process.argv[2] || "check";
-const URL = args.url || "http://localhost:5392/";   // tools/browser/goldenServer.sh
+const URL = (args.url || "http://localhost:5392/") + "?2d";   // tools/browser/goldenServer.sh
 const TICK_MS = 100;
 
 // ---- capture -------------------------------------------------------------
@@ -116,7 +116,6 @@ async function click(page, text, exact = false) {
 // character, driven on the fake clock.
 async function freshCharacter(page) {
   await until(page, () => !!document.querySelector("button"), "first screen");
-  await page.getByRole("button", { name: "Run a call", exact: true }).click(); await tick(page, 300);
   await click(page, "Continue"); await tick(page, 200);
   await click(page, "CONTINUE WITHOUT AI");
   await until(page, () => typeof window.__proximateTestGetState === "function", "test hooks");

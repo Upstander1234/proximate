@@ -22,15 +22,14 @@
 
 import { launch, clickText, waitForPhase, setState, getState } from "./driver.mjs";
 
-const BASE_URL = process.env.PROXIMATE_URL || "http://localhost:5173";
+const BASE_URL = (process.env.PROXIMATE_URL || "http://localhost:5173") + "?2d";
 const findings = [];
 const ok = (msg) => console.log("PASS: " + msg);
 const bad = (msg) => { findings.push(msg); console.log("FAIL: " + msg); };
 
 async function freshCharacter(page, first, last) {
   await page.goto(BASE_URL);
-  const play = page.getByText("Run a call", { exact: true }).first();
-  if (await play.count()) await play.click({ timeout: 10000 });
+  await page.getByText("Continue", { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
   const credits = page.getByText("Continue", { exact: true }).first();
   if (await credits.count().catch(() => 0)) await credits.click({ timeout: 5000 }).catch(() => {});
   await clickText(page, "CONTINUE WITHOUT AI");

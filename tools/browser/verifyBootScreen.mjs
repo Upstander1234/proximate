@@ -11,7 +11,7 @@
 
 import { launch, clickText, getState, waitForPhase } from "./driver.mjs";
 
-const DEV_URL = process.env.PROXIMATE_DEV_URL || "http://localhost:5173";
+const DEV_URL = (process.env.PROXIMATE_DEV_URL || "http://localhost:5173") + "?2d";
 
 async function main() {
   const { browser, page, consoleErrors } = await launch();
@@ -20,8 +20,6 @@ async function main() {
     await page.evaluate(() => { try { localStorage.clear(); } catch {} });
     await page.reload({ waitUntil: "networkidle" });
     // RootApp's mode picker and the first-run Credits screen sit ahead of boot.
-    await page.getByText("Run a call", { exact: true }).click();
-    await page.waitForTimeout(300);
     await clickText(page, "Continue");
     await page.waitForTimeout(300);
 
