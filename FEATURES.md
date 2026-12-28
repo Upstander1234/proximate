@@ -169,6 +169,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - On a computer at 600 m render distance or more, trees, lamps and parked cars appear about 280 m out (trim 240 m, signs 220 m), so they no longer pop in close ahead.
 - Painted street lines follow the lanes the cars drive in, end at stop lines, carry on across bridge ends, and stay on top of the road across the whole city.
 - Faster frames at the default graphics: shadows are drawn only for what can fall in view of each shadow map (about nine tenths fewer shadow draw calls, same picture).
+- Lots behind the sidewalk are fenced by district (picket fences, hedges, low walls, iron railings, chain link), and works yards hold pallets, drums, dumpsters, containers, transformers and barriers, all at real sizes, with every doorway left clear.
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
 - The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
