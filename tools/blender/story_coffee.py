@@ -6,7 +6,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
 
 reset_scene()
 W, D, H = 6.0, 5.0, 2.8
@@ -65,11 +65,10 @@ def table(i, x, y, h=1.05, r=0.35):
 
 
 for i, (x, y) in enumerate(((1.7, 1.6), (2.4, 2.9), (1.1, 2.5))):
-    parts += table(i, x, y)
+    polyhaven("round_wooden_table_01", x, y, height=0.75)   # Poly Haven, CC0; 0.75 m high to suit the chair seats
 for i, (x, y, yaw) in enumerate(((1.1, 1.9, math.pi), (2.2, 1.3, math.pi), (1.55, 2.9, 0), (-1.7, 1.2, 0), (-0.9, 1.7, math.pi))):
-    parts += chair(i, x, y, yaw)
-parts.append(cyl("Plant", 2.7, 3.9, 0, 0.3, 0.14, m["pot"]))
-parts.append(cyl("PlantLeaves", 2.7, 3.9, 0.3, 0.8, 0.22, m["plant"], 10))
+    polyhaven("painted_wooden_chair_02", x, y, yaw=yaw, height=0.9)
+polyhaven("potted_plant_01", 2.7, 3.9, height=1.0)
 for i, (x, y) in enumerate(((-1.2, 1.8), (1.2, 1.8))):
     parts.append(cyl(f"Recessed{i}", x, y, H - 0.02, H, 0.1, m["cup"]))
 
