@@ -14,7 +14,7 @@ const load = () => {
   try { const v = Number(localStorage.getItem(KEY)); return RENDER_DISTANCES.includes(v) ? v : def; } catch { return def; }
 };
 
-export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDistance }) {
+export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDistance, leaveNote = "This call will not be finished." }) {
   let distance = load(), open = false;
   ensureLook();
   const el = document.createElement("div");
@@ -38,14 +38,18 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
   };
   const head = (text) => Object.assign(document.createElement("div"), { className: "px-head", textContent: text });
   const label = (text) => Object.assign(document.createElement("div"), { className: "px-label", textContent: text, style: "margin-top:10px" });
+  // Leave only switches screens inside the app, so the browser's own "leave the page?" prompt
+  // never fires for it: the menu asks here. Stay sits where Leave was, so a double tap stays.
+  const leavePage = () => [head("Leave?"), label(leaveNote), button("Yes, leave", () => onLeave?.()),
+    button("Stay", () => show("main"), { go: true })];
   function show(page) {
-    panel.replaceChildren(...(page === "settings"
+    panel.replaceChildren(...(page === "leave" ? leavePage() : page === "settings"
       ? [head("Settings"), label("Render distance"), distanceRow(), ...(settings ? [label("Sound and controls"), ...settingsRows(settings)] : []),
         ...(ai ? aiRows(ai, () => show("settings")) : []), button("Back", () => show("main"), { key: "Esc" })]
       : [head("Paused"), button("Resume", () => set(false), { go: true, key: "Esc" }), button("Settings", () => show("settings")),
         // Full screen also lets the game keep the close-tab shortcuts (Chrome and Edge).
         ...(document.fullscreenEnabled ? [button(document.fullscreenElement ? "Leave full screen" : "Full screen", () => toggleFullScreen())] : []),
-        button("Leave", () => onLeave?.())]));
+        button("Leave", () => show("leave"))]));
   }
   // The four distances sit side by side, like a selector switch.
   function distanceRow() {

@@ -253,7 +253,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   addEventListener("keydown", startSound, { once: true, signal: ac.signal });
   settings.subscribe((v) => ambient?.setVolume(ambientGain(v)));
 
-  const pause = createPauseMenu({ settings, ai, signal: ac.signal,
+  const pause = createPauseMenu({ settings, ai, signal: ac.signal, leaveNote: "Your game is saved first.",
     onLeave: () => { onSave(g); guard.release(); (onLeave ?? (() => location.assign("/")))(g); },
     onPause: (v) => { if (v) onSave(g); },
     onDistance: () => {} });

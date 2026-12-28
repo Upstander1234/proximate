@@ -34,6 +34,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Mouse turns you, Option or Alt looks around freely.
 - Keyboard presses stay inside the game (hold Q for the menu, full screen in the pause menu).
 - Pause menu, settings, minimap, captions, start menu.
+- Leave in the pause menu asks before it leaves.
 
 ## 3D world
 
