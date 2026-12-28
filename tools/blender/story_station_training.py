@@ -2,11 +2,12 @@
 #   blender -b -P tools/blender/story_station_training.py -- [--preview out.png]
 # Writes public/models/story/station_training.glb. Real dimensions: room 6 x 7 x 2.8 m, folding tables 1.8 x 0.75 x 0.74 m, chairs 0.45 m seat,
 # CPR manikin torsos 0.5 x 0.35 m on 0.7 x 1.7 m mats, whiteboard 2.4 x 1.2 m, shelf 0.3 m deep at 1.6 m, AED cart 0.8 x 0.5 x 0.9 m.
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, chair, cyl, desk, export, join, mats, out_path, preview, reset_scene, shell, tube, window  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, chair, cyl, desk, export, join, mats, out_path, preview, reset_scene, shell, tube, window  # noqa: E402
 
 reset_scene()
 W, D, H = 6.0, 7.0, 2.8
@@ -39,8 +40,8 @@ parts.append(box("Aed", W / 2 - 0.5, W / 2 - 0.2, 2.2, 2.6, 0.9, 1.1, m["aed"], 
 # two folding tables 1.8 x 0.75 with chairs, and three manikins on mats
 for i, (x0, y0) in enumerate(((-2.3, 0.8), (-1.0, 3.2))):
     parts += desk(f"Table{i}", x0, x0 + 0.75, y0, y0 + 1.8, m)
-    parts += chair(f"TChair{i}a", x0 + 1.15, y0 + 0.5, 0, m)
-    parts += chair(f"TChair{i}b", x0 + 1.15, y0 + 1.3, 0, m)
+    polyhaven("plastic_monobloc_chair_01", x0 + 1.15, y0 + 0.5, yaw=-math.pi / 2, height=0.88)   # Poly Haven, CC0
+    polyhaven("plastic_monobloc_chair_01", x0 + 1.15, y0 + 1.3, yaw=-math.pi / 2 + 0.2, height=0.88)
 for i in range(3):
     y = 1.0 + i * 1.0
     x = 1.0
