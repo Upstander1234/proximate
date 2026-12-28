@@ -6,20 +6,20 @@ import { chromium } from "playwright";
 
 const shots = process.argv.find((a) => a.startsWith("--shots="))?.slice(8);
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const BASE = (process.env.PROXIMATE_URL ?? "http://127.0.0.1:5391") + "/sim3d-pad.html?map=slice&cars=0&dispatch=1&scen=";
+const BASE = (process.env.PROXIMATE_URL ?? "http://127.0.0.1:5391") + "/sim3d-pad.html?cars=0&dispatch=1&scen="; // the full map: these calls are away from the small test map
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
 
 const b = await chromium.launch({ headless: true, executablePath: process.env.PROXIMATE_CHROMIUM || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const errs = [];
 let pg;
-async function onScene(scen, base = BASE) {
+async function onScene(scen) {
   await pg?.close();
   pg = await b.newPage({ viewport: { width: 1000, height: 640 } });
   pg.setDefaultTimeout(240000);
   pg.on("pageerror", (e) => errs.push(e.message));
   pg.on("console", (m) => m.type() === "error" && errs.push(m.text()));
-  await pg.goto(base + scen, { waitUntil: "load" });
+  await pg.goto(BASE + scen, { waitUntil: "load" });
   await pg.waitForFunction(() => window.__proximate3d?.sceneUi && window.__proximate3d?.scenePeople?.patient, null, { timeout: 240000 });
   await pg.keyboard.press("KeyF");
   await pg.waitForFunction(() => window.__proximate3d.foot.active);
@@ -72,7 +72,7 @@ const ITEMS = {
     }
   },
   async collar() {
-    await onScene("fall", BASE.replace("map=slice&", "")); // a roadside call: the slice map has no road for it
+    await onScene("fall");
     const list = await offered();
     check("fall: a collar and a head hold are offered", list.includes("trauma_collar") && list.includes("trauma_head_hold"), list.join(" "));
     // The partner has to be out of the ambulance and at the patient before they take the head. The
@@ -86,7 +86,8 @@ const ITEMS = {
       await pg.waitForTimeout(3000);
     }
     check("the partner takes the head", (await offered()).includes("trauma_head_release"));
-    await pg.waitForTimeout(8000);
+    // Walking over and kneeling takes frames, and a software browser draws few of them.
+    await pg.waitForFunction(() => window.__proximate3d.partnerMover.mode === "working");
     await run("trauma_collar");
     await pg.waitForTimeout(1500);
     await shot("collar-1-in-hands");
@@ -109,9 +110,12 @@ const ITEMS = {
       await pg.waitForTimeout(1500);
     }
     // Draw the chin support out, toward the head as it lies on the screen.
-    await pg.mouse.down(); await pg.waitForTimeout(250);
-    for (let i = 0; i < 20 && (await tool()).size < need; i++) await pg.evaluate(() => { const t = window.__proximate3d.trauma.tool; for (const [x, y] of [[30, 0], [-30, 0], [0, 30], [0, -30]]) { const before = t.state.size; t.drag(x, y); if (t.state.size < before) t.drag(-x, -y); if (t.state.size >= t.state.need) return; } });
-    await pg.mouse.up(); await pg.waitForTimeout(400);
+    // At the smallest size there is nothing to draw, and a press that does not move is a click.
+    if (need > 0) {
+      await pg.mouse.down(); await pg.waitForTimeout(250);
+      for (let i = 0; i < 20 && (await tool()).size < need; i++) await pg.evaluate(() => { const t = window.__proximate3d.trauma.tool; for (const [x, y] of [[30, 0], [-30, 0], [0, 30], [0, -30]]) { const before = t.state.size; t.drag(x, y); if (t.state.size < before) t.drag(-x, -y); if (t.state.size >= t.state.need) return; } });
+      await pg.mouse.up(); await pg.waitForTimeout(400);
+    }
     s = await tool();
     check("drawn out to the neck's size, still in the hands", s.size === need && !s.wrapped, JSON.stringify(s));
     await click();

@@ -5,7 +5,7 @@
 import { chromium } from "playwright";
 
 const shots = process.argv[2];
-const URL = (process.env.PROXIMATE_URL ?? "http://127.0.0.1:5391") + "/sim3d-pad.html?map=slice&cars=0&dispatch=1&scen=fall&timescale=1";
+const URL = (process.env.PROXIMATE_URL ?? "http://127.0.0.1:5391") + "/sim3d-pad.html?cars=0&dispatch=1&scen=fall&timescale=4"; // the full map: fall is a roadside call. It draws slowly, so the clock runs faster for the timed holds
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
 
@@ -42,6 +42,8 @@ const labels = await pg.evaluate(() => {
 });
 check("the fall offers pressure on its wounds and packing on the thigh", ["trauma_press_legR:on", "trauma_pack_legR:on", "trauma_press_torso:on"].every((l) => labels.includes(l)) && !labels.some((l) => l.startsWith("trauma_pack_torso")), labels.join(" "));
 
+// Bleeding control only: the leg can still be splinted once its wound has stopped.
+const bleedingThigh = (id) => /^trauma_(press|pack|tq)_legR$/.test(id);
 const run = (id) => pg.evaluate((id) => window.__proximate3d.trauma.actions()[0].children().find((c) => c.id === id).run(), id);
 const bleed = () => pg.evaluate(() => window.__proximate3d.patientRt.patient.activeBleedRate);
 const state = () => pg.evaluate(() => window.__proximate3d.trauma.tool?.state);
@@ -70,7 +72,7 @@ await pg.waitForTimeout(800);
 check("Escape gives the camera back", await pg.evaluate(() => !window.__proximate3d.trauma.active && window.__proximate3d.scene.activeCamera?.name !== "traumaClose"));
 await shot("5-after");
 const after = await pg.evaluate(() => window.__proximate3d.trauma.actions()[0]?.children().map((c) => c.id) ?? []);
-check("the packed wound is off the list, the others stay", !after.some((id) => id.endsWith("legR")) && after.includes("trauma_press_torso"), after.join(" "));
+check("the packed wound is off the list, the others stay", !after.some(bleedingThigh) && after.includes("trauma_press_torso"), after.join(" "));
 
 await run("trauma_press_torso");
 await slide(0.1, 0.05);
@@ -130,7 +132,7 @@ await pg.waitForTimeout(500);
 await pg.keyboard.press("Escape");
 await pg.waitForTimeout(1000);
 const left = await pg.evaluate(() => window.__proximate3d.trauma.actions()[0]?.children().map((c) => c.id) ?? []);
-check("nothing more is offered for that thigh", !left.some((id) => id.endsWith("legR")), left.join(" "));
+check("nothing more is offered for that thigh", !left.some(bleedingThigh), left.join(" "));
 await pg.evaluate(() => window.__proximate3d.trauma.open("press", window.__proximate3d.trauma.wounds.find((w) => w.loc === "legR")));
 await pg.waitForTimeout(1500);
 await shot("9-clipped");
