@@ -258,7 +258,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const call = world ? createSliceCall(scene, {
     map: MAP, scenario: sc.S, address: MAP.callAddress,
     mdtMesh: model ? scene.meshes.find((m) => /Int_Screen/.test(m.material?.name ?? "")) ?? null : null,
-    dispatchAt: PATROL ? 0 : Number(qs.get("dispatch") ?? 15), audio: () => controls?.audioCtx ?? null, roadLine: qs.get("gpsline") === "1",
+    dispatchAt: PATROL ? 0 : Number(qs.get("dispatch") ?? 15), audio: () => controls?.audioCtx ?? null, radio: () => senses.radio, roadLine: qs.get("gpsline") === "1",
   }) : null;
   on("keydown", (e) => { if (e.code === "KeyP") call?.dispatchNow(); });
   // The call address: furnished, with the patient and whoever is with them where the scenario puts them.
@@ -1305,8 +1305,13 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // No state is passed: isLocalAiEnabled falls back to the saved preference, which is the player's
     // own setting, and with no model at all the grade falls back to its deterministic rule.
     judge: (prompt) => judgeWithLocalAi(prompt, null),
-    // The receiving nurse's voice on the radio, saying the patch back.
-    speak: (line) => voice?.speaker.say(line, voiceFor(sc.key, "hospital", "female"), { who: transport.hospital?.name ?? "Hospital" }),
+    // The receiving nurse's voice on the radio, saying the patch back. The squelch of the player's own
+    // key letting go is heard whether or not voices are on.
+    speak: (line) => {
+      senses.radio?.chirp();
+      voice?.speaker.say(line, voiceFor(sc.key, "hospital", "female"),
+        { who: transport.hospital?.name ?? "Hospital", through: () => senses.radio?.transmission() ?? null });
+    },
   }) : null;
 
   // A PATROL call: the volunteer starts on foot a short walk out with the backpack on, and
@@ -1618,6 +1623,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const eyes = scene.activeCamera;
     const heard = senses.update(frameS, foot.active ? foot.position : eyes?.globalPosition,
       { vehicle: earsIn ? (view === "back" ? "box" : "cab") : null, forward: eyes?.getDirection(Vector3.Forward()) });
+    // Other units on the air. Held off while the player is on the radio or the mic, or anyone is speaking.
+    senses.radio?.update(frameS, { quiet: !!transportUi?.screen || !!mic?.recording || !!senses.mixer?.talking,
+      near: !foot.active, level: settings.get().ambientVolume });
     if (apartment && walkUp) {
       // Shoving is held, not pressed: while the player holds the push the piece slides the way they
       // are facing, against real collision, and stops when it hits something.

@@ -3,6 +3,7 @@
 //   - the time of day: the sun's place and the light it gives (render/daylight.js);
 //   - the sound stage: the mixer with the room the player is in (audio/mixer.js, audio/acoustics.js),
 //     footsteps that follow the floor, voices that sound in the room, beds that dip under speech;
+//   - the radio's own sound: static, squelch and other units (audio/radio.js);
 //   - music: background music when the player turns it on, and music from things in the world
 //     (audio/music.js);
 //   - captions for every spoken line (ui/captions.js).
@@ -11,6 +12,7 @@ import { applyDaylight } from "../render/daylight.js";
 import { createMixer } from "../audio/mixer.js";
 import { createAcoustics } from "../audio/acoustics.js";
 import { createMusic } from "../audio/music.js";
+import { createRadio } from "../audio/radio.js";
 import { createCaptions } from "../ui/captions.js";
 
 /**
@@ -26,9 +28,10 @@ export function createImmersion({ scene, look, world = null, third = null, setti
     // People (skinned) and the player's own body are not walls.
     ignore: (m) => !!m.skeleton || !!third?.owns?.(m),
   });
-  let mixer = null, music = null;
+  let mixer = null, music = null, radio = null;
   const offs = [];
   if (settings) offs.push(settings.subscribe((v) => {
+    mixer?.setLevel("radio", v.masterVolume);
     captions.setEnabled(v.captions !== false);
     captions.setScale(v.textSize ?? 1);
     music?.setBackground(!!v.backgroundMusic, v.musicVolume ?? 0.5);
@@ -38,13 +41,16 @@ export function createImmersion({ scene, look, world = null, third = null, setti
     sun, captions,
     get mixer() { return mixer; },
     get music() { return music; },
+    get radio() { return radio; },
     /** Once there is an AudioContext (the first key press): build the sound stage on it. */
     start(ctx) {
       if (mixer) return mixer;
       mixer = createMixer(ctx);
       music = createMusic(ctx, mixer, { blocked: acoustics.lineBlocked });
+      radio = createRadio(ctx, mixer.bus("radio"));
       const v = settings?.get();
       if (v) music.setBackground(!!v.backgroundMusic, v.musicVolume ?? 0.5);
+      if (v) mixer.setLevel("radio", v.masterVolume);
       return mixer;
     },
     /** Where the street bed and engine go, and where footsteps and doors go. */

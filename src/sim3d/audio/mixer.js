@@ -81,6 +81,8 @@ export function createMixer(ctx, { destination = ctx.destination } = {}) {
     setLevel(name, v) { if (buses[name]) buses[name].g.gain.setTargetAtTime(Math.max(0, v), now(), 0.03); },
     setRoom,
     get room() { return roomKind; },
+    /** Whether anyone is speaking now. */
+    get talking() { return talking > 0; },
     /** Someone started (true) or stopped (false) speaking; the beds dip while anyone is. */
     speaking(on) { talking = Math.max(0, talking + (on ? 1 : -1)); applyDuck(); },
     setVolume(v) { volume = Math.max(0, Math.min(1, v)); applyMaster(); },

@@ -86,7 +86,6 @@ Which list an item sits in is an estimate.
 - Achievements, and settings the 2D game has (call speed, weather, scope editor).
 
 ### Radio, handoff and chart
-- Radio sound: static, squelch, people talking over each other.
 - The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
 - Radio claims are still judged by keywords. No real local model has been tried on them.
 - Handoff scored against what mattered for that patient, not what you happened to gather.

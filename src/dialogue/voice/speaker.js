@@ -53,12 +53,12 @@ export function createSpeaker({ config, base = `${BASE}voice/`, onPlay, onSpeak,
     return memory.get(key);
   }
 
-  function play(buffer, { gain, rate }) {
+  function play(buffer, { gain, rate, node = null }) {
     return new Promise((done) => {
       const src = audio().createBufferSource(), vol = audio().createGain();
       src.buffer = buffer; src.playbackRate.value = rate;
       vol.gain.value = Math.max(0, Math.min(1, gain));
-      src.connect(vol).connect(out());
+      src.connect(vol).connect(node ?? out());
       onSpeak?.(true);
       src.onended = () => { if (playing === src) playing = null; onSpeak?.(false); done(); };
       playing = src; stats.played++;
@@ -70,22 +70,29 @@ export function createSpeaker({ config, base = `${BASE}voice/`, onPlay, onSpeak,
 
   return {
     stats,
-    /** Queue a line. `gain` carries distance; `manner` how the person is able to talk. */
-    say(text, profile, { gain = 1, manner = {}, who = null } = {}) {
+    /**
+     * Queue a line. `gain` carries distance; `manner` how the person is able to talk. `through`,
+     * for a line that arrives by radio: returns { node, start(), end() } or null (audio/radio.js).
+     */
+    say(text, profile, { gain = 1, manner = {}, who = null, through = null } = {}) {
       const c = config.get();
       if (!c.voice || !text) return chain;
       const mine = turn;
       const parts = chunks(text, manner);
       const ready = parts.map((p) => bytes(p, profile).then((b) => audio().decodeAudioData(b.slice(0))).catch((e) => { stats.failed++; stats.lastError = e.message; return null; }));
       chain = chain.then(async () => {
-        for (let i = 0; i < ready.length; i++) {
-          const buf = await ready[i];
-          if (turn !== mine) return;
-          if (!buf) continue;
-          onPlay?.(parts[i], who);
-          await play(buf, { gain: gain * config.get().voiceVolume, rate: manner.drowsy ? 0.9 : 1 });
-          if (manner.breathless && i < ready.length - 1) await new Promise((r) => setTimeout(r, GAP_S * 1000));
-        }
+        let air = null;
+        try {
+          for (let i = 0; i < ready.length; i++) {
+            const buf = await ready[i];
+            if (turn !== mine) return;
+            if (!buf) continue;
+            onPlay?.(parts[i], who);
+            if (!air) { air = through?.() ?? null; air?.start(); }
+            await play(buf, { gain: gain * config.get().voiceVolume, rate: manner.drowsy ? 0.9 : 1, node: air?.node });
+            if (manner.breathless && i < ready.length - 1) await new Promise((r) => setTimeout(r, GAP_S * 1000));
+          }
+        } finally { air?.end(); }
       });
       return chain;
     },

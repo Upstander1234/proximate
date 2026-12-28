@@ -19,9 +19,10 @@ function nearestNode(map, x, y) {
  * createSliceCall(scene, { map, scenario, address, mdtMesh, dispatchAt, audio })
  * address: a building record id in map.buildings. mdtMesh: the MDT screen mesh (or null).
  * audio: returns the AudioContext once the player has unlocked audio (or null).
+ * radio: returns the radio's sound (audio/radio.js) on that context, or null.
  * Returns { state, update(dt, t, amb), dispatchNow(), log }.
  */
-export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, roadLine = false }) {
+export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false }) {
   const g = buildRoadGraph(map);
   const bld = map.buildings.find((b) => b.id === address);
   const node = map.nodes.find((n) => n.id === bld.node);
@@ -65,11 +66,14 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     const audioCtx = audio();
     if (!audioCtx) return;
     const now = audioCtx.currentTime;
+    const air = radio(); // the page comes over the radio, where the sound stage is up
+    air?.hold(2.1);
+    const level = air ? 0.05 : 0.12; // the radio's own chain and the mixer bring it back up
     [[853.2, 0, 1.0], [960, 1.0, 2.0]].forEach(([hz, a, b]) => {
       const o = audioCtx.createOscillator(), gn = audioCtx.createGain();
       o.frequency.value = hz; gn.gain.setValueAtTime(0, now + a);
-      gn.gain.linearRampToValueAtTime(0.12, now + a + 0.02); gn.gain.setValueAtTime(0.12, now + b - 0.02); gn.gain.linearRampToValueAtTime(0, now + b);
-      o.connect(gn).connect(audioCtx.destination); o.start(now + a); o.stop(now + b + 0.05);
+      gn.gain.linearRampToValueAtTime(level, now + a + 0.02); gn.gain.setValueAtTime(level, now + b - 0.02); gn.gain.linearRampToValueAtTime(0, now + b);
+      o.connect(gn).connect(air?.input ?? audioCtx.destination); o.start(now + a); o.stop(now + b + 0.05);
     });
   }
 
