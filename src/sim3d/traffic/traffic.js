@@ -14,8 +14,8 @@
 import { drawDriver, driverParams, idmAccel, drawSirenReaction, accumulateNotice, NOTICE_THRESHOLD } from "./driver.js";
 import { signalState, approachGroup } from "../world/buildWorld.js";
 import { PARK_W, parkingOn, travelWidth } from "../world/streetRules.js";
+import { MPH } from "../../world/units.js";
 
-const MPH = 0.44704;
 const DEFAULT_WIDTH = { highway: 22, freeway: 22, ramp: 7, arterial: 14, shoppingStreet: 8, lane: 5, local: 9, alley: 5 };
 const DEFAULT_LANES = { highway: 6, freeway: 6, arterial: 4, local: 2, lane: 2, alley: 1, ramp: 1, shoppingStreet: 2 };
 const CAR_LEN = 4.6; // m, mid-size sedan [A]

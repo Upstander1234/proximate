@@ -38,7 +38,7 @@ const CANNABIS_MODERATE_MAX = 8; // Last-use count defining moderate use: task b
 const CANNABIS_DAILY_MAX = 20; // Last-use count defining daily use: task brief.
 const DEPENDENCE_DAYS = 14; // Dependence-use lookback: task brief.
 const ALCOHOL_DEPENDENCE_DRINKS = 10; // Game threshold for alcohol dependence: no anchor.
-const ALCOHOL_DEPENDENCE_DAYS = 5; // Distinct days for alcohol dependence: no anchor.
+const ALCOHOL_DEPENDENCE_DAYS = 5; // Separate 24-hour periods with a drink for alcohol dependence: no anchor.
 const CANNABIS_DEPENDENCE_USES = 10; // Game threshold for cannabis dependence: no anchor.
 const STIMULANT_DEPENDENCE_USES = 5; // Game threshold for stimulant dependence: no anchor.
 const COCAINE_DEPENDENCE_USES = 4; // Game threshold for cocaine dependence: no anchor.
@@ -211,11 +211,16 @@ export function dependence(g, sub) {
   const addictionMult = scale(g, "addictionRate"); // difficulty: addiction rate multiplier (higher = faster dependence)
   if (sub === "alcohol") {
     const drinks = recent.reduce((total, use) => total + use.amount, 0);
-    const days = new Set(recent.map((use) => Math.floor(use.t / HOURS_PER_DAY)));
+    // A period opens at a drink and covers the next 24 hours, so one night that runs past midnight counts once.
+    let periods = 0;
+    let periodStart = -Infinity;
+    for (const t of recent.map((use) => use.t).sort((a, b) => a - b)) {
+      if (t - periodStart >= HOURS_PER_DAY) { periods += 1; periodStart = t; }
+    }
     // Scale thresholds: higher addictionRate = lower effective threshold = faster dependence
     const drinkThreshold = ALCOHOL_DEPENDENCE_DRINKS / addictionMult;
     const dayThreshold = ALCOHOL_DEPENDENCE_DAYS / addictionMult;
-    return drinks >= drinkThreshold && days.size >= dayThreshold;
+    return drinks >= drinkThreshold && periods >= dayThreshold;
   }
   const baseThreshold = {
     cannabis: CANNABIS_DEPENDENCE_USES,

@@ -5,12 +5,12 @@
 import { UniversalCamera, Vector3 } from "@babylonjs/core";
 import { STICK_HURRY } from "../ui/touchMap.js";
 import { onKeysLost } from "./keyGuard.js";
+import { EYE_HEIGHT_M, GRAVITY } from "../../world/units.js";
 
 // Comfortable walking speed about 1.4 m/s; brisk/jog for an emergency about 2.5 m/s
 // (Bohannon 1997, Age Ageing 26:15; jog threshold about 2.0-2.5 m/s). [A]
 export const WALK_MPS = 1.4, HURRY_MPS = 2.5;
-// Eye height of a 1.75 m adult about 1.63 m (eye at ~93% of stature). [A]
-export const EYE_M = 1.63;
+export const EYE_M = EYE_HEIGHT_M; // a 1.75 m adult (../../world/units.js)
 // Colliders in this group do not stop the walker: a low step like the sidewalk is stood on through
 // setGround, because the ellipsoid cannot reliably climb a 0.15 m ledge.
 export const STEP_GROUP = 2;
@@ -20,7 +20,7 @@ const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
 export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, invertY = () => false, tapToHurry = () => false } = {}) {
   scene.collisionsEnabled = true;
-  scene.gravity = new Vector3(0, -9.81 / 60, 0); // per-frame units for camera gravity
+  scene.gravity = new Vector3(0, -GRAVITY / 60, 0); // per-frame units for camera gravity
   const cam = new UniversalCamera("footCam", new Vector3(0, EYE_M, 0), scene);
   cam.minZ = 0.1; cam.fov = 1.05; // a nearer near plane makes far surfaces flicker; walls stop 0.25 m out
   // Ellipsoid radii: shoulder half-width 0.25 m; half of eye height so the bottom
@@ -40,15 +40,15 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   const stick = { x: 0, y: 0 }; // a touch stick (../ui/touchControls.js), y down the screen
   // Tap to hurry: a Shift pressed and let go on its own switches the pace (Shift with another key does not).
   let hurrying = false, lone = null;
+  // Held keys are followed even off foot, so a walking key held while stepping out keeps walking.
   const onKey = (e) => {
-    if (!active) return;
     const shift = e.code === "ShiftLeft" || e.code === "ShiftRight";
     if (e.type === "keydown") {
       keys.add(e.code);
-      if (!e.repeat) lone = shift ? e.code : null;
+      if (active && !e.repeat) lone = shift ? e.code : null;
     } else {
       keys.delete(e.code);
-      if (lone === e.code && tapToHurry()) hurrying = !hurrying;
+      if (active && lone === e.code && tapToHurry()) hurrying = !hurrying;
       if (lone === e.code) lone = null;
     }
   };
@@ -79,10 +79,9 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     // Place the ellipsoid center: eye at EYE_M above the ground under `at`.
     cam.position.set(at.x, (at.y ?? 0) + EYE_M + 0.05, at.z); // at.y: the floor, for an upper storey
     scene.activeCamera = cam;
-    keys.clear();
   }
   /** keepLock: the caller goes on using the mouse (getting into the cab). */
-  function exit({ keepLock = false } = {}) { active = false; keys.clear(); if (!keepLock && document.pointerLockElement === canvas) document.exitPointerLock?.(); }
+  function exit({ keepLock = false } = {}) { active = false; lone = null; if (!keepLock && document.pointerLockElement === canvas) document.exitPointerLock?.(); }
 
   function update(dt) {
     if (!active) return;

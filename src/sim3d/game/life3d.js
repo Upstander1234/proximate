@@ -53,6 +53,7 @@ import { createApartmentLife } from "../life/apartmentLife.js";
 import { lifeLook, withLook3d } from "../life/lifeLook.js";
 import { openCustomizer, savedLook, DEFAULT_LOOK } from "../ui/customize.js";
 import { newAvatar } from "../../avatar/index.js";
+import { GRAVITY } from "../../world/units.js";
 
 const SAVE_EVERY_S = 60;   // autosave once a minute of play, and on leaving [G]
 const RING_PAGE = 12;      // entries per ring branch, about a screen's height at 30 px each [G]
@@ -97,7 +98,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const scene = new Scene(engine);
   scene.clearColor.set(0.55, 0.62, 0.68, 1);
   const hk = await HavokPhysics({ locateFile: () => havokWasmUrl });
-  scene.enablePhysics(new Vector3(0, -9.81, 0), new HavokPlugin(false, hk));
+  scene.enablePhysics(new Vector3(0, -GRAVITY, 0), new HavokPlugin(false, hk));
   scene.physicsEnabled = false;   // nothing here is simulated; the colliders serve the walking camera
   const look = installPhotoreal(scene, { quality: settings.get().graphicsQuality });
   settings.subscribe((v) => look.setQuality(v.graphicsQuality));
@@ -247,7 +248,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if (e.code === "KeyP" && !e.repeat && !story.open && !pause.open && !trips.open && !calling) openScreen("phone");
     if (e.code === "KeyF" && !e.repeat && !away && !story.open && !pause.open && !trips.open) {
       const d = world.doors.nearest(foot.position.x, foot.position.z);
-      if (d) world.doors.set(d.name, !world.doors.isOpen(d.name));
+      if (d && !world.doors.set(d.name, !world.doors.isOpen(d.name), foot.position)) say("You are standing in the doorway.");
     }
   });
 

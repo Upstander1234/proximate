@@ -468,7 +468,7 @@ const careActivities = ["urgent", "specialist", "pharmacy"].map((kind) => {
 export const locations = {
   healthPrimary: { name: "Northwood Primary Care", hours: [8, 18], blurb: "Routine exams, follow-up, and chronic care." }, // Clinic hours are estimated: no anchor.
   healthUrgent: { name: "Northwood Urgent Care", hours: [8, 22], blurb: "Same-day care for problems that cannot wait." }, // Clinic hours are estimated: no anchor.
-  healthED: { name: "Emergency Room (Patient Care)", hours: [0, 24], blurb: "Emergency care is available around the clock." }, // Open all day, every day.
+  healthED: { name: "Northwood General Emergency Room", hours: [0, 24], blurb: "Emergency care is available around the clock." }, // Open all day, every day.
   healthSpecialist: { name: "Northwood Specialty Clinic", hours: [8, 17], blurb: "Specialist appointments often have a waitlist." }, // Clinic hours are estimated: no anchor.
   healthPharmacy: { name: "Northwood Community Pharmacy", hours: [8, 21], blurb: "Prescriptions, refills, and vaccine appointments." }, // Pharmacy hours are estimated: no anchor.
   healthTherapy: { name: "Northwood Therapy Practice", hours: [9, 19], blurb: "Confidential outpatient mental healthcare." }, // Counseling hours are estimated: no anchor.

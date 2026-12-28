@@ -17,13 +17,27 @@ import { createFamily } from "./family.js";
 
 const STEP = 0.1;
 
-/** `scenario` is a key or an already loaded scenario (scenario3d.js). */
-export function createPatientRuntime(scenario = "od") {
+/** The shared call's state, read and written through its owner (overlay/sharedCall.js). */
+const shared = (host) => new Proxy({}, {
+  get: (_, k) => host.state()[k],
+  set: (_, k, v) => { host.set(k, v); return true; },
+  has: (_, k) => k in host.state(),
+  ownKeys: () => Reflect.ownKeys(host.state()),
+  getOwnPropertyDescriptor: (_, k) => (k in host.state() ? { value: host.state()[k], writable: true, enumerable: true, configurable: true } : undefined),
+});
+
+/**
+ * `scenario` is a key or an already loaded scenario (scenario3d.js). With `host` (the 2D call under
+ * the full controls) the state and the engine's steps belong to it: this reads the same patient, and
+ * what the player's hands do is written into it.
+ */
+export function createPatientRuntime(scenario = "od", { host = null } = {}) {
   const sc = typeof scenario === "string" ? loadScenario(scenario) : scenario;
   const { S, pr, Subj, Poss } = sc;
-  const s = { scen: sc.key, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
+  const s = host ? shared(host) : { scen: sc.key, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
     patientName: sc.name, onSceneAt: null, fired: {}, ...(S.seed?.() ?? {}) };
-  let acc = 0, v = physio(s), breath = 0;
+  const latest = () => activePatient(s)?._lastVitals ?? v;
+  let acc = 0, v = host ? activePatient(s)._lastVitals : physio(s), breath = 0, atSide = false;
   // Where they were found. Everything the game stages today works out to flat on the back or sitting
   // up, which is pat.lateral's own default, so this changes nothing yet; it is here so that the day
   // something is staged on its side the engine hears about it, rather than the chain being
@@ -49,7 +63,8 @@ export function createPatientRuntime(scenario = "od") {
   let crewNear = true;
 
   function update(dt) {
-    if (sc.staging.startsAtArrival && s.onSceneAt == null) acc = 0;
+    if (host) v = latest(); // the 2D call steps the engine and fires the scenario's events
+    else if (sc.staging.startsAtArrival && s.onSceneAt == null) acc = 0;
     else acc += dt;
     while (acc >= STEP) {
       acc -= STEP;
@@ -244,14 +259,17 @@ export function createPatientRuntime(scenario = "od") {
 
   /** The player's impression judged by the scenario's own resolve, for the debrief only. */
   function conclude(pi) {
-    const now = physio(s);
+    const now = host ? latest() : physio(s);
     return S.resolve({ findings: [], evidence: [], ...s, pi, patient: activePatient(s) }, now, critical(now, s));
   }
 
   return {
     scenario: sc, conclude,
     /** The crew is at the patient's side: scripted events start their clocks. */
-    arrive() { s.onSceneAt ??= s.t; },
+    arrive() {
+      if (!host) { s.onSceneAt ??= s.t; return; }
+      if (!atSide) { atSide = true; host.arrive(); }
+    },
     /** Scripted events that have happened since the last call. */
     takeEvents: () => happened.splice(0),
     /**

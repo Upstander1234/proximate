@@ -5,6 +5,7 @@
 import "@babylonjs/loaders/glTF";
 import { ImportMeshAsync, TransformNode, Quaternion, Vector3 } from "@babylonjs/core";
 import { applyToon } from "../render/toon.js";
+import { GRAVITY } from "../../world/units.js";
 
 const NAMES = { FL: "Wheel_FL", FR: "Wheel_FR", RL: "Wheel_RL", RR: "Wheel_RR" };
 
@@ -20,7 +21,7 @@ export async function attachVehicleModel(scene, veh, url, { toon = true, lightDi
   // Model frame: ground at y = 0, mid-wheelbase near z = 0, +z forward.
   // Chassis frame: box center at the origin. At rest the wheel center sits
   // restLength - static compression below the box bottom.
-  const cStatic = (p.mass * 9.81) / 4 / p.springRate;
+  const cStatic = (p.mass * GRAVITY) / 4 / p.springRate;
   const host = new TransformNode("vehicleModel", scene);
   host.parent = veh.mesh;
   host.position.set(0, -he.y - p.restLength + cStatic - p.wheelRadius, 0);

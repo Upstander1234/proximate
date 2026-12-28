@@ -5,8 +5,8 @@
 // (the title states findings the crew has not seen yet).
 import { DynamicTexture, StandardMaterial, MeshBuilder, Color3, Vector3, VertexBuffer } from "@babylonjs/core";
 import { buildRoadGraph, route, tripPolyline } from "../traffic/traffic.js";
+import { MPH } from "../../world/units.js";
 
-const MPH = 0.44704;
 
 /** Nearest node by straight distance. */
 function nearestNode(map, x, y) {
@@ -20,9 +20,10 @@ function nearestNode(map, x, y) {
  * address: a building record id in map.buildings. mdtMesh: the MDT screen mesh (or null).
  * audio: returns the AudioContext once the player has unlocked audio (or null).
  * radio: returns the radio's sound (audio/radio.js) on that context, or null.
+ * closed: returns the edge ids nobody can drive (incident/domains/roads.js), or null.
  * Returns { state, update(dt, t, amb), dispatchNow(), log }.
  */
-export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false }) {
+export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null }) {
   const g = buildRoadGraph(map);
   const bld = map.buildings.find((b) => b.id === address);
   const node = map.nodes.find((n) => n.id === bld.node);
@@ -100,12 +101,13 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
       if (t - lastRoute > 2) {
         lastRoute = t;
         const from = nearestNode(map, amb.x, amb.y);
-        const path = from.id === node.id ? [] : route(g, from.id, node.id) ?? [];
+        const found = from.id === node.id ? [] : route(g, from.id, node.id, closed());
+        const path = found ?? []; // null: closed roads have cut the address off
         state.routeNodes = [from.id, ...path.map((r) => r.b.id)];
         let dist = Math.hypot(from.x - amb.x, from.y - amb.y), eta = 0;
         for (const r of path) { dist += r.len; eta += r.len / r.speed; }
-        state.distM = dist + Math.hypot(target.x - node.x, target.y - node.y);
-        state.etaS = eta + 20;
+        state.distM = found ? dist + Math.hypot(target.x - node.x, target.y - node.y) : null;
+        state.etaS = found ? eta + 20 : null;
         if (path.length) drawRoute(path); else { ribbon?.dispose(); ribbon = null; routeKey = ""; }
       }
       const dTarget = Math.hypot(amb.x - target.x, amb.y - target.y);
@@ -134,7 +136,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
       if (state.phase === "enroute" && state.distM != null) {
         c.fillText(`${(state.distM / 1609.34).toFixed(2)} mi`, 12, 170);
         c.fillText(`ETA ${fmt(state.etaS)}`, 12, 190);
-      }
+      } else if (state.phase === "enroute" && state.routeNodes) c.fillText("No open route", 12, 170);
       c.fillText(`Code 3`, 12, 210);
       // Map panel.
       const mx = 250, my = 36, mw = 255, mh = 278;

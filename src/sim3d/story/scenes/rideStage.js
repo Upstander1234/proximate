@@ -3,7 +3,7 @@
 // meters. It is its own engine on its own canvas, so the city behind the story screen is untouched.
 import {
   ArcRotateCamera, Color3, Color4, DefaultRenderingPipeline, DirectionalLight, DynamicTexture, Engine,
-  HDRCubeTexture, HemisphericLight, ImageProcessingConfiguration, LoadAssetContainerAsync, Mesh, MeshBuilder,
+  HDRCubeTexture, HemisphericLight, ImageProcessingConfiguration, LoadAssetContainerAsync, MeshBuilder,
   PBRMaterial, PointerEventTypes, Quaternion, Scene, ShadowGenerator, TransformNode, Vector3,
 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
@@ -78,6 +78,11 @@ export function createStage(canvas, { background = "#aebfcd" } = {}) {
     mesh.position.set(x, y, z);
     if (opts.rotY) mesh.rotation.y = opts.rotY;
     return add(mesh, material, opts.parent, opts);
+  }
+  function cylinder(name, options, [x, y, z], material) {
+    const mesh = MeshBuilder.CreateCylinder(name, { tessellation: 24, ...options }, scene);
+    mesh.position.set(x, y, z);
+    return add(mesh, material, null, { cast: false });
   }
   /** A round bar from a to b. */
   function tube(a, b, radius, material, parent) {
@@ -231,9 +236,8 @@ export function createStage(canvas, { background = "#aebfcd" } = {}) {
   engine.runRenderLoop(() => scene.render());
 
   return {
-    scene, camera, shadows, paint, surface, add, box, tube, group, sign, model, bike, pickable, view,
+    scene, camera, shadows, paint, surface, add, box, cylinder, tube, group, sign, model, bike, pickable, view,
     set onPick(fn) { onPick = fn; },
-    mesh: Mesh,
     dispose() { resize.disconnect(); engine.stopRenderLoop(); scene.dispose(); engine.dispose(); },
   };
 }

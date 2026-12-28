@@ -9,13 +9,14 @@ import { PLAYABLE } from "./call/scenario3d.js";
 import { savedPartnerId } from "../call/partnerRoster.js";
 import { openCustomizer, savedLook } from "./ui/customize.js";
 import { createShiftPanel } from "./shift/shiftPanel.js";
+import { openSharedCall } from "./overlay/sharedCall.js";
 import { onSceneRequest } from "./call/onScene.js";
 
 // One character screen at a time, however often the effect below runs (React runs it twice in development).
 let customizing = null;
 const ensureLook = () => (savedLook() ? Promise.resolve() : (customizing ??= openCustomizer().finally(() => { customizing = null; })));
 
-export default function Sim3dMode({ onExit, scen: picked = null }) {
+export default function Sim3dMode({ onExit, scen: picked = null, level = "paramedic" }) {
   const canvasRef = useRef(null);
   const hudRef = useRef(null);
   const [error, setError] = useState(null);
@@ -29,7 +30,7 @@ export default function Sim3dMode({ onExit, scen: picked = null }) {
   const [round, setRound] = useState(0);
 
   useEffect(() => {
-    let disposed = false, handle = null;
+    let disposed = false, handle = null, controls = null;
     const s = shift.current;
     s.panel ??= createShiftPanel();
     // Dispatch decides what the call is; none twice in a shift until every call has been run.
@@ -49,7 +50,7 @@ export default function Sim3dMode({ onExit, scen: picked = null }) {
     // It is called from inside the call's own frame, so the call is thrown away on the next tick.
     const onLeave = (result) => {
       const h = handle; handle = null; setReady(false);
-      setTimeout(() => h?.dispose(), 0);
+      setTimeout(() => { h?.dispose(); controls?.dispose(); }, 0);
       if (!result) { finish(); return; }
       s.results.push(result);
       if (picked) { finish(); return; } // one picked case: its score, then back to the case list
@@ -57,7 +58,15 @@ export default function Sim3dMode({ onExit, scen: picked = null }) {
     };
     // First play: the player makes their character before the call (not on the test shortcut).
     (onScene ? Promise.resolve() : ensureLook())
-      .then(() => (disposed ? null : startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave })))
+      // A picked case carries the 2D controls over the view, on the same patient. Without them the
+      // call still runs, on its own.
+      .then(() => (disposed || !picked ? null : openSharedCall({ scen, level, onDone: () => leave.current?.(), onClose: () => canvasRef.current?.focus() })
+        .catch((e) => { console.warn(e.message); return null; })))
+      .then((c) => {
+        if (disposed) { c?.dispose(); return null; }
+        controls = c;
+        return startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, patientHost: c?.bridge ?? null });
+      })
       .then((h) => {
         if (!h) return;
         // Unmounted while the models were still loading: throw the scene away.
@@ -65,8 +74,8 @@ export default function Sim3dMode({ onExit, scen: picked = null }) {
         else { handle = h; setReady(true); }
       })
       .catch((e) => { if (!disposed) setError(e.message ?? String(e)); });
-    return () => { disposed = true; handle?.dispose(); };
-  }, [round, picked]);
+    return () => { disposed = true; handle?.dispose(); controls?.dispose(); };
+  }, [round, picked, level]);
   useEffect(() => () => { shift.current.panel?.dispose(); }, []);
 
   return (

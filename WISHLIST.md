@@ -38,7 +38,6 @@ Which list an item sits in is an estimate.
 - Trees, lamps, parked cars and trim pop in about 150 m ahead. Measure frame rate on a real device first.
 - More animations, including CPR and lifts copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
-- Posture on screen: the patient does not visibly sit up.
 - Patient postures on the wrong furniture.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
@@ -51,10 +50,8 @@ Which list an item sits in is an estimate.
 - Let the player get the partner to help with the stretcher.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
 - Stair chair: it is built but not in the call. Needs straps, the two-person carry on the stairs, and a seated patient.
-- A patient moved to the floor stays there, and one left on their side is never noticed.
 - Pick how you review a call: debrief, debrief with timeline replay, or a story with no score.
 - After one call is perfect, vary it: who is in the apartment and what they know.
-- An optional first-call tutorial, off by default.
 
 ### Phone and iPad
 - Lighter models and faster loading.
@@ -131,14 +128,12 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Em dashes in player-facing text.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
 - Ankle call: no leg exam, splint or ice.
-- Near-duplicate and placeholder place names.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
 - Public transport not linked to travel; travel time uses straight-line distance.
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.
 - Planned: next-day and same-day delivery, hospital gowns, head and neck clothing locks, footwear types.
-- Alcohol dependence should count 24-hour periods, not calendar days.
 - Story ideas: a moral compass, secrets that can leak, callbacks to small early choices, several measures per relationship.
 - Relationships: on-shift moments, eight relationships not built, partner morale.
 - More lore and characters.
@@ -224,6 +219,10 @@ Rough names only; check the code before building, since some have shipped.
 ## World, fire, people and agencies
 
 ### World and physics
+- Gravity for every object: anything dropped, set down or knocked loose falls and rests on a real surface, nothing floats or sinks, through one physics module that all objects share.
+- Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
+- Vehicle weight: what an ambulance hits, and how it handles, follows what it and the other thing weigh.
+- Sizes still off: the diner story room's booth seats are about 0.6 m high (real is about 0.46), the first-person eye height is the same for every body, and vehicle models nothing loads yet are not to scale (the golf cart is 80 m long).
 - Structural damage: buildings, walls, floors, ceilings and roofs can crack, deform, collapse and create debris based on damage and load-bearing structure.
 - Vehicles can collide with buildings, other vehicles, pedestrians and objects, with damage affecting vehicle handling and occupant injuries.
 - Doors, windows, gates, furniture and other objects should be physically interactable, movable and destructible where appropriate.
@@ -291,4 +290,4 @@ If I were choosing only five to add right now:
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others. The shared state is built (`src/incident/`: roads, units, casualties); each new system adds its own file in `src/incident/domains/`.
-- The other 27 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.
+- The other 18 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.

@@ -20,8 +20,9 @@
 // ground to the sidewalk, between buildings and round them, a person's width clear.
 
 import { interiorLayout, WALL_T, STREET_DOOR_W } from "./interiors.js";
+import { SIDEWALK_WIDTH_M } from "../../world/units.js";
 
-export const SIDEWALK_W = 2.5;      // [A] must match buildWorld's sidewalk
+export const SIDEWALK_W = SIDEWALK_WIDTH_M;
 export const BODY = 0.3;            // [A] half a person's shoulder width plus a little: a 0.6 m slot is passable
 export const DOOR_CLEAR = 1.2;      // [A] open ground kept in front of a door, its full width
 const WALK_FROM = 0.7;              // m out from the wall where the walk to the street starts
