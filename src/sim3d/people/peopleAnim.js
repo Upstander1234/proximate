@@ -197,7 +197,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     bystander.drive(bp, ease(moved || walking > 0.3 ? 18 : 6, dt));
   }
 
-  return { update, get levels() { return levels; }, facing, get speaking() { return t < byUntil; }, get partnerSpeaking() { return t < talkUntil && talker === "partner"; },
+  return { update, get levels() { return levels; }, facing, get speaking() { return t < byUntil; },
     /** The posture the body is in now. pose.js knows supine, bed, bedSit and floorSit. */
     get posture() { return posture; }, setPosture(p) { posture = p; } };
 }
