@@ -63,6 +63,7 @@ import { createSuctionSession } from "../interact/suctionSession.js";
 import { createFingerstickSession } from "../interact/fingerstickSession.js";
 import { createTrauma } from "../trauma/index.js";
 import { createOxygenSession } from "../interact/oxygenSession.js";
+import { createTwelveLead } from "../interact/twelveLeadCall.js";
 import { spawnPerson, randomLook, EMS_UNIFORM } from "../people/person.js";
 import { mulberry32 } from "../../mapGraph.js";
 import { createSimClock } from "../../call/simClock.js";
@@ -618,7 +619,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   let adjunct = null, suction = null, oxygen = null, stick = null; // the airway adjuncts, the catheter, the cylinder, the glucose meter
   let trauma = null; // bleeding control and the other trauma items (../trauma/)
   /** Any hands-on session that has the player kneeling at the face. */
-  const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active || stick?.active || trauma?.active || examHands.active);
+  let ecg12 = null; // the 12-lead: electrodes in the player's hands, then the printout (interact/twelveLeadCall.js)
+  const fineWork = () => !!(nasal?.active || mask?.active || adjunct?.active || suction?.active || oxygen?.active || stick?.active || trauma?.active || ecg12?.active || examHands.active);
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.isEnabled() && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
   let drive = { x: 0, y: 0 }; // the touch stick while seated: x steers, y up is the throttle
@@ -1008,6 +1010,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (monitor.where === "carried" || !monitorInReach()) return false;
     const leads = pullLeads();
+    ecg12?.clear();
     monitor.carry(); say(leads ? "You take the leads off and pick up the monitor." : "You pick up the monitor.");
     return true;
   }
@@ -1040,11 +1043,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (L.isAttached(id)) { L.detach(id); say(SENSOR[id].undid); callEvents.push({ t: clock.simTime, kind: "detach", id: `monitor_${id}` }); }
     else { L.attach(id, clock.simTime); say(SENSOR[id].did); callEvents.push({ t: clock.simTime, kind: "attach", id: `monitor_${id}` }); }
     if (id === "ecg" && patientRt) patientRt.state.devices.leads = L.isAttached("ecg") ? 1 : 0;
+    if (id === "ecg") ecg12?.leadsToggled(L.isAttached("ecg"));
     return true;
   }
-  const monitorEntries = () => (["ecg", "spo2", "nibp"]).map((id) => ({ id: `mon_${id}`,
+  const monitorEntries = () => [...(["ecg", "spo2", "nibp"]).map((id) => ({ id: `mon_${id}`,
     label: () => (monitor.logic.isAttached(id) ? SENSOR[id].off : SENSOR[id].on),
-    disabled: () => !monitorAtPatient(), reason: "The monitor is not beside the patient.", run: () => sensorToggle(id) }));
+    disabled: () => !monitorAtPatient(), reason: "The monitor is not beside the patient.", run: () => sensorToggle(id) })),
+    ...(ecg12?.patientEntries() ?? [])];
+  if (monitor && patientRt) ecg12 = createTwelveLead({ scene, canvas, monitor, patientRt, patient: () => scenePeople.patient, scenario: sc,
+    events: callEvents, say, now: () => clock.simTime, atPatient: monitorAtPatient, signal: ac.signal,
+    blocked: () => !foot.active || fineWork() || menu.isOpen || pause.open || !!talk?.open || !!transportUi?.screen });
   function monitorPress(what) {
     const L = monitor.logic, t = clock.simTime;
     if (what === "power") { L.power(!L.on); say(L.on ? "The monitor powers up." : "The monitor goes dark."); return true; }
@@ -1069,6 +1077,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       { id: "mon_nibp", label: "Press the NIBP start key", disabled: () => !L.on, reason: "The screen is dark.", run: () => monitorPress("nibp") },
       { id: "mon_cycle", label: () => (L.state.nibp.every ? "Turn the cuff interval off" : "Set the cuff interval to 5 minutes"),
         disabled: () => !L.on, reason: "The screen is dark.", run: () => monitorPress("cycle") },
+      ...(ecg12?.entries() ?? []),
     ];
   });
 
@@ -1539,6 +1548,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         gate: (item) => { const miss = missingBagFor(item, bagsHere()); return miss ? `That is in the ${bagName(miss).toLowerCase()}.` : null; } });
     }
     trauma?.update(dt);
+    ecg12?.update(dt);
     // The roll runs while both hands stay on them: letting go part way leaves them part way over,
     // and the engine keeps draining the airway at that reduced rate (call/sceneUi.js rollTick).
     sceneUi?.rollTick(dt);
@@ -1772,7 +1782,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const tutorial = call && !PATROL && !touch ? createTutorial({ settings }) : null;
   // Phones and tablets (../ui/touchControls.js). The buttons send the keys above; only the
   // stick, the look drag and the menu are wired here.
-  const HANDS = { naloxone: () => nasal, bvm: () => mask, adjunct: () => adjunct, suction: () => suction, oxygen: () => oxygen, fingerstick: () => stick, trauma: () => trauma };
+  const HANDS = { naloxone: () => nasal, bvm: () => mask, adjunct: () => adjunct, suction: () => suction, oxygen: () => oxygen, fingerstick: () => stick, trauma: () => trauma, ecg12: () => ecg12?.hands };
   const openMenu = (self) => {
     if (menu.isOpen) { menu.close(); return; }
     if (!openInteraction(self, { held: false })) say(self ? "Nothing to do from here." : "Nothing there to use.");
@@ -1781,7 +1791,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const inputContext = () => {
     const h = sceneUi?.hands;
     return {
-      blocked: pause.open || !!talk?.open || !!transportUi?.screen,
+      blocked: pause.open || !!talk?.open || !!transportUi?.screen || !!ecg12?.paperOpen,
       ring: menu.isOpen,
       session: Object.keys(HANDS).find((k) => HANDS[k]()?.active) ?? null,
       onFoot: foot.active,
@@ -1807,7 +1817,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   ac.signal.addEventListener("abort", () => padUi.dispose());
   const touchUi = touch ? createTouchControls({
     canvas,
-    context: inputContext,
+    // The 12-lead close-up has its own strip to tap, so no touch buttons over it.
+    context: () => (ecg12?.hands?.active ? { ...inputContext(), blocked: true } : inputContext()),
     move: (v) => {
       foot.setStick(foot.active ? v : { x: 0, y: 0 });
       drive = foot.active ? { x: 0, y: 0 } : v;
@@ -2131,7 +2142,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
 
   function dispose() {
     ac.abort();
@@ -2140,7 +2151,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => fireView?.dispose(), () => monitor?.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
-      () => stick?.dispose?.(), () => trauma?.dispose?.(),
+      () => stick?.dispose?.(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
       () => third.dispose?.(), () => foot.dispose?.(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }

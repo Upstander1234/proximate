@@ -65,7 +65,7 @@ Which list an item sits in is an estimate.
 ### Procedures not in 3D yet
 - Drugs (draw up and give), IV and IO, fluids.
 - Cardiac arrest: AED, pads, shocks, pacing, capnography, ending resuscitation.
-- 12-lead.
+- 12-lead follow-ups: send it to the hospital for a physician's read (2D has this), show swapped wires on the monitor's own trace, and a chest for women and children.
 - Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
