@@ -23,7 +23,7 @@ const TABS = [
   { key: "daily", label: "Daily Challenge" },
   { key: "auscultation", label: "Auscultation Practice" },
   { key: "submit", label: "Submit a Question" },
-  { key: "submitMedicdle", label: "Submit a Medicdle" },
+  { key: "submitMedicdle", label: "Submit a Case" },
 ];
 
 export default function EducationApp({ onExit }) {

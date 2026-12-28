@@ -11,7 +11,7 @@ import {
   MEDICDLE_STATUS_LABELS,
 } from "./medicdleSubmissions.js";
 
-// "Submit a Medicdle" — the contributor side of the review workflow.
+// "Submit a Case" — the contributor side of the review workflow.
 //
 // The condition picker is built from MEDICDLE_CONDITION_OPTIONS, which is
 // the canonical condition registry (data/customScenario.js ->
@@ -30,9 +30,9 @@ export default function SubmitMedicdleForm({ user }) {
   if (!medicdleSubmissionsEnabled) {
     return (
       <div className="space-y-4">
-        <h1 className="text-3xl font-bold">Submit a Medicdle</h1>
+        <h1 className="text-3xl font-bold">Submit a Medicdle Case</h1>
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 text-sm text-slate-400">
-          Medicdle submissions require sign-in to be configured for this deployment, so that a submission can reach a
+          Medicdle is the daily diagnosis puzzle under Daily Challenge. Submitting a case requires sign-in to be configured for this deployment, so that a submission can reach a
           shared review queue. Ask the site operator to set it up if you&apos;d like to contribute.
         </div>
       </div>
@@ -42,9 +42,9 @@ export default function SubmitMedicdleForm({ user }) {
   if (!user || user.isGuest) {
     return (
       <div className="space-y-4">
-        <h1 className="text-3xl font-bold">Submit a Medicdle</h1>
+        <h1 className="text-3xl font-bold">Submit a Medicdle Case</h1>
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 text-sm text-slate-400">
-          Sign in to submit a Medicdle. Every submission is reviewed for medical accuracy, clue progression,
+          Medicdle is the daily diagnosis puzzle under Daily Challenge. Sign in to submit a case. Every submission is reviewed for medical accuracy, clue progression,
           answer validity, and references before it can ever appear to another player.
         </div>
       </div>
@@ -66,9 +66,9 @@ export default function SubmitMedicdleForm({ user }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-bold">Submit a Medicdle</h1>
+        <h1 className="text-3xl font-bold">Submit a Medicdle Case</h1>
         <p className="text-slate-400 mt-2">
-          A Medicdle is a five-stage diagnostic-reasoning case. Your submission enters a pending queue and is reviewed
+          Medicdle is the daily diagnosis puzzle under Daily Challenge: each case reveals five clues one at a time. Your submission enters a pending queue and is reviewed
           for medical accuracy, clue progression, answer validity, and supporting references. Nothing you submit
           becomes public on its own.
         </p>
@@ -258,7 +258,7 @@ function MySubmissions({ mine, loadMine }) {
     );
   }
   if (mine.length === 0) {
-    return <div className="text-sm text-slate-500">You haven&apos;t submitted a Medicdle yet.</div>;
+    return <div className="text-sm text-slate-500">You haven&apos;t submitted a case yet.</div>;
   }
   return (
     <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 space-y-3">

@@ -99,6 +99,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## Study platform
 
 - EMT-B practice questions with spaced repetition, adaptive exams, lectures, daily challenge, Medicdle and question submissions.
+- Medicdle is explained in one line where players first meet it, and its contribution tab reads "Submit a Case".
 
 ## Repo
 
