@@ -42,7 +42,7 @@ Which list an item sits in is an estimate.
 - Posture on screen: the patient does not visibly sit up.
 - Patient postures on the wrong furniture.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
-- Streaked sky, airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
+- Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - 30 outfits that only exist as 2D drawings need 3D versions.
 - People at places (staff at counters, crews at stations) and city sound while walking.
 
