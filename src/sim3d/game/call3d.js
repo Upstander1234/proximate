@@ -1046,7 +1046,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const who = to ?? (partnerLooked(ctx) ? mate() : null);
     if (who) { e.preventDefault(); talk.show(who); }
   });
-  // Voices, and holding V to speak to whoever is being looked at.
+  // Voices, and holding V (the talk button on touch) to speak to whoever is being looked at.
   const distanceTo = (who) => {
     const p = scenePeople[who];
     return p && scene.activeCamera ? Vector3.Distance(scene.activeCamera.globalPosition, p.root.getAbsolutePosition()) : Infinity;
@@ -1062,7 +1062,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   micSign.style.cssText = "position:fixed;left:50%;bottom:170px;transform:translateX(-50%);z-index:20;display:none;padding:7px 12px;color:#E8E6DD";
   document.body.append(micSign);
   const sign = (text) => { micSign.textContent = text; micSign.style.display = text ? "block" : "none"; };
-  let speakingTo = null;
+  let speakingTo = null, micFailed = false;
   /** Who a spoken line is for: the person looked at, else the nearer one in earshot. */
   function listener() {
     const ctx = interactionCtx(false);
@@ -1070,8 +1070,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ctx.mesh && scenePeople.bystander && isUnder(ctx.mesh, scenePeople.bystander.root) && ctx.distance <= HEARING_M) return "bystander";
     if (ctx.mesh && scenePeople.patient && isUnder(ctx.mesh, scenePeople.patient.root) && ctx.distance <= HEARING_M) return "patient";
     const [who, d] = ["patient", "bystander"].map((w) => [w, distanceTo(w)]).sort((a, b) => a[1] - b[1])[0];
-    return d <= HEARING_M ? who : null;
+    if (d <= HEARING_M) return who;
+    return partnerNear() ? "partner" : null;
   }
+  const partnerNear = () => !!(!PATROL && partner && partnerPerson && scene.activeCamera
+    && Vector3.Distance(scene.activeCamera.globalPosition, partnerPerson.root.getAbsolutePosition()) <= HEARING_M);
+  /** Whether the touch talk button is up. It stays while held, so walking off does not drop it. */
+  const canTalk = () => !!speakingTo || !!(mic && ai.get().mic && foot.active
+    && (distanceTo("patient") <= HEARING_M || distanceTo("bystander") <= HEARING_M || partnerNear()));
   on("keydown", (e) => {
     if (e.code !== "KeyV" || e.repeat || !mic || !ai.get().mic || !foot.active || pause.open || talk?.open) return;
     if (sceneUi?.hands.cuff) return; // with a cuff on, V is the valve (sceneUi.js), not the microphone
@@ -1079,7 +1085,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!speakingTo) return;
     voice.speaker.stop();
     sign("Listening");
-    mic.start().catch(() => { speakingTo = null; sign("The microphone could not be opened"); setTimeout(() => sign(""), 3000); });
+    micFailed = false;
+    mic.start().catch(() => { micFailed = true; speakingTo = null; sign("The microphone could not be opened"); setTimeout(() => sign(""), 3000); });
   });
   on("keyup", async (e) => {
     if (e.code !== "KeyV" || !speakingTo) return;
@@ -1091,7 +1098,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (text && !ac.signal.aborted) { if (to === "partner") tellPartner(text); else sceneUi.ask(text, { toBystander: to === "bystander" }); }
     } catch (err) {
       console.warn("speech to text failed:", err.message);
-      sign("That could not be made out"); setTimeout(() => sign(""), 3000);
+      // A finger can lift before the permission prompt is answered; say what actually went wrong.
+      sign(micFailed ? "The microphone could not be opened" : "That could not be made out"); setTimeout(() => sign(""), 3000);
     }
   });
   // The partner: gets out when you do, follows your path, and does what you ask with their hands.
@@ -1447,6 +1455,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         cuff: !!h?.cuff,
         bag: !!sceneUi?.bagging && !h?.bagHelper,
         radio: !!transportUi && transport.state.phase === "transporting",
+        talk: canTalk(),
       };
     },
     move: (v) => {

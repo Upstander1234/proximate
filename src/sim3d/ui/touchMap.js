@@ -39,7 +39,7 @@ const SESSIONS = {
  *   cuff      a manual BP cuff is on the arm
  *   bag       the mask is on and nobody else is squeezing
  *   radio     the radio patch can be opened now
- *   mic       (unused by touch: talking is typed from the menu)
+ *   talk      somebody can be spoken to and the microphone can be used
  * }
  * Returns { stick, look, buttons }.
  */
@@ -61,6 +61,8 @@ export function touchLayout(ctx = {}) {
       held("dump", "Dump cuff", "KeyV", { also: ["ShiftLeft"] }), tap("markbp", "Note BP", "KeyM"));
   }
   if (ctx.bag) buttons.push(held("squeeze", "Squeeze bag", "KeyB"));
+  // The same key the keyboard holds to speak. Not with a cuff on, where that key is the valve.
+  if (ctx.talk && !ctx.cuff) buttons.push(held("talk", "Hold to talk", "KeyV"));
   if (ctx.radio) buttons.push({ id: "radio", label: "Radio", action: "radio" });
   return { stick: true, look: true, buttons };
 }

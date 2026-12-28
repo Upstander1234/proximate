@@ -60,7 +60,6 @@ Which list an item sits in is an estimate.
 
 ### Phone and iPad
 - Lighter models and faster loading.
-- Hold-to-talk button.
 - Measure frame rate on a real phone and iPad.
 - Settings for graphics, audio, controls, graphic content and accessibility. Make the game very accessible overall.
 

@@ -2,6 +2,7 @@
 import { PROVIDERS, BROWSER_MODELS } from "../../dialogue/conversation/aiConfig.js";
 import { askModel, loadBrowserModel, onModelProgress } from "../../dialogue/conversation/providers.js";
 import { REPLY_SCHEMA, parseReply } from "../../dialogue/conversation/brain.js";
+import { isTouchDevice } from "./touchControls.js";
 
 const el = (tag, props = {}, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
 const FIELD = "width:230px";
@@ -38,7 +39,7 @@ export function aiRows(config, redraw) {
 
   const rows = [el("div", { textContent: "Talking with people", className: "px-label", style: "margin-top:10px" }),
     row("Spoken voices", check("voice")), row("Voice volume", volume), row("Graphics card for live speech (330 MB)", check("voiceGpu")),
-    row("Push to talk (hold V)", check("mic")),
+    row(isTouchDevice() ? "Hold to talk button" : "Push to talk (hold V)", check("mic")),
     row("Who answers", select("provider", PROVIDERS, true))];
   if (c.provider === "off") return rows;
   rows.push(row("Use the model for", select("scope", [["unmatched", "What the script cannot answer"], ["all", "Every answer, reworded"]])));
