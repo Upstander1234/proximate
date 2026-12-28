@@ -95,6 +95,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero campus_quad_night story screen has a modeled 3D room (brick halls with windows glowing at night, lawns, paths, trees, benches, lamp posts).
 - The Zero-To-Hero community_college story screen has a modeled 3D room (window wall, rows of student desks and chairs, whiteboard, teaching desk, anatomy manikin).
 - The Zero-To-Hero volunteer_rescue story screen has a modeled 3D room (two-bay station and wing with glowing open bays, vans, flagpole, lamp post, trees).
+- The Zero-To-Hero station_dusk story screen has a modeled 3D room (three-bay flat-roofed station with a glowing open bay, parked ambulance, wet street, lamp post and trees).
 
 ## 3D world
 
