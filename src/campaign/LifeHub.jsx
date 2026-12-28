@@ -89,7 +89,7 @@ const MG_BTN = { background: "rgba(11,15,18,0.9)", color: "#fff", border: "1px s
 // to the game the moment it is picked (resolveEvent). A hands-on choice (ch.minigame) first plays its bridge lines,
 // then the minigame; the choice is resolved with the minigame's result and the reply shown is the one that result
 // produced (choiceOutcome). Skip resolves it exactly as before; cancelling Beatrice's cuff returns to the choices.
-function StoryScene({ g, scene, setScene, set }) {
+function StoryScene({ g, scene, setScene, set, bar }) {
   const ev = eventById(scene.id);
   if (!ev) return null;
   const mgChoice = scene.mg != null ? ev.choices?.[scene.mg] : null;
@@ -124,7 +124,7 @@ function StoryScene({ g, scene, setScene, set }) {
     <div style={{ position: "absolute", inset: 0, zIndex: 40, display: "flex", alignItems: "flex-end", justifyContent: "center", padding: 24, overflowY: "auto",
       background: ev.bg ? `linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.45)), url(${publicUrl(`/assets/backgrounds/events/${ev.bg}.jpg`)}) center/cover` : "rgba(0,0,0,0.35)" }}>
       {face && <img src={face} alt="" onError={(e) => { e.currentTarget.style.display = "none"; }}
-        style={{ position: "absolute", right: "6%", bottom: 0, height: "88%", pointerEvents: "none", filter: `drop-shadow(0 10px 24px rgba(0,0,0,0.5))${line?.who === cast ? "" : " brightness(0.6)"}` }} />}
+        style={{ position: "absolute", right: "6%", bottom: 0, height: `min(88%, calc(100% - ${bar + 8}px))`, pointerEvents: "none", filter: `drop-shadow(0 10px 24px rgba(0,0,0,0.5))${line?.who === cast ? "" : " brightness(0.6)"}` }} />}
       <div style={{ ...glass, background: "rgba(11,15,18,0.9)", width: "min(900px, 100%)", padding: "18px 22px" }}>
         <div style={{ fontFamily: MONO, fontSize: 10, letterSpacing: ".16em", color: C.amber, marginBottom: 8 }}>{ev.title.toUpperCase()}</div>
         {line && <>
@@ -718,7 +718,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall, initialP
         </div>
       )}
       {faCheck && <FirstAidCheck g={g} check={faCheck} setCheck={setFaCheck} set={set} />}
-      {shown && <StoryScene g={g} scene={shown} setScene={setScene} set={set} />}
+      {shown && <StoryScene g={g} scene={shown} setScene={setScene} set={set} bar={fit.bar} />}
       {life.pendingCall && !shown && (
         <div style={{ position: "absolute", inset: 0, zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(0,0,0,0.6)" }}>
           <div style={{ ...glass, background: "rgba(11,15,18,0.95)", width: "min(520px, 90%)", padding: "24px", border: `1px solid ${C.amber}` }}>

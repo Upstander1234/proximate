@@ -17,7 +17,7 @@ const LOCATIONS = [
   { id: "science", label: "Science Building", x: 62, y: 24, note: "Where you were headed when it happened." },
   { id: "library", label: "Library", x: 78, y: 55, note: "The second-chance recruitment scene, §2.5.1." },
   { id: "dining", label: "Dining Hall", x: 30, y: 62, note: "Scene 2.7.1's pre-call bench scene." },
-  { id: "studentcenter", label: "Student Center — PATROL Station (basement)", x: 55, y: 78, note: "Scene 5. You're here now." },
+  { id: "studentcenter", label: "Student Center (PATROL)", x: 55, y: 78, note: "Scene 5. You're here now." },
   { id: "morrison", label: "Morrison Hall", x: 20, y: 82, note: "Scene 2.7.3 — the overdose call." },
 ];
 

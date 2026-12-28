@@ -4312,12 +4312,11 @@ export default function App({onHome,onOpen3d,embed}={}){
       return {...stats,reflectionStep:REFLECTION_PROMPTS[nextIdx].id};
     });
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.apartmentStudio}>
-      {/* §2.3's opening beat — shown once, only ahead of the first prompt. */}
-      {idx===0&&<div style={{fontSize:13,color:"#C9BFA8",fontStyle:"italic",lineHeight:1.7,textAlign:"center",
-        maxWidth:520,margin:"0 auto 14px",padding:"0 16px"}}>
-        Looking out at the campus quad from your new apartment: "New town, new school… I guess it's time
-        to figure out who I want to be here."</div>}
       <VNBox wide label={`${idx+1} / ${REFLECTION_PROMPTS.length}: SELF-REFLECTION`}>
+        {/* §2.3's opening beat, shown only ahead of the first prompt. Inside the box so it stays readable over the art. */}
+        {idx===0&&<div style={{fontSize:13,color:"#C9BFA8",fontStyle:"italic",lineHeight:1.7,marginBottom:12}}>
+          Looking out at the campus quad from your new apartment: "New town, new school… I guess it's time
+          to figure out who I want to be here."</div>}
         <div style={{fontSize:18,lineHeight:1.7}}>{prompt.scene}</div>
         <div className="flex flex-col gap-2 mt-6">
           {shuffled(prompt.options,`${g.saveId}:${prompt.id}`).map((o,i)=>(<button key={i} onClick={()=>choose(o)} className="text-left px-4 py-3 rounded"

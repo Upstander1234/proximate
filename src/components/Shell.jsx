@@ -25,7 +25,7 @@ export default function Shell({children,css,lights,full,g,setG}){
     {g&&setG&&<RelationshipsOverlay g={g} setG={setG}/>}
     {g&&setG&&<AchievementToast g={g} setG={setG}/>}
     {g&&setG&&<ClinicalEventAlert g={g} setG={setG}/>}
-    <div style={{position:"fixed", top:12, right:156, zIndex:60, display:"flex", gap:8, justifyContent:"flex-end", maxWidth:"calc(100vw - 168px)", pointerEvents:"none"}}>
+    <div style={{position:"absolute", top:12, right:156, zIndex:60, display:"flex", gap:8, justifyContent:"flex-end", maxWidth:"calc(100vw - 168px)", pointerEvents:"none"}}>
       <AiDownloadIndicator/>
       <AiReadyNotice phase={g?.phase}/>
     </div>
