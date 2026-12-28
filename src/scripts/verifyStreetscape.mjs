@@ -99,6 +99,23 @@ ok("the moving lanes give up the parking lanes", travelWidth("local", 11, 2) ===
   ok("they follow the eye across town", crowd.walkers.every((w) => Math.hypot(w.x - away.x, w.z - away.z) <= 141));
   ok("and are not put down in front of it", crowd.walkers.filter((w) => Math.hypot(w.x - away.x, w.z - away.z) < 30).length === 0);
   ok("no streets, no crash", createCrowd({ roads: [], rng, count: 3, focus }).walkers.length === 3);
+  // Buildings on the sidewalk of one straight street: 1 m in from the curb on one side, out to the curb
+  // on a stretch of the other.
+  const street = [{ a: { x: 0, y: -100 }, b: { x: 0, y: 100 }, width: 11, e: { type: "local" } }];
+  const inBuilding = (x, z, pad) => (x > 6.5 - pad && Math.abs(z) < 30) || (x < -5.5 + pad && Math.abs(z) < 10);
+  const tight = createCrowd({ roads: street, rng, count: 24, focus, inBuilding });
+  const clear = () => tight.walkers.every((w) => !w.road || !inBuilding(w.x, w.z, 0.2));
+  let inside = !clear(), passed = false, jump = 0;
+  for (let i = 0; i < 3000; i++) {
+    const was = tight.walkers.map((w) => w.x);
+    tight.step(0.1, focus);
+    inside ||= !clear();
+    passed ||= tight.walkers.some((w) => w.road && w.x > 5.5 && w.x < 6.5 && Math.abs(w.z) < 20);
+    tight.walkers.forEach((w, j) => { jump = Math.max(jump, Math.abs(w.x - was[j])); });
+  }
+  ok("nobody walks into a building", !inside);
+  ok("they pass nearer the curb where there is room", passed);
+  ok("and ease over rather than jump", jump < 0.5);
 }
 
 // Keeping out of walls: a wall 1 m behind the curb of a tight street, and a building next door.
