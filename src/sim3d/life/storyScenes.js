@@ -27,6 +27,7 @@ export const STORY_SCENES = {
   station_breakroom: "station_breakroom.glb",
   station_training: "station_training.glb",
   patrol_station: "patrol_station.glb",
+  ems_station: "ems_station.glb",
 };
 
 /** { id, url, cam } for a place with a 3D room, else null. `cam` is the node the GLB names for the 2D screen's viewpoint. */
