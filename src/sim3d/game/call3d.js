@@ -1773,9 +1773,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
       bayMove?.update(n / 60);
       transportUi?.update();
-      // The debrief closed: the call is over, and there is no next call yet, so the player goes
-      // back to the menu. The dev pad stays put for the automated checks that read the cleared call.
-      if (transport?.state.phase === "cleared" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }
+      // The debrief closed and the chart is filed: the call is over, and there is no next call yet, so
+      // the player goes back to the menu. Closing the debrief clears the call and opens the patient care
+      // report, so this waits for that screen too. The dev pad stays put for the automated checks.
+      if (transport?.state.phase === "cleared" && !transportUi?.screen && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }
       // Lines pushed straight to the log (the cot, the transport, dispatch) go through the
       // scene feed's own note, so they show when they happen and not at the next patient line.
       if (sceneUi && call.log.length > fedLen) { for (const e of call.log.splice(fedLen)) sceneUi.note(e.text); }
