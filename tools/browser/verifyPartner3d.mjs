@@ -28,7 +28,10 @@ check("partner gets out with the player", await page.evaluate(() => window.__pro
 await page.evaluate(() => {
   const b = window.__proximate3d, pt = b.scenePeople.patient, at = pt.joints.Spine.getAbsolutePosition();
   b.foot.enter({ x: at.x + 1.0, z: at.z }, -Math.PI / 2);
-  b.bagsDown(at.x + 0.9, at.z + 0.6, pt.root.position.y); // the monitor and airway bags both matter here
+  // The truck is streets away on this map, so the partner and the monitor are put here too.
+  b.partnerMover.place(at.x + 1.8, at.z, -Math.PI / 2);
+  b.bagsDown(at.x + 0.9, at.z + 0.6, pt.root.position.y);
+  b.monitor.setDown(at.x - 0.9, at.z + 0.6, pt.root.position.y, at);
 });
 await wait(() => {
   const b = window.__proximate3d, at = b.scenePeople.patient.joints.Spine.getAbsolutePosition(), p = b.partnerMover.position;
