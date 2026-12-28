@@ -72,7 +72,7 @@ Which list an item sits in is an estimate.
 - Skin and stroke exams (the biggest unlocks for more calls).
 - Child bodies.
 - Crew orders, rank and scope of practice as in 2D, and calling medical control.
-- Achievements, and settings the 2D game has (call speed, weather, scope editor).
+- Achievements, and the scope editor from the 2D settings.
 
 ### Radio, handoff and chart
 - The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
@@ -235,7 +235,7 @@ Rough names only; check the code before building, since some have shipped.
 - Buildings should have interiors that make physical sense, including connected rooms, doors, stairs, windows and accessible entry points.
 - Elevators, escalators, automatic doors and other building systems that can affect emergency response.
 - Power outages that affect streetlights, traffic signals, building lighting, elevators and medical equipment.
-- Dynamic weather affecting vehicle handling, visibility, patient exposure and scene safety.
+- Weather that changes during a shift, settles on the ground, slows other traffic and affects patient exposure and scene safety (today it is one choice in settings).
 
 ### Fire and rescue
 - Fire propagation through connected rooms and buildings, influenced by fuel, ventilation, wind and suppression.

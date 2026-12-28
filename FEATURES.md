@@ -47,6 +47,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
 ### Menu and controls
+- Weather in settings (clear, rain, fog, snow, heat): the sky and light change, fog shortens the view, rain and snow fall outdoors, rain can be heard, the truck grips less on a wet or snowy road and a partner at the wheel drives slower.
+- Call speed in settings (0.5x to 4x): how fast the patient changes. Walking and driving keep their own pace.
 - A game controller on desktop does the whole 3D game: walk, look, drive (right trigger gas, left trigger brake and reverse), the interaction menu, close-up hand work, pause and the 3D menus. Typing and the 2D controls panel still need the mouse and keyboard. The pause menu lists the buttons once a controller is connected. Checked with a simulated controller, not yet a real one.
 - Hold-key interaction menu grouped by task, which returns after each action with that entry marked. A tap of the key puts it away; holding it takes the next one.
 - Mouse turns you, Option or Alt looks around freely. Looking down or back shows your body, never your own head from inside.
