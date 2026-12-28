@@ -163,7 +163,7 @@ check("and a sofa squeezed into a chair fails it too", sofaAsChair.spread > MAX_
 // And the floor test has to be failable: the bath mat covers the other side of him, so a syringe
 // put there would be on a mat and not on the tile the line names.
 {
-  const r = plan.rooms.bathroom, x = r.x + 0.3, z = r.z - 0.12;
+  const r = plan.rooms.bathroom, x = r.x + 0.17, z = r.z - 0.12;
   const covered = plan.props.filter((q) => Math.abs(q.x - x) < q.w / 2 && Math.abs(q.z - z) < q.d / 2 && !(q.lift > 0.3));
   check("a syringe on the other side of him would land on the bath mat", covered.some((q) => q.id === "bathMat"),
     covered.map((q) => q.id).join(", ") || "clear");

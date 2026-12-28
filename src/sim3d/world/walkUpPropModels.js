@@ -147,7 +147,7 @@ export const CLUE_PROPS = {
   // The wall side, not the tub side: the bath mat covers the floor to his other side, and the line
   // says tile. Measured against the plan's own rects by src/scripts/verifyWalkUpProps.mjs.
   bathroomFloor: [
-    { file: "clues/syringe", room: "bathroom", at: [-0.32, 0, -0.12], yaw: 74, when: "sight" },
+    { file: "clues/syringe", room: "bathroom", at: [-0.45, 0, -0.12], yaw: 74, when: "sight" },
   ],
   // "A bent spoon, a lighter and a square of torn foil, pushed under the edge of the table."
   coffeeTable: [
