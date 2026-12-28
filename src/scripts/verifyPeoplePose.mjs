@@ -1,7 +1,7 @@
 // verifyPeoplePose.mjs: the pure pose rules of the 3D people, with no browser.
 import { bodyState, patientPose, bystanderPose, kneelPose, kneelSpot, reach, armPoints, STAND_HIP, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M, KNEEL_AT } from "../sim3d/people/pose.js";
 import { cprPush, CPR_RATE_PER_MIN, CPR_DEPTH_M } from "../sim3d/people/cprStroke.js";
-import { WALK, WALK_CYCLE_M, clipPose } from "../sim3d/people/clipPose.js";
+import { WALK, WALK_CYCLE_M, SIT_IDLE, clipPose } from "../sim3d/people/clipPose.js";
 import { basePose } from "../sim3d/people/pose.js";
 import { legPoints } from "../sim3d/people/legs.js";
 
@@ -149,6 +149,26 @@ check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 
   check("walk: the right leg is the left half a cycle later", Math.abs(q.a.Thigh_L[0] - r.a.Thigh_R[0]) < 0.12 && Math.abs(q.a.Shin_L[0] - r.a.Shin_R[0]) < 0.12);
   check("walk: basePose walk is the clip", JSON.stringify(basePose("walk", 0.37)) === JSON.stringify(clipPose(WALK, 0.37)));
   check("walk: any phase wraps", JSON.stringify(clipPose(WALK, 1.25)) === JSON.stringify(clipPose(WALK, 0.25)) && finite(clipPose(WALK, -0.3)));
+}
+{ // The seated partner's idle is the CC0 Sitting_Idle_Loop. The cab seat is placed for the old static "sit"
+  // pose (hips offset 0), so the clip must keep the hips at 0 and the feet and knees where that pose has them.
+  const still = basePose("sit"), n = SIT_IDLE.frames;
+  const at = (p, s) => legPoints(0.9 + p.hips[1], 0, p.a[`Thigh_${s}`][0], p.a[`Shin_${s}`][0], (p.a[`Foot_${s}`] ?? [0])[0]);
+  let drift = 0, kneeDrift = 0, jump = 0;
+  for (let i = 0; i < n; i++) {
+    const a = clipPose(SIT_IDLE, i / n), b = clipPose(SIT_IDLE, ((i + 1) % n) / n);
+    check(`sit idle frame ${i} is finite`, finite(a));
+    check(`sit idle frame ${i}: hips stay where the seat put them`, a.hips[1] === 0 && Math.abs(a.hips[0]) < 0.05, JSON.stringify(a.hips));
+    for (const s of ["L", "R"]) {
+      drift = Math.max(drift, Math.abs(at(a, s).sole - at(still, s).sole));
+      kneeDrift = Math.max(kneeDrift, Math.hypot(at(a, s).knee.y - at(still, s).knee.y, at(a, s).knee.z - at(still, s).knee.z));
+    }
+    for (const j of Object.keys(a.a)) for (let k = 0; k < 3; k++) jump = Math.max(jump, Math.abs(b.a[j][k] - a.a[j][k]));
+  }
+  check("sit idle: feet stay within 6 cm of the old seated pose (the cab seat was placed for it)", drift < 0.06, drift.toFixed(3));
+  check("sit idle: knees stay within 6 cm of the old seated pose", kneeDrift < 0.06, kneeDrift.toFixed(3));
+  check("sit idle: it loops without a jump", jump < 0.3, jump.toFixed(3));
+  check("sit idle: basePose sitIdle is the clip", JSON.stringify(basePose("sitIdle", 0.4)) === JSON.stringify(clipPose(SIT_IDLE, 0.4)));
 }
 
 console.log(`verifyPeoplePose: ${pass}/${pass + fail} passed`);

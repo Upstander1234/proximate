@@ -1,7 +1,7 @@
 // bakeClip.mjs: retargets one clip of a CC0 humanoid glb (Quaternius UAL, "Unreal" naming) onto this
 // game's rig (public/models/person_a.glb) and writes the joint angles as JSON.
 //
-//   node tools/anim/bakeClip.mjs <glb> <clipName> <out.json> [--ground]
+//   node tools/anim/bakeClip.mjs <glb> <clipName> <out.js|out.json> [--ground | --hips0] [--lean=r] [--head=r]
 //
 // Method: direction matching. For each limb the clip's world direction (thigh to calf, calf to foot,
 // upper arm to forearm, pelvis to neck) is turned into the angles pose.js uses, in pose.js's own
@@ -72,7 +72,8 @@ const rows = frames.map((fr) => {
   }
   // Hips offset: the clip's own pelvis sway, then the lower sole back on the floor.
   const hy = (dy) => ["L", "R"].map((s) => legPoints(STAND_HIP + dy, 0, o[`Thigh_${s}`][0], o[`Shin_${s}`][0], o[`Foot_${s}`][0]).sole);
-  const dy = process.argv.includes("--ground") ? -Math.min(...hy(0)) : P.pelvis[1] - 0.87;
+  // --hips0 keeps the hips where the caller put them (a seated person is placed on the seat by the scene).
+  const dy = process.argv.includes("--ground") ? -Math.min(...hy(0)) : process.argv.includes("--hips0") ? 0 : P.pelvis[1] - 0.87;
   o.hipsOffset = [P.pelvis[0] - mx, dy, 0];
   return o;
 });

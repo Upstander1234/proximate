@@ -3,7 +3,7 @@
 // hips: [dx, dy, dz], lift } in the rig frame of person.js (+z forward, +y up, left side at +x;
 // negative x swings a hanging limb forward). Animation reads physiology and never writes it.
 
-import { clipPose, WALK } from "./clipPose.js";
+import { clipPose, WALK, SIT_IDLE } from "./clipPose.js";
 import { legIK, ankleOnToe, ANKLE_H, HEEL, TOE, LINK, EPS } from "./legs.js";
 
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -26,6 +26,9 @@ export function basePose(pose, phase = 0) {
   if (pose === "walk") {
     // The CC0 Quaternius Walk_Loop, retargeted offline (docs/design/animation_reference/walk.md).
     return clipPose(WALK, phase);
+  } else if (pose === "sitIdle") {
+    // The CC0 Quaternius Sitting_Idle_Loop, hips left where the seat put them. `phase` is in cycles.
+    return clipPose(SIT_IDLE, phase);
   } else if (pose === "sit" || pose === "floorSit") {
     const floor = pose === "floorSit";
     put(p, "Thigh_L", -Math.PI / 2, 0, floor ? 0.08 : 0.05); put(p, "Thigh_R", -Math.PI / 2, 0, floor ? -0.08 : -0.05);
