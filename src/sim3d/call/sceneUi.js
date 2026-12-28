@@ -582,6 +582,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,
+    /** Both hands off the patient at once: "Clear!" (call/cardiac.js). */
+    handsOff() { letGo(true); maskOff(); },
     /** The patient's own actions, for the interaction ring to list. */
     actions: () => ACTIONS,
     /** How close the player's hands have to be for those actions. */

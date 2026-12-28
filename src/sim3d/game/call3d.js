@@ -112,6 +112,7 @@ import { createKitBag, clearSpot } from "../equipment/kitBag.js";
 import { createWorldPhysics } from "../world/physics.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
 import { createMonitor } from "../equipment/monitor.js";
+import { createCardiac } from "../call/cardiac.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
 import { createShiftSetup, gateByScope } from "../shift/shiftSetup.js";
@@ -1097,7 +1098,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   /** The sensors reach the patient only from a monitor on the floor beside them. */
   const monitorAtPatient = () => !!monitor && monitor.where === "down" && !!scenePeople.patient
     && flat(monitor.position(), scenePeople.patient.root.getAbsolutePosition()) < 2.5;
-  let partnerHasMonitor = false;
+  let partnerHasMonitor = false, cardiac = null, padsShown = null;
   function monitorAction() {
     if (!monitor || !foot.active) return false;
     if (monitor.where === "carried" && !partnerHasMonitor) {
@@ -1119,6 +1120,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     monitor.setTarget("ecg", joint("Spine", 0.12));
     monitor.setTarget("spo2", joint("LowerArm_R"));
     monitor.setTarget("nibp", joint("UpperArm_L"));
+    monitor.setTarget("pads", joint("Spine", 0.1));
+    monitor.setTarget("capno", joint("Head", 0.02));
   }
   const SENSOR = {
     ecg: { on: "Apply the ECG electrodes", off: "Take the ECG electrodes off", did: "You stick the electrodes on and snap the leads to them.", undid: "You peel the electrodes off." },
@@ -1133,6 +1136,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       monitor.logic.detach(id); n++;
       callEvents.push({ t: clock.simTime, kind: "detach", id: `monitor_${id}` });
     }
+    n += cardiac?.unhook() ?? 0;
     if (n && patientRt) patientRt.state.devices.leads = 0;
     return n;
   }
@@ -1141,14 +1145,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const L = monitor.logic;
     if (L.isAttached(id)) { L.detach(id); say(SENSOR[id].undid); callEvents.push({ t: clock.simTime, kind: "detach", id: `monitor_${id}` }); }
     else { L.attach(id, clock.simTime); say(SENSOR[id].did); callEvents.push({ t: clock.simTime, kind: "attach", id: `monitor_${id}` }); }
-    if (id === "ecg" && patientRt) patientRt.state.devices.leads = L.isAttached("ecg") ? 1 : 0;
+    if (id === "ecg" && patientRt) patientRt.state.devices.leads = L.isAttached("ecg") || L.isAttached("pads") ? 1 : 0;
     if (id === "ecg") ecg12?.leadsToggled(L.isAttached("ecg"));
     return true;
   }
   const monitorEntries = () => [...(["ecg", "spo2", "nibp"]).map((id) => ({ id: `mon_${id}`,
     label: () => (monitor.logic.isAttached(id) ? SENSOR[id].off : SENSOR[id].on),
     disabled: () => !monitorAtPatient(), reason: "The monitor is not beside the patient.", run: () => sensorToggle(id) })),
-    ...(ecg12?.patientEntries() ?? [])];
+    ...(cardiac?.sensorEntries() ?? []), ...(ecg12?.patientEntries() ?? [])];
   if (monitor && patientRt) ecg12 = createTwelveLead({ scene, canvas, monitor, patientRt, patient: () => scenePeople.patient, scenario: sc,
     events: callEvents, say, now: () => clock.simTime, atPatient: monitorAtPatient, signal: ac.signal,
     blocked: () => !foot.active || fineWork() || menu.isOpen || pause.open || !!talk?.open || !!transportUi?.screen });
@@ -1176,6 +1180,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       { id: "mon_nibp", label: "Press the NIBP start key", disabled: () => !L.on, reason: "The screen is dark.", run: () => monitorPress("nibp") },
       { id: "mon_cycle", label: () => (L.state.nibp.every ? "Turn the cuff interval off" : "Set the cuff interval to 5 minutes"),
         disabled: () => !L.on, reason: "The screen is dark.", run: () => monitorPress("cycle") },
+      ...(cardiac?.keyEntries() ?? []),
       ...(ecg12?.entries() ?? []),
     ];
     return shift ? gateByScope(keys, signedLevel()) : keys;
@@ -1542,6 +1547,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const partner = patientRt
     ? createPartner({ state: patientRt.state, name: crewmate?.name, person: crewmate?.person ?? partnerStats(mulberry32(SEED + 101)) })
     : null;
+  // Pads, shocks, pacing and capnography (../call/cardiac.js).
+  cardiac = monitor && patientRt && sceneUi ? createCardiac({
+    monitor, runtime: patientRt, sceneUi, partner, events: callEvents, say, now: () => clock.simTime,
+    atPatient: monitorAtPatient,
+  }) : null;
   const passengerPoint = () => Vector3.TransformCoordinates(new Vector3(veh.params.halfExtents.x + 0.7, 0, EYE[2]), chassis.getWorldMatrix());
   // On a PATROL call the figure in the truck is the county's crew, not the player's partner:
   // it stays at the wheel, and nothing on the rings or in the talk box reaches it.
@@ -2182,7 +2192,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       sceneUi.update();
     }
     if (monitor && patientRt) {
-      lastMonitorFrame = monitor.update(clock.simTime, call.state.phase !== "available" ? patientRt.vitals : null);
+      const extra = cardiac?.update() ?? {};
+      if (cardiac && cardiac.padPlace !== padsShown) monitor.showPads(scenePeople.patient?.joints.Spine, (padsShown = cardiac.padPlace));
+      lastMonitorFrame = monitor.update(clock.simTime, call.state.phase !== "available" ? patientRt.vitals : null, extra);
       const heard = monitor.logic.heardRecord();
       if (Object.keys(heard).length && sceneUi && (monitorHeardAcc += n) >= 60) { monitorHeardAcc = 0; sceneUi.heard(heard); }
     }

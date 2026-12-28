@@ -76,7 +76,7 @@ export const TREATMENT_CLAIMS = {
   oxygen: ["o2nc", "o2nrb", "o2mask"],
   airway: ["opa", "npa", "adjunct", "headTilt", "jawThrust", "recovery", "suction", "bvm"],
   access: ["iv", "io"],
-  arrest: ["cpr", "lucas", "defib"],
+  arrest: ["cpr", "lucas", "defib", "aedShock"],
 };
 
 /**
