@@ -34,11 +34,11 @@ Which list an item sits in is an estimate.
 - The world still looks too empty.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
-- More animations: lifts and carries copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
-- First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
+- More animations: the two-person lift of a patient from the floor onto the cot, the second rescuer at the foot bar of the stair chair and the player's own hands on it. They need reference video (the stair chair carry has it; a supine lift does not).
+- First person hands and gear still need checking for clipping at the cot, the kit bags and against walls.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
-- Outfits still only drawn in 2D: police patrol, cropped EMS polo, both parkas, both raincoats, leather jacket, pencil skirt, T-shirt dress, sporty skirt, sports set, rave outfit, two ao dai, gothic dress, scrubs with hijab (needs hair hidden). Accessories and legwear have no 3D yet.
+- Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
 - People at places (staff at counters, crews at stations).
 
@@ -47,7 +47,7 @@ Which list an item sits in is an estimate.
 ### Feel of a call
 - Let the player get the partner to help with the stretcher.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
-- Stair chair: it is built but not in the call. Needs straps, the two-person carry on the stairs, and a seated patient.
+- Stair chair: it is built but not in the call. Needs straps, the second rescuer on the stairs, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it (docs/design/animation_reference/stair_carry.md).
 - After one call is perfect, vary it: who is in the apartment and what they know.
 
 ### Phone and iPad
@@ -68,12 +68,11 @@ Which list an item sits in is an estimate.
 - 12-lead.
 - Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
-- Refusal paperwork, declaring death, multiple patients, child patients.
+- Multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
-- Skin and stroke exams (the biggest unlocks for more calls).
 - Child bodies.
 - Crew orders, rank and scope of practice as in 2D, and calling medical control.
-- Achievements, and the scope editor from the 2D settings.
+- The scope editor from the 2D settings.
 
 ### Radio, handoff and chart
 - The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
@@ -107,6 +106,7 @@ Which list an item sits in is an estimate.
 - Home should follow the player's housing.
 - A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
 - Chapter 1's outdoor frequent-flyer calls (the court, the wall by the campus store, the quad benches) staged outside. A PATROL shift swaps an indoor call in for them.
+- The credit union's checking and savings are a separate ledger from the money you spend, so moving or saving there never changes what you can buy.
 
 ### Code cleanup
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
@@ -122,8 +122,8 @@ Which list an item sits in is an estimate.
 - Co-op.
 - The custom scenario builder.
 - Choosing your level, department, vehicles, partners and bag loadout for a shift.
-- Saves for 2D shifts, and exporting or importing a save.
-- Voice commands, and the achievements list.
+- Saves for 2D shifts.
+- Voice commands.
 
 ### 2D game and classic story mode (being replaced by 3D)
 
@@ -146,7 +146,7 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Northwood protocols: missing drugs.
 - Mass casualty with several transport units. Active shooter and rectal foreign body scenarios.
 - Co-op: merge changes made at the same time.
-- Untested: declare death, leaving against advice, abandoning a call, and most of the 188 scenarios.
+- Untested: leaving against advice, abandoning a call, and most of the 188 scenarios.
 - Exam text written from live physiology has never been checked.
 
 ### Art and tools
@@ -240,8 +240,8 @@ Rough names only; check the code before building, since some have shipped.
 - Weather that changes during a shift, settles on the ground, slows other traffic and affects patient exposure and scene safety (today it is one choice in settings).
 
 ### Fire and rescue
-- Fire propagation through connected rooms and buildings, influenced by fuel, ventilation, wind and suppression.
-- Smoke accumulation, visibility reduction, heat exposure and toxic inhalation that affect both patients and responders.
+- Fire: spread room by room and from building to building (it now climbs floor to floor), wind that changes how it burns, fire crews that put water on it, and fires that break out during normal play.
+- Heat exposure and toxic smoke inhalation that affect both patients and responders (smoke already cuts visibility). Physiology work.
 - Firefighter PPE and SCBA with realistic air consumption, heat exposure and equipment limitations.
 - Search-and-rescue mechanics, including room searches, victim location, evacuation and carrying patients.
 - Vehicle extrication with doors, windows, roofs and vehicle structures that can be cut or moved. Includes patients pinned or trapped.
@@ -250,7 +250,7 @@ Rough names only; check the code before building, since some have shipped.
 
 ### People and AI
 - NPCs other than the caller remember previous interactions with the player too (partners, ED staff, patients seen again, neighbors).
-- Civilians should react to emergencies naturally, including helping, panicking, fleeing, filming, interfering or refusing assistance. Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
+- Civilians should also react by helping, panicking, interfering or refusing assistance (passers-by already watch, film, walk off and jump clear). Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
 - NPCs should have individual schedules, jobs, homes, relationships and daily routines.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.

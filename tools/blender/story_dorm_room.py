@@ -2,11 +2,12 @@
 #   blender -b -P tools/blender/story_dorm_room.py -- [--preview out.png]
 # Writes public/models/story/dorm_room.glb. Real dimensions: room 3.6 x 4.2 x 2.5 m, full bed 1.37 x 1.9 m (mattress top 0.55 m),
 # desk 1.2 x 0.6 x 0.74 m, chair seat 0.45 m, window 1.4 x 1.2 m at 0.9 m, moving boxes 0.45 x 0.4 x 0.4 m.
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, chair, cyl, desk, export, join, mats, out_path, preview, reset_scene, shell  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, chair, cyl, desk, export, join, mats, out_path, preview, reset_scene, shell  # noqa: E402
 
 reset_scene()
 W, D, H = 3.6, 4.2, 2.5
@@ -28,15 +29,14 @@ for i, (x, y) in enumerate(((bx0 + 0.1, by0 + 0.05), (bx1 - 0.05, by0 + 0.05), (
 parts.append(box("Mattress", bx0 + 0.07, bx1 - 0.02, by0 + 0.02, by1 - 0.07, 0.32, 0.55, m["sheet"], 0.04))
 for i, x in enumerate((bx0 + 0.4, bx0 + 0.95)):
     parts.append(box(f"Pillow{i}", x - 0.25, x + 0.25, by1 - 0.5, by1 - 0.1, 0.55, 0.68, m["sheet"], 0.05))
-# desk under the window on the right, with chair, plant, printer
-parts += desk("Desk", 0.5, 1.7, D - 0.6, D - 0.05, m)
-parts += chair("DeskChair", 1.1, D - 1.1, -1, m)
-parts.append(cyl("PlantPot", 0.8, D - 0.3, 0.74, 0.86, 0.07, m["pot"]))
-parts.append(cyl("Plant", 0.8, D - 0.3, 0.86, 1.05, 0.1, m["plant"], 8))
-parts.append(box("Printer", 1.3, 1.65, D - 0.5, D - 0.15, 0.74, 0.9, m["white"], 0.01))
-# moving boxes stacked in the foreground corner and on the right
-for i, (x, y, z, w_, d_, h_) in enumerate(((-1.4, 0.5, 0, 0.5, 0.45, 0.4), (-0.85, 0.5, 0, 0.5, 0.45, 0.4), (-1.4, 0.5, 0.4, 0.5, 0.45, 0.4), (1.3, 1.2, 0, 0.5, 0.45, 0.4))):
-    parts.append(box(f"MovingBox{i}", x - w_ / 2, x + w_ / 2, y - d_ / 2, y + d_ / 2, z, z + h_, m["box"], 0.008))
+# desk under the window on the right (Poly Haven metal_office_desk, desk lamp, stool, plant), CC0
+polyhaven("metal_office_desk", 0.8, D - 0.5, yaw=math.pi, height=0.76)
+polyhaven("desk_lamp_arm_01", 0.1, D - 0.5, z=0.76, height=0.45)
+polyhaven("painted_wooden_stool", 0.8, D - 1.1, height=0.46)
+polyhaven("potted_plant_04", 1.5, D - 0.5, z=0.76, height=0.28)
+# moving boxes: Poly Haven cardboard_box_01, 0.5 x 0.45 x 0.4 m, stacked in the corner and on the right
+for x, y, z, yaw in ((-1.4, 0.5, 0, 0.1), (-0.85, 0.5, 0, -0.05), (-1.4, 0.5, 0.4, 0.15), (1.3, 1.2, 0, 0.3)):
+    polyhaven("cardboard_box_01", x, y, yaw=yaw, z=z, height=0.4)
 join("Dorm", [p for p in parts if p.type == "MESH"])
 cam_marker((0.9, 0.1, 1.35), (-0.3, D, 1.0))
 export(out_path("dorm_room"), "story_dorm_room")

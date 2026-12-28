@@ -30,6 +30,11 @@ export const CARRIED_OUTFITS = [
   ["doctor", "Doctor's coat"], ["doctorq", "Doctor's coat (teal scrubs)"], ["nurse", "Nurse scrubs"],
   ["flightsuit", "Flight suit"], ["hivis", "Hi-vis jacket"], ["wildland", "Wildland firefighter"],
   ["chefedit", "Chef whites"], ["workshirt", "Work shirt and cargos"],
+  ["parka", "Winter parka"], ["parkaq", "Long winter parka"], ["raincoat", "Raincoat"], ["raincoatq", "Long raincoat"],
+  ["leather", "Leather jacket"], ["patrolq", "Police uniform"], ["emscrop", "EMS polo, cropped"],
+  ["pencilskirt", "Blouse and pencil skirt"], ["teedress", "T-shirt dress"], ["aodaibrocade", "Brocade ao dai"],
+  ["aodaifloral", "Floral ao dai"], ["gothicdress", "Gothic dress"], ["sportyskirt", "Sports top, skirt and jacket"],
+  ["sportsset", "Sports bra and shorts"], ["rave", "Festival outfit"], ["scrubshijab", "Scrubs with hijab"],
 ];
 export const MORE_OUTFITS = [...MASKED_OUTFITS, ...CARRIED_OUTFITS];
 export const CARRIED = new Set(CARRIED_OUTFITS.map(([id]) => id));
@@ -41,6 +46,9 @@ export const SAME_AS = { pajamasbraid: "pajamas", tattoodenim: "denimskirt" };
 export function coversMore(u, v, j) {
   return j < 24 ? (Math.round(u) >> j) & 1 : (Math.round(v) >> (j - 24)) & 1;
 }
+
+/** Outfits that cover the hair ("hidesHair" in outfits_more.json): the hair is not drawn with them on. */
+export const HIDES_HAIR = new Set(["scrubshijab"]);
 
 /** A carried cover mask (base64, one bit per vertex) as a test of vertex i. */
 export function coverBits(b64) {

@@ -98,6 +98,7 @@ function sentence(e, pr) {
     case "reported": return `You reported the ${e.id}.`;
     case "reassure": return e.who === "patient" ? "You reassured the patient." : "You reassured the bystander.";
     case "direct": return "You asked the bystander to stand back.";
+    case "disposition": return e.id === "refused" ? "You filed the refusal of care." : e.id === "deceased" ? `You recorded ${poss} death.` : "";
     case "refusal": return /agrees/.test(e.id ?? "") ? `${subj} agreed to go.` : `${subj} refused care.`;
     default: return "";
   }

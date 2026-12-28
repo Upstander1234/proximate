@@ -231,6 +231,17 @@ export function createTransport({ map, hospitalId = "slice-hospital", bayRadius 
       return true;
     },
 
+    /**
+     * The call ends where it is: a signed refusal or a pronounced death, so nobody is transported.
+     * Only before the wheels roll.
+     */
+    closeOnScene(t, disposition) {
+      if (!at("scene") && !at("loading")) return false;
+      state.phase = "cleared"; state.clearedAt = t; state.disposition = disposition ?? null;
+      note(t, "Clear of the scene.");
+      return true;
+    },
+
     clear(t) {
       if (!at("handoff")) return false;
       // You cannot leave with the patient. This is the one rule in this file that stops the

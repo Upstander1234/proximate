@@ -15,10 +15,13 @@ import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
 import { interview } from "./interview.js";
 import { reassuresPatient } from "./refusal.js";
+import { orientationAsked, orientationAnswer } from "./refusalForm.js";
+import { hasPulse } from "../equipment/monitorLogic.js";
 import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
 import { signsLine } from "./patientSigns.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
 import { createEars } from "./auscultate3d.js";
+import { createStrokeCheck } from "./strokeCheck.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 const REACH_M = 1.8;
@@ -151,6 +154,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   // project rather than two (./exam.js).
   const ears = createEars({ runtime, note, volume, where, signal });
   const exam = createExam({ runtime, note, record, takes, hear: (id) => ears.listen(id), seesColor });
+  const stroke = createStrokeCheck({ runtime, note, record, takes, speak: (line) => speak(line) });
   /**
    * An assessment the scene declares itself. The act holds the hands for its own seconds
    * (call/examTime.js) and the finding arrives at the end of it, the way the partner's reading
@@ -168,6 +172,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       const line = signsLine(runtime.pres.signs ?? {}, poss, { color: seesColor() });
       if (!line) return;
       note(line); record("finding", { what: "appearance", text: line });
+    }) },
+    // Fingers on the neck for ten seconds: whether there is one, and no number.
+    { id: "carotid", label: `Feel for a carotid pulse`, run: () => slow("carotid", () => {
+      const present = hasPulse(runtime.vitals);
+      const text = present ? "You feel a carotid pulse." : "You feel no carotid pulse.";
+      note(text); record("finding", { what: "pulse", present, text });
     }) },
     { id: "ox", label: () => (oxState.on ? "Remove finger pulse oximeter" : "Finger pulse oximeter on"), run: () => {
       oxState.on = !oxState.on; oxState.at = now();
@@ -251,6 +261,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     { id: "avpu", label: "Grade responsiveness (AVPU)", run: () => slow("avpu", () => exam.avpu()) },
     // One look and one touch: the back of a hand to the forehead, a glance at the lips.
     { id: "skin", label: `Skin and lips: color, temperature, moisture`, run: () => slow("skin", () => exam.skin()) },
+    // THE STROKE CHECK: they do it, you watch (./strokeCheck.js).
+    { id: "fast", label: "Stroke check: face, arms, speech", children: () => stroke.steps() },
     // LISTENING TO THE CHEST, heard through the stethoscope. Breath sounds, field by field rather than one verdict per lung, because the
     // gradient is the finding: an effusion is dull at the base and clear at the apex,
     // and a player who only hears "dull on both sides" never learns to find the line.
@@ -472,6 +484,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   function update() {
     updateBp();
     ears.update();
+    stroke.update();
     // A6. The one thing patientSigns cannot read off the engine: whether anything is physically
     // holding the airway open right now (a hand, or a device that is actually in and working).
     runtime.holdingAirway?.(!!airwayHold || !!api.adjunct3d?.placed);
@@ -530,8 +543,17 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     } else if (reassuresPatient(q) && runtime.refusal?.reassure(1)) {
       record("reassure", { who: "patient" });
     }
-    let heard = interview(runtime.state, runtime.vitals, q, runtime.scenario,
-      { toBystander, reassured: runtime.family ? runtime.family.reassured : 1 });
+    // Orientation questions are kept: the refusal form is audited against what was really asked.
+    const oriented = !toBystander && runtime.vitals._cons === "awake" ? orientationAsked(q) : [];
+    for (const id of oriented) record("orientation", { id });
+    const facts = { name: runtime.state.patientName, hour: runtime.hour };
+    const placeOrTime = oriented.filter((id) => id === "place" || id === "time");
+    let heard = placeOrTime.length && placeOrTime.length === oriented.length
+      ? placeOrTime.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }))
+      : interview(runtime.state, runtime.vitals, q, runtime.scenario,
+        { toBystander, reassured: runtime.family ? runtime.family.reassured : 1 });
+    // Nothing the patient themselves said (the script had no line for it): they answer the plain question.
+    if (oriented.length && !heard.some((h) => h.say?.startsWith("PATIENT:"))) heard = oriented.map((id) => ({ say: `PATIENT: ${orientationAnswer(id, facts)}` }));
     // A line that was not a history question gets taken in, not met with "I don't know".
     if (ack && heard.every((h) => h.unmatched)) heard = [{ say: `${runtime.scenario.staging.bystander.label.toUpperCase()}: ${ack}` }];
     const deliver = (list) => {

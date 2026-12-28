@@ -62,7 +62,7 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     } catch { /* no audio device */ }
   }
 
-  let moves = null, live = false, view = null, before = null, locked = false, since = 0, spray = 0, pressed = 0, rustle = 0;
+  let moves = null, live = false, before = null, locked = false, since = 0, spray = 0, pressed = 0, rustle = 0;
   const cam = new FreeCamera("kneel", V(0, 1, 0), scene);
   cam.minZ = 0.02; cam.fov = 0.85;
 
@@ -83,10 +83,9 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     before = scene.activeCamera;
     const f = face();
     // Kneeling at the chest side of the face: looking down onto the nostrils.
-    cam.position = f.nose.add(f.out.scale(0.4)).add(f.up.scale(-0.22));
+    cam.position = f.nose.add(f.out.scale(0.5)).add(f.up.scale(-0.27));
     cam.upVector = f.up;
     cam.setTarget(f.nose.add(f.up.scale(-0.03)));
-    view = { eye: cam.position.clone() };
     scene.activeCamera = cam;
     canvas.requestPointerLock?.()?.catch?.(() => {});
     for (const n of nostril) show(n, !patient.face); // the simple doll has no nostrils of its own
@@ -137,9 +136,10 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     }
     const s = moves.state, f = face();
     nostril.forEach((n, i) => n.position.copyFrom(f.nose.add(f.side.scale(i ? 0.009 : -0.009)).add(f.out.scale(-0.001))));
-    const eye = view.eye, fwd = cam.getForwardRay(1).direction;
+    const eye = cam.position, fwd = cam.getForwardRay(1).direction;
     const right = Vector3.Cross(f.up, fwd).normalize(), top = Vector3.Cross(fwd, right).normalize();
-    const inView = (x, y, d) => eye.add(fwd.scale(d)).add(right.scale(x)).add(top.scale(y));
+    // d + 0.12: what is held sits at a working distance, about 40 cm, not up against the eyes.
+    const inView = (x, y, d) => eye.add(fwd.scale(d + 0.12)).add(right.scale(x)).add(top.scale(y));
     const shake = s.rush > 0.6 ? (s.rush - 0.6) * 0.012 * Math.sin(since * 40) : 0;
     const orient = (n) => { n.rotationQuaternion = null; n.rotation = Vector3.RotationFromAxis(right, top, fwd); };
 

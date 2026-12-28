@@ -55,6 +55,9 @@ export const UNWASHED_COST = 3, UNREPORTED_COST = 5;
  */
 export const UNANSWERED_COST = 3;
 
+/** [G] Pronouncing somebody who still has a pulse is the worst thing a crew can write down. */
+export const ALIVE_COST = 40;
+
 /** What the bedside handoff is worth, scaled by how much of what mattered it held (call/handoffScore.js). */
 export const HANDOFF_WEIGHT = 7;
 
@@ -71,7 +74,8 @@ export function rateCall(r) {
   else { stab = Math.round(50 + 50 * (inBand / bands.length)); if (arrested) stab = Math.min(stab, 40); }
 
   const measured = new Set(r.measured ?? []);
-  const missing = VITALS_ASKED.filter(([k]) => !measured.has(k)).map(([, name]) => name);
+  // Nobody takes vital signs off a body.
+  const missing = r.disposition === "deceased" ? [] : VITALS_ASKED.filter(([k]) => !measured.has(k)).map(([, name]) => name);
   const findings = r.findings ?? 0;
   const lucky = !r.died && findings < 2 && r.correct;
   // The radio patch to the receiving hospital, graded against a reference for that call (the
@@ -89,11 +93,16 @@ export function rateCall(r) {
   // least one, and silence at the bay cannot take the last of them, so it still beats no handoff.
   const handoffGrade = r.kind === "patrol" ? 100 : (r.handoffScore?.score ?? 100);
   const handoffPts = r.handoff || r.kind === "patrol" ? Math.max(1, Math.round(HANDOFF_WEIGHT * (handoffGrade / 100))) : 0;
-  let practice = (r.impression ? 16 : 0) + (r.correct ? 24 : 0) + Math.max(0, 18 - missing.length * 6)
-    + handoffPts + Math.min(10, findings * 5) + radioPts + chartPts;
+  // A call that ended on scene has nobody to radio or hand over to: the form that closed it is
+  // worth what those two were.
+  const closed = r.disposition === "refused" || r.disposition === "deceased";
+  const formPts = closed ? Math.round((HANDOFF_WEIGHT + RADIO_WEIGHT) * ((r.sceneForm?.score ?? 0) / 100)) : 0;
+  const dead = r.disposition === "deceased";
+  let practice = formPts + (r.impression ? 16 : 0) + (r.correct ? 24 : 0) + Math.max(0, 18 - missing.length * 6)
+    + (closed ? 0 : handoffPts + radioPts) + Math.min(10, findings * 5) + chartPts;
   if (lucky) practice -= 15;
   const unanswered = r.bayAsked?.unanswered ?? 0;
-  practice -= handoffPts ? Math.min(UNANSWERED_COST * unanswered, handoffPts - 1) : UNANSWERED_COST * unanswered;
+  practice -= handoffPts && !closed ? Math.min(UNANSWERED_COST * unanswered, handoffPts - 1) : UNANSWERED_COST * unanswered;
   const sticks = r.stuck ?? [];
   const needles = sticks.filter((st) => !["cut", "splash"].includes(st.what));
   const cut = sticks.some((st) => st.what === "cut"), splash = sticks.some((st) => st.what === "splash");
@@ -104,6 +113,7 @@ export function rateCall(r) {
   // Only a call that kept track says false; a result with nothing either way is not marked down.
   const unwashed = sticks.some((st) => st.washed === false), unreported = sticks.some((st) => st.reported === false);
   practice -= (unwashed ? UNWASHED_COST : 0) + (unreported ? UNREPORTED_COST : 0);
+  if (dead && r.sceneForm?.alive) practice -= ALIVE_COST;
   practice = Math.max(0, Math.min(100, practice));
 
   const overall = Math.round(0.55 * stab + 0.45 * practice);
@@ -113,7 +123,11 @@ export function rateCall(r) {
   else if (!r.correct) gaps.push("impression did not match the patient");
   for (const m of missing) gaps.push(`${m} not measured`);
   if (findings < 2) gaps.push("little assessment on the record");
-  if (!r.handoff && r.kind !== "patrol") gaps.push("no handoff report");
+  if (closed) {
+    if (dead && r.sceneForm?.alive) gaps.push("a death pronounced on a patient who was alive");
+    else if ((r.sceneForm?.score ?? 0) < 60) gaps.push(dead ? "the death was not documented properly" : "the refusal was not documented properly");
+  }
+  else if (!r.handoff && r.kind !== "patrol") gaps.push("no handoff report");
   else if (handoffGrade < 60) gaps.push("the handoff left out what mattered for that patient");
   if (unanswered) gaps.push("a question from the receiving team went unanswered");
   if (needles.length) {
@@ -124,7 +138,8 @@ export function rateCall(r) {
   if (splash) gaps.push("a splash to the eyes with no eye protection on");
   if (unwashed) gaps.push("an exposure or injury was not washed");
   if (unreported) gaps.push("an exposure or injury was not reported");
-  if (radioGrade == null) gaps.push("no radio report to the hospital");
+  if (closed) { /* no patient on the way in */ }
+  else if (radioGrade == null) gaps.push("no radio report to the hospital");
   else if (radioGrade < 60) gaps.push("the radio report left the hospital short");
   if (chartGrade == null) gaps.push("no patient care report filed");
   else if (chartGrade < 60) gaps.push("the chart does not match the record");
@@ -167,7 +182,7 @@ export function shiftScoreLines(score, title = (c) => [c.title, c.complaint].fil
   const out = [`Shift grade ${score.grade} (${score.overall} of 100). ${score.line}`,
     `Patients alive at handover: ${score.survived} of ${n}. Impressions correct: ${score.correct} of ${n}.`, ""];
   score.calls.forEach((c, i) => {
-    const radio = c.rating.radio == null ? "no patch" : `patch ${c.rating.radio}`;
+    const radio = c.disposition === "refused" ? "refusal signed" : c.disposition === "deceased" ? "pronounced on scene" : c.rating.radio == null ? "no patch" : `patch ${c.rating.radio}`;
     out.push(`Call ${i + 1}, ${title(c)}: ${c.rating.grade} (stable ${c.rating.stab}, care ${c.rating.practice}, ${radio}). ${c.rating.line}`);
   });
   if (score.workOn.length) {
@@ -208,7 +223,7 @@ export function qaReview(results, job = {}) {
   const died = calls.filter((c) => c.died), correct = calls.filter((c) => c.correct);
   const noImp = calls.filter((c) => !c.impression), wrongImp = calls.filter((c) => c.impression && !c.correct);
   const thin = calls.filter((c) => (c.findings ?? 0) < 2);
-  const noReport = calls.filter((c) => !c.handoff && c.kind !== "patrol");
+  const noReport = calls.filter((c) => !c.handoff && c.kind !== "patrol" && !c.disposition);
   const missedVital = (vital) => calls.filter((c) => c.rating.gaps.includes(`${vital} not measured`));
   const unstable = calls.filter((c) => !c.died && c.rating.outOfRange.length);
   const name = (c) => (c.title ? `the call for ${c.title}` : "one of the calls");
@@ -222,8 +237,8 @@ export function qaReview(results, job = {}) {
   const good = [];
   if (correct.length === n) good.push("Your impressions matched what the patients turned out to have, every time.");
   else if (correct.length) good.push(`You were right about what was going on with ${correct.length === 1 ? name(correct[0]) : `${say(correct.length)} of your patients`}.`);
-  if (!died.length && !calls.some((c) => c.rating.unstable)) good.push("Everyone was handed over stable.");
-  if (!noReport.length && n) good.push("Your handoff reports were given at the bedside, which the receiving staff notice.");
+  if (!died.length && !calls.some((c) => c.rating.unstable) && !calls.some((c) => c.disposition)) good.push("Everyone was handed over stable.");
+  if (!noReport.length && calls.some((c) => c.handoff)) good.push("Your handoff reports were given at the bedside, which the receiving staff notice.");
   if (calls.every((c) => !c.rating.gaps.some((gp) => gp.endsWith("not measured")))) good.push("A full set of vitals is on every chart.");
   if (!thin.length) good.push("Your assessments are written up well enough that I could follow your thinking.");
   if (!good.length) good.push(pick(["You showed up and ran the calls, and that counts for something early on.",

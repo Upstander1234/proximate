@@ -33,7 +33,7 @@ export const MEDICAL_MENU = [
   // meter is the mental status in front of them, which is what the rest of this group is about.
   // It is not where the blood came from (that would be the cuff-under-circulation reasoning this
   // menu already rejects below).
-  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "avpu", "look", "pupils", "skin", "gluc"] },
+  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "avpu", "look", "pupils", "skin", "fast", "gluc"] },
   // Open it, clear what is in it, then hold it open with a device.
   // In the order you would do them: open it by hand, roll them so it stays open and drains by
   // itself, suction what will not drain, then an adjunct to hold it without your hands.
@@ -44,7 +44,7 @@ export const MEDICAL_MENU = [
   // The cuff goes round the arm, then the bell into the crook of the elbow. SpO2
   // sits under breathing and the cuff under circulation because that is where each
   // belongs in the survey, not because of what the device looks like.
-  { id: "med_circulation", label: "Circulation", ids: ["cuff", "steth"] },
+  { id: "med_circulation", label: "Circulation", ids: ["carotid", "cuff", "steth"] },
   // The detailed exam comes after the primary survey, which is where it sits in
   // the menu: once airway, breathing and circulation have each been looked at. It
   // is loose rather than a group, because it already opens into its own regions

@@ -175,7 +175,7 @@ export function reviewCareReport(text, record = {}) {
     : /\b(female|woman|lady|yof\b)/i.test(s) ? "female" : null;
   if (record.sex) {
     if (!sexWord) add(missing, "sex", "The chart does not say whether the patient was male or female.");
-    else if (sexWord !== record.sex) add(wrong, "sex", `Charted ${sexWord}, the patient was ${record.sex}.`);
+    else if (sexWord !== ({ man: "male", woman: "female" }[record.sex] ?? record.sex)) add(wrong, "sex", `Charted ${sexWord}, the patient was ${record.sex}.`);
     else carried.push("sex");
   }
 
@@ -238,7 +238,13 @@ export function reviewCareReport(text, record = {}) {
   for (const [what, why] of outOfOrder(told)) add(wrong, what, why);
 
   // Where the patient went. A chart with no disposition is not a chart.
-  if (record.hospital && !s.toLowerCase().includes(String(record.hospital).toLowerCase().split(" ")[0])) {
+  if (record.disposition === "refused") {
+    if (/\b(refus\w*|against medical advice|ama|declined)\b/i.test(s)) carried.push("disposition");
+    else add(missing, "disposition", "The chart does not say the patient refused transport.");
+  } else if (record.disposition === "deceased") {
+    if (/\b(dead|death|deceased|died|pronounced)\b/i.test(s)) carried.push("disposition");
+    else add(missing, "disposition", "The chart does not record the death.");
+  } else if (record.hospital && !s.toLowerCase().includes(String(record.hospital).toLowerCase().split(" ")[0])) {
     add(missing, "disposition", "The chart does not say where the patient was taken.");
   } else if (record.hospital) carried.push("disposition");
 
