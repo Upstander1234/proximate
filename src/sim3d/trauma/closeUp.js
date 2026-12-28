@@ -10,7 +10,7 @@ const EYE_UP = 0.42, EYE_OUT = 0.26, ELBOW_UP = 0.17, ELBOW_OUT = 0.36, ELBOW_AP
 
 export function createCloseUp({ scene, canvas, handsOn, signal }) {
   const cam = new FreeCamera("traumaClose", new Vector3(0, 1, 0), scene);
-  cam.minZ = 0.02; cam.fov = 0.8;
+  cam.minZ = 0.22; cam.fov = 0.8; // a table or a sofa arm right under the eyes is not drawn over the work
   let tool = null, before = null, locked = false, lastT = 0, view = null;
 
   function frame(site) {

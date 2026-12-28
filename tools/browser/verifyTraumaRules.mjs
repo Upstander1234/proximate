@@ -1,7 +1,8 @@
 // verifyTraumaRules.mjs: the hands-on trauma rules (src/sim3d/trauma/rules.js) in plain node, and
 // that the procedures they lead to still stop the bleeding on a real case.
 //   node tools/browser/verifyTraumaRules.mjs
-import { bleedingWounds, packable, createHold, createPacking, pushesToFill, FIRM } from "../../src/sim3d/trauma/rules.js";
+import { bleedingWounds, packable, createHold, createPacking, pushesToFill, createTourniquet, FIRM } from "../../src/sim3d/trauma/rules.js";
+import { giveDose } from "../../src/physiology.js";
 import { createPatientRuntime } from "../../src/sim3d/call/patientRuntime.js";
 
 let pass = 0, fail = 0;
@@ -42,5 +43,29 @@ for (const id of ["directPressure", "pack"]) {
   for (let i = 0; i < 50; i++) r.update(0.1);
   check(`${id} slows the bleeding in the engine`, r.patient.activeBleedRate < before, `${before} to ${r.patient.activeBleedRate}`);
 }
+// Circles of the mouse, `turns` of them.
+const circles = (t, turns) => { for (let a = 0; a <= turns * 2 * Math.PI + 1e-9; a += Math.PI / 16) t.wind(10 * Math.cos(a), 10 * Math.sin(a)); };
+const put = (d, pull, turns) => { const t = createTourniquet(); t.wrap(d, 0.24); t.pull(pull); t.grab(); circles(t, turns); return t; };
+let q = put(0.1, 400, 1.5);
+check("a tight strap high above the wound closes in a turn and a half", q.occluding);
+q.release();
+check("let go along the limb, the rod clips", q.locked && q.occluding);
+q = put(0.1, 400, 1.25);
+q.release();
+check("let go across the limb, it spins back and bleeds again", !q.locked && q.angle === 0 && !q.occluding);
+check("a slack strap runs the rod out first", !put(0.1, 0, 4).occluding);
+check("below the wound does nothing", !put(-0.08, 400, 2).occluding);
+check("over the wound does nothing", !put(0.01, 400, 2).occluding);
+q = createTourniquet(); q.wrap(0.1, 0.24); q.pull(400); q.grab();
+for (let i = 0; i < 200; i++) q.wind(i % 2 ? 10 : -10, 0);
+check("sawing back and forth winds nothing", q.angle === 0, `${q.angle}`);
+
+const r = createPatientRuntime("fall");
+r.arrive();
+for (let i = 0; i < 100; i++) r.update(0.1);
+const b0 = r.patient.activeBleedRate;
+giveDose(r.state, { id: "tq", at: r.state.t, location: "legR" });
+for (let i = 0; i < 50; i++) r.update(0.1);
+check("a tourniquet stops that limb's bleeding and no other", r.patient.activeBleedRate < b0 && r.patient.activeBleedRate > 0, `${b0} to ${r.patient.activeBleedRate}`);
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
