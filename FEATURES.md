@@ -84,3 +84,4 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## Repo
 
 - Stray files removed from the top of the repo (old `CLAUDE.md` backup, one-off scripts, lint output, `temp/`).
+- The full 3D call check (`tools/browser/verifyCallLoop.mjs`) passes from dispatch to the filed care report, and the partner steers correctly on a slow or fast-forwarded frame.

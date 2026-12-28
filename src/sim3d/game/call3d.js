@@ -1504,15 +1504,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     if (foot.active) { keys.clear(); veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; wheel.reset(); }
     // The partner overwrites the inputs the keys just wrote, so the two can never
-    // fight over the wheel.
-    if (partnerDriver) {
-      wheel.reset();
-      const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix());
-      for (let i = 0; i < n; i++) {
+    // fight over the wheel. They look at the road again before every physics step: steering
+    // once a frame from one old position drove the truck off the road on a slow device.
+    if (partnerDriver) wheel.reset();
+    for (let i = 0; i < n; i++) {
+      if (partnerDriver) {
+        const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.computeWorldMatrix(true));
         partnerDriver.update(1 / 60, { x: chassis.position.x, z: chassis.position.z, yaw: Math.atan2(f.x, f.z) }, traffic?.cars);
       }
+      veh.step(1 / 60); pe._step(1 / 60);
     }
-    for (let i = 0; i < n; i++) { veh.step(1 / 60); pe._step(1 / 60); }
     if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
     third.update(n / 60);
     pushCot();
