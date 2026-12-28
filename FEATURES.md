@@ -73,6 +73,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero dispatch story screen has a modeled 3D room (console desks with monitors, task chairs, wall map displays, back desk).
 - The Zero-To-Hero hospital story screen has a modeled 3D room (curtained bays, hand rail, parked stretcher, nurses station with window).
 - The Zero-To-Hero hospital_bay story screen has a modeled 3D room (covered bay with two ambulances, cots, glass wall, posts and doors).
+- The Zero-To-Hero lecture_hall story screen has a modeled 3D room (tiered rows of desks and seats, windows, stage with screen, lectern and projector).
 
 ## 3D world
 

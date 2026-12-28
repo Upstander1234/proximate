@@ -27,3 +27,4 @@ and falls back to the 2D picture when it returns null.
 | dispatch | dispatch.glb | first pass: console desks with monitors, task chairs, wall map displays, back desk |
 | hospital | hospital.glb | first pass: curtained bays, hand rail, parked stretcher, nurses station with window |
 | hospital_bay | hospital_bay.glb | first pass: covered bay with two ambulances, cots, glass wall, posts and doors |
+| lecture_hall | lecture_hall.glb | first pass: tiered rows of desks and seats, windows, stage with screen, lectern and projector |
