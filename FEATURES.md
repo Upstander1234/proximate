@@ -147,6 +147,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The rec center story scene has modeled gym equipment at real size: treadmills with consoles and rails, a power rack with a loaded barbell, a dumbbell rack, a bench, kettlebells and mats (`tools/blender/gym_kit.py`).
 - The lecture hall story scene has modeled auditorium seats with headrests, armrests and standards.
 - The grocery story scene has modeled products on the shelves (cans, bottles, jars, boxes, cartons, bags), price rails, a shopping cart and an aisle sign.
+- The mall story scene has modeled mannequins in the shop window, Poly Haven (CC0) benches and planter boxes.
 
 ## 3D world
 

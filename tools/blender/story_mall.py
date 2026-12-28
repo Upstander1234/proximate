@@ -2,6 +2,7 @@
 #   blender -b -P tools/blender/story_mall.py -- [--preview out.png]
 # Writes public/models/story/mall.glb. Real dimensions: concourse 6.5 m wide, 5 m high, shopfronts 3.2 m of glass under a 1.2 m header,
 # mannequins 1.8 m, bench 1.8 m, planters 0.5 m, skylight 4 x 3 m, entrance doors 2 x 2.4 m.
+import math
 import os
 import random
 import sys
@@ -9,7 +10,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, cyl, export, join, material, mats, out_path, preview, reset_scene, shell  # noqa: E402
+from story_common import PREVIEW, polyhaven, tube, box, cam_marker, cyl, export, join, material, mats, out_path, preview, reset_scene, shell  # noqa: E402
 
 reset_scene()
 rng = random.Random(9)
@@ -49,17 +50,27 @@ for i in range(6):
     y0 = 2.0 + i * 4.2
     parts += shop(f"ShopL{i}", -1, y0, y0 + 4.0, m[f"sign{i % 4}"])
     parts += shop(f"ShopR{i}", +1, y0 + 1.0, y0 + 5.0, m[f"sign{(i + 2) % 4}"])
-# the left lead shop shows five mannequins 1.8 m tall in the window
-for i in range(5):
-    y = 2.6 + i * 0.7
-    x = -W / 2 - 0.9
-    parts.append(cyl(f"ManBody{i}", x, y, 0.8, 1.55, 0.17, rng.choice(clothes), 10))
-    parts.append(cyl(f"ManLegs{i}", x, y, 0.0, 0.8, 0.14, m["c3"], 10))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=12, ring_count=8, radius=0.11, location=(x, y, 1.68))
+# the left lead shop shows five mannequins 1.8 m tall in the window: base plate, legs, hips, torso with shoulders, arms, neck, head
+def mannequin(tag, x, y, cloth, yaw=0.0):
+    p = [cyl(f"{tag}Base", x, y, 0, 0.02, 0.22, m["iron"], 16), cyl(f"{tag}Pole", x, y, 0.02, 0.45, 0.018, m["iron"], 8)]
+    for sx in (-1, 1):
+        p.append(tube(f"{tag}Leg{sx}", (x + sx * 0.09, y, 0.45), (x + sx * 0.09, y, 0.95), 0.055, m["man"], 10))
+        p.append(tube(f"{tag}Arm{sx}", (x + sx * 0.21, y, 1.5), (x + sx * 0.27, y + 0.05, 1.05), 0.04, m["man"], 8))
+    p.append(box(f"{tag}Hips", x - 0.16, x + 0.16, y - 0.1, y + 0.1, 0.9, 1.05, cloth, 0.05))
+    p.append(box(f"{tag}Torso", x - 0.17, x + 0.17, y - 0.095, y + 0.095, 1.05, 1.5, cloth, 0.06))
+    p.append(box(f"{tag}Shoulders", x - 0.22, x + 0.22, y - 0.08, y + 0.08, 1.4, 1.52, cloth, 0.05))
+    p.append(cyl(f"{tag}Neck", x, y, 1.5, 1.6, 0.05, m["man"], 10))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=10, radius=0.11, location=(x, y, 1.69))
     h = bpy.context.active_object
-    h.name = f"ManHead{i}"
+    h.name = f"{tag}Head"
+    h.scale = (0.85, 1.0, 1.2)
     h.data.materials.append(m["man"])
-    parts.append(h)
+    p.append(h)
+    return p
+
+
+for i in range(5):
+    parts += mannequin(f"Man{i}", -W / 2 - 0.9, 2.6 + i * 0.7, rng.choice(clothes))
 # clothes rails in the right-side shops
 for i in range(4):
     y = 4.0 + i * 4.2
@@ -69,14 +80,10 @@ for i in range(4):
 # skylights 4 x 3 m, bench 1.8 m, planters
 for i, y in enumerate((6.0, 17.0)):
     parts.append(box(f"Skylight{i}", -2.0, 2.0, y, y + 3.0, H - 0.02, H, m["sky"], 0))
-bx, by = -W / 2 + 0.9, 7.0
-parts.append(box("BenchSeat", bx - 0.25, bx + 0.25, by - 0.9, by + 0.9, 0.43, 0.47, m["wood"], 0.01))
-parts.append(box("BenchBack", bx - 0.27, bx - 0.23, by - 0.9, by + 0.9, 0.5, 0.88, m["wood"], 0.01))
-for yy in (by - 0.8, by + 0.8):
-    parts.append(box("BenchLeg", bx - 0.25, bx + 0.25, yy - 0.025, yy + 0.025, 0, 0.43, m["iron"], 0))
+polyhaven("painted_wooden_bench", -W / 2 + 0.9, 7.0, yaw=-math.pi / 2, width=1.2)   # Poly Haven, CC0
+polyhaven("painted_wooden_bench", W / 2 - 0.9, 15.5, yaw=math.pi / 2, width=1.2)
 for i, (x, y) in enumerate(((-W / 2 + 0.5, 2.0), (W / 2 - 0.6, 9.0), (W / 2 - 0.6, 13.5), (-W / 2 + 0.7, 14.0), (W / 2 - 0.6, 22.0), (-W / 2 + 0.6, 23.0))):
-    parts.append(cyl(f"Pot{i}", x, y, 0, 0.5, 0.25, m["pot"], 12))
-    parts.append(cyl(f"Plant{i}", x, y, 0.5, 1.2, 0.35, m["plant"], 8))
+    polyhaven(("planter_box_01", "planter_box_02", "planter_box_03")[i % 3], x, y, height=0.55)
 # entrance doors at the far end, 2 x 2.4 m, with a canopy sign
 parts.append(box("DoorFrame", -1.2, 1.2, D - 0.1, D, 0, 2.5, m["frame"], 0))
 parts.append(box("DoorGlass", -1.0, 1.0, D - 0.06, D - 0.04, 0, 2.4, m["glass"], 0))
