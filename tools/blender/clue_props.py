@@ -733,6 +733,189 @@ def stock_plain():
     return parts
 
 
+# ---- the mirrored medicine cabinet over the basin ----------------------------------------------
+# Same arrangement as the kitchen unit: a hollow case, its door a separate file the game swings, and
+# one file of contents per mirrorCabinet line. What that line names goes on the MIDDLE shelf, which
+# is about level with a standing eye; toiletries fill the other two.
+
+MC_W, MC_D, MC_H = 0.44, 0.16, 0.6
+MC_T = 0.012
+MC_LOW, MC_MID, MC_HIGH = MC_T, 0.212, 0.412    # the three surfaces things stand on
+
+
+def med_cabinet():
+    """A 440 by 160 by 600 mm single-door wall cabinet, door off. [A, walkUpPlan.js's footprint]"""
+    case, inner = material("mc_case", "#D9DEE0"), material("mc_inner", "#EDF0F1")
+    hw, back, front, t = MC_W / 2, -MC_D / 2, MC_D / 2, MC_T
+    return [
+        slab("back", -hw + t, hw - t, back, back + 0.006, t, MC_H - t, inner),
+        slab("bottom", -hw, hw, back, front, 0, t, case),
+        slab("top", -hw, hw, back, front, MC_H - t, MC_H, case),
+        slab("sideA", -hw, -hw + t, back, front, t, MC_H - t, case),
+        slab("sideB", hw - t, hw, back, front, t, MC_H - t, case),
+        slab("shelfA", -hw + t, hw - t, back + 0.006, front - 0.008, MC_MID - 0.008, MC_MID, inner),
+        slab("shelfB", -hw + t, hw - t, back + 0.006, front - 0.008, MC_HIGH - 0.008, MC_HIGH, inner),
+    ]
+
+
+def med_cabinet_door():
+    """The mirrored door, 436 by 596 by 18 mm, pull on its opening edge. The "mirror" is flat color
+    with two glints: a real reflection costs a second render of the room, which a phone cannot
+    spare. Hinged on the game's -x side, which is Blender +X, so the pull is at -X."""
+    frame, glass, glint = material("mc_frame", "#D9DEE0"), material("mc_glass", "#A9C0CC"), \
+        material("mc_glint", "#E4EFF4")
+    parts = [slab("door", -0.218, 0.218, -0.009, 0.009, 0.002, 0.598, frame, bevel=0.003),
+             slab("glass", -0.2, 0.2, 0.009, 0.01, 0.02, 0.58, glass),
+             slab("pull", -0.214, -0.202, 0.009, 0.022, 0.06, 0.13, material("mc_pull", "#6F7478"))]
+    for x, z, length in ((0.045, 0.43, 0.2), (0.0, 0.39, 0.11)):
+        parts.append(tube("glint", (x - length * 0.3, 0.0103, z - length / 2), (x + length * 0.3, 0.0103, z + length / 2),
+                          0.0022, glint, verts=4))
+    return parts
+
+
+def vial(x, y, z, scale=1.0, cap=True, label="#F2EFE6", band=None):
+    """An amber pharmacy vial, 38 by 86 mm at scale 1. [A, pill_bottle above]"""
+    r, h = 0.019 * scale, 0.072 * scale
+    parts = [cyl("vial", r, h, material("mc_amber", "#E0A84C"), (x, y, z + h / 2), verts=12),
+             cyl("vlabel", r + 0.0006, h * 0.52, material("mc_label", label), (x, y, z + h * 0.45), verts=12)]
+    if band:
+        parts.append(cyl("vband", r + 0.001, h * 0.14, material("mc_band", band), (x, y, z + h * 0.62), verts=12))
+    if cap:
+        parts.append(cyl("vcap", r * 1.05, 0.012 * scale, material("mc_cap", "#F4F3EE"), (x, y, z + h + 0.006 * scale), verts=12))
+    return parts
+
+
+def med_box(x, y, z, color, band, w=0.085, h=0.055, opened=False, yaw=0.0):
+    """A supermarket tablet box, face to the room; opened, its end flap stands up and a strip shows."""
+    a, b = material("mc_box", color), material("mc_boxband", band)
+    parts = [slab("mbox", -w / 2, w / 2, -0.016, 0.016, 0, h, a),
+             slab("mface", -w / 2 + 0.006, w / 2 - 0.006, 0.016, 0.017, h * 0.35, h * 0.68, b)]
+    if opened:
+        parts += [slab("flap", -w / 2, -w / 2 + 0.003, -0.016, 0.016, h, h + 0.028, a),
+                  slab("strip", -w / 2 + 0.008, -w / 2 + 0.048, -0.004, 0.0, h - 0.004, h + 0.03,
+                       material("mc_foil", "#B8BCC0"))]
+    return moved(parts, x, y, z, yaw)
+
+
+def paste_tube(x, y, z, color, cap="#F4F3EE", yaw=0.3):
+    """A squeezed tube lying down: flat at the crimp, round at the cap."""
+    a = material("mc_tube", color)
+    return moved([slab("crimp", -0.07, -0.02, -0.022, 0.022, 0, 0.008, a, bevel=0.002),
+                  cyl("tbody", 0.015, 0.085, a, (0.022, 0, 0.015), "x", verts=10),
+                  cyl("tcap", 0.01, 0.018, material("mc_tcap", cap), (0.073, 0, 0.015), "x", verts=8)],
+                 x, y, z, yaw)
+
+
+def toiletries():
+    """What every bathroom cabinet holds, kept off the middle shelf."""
+    cup, white, blue, green = material("mc_cup", "#7FA7B8"), material("mc_white", "#F4F3EE"), \
+        material("mc_blue", "#2C5FA8"), material("mc_green", "#3F9A72")
+    parts = [cyl("cup", 0.032, 0.085, cup, (-0.15, 0.0, MC_LOW + 0.0425), verts=12),
+             tube("brushA", (-0.157, 0, MC_LOW + 0.05), (-0.176, -0.01, MC_LOW + 0.17), 0.0045, blue, verts=5),
+             tube("brushB", (-0.143, 0, MC_LOW + 0.05), (-0.125, 0.008, MC_LOW + 0.168), 0.0045, green, verts=5)]
+    parts += paste_tube(0.02, 0.01, MC_LOW, "#E8E6E0", "#C8312B")
+    parts += [cyl("soap", 0.028, 0.12, material("mc_can", "#35586B"), (0.155, -0.02, MC_HIGH + 0.06), verts=12),
+              cyl("soapcap", 0.022, 0.022, white, (0.155, -0.02, MC_HIGH + 0.131), verts=12),
+              cyl("swabs", 0.036, 0.06, white, (-0.14, -0.01, MC_HIGH + 0.03), verts=14),
+              cyl("swablid", 0.037, 0.008, blue, (-0.14, -0.01, MC_HIGH + 0.064), verts=14)]
+    return parts
+
+
+def med_oxycodone():
+    """"A pharmacy bottle in his name: oxycodone 5 mg ... Four left.\""""
+    return vial(0.0, 0.035, MC_MID, 1.15)
+
+
+def med_sevelamer():
+    """"A pharmacy bottle: sevelamer ... nearly full.\" A large white-capped bottle."""
+    return vial(0.0, 0.025, MC_MID, 1.7)
+
+
+def med_prednisone():
+    """"A prednisone pack with four days punched out, and azithromycin dispensed on Tuesday.\""""
+    foil, pill, hole = material("mc_pack", "#C9CDD1"), material("mc_pill", "#F4F3EE"), material("mc_hole", "#4A4D50")
+    pack = [slab("pack", -0.05, 0.05, -0.003, 0.003, 0, 0.095, foil, bevel=0.002)]
+    for i in range(3):
+        for k in range(4):
+            gone = i == 2 or (i == 1 and k == 3)    # the first days, off the top
+            pack.append(cyl("dose", 0.008, 0.002, hole if gone else pill,
+                            (-0.033 + 0.022 * k, 0.0038, 0.02 + 0.027 * i), "y", verts=8))
+    return moved(pack, -0.06, 0.03, MC_MID, 0.1, math.radians(12)) + vial(0.075, 0.03, MC_MID)
+
+
+def med_digoxin():
+    """"Digoxin, dispensed eight days ago, and the cap is not on it.\""""
+    cap, pill = material("mc_cap", "#F4F3EE"), material("mc_tab", "#F2D9A8")
+    parts = vial(-0.01, 0.03, MC_MID, cap=False)
+    parts.append(cyl("mouth", 0.0165, 0.002, material("mc_hole", "#4A3018"), (-0.01, 0.03, MC_MID + 0.0725), verts=12))
+    parts.append(cyl("offcap", 0.02, 0.012, cap, (0.055, 0.045, MC_MID + 0.006), verts=12))
+    for x, y in ((0.025, 0.055), (0.04, 0.025), (-0.045, 0.058)):
+        parts.append(cyl("tab", 0.0055, 0.004, pill, (x, y, MC_MID + 0.002), verts=8))
+    return parts
+
+
+def med_painkillers():
+    """"Paracetamol and ibuprofen, both boxes open on the shelf ... Nothing prescription.\""""
+    return med_box(-0.065, 0.03, MC_MID, "#F4F3EE", "#2C5FA8", opened=True, yaw=0.12) \
+        + med_box(0.055, 0.035, MC_MID, "#F4F3EE", "#C8312B", opened=True, yaw=-0.18)
+
+
+def med_pharmacy_bag():
+    """"A pharmacy bag at the back of the shelf, stapled shut, her name and a date on the label.\""""
+    paper, white, ink, steel = material("mc_bag", "#C8A876"), material("mc_label", "#F4F3EE"), \
+        material("mc_ink", "#2B2F33"), material("mc_staple", "#B8BCC0")
+    return [slab("bag", -0.065, 0.065, -0.055, -0.015, MC_MID, MC_MID + 0.13, paper, bevel=0.008),
+            slab("fold", -0.065, 0.065, -0.036, -0.012, MC_MID + 0.118, MC_MID + 0.15, paper, bevel=0.003),
+            slab("staple", -0.012, 0.012, -0.012, -0.011, MC_MID + 0.132, MC_MID + 0.137, steel),
+            slab("label", -0.045, 0.045, -0.015, -0.014, MC_MID + 0.04, MC_MID + 0.095, white),
+            slab("name", -0.035, 0.025, -0.014, -0.0134, MC_MID + 0.074, MC_MID + 0.082, ink),
+            slab("date", -0.035, 0.0, -0.014, -0.0134, MC_MID + 0.054, MC_MID + 0.06, ink)]
+
+
+def med_ibuprofen_gel():
+    """"Ibuprofen from the supermarket and a tube of gel squeezed from the middle.\""""
+    return med_box(-0.07, 0.03, MC_MID, "#F4F3EE", "#C8312B", opened=True, yaw=0.15) \
+        + paste_tube(0.07, 0.03, MC_MID, "#2F8F6B", yaw=-0.35)
+
+
+def med_oncology():
+    """"Ondansetron and oxycodone, both from an oncology pharmacy ...\" The same label on both."""
+    return vial(-0.04, 0.035, MC_MID, band="#7A4FA0") + vial(0.04, 0.03, MC_MID, band="#7A4FA0")
+
+
+def med_amlodipine():
+    """"Paracetamol, a cough linctus, and one bottle with a pharmacy label on it: amlodipine ...\""""
+    syrup, white = material("mc_syrup", "#7A3A14"), material("mc_white", "#F4F3EE")
+    parts = med_box(-0.105, 0.025, MC_MID, "#F4F3EE", "#2C5FA8", yaw=0.1)
+    parts += [cyl("linctus", 0.028, 0.105, syrup, (0.0, 0.02, MC_MID + 0.0525), verts=12),
+              cyl("llabel", 0.0287, 0.05, material("mc_llabel", "#D8574A"), (0.0, 0.02, MC_MID + 0.05), verts=12),
+              cyl("neck", 0.012, 0.02, syrup, (0.0, 0.02, MC_MID + 0.115), verts=8),
+              cyl("lcap", 0.015, 0.02, white, (0.0, 0.02, MC_MID + 0.133), verts=8)]
+    return parts + vial(0.09, 0.035, MC_MID)
+
+
+def med_old_oxycodone():
+    """"Oxycodone from a shoulder repair ... Nothing beside it for the constipation.\" Alone."""
+    return vial(0.09, 0.02, MC_MID)
+
+
+def med_plain():
+    """A call with nothing written about this cabinet: a plaster box and a bottle of mouthwash."""
+    parts = med_box(-0.07, 0.0, MC_MID, "#D9A441", "#F4F3EE", h=0.07, yaw=0.08)
+    parts += [cyl("wash", 0.03, 0.12, material("mc_wash", "#4FA8B8"), (0.08, -0.01, MC_MID + 0.06), verts=12),
+              cyl("washcap", 0.018, 0.025, material("mc_white", "#F4F3EE"), (0.08, -0.01, MC_MID + 0.132), verts=10)]
+    return parts
+
+
+MED_STOCK = {
+    f"medcab_{key}": (lambda fn: lambda: fn() + toiletries())(fn) for key, fn in {
+        "oxycodone": med_oxycodone, "sevelamer": med_sevelamer, "prednisone": med_prednisone,
+        "digoxin": med_digoxin, "painkillers": med_painkillers, "pharmacyBag": med_pharmacy_bag,
+        "ibuprofenGel": med_ibuprofen_gel, "oncology": med_oncology, "amlodipine": med_amlodipine,
+        "oldOxycodone": med_old_oxycodone, "plain": med_plain}.items()
+}
+
+
 # Built where they stand in the case, not centered on their own footprint.
 STOCK = {
     "cabinet_coughAndTea": stock_cough_and_tea, "cabinet_saltSubstitute": stock_salt_substitute,
@@ -748,11 +931,12 @@ FURNITURE = {
     "laundryBasket": laundry_basket, "mattress": bare_mattress, "bookshelf": bookshelf, "dresser": dresser,
     "wallCabinet": wall_cabinet, "cabinetDoorL": lambda: cabinet_door(-1),
     "cabinetDoorR": lambda: cabinet_door(1), **STOCK,
+    "medCabinet": med_cabinet, "medCabinetDoor": med_cabinet_door, **MED_STOCK,
 }
 
 
 # Placed by the game in another piece's frame, so their own origin is kept.
-IN_PLACE = {*STOCK, "cabinetDoorL", "cabinetDoorR"}
+IN_PLACE = {*STOCK, *MED_STOCK, "cabinetDoorL", "cabinetDoorR", "medCabinetDoor"}
 
 
 def bake_colors(obj):

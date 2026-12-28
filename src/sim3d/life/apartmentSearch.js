@@ -44,14 +44,14 @@ export const SEARCH_S = 2.5;
 /**
  * Per scenario: what is in or on each searchable place. `what` is the kind of finding, which is
  * what reaches the call's record; `text` is what the crew can see with their own eyes. `stock` names
- * the shelf contents to draw in the kitchen cabinet (world/walkUpPropModels.js). A place with
+ * the shelf contents to draw in the kitchen or mirrored cabinet (world/walkUpPropModels.js). A place with
  * no row holds nothing worth reporting, which is why searching is not a guaranteed answer.
  */
 export const CLUES = {
   od: {
     // The scenario's own impression already says there is a needle on the tile. This is where.
     bathroomFloor: { what: "paraphernalia", text: "A syringe on the tile by his hip, the plunger down, the cap nowhere.", sharps: true },
-    mirrorCabinet: { what: "medications", text: "A pharmacy bottle in his name: oxycodone 5 mg, sixty dispensed eleven days ago. Four left." },
+    mirrorCabinet: { what: "medications", text: "A pharmacy bottle in his name: oxycodone 5 mg, sixty dispensed eleven days ago. Four left.", stock: "oxycodone" },
     coffeeTable: { what: "paraphernalia", text: "A bent spoon, a lighter and a square of torn foil, pushed under the edge of the table." },
     kitchenBin: { what: "paraphernalia", text: "Take-out boxes, and under them an empty blister card with the foil pushed through." },
     backpack: { what: "medications", text: "A blue inhaler and a folded hospital discharge paper from two weeks ago." },
@@ -82,7 +82,7 @@ export const CLUES = {
   // Weakness and a missed dialysis run. The salt substitute is the one that matters: the label says
   // potassium chloride, and nothing in the kitchen says what that is for.
   hyperkalemiaMissedDialysis: {
-    mirrorCabinet: { what: "medications", text: "A pharmacy bottle: sevelamer, one with each meal. Ninety dispensed last month, and it is nearly full." },
+    mirrorCabinet: { what: "medications", text: "A pharmacy bottle: sevelamer, one with each meal. Ninety dispensed last month, and it is nearly full.", stock: "sevelamer" },
     kitchenCabinet: { what: "medications", text: "A tub of salt substitute at the front of the shelf. Potassium chloride, says the label. Three quarters gone.", stock: "saltSubstitute" },
     counter: { what: "treatment", text: "The phone on the counter, screen up. Two missed calls from the dialysis center, both Thursday." },
     diningTable: { what: "lastSeen", text: "Yesterday's take-out, still in the box, and a glass of orange juice gone warm beside it." },
@@ -93,7 +93,7 @@ export const CLUES = {
   // home, which decides what is left to give.
   copdExacerbationCall: {
     backpack: { what: "medications", text: "A blue inhaler in the side pocket, and a discharge paper from a chest admission five weeks ago." },
-    mirrorCabinet: { what: "medications", text: "A prednisone pack with four days punched out, and azithromycin dispensed on Tuesday." },
+    mirrorCabinet: { what: "medications", text: "A prednisone pack with four days punched out, and azithromycin dispensed on Tuesday.", stock: "prednisone" },
     kitchenCabinet: { what: "medications", text: "Three more inhalers pushed to the back of the shelf. All of them rattle empty.", stock: "emptyInhalers" },
     crate: { what: "treatment", text: "An oxygen concentrator beside the chair, hose coiled on top, the dial still set at two liters." },
     kitchenBin: { what: null, text: "Tins and a cereal box. Nothing else in it." },
@@ -103,7 +103,7 @@ export const CLUES = {
   // the same month, is the find: somebody changed the dose and both are still in the drawer.
   symptomaticBradycardia: {
     dresser: { what: "medications", text: "Metoprolol, dispensed this month. Under it an older bottle of the same drug at half the strength, dispensed three weeks before." },
-    mirrorCabinet: { what: "medications", text: "Digoxin, dispensed eight days ago, and the cap is not on it." },
+    mirrorCabinet: { what: "medications", text: "Digoxin, dispensed eight days ago, and the cap is not on it.", stock: "digoxin" },
     counter: { what: "lastSeen", text: "A phone on the counter with three missed calls from the same number, all this morning." },
     kitchenCabinet: { what: null, text: "Tea, soup tins, a box of crackers.", stock: "teaSoupCrackers" },
   },
@@ -112,7 +112,7 @@ export const CLUES = {
   // What it says is how long this has been going on, which is the thing her family's account is
   // worth checking against.
   respArrest: {
-    mirrorCabinet: { what: "medications", text: "Paracetamol and ibuprofen, both boxes open on the shelf and nearly through. Nothing prescription." },
+    mirrorCabinet: { what: "medications", text: "Paracetamol and ibuprofen, both boxes open on the shelf and nearly through. Nothing prescription.", stock: "painkillers" },
     kitchenBin: { what: "medications", text: "Four blister cards pushed through, on top of the rest of the week." },
     diningTable: { what: "lastSeen", text: "A delivery from yesterday, the bag still stapled shut, and the receipt under it." },
     counter: { what: "lastSeen", text: "Her phone face up. The screen wakes: messages from this morning, none of them answered." },
@@ -127,7 +127,7 @@ export const CLUES = {
   // player's problem.
   hypothyroidSluggish: {
     dresser: { what: "medications", text: "Levothyroxine, ninety dispensed five months ago. The bottle is nearly full and there is no newer one behind it." },
-    mirrorCabinet: { what: "medications", text: "A pharmacy bag at the back of the shelf, stapled shut, her name and a date on the label." },
+    mirrorCabinet: { what: "medications", text: "A pharmacy bag at the back of the shelf, stapled shut, her name and a date on the label.", stock: "pharmacyBag" },
     diningTable: { what: "lastSeen", text: "A meal brought in and left with the lid still on, and a mug of tea gone cold beside it." },
     kitchenCabinet: { what: null, text: "Tins, a bag of flour, a half-used box of stock cubes.", stock: "tinsFlourStock" },
   },
@@ -136,7 +136,7 @@ export const CLUES = {
   // he says he took ibuprofen this morning and it barely touched it, and that is what is in the
   // cabinet. A call where the search turns up nothing alarming is a call worth having.
   chronicBackPain: {
-    mirrorCabinet: { what: "medications", text: "Ibuprofen from the supermarket and a tube of gel squeezed from the middle. Both well used." },
+    mirrorCabinet: { what: "medications", text: "Ibuprofen from the supermarket and a tube of gel squeezed from the middle. Both well used.", stock: "ibuprofenGel" },
     dresser: { what: "medications", text: "Cyclobenzaprine, thirty dispensed last year, nine left." },
     crate: { what: "treatment", text: "A heat pad plugged in beside the couch, the cord running under it, the dial at its highest setting." },
     kitchenCabinet: { what: null, text: "Shelves of tins and a jar of coffee.", stock: "tinsCoffee" },
@@ -146,7 +146,7 @@ export const CLUES = {
   // being treated and roughly when, which is the half of her story the hospital will want and the
   // half her daughter is least likely to have right.
   pleuralEffusionCall: {
-    mirrorCabinet: { what: "medications", text: "Ondansetron and oxycodone, both from an oncology pharmacy, dispensed three weeks ago." },
+    mirrorCabinet: { what: "medications", text: "Ondansetron and oxycodone, both from an oncology pharmacy, dispensed three weeks ago.", stock: "oncology" },
     dresser: { what: "medications", text: "A short course of dexamethasone with two days punched out." },
     diningTable: { what: "lastSeen", text: "Food brought round and barely touched, pushed to the far side of the table." },
     kitchenCabinet: { what: null, text: "Tinned soup and crackers, most of it unopened.", stock: "soupCrackers" },
@@ -157,7 +157,7 @@ export const CLUES = {
   // is not going to make.
   covidPneumonia: {
     crate: { what: "treatment", text: "A fingertip oximeter on the arm of the chair, still in its box with the leaflet folded back." },
-    mirrorCabinet: { what: "medications", text: "Paracetamol, a cough linctus, and one bottle with a pharmacy label on it: amlodipine, dispensed last month." },
+    mirrorCabinet: { what: "medications", text: "Paracetamol, a cough linctus, and one bottle with a pharmacy label on it: amlodipine, dispensed last month.", stock: "amlodipine" },
     kitchenCabinet: { what: "medications", text: "Three test kits on the shelf, two of them used and face up.", stock: "testKits" },
     diningTable: { what: "lastSeen", text: "Food half eaten and left, and a receipt from three days ago under the box." },
     kitchenBin: { what: null, text: "Tissues and packaging. Nothing with a label on it." },
@@ -166,7 +166,7 @@ export const CLUES = {
   // Belly pain and vomiting. An opioid bottle with nothing in the cabinet to go with it, and an old
   // operation on the discharge paper, are both worth saying out loud at the hospital.
   bowelObstruction: {
-    mirrorCabinet: { what: "medications", text: "Oxycodone from a shoulder repair, dispensed in the spring and still half full. Nothing beside it for the constipation." },
+    mirrorCabinet: { what: "medications", text: "Oxycodone from a shoulder repair, dispensed in the spring and still half full. Nothing beside it for the constipation.", stock: "oldOxycodone" },
     dresser: { what: "medications", text: "An ondansetron packet with two of the eight gone." },
     diningTable: { what: "lastSeen", text: "A meal barely started and pushed away, and a bowl beside the chair." },
     kitchenCabinet: { what: null, text: "Shelves of tins and a bag of rice.", stock: "tinsRice" },

@@ -32,7 +32,7 @@ export const MODELS = {
   kitchenBin: ["library/furniture/trashcan", 0, 1],                 // 16%
   toilet: ["library/furniture/toilet", 0, 1],                       // 15%
   vanity: ["library/furniture/bathroomSink", 180, 1],               //  9%  a basin on a pedestal, tap to the wall
-  mirrorCab: ["library/furniture/bathroomCabinet", 0, 1],           // 23%  the cabinet, not bathroomMirror: it opens
+  mirrorCab: ["clues/medCabinet", 0, 1],        //  0%, open-fronted; its door is MED_CABINET below
   tub: ["library/furniture/bathtub", 90, 1],                        //  4%
   bathMat: ["library/furniture/rugDoormat", 90, 1],                 // 15%
   couch: ["library/furniture/loungeDesignSofa", 0, 1],              // 10%
@@ -58,14 +58,15 @@ export const MODELS = {
 };
 
 /**
- * The kitchen wall cabinet's moving parts and its contents (./walkUpProps.js hangs them). It is the
- * one piece with an inside. The doors overlay the front of the case, hinged at its outer edges; the
+ * The kitchen wall cabinet's moving parts and its contents (./walkUpProps.js hangs them). The doors overlay the front of the case, hinged at its outer edges; the
  * one on the -x side already hangs open, as the piece's own look line says, and "Open it" swings
  * both. Angles in degrees. What is on the shelves is the file named by this call's own
  * kitchenCabinet row (`stock` in life/apartmentSearch.js), or plain crockery where there is none.
+ * `stock` here is the start of those files' names.
  */
 export const CABINET = {
   id: "cabinet",
+  stock: "cabinet",
   doors: [
     { file: "clues/cabinetDoorL", hinge: -1, ajar: 40, open: 105 },
     { file: "clues/cabinetDoorR", hinge: 1, ajar: 0, open: 105 },
@@ -73,7 +74,17 @@ export const CABINET = {
   doorW: 0.6, doorT: 0.018,
   degPerSec: 260,
 };
-export const cabinetStockFile = (clue) => `clues/cabinet_${clue?.stock ?? "plain"}`;
+/** The mirrored cabinet over the basin, the same way: "the door not quite shut", and "Open it" swings it. */
+export const MED_CABINET = {
+  id: "mirrorCab",
+  stock: "medcab",
+  doors: [{ file: "clues/medCabinetDoor", hinge: -1, ajar: 14, open: 105 }],
+  doorW: 0.44, doorT: 0.018,
+  degPerSec: 260,
+};
+/** The pieces with an inside. */
+export const CABINETS = [CABINET, MED_CABINET];
+export const cabinetStockFile = (clue, cabinet = CABINET) => `clues/${cabinet.stock}_${clue?.stock ?? "plain"}`;
 
 /**
  * The pieces that keep their box, and why. None does now; a new piece with nothing to draw it goes
@@ -104,9 +115,7 @@ export const BOXES = {};
  * `when` is what has to have happened before it can be seen:
  *   sight  in plain view from the moment the crew walk in
  *   found  only once that place has actually been gone through
- * There is no "while the door stands open" here: the kitchen cabinet's shelves are CABINET above,
- * and the mirrored cabinet is still a shut case, so what the crew find in it is put down where a
- * medic would put it, which is the piece below, and that is what `host` is for.
+ * What is inside the two cabinets is not here: their shelves are CABINETS above.
  * Nothing here reports a finding or writes to the record: the search rules own that, and these are
  * only the objects. They are not pickable either, so looking at a flat is unchanged.
  */
@@ -153,9 +162,6 @@ export const CLUE_PROPS = {
     { file: "clues/receipt", at: [-0.22, 0.74, 0.08], yaw: 8, when: "sight" },
     { file: "clues/takeoutBox", at: [0.15, 0.74, -0.02], yaw: -12, when: "sight" },
   ],
-  // "A pharmacy bottle in his name": out of the mirrored cabinet and stood on the basin's ledge,
-  // once somebody has actually gone through the cabinet.
-  mirrorCabinet: [{ file: "clues/pillBottle", host: "vanity", at: [-0.11, 0.78, 0.19], yaw: 0, when: "found" }],
   // "an empty blister card with the foil pushed through": out from under the take-out boxes and
   // put down on the lid, only once somebody has gone through the bin. The model's top is shut, so
   // a card any lower is inside it and cannot be seen.
