@@ -1,23 +1,341 @@
-// radio/: the field crews and what they say. STAND-IN: a dispatched unit acknowledges, drives to
-// the address and reports on scene. Replace this file, keeping the contract:
-// attachCrews(dispatch, { rng }) -> { say(unitId, text, t), step(t), dispose() }.
-export function attachCrews(dispatch) {
+// radio/: the field crews and what they say. Every unit on the books is played by an AI crew until
+// somebody claims it: it takes the page, turns out, drives the city's roads, finds the patient,
+// reports, asks where to take them, transports and goes back to quarters. Dispatch only ever hears
+// what goes over the air and on the status board (./field.js).
+//
+// attachCrews(dispatch, opts) -> {
+//   say(unitId | "all", text, t)   the dispatcher keys up; the crew answers if it is an AI one
+//   claim(unitId), unclaim(unitId) a person plays this unit: it is paged and updated, never driven
+//   crew(unitId)                   that unit's radio and status keys (./field.js), for the person
+//   step(t), dispose()
+// }
+// opts: rng; pace multiplies every crew delay (below 1 hurries them); patients(truth) makes the
+// patient a crew will find (./findings.js).
+//
+// [G] every delay below is a game setting.
+import { crewRadio } from "./field.js";
+import { findingsOf, patientFor } from "./findings.js";
+import { readTransmission } from "./replies.js";
+import { pageText, updateText, minutes } from "./words.js";
+
+const ACK_S = [4, 10], TURNOUT_S = [20, 50], REPLY_S = [3, 6], ON_SCENE_S = [2, 4];
+const CONTACT_S = [30, 60], ASSESS_S = [60, 100], SCENE_S = [240, 420];
+const DEST_WAIT_S = 45, TURNOVER_S = [300, 480], EMPTY_S = [45, 90], SUPPORT_CLEAR_S = [90, 180], UPDATE_S = 4;
+
+const isAmbulance = (u) => u.kind === "ambALS" || u.kind === "ambBLS";
+const HAZARD_POLICE = /violen|weapon|assault|aggress|gun|knife/i;
+const HAZARD_FIRE = /fire|smoke|gas|wire|water|chemical|fuel|entrap|extric/i;
+
+export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = patientFor } = {}) {
+  const crews = new Map(); // unit id -> what that crew is doing
+  const calls = new Map(); // incident id -> { patient, made, taken, updates }
+  const queue = [];
+  let now = dispatch.time, seq = 0;
+
+  const between = ([a, b]) => a + rng() * (b - a);
+  const later = (s, fn) => queue.push({ at: now + s * pace, seq: ++seq, fn });
+  const crewOf = (id) => {
+    let c = crews.get(id);
+    if (!c) crews.set(id, (c = { id, radio: crewRadio(dispatch, id), gen: 0, stage: "idle", claimed: false, incident: null, address: null, hospital: null, found: null, told: {}, lastSaid: null, busy: false }));
+    return c;
+  };
+  /** Do fn after s seconds, unless the crew has been re-tasked in the meantime. */
+  const then = (c, s, fn) => { const gen = c.gen; later(s, () => { if (c.gen === gen && !c.claimed) fn(); }); };
+  /** The crew's own status keys must not look to us like the dispatcher releasing them. */
+  const own = (c, fn) => { c.busy = true; try { fn(); } finally { c.busy = false; } };
+  const callOf = (id) => {
+    let x = calls.get(id);
+    if (!x) calls.set(id, (x = { patient: null, made: false, taken: false, updates: null }));
+    return x;
+  };
+  function patientOn(id) {
+    const x = callOf(id);
+    if (!x.made) { x.made = true; x.patient = patients(dispatch.truth(id)); }
+    return x.patient;
+  }
+  const inc = (id) => dispatch.incidentById(id);
+  const onCall = (id) => dispatch.units().filter((u) => u.incident === id);
+  const place = (id) => dispatch.placeOf(id)?.name ?? "the address";
+
+  /** The reported values as one crew has had them read out, to tell news from a repeat. */
+  const heardOn = (call) => Object.fromEntries(Object.entries(call.reported).map(([k, v]) => [k, JSON.stringify(v.value)]));
+
+  // ---- Paging ----
+  function page(unitId) {
+    const c = crewOf(unitId), view = dispatch.unit(unitId), call = inc(view.incident);
+    if (!call) return;
+    c.gen++;
+    c.stage = "paged"; c.incident = call.id; c.address = call.address; c.hospital = null; c.found = null;
+    c.told = heardOn(call);
+    dispatch.radio({ from: "dispatch", to: unitId, kind: "page", incident: call.id, text: pageText(view.callsign, call, dispatch.placeOf(call.address)?.name) });
+    patientOn(call.id);
+    if (c.claimed) return;
+    dispatch.stop(unitId);
+    then(c, between(ACK_S), () => {
+      own(c, () => c.radio.copy(`Copy, priority ${inc(c.incident).priority}.`));
+      then(c, between(TURNOUT_S), () => respond(c));
+    });
+  }
+
+  function respond(c) {
+    const call = inc(c.incident);
+    if (!call) return;
+    c.address = call.address;
+    if (!c.address) { c.stage = "waiting"; own(c, () => c.radio.say("We need an address before we can roll.")); return; }
+    const trip = dispatch.drive(c.id, c.address, { code3: call.priority <= 2 });
+    if (!trip) { c.stage = "waiting"; own(c, () => c.radio.say("The road is closed, we cannot get through.")); return; }
+    c.stage = "responding";
+    own(c, () => c.radio.enroute(trip.etaS));
+  }
+
+  // ---- At the address ----
+  function arrived(c) {
+    c.stage = "onscene";
+    own(c, () => c.radio.onScene());
+    const call = inc(c.incident), truth = dispatch.truth(c.incident), view = dispatch.unit(c.id);
+    if (truth?.at && truth.at !== c.address) {
+      c.stage = "searching";
+      then(c, between(EMPTY_S), () => own(c, () => c.radio.say("Nobody here needs us. Can you confirm the address?")));
+      return;
+    }
+    if (!isAmbulance(view)) return support(c, view, call);
+    const x = callOf(c.incident);
+    if (x.taken) return then(c, between(EMPTY_S), () => goClear(c, "Patient already transported. Clear and returning."));
+    if (!patientOn(c.incident)) return then(c, between(EMPTY_S), () => goClear(c, "No patient found. Clear and returning."));
+    then(c, between(CONTACT_S), () => {
+      c.stage = "contact";
+      x.patient?.arrive();
+      own(c, () => c.radio.contact());
+      then(c, between(ASSESS_S), () => {
+        report(c);
+        backup(c);
+        then(c, between(SCENE_S), () => decide(c));
+      });
+    });
+  }
+
+  function report(c) {
+    const rt = callOf(c.incident).patient;
+    if (!rt) return;
+    c.found = findingsOf(rt, dispatch.unit(c.id));
+    c.lastSaid = c.found.text;
+    own(c, () => c.radio.report(c.found.text, c.found.info));
+  }
+
+  /** What an ambulance crew asks for once they have seen the patient. */
+  function backup(c) {
+    const others = onCall(c.incident), view = dispatch.unit(c.id);
+    if (c.found?.critical && view.level !== "ALS" && !others.some((u) => u.kind === "ambALS")) own(c, () => c.radio.request("als", "the patient is critical"));
+    if (c.found?.arrest && !others.some((u) => u.kind === "engine" || u.kind === "truck")) own(c, () => c.radio.request("engine", "cardiac arrest, we need hands"));
+  }
+
+  /** Engines, police and the supervisor: hold the scene, and call for what is missing. */
+  function support(c, view, call) {
+    then(c, between(CONTACT_S), () => {
+      c.stage = "holding";
+      const others = onCall(c.incident), x = callOf(c.incident);
+      const coming = x.taken || others.some(isAmbulance);
+      const rt = patientOn(c.incident);
+      if (rt && !coming && view.agency !== "police") {
+        rt.arrive();
+        report(c);
+      }
+      if (rt && !coming) own(c, () => c.radio.request("als", "we have a patient and no ambulance assigned"));
+      const hazards = (dispatch.truth(c.incident)?.hazards ?? []).join(" ");
+      if (HAZARD_POLICE.test(hazards) && view.agency !== "police" && !others.some((u) => u.agency === "police")) own(c, () => c.radio.request("police", "the scene is not safe"));
+      if (HAZARD_FIRE.test(hazards) && view.agency !== "fire" && !others.some((u) => u.agency === "fire")) own(c, () => c.radio.request("engine", "there is a hazard here"));
+      // Nothing to hold the scene for: an ambulance has already left, or there was never a patient.
+      if (x.taken || (!rt && call.type !== "fire")) then(c, between(SUPPORT_CLEAR_S), () => goClear(c));
+    });
+  }
+
+  /** The scene is worked: stay, go, or ask where. */
+  function decide(c) {
+    const x = callOf(c.incident), rt = x.patient;
+    if (x.taken) return goClear(c, "Patient already transported. Clear and returning.");
+    if (rt?.refusal?.refusing) return goClear(c, "Patient is refusing transport. Clear and returning.");
+    report(c);
+    const set = inc(c.incident).destination;
+    if (set) return transport(c, set);
+    c.stage = "asking";
+    own(c, () => c.radio.askDestination());
+    then(c, DEST_WAIT_S, () => { if (c.stage === "asking") transport(c, pickHospital(c)); });
+  }
+
+  /** With nothing from dispatch: the nearest hospital equipped for what the crew found. */
+  function pickHospital(c) {
+    const call = inc(c.incident), sc = callOf(c.incident).patient?.scenario;
+    const child = sc?.age != null && sc.age < 15;
+    const need = child ? "pediatric"
+      : call.type === "trauma" || call.type === "mvc" || sc?.cat === "trauma" ? "trauma"
+      : call.type === "stroke" ? "stroke"
+      : call.type === "chestPain" || call.type === "cardiacArrest" ? "cardiac"
+      : call.type === "behavioral" ? "psychiatric" : null;
+    const all = dispatch.hospitals().filter((h) => (child || !h.designations?.pediatricOnly) && (need === "psychiatric" || !h.capabilities.includes("psychiatric")));
+    const fit = need ? all.filter((h) => h.capabilities.includes(need)) : all;
+    const ranked = (fit.length ? fit : all).map((h) => ({ h, s: dispatch.eta(c.id, h.id) })).filter((r) => r.s != null).sort((a, b) => a.s - b.s);
+    return (ranked[0]?.h ?? dispatch.hospitals()[0]).id;
+  }
+
+  function transport(c, hospital) {
+    const x = callOf(c.incident);
+    x.taken = true;
+    c.hospital = hospital; c.stage = "transporting";
+    own(c, () => c.radio.transporting(hospital));
+    dispatch.drive(c.id, hospital, { code3: c.found?.critical ?? true });
+    // Whoever is only holding the scene has nothing left to hold.
+    for (const o of crews.values()) if (o.incident === c.incident && o.stage === "holding") then(o, between(SUPPORT_CLEAR_S), () => goClear(o));
+  }
+
+  // ---- Going home ----
+  function home(c) {
+    c.stage = "returning"; c.hospital = null;
+    dispatch.drive(c.id, dispatch.unit(c.id).home, { code3: false });
+  }
+  function goClear(c, text) {
+    own(c, () => c.radio.clear(text));
+    home(c);
+  }
+  /** Dispatch took the unit off the call, or closed it. */
+  function cancelled(c) {
+    // Nobody is put out of the back of a moving ambulance.
+    if (c.stage === "transporting") { own(c, () => c.radio.say("We have a patient aboard, continuing to the hospital.")); return; }
+    c.gen++;
+    dispatch.stop(c.id);
+    c.stage = "returning";
+    then(c, between(REPLY_S), () => { own(c, () => c.radio.copy("Copy, cancelled. Returning.")); home(c); });
+  }
+
+  // ---- What we hear ----
   const offStatus = dispatch.on("unit.status", (e) => {
-    if (e.fact.status !== "dispatched") return;
-    const view = dispatch.fieldView(e.fact.id), unit = dispatch.unit(e.fact.id);
-    if (!view?.address) return;
-    dispatch.radio({ from: unit.id, kind: "ack", text: `${unit.callsign} copies, responding.` }, e.t);
-    dispatch.status(unit.id, "enroute", { at: view.address, t: e.t });
-    dispatch.drive(unit.id, view.address);
+    const { id, status } = e.fact;
+    if (status === "dispatched") return page(id);
+    const c = crews.get(id);
+    if (!c || c.busy || c.claimed || c.stage === "idle" || c.stage === "returning") return;
+    if (status === "clear" || status === "available" || status === "unavailable") cancelled(c);
   });
-  const offArrive = dispatch.onArrive(({ unit, to }, t) => {
-    if (dispatch.unit(unit).status !== "enroute") return;
-    dispatch.status(unit, "onscene", { at: to, t });
-    dispatch.radio({ from: unit, kind: "status", text: `${dispatch.unit(unit).callsign} on scene.` }, t);
+
+  const offArrive = dispatch.onArrive(({ unit, to }) => {
+    const c = crews.get(unit);
+    if (!c || c.claimed) return;
+    if (c.stage === "responding" && to === c.address) then(c, between(ON_SCENE_S), () => arrived(c));
+    else if (c.stage === "transporting" && to === c.hospital) {
+      c.stage = "atHospital";
+      own(c, () => c.radio.atHospital(c.hospital));
+      then(c, between(TURNOVER_S), () => goClear(c));
+    } else if (c.stage === "returning" && to === dispatch.unit(unit).home) {
+      c.stage = "idle";
+      // Not if they have been given another call on the way back.
+      if (dispatch.unit(unit).status === "clear") own(c, () => c.radio.available());
+    }
   });
+
+  const offDestination = dispatch.on("dispatch.destination", (e) => {
+    for (const c of crews.values()) {
+      if (c.claimed || c.incident !== e.fact.incident || c.busy) continue;
+      if (c.stage === "asking") then(c, between(REPLY_S), () => { if (c.stage === "asking") transport(c, inc(c.incident).destination); });
+      else if (c.stage === "transporting" && c.hospital !== e.fact.hospital) {
+        then(c, between(REPLY_S), () => { const to = inc(c.incident).destination; if (c.stage === "transporting" && c.hospital !== to) transport(c, to); });
+      }
+    }
+  });
+
+  /** News on a call after its units were paged: read it to them once, after the taker stops typing. */
+  const offReport = dispatch.on("dispatch.report", (e) => {
+    const { incident, fields, from } = e.fact;
+    if (from !== "caller" && from !== "dispatcher") return;
+    const x = callOf(incident);
+    const fresh = !x.updates;
+    x.updates = { ...x.updates, ...fields };
+    if (fresh) later(UPDATE_S, () => update(incident));
+  });
+  function update(id) {
+    const x = callOf(id), fields = x.updates, call = inc(id);
+    x.updates = null;
+    if (!call || !fields) return;
+    for (const u of onCall(id)) {
+      const c = crews.get(u.id);
+      if (!c || c.incident !== id || !["dispatched", "enroute", "onscene", "patientContact"].includes(u.status)) continue;
+      const news = Object.fromEntries(Object.entries(fields).filter(([k]) => c.told[k] !== JSON.stringify(call.reported[k]?.value)));
+      c.told = heardOn(call);
+      const text = updateText(u.callsign, call, news, dispatch.placeOf(call.address)?.name);
+      if (text) dispatch.radio({ from: "dispatch", to: u.id, kind: "info", incident: id, text });
+      const moved = call.address && call.address !== c.address;
+      if (moved && !c.claimed && (c.stage === "responding" || c.stage === "searching" || c.stage === "waiting")) {
+        c.gen++;
+        then(c, between(REPLY_S), () => { own(c, () => c.radio.copy("Copy, new address.")); respond(c); });
+      }
+    }
+  }
+
+  // ---- The dispatcher on the air ----
+  function answer(c, text) {
+    const view = dispatch.unit(c.id), heard = readTransmission(text, dispatch.hospitals());
+    const where = () => {
+      if (c.stage === "responding") return `En route to ${place(c.address)}.`;
+      if (c.stage === "transporting") return `En route to ${place(c.hospital)}.`;
+      if (c.stage === "atHospital") return `At ${place(c.hospital)}.`;
+      if (c.stage === "returning") return `Returning to ${place(view.home)}.`;
+      if (c.stage === "idle") return `In quarters at ${place(view.home)}.`;
+      if (c.stage === "paged") return "Getting to the truck.";
+      return `At ${place(c.address)}.`;
+    };
+    const eta = () => {
+      const trip = dispatch.tripOf(c.id);
+      return trip ? `${where()} ${minutes(trip.etaS)} out.` : where();
+    };
+    const say = (t) => { c.lastSaid = t; own(c, () => c.radio.say(t)); };
+    const withPatient = ["contact", "asking", "transporting"].includes(c.stage);
+    if (heard.ask === "none") return;
+    if (heard.ask === "repeat") return say(c.lastSaid ?? "Nothing further.");
+    if (heard.ask === "eta" || heard.ask === "location") return say(eta());
+    if (heard.ask === "status") return say(withPatient && c.found ? `${where()} ${c.found.text}` : eta());
+    if (heard.ask === "patient") return withPatient ? report(c) : say("We are not with a patient.");
+    if (heard.ask === "destination") {
+      if (!c.incident || !withPatient) return say("Copy.");
+      // The crew answers by going: recording it turns them (see dispatch.destination above).
+      say(`Copy, ${place(heard.hospital)}.`);
+      dispatch.destination(c.incident, heard.hospital);
+      return;
+    }
+    if (heard.ask === "cancel") {
+      if (c.stage === "transporting") return say("Negative, we have a patient aboard.");
+      if (view.incident) return dispatch.unassign(view.incident, c.id); // cancelled() answers
+    }
+    say("Copy.");
+  }
+
+  function say(unitId, text, t = now) {
+    const words = String(text ?? "").trim();
+    if (!words) return;
+    const c = unitId === "all" ? null : crewOf(unitId);
+    const incident = c ? dispatch.unit(unitId).incident ?? c.incident : null;
+    dispatch.radio({ from: "dispatch", to: unitId, unit: c ? unitId : null, kind: "info", text: words, incident }, t);
+    if (c && !c.claimed) later(between(REPLY_S), () => { if (!c.claimed) answer(c, words); });
+  }
+
+  function step(t) {
+    const dt = Math.max(0, t - now);
+    now = Math.max(now, t);
+    // Each patient lives on while their call is open, whether or not anybody has reached them.
+    for (const [id, x] of calls) {
+      if (!x.patient || !dt) continue;
+      const status = inc(id)?.status;
+      if (status === "cleared" || status === "closed") x.patient = null;
+      else x.patient.update(dt);
+    }
+    for (;;) {
+      queue.sort((a, b) => a.at - b.at || a.seq - b.seq);
+      if (!queue.length || queue[0].at > now) break;
+      queue.shift().fn();
+    }
+  }
+
   return {
-    say(unitId, text, t) { dispatch.radio({ from: "dispatch", to: unitId, text }, t); },
-    step() {},
-    dispose() { offStatus(); offArrive(); },
+    say, step,
+    claim(unitId) { const c = crewOf(unitId); c.claimed = true; c.gen++; c.incident = dispatch.unit(unitId).incident; dispatch.stop(unitId); },
+    unclaim(unitId) { const c = crewOf(unitId); c.claimed = false; c.gen++; c.stage = "idle"; },
+    crew: (unitId) => crewOf(unitId).radio,
+    dispose() { offStatus(); offArrive(); offDestination(); offReport(); queue.length = 0; crews.clear(); calls.clear(); },
   };
 }
