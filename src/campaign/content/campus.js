@@ -1363,7 +1363,7 @@ export const hooks = {
 
     if (campus.greek?.status === "active" || (campus.intramurals?.length || 0) > 0) {
       if (randomTestDue(ng, rng)) {
-        const test = drugTest(ng, { employer: "University Athletics", kind: "random" }, rng);
+        const test = drugTest(ng, { employer: "University Athletics", kind: "random" });
         ng = test.g;
         if (test.positive.length > 0) {
           ng = testConsequence(ng, { employer: "University Athletics", kind: "random", positive: test.positive });
