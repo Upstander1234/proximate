@@ -83,8 +83,10 @@ check("a patient found on the floor, in bed or on a sofa is on their back",
   ["supine", "bed", "sofaLie"].every((p) => positionForPosture(p) === "supine"));
 check("a patient found sitting is sitting",
   ["bedSit", "sofaSit", "floorSit", "chair"].every((p) => positionForPosture(p) === "sitting"));
-check("nothing the game stages starts drained",
-  Object.values(POSTURE_POSITION).every((p) => lateralOf(p) === 0), Object.keys(POSTURE_POSITION).length + " postures");
+check("only the staged side lies start drained, and they start on the side they are named for",
+  Object.entries(POSTURE_POSITION).every(([k, p]) => (lateralOf(p) > 0) === (k === "bedLeft" || k === "bedRight"))
+  && positionForPosture("bedLeft") === "left" && positionForPosture("bedRight") === "right", Object.keys(POSTURE_POSITION).length + " postures");
+check("propped up on pillows is sitting, not drained", positionForPosture("bedProp") === "sitting");
 check("an unknown posture is on their back", positionForPosture("hammock") === "supine");
 
 console.log("\n[THE ENGINE'S OWN RECOVERY PROCEDURE]");

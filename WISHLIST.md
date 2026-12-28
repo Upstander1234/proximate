@@ -43,7 +43,7 @@ Which list an item sits in is an estimate.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
 - Hair tips are thin and wispy. Fuller fringe. Eye color.
 - Posture on screen: the patient does not visibly sit up or roll.
-- Patient postures on the wrong furniture, and missing poses (lying on one side, propped in bed, raised leg).
+- Patient postures on the wrong furniture, and a missing pose: a raised leg. (Propped in bed and lying on a side now exist.)
 - The ambulance bay has no room: the hospital's bed and staff stand on the open apron, with no canopy or treatment room around them.
 - Streaked sky, airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - 30 outfits that only exist as 2D drawings need 3D versions.

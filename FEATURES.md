@@ -38,6 +38,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Pause menu, settings, minimap, captions, start menu.
 - Leave in the pause menu asks before it leaves.
 - The receiving bay shows the hospital's stretcher (rails and height follow the radio patch) beside where the cot comes off, with the nurse, technician and physician from the report standing round it in scrubs and a white coat.
+- A patient can be staged propped up in bed or lying on their left or right side (the recovery position). Symptomatic bradycardia starts propped, testicular torsion on the left side; a side lie starts drained and rolled, and a patient laid on the floor from the bed is flat on their back again.
 
 ## 3D world
 

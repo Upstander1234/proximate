@@ -171,7 +171,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
     // the body comes over as one piece, which is what two hands on a shoulder and a hip actually do.
     // Only lying patients roll; someone sitting up is laid down first and arrives here supine.
     const post = ui?.posture;
-    if (post && positionForPosture(posture) === "supine") {
+    if (post && ["supine", "left", "right"].includes(positionForPosture(posture))) {   // a patient staged on a side starts rolled: post.lean is 1
       if (roll.base == null) roll.base = patient.root.rotation.y;
       const want = post.lean * (post.side === "left" ? 1 : -1);
       roll.k += (want - roll.k) * ease(6, dt);

@@ -44,11 +44,11 @@ export const SURFACES = {
 
 /** Which piece each posture is on. A posture absent from this is on the floor. */
 export const POSTURE_PIECE = {
-  bed: "mattress", bedSit: "mattress", sofaSit: "couch", sofaLie: "couch", chairSit: "diningChair",
+  bed: "mattress", bedProp: "mattress", bedLeft: "mattress", bedRight: "mattress", bedSit: "mattress", sofaSit: "couch", sofaLie: "couch", chairSit: "diningChair",
 };
 
 /** The postures that lie flat rather than sit up. pose.js groups them the same way. */
-export const LYING = new Set(["supine", "bed", "sofaLie"]);
+export const LYING = new Set(["supine", "bed", "sofaLie", "bedProp", "bedLeft", "bedRight"]);
 /** The postures that sit on the edge of something rather than back in it. */
 const ON_EDGE = new Set(["bedSit"]);
 /**
