@@ -41,6 +41,15 @@ export function basePose(pose, phase = 0) {
     if (floor) { put(p, "Spine", -0.2); put(p, "Head", 0.15); }
     put(p, "UpperArm_L", -0.45, 0, 0.1); put(p, "UpperArm_R", -0.45, 0, -0.1);
     put(p, "LowerArm_L", -0.75); put(p, "LowerArm_R", -0.75);
+  } else if (pose === "curbSit") {
+    // Low on a curb: knees up, feet flat on the road, forearms resting on the knees.
+    const leg = legIK(CURB_HIP_Y, 0, ANKLE_H, CURB_FOOT_Z);
+    for (const s of ["L", "R"]) {
+      const out = s === "L" ? 0.1 : -0.1;
+      put(p, `Thigh_${s}`, leg.thigh, 0, out); put(p, `Shin_${s}`, leg.shin); put(p, `Foot_${s}`, -(leg.thigh + leg.shin));
+      hand(p, s, [0.13, 0.06, 0.4], 1);
+    }
+    put(p, "Spine", 0.3); put(p, "Head", -0.15);
   } else if (pose === "work") {
     return kneelPose(1, phase);
   } else {
@@ -332,6 +341,10 @@ export function bodyState({ cons = "awake", rr = 14, spo2 = 98, etco2 = 38, pain
   return { awake, drowsy, out, dyspnea, panic, cramp: panic * clamp((31 - etco2) / 4), pain: awake ? clamp((pain - 2) / 5) : 0 };
 }
 
+// Both hands round the right shin of someone sitting: just under the middle of it, which is as far
+// down as this rig's arms reach, the trunk turned a little to that side. In the body's frame; the
+// spine joint stands 1.08 m up (stairCarry.js). Seen in a browser on the patient's own body.
+const SHIN_GRIP = [[-0.14, 0.75, 0.46], [-0.17, 0.7, 0.42]], SHIN_TURN = -0.3, SPINE_Y = 1.08;
 const PAIN_AT = { chest: [0.02, 0.2, 0.15], abdomen: [0.03, 0.04, 0.15], head: [0.1, 0.55, 0.1] };
 
 // A6: coming up off the floor. Angles for a trunk folded from supine to sitting, and for the legs
@@ -341,27 +354,56 @@ const PAIN_AT = { chest: [0.02, 0.2, 0.15], abdomen: [0.03, 0.04, 0.15], head: [
 const UP_SPINE = 0.95, UP_HEAD = -0.35, UP_THIGH = -0.55, UP_SHIN = 0.75;   // the hips flex forward (negative thigh x), so the knees come up and the legs stay off the mattress
 // Retching: the head goes to one side and the trunk curls over. Modeling choices.
 /** The anim postures that are already lying down: laid flat from a seat means these are left alone, not reset to supine. */
-export const LYING_POSES = new Set(["supine", "bed", "bedProp", "bedLegUp", "bedLeft", "bedRight"]);
+export const LYING_POSES = new Set(["supine", "bed", "bedProp", "bedLegUp", "bedLeft", "bedRight", "curledLeft"]);
 // Propped in bed: modeling choices with no anchor (a semi-Fowler head-of-bed angle is about 30 to 45 degrees).
 const PROP_UP_LEFT = 0.3;
 const PROP_SPINE = 0.75, PROP_HEAD = -0.3, PROP_THIGH = 0.1, PROP_SHIN = 0.2;
 // Lying on a side (recovery position): which side is down for each posture, and the top leg's hip and knee flexion.
-const SIDE_DOWN = { bedLeft: "left", bedRight: "right" };
+const SIDE_DOWN = { bedLeft: "left", bedRight: "right", curledLeft: "left" };
+// Curled up on a side: hips, knees and trunk flexed, arms tucked to the chest. Modeling choices, no anchor.
+const CURL_HIP = 1.45, CURL_KNEE = 1.7, CURL_SPINE = 0.45;
+// A hip joint 0.09 m over a curb (callStage.js BODY_HALF) and feet flat on the road below it, 0.15 m lower
+// (world/units.js CURB_HEIGHT_M). How far out the feet go is a modeling choice.
+const CURB_HIP_Y = 0.24, CURB_FOOT_Z = 0.5;
 const SIDE_HIP = 1.0, SIDE_KNEE = 1.1;
 // A raised leg on pillows: hip and knee flexion, radians.
 const LEG_HIP = 0.55, LEG_KNEE = 0.12;
 const RETCH_SPINE = 0.35, RETCH_HEAD_Y = 0.9, RETCH_HEAD_X = 0.25;
 
 /**
- * posture: supine | bed | bedProp | bedLegUp | bedLeft | bedRight | bedSit | floorSit. levels: bodyState() values, already smoothed, plus
+ * Sitting on the ground holding the right ankle: that knee drawn up with the foot flat, the trunk
+ * leaned over it and both hands round it. The knee's angles follow from the leg lengths, so the
+ * ankle rests just off the ground. Modeling choices, no anchor.
+ */
+const ANKLE_THIGH = 2.35, ANKLE_LEAN = 0.8, SPINE_UP = 0.18; // SPINE_UP: the spine joint over the hips, m (stairCarry.js)
+function holdAnkle(p, w) {
+  const kneeY = -THIGH * Math.cos(ANKLE_THIGH), kneeZ = THIGH * Math.sin(ANKLE_THIGH);
+  const shin = -Math.acos(clamp(kneeY / SHIN, -1, 1)), ankleZ = kneeZ - SHIN * Math.sin(shin);
+  toward(p, "Thigh_R", [-ANKLE_THIGH, 0, -0.08], w); toward(p, "Shin_R", [ANKLE_THIGH + shin], w); toward(p, "Foot_R", [0.2], w);
+  toward(p, "Spine", [ANKLE_LEAN], w); toward(p, "Head", [-0.35], w);
+  handsTo(p, inLeanedSpine([[-0.04, 0.11, ankleZ - 0.05], [-0.17, 0.08, ankleZ - 0.02]], SPINE_UP, ANKLE_LEAN), w);
+}
+
+/** On their feet, feeling their own left wrist for a pulse, letting go now and then. */
+function checkWrist(p, t, w) {
+  const on = w * clamp(0.5 + 3 * Math.sin(t * 0.7 + 0.6));
+  hand(p, "L", [0.03, 0.1, 0.27], on);
+  hand(p, "R", [-0.07, 0.13, 0.24], on);
+  add(p, "Head", 0.3 * on);
+  add(p, "Spine", 0.05 * on, 0.05 * w * Math.sin(t * 0.9));
+}
+
+/**
+ * posture: supine | bed | bedProp | bedLegUp | bedLeft | bedRight | curledLeft | bedSit | floorSit | curbSit | stand. levels: bodyState() values, already smoothed, plus
  * `up` (0-1, how far off the floor the trunk is: patientSigns.sitUp) and `retch` (0-1, a pulse the
  * caller decays while the patient is vomiting). t seconds, breath -1..1 (chest), painAt only where
- * the scenario says where it hurts.
+ * the scenario says where it hurts; holds is the same places, for a hand kept there pain or no pain.
  */
-export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false }) {
+export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false, holds = null }) {
   const side = SIDE_DOWN[posture] ?? null, propped = posture === "bedProp", legUp = posture === "bedLegUp";
   const lying = posture === "supine" || posture === "bed" || propped || legUp || !!side, edge = posture === "bedSit";
-  const p = basePose(lying ? "stand" : edge ? "sit" : "floorSit");
+  const upright = posture === "stand";
+  const p = basePose(lying || upright ? "stand" : edge ? "sit" : posture === "curbSit" ? "curbSit" : "floorSit");
   if (propped) {
     // Propped on pillows, the semi-Fowler position taught for breathing trouble: trunk about 45 degrees up
     // off the mattress, head back against the pillow, legs out with the knees a little soft. Modeling choice, no anchor.
@@ -377,6 +419,12 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
     put(p, `UpperArm_${top}`, -0.75, 0, 0.35 * k); put(p, `LowerArm_${top}`, -1.1);
     put(p, `UpperArm_${under}`, -0.5, 0, -0.25 * k); put(p, `LowerArm_${under}`, -0.9);
     add(p, "Head", 0, 0, 0.12 * (top === "R" ? 1 : -1));
+  }
+  if (posture === "curledLeft") {
+    add(p, "Spine", CURL_SPINE); add(p, "Head", 0.35);
+    put(p, "Thigh_R", -CURL_HIP, 0, -0.05); put(p, "Shin_R", CURL_KNEE);
+    put(p, "Thigh_L", -CURL_HIP + 0.2); put(p, "Shin_L", CURL_KNEE - 0.1);
+    for (const s of ["L", "R"]) hand(p, s, [0.05, 0.18, 0.2], 1);
   }
   const slump = L.out ?? 0, sleepy = L.drowsy ?? 0;
   // Unresponsive: still. The head falls to one side; a sitter folds.
@@ -416,8 +464,16 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
     if (lying) add(p, "Head", 0, 0.25 * panic * Math.sin(t * 2.1));
     else { add(p, "Spine", (0.08 + 0.1 * Math.sin(t * TAU * 0.45)) * panic); add(p, "Head", 0.1 * panic); }
   }
-  const at = PAIN_AT[painAt];
-  if (at && pain) { hand(p, "R", [-at[0], at[1], at[2]], pain); if (!lying) add(p, "Spine", 0.12 * pain); }
+  const at = PAIN_AT[holds ?? painAt], hold = holds ? 1 - slump : pain;
+  if (at && hold) hand(p, "R", [-at[0], at[1], at[2]], hold);
+  if (at && pain && !lying) add(p, "Spine", 0.12 * pain);
+  if (painAt === "lowerLeg" && edge && pain) {
+    const to = torsoFrame(SHIN_GRIP, [0, 0, 0], SHIN_TURN), lean = leanFor(to, SPINE_Y);
+    toward(p, "Spine", [lean, SHIN_TURN, 0], pain); toward(p, "Head", [-0.5 * lean, 0, 0], pain);
+    handsTo(p, inLeanedSpine(to, SPINE_Y, lean), pain);
+  }
+  if (holds === "ankle" && posture === "floorSit") holdAnkle(p, 1 - slump);
+  if (upright && holds === "wrist") checkWrist(p, t, 1 - slump);
   // Coming up off the floor. Only means anything for somebody who is lying down; a patient already
   // sitting on the edge of a bed has nowhere to come up from. The legs draw up under the trunk and
   // one arm goes back to prop on, which is how a man actually gets off a bathroom floor.

@@ -105,8 +105,10 @@ export function rollBlocked({ position = "supine", target = "left", arrest = fal
 export const POSTURE_POSITION = {
   supine: "supine", bed: "supine", sofaLie: "supine",
   // propped up on pillows does not drain, as sitting does not; the two side lies are the recovery position
-  bedLegUp: "supine", bedProp: "sitting", bedLeft: "left", bedRight: "right",
-  bedSit: "sitting", sofaSit: "sitting", floorSit: "sitting", chair: "sitting",
+  bedLegUp: "supine", bedProp: "sitting", bedLeft: "left", bedRight: "right", curledLeft: "left",
+  bedSit: "sitting", sofaSit: "sitting", floorSit: "sitting", curbSit: "sitting", chair: "sitting",
+  // on their feet: upright, as sitting is
+  stand: "sitting",
 };
 /** Where the staged `posture` leaves them. Anything unrecognised is on their back. */
 export const positionForPosture = (posture) => POSTURE_POSITION[posture] ?? "supine";

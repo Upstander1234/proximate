@@ -935,7 +935,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     let p = yards.get(rec);
     if (!p) {
       yards.set(rec, p = planYard({ id: rec.id, pos: rec.pos, rotY: rec.rotY, X: rec.layout.X, Z: rec.layout.Z, front: siteFor(rec).front, doors: rec.layout.shellDoors },
-        { keepOut: keepOuts(), blocked: (x, z, pad) => streetBlocked(null, x, z, pad, SIDEWALK_W), hits: propInBuilding }));
+        { frontShrubs: rec.bld.look?.frontShrubs, keepOut: keepOuts(), blocked: (x, z, pad) => streetBlocked(null, x, z, pad, SIDEWALK_W), hits: propInBuilding }));
     }
     return p;
   }
@@ -1661,11 +1661,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     }
   }
 
+  const raised = []; // floors standing on the ground outside a building (./places/): (x, z) -> height or null
   /**
    * Height of a stair under (x, z) for feet at `feet`, or null. The camera collider cannot climb
    * steps and would slide back down a ramp, so the on-foot player is lifted onto this surface.
    */
   function groundAt(x, z, feet) {
+    for (const fn of raised) { const y = fn(x, z); if (y !== null) return y; }
     for (const rec of walkUpRecs) {
       const dx = x - rec.pos.x, dz = z - rec.pos.y;
       if (Math.abs(dx) > 80 || Math.abs(dz) > 80) continue;
@@ -1690,7 +1692,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // The first chunks, round the station, before the first frame.
   if (station) streamGeometry(station.x, station.y, preload, true);
   if (station && preload > 0) streamStreet(station.x, station.y, Math.min(preload, STREET_ON), true);
-  return { knock, root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, inBuilding, groundAt, pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
+  return { knock, root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, inBuilding, groundAt, addGround: (fn) => raised.push(fn), pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
     // Which buildings are furnished right now, and who decides.
     doors,
     /** The built walk-up in a building, while its fit-out is up: its doors, props and stairs. */

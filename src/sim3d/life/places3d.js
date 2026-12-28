@@ -238,7 +238,7 @@ export function pickHome(map, taken = new Set()) {
 export function assignPlaces(map, locations) {
   const nodes = new Map(map.nodes.map((n) => [n.id, n]));
   const byId = new Map(map.buildings.map((b) => [b.id, b]));
-  const taken = new Set(map.callAddress ? [map.callAddress] : []);
+  const taken = new Set([map.callAddress, ...Object.values(map.sites ?? {})].filter(Boolean)); // sites: world/places/
   const out = new Map();
   const tools = spotTools(map);
   const missing = Object.keys(locations).filter((id) => !RULES[id]);

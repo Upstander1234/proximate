@@ -18,7 +18,7 @@ const COUNT = 12;
  */
 export function patrolSites(map) {
   const taken = new Set([...assignPlaces(map, LOCATIONS).values()].map((p) => p.building));
-  taken.add(map.callAddress);
+  for (const id of [map.callAddress, ...Object.values(map.sites ?? {})]) taken.add(id);
   const { spotOf, clear } = spotTools(map);
   const a = AREAS.campus;
   const out = [];

@@ -232,7 +232,7 @@ export const hasYard = (bld) => (bld.type === "house" || bld.type === "apartment
  * gaps, buildWorld's shellDoors). opts.blocked(x, y, pad) as for planStreet, roads counted whole
  * with their sidewalks.
  */
-export function planYard(house, { blocked = () => false, hits = () => false, keepOut = [] } = {}) {
+export function planYard(house, { frontShrubs = true, blocked = () => false, hits = () => false, keepOut = [] } = {}) {
   const props = [];
   const { id, pos, rotY, X, Z, front, doors = {} } = house;
   if (!front) return props;
@@ -256,7 +256,7 @@ export function planYard(house, { blocked = () => false, hits = () => false, kee
   };
   // Foundation planting on the street side, clear of the door.
   const turn = { px: Math.PI / 2, mx: -Math.PI / 2, pz: 0, mz: Math.PI }[front];
-  for (let at = -half(front) + 0.9; at <= half(front) - 0.9; at += 1.7) {
+  if (frontShrubs) for (let at = -half(front) + 0.9; at <= half(front) - 0.9; at += 1.7) {
     if (rnd() > 0.55 || !clearOfDoor(front, at)) continue;
     const p = toW(sidePoint(front, X, Z, at, 0.45));
     if (!inside(p)) push("shrub", p, turn, id);

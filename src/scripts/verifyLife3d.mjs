@@ -13,7 +13,7 @@ import {
   dueStory, playableCalls, callParams, CLOCK_STEP_H, statusChips, nextUp, isLifeSave,
 } from "../sim3d/life/lifeWorld.js";
 import { CH1_CALL_POOL, FREQUENT_FLYER_SCENARIOS, FREQUENT_FLYER_OD_SCENARIO } from "../campaign/chapter1.js";
-import { PLAYABLE } from "../sim3d/call/scenario3d.js";
+import { PLAYABLE, STAGING } from "../sim3d/call/scenario3d.js";
 
 let pass = 0, fail = 0;
 const ok = (c, name) => { if (c) pass++; else { fail++; console.log("FAIL", name); } };
@@ -192,8 +192,8 @@ ok(patE && patE.reason === null, `a PATROL shift can be started at the station (
 const pats = [];
 for (let i = 0; i < 40; i++) pats.push(...startShift3d(pat, "patrol", rng).life.onShift.pages.map((p) => p.scen));
 ok(pats.length === 40 * 3, "three pages a shift, as Chapter 1 seeds them");
-ok(pats.every((s) => PLAYABLE.includes(s) && (CH1_CALL_POOL.includes(s) || s === FREQUENT_FLYER_OD_SCENARIO)), "every page is a 3D Chapter 1 call (an outdoor frequent flyer is redrawn from the pool)");
-ok(!pats.some((s) => FREQUENT_FLYER_SCENARIOS.includes(s)), "no outdoor frequent-flyer call reaches the 3D call house");
+ok(pats.every((s) => PLAYABLE.includes(s) && (CH1_CALL_POOL.includes(s) || FREQUENT_FLYER_SCENARIOS.includes(s) || s === FREQUENT_FLYER_OD_SCENARIO)), "every page is a 3D Chapter 1 call");
+ok(FREQUENT_FLYER_SCENARIOS.every((s) => STAGING[s]?.place === "court"), "the outdoor frequent-flyer calls are staged at the court, not in the call house");
 pat = startShift3d(pat, "patrol", rng);
 ok(pat.life.worked.patrol === pat.life.day && /Shift started: PATROL/.test(pat.life.log.at(-1).text), "starting it marks the day worked and logs it");
 const pPage = pat.life.onShift.pages[0];
