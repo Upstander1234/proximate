@@ -6,6 +6,7 @@
 // downloads none of them.
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import CreditsScreen from "../components/CreditsScreen.jsx";
+import PartnerPick from "./menu/PartnerPick.jsx";
 import { deleteSave } from "../saves.js";
 import { PATHS } from "../campaign/life.js";
 import { DISCLAIMER_KEY, seenDisclaimer, storySlots } from "./menu/frontDoor.js";
@@ -220,6 +221,7 @@ export default function StartMenu3d({ onExit, onClassic, startStory = null, star
       <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
         Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.
       </p>
+      <PartnerPick />
       <div className="mt-10 flex flex-wrap gap-6">
         <button className="px-home-link" onClick={() => setScreen("how")}>How it works</button>
         <button className="px-home-link" onClick={() => setScreen("scope")}>Scope of practice</button>

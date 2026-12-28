@@ -34,6 +34,7 @@ import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createMinimap } from "../ui/minimap.js";
 import { createPartner, PARTNER_TASKS } from "../../call/partner.js";
 import { partnerStats } from "../../call/partnerTraits.js";
+import { partnerById } from "../../call/partnerRoster.js";
 import { createPartnerMover } from "../people/partnerMover.js";
 import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
@@ -234,18 +235,22 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const SEED = Number(qs.get("seed") ?? 7);
   const rng = mulberry32(SEED);
   let partnerPerson = null, seatPartner = null;
+  // Who the player picked on the start menu (call/partnerRoster.js). Story and test calls pick
+  // nobody, and get the partner drawn off the seed below.
+  const crewmate = partnerById(qs.get("partner"));
   if (model) {
-    const partner = await spawnPerson(scene, { ...randomLook(rng), ...EMS_UNIFORM, build: "b", hairStyle: "Hair_Pony" }, { name: "partner" });
+    const partner = await spawnPerson(scene, { ...randomLook(rng), ...EMS_UNIFORM, build: "b", hairStyle: "Hair_Pony", ...crewmate?.look }, { name: "partner" });
     partner.root.parent = model.host;
     // Thigh underside rests on the cushion: the hip joint sits 0.849 m above the feet
-    // for build b (0.90 * 1.65/1.75), minus the 0.085 m thigh radius: 0.76 m.
-    partner.root.position.set(0.46, SEAT.top - 0.76, SEAT.back + 0.12);
+    // for build b (0.90 * 1.65/1.75), minus the 0.085 m thigh radius: 0.76 m. Build a: 0.815 m.
+    const seatDrop = crewmate?.look.build === "a" ? 0.815 : 0.76;
+    partner.root.position.set(0.46, SEAT.top - seatDrop, SEAT.back + 0.12);
     partner.setPose("sit");
     seatPartner = () => {
       partner.root.parent = model.host;
       partner.root.rotationQuaternion = null;
       partner.root.rotation.set(0, 0, 0);
-      partner.root.position.set(0.46, SEAT.top - 0.76, SEAT.back + 0.12);
+      partner.root.position.set(0.46, SEAT.top - seatDrop, SEAT.back + 0.12);
       partner.setPose("sit");
     };
     partnerPerson = partner;
@@ -1143,7 +1148,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Who turns up today. Drawn off the seed on its own stream, not the shared one, so the same
   // seed is the same partner whatever else in the scene has asked for a random number since.
   const partner = patientRt
-    ? createPartner({ state: patientRt.state, person: partnerStats(mulberry32(SEED + 101)) })
+    ? createPartner({ state: patientRt.state, name: crewmate?.name, person: crewmate?.person ?? partnerStats(mulberry32(SEED + 101)) })
     : null;
   const passengerPoint = () => Vector3.TransformCoordinates(new Vector3(veh.params.halfExtents.x + 0.7, 0, EYE[2]), chassis.getWorldMatrix());
   // On a PATROL call the figure in the truck is the county's crew, not the player's partner:
@@ -1177,7 +1182,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     for (const l of lines) {
       partnerSays(l);
       const words = spokenPart(l.say);
-      if (words) voice?.speaker.say(words, voiceFor("crew", "partner", "male"), { who: "Partner" });
+      if (words) voice?.speaker.say(words, voiceFor("crew", "partner", crewmate?.voice ?? "male"), { who: "Partner" });
     }
   }
   function tellPartner(text) {

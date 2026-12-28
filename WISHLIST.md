@@ -50,7 +50,6 @@ Which list an item sits in is an estimate.
 
 ### Feel of a call
 - Stretcher handling feels bad. Let the player get the partner to help.
-- Choose your partner before the shift.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
 - Stair chair: it is built but not in the call. Needs straps, the two-person carry on the stairs, and a seated patient.
 - The caller says nothing about what happened while you drove.

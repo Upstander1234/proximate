@@ -25,6 +25,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ### People
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
+- Choose your partner on the 3D start menu before a Medical Education call: Sam, Mateo or Ama, who differ in experience, pace, how soon they speak up and looks. The choice is remembered.
 - Talk to your partner from the cab seat; they gesture while they answer.
 - From the cab the partner offers nothing for the patient, and a plan made there starts once they are with the patient.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
