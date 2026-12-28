@@ -29,6 +29,7 @@ import { createBodycam } from "../render/bodycam.js";
 import { buildWorld } from "../world/buildWorld.js";
 import { createRail3d } from "../rail/rail3d.js";
 import { createParkedCars } from "../world/parkedCars.js";
+import { createPlacePeople } from "../people/placePeople.js";
 import { gameMap } from "../world/maps/gameMap.js";
 import { createOnFoot } from "../player/onFoot.js";
 import { bindFreeLook } from "../player/freeLook.js";
@@ -120,6 +121,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   world.interiors.pin(homeId);
   let homeRoom = world.rooms.get(homeId);
   let furnished = await furnishApartment(scene, homeRoom);
+  // People at places, as in a shift (../people/placePeople.js). Home is the player's own, so nobody else is put in it.
+  const placePeople = createPlacePeople(scene, world, { skip: () => [homeId] });
 
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
     invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry });
@@ -410,6 +413,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     }
     world.update(clock.simTime);
     parkedCars.sync();
+    placePeople.update(scene.activeCamera.globalPosition, n / 60);
     rail?.update(clock.simTime, { eye: foot.position, dist: pause.distance, shelter: heard.room === "open" || heard.room === "street" ? 0 : 1 });
     hud.update(g, { where: here ? here.ids.map((id) => places.get(id).display)[0] : null });
     bodycam.update(dtReal, { camera: scene.activeCamera, mode: !third.active && scene.activeCamera === foot.camera ? "foot" : null, base: 1.05,
@@ -421,7 +425,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   });
   on("resize", () => { engine.resize(); if (away) scene.render(); }); // a story screen may show the city behind it
 
-  if (devBridge) window.__proximateLife = { get g() { return g; }, set, places, index, world, foot, third, menu, story, hud, lifeClock, standAt, scene };
+  if (devBridge) window.__proximateLife = { get g() { return g; }, set, places, residents: placePeople.people, index, world, foot, third, menu, story, hud, lifeClock, standAt, scene };
 
   function dispose() {
     ac.abort();
@@ -430,7 +434,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     try { onSave(g); } catch { /* the caller's store may be gone */ }
     restoreGeo();
     try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); foot.dispose(); bodycam.dispose(); } catch { /* already gone */ }
-    try { ambient?.dispose(); rail?.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
+    try { placePeople.dispose(); ambient?.dispose(); rail?.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
     scene.dispose();
     engine.dispose();
     if (devBridge) delete window.__proximateLife;
