@@ -2,11 +2,12 @@
 #   blender -b -P tools/blender/story_hospital.py -- [--preview out.png]
 # Writes public/models/story/hospital.glb. Real dimensions: corridor 3.4 m wide, curtained bays 3 m wide and 3 m deep,
 # curtain tracks at 2.3 m, hand rail 0.9 m, stretcher 2.0 x 0.75 m at 0.85 m, ceiling 2.8 m.
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, cyl, export, join, material, mats, out_path, preview, reset_scene, shell, tube  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, cyl, export, join, material, mats, out_path, preview, reset_scene, shell, tube  # noqa: E402
 
 reset_scene()
 W, D, H = 3.4, 22.0, 2.8
@@ -56,6 +57,9 @@ parts.append(box("Whiteboard", W / 2 - 0.04, W / 2, 8.2, 9.4, 1.4, 2.0, m["frame
 for i in range(8):
     parts.append(box(f"Light{i}", -0.3, 0.3, 1.5 + i * 2.6, 2.7 + i * 2.6, H - 0.02, H, m["frame"], 0))
 
+# Poly Haven (CC0) at real size: a wheelchair (0.82 x 1.09 x 1.10 m) parked by the right wall and a first aid box on the station desk
+polyhaven("wheelchair_01", W / 2 - 0.55, 7.0, yaw=-math.pi / 2, height=1.10)
+polyhaven("medical_box", -1.2, D - 0.8, z=1.09, height=0.098)
 join("Hospital", [p for p in parts if p.type == "MESH"])
 cam_marker((-0.2, 0.2, 1.55), (0.1, D, 1.3))
 export(out_path("hospital"), "story_hospital")
