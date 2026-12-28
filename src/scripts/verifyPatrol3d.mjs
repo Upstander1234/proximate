@@ -2,8 +2,13 @@
 // PATROL stagings, with no browser. Run: node src/scripts/verifyPatrol3d.mjs
 import { gameMap } from "../sim3d/world/maps/gameMap.js";
 import { interiorLayout } from "../sim3d/world/interiors.js";
-import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../sim3d/call/patrolCall.js";
+import { PATROL_KIT, patrolStart, createPatrolResponse, createStuckWatch, emsEtaS, curbStop, endAtCurb } from "../sim3d/call/patrolCall.js";
 import { loadScenario, PLAYABLE, STAGING } from "../sim3d/call/scenario3d.js";
+import { patrolSites, atPatrolSite } from "../sim3d/call/patrolSites.js";
+import { walkUpPlan } from "../sim3d/world/walkUpPlan.js";
+import { assignPlaces } from "../sim3d/life/places3d.js";
+import { callParams } from "../sim3d/life/lifeWorld.js";
+import { LOCATIONS } from "../campaign/life.js";
 import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
 import { interview } from "../sim3d/call/interview.js";
 import { JOBS } from "../campaign/life.js";
@@ -109,6 +114,39 @@ ok(Number.isFinite(ss.x) && Number.isFinite(ss.z), "the small test map has a sta
 ok(Math.abs(emsEtaS(1100) - 100) < 1e-9, "the drive estimate is length over the average speed");
 ok([...PATROL_KIT].every((id) => ["rouse", "gloves", "airway"].includes(id)) && !PATROL_KIT.has("bvm") && !PATROL_KIT.has("narcan") && !PATROL_KIT.has("ox"),
   "the backpack holds gloves and nothing from the ambulance");
+
+// ── A truck that cannot get there ─────────────────────────────────────────
+{
+  const w = createStuckWatch();
+  ok(!w(0, 8, 300) && !w(100, 8, 20), "a moving truck is not stuck");
+  ok(!w(101, 0, 20) && !w(108, 0.1, 20) && w(109, 0, 20), "stopped near the address for eight seconds: it has arrived");
+  ok(!w(110, 5, 20) && !w(111, 0, 300) && !w(130, 0, 300), "moving again starts the count over, and far away it waits longer");
+  ok(w(141, 0, 300), "but never for ever");
+}
+
+// ── Campus addresses ──────────────────────────────────────────────────────
+{
+  const sites = patrolSites(gameMap("city"));
+  ok(sites.length >= 6, `several campus houses to be called to (${sites.length})`);
+  const home = new Set([...assignPlaces(gameMap("city"), LOCATIONS).values()].map((p) => p.building));
+  ok(sites.every((id) => !home.has(id) && id !== map.callAddress), "none is a place's own building or the other calls' house");
+  const used = new Set();
+  for (let n = 0; n < sites.length; n++) {
+    const m = atPatrolSite(gameMap("city"), n), b = m.buildings.find((x) => x.id === m.callAddress);
+    used.add(m.callAddress);
+    ok(b.interior === "walkUp" && b.floors === 3 && !!walkUpPlan(b.footprint.w / 2, b.footprint.d / 2, 3), `${b.id}: holds the walk-up`);
+    const st = patrolStart(m, m.callAddress), c = curbStop(m, m.callAddress);
+    ok(st.walkM >= 30 && st.walkM <= 200 && Number.isFinite(c.x), `${b.id}: a walk to it (${st.walkM.toFixed(0)} m) and a curb for the unit`);
+    ok(Math.hypot(c.x - b.pos.x, c.y - b.pos.y) < 45, `${b.id}: the unit parks close enough to count as on scene`);
+  }
+  ok(used.size === sites.length, "each number picks its own house");
+  ok(atPatrolSite(gameMap("city"), 3).callAddress === atPatrolSite(gameMap("city"), 3 + sites.length).callAddress, "any whole number picks one");
+  const sm = gameMap("slice");
+  ok(atPatrolSite(sm, 2) === sm, "the small test map keeps its own address");
+  const p = callParams({ scen: "benignFaint", jobId: "patrol", t: 37.4219 });
+  ok(p.unit === "patrol" && Number.isInteger(p.site) && callParams({ scen: "benignFaint", jobId: "patrol", t: 37.4219 }).site === p.site, "a pending call keeps its address");
+  ok(!("site" in callParams({ scen: "benignFaint", jobId: "volunteerRescue", t: 37.4219 })), "other jobs' calls keep the call house");
+}
 
 // ── The stagings ──────────────────────────────────────────────────────────
 const POSTURES = new Set(["supine", "floorSit", "bed", "bedProp", "bedLegUp", "bedLeft", "bedRight", "bedSit", "sofaSit", "sofaLie", "chairSit"]);
