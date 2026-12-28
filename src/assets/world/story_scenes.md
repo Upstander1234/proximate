@@ -33,3 +33,4 @@ and falls back to the 2D picture when it returns null.
 | arena | arena.glb | first pass: concourse with doors, stage opening, red-cross signs, cot, counter and supply bins |
 | mall | mall.glb | first pass: glass shopfronts with mannequins and clothes rails, skylights, bench, planters, entrance doors |
 | dealership | dealership.glb | first pass: glass wall showroom with two pearl sedans, sales desk, counter and balloons |
+| thrift | thrift.glb | first pass: clothes rails, folded stacks, window, counter with register and a leaning mirror |

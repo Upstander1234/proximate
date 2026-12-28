@@ -82,6 +82,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero arena story screen has a modeled 3D room (concourse with doors, stage opening, red-cross signs, cot, counter and supply bins).
 - The Zero-To-Hero mall story screen has a modeled 3D room (glass shopfronts with mannequins and clothes rails, skylights, bench, planters, entrance doors).
 - The Zero-To-Hero dealership story screen has a modeled 3D room (glass wall showroom with two pearl sedans, sales desk, counter and balloons).
+- The Zero-To-Hero thrift story screen has a modeled 3D room (clothes rails, folded stacks, window, counter with register and a leaning mirror).
 
 ## 3D world
 
