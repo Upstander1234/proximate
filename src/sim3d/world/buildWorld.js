@@ -7,6 +7,7 @@
 // Frame: map x (east) -> Babylon x, map y (north) -> Babylon z, ground y = 0.
 // The map must already be drawn and approved (owner directive): this module
 // only renders what the map says, it never invents roads.
+import { inDoorway } from "./doorway.js";
 import { furnitureFor } from "./furniture.js";
 import { WIN_W, SILL, HEAD, wallSpans, wallWindows, styleOf, roofPieces, facade, clipToNeighbors, SIDES, sideOf, OUT } from "./facades.js";
 import { makeBatch } from "./detailMesh.js";
@@ -1126,8 +1127,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         m.parent = pivot; m.position.set(alongZ ? 0 : dir * w / 2, 1.04, alongZ ? dir * w / 2 : 0);
         m.material = M("street_door", "#6E4B32"); m.metadata = { ...m.metadata, streetDoor: pivot.name };
         const open = openDoors.has(pivot.name);
+        const box = { x: mid.x, y: 1.04, z: mid.y, w: alongZ ? 0.08 : w, d: alongZ ? w : 0.08, rotY: rec.rotY };
         const d = { name: pivot.name, building: rec.id, pivot, x: mid.x, z: mid.y, swing: inward * dir * (Math.PI / 2), angle: open ? 1 : 0,
-          col: null, block: () => staticBox(`dcol_${pivot.name}`, mid.x, 1.04, mid.y, alongZ ? 0.08 : w, 2.08, alongZ ? w : 0.08, rec.rotY) };
+          col: null, box, block: () => staticBox(`dcol_${pivot.name}`, box.x, box.y, box.z, box.w, 2.08, box.d, box.rotY) };
         if (!open) d.col = d.block();
         pivot.rotation.y = rec.rotY + d.swing * d.angle;
         list.push(d);
@@ -1136,13 +1138,16 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     streetDoors.set(rec.id, list);
   }
   const allDoors = () => [...streetDoors.values()].flat();
-  /** Both leaves of a double door go together. */
-  function setDoor(name, open) {
+  /** Both leaves of a double door go together. `at`: the player on foot; false, and nothing moves, if they
+   * are standing where it would shut. */
+  function setDoor(name, open, at = null) {
     const stem = name.replace(/_\d$/, "_");
-    for (const d of allDoors()) {
-      if (!d.name.startsWith(stem)) continue;
+    const leaves = allDoors().filter((d) => d.name.startsWith(stem));
+    if (!open && leaves.some((d) => inDoorway(d.box, at))) return false;
+    for (const d of leaves) {
       if (open) { openDoors.add(d.name); d.col = dropCollider(d.col); } else { openDoors.delete(d.name); d.col ??= d.block(); }
     }
+    return true;
   }
   const doors = {
     nearest(x, z, max = 1.8) {

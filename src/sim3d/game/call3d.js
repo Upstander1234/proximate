@@ -478,13 +478,16 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (cot && doors?.isOpen("rearDriver") && cot.state.loadProgress > 0 && cot.state.loadProgress < 1) { say("The cot is in the doorway."); return; }
     doors?.set(["rearDriver", "rearCurb"], !doors.isOpen("rearDriver"));
   };
+  // A door is not shut on whoever is standing in it (world/doorway.js).
+  const inTheWay = () => say("You are standing in the doorway.");
+  const toggleStreetDoor = (name) => { if (!world.doors.set(name, !world.doors.isOpen(name), foot.active ? foot.position : null)) inTheWay(); };
   on("keydown", (e) => {
     if (e.code === "KeyF" && !e.repeat) {
       // Behind the module the same hand works the rear doors.
       const street = foot.active && !atDriverDoor() ? world?.doors.nearest(foot.position.x, foot.position.z) : null;
       if (foot.active && !atDriverDoor() && atRear(2.2)) toggleRearDoors();
       else if (foot.active && atSideDoor()) doors.set("side", !doors.isOpen("side"));
-      else if (street) world.doors.set(street.name, !world.doors.isOpen(street.name));
+      else if (street) toggleStreetDoor(street.name);
       else toggleFoot();
       return;
     }
@@ -991,7 +994,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ctx.self || !ctx.onFoot) return [];
     const d = world.doors.nearest(foot.position.x, foot.position.z);
     return d ? [{ id: "door_street", label: () => (world.doors.isOpen(d.name) ? "Close the door" : "Open the door"),
-      run: () => world.doors.set(d.name, !world.doors.isOpen(d.name)) }] : [];
+      run: () => toggleStreetDoor(d.name) }] : [];
   });
 
   // Inside the walk-up: the furniture and the flat's own doors. What a piece offers (open it, go
@@ -1006,7 +1009,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (what.kind === "door") {
       if (what.locked) return [{ id: `apt_door_${what.id}`, label: "Try the handle", disabled: () => true, reason: "It is locked." }];
       return [{ id: `apt_door_${what.id}`, label: () => (walkUp.doors().find((d) => d.id === what.id)?.open ? "Close it" : "Open it"),
-        run: () => { const open = !walkUp.doors().find((d) => d.id === what.id)?.open; walkUp.setDoor(what.id, open); apartment.setDoor?.(what.id, open); } }];
+        run: () => { const open = !walkUp.doors().find((d) => d.id === what.id)?.open; if (!walkUp.setDoor(what.id, open, foot.position)) { inTheWay(); return; } apartment.setDoor?.(what.id, open); } }];
     }
     return apartment.entriesFor(what.id, at);
   });
@@ -1628,7 +1631,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (v > 0.5) veh.input.brake = 1; else { veh.input.reverse = true; veh.input.throttle = 0.35; }
       }
     }
-    if (foot.active) { keys.clear(); veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; wheel.reset(); }
+    if (foot.active) keys.clear();
+    // On foot, or climbing in or out while the door swings: the truck holds.
+    if (foot.active || throughDoor) { veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; wheel.reset(); }
     // The partner overwrites the inputs the keys just wrote, so the two can never
     // fight over the wheel. They look at the road again before every physics step: steering
     // once a frame from one old position drove the truck off the road on a slow device.
@@ -1647,7 +1652,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     stepPartner(n / 60);
     doors?.update(n / 60);
     world?.doors.update(n / 60);
-    if (throughDoor && doors.angle("driver") > 55) { const step = throughDoor; throughDoor = null; step(); }
+    // Walking off while the door swings leaves it open: nobody is pulled into the cab from there.
+    if (throughDoor && doors.angle("driver") > 55) { const step = throughDoor; throughDoor = null; if (step !== stepIn || atDriverDoor()) step(); }
     else if (throughDoor && !doors.isOpen("driver")) throughDoor = null; // shut again before it swung clear
     model?.sync(n / 60);
     if (cot) {

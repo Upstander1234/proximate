@@ -40,15 +40,15 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   const stick = { x: 0, y: 0 }; // a touch stick (../ui/touchControls.js), y down the screen
   // Tap to hurry: a Shift pressed and let go on its own switches the pace (Shift with another key does not).
   let hurrying = false, lone = null;
+  // Held keys are followed even off foot, so a walking key held while stepping out keeps walking.
   const onKey = (e) => {
-    if (!active) return;
     const shift = e.code === "ShiftLeft" || e.code === "ShiftRight";
     if (e.type === "keydown") {
       keys.add(e.code);
-      if (!e.repeat) lone = shift ? e.code : null;
+      if (active && !e.repeat) lone = shift ? e.code : null;
     } else {
       keys.delete(e.code);
-      if (lone === e.code && tapToHurry()) hurrying = !hurrying;
+      if (active && lone === e.code && tapToHurry()) hurrying = !hurrying;
       if (lone === e.code) lone = null;
     }
   };
@@ -79,10 +79,9 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     // Place the ellipsoid center: eye at EYE_M above the ground under `at`.
     cam.position.set(at.x, (at.y ?? 0) + EYE_M + 0.05, at.z); // at.y: the floor, for an upper storey
     scene.activeCamera = cam;
-    keys.clear();
   }
   /** keepLock: the caller goes on using the mouse (getting into the cab). */
-  function exit({ keepLock = false } = {}) { active = false; keys.clear(); if (!keepLock && document.pointerLockElement === canvas) document.exitPointerLock?.(); }
+  function exit({ keepLock = false } = {}) { active = false; lone = null; if (!keepLock && document.pointerLockElement === canvas) document.exitPointerLock?.(); }
 
   function update(dt) {
     if (!active) return;

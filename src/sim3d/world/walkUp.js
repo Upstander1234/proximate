@@ -13,6 +13,7 @@
 // Treads are drawn but not collided: feet are lifted onto them by `groundAt`, the same way
 // interiors.js already does it for the generic stair, because a stack of step colliders catches an
 // on-foot camera's ellipsoid on every nosing.
+import { inDoorway } from "./doorway.js";
 import { MeshBuilder, Mesh, TransformNode } from "@babylonjs/core";
 import {
   RISE, RUN, RISERS_PER_FLIGHT, FLOOR_TO_FLOOR, CEILING, SLAB_T, SOFFIT_T, FLIGHT_RUN,
@@ -219,6 +220,7 @@ export function buildWalkUp(ctx, plan) {
       // Which way the pivot turns to swing the leaf out of its doorway.
       turn: d.swing * d.hinge * (alongZ ? 1 : -1) * (Math.PI / 2),
       col: null,
+      box: { x: mid.x, y: y + 1.02, z: mid.y, w: blockW, d: blockD, rotY },
       block: () => collide(`dcol_${d.id}`, mid.x, y + 1.02, mid.y, blockW, 2.04, blockD, rotY),
     };
     pivot.rotation.y = rotY;
@@ -251,10 +253,12 @@ export function buildWalkUp(ctx, plan) {
     return best;
   }
 
-  /** Open or shut a leaf. The collider in the doorway goes with it. */
-  function setDoor(id, open) {
+  /** Open or shut a leaf. The collider in the doorway goes with it. `at`: the player on foot; false, and
+   * nothing moves, if they are standing where it would shut. */
+  function setDoor(id, open, at = null) {
     const leaf = leaves.get(id);
     if (!leaf || leaf.def.locked) return false;
+    if (!open && inDoorway(leaf.box, at)) return false;
     leaf.want = open ? 1 : 0;
     if (open && leaf.col) { leaf.col.agg?.dispose(); leaf.col.mesh?.dispose(); leaf.col = null; }
     if (!open && !leaf.col) leaf.col = leaf.block();
