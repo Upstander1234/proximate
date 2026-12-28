@@ -287,6 +287,17 @@ export function assignPlaces(map, locations) {
   return out;
 }
 
+// Lots whose own plan is a corridor of rooms, with nobody to serve the player. A story place in one
+// gets a ground floor it can be seen to work in: a shop with shelving, or a counter alone.
+const FRONTAGE = ["office block", "storefront block", "tower", "strip retail"];
+const GOODS = new Set(["grocery", "thrift", "bikeshop", "giftShop", "petStore", "hardwareStore", "healthPharmacy"]);
+function planFor(b, ids) {
+  if (ids.includes("station")) return "crewRoom";
+  if (ids.includes("grocery")) return "market";
+  if (!FRONTAGE.includes(b.kind)) return null;
+  return ids.some((id) => GOODS.has(id)) ? "store" : "counter";
+}
+
 /**
  * Label the map before buildWorld draws it: the home gets the residence plan (the
  * apartment fit-out in ../life/ is built for it), and a business with a place in
@@ -303,6 +314,8 @@ export function placeMap(map, places) {
   for (const [bid, ids] of inside) {
     const b = byId.get(bid);
     if (ids.includes("home")) { b.interior = "residence"; continue; }
+    const plan = planFor(b, ids);
+    if (plan) b.interior = plan;
     const first = places.get(ids[0]);
     // Landmarks and named buildings (a school, a station) keep their own names; only
     // the anonymous kit lots (fillLots.js, ids "lot-...") take the place's name.

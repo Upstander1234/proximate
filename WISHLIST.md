@@ -38,7 +38,6 @@ Which list an item sits in is an estimate.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
-- Story Mode's grocery, diner, coffee shop, bank, PATROL Station and other places in office-block buildings have no counter or crew room yet, so they have no clerk or crew there, only a couple of people standing about.
 
 ## 3. Playable for a friend
 

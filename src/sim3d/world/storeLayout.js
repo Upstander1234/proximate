@@ -15,6 +15,8 @@ export const COUNTER = {
 const WALL = 0.075;    // half a stud wall
 const PASS = 0.8;      // m left at an end of the counter to walk behind it
 const DOOR_KEEP = 1.5; // m clear inside a street door (furniture.js)
+const DEEP = 20;       // [G] m from the street door: past this the counter stands up front
+const UP_FRONT = 6;    // [G] m in from the door, there
 const SHELF = { depth: 0.4, h: 1.8, len: 1.2 }; // [A] gondola shelving section, 4 ft
 const WOOD = "#8A6A48", METAL = "#8C9298", DARK = "#3A3F45";
 const STOCK = ["#B8403A", "#D9C27A", "#2B5C8A", "#4F7A55"];
@@ -44,7 +46,7 @@ export function doorKeeps({ X, Z, shellDoors }) {
 }
 
 /** A point `out` m in from wall `side`, `along` m along it, as { x, z } plus the way into the room. */
-function fromWall({ X, Z }, side, out, along) {
+export function fromWall({ X, Z }, side, out, along) {
   if (side === "mx") return { x: -X + out, z: along, nx: 1, nz: 0 };
   if (side === "px") return { x: X - out, z: along, nx: -1, nz: 0 };
   if (side === "mz") return { x: along, z: -Z + out, nx: 0, nz: 1 };
@@ -59,6 +61,15 @@ function fromWall({ X, Z }, side, out, along) {
 export function storeCounter(layout) {
   const keeps = doorKeeps(layout);
   const reach = WALL + COUNTER.behind + COUNTER.depth;
+  // On a very deep floor (a market hall) the far wall is out of sight from the door, so the counter
+  // stands near the way in, beside it, as a checkout does.
+  const door = layout.streetDoor?.side;
+  if (door && layout.plan !== "store" && 2 * (door === "px" || door === "mx" ? layout.X : layout.Z) > DEEP) {
+    const p = fromWall(layout, door, UP_FRONT, layout.streetDoor.at + 3);
+    const nx = 0 - p.nx, nz = 0 - p.nz, len = COUNTER.len, deep = 2 * (COUNTER.behind + COUNTER.depth);
+    const area = nx ? rect(p.x, p.z, deep, len) : rect(p.x, p.z, len, deep);
+    return { side: door, x: p.x, z: p.z, nx, nz, len, area };
+  }
   for (const side of ["mx", "mz", "pz", "px"]) {
     const back = side === "mx" || side === "px";
     const across = back ? layout.X : layout.Z, half = back ? layout.Z : layout.X;
@@ -91,6 +102,7 @@ export function storePieces(layout) {
   // back corner and of the shop front.
   const taken = c ? [{ x0: c.area.x0 - 0.3, x1: c.area.x1 + 0.3, z0: c.area.z0 - 0.3, z1: c.area.z1 + 0.3 }] : [];
   const free = (r) => !taken.some((t) => hit(r, t)) && !keeps.some((k) => hit(r, k));
+  if (layout.plan === "counter") return out; // a cafe or an office desk: no goods on the walls
   let n = 0;
   // Goods on a shelf: one band per board, a few colors over the whole shop.
   const stock = (x, z, w, d, lift) => out.push([x, z, w, d, 0.24, STOCK[n++ % STOCK.length], lift]);

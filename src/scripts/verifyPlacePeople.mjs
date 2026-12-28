@@ -1,6 +1,8 @@
 // verifyPlacePeople.mjs: shop counters (src/sim3d/world/storeLayout.js) and who stands where
 // (src/sim3d/people/placeSpots.js). Pure logic over the city map's own footprints, no browser.
 import { gameMap } from "../sim3d/world/maps/gameMap.js";
+import { LOCATIONS } from "../campaign/life.js";
+import { assignPlaces, placeMap } from "../sim3d/life/places3d.js";
 import { interiorLayout } from "../sim3d/world/interiors.js";
 import { furnitureFor } from "../sim3d/world/furniture.js";
 import { planDoors } from "../sim3d/world/doors.js";
@@ -64,6 +66,19 @@ for (const b of stations) {
   if (!ok) stuck.push(`${b.id} ${S.plan} ${(2 * S.X).toFixed(0)}x${(2 * S.Z).toFixed(0)}`);
 }
 check(`every station's crew is inside, clear of furniture, stair and doors, sitters on a seat (${stations.length} stations)`, stuck.length === 0, stuck.slice(0, 6).join("; "));
+// Story Mode's walking city (../sim3d/life/places3d.js): the places in office and frontage lots.
+const life = gameMap("city");
+const places = assignPlaces(life, LOCATIONS);
+placeMap(life, places);
+const lifeDoors = planDoors(life).changes;
+const bare = ["grocery", "diner", "coffee", "bank", "station"].filter((id) => {
+  const b = life.buildings.find((x) => x.id === places.get(id).building), c = lifeDoors.get(b.id);
+  const P = interiorLayout(b.interior ?? b.kind ?? b.type, c?.footprint ?? b.footprint, b.floors ?? 1, c?.door ?? null);
+  const pieces = furnitureFor(P), keeps = doorKeeps(P), spots = placeSpots(P, () => 0);
+  return spots.length < 2 || !spots.every((p) => Math.abs(p.x) <= P.X - BODY && Math.abs(p.z) <= P.Z - BODY
+    && (p.seat || !pieces.some((f) => inPiece(p, f))) && !keeps.some((k) => p.x > k.x0 && p.x < k.x1 && p.z > k.z0 && p.z < k.z1));
+});
+check("Story Mode's grocery, diner, coffee shop, bank and PATROL Station have their people inside, clear of furniture and doors", bare.length === 0, bare.join(", "));
 const own = map.buildings.find((b) => b.id === "ems-1");
 check("the player's own station has another crew in it", own.interior === "quarters" && placeSpots(stationPlan(own), () => 0).every((p) => p.role === "crew"));
 

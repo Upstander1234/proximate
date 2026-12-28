@@ -3,6 +3,7 @@
 // Each piece is [x, z, width (x), depth (z), height, color, lift].
 import { PLACES } from "./places/registry.js";
 import { storePieces } from "./storeLayout.js";
+import { crewRoomPieces } from "./crewRoom.js";
 
 const WOOD = "#8A6A48", CLOTH = "#4F6070", METAL = "#8C9298", WHITE = "#E4E6E2", DARK = "#3A3F45", RED = "#8E3B36";
 
@@ -38,6 +39,9 @@ const PLANS = {
     return out;
   },
   store: (X, Z, rooms, layout) => storePieces(layout),
+  counter: (X, Z, rooms, layout) => storePieces(layout),
+  market: (X, Z, rooms, layout) => storePieces(layout),
+  crewRoom: (X, Z, rooms, layout) => crewRoomPieces(layout),
   business(X, Z) {
     const out = [];
     for (let x = -X + 7; x < X - 7; x += 2.4) out.push([x, 0, 0.5, Math.max(1, 2 * Z - 3.6), 1.5, METAL]);

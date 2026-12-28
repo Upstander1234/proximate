@@ -18,6 +18,7 @@ import { CEILING_HEIGHT_M } from "../../world/units.js";
 import { PLACE_LAYOUTS } from "./places/registry.js";
 import { homeLayout, HOME_PLANS } from "../life/homePlans.js";
 import { storeLayout } from "./storeLayout.js";
+import { crewRoomLayout } from "./crewRoom.js";
 import { edRoom, edBackWall, ED_DOOR_W } from "./edRoom.js";
 
 export const CEILING_H = CEILING_HEIGHT_M;
@@ -84,6 +85,12 @@ const LAYOUTS = {
   },
   // A shop from the street: open floor, a counter and shelving (./storeLayout.js).
   store: storeLayout,
+  // The same open floor and counter without the shop shelving (a diner, a bank, an office desk).
+  counter: storeLayout,
+  // A food market: the shop's floor and shelving, with the counter up front where the floor is deep.
+  market: storeLayout,
+  // A first-response crew's room with no apparatus bay (./crewRoom.js).
+  crewRoom: crewRoomLayout,
   // Hospital ground floor: the lobby inside the street door, a corridor down the
   // length of it, and treatment bays off both sides, open to the corridor as a
   // curtain is. The ambulance entrance is the second street door, in the -z wall.

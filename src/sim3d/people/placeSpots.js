@@ -3,6 +3,7 @@
 // (world/interiors.js), no Babylon, so it checks in Node (src/scripts/verifyPlacePeople.mjs).
 
 import { storeCounter, COUNTER } from "../world/storeLayout.js";
+import { crewRoomSpots } from "../world/crewRoom.js";
 
 const HOME_ROOMS = /living|sales|counter|dayRoom|lobby|triage|room1a|corridor/;
 
@@ -25,7 +26,8 @@ export function placeSpots(layout, rng) {
     const { X, Z } = layout, q = X - 8;
     return [at(X - 2.5, 11.5, 1, 0, "crew", SEAT), at(q + 1.15, Z - 4, -1, 0, "crew")];
   }
-  if (layout.plan === "store") {
+  if (layout.plan === "crewRoom") return crewRoomSpots(layout).map((p) => at(p.x, p.z, p.dx, p.dz, "crew", p.seat));
+  if (["store", "counter", "market"].includes(layout.plan)) {
     const c = storeCounter(layout);
     if (!c) return [];
     const back = COUNTER.depth / 2 + 0.32, front = COUNTER.depth / 2 + 0.45;
