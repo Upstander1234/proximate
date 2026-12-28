@@ -12,6 +12,9 @@ import { createExamTimer, secondsFor, STANDS_FOR, LUNG_FIELDS_IN_A_CHEST, UNPRIC
 import { SCEN } from "../data/scenarios.js";
 import { createEars, earSpec, heartWords, HEART_SPOTS, FIELD_POINTS, listenSeconds } from "../sim3d/call/auscultate3d.js";
 import { existsSync } from "node:fs";
+import { createStrokeCheck, strokeSigns, STEPS } from "../sim3d/call/strokeCheck.js";
+import { armsAt, mouthAt, showArms, ARMS_OUT } from "../sim3d/people/showPose.js";
+import { skinTint } from "../sim3d/people/patientLook.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -134,7 +137,7 @@ const loc = LIB.find((a) => a.id === "loc");
 {
   const { exam } = at("od");
   const regions = exam.sweep();
-  check("the survey runs head to toe", regions.length > 0 && regions[0].id === "sweep_head" && regions[regions.length - 1].id.startsWith("sweep_leg"),
+  check("the survey runs head to toe", regions.length > 0 && regions[0].id === "sweep_neck" && regions[regions.length - 1].id.startsWith("sweep_leg"),
     regions.map((r) => r.id.replace("sweep_", "")).join(" "));
   check("every region offered has something to do", regions.every((r) => r.children().length > 0));
   check("a region's acts come from the library, not from a list here",
@@ -381,6 +384,48 @@ const loc = LIB.find((a) => a.id === "loc");
   own.exam.heartSpots()[0].run();
   check("a heart spot files one finding", own.events.length === 1 && own.events[0].what === "heart", own.events[0]?.text ?? "");
   check("no scope, no heart spots", createExam({ runtime: rt, note() {}, record() {}, maxLevel: 0 }).heartSpots().length === 0);
+}
+
+// ---- the stroke check is done on the patient -------------------------------------
+{
+  const check3 = (key, secs = 60) => {
+    const rt = createPatientRuntime(key);
+    for (let i = 0; i < secs * 10; i++) rt.update(0.1);
+    const lines = [], events = [], said = [];
+    const stroke = createStrokeCheck({ runtime: rt, note: (t) => lines.push(t), speak: (t) => said.push(t), record: (kind, e) => events.push({ kind, ...e }) });
+    const run = (i) => stroke.steps()[i].run();
+    return { rt, stroke, lines, events, said, run };
+  };
+  const pos = check3("ischemicStrokeSudden");
+  const signs = strokeSigns(pos.rt.patient);
+  check("the stroke patient has focal signs", signs.drift > 0 && signs.droop && signs.aphasia, JSON.stringify(signs));
+  [0, 1, 2].forEach(pos.run);
+  check("each step files what it found", pos.events.filter((e) => /^FAST:/.test(e.find ?? "")).length === 3, pos.events.map((e) => e.find).join(" "));
+  check("and the sentence comes out of their mouth", pos.said.length === 1 && !/old dog new tricks/.test(pos.said[0]), pos.said[0]);
+
+  const well = check3("od", 1);
+  well.rt.patient.strokeWeakness = 0; well.rt.patient.strokeAphasia = false;
+  const v = well.rt.vitals;
+  if (v._cons === "unconscious") {
+    well.run(0);
+    check("somebody unconscious cannot follow it", /not follow/.test(well.lines[0]) && !well.rt.pres.show, well.lines[0]);
+  }
+  const calm = check3("respArrest");
+  [0, 1, 2].forEach(calm.run);
+  const finds = calm.events.map((e) => e.find).filter(Boolean);
+  check("a clean check is filed once, after all three", finds.length === 1 && /negative/.test(finds[0]), finds.join(" "));
+
+  const show = { kind: "arms", t: 9, drift: 1, side: "left" };
+  const arms = armsAt(show);
+  check("the weak arm comes down and the other holds", arms.L.x === 0 && arms.R.x === ARMS_OUT, `${arms.L.x} ${arms.R.x}`);
+  check("and both start level", armsAt({ ...show, t: 1.6 }).L.x === ARMS_OUT);
+  check("the pose raises the arms", showArms({ a: {} }, { ...show, drift: 0 }).a.UpperArm_R[0] === ARMS_OUT);
+  const smile = mouthAt({ kind: "smile", t: 2 }, { droop: true, side: "right" });
+  check("the drooping corner does not lift", smile.L > 0.9 && smile.R < -0.9, JSON.stringify(smile));
+  check("a face with no droop smiles evenly", mouthAt({ kind: "smile", t: 2 }, {}).L === mouthAt({ kind: "smile", t: 2 }, {}).R);
+  check("pale lightens and flushed reddens the skin", skinTint({ pale: true })[0] > 1 && skinTint({ flushed: true })[1] < 1);
+  check("the check sits with the exam", groupOf("fast") === "med_exam" && STEPS.length === 3);
+  check("and is not offered twice", !regionActs("head", 1).some((a) => a.id === "strokeScreen"));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);

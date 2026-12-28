@@ -28,6 +28,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
+- Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
+- Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
@@ -43,11 +45,13 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
+- Refusal of care: when a patient refuses, a form to fill in (orientation, risks explained, patient, witness and crew signatures). It is audited after filing against what was actually asked and true at the signature, and the call ends on scene with no transport.
 - A shift score with a grade after each call.
 - Pick how you review a call: a debrief in plain sentences, a timeline replay that steps through the call with the readings you had at each moment, or a story with no score (on the review screen, or Settings, Game, Call review).
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
 ### Menu and controls
+- Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own.
 - Weather in settings (clear, rain, fog, snow, heat): the sky and light change, fog shortens the view, rain and snow fall outdoors, rain can be heard, the truck grips less on a wet or snowy road and a partner at the wheel drives slower.
 - Call speed in settings (0.5x to 4x): how fast the patient changes. Walking and driving keep their own pace.
 - A game controller on desktop does the whole 3D game: walk, look, drive (right trigger gas, left trigger brake and reverse), the interaction menu, close-up hand work, pause and the 3D menus. Typing and the 2D controls panel still need the mouse and keyboard. The pause menu lists the buttons once a controller is connected. Checked with a simulated controller, not yet a real one.
@@ -130,7 +134,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
 - Partly cloudy daytime sky from a photograph, with smooth haze at the horizon (no smeared reflection).
 - Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits, including doctor coats, nurse scrubs, flight suit, hi-vis jacket, wildland firefighter, chef whites and work shirt.
-- Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video.
+- Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video. A person carrying a stair chair down a flight: feet landing on the treads at 45 steps a minute, arms nearly straight to the handle (the body only; the chair is not in the call yet).
 
 ## Phone and iPad
 

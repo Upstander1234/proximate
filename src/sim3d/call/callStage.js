@@ -5,6 +5,7 @@ import { furnishHouse } from "../world/furnish.js";
 import { FLOOR_TOP as FLOOR } from "../world/interiors.js";
 import { spawnPerson, randomLook } from "../people/person.js";
 import { attachPatientBody } from "../people/patientBody.js";
+import { attachPatientLook } from "../people/patientLook.js";
 import { createPeopleAnim } from "../people/peopleAnim.js";
 import { createHandsOn } from "../people/handsOn.js";
 import { savedLook, DEFAULT_LOOK } from "../ui/customize.js";
@@ -32,6 +33,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   const { posture } = sc.staging;
   const female = sc.sex === "female", build = female ? "b" : "a";
   const pt = await spawnPerson(scene, { ...randomLook(rng), build, model: female ? "patient_f" : "patient_m" }, { name: "patient" });
+  const look = attachPatientLook(pt); // while the head is still square to the body
   pt.root.rotationQuaternion = null;
   // With the quaternion cleared the model faces local -z at yaw 0.
   const faceFront = house.rotY + Math.PI; // toward the house's own +z
@@ -79,7 +81,7 @@ export async function spawnCallScene(scene, house, sc, { rng }) {
   // lying on the sofa is lying on a bed.
   const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, legUp: !!sc.staging.legUp });
   // body.update drives the face and chest, then everyone's posture.
-  const body = { info: face.info, anim, update(pres, dt, ctx) { face.update(pres, dt); anim.update(pres, dt, ctx); } };
+  const body = { info: face.info, look: look.info, anim, update(pres, dt, ctx) { face.update(pres, dt); look.update(pres, dt); anim.update(pres, dt, ctx); } };
 
   const handsOn = createHandsOn({ scene, patient: pt, skin: (savedLook() ?? DEFAULT_LOOK).skin });
 
