@@ -15,7 +15,9 @@ const key = customKey(picks);
 check("a built case round-trips", JSON.stringify(customParams(key)) === JSON.stringify(picks), key);
 check("a written case is not a built one", customParams("od") === null);
 check("a key with no known condition is refused", customParams("custom:nothing|40|female") === null);
-// As in the 2D builder, a condition with no place in the taxonomy is not offered (WISHLIST).
+// A condition with no place in the taxonomy is not offered. Only these two, which cannot be built.
+check("every condition is classified but the two that cannot be built",
+  CONDITION_LIST.filter((k) => !CONDITION_TAXONOMY[k]).sort().join() === "neonatalSepsis,thermalBurn");
 check("the picker lists every classified condition once",
   conditionGroups().flatMap((g) => g.keys).sort().join() === CONDITION_LIST.filter((k) => CONDITION_TAXONOMY[k]).sort().join());
 
@@ -23,6 +25,11 @@ const sc = loadScenario(key);
 check("it loads as a 3D scenario", sc.sex === "male" && sc.age === 58 && sc.staging.posture === "supine", JSON.stringify(sc.staging));
 
 const run = (k) => { const rt = createPatientRuntime(loadScenario(k)); for (let i = 0; i < 600; i++) rt.update(0.1); return rt.vitals; };
+const dead = CONDITION_LIST.filter((k) => CONDITION_TAXONOMY[k]).filter((k) => {
+  try { const v = run(customKey({ conditions: [k], age: 40, gender: "female" })); return !Number.isFinite(v.hr) || !Number.isFinite(v.rr); }
+  catch { return true; }
+});
+check("every offered condition runs a minute as a built case", !dead.length, dead.join());
 const od = run(customKey({ conditions: ["opioidOD"], age: 30, gender: "female" })), well = run("baseline");
 check("the built overdose breathes slower than a healthy adult", od.rr < well.rr - 2, `rr ${od.rr} vs ${well.rr}`);
 

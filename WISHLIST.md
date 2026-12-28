@@ -54,7 +54,7 @@ Which list an item sits in is an estimate.
 ### Calls and places
 - Every case now runs in 3D. Children are shown adult size, and the pileup shows only one of its three patients.
 - A real beach call: no road reaches Northwood Beach, so the jellyfish sting happens on a sand lot near the coast.
-- 65 conditions have no group in the case builder, so neither the call board nor the 2D builder offers them (`data/conditionTaxonomy.js`; 36 of them also have no dispatch line in `data/customScenario.js`).
+- Two conditions are still not offered by the case builder: `neonatalSepsis` needs a newborn (the builder's youngest age is 1) and `thermalBurn` needs a way to set the burned area.
 
 ## 4. Everything else
 
