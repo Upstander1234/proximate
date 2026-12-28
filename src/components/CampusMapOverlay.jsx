@@ -13,12 +13,12 @@ import { BACKGROUNDS, onImgError } from "../assets.js";
 
 const LOCATIONS = [
   { id: "dorm", label: "Dorms", x: 12, y: 20, note: "Move-in day, §2.2." },
-  { id: "quad", label: "Main Quad", x: 46, y: 42, note: "Scene 4 — the heat-stroke incident." },
+  { id: "quad", label: "Main Quad", x: 46, y: 42, note: "Scene 4: the heat-stroke incident." },
   { id: "science", label: "Science Building", x: 62, y: 24, note: "Where you were headed when it happened." },
   { id: "library", label: "Library", x: 78, y: 55, note: "The second-chance recruitment scene, §2.5.1." },
   { id: "dining", label: "Dining Hall", x: 30, y: 62, note: "Scene 2.7.1's pre-call bench scene." },
   { id: "studentcenter", label: "Student Center (PATROL)", x: 55, y: 78, note: "Scene 5. You're here now." },
-  { id: "morrison", label: "Morrison Hall", x: 20, y: 82, note: "Scene 2.7.3 — the overdose call." },
+  { id: "morrison", label: "Morrison Hall", x: 20, y: 82, note: "Scene 2.7.3: the overdose call." },
 ];
 
 export default function CampusMapOverlay({ open, onClose }) {
@@ -29,7 +29,7 @@ export default function CampusMapOverlay({ open, onClose }) {
       <div onClick={e => e.stopPropagation()} className="rounded"
         style={{ background: C.panel, border: `1px solid ${C.line}`, maxWidth: 720, width: "100%", padding: 16 }}>
         <div className="flex justify-between items-baseline" style={{ marginBottom: 10 }}>
-          <div style={{ fontFamily: MONO, fontSize: 12, letterSpacing: ".16em", color: C.amber }}>NORTHWOOD UNIVERSITY — CAMPUS MAP</div>
+          <div style={{ fontFamily: MONO, fontSize: 12, letterSpacing: ".16em", color: C.amber }}>NORTHWOOD UNIVERSITY: CAMPUS MAP</div>
           <button onClick={onClose} style={{ background: "transparent", border: `1px solid ${C.line}`, borderRadius: 6,
             color: C.dim, fontFamily: MONO, fontSize: 11, padding: "4px 9px", cursor: "pointer" }}>close</button>
         </div>
@@ -46,7 +46,7 @@ export default function CampusMapOverlay({ open, onClose }) {
           ))}
         </div>
         <div style={{ fontSize: 11, color: C.faint, marginTop: 10, lineHeight: 1.6 }}>
-          Hand-placed reference locations, not a real coordinate system — same convention as the Sandbox dispatch map.
+          Hand-placed reference locations, not a real coordinate system: same convention as the Sandbox dispatch map.
         </div>
       </div>
     </div>

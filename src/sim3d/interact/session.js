@@ -83,7 +83,7 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     before = scene.activeCamera;
     const f = face();
     // Kneeling at the chest side of the face: looking down onto the nostrils.
-    cam.position = f.nose.add(f.out.scale(0.4)).add(f.up.scale(-0.22));
+    cam.position = f.nose.add(f.out.scale(0.5)).add(f.up.scale(-0.27));
     cam.upVector = f.up;
     cam.setTarget(f.nose.add(f.up.scale(-0.03)));
     view = { eye: cam.position.clone() };
@@ -139,7 +139,8 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     nostril.forEach((n, i) => n.position.copyFrom(f.nose.add(f.side.scale(i ? 0.009 : -0.009)).add(f.out.scale(-0.001))));
     const eye = view.eye, fwd = cam.getForwardRay(1).direction;
     const right = Vector3.Cross(f.up, fwd).normalize(), top = Vector3.Cross(fwd, right).normalize();
-    const inView = (x, y, d) => eye.add(fwd.scale(d)).add(right.scale(x)).add(top.scale(y));
+    // d + 0.12: what is held sits at a working distance, about 40 cm, not up against the eyes.
+    const inView = (x, y, d) => eye.add(fwd.scale(d + 0.12)).add(right.scale(x)).add(top.scale(y));
     const shake = s.rush > 0.6 ? (s.rush - 0.6) * 0.012 * Math.sin(since * 40) : 0;
     const orient = (n) => { n.rotationQuaternion = null; n.rotation = Vector3.RotationFromAxis(right, top, fwd); };
 

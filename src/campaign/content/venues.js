@@ -329,7 +329,7 @@ export default {
     {
       id: "runDryStrand",
       at: ["fastFood", "venueDiner", "family", "bistro", "fineDining", "venueCafe"],
-      name: "Running dry — stranded",
+      name: "Running dry: stranded",
       hours: 0.5,
       block: (g) => {
         const fuel = g.life.fuel != null ? g.life.fuel : 100;
@@ -452,7 +452,7 @@ export default {
     {
       id: "parkSafetyNorth",
       at: ["park"],
-      name: "Safety check — district North",
+      name: "Safety check: district North",
       hours: 0.5,
       block: (g) => {
         return null;

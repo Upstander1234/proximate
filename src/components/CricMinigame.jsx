@@ -113,7 +113,7 @@ export default function CricMinigame({ open, kind, pat, assist, interrupted, onR
         {interrupted && !flash && (
           <div style={{ fontSize: 12, color: C.red, background: "#2A1418", border: `1px solid ${C.red}`,
             borderRadius: 6, padding: "8px 10px", marginBottom: 12 }}>
-            The patient's condition just changed — check the alert once you're done, or abandon now.
+            The patient's condition just changed, check the alert once you're done, or abandon now.
           </div>
         )}
 
@@ -181,7 +181,7 @@ export default function CricMinigame({ open, kind, pat, assist, interrupted, onR
         {!flash && (
           <div style={{ display: "flex", gap: 12, marginTop: 10 }}>
             <button onClick={cancel} style={{ fontSize: 11, color: C.faint, background: "none", border: "none", cursor: "pointer" }}>Cancel attempt</button>
-            {interrupted && <button onClick={abandon} style={{ fontSize: 11, color: C.red, background: "none", border: "none", cursor: "pointer" }}>Abandon — attend to the patient</button>}
+            {interrupted && <button onClick={abandon} style={{ fontSize: 11, color: C.red, background: "none", border: "none", cursor: "pointer" }}>Abandon, attend to the patient</button>}
           </div>
         )}
       </div>

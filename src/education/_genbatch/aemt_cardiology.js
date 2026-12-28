@@ -1033,7 +1033,7 @@ export const BATCH = [
     choices: ["Has the fastest intrinsic rate of spontaneous depolarization", "Is located deep within the walls of the ventricles", "Only fires after the AV node fails to generate an impulse", "Has the slowest intrinsic rate of any pacemaker site in the heart"],
     answerIndex: 0,
     explanation:
-      "The SA node has the fastest intrinsic firing rate of the heart's pacemaker tissues, which is why it normally sets the heart rate. It is located in the right atrium, not the ventricles, does not only fire when the AV node fails, and does not have the slowest rate — it has the fastest.",
+      "The SA node has the fastest intrinsic firing rate of the heart's pacemaker tissues, which is why it normally sets the heart rate. It is located in the right atrium, not the ventricles, does not only fire when the AV node fails, and does not have the slowest rate; it has the fastest.",
   },
   {
     id: "aemt-cardiology-2067",
@@ -1337,7 +1337,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Always treat the patient, not the monitor — an alert patient with a strong pulse contradicts a life-threatening dysrhythmia, so artifact or lead issues should be checked first. Applying AED pads or starting compressions on an alert, perfusing patient is inappropriate and potentially dangerous, and monitor findings should never override direct patient assessment.",
+      "Always treat the patient, not the monitor: an alert patient with a strong pulse contradicts a life-threatening dysrhythmia, so artifact or lead issues should be checked first. Applying AED pads or starting compressions on an alert, perfusing patient is inappropriate and potentially dangerous, and monitor findings should never override direct patient assessment.",
   },
   {
     id: "aemt-cardiology-2084",

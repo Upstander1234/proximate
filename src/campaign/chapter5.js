@@ -8,7 +8,7 @@ import { NINE11_HIRE_IMMEDIATE, NINE11_HIRE_CONDITIONAL } from "./core.js";
 export const CH5_EMPLOYERS = {
   ift: {
     id: "ift", jobType: "ift", name: "Crosswind Medical Transport", orgType: "private",
-    blurb: "Reliable, unglamorous, chronically hiring. Interfacility transfers — nursing homes, dialysis runs, hospital-to-hospital.",
+    blurb: "Reliable, unglamorous, chronically hiring. Interfacility transfers, nursing homes, dialysis runs, hospital-to-hospital.",
     exam: null,
     supervisorRelId: "job_supervisor",
     partnerRelId: "ift_partner", partnerGender: "male", partnerRole: "IFT partner",
@@ -22,7 +22,7 @@ export const CH5_EMPLOYERS = {
   },
   county911: {
     id: "county911", jobType: "county911", name: "Northwood County EMS", orgType: "county",
-    blurb: "The county 911 provider. Civil-service-flavored stability once hired — but hiring itself is genuinely competitive.",
+    blurb: "The county 911 provider. Civil-service-flavored stability once hired, but hiring itself is genuinely competitive.",
     exam: "911",
     supervisorRelId: "job_supervisor",
     partnerRelId: null,

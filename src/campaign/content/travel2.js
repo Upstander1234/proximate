@@ -164,14 +164,14 @@ export default {
         outcomes: {
           injuries: "minor injuries reported",
           delay: "service suspended for 2 h while scene is cleared",
-          logText: "Bus accident on route — minor injuries, 2 h delay",
+          logText: "Bus accident on route: minor injuries, 2 h delay",
         },
       },
       trainDelay: {
         chancePerDeparture: 0.10, // no anchor
         outcomes: {
           delay: "train delayed up to 90 min while track is cleared",
-          logText: "Train delayed — track clearance, up to 90 min delay",
+          logText: "Train delayed: track clearance, up to 90 min delay",
         },
       },
     },
@@ -181,7 +181,7 @@ export default {
   hour(g) {
     const t = (g.life && g.life.travel2) || {};
     if (t.vehicle) {
-      const logEntry = `${t.vehicle.name} at work — check emissions`;
+      const logEntry = `${t.vehicle.name} at work: check emissions`;
       return { ...g, life: { ...g.life, log: [{ day: g.life.day, hour: g.life.hour, text: logEntry }] } };
     }
     return g;
@@ -199,19 +199,19 @@ export default {
   week(g) {
     const t = (g.life && g.life.travel2) || {};
     if (t.vehicle) {
-      const logEntry = `${t.vehicle.name} — weekly check: brakes, lights, tires`;
+      const logEntry = `${t.vehicle.name}: weekly check: brakes, lights, tires`;
       return { ...g, life: { ...g.life, log: [{ day: g.life.day, hour: 0, text: logEntry }] } };
     }
     return g;
   },
 
   callDone(g, info) {
-    const logEntry = `Call done: ${info.scen || "unknown"} — ${info.source || "shift"}`;
+    const logEntry = `Call done: ${info.scen || "unknown"}: ${info.source || "shift"}`;
     return { ...g, life: { ...g.life, log: [{ day: g.life.day, hour: g.life.hour, text: logEntry }] } };
   },
 
   shiftDone(g, jobId) {
-    const logEntry = `Shift done: ${jobId} — travel time logged`;
+    const logEntry = `Shift done: ${jobId}: travel time logged`;
     return { ...g, life: { ...g.life, log: [{ day: g.life.day, hour: g.life.hour, text: logEntry }] } };
   },
 };

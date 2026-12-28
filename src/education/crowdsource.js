@@ -146,7 +146,7 @@ async function loadApprovedCrowdsourced() {
       if (result.valid) {
         out.push(question);
       } else {
-        console.warn(`[crowdsource] excluding approved question ${question.id} — malformed: ${result.errors.join("; ")}`);
+        console.warn(`[crowdsource] excluding approved question ${question.id}: malformed: ${result.errors.join("; ")}`);
       }
     }
     return out;
@@ -168,7 +168,7 @@ export async function reviewQuestion(question, decision, admin, notes) {
   if (decision === "approved") {
     const result = validateItemTypeShape(question);
     if (!result.valid) {
-      throw new Error(`Cannot approve — this question is not well-formed: ${result.errors.join("; ")}`);
+      throw new Error(`Cannot approve, this question is not well-formed: ${result.errors.join("; ")}`);
     }
   }
   const db = await getFirebaseDb();

@@ -35,7 +35,7 @@ export default function ClinicalEventAlert({ g, setG }) {
       cursor: "pointer", maxWidth: "min(92vw, 34rem)" }}>
       <span style={{ fontSize: 18, flexShrink: 0 }}>⚠</span>
       <div>
-        <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: ".12em", color: C.red }}>PATIENT — VISIBLE CHANGE</div>
+        <div style={{ fontFamily: MONO, fontSize: 9, letterSpacing: ".12em", color: C.red }}>PATIENT: VISIBLE CHANGE</div>
         <div style={{ fontSize: 13.5, fontWeight: 600, color: C.text }}>{current.text}</div>
       </div>
     </div>

@@ -13,17 +13,17 @@
 // exist would be exactly the decorative-field class CLAUDE.md forbids.
 export const LIMITATIONS = {
   brokenLeg: {
-    name: "Broken leg — in a walking boot",
+    name: "Broken leg, in a walking boot",
     note: "Can't kneel, can't run, can't chase down bystanders.",
     blocks: ["cpr", "cspine", "fetch", "crowd"],
   },
   pregnant: {
     name: "Pregnant, third trimester",
-    note: "No sustained heavy exertion — sitting/standing tasks are fine.",
+    note: "No sustained heavy exertion, sitting/standing tasks are fine.",
     blocks: ["cpr", "cspine", "fetch"],
   },
   wristSplint: {
-    name: "Wrist injury — in a splint",
+    name: "Wrist injury, in a splint",
     note: "Can't do fine-motor or needle work with that hand.",
     blocks: ["iv", "tq", "leads", "prep"],
   },

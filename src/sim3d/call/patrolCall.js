@@ -84,6 +84,23 @@ export function patrolStart(map, addressId) {
   return { x, z: y, yaw: Math.atan2(target.x - x, target.y - y), walkM: best.d };
 }
 
+// [G] A unit that has stopped moving for this long has got as far as it is going to: at once if it
+// is this close to the address, and after the longer wait wherever it is. A street tree or a parked
+// car can hold the truck short, and without this the volunteer would never be relieved.
+const STUCK_NEAR_S = 8, STUCK_NEAR_M = 60, STUCK_ANY_S = 30;
+
+/**
+ * Whether a unit on its way has stopped for good, short of its stop. Call it every frame with the
+ * sim time, the truck's speed (m/s) and how far it is from the stop (m).
+ */
+export function createStuckWatch() {
+  let since = null;
+  return (t, speed, awayM) => {
+    if (Math.abs(speed) > 0.3) since = null; else since ??= t;
+    return since != null && t - since >= (awayM <= STUCK_NEAR_M ? STUCK_NEAR_S : STUCK_ANY_S);
+  };
+}
+
 /**
  * The county unit's side of a PATROL call. Call update(t, hooks) every frame with:
  *   onScene()    true once the volunteer has reached the address

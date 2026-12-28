@@ -101,10 +101,12 @@ function makeProps(scene) {
   part(cyl("piece", 0.018, 0.045), "#C7CBD1", steth);
   part(cyl("tube", 0.16, 0.01), "#16161A", steth, 0, 0.08, 0.02);
 
+  // Sizes are an adult's: hand about 18 cm wrist to fingertip, forearm 26 cm elbow to wrist, cuff 7 cm across.
   /** A gloved hand and forearm along +z, with jointed fingers posed from HAND_POSES. */
   function arm(name) {
     const n = group(`arm_${name}`);
-    const sleeve = part(cyl("sleeve", 0.28, 0.064, { diameterBottom: 0.09, diameterTop: 0.058 }), "#26344F", n, 0, -0.014, -0.226); sleeve.rotation.x = Math.PI / 2;
+    // The cuff laps over the glove's cut edge, wide enough that the wrist never pokes through it as the fingers move.
+    const sleeve = part(cyl("sleeve", 0.248, 0.079, { diameterBottom: 0.09, diameterTop: 0.072 }), "#26344F", n, 0, -0.013, -0.196); sleeve.rotation.x = Math.PI / 2;
     const hand = { n, side: name === "L" ? -1 : 1, dirs: null, at: null, glove: null, hex: GLOVE,
       /** Glove or bare skin: the same hand mesh, recolored. */
       paint(hex) { if (hex === hand.hex) return; hand.hex = hex; if (hand.glove) hand.glove.mesh.material = mat(hex); } };
@@ -233,11 +235,13 @@ export function createHandsOn({ scene, patient, skin }) {
     return null;
   }
 
-  function placePlayer(want, eye, forward, dt) {
-    const right = Vector3.Cross(UP, forward).normalize();
+  // The elbows are placed in the view's own frame, below it and to each side, so the forearms come
+  // up from the bottom of the picture whether the player stands, looks down or kneels over a face.
+  function placePlayer(want, eye, camera, dt) {
+    const right = camera.getDirection(Vector3.Right()), up = camera.getDirection(UP), forward = camera.getDirection(Vector3.Forward());
     for (const side of ["L", "R"]) {
       const arm = props[side], to = want?.[side];
-      const elbow = eye.add(forward.scale(0.12)).addInPlace(right.scale(side === "L" ? -0.27 : 0.27)).addInPlace(V(0, -0.48, 0));
+      const elbow = want?.[`elbow${side}`] ?? eye.add(forward.scale(0.06)).addInPlace(right.scale(side === "L" ? -0.22 : 0.22)).addInPlace(up.scale(-0.4));
       if (!to) { arm.n.setEnabled(false); arm.at = null; continue; }
       arm.at ??= eye.add(forward.scale(0.3)).addInPlace(V(0, -0.4, 0));
       arm.at = Vector3.Lerp(arm.at, to, ease(12, dt));
@@ -294,7 +298,7 @@ export function createHandsOn({ scene, patient, skin }) {
     const near = !!eye && visible && Vector3.Distance(eye, s.chest) < sceneUi.reach + 0.6;
     const forward = eye ? camera.getForwardRay(1).direction : V(0, 0, 1);
     const want = held ?? (eye ? playerWants(ctx, s, near, eye, forward) : null);
-    placePlayer(want, eye ?? Vector3.Zero(), forward, dt);
+    placePlayer(want, eye ?? Vector3.Zero(), camera, dt);
     // Gloved or bare, hand by hand: while gloves go on or off, each changes when its cuff is drawn.
     const u = act ? (t - act.t0) / act.dur : 0;
     for (const side of ["L", "R"]) {

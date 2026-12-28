@@ -319,7 +319,7 @@ export const BATCH = [
     choices: ["Expectant patients are always older than immediate patients", "MCI triage directs limited resources to those most likely to benefit", "Expectant tagging is based mainly on the patient's insurance status", "The order in which patients were found decides their tag"],
     answerIndex: 1,
     explanation:
-      "MCI triage philosophy is 'the greatest good for the greatest number' — resources are allocated to patients most likely to survive with intervention, meaning some critically injured patients unlikely to survive even with maximal resources may be tagged expectant so resources go to salvageable patients. Age, insurance, and arrival order are not triage criteria.",
+      "MCI triage philosophy is 'the greatest good for the greatest number': resources are allocated to patients most likely to survive with intervention, meaning some critically injured patients unlikely to survive even with maximal resources may be tagged expectant so resources go to salvageable patients. Age, insurance, and arrival order are not triage criteria.",
   },
   {
     id: "aemt-ops-5019",
@@ -332,7 +332,7 @@ export const BATCH = [
     choices: ["Red", "Yellow", "Green", "Black"],
     answerIndex: 1,
     explanation:
-      "Yellow designates delayed patients — those with significant injuries that are not immediately life-threatening and can tolerate a delay in treatment. Red is immediate, green is minor, and black is deceased/expectant.",
+      "Yellow designates delayed patients; those with significant injuries that are not immediately life-threatening and can tolerate a delay in treatment. Red is immediate, green is minor, and black is deceased/expectant.",
   },
   {
     id: "aemt-ops-5020",
@@ -1241,7 +1241,7 @@ export const BATCH = [
     choices: ["Any incident with more than 5 patients, whatever the local resources", "Patients outnumber the resources readily available, so care becomes resource-based", "Any incident involving a natural disaster, regardless of the number of patients", "Any incident lasting longer than one hour from the time of dispatch to clearing"],
     answerIndex: 1,
     explanation:
-      "An MCI is defined relative to available resources — it is any incident where patient needs exceed immediately available resources, requiring the system to shift from individualized care to a resource-allocation, greatest-good approach. A fixed patient count, natural disaster classification, or duration alone does not define an MCI, since a small system may be overwhelmed by relatively few patients.",
+      "An MCI is defined relative to available resources; it is any incident where patient needs exceed immediately available resources, requiring the system to shift from individualized care to a resource-allocation, greatest-good approach. A fixed patient count, natural disaster classification, or duration alone does not define an MCI, since a small system may be overwhelmed by relatively few patients.",
   },
   {
     id: "aemt-ops-5072",
@@ -1574,7 +1574,7 @@ export const BATCH = [
     ],
     correctOrder: [0, 1, 2, 3],
     explanation:
-      "For an unclear or potentially violent scene, the correct sequence is to stage at a safe distance, maintain communication awaiting confirmation of scene security, approach only once cleared, and then begin patient care — never reversing this order regardless of the patient's apparent time-critical needs.",
+      "For an unclear or potentially violent scene, the correct sequence is to stage at a safe distance, maintain communication awaiting confirmation of scene security, approach only once cleared, and then begin patient care, never reversing this order regardless of the patient's apparent time-critical needs.",
   },
   {
     id: "aemt-ops-5090",

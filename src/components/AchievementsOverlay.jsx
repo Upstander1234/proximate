@@ -65,7 +65,7 @@ export default function AchievementsOverlay({g,setG}){
               <div style={{fontFamily:MONO,fontSize:9.5,color:on?C.hr:C.faint,whiteSpace:"nowrap",display:"flex",alignItems:"center",gap:4}}>
                 {a.locked?<><img src={ICON_ART.locked} onError={onImgError} alt="" width={9} height={9} style={{opacity:.7}}/>LOCKED</>
                   :on?<><img src={ICON_ART.checkmark} onError={onImgError} alt="" width={9} height={9} style={{opacity:.85}}/>UNLOCKED</>
-                  :"—"}</div>
+                  :"-"}</div>
             </div>);})}
         </div>
         <div style={{fontFamily:MONO,fontSize:9,color:C.faint,marginTop:14,lineHeight:1.6}}>

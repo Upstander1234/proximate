@@ -348,7 +348,7 @@ export function describeIncidentLocation(map, scen, seed, incidentPoint) {
     // Elementary"), not just one. For a house, `address === name` already
     // (maps.js's own applyGridAddresses), so this collapses to the exact
     // unchanged single-line address it always showed.
-    if (building.address && building.address !== building.name) return `${building.address} — ${building.name}`;
+    if (building.address && building.address !== building.name) return `${building.address}: ${building.name}`;
     return building.name || building.address || null;
   }
   return null;
