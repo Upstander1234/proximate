@@ -16,7 +16,7 @@ import {
   PATHS, classesOf, classNow, nextClass, attendClass,
   dateText, burnoutLabel, COURSES, CERT_NAME, courseBlock, enrollCourse, courseSessionNow, attendCourse,
   pagedJob, startPagedShift, waitForCall, declineCall, onShiftNow,
-  packStatus, PACK_PANELS, OPENING_DAY, activityShown,
+  packStatus, PACK_PANELS, OPENING_DAY, activityShown, usd, scaledMoney,
 } from "./life.js";
 import { VEHICLES, buyBlock, buyCampusPermit, buyBusPass, buyVehicle, licenseValid, payTickets, sellVehicle } from "./transport.js";
 import { bac, crashing, hungover, unpaidFines } from "./conduct.js";
@@ -241,12 +241,13 @@ const sched = (job) => job.selfScheduled ? "set your own hours"
   : `${job.days.map((d) => DAYS[d].slice(0, 3)).join("/")} ${clock(job.start)} to ${clock(job.start + job.hours)}${Array.isArray(job.seasons) ? `, ${job.seasons.map((s) => SEASONS[s]).join(" and ")} only` : ""}${job.rotationLen ? `, ${job.rotationLen} days on and ${job.rotationLen} off` : ""}`;
 
 const CAT_NAME = { newems: "New to EMS", altcareers: "Other careers", nonclinical: "Side work", travel2: "Travel" };
-function effectText(a, life) {
+function effectText(a, g) {
+  const life = g.life;
   // A pantry meal is free: show what this will actually cost.
   const e = a.usesPantry ? { ...a.effects, money: (life.pantry || 0) > 0 ? 0 : -9 } : a.effects || {};
   const parts = [];
   if (a.hours) parts.push(a.hours < 1 ? `${a.hours * 60} min` : `${a.hours} h`);
-  if (e.money) parts.push(`${e.money > 0 ? "+" : "-"}$${Math.abs(e.money)}`);
+  if (e.money) parts.push(`${e.money > 0 ? "+" : "-"}${usd(Math.abs(scaledMoney(g, e.money)))}`);
   for (const s of ["fitness", "knowledge", "confidence"]) if (e[s]) parts.push(`${s} +${e[s]}`);
   return parts.join(" · ");
 }
@@ -555,7 +556,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall }) {
           {life.school ? ` · STANDING ${life.school.standing}` : ""}
         </div>
         <div style={{ marginLeft: "auto", display: "flex", gap: 8, alignItems: "center" }}>
-          <span style={{ fontFamily: MONO, fontSize: 14, color: (g.money || 0) < RENT + tuition ? C.amber : C.hr }}>${g.money || 0}</span>
+          <span style={{ fontFamily: MONO, fontSize: 14, color: (g.money || 0) < RENT + tuition ? C.amber : C.hr }}>{usd(g.money)}</span>
           <button onClick={() => setPanel(panel === "schedule" ? null : "schedule")} style={{ ...glass, color: C.text, padding: "4px 10px", cursor: "pointer" }}>📅 Week</button>
           {!isOnShift && <button onClick={() => setPanel("town")} style={{ ...glass, color: C.text, padding: "4px 10px", cursor: "pointer" }}>🗺️ Go out</button>}
           <button onClick={() => setPanel(panel === "phone" ? null : "phone")} style={{ ...glass, color: C.text, padding: "4px 10px", cursor: "pointer" }}>📱 Phone</button>
@@ -678,7 +679,7 @@ export default function LifeHub({ g, setG, onStartCallShift, onRunCall }) {
                 opacity: why ? 0.5 : 1, cursor: why ? "not-allowed" : "pointer", display: "flex", flexDirection: "column" }}>
               <span style={{ fontSize: 26 }}>{iconFor(a, ICON[a.id])}</span>
               <span style={{ fontWeight: 600, fontSize: 13, marginTop: 4, lineHeight: 1.25 }}>{a.name}</span>
-              <span style={{ fontFamily: MONO, fontSize: 9.5, color: why ? C.amber : HUB_FAINT, marginTop: "auto" }}>{why || effectText(a, life)}</span>
+              <span style={{ fontFamily: MONO, fontSize: 9.5, color: why ? C.amber : HUB_FAINT, marginTop: "auto" }}>{why || effectText(a, g)}</span>
             </button>
           );
         })}

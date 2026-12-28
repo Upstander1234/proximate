@@ -4,7 +4,7 @@ import { C } from "../theme.js";
 import { avatarSrc } from "../avatar/index.js";
 import { WARDROBE } from "../avatar/sprite.js";
 import { useClothing } from "./useClothing.js";
-import { seasonOf } from "./life.js";
+import { seasonOf, usd } from "./life.js";
 import { DIRTY, FILTHY, ONLINE_SHIPPING, SEASON_WARMTH, THRIFT_PRICE, buy, catalog, pieceStats, previewWarmth, storeStock,
   warmthMiss, wornStats, toggleWorn } from "./clothing.js";
 
@@ -129,7 +129,7 @@ export function Shop({ g, set, source, onClose }) {
           <h2 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>{title}</h2>
           <button onClick={onClose} style={btn}>Leave</button>
         </div>
-        <p style={{ fontSize: 13, color: C.dim, margin: "4px 0 12px" }}>{note} You have ${g.money ?? 0}.</p>
+        <p style={{ fontSize: 13, color: C.dim, margin: "4px 0 12px" }}>{note} You have {usd(g.money)}.</p>
         {!isFem(g) ? <p style={{ color: C.dim, fontSize: 13 }}>Clothes for this character are still being drawn.</p> : !ready ? <p style={{ color: C.dim }}>Loading...</p> :
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(260px,1fr))", gap: 10 }}>
             {stock.map((s) => {

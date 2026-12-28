@@ -6,7 +6,7 @@
 // next shift or class, the status chips. The newest log lines show as toasts.
 // Story scene: an event's lines one at a time, then its choices, then the reply,
 // the same steps as the 2D hub's StoryScene (LifeHub.jsx), over the live world.
-import { clock, dateText, timeOfDay, energyOf, LOCATIONS, burnoutLabel } from "../../campaign/life.js";
+import { clock, dateText, timeOfDay, energyOf, LOCATIONS, burnoutLabel, usd } from "../../campaign/life.js";
 import { speaker, choiceBlock, choiceOutcome } from "../../campaign/storyEvents.js";
 import { statusChips, nextUp } from "./lifeWorld.js";
 
@@ -52,7 +52,7 @@ export function createLifeHud({ host = document.body } = {}) {
         + `<span style="color:#a9c3cf">${esc(dateText(l.day))} · ${timeOfDay(l.hour)}</span>`
         + meter("Energy", energyOf(g), 35) + meter("Satiety", l.satiety, 30) + meter("Mood", l.mood, 35)
         + `<span style="font:13px ${MONO};color:#a9c3cf">BURNOUT ${Math.round(l.burnout || 0)} (${burnoutLabel(l.burnout || 0)})</span>`
-        + `<span style="margin-left:auto;font:14px ${MONO};color:#7fd7a8">$${Math.round(g.money || 0)}</span>`
+        + `<span style="margin-left:auto;font:14px ${MONO};color:#7fd7a8">${usd(g.money)}</span>`
         + `<span style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 14px;color:#cfe">`
         + `<span>${esc(where ?? "On the street")}</span>`
         + (next ? `<span style="color:#a9c3cf">Next: ${esc(next)}</span>` : "")
