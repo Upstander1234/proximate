@@ -74,6 +74,7 @@ import { createAutoDriver, roadUnder, trimStart } from "../vehicle/autoDriver.js
 import { createTransport, extendToBay } from "../call/transport.js";
 import { createTrafficView } from "../traffic/trafficView.js";
 import { createParkedCars } from "../world/parkedCars.js";
+import { createRail3d } from "../rail/rail3d.js";
 import { createCrowd } from "../people/crowd.js";
 import { createPlacePeople } from "../people/placePeople.js";
 import { createSliceCall } from "../call/sliceCall.js";
@@ -330,6 +331,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const traffic = world && nCars > 0 ? createTraffic(MAP, world, { rng, count: nCars, hour: CALL_HOUR, avoid: [MAP.station], focus: () => ({ x: chassis.position.x, y: chassis.position.z }) }) : null;
   const trafficView = traffic ? await createTrafficView(scene, traffic) : null;
   const parkedCars = world ? await createParkedCars(scene, world) : null;
+  // Trains and the level crossings they close (null on a map with no rail).
+  const rail = world ? createRail3d(scene, { map: MAP, hour: CALL_HOUR, seed: SEED }) : null;
+  traffic?.setCrossingClosed(rail?.closed);
   // The call, loaded as data above (?scen=, default `od`), at the map's call address: dispatched 15 s in, or
   // after 90 s in quarters so there is time to look round the station (?dispatch=, or press P).
   const { pr, Subj, Poss, staging } = sc;
@@ -1953,6 +1957,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     senses.start(ctx);
     ambient = createAmbient(ctx, ...senses.ambientOut());
     ambient.setVolume(ambientGain(settings.get()));
+    rail?.startSound(ctx, senses.ambientOut()[0]); rail?.setVolume(ambientGain(settings.get()));
     // Through the mixer's ambience bus, like the street bed, so it dips under speech with it.
     if (walkUp) { roomTone = createRoomTone(ctx, senses.ambientOut()[0] ?? ctx.destination); roomTone.setVolume(ambientGain(settings.get())); }
   }
@@ -1964,7 +1969,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     veh.params.mu = AMBULANCE_TYPES[TYPE].mu * weatherOf(v.weather).grip;
     patientRt?.setSpeed(v.callSpeed);
   });
-  settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); roomTone?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });
+  settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); rail?.setVolume(ambientGain(v)); roomTone?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });
   controls?.setVolume(sirenGain(settings.get()));
   // Any page's HUD box, the dev pages' included, so the touch layout (../ui/touchControls.js) can
   // lift it off the stick and buttons.
@@ -2146,7 +2151,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     for (let i = 0; i < n; i++) {
       if (partnerDriver) {
         const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.computeWorldMatrix(true));
-        partnerDriver.update(1 / 60, { x: chassis.position.x, z: chassis.position.z, yaw: Math.atan2(f.x, f.z) }, traffic?.cars);
+        partnerDriver.update(1 / 60, { x: chassis.position.x, z: chassis.position.z, yaw: Math.atan2(f.x, f.z) },
+          rail ? [...(traffic?.cars ?? []), ...rail.blockers(chassis.position.x, chassis.position.z, f.x, f.z, veh.forwardSpeed(), clock.simTime)] : traffic?.cars);
       }
       veh.step(1 / 60); pe._step(1 / 60);
     }
@@ -2311,6 +2317,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         }
       }
     }
+    if (rail) {
+      const f = chassis.getDirection(Vector3.Forward()), h = veh.params.halfExtents;
+      rail.update(clock.simTime, { eye: foot.active ? foot.position : eyes?.globalPosition ?? chassis.position, dist: pause.distance, inCab: earsIn,
+        truck: { x: chassis.position.x, y: chassis.position.z, hx: f.x, hy: f.z, hl: h.z, hw: h.x },
+        shelter: heard.room === "open" || heard.room === "street" || earsIn ? 0 : 1 });
+    }
     interiorLights?.update(dtS);
     let indoors = 0;
     if (roomTone) {
@@ -2407,10 +2419,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
   if (devBridge) window.__proximate3d = { bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
+  if (devBridge) window.__proximate3d.rail = rail;
 
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
+    try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),

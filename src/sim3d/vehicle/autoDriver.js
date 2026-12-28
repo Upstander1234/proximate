@@ -159,7 +159,9 @@ export function createAutoDriver(veh, { poly, speedLimitMps = 15.6, lookaheadMin
     state.speedTarget = target;
 
     const e = target - speed;
-    if (e > 0.5) { veh.input.throttle = Math.min(1, e / 4); veh.input.brake = 0; }
+    // Stopped for something ahead is held on the brake, not left to creep up to it (a closed level crossing).
+    if (ahead !== null && target === 0 && speed < 0.6) { veh.input.brake = 1; veh.input.throttle = 0; }
+    else if (e > 0.5) { veh.input.throttle = Math.min(1, e / 4); veh.input.brake = 0; }
     else if (e < -0.5) { veh.input.brake = Math.min(1, -e / 4); veh.input.throttle = 0; }
     else { veh.input.throttle = 0.1; veh.input.brake = 0; }
 

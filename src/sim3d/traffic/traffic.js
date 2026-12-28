@@ -15,6 +15,7 @@ import { drawDriver, driverParams, idmAccel, drawSirenReaction, accumulateNotice
 import { signalState, approachGroup } from "../world/buildWorld.js";
 import { PARK_W, parkingOn, travelWidth } from "../world/streetRules.js";
 import { MPH } from "../../world/units.js";
+import { railLayout } from "../rail/railLogic.js";
 
 const DEFAULT_WIDTH = { highway: 22, freeway: 22, ramp: 7, arterial: 14, shoppingStreet: 8, lane: 5, local: 9, alley: 5 };
 const DEFAULT_LANES = { highway: 6, freeway: 6, arterial: 4, local: 2, lane: 2, alley: 1, ramp: 1, shoppingStreet: 2 };
@@ -139,7 +140,8 @@ function segDir(P, i, t) {
 }
 
 /**
- * createTraffic(map, world, opts) -> { cars, step(dt, t, amb) }.
+ * createTraffic(map, world, opts) -> { cars, step(dt, t, amb), setCrossingClosed(fn) }.
+ * fn(i, t): whether level crossing i of the map is closed to traffic (../rail/railLogic.js).
  * world: buildWorld's result (signals with heads, used for phase offsets).
  * opts: { rng, count, hour, avoid (node ids never chosen as trip ends),
  *   focus (() => { x, y }: trips start and end within `reach` m of it, so a 100 km^2 map keeps its
@@ -152,6 +154,13 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
   const nodeIds = map.nodes.map((n) => n.id).filter((id) => !avoid.includes(id) && (g.out.get(id)?.length ?? 0) > 0);
   const sigOffset = new Map((world?.signals ?? []).map((s) => [s.node, s.offset]));
   const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+  // Level crossings by the two directions of the road they are on.
+  const railOn = new Map();
+  for (const c of railLayout(map)?.crossings ?? []) {
+    const L = Math.hypot(g.nodeById.get(c.to).x - g.nodeById.get(c.from).x, g.nodeById.get(c.to).y - g.nodeById.get(c.from).y);
+    for (const [k, d] of [[`${c.from}>${c.to}`, c.d], [`${c.to}>${c.from}`, L - c.d]]) (railOn.get(k) ?? railOn.set(k, []).get(k)).push({ c, d });
+  }
+  let crossingClosed = () => false;
   // A trip end near the focus when there is one (falls back to anywhere if nothing is in reach).
   const pickNode = () => {
     if (!focus) return pick(nodeIds);
@@ -173,6 +182,8 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
       const path = via ? [via, ...r] : r;
       car.path = path; car.dest = to;
       car.poly = tripPolyline(g, path, car.lane);
+      car.poly.rails = path.flatMap((r, i) => (railOn.get(`${r.a.id}>${r.b.id}`) ?? [])
+        .map(({ c, d }) => ({ c, s: car.poly.edgeStart[i] + d - g.radius(r.a.id) })).sort((p, q) => p.s - q.s));
       car.ctlDone = new Set(); car.edge = path[0];
       return true;
     }
@@ -246,6 +257,26 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
     return true;
   }
 
+  /**
+   * Distance to the stop line of a level crossing the car must not enter, or Infinity. Closed: stop
+   * if there is room to. Open: still wait short of the tracks until there is room for the whole car
+   * past them, counting on the one ahead (gap, vLead) to brake as hard as it can.
+   */
+  function railHold(car, t, gap, vLead) {
+    for (const { c, s } of car.poly.rails) {
+      const nose = car.s + car.len / 2, dist = s - c.stop - nose;
+      if (dist < -1) continue;
+      if (dist > 90) break;
+      if (dist < (car.v * car.v) / 7 - 0.5) continue; // committed: too close to stop [G: 3.5 m/s2]
+      if (dist > (car.v * car.v) / 7 + car.v * car.p.reaction && dist > 30) { if (crossingClosed(c.i, t)) return Math.max(0.05, dist); continue; }
+      const past = s + c.foul + car.len - nose;       // how far the nose goes for the tail to be clear
+      if (crossingClosed(c.i, t) || (gap > dist && gap + Math.max(0, vLead) ** 2 / 16 < past + car.p.s0 + 1)) return Math.max(0.05, dist);
+    }
+    return Infinity;
+  }
+  /** Would the car, stopping within `room` m from now, come to rest on the tracks? */
+  const restsOnTracks = (car, room) => car.poly.rails.some(({ c, s }) => car.s + car.len / 2 + room > s - c.foul - 1 && car.s - car.len / 2 < s + c.foul + 1);
+
   /** Nearest obstacle ahead: { gap, vLead }. */
   function obstacle(car, t, amb, all, dt) {
     let gap = Infinity, vLead = 0;
@@ -278,6 +309,8 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
         break;
       }
     }
+    const rail = railHold(car, t, gap, vLead);
+    if (rail < gap) { gap = rail; vLead = 0; }
     // Junction controls.
     for (const c of car.poly.controls) {
       if (car.ctlDone.has(c.s)) continue;
@@ -351,7 +384,9 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
       const per = now.gap < 4 ? now : (car.perceived ?? now);
       const gapNow = Math.max(0.05, per.gap - (per === now ? 0 : car.v * (t - per.t)));
       let acc = idmAccel(car.p, car.v, gapNow, car.v - per.vLead);
-      if (car.yielding) acc = Math.min(acc, -Math.min(3.5, car.v / 0.8));
+      // Nobody pulls over for a siren on a level crossing: they clear it first.
+      const giveWay = car.yielding && !restsOnTracks(car, (car.v * car.v) / 7 + car.v * 0.4 + 2);
+      if (giveWay) acc = Math.min(acc, -Math.min(3.5, car.v / 0.8));
       car.a = Math.max(-8, Math.min(car.p.a, acc));
       car.v = Math.max(0, car.v + car.a * dt);
       car.s += car.v * dt;
@@ -362,7 +397,7 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
       // Beside parked cars there is only the gap between them and the lane to pull into.
       const r = car.edge;
       const room = r && parkingOn(r.e.type, r.width, r.lanes, r.e.bridge) ? Math.max(0, r.width / 2 - PARK_W - laneOffset(r, car.lane) - 1) : PULL_OFFSET_M;
-      const pullTarget = car.yielding && car.reaction === "pullRight" ? Math.min(PULL_OFFSET_M, room) : 0;
+      const pullTarget = giveWay && car.reaction === "pullRight" ? Math.min(PULL_OFFSET_M, room) : 0;
       car.pull += Math.sign(pullTarget - car.pull) * Math.min(Math.abs(pullTarget - car.pull), 1.0 * dt);
 
       // On the last edge of the trip: choose the next destination now and splice it on.
@@ -381,7 +416,7 @@ export function createTraffic(map, world, { rng, count = 24, hour = 14, avoid = 
     }
   }
 
-  return { cars, step, graph: g };
+  return { cars, step, graph: g, setCrossingClosed(fn) { crossingClosed = fn ?? (() => false); } };
 }
 
 function gaussLite(rng) {

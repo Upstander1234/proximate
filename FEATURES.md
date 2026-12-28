@@ -166,6 +166,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Sidewalks are poured concrete squares with tooled joints.
 - Street lamps have tapered posts with curved arms, and utility poles are weathered wood with braced crossarms.
 - Windows mirror the sky, many with blinds or curtains, and towers are glazed from the lobby up.
+- Trains run on the rail lines: commuter trains that stop at the stations, a railcar on the Shinmachi branch and long freights to the yards, more at rush hour and few at night. Level crossings flash, ring and lower their arms well before a train; traffic queues and never stops on the tracks, your partner waits at the wheel, a train is solid, and driving through a lowered arm snaps it off. Bells, horns and train noise are synthesized.
 - On a computer at 600 m render distance or more, trees, lamps and parked cars appear about 280 m out (trim 240 m, signs 220 m), so they no longer pop in close ahead.
 - Painted street lines follow the lanes the cars drive in, end at stop lines, carry on across bridge ends, and stay on top of the road across the whole city.
 - Faster frames at the default graphics: shadows are drawn only for what can fall in view of each shadow map (about nine tenths fewer shadow draw calls, same picture).
