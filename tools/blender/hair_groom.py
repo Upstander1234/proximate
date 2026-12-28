@@ -694,22 +694,22 @@ def bun_tie(at, R, take, squash=1.0):
 
 BACK_TIE = on_head(math.pi, EY + 0.075, 0.03)
 GSTYLES = {
-    "longstraight": dict(length=lens(0.42, 0.52), bangs=BANGS, bias=behind(1.0)),
-    "longwavy": dict(length=lens(0.36, 0.45), bangs=BANGS, bias=behind(1.0), wave=0.011, clump=0.65),
-    "bob": dict(length=lens(0.3, 0.3, 0.02), bangs=BANGS, cut=flat(-0.095, -0.115), ends=-0.012, bias=behind(0.4)),
-    "pixie": dict(length=lens(0.055, 0.035, 0.25), bangs={"half": 0.06, "len": 0.065}, sweep=0.03, stiff=0.93, lift=0.25, clump=0.7, fly=0.04),
-    "shaggy": dict(length=lens(0.16, 0.2, 0.35), bangs=BANGS, ends=0.018, wave=0.005, bias=behind(0.4), clump=0.7, fly=0.04),
-    "halfup": dict(length=lens(0.34, 0.4), bangs=BANGS, bias=behind(1.0), ties=[
+    "longstraight": dict(length=lens(0.42, 0.52), bias=behind(1.0)),
+    "longwavy": dict(length=lens(0.36, 0.45), bias=behind(1.0), wave=0.011, clump=0.65),
+    "bob": dict(length=lens(0.3, 0.3, 0.02), cut=flat(-0.095, -0.115), ends=-0.012, bias=behind(0.4)),
+    "pixie": dict(length=lens(0.055, 0.035, 0.25), sweep=0.03, stiff=0.93, lift=0.25, clump=0.7, fly=0.04),
+    "shaggy": dict(length=lens(0.16, 0.2, 0.35), ends=0.018, wave=0.005, bias=behind(0.4), clump=0.7, fly=0.04),
+    "halfup": dict(length=lens(0.34, 0.4), bias=behind(1.0), ties=[
         ponytail_tie(on_head(math.pi, EY + 0.07, 0.04), (0, 0.5, -0.85), 0.014, take=TOPSECT)]),
-    "ponytail": dict(length=lens(0.3, 0.42), bangs=BANGS, ties=[ponytail_tie(BACK_TIE, (0.03, 0.6, -0.8), 0.022)]),
-    "highpony": dict(length=lens(0.32, 0.38), bangs=BANGS, ties=[ponytail_tie((0, CY + 0.05, TOP + 0.02), (0.04, 0.5, 0.25), 0.022, 0.2)]),
-    "braid": dict(length=lens(0.42, 0.5), bangs=BANGS, ties=[braid_tie(nape + Vector((0.035, 0.01, -0.01)),
+    "ponytail": dict(length=lens(0.3, 0.42), ties=[ponytail_tie(BACK_TIE, (0.03, 0.6, -0.8), 0.022)]),
+    "highpony": dict(length=lens(0.32, 0.38), ties=[ponytail_tie((0, CY + 0.05, TOP + 0.02), (0.04, 0.5, 0.25), 0.022, 0.2)]),
+    "braid": dict(length=lens(0.42, 0.5), ties=[braid_tie(nape + Vector((0.035, 0.01, -0.01)),
         [nape + Vector((0.035, 0.01, -0.01)), (HW + 0.05, CY + 0.02, EY - 0.1), (0.1, FY + 0.0, EY - 0.22), (0.085, FY - 0.03, EY - 0.38)], 0.042, lambda p: True)]),
-    "twinbraids": dict(length=lens(0.4, 0.46), bangs=BANGS, ties=[braid_tie(on_head(sx * 2.2, EY - 0.035),
+    "twinbraids": dict(length=lens(0.4, 0.46), ties=[braid_tie(on_head(sx * 2.2, EY - 0.035),
         [on_head(sx * 2.2, EY - 0.035), (sx * (HW + 0.055), CY - 0.01, EY - 0.13), (sx * 0.1, FY - 0.035, EY - 0.34)], 0.033, side(sx)) for sx in (-1, 1)]),
-    "twintails": dict(length=lens(0.34, 0.4), bangs=BANGS, ties=[ponytail_tie(on_head(sx * 1.55, EY + 0.085, 0.022), (sx * 0.7, 0.2, -0.7), 0.016, 0.3,
+    "twintails": dict(length=lens(0.34, 0.4), ties=[ponytail_tie(on_head(sx * 1.55, EY + 0.085, 0.022), (sx * 0.7, 0.2, -0.7), 0.016, 0.3,
         (lambda sx_: lambda p: p.x * sx_ > 0 and not FACE(p))(sx)) for sx in (-1, 1)]),
-    "spacebuns": dict(length=lens(0.34, 0.4), bangs=BANGS, bias=behind(1.0), ties=[bun_tie((sx * HW * 0.72, CY + 0.0, TOP + 0.0), 0.042,
+    "spacebuns": dict(length=lens(0.34, 0.4), bias=behind(1.0), ties=[bun_tie((sx * HW * 0.72, CY + 0.0, TOP + 0.0), 0.042,
         (lambda sx_: lambda p: TOPSECT(p) and p.x * sx_ > 0)(sx), 0.9) for sx in (-1, 1)]),
-    "messybun": dict(length=lens(0.3, 0.38), bangs=BANGS, fly=0.06, clump=0.7, ties=[bun_tie(on_head(math.pi, EY + 0.09, 0.03), 0.05, lambda p: not FACE(p))]),
+    "messybun": dict(length=lens(0.3, 0.38), fly=0.06, clump=0.7, ties=[bun_tie(on_head(math.pi, EY + 0.09, 0.03), 0.05, lambda p: not FACE(p))]),
 }

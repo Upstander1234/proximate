@@ -31,9 +31,21 @@ body = bpy.data.objects["body"]
 rig = bpy.data.objects["Rig"]
 arm_data = rig.data
 eyes_ob = bpy.data.objects["eyes"]
+# The female head is natural (natural_face.py), so hair grows straight on it; only the body takes the game's
+# NATURAL shape (ui/customize.js), for long hair to rest on. The male keeps the build's proportions.
+NATURAL = {"build": 0.6, "waist": 0.9, "hips": -0.15, "chest": -0.2, "shoulders": 0.45}
+if SEX == "f" and body.data.shape_keys:
+    keys = body.data.shape_keys.key_blocks
+    shaped_co = [v.co.copy() for v in keys[0].data]
+    for k, amount in NATURAL.items():
+        if k in keys:
+            shaped_co = [c + (keys[k].data[i].co - keys[0].data[i].co) * amount for i, c in enumerate(shaped_co)]
 for o in (body, eyes_ob):  # the rest shape, with no customization slider on
     if o.data.shape_keys:
         o.shape_key_clear()
+if SEX == "f":
+    for v, c in zip(body.data.vertices, shaped_co):
+        v.co = c
 
 # What garments.py defines and hair_shapes.py reads.
 me = body.data
@@ -57,7 +69,7 @@ def weights(ob):
 
 def shaped(p, w):
     q = p + sum((field(p, w, k) * s for k, s in BASE_SHAPE.items()), Vector())
-    return q + soften(p, w) if SEX == "f" else q
+    return q
 
 
 def unshape(ob):
@@ -69,15 +81,11 @@ def unshape(ob):
         v.co = p
 
 
-# The eye height soften() keys on is the grown-on one: unshape the eyes with an estimate of it, take the
-# eye height from the result, and repeat.
-shaped_eyes = [v.co.copy() for v in eyes]
-for _ in range(3):
-    for v, c in zip(eyes, shaped_eyes):
-        v.co = c
+if SEX == "m":
     unshape(eyes_ob)
-    EY = sum(v.co.z for v in eyes) / len(eyes)
-unshape(body)
+EY = sum(v.co.z for v in eyes) / len(eyes)
+if SEX == "m":
+    unshape(body)
 co = [v.co.copy() for v in me.vertices]
 if BLEND:
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
@@ -89,7 +97,7 @@ exec(src[:src.index('print("hair styles"')])
 # Put the proportions on the hair as the build does (hair is weighted to the head alone).
 for ob in [o for o in scene.objects if o.name.startswith("H_")]:
     w = {"Head": 1.0}
-    for v in ob.data.vertices:
+    for v in ob.data.vertices if SEX == "m" else []:
         v.co = shaped(v.co.copy(), w)
 hb_ = arm_data.bones["Head"].head_local.copy()
 for ob in [o for o in scene.collection.objects if o.name.startswith("H_")]:

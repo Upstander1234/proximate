@@ -47,6 +47,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
 ### People
+- Your own character and the story cast have the same realistic face and natural body shape as everyone else, with hair that leaves the face clear (no bangs).
 - Everyone in 3D has a realistic body and face: partner, police, hospital and shop staff, bank staff, dispatchers, bystanders and passers-by, with varied faces, builds, skin tones, hair and clothes. Patients differ in skin tone and hair.
 - People at places: a clerk behind the counter in every shop (sometimes with a customer), a triage nurse and another nurse in each general hospital, and crews in every EMS and fire station (on the couch, at the kitchen, at the gear lockers). Shops are an open floor with a counter and stocked shelves, and staff look up when you come close.
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
