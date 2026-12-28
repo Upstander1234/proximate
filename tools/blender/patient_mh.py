@@ -60,18 +60,7 @@ for line in open(os.path.join(SRC, "targets", f"caucasian-{'male' if SEX == 'm' 
         BV[int(p[0])] += Vector((x, -z, y))
 
 
-# The player's face is moved toward the 2D base figure with more CC0 shape files: larger eyes, a small
-# nose and mouth, a narrow jaw and pointed chin.
 if PLAYER and SEX == "f":
-    for shape, k in (("l-eye-scale-incr", 0.75), ("r-eye-scale-incr", 0.75), ("l-eye-height2-incr", 0.35), ("r-eye-height2-incr", 0.35),
-                     ("nose-scale-horiz-decr", 0.55), ("nose-scale-vert-decr", 0.45), ("nose-volume-decr", 0.5), ("nose-point-up", 0.35),
-                     ("mouth-scale-horiz-decr", 0.3), ("mouth-upperlip-volume-incr", 0.35), ("mouth-lowerlip-volume-incr", 0.3),
-                     ("chin-width-decr", 0.6), ("chin-height-decr", 0.35), ("head-invertedtriangular", 0.45), ("head-oval", 0.35)):
-        for line in open(os.path.join(SRC, "face", f"{shape}.target")):
-            p = line.split()
-            if len(p) == 4 and p[0].isdigit():
-                x, y, z = map(float, p[1:])
-                BV[int(p[0])] += Vector((x, -z, y)) * k
     # The young female bust is a cone pointing out to the side, which every top showed as a point.
     for shape, k in (("breast-point-decr", 1.0), ("breast-dist-decr", 0.6)):
         for line in open(os.path.join(SRC, "breast", f"{shape}.target")):

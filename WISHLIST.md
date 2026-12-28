@@ -80,7 +80,7 @@ Which list an item sits in is an estimate.
 
 ### People and dialogue
 
-- Realism left on people: the female player and story-cast face is still shaped toward the old 2D figure, and their hair has anime bangs (`tools/blender/npc.py` `natural_face` and `grow_hair` fix both for everyone else). No eyelashes, children or elderly bodies.
+- Realism left on people: no eyelashes, children or elderly bodies.
 - Callers who describe only what they could see, with different skill and panic levels.
 - Partner challenges a bad call.
 - Better local AI dialogue. Never let it invent history or findings.

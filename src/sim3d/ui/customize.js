@@ -56,11 +56,17 @@ export function savedLook() {
 /** The skinned body mesh of a loaded player model (or of a person spawned from one). */
 export const bodyMeshOf = (meshes) => meshes.find((m) => m.skeleton && /(?:^|_)body$/.test(m.name)) ?? meshes.find((m) => m.skeleton);
 
+// The player's body was built slimmed toward the old 2D figure (tools/blender/hair_shapes.py BASE_SHAPE).
+// These shape key values undo that, under whatever the sliders add, on the body and every garment.
+const NATURAL = { m: { build: 0.25 }, f: { build: 0.6, waist: 0.9, hips: -0.15, chest: -0.2, shoulders: 0.45 } };
+export const naturalShapes = (look) => Object.fromEntries(SHAPES.map(([k]) => [k, (NATURAL[look.body]?.[k] ?? 0) + (look.shapes?.[k] ?? 0)]));
+
 /**
  * Show the chosen hair and outfit, color them and shape the body. An outfit in its own file is put on through
  * outfits (createOutfitSlot): the returned promise settles once it is worn.
  */
 export function applyLook(meshes, root, look, outfits = null) {
+  const shapes = naturalShapes(look);
   for (const m of meshes) {
     if (outfits?.meshes.includes(m)) continue;
     const part = /(?:^|_)(G|H)_([a-z0-9]+)/.exec(m.name); // a two-material hair mesh loads as H_x_primitive0 and 1
@@ -71,14 +77,14 @@ export function applyLook(meshes, root, look, outfits = null) {
     if (/MH_eyes/.test(name) && look.eyes) tintEyes(m.material, look.eyes === EYES[0] ? null : look.eyes, { DynamicTexture });
     if (/MH_LidLine|MH_Lid$/.test(name)) m.isVisible = false; // eyes open
     const mm = m.morphTargetManager;
-    for (let i = 0; i < (mm?.numTargets ?? 0); i++) { const t = mm.getTarget(i); t.influence = look.shapes[t.name] ?? 0; }
+    for (let i = 0; i < (mm?.numTargets ?? 0); i++) { const t = mm.getTarget(i); t.influence = shapes[t.name] ?? 0; }
   }
   hideCovered(meshes, look.outfit);
   root.scaling.setAll(look.height);
   root.scaling.z *= -1; // the glTF loader's handedness flip
   if (!outfits) return Promise.resolve([]);
   const { body, outfit } = look; // the customizer changes look while a file loads
-  return outfits.wear(body, outfit, look.shapes).then((worn) => {
+  return outfits.wear(body, outfit, shapes).then((worn) => {
     const cover = outfits.coverFor(body, outfit); // null unless that file is the one now worn
     if (cover) hideCovered(meshes, outfit, cover);
     return worn;

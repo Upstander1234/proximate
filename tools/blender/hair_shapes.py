@@ -217,13 +217,12 @@ def common(s, face=(-0.17, -0.11), flip=0.0, wave=0.0, sweep=0.0):
         front = math.cos(a) > 0.45
         end = EY + (0.078 if front else 0.0 if math.cos(a) > -0.2 else -0.045)
         s.lock([CROWN, on_head(a, TOP - 0.012, 0.022), on_head(a, (TOP + end) / 2, 0.018), on_head(a, end, 0.008)], 0.026, 0.006)
-    # bangs: wispy, to the brows, longest between the eyes
-    for x, drop, w in ((-0.9, 0.012, 0.012), (-0.62, 0.044, 0.01), (-0.36, 0.048, 0.011), (-0.12, 0.03, 0.007), (0.06, 0.022, 0.006),
-                       (0.24, 0.046, 0.01), (0.5, 0.05, 0.011), (0.74, 0.038, 0.01), (0.93, 0.015, 0.011)):
-        tipx = x * HW * 0.82 + sweep + random.uniform(-0.006, 0.006)
-        for dx, lift, k in ((0, 0.0, 1.0), (0.014, 0.016, 0.8)):  # a second, shorter layer fills between
-            s.lock([(x * HW * 0.25 + dx, CY - RY * 0.55, TOP + 0.012), (x * HW * 0.8 + dx, FY - 0.024, EY + 0.1),
-                    (tipx + dx, FY - 0.016 + abs(x) * 0.012, EY + drop + lift)], w * k * 1.35, 0.004)
+    # a side part, the front combed across above the forehead to each temple: no bangs
+    for side in (-1, 1):
+        for k in range(5):
+            s.lock([on_head(0.35, TOP - 0.01 - 0.006 * k, 0.016), on_head(side * 0.3, EY + 0.1 + 0.005 * k, 0.014),
+                    on_head(side * 1.0, EY + 0.078 - 0.006 * k, 0.014), on_head(side * 1.55, EY + 0.045 - 0.012 * k, 0.008)],
+                   0.022, 0.006)
     for side in (-1, 1):
         for n, low in enumerate(face):
             off, w = (0.0, 0.015) if n == 0 else (0.012, 0.011)
@@ -339,6 +338,30 @@ for style, make in STYLES.items():
     else:
         s = Strands()
         make(s)
+    # Nothing hangs over the face: a card in front of it, between the hairline and the chin, is drawn aside,
+    # all of it to the side its root is on, so none is stretched across.
+    card = list(range(len(s.v)))
+
+    def of(i):
+        while card[i] != i:
+            card[i] = card[card[i]]
+            i = card[i]
+        return i
+
+    for f in s.f:
+        for i in f[1:]:
+            card[of(i)] = of(f[0])
+    root = {}
+    for i, p in enumerate(s.v):
+        if of(i) not in root or p[2] > s.v[root[of(i)]][2]:
+            root[of(i)] = i
+    for i, p in enumerate(s.v):
+        down = min(1.0, max(0.0, (EY + 0.075 - p[2]) / 0.035)) * min(1.0, max(0.0, (p[2] - (EY - 0.19)) / 0.05))
+        half = (HW * 0.98) * down
+        side = 1.0 if s.v[root[of(i)]][0] >= 0.012 else -1.0  # the side of the part it grows from
+        if down > 0 and p[1] < CY - RY * 0.25 and p[0] * side < half:
+            x = side * (half + abs(p[0]) * 0.12)
+            s.v[i] = Vector((p[0] + (x - p[0]) * min(1.0, down * 2), p[1] + 0.012 * down, p[2]))
     g = bpy.data.meshes.new(f"H_{style}")
     g.from_pydata(s.v, [], s.f)
     layer = g.uv_layers.new()
@@ -411,15 +434,8 @@ def field(p, w, key):
 
 
 # The 2D base figure: slimmer limbs, narrower waist and shoulders, a little more head than life.
-BASE_SHAPE = {"m": {"build": -0.25, "head": 0.04}, "f": {"build": -0.6, "waist": -0.9, "hips": 0.15, "chest": 0.2, "shoulders": -0.45, "head": 0.08}}[SEX]
+BASE_SHAPE = {"m": {"build": -0.25, "head": 0.04}, "f": {"build": -0.6, "waist": -0.9, "hips": 0.15, "chest": 0.2, "shoulders": -0.45}}[SEX]
 KEYS = ("build", "waist", "hips", "chest", "shoulders")
-
-
-def soften(p, w):
-    """A narrower jaw and smaller chin, and finer brows, for the female face."""
-    k = w.get("Head", 0)
-    low = smooth(EY + 0.005, EY - 0.075, p.z) if k else 0
-    return Vector((-p.x * 0.04 * low * k, 0, 0))
 
 
 if SEX == "f":
@@ -443,8 +459,6 @@ for ob in [o for o in scene.collection.objects if o.type == "MESH"]:
     for v, w in zip(ob.data.vertices, weights):
         p = v.co.copy()
         v.co = p + sum((field(p, w, k) * s for k, s in BASE_SHAPE.items()), Vector())
-        if SEX == "f":
-            v.co += soften(p, w)
     if not any(field(v.co, w, k).length > 1e-4 for v, w in zip(ob.data.vertices, weights) for k in KEYS):
         continue
     ob.shape_key_add(name="Basis", from_mix=False)
