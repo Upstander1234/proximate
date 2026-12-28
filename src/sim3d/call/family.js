@@ -36,7 +36,17 @@
 // got him" alone opened the history a friend was holding back out of fear of the police. Each fear
 // is now answered on its own and `reassured` is what is left across all of them.
 
+import { TRUSTS } from "../people/memory.js";
+
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
+
+// What somebody who remembers the crew says first. About the crew only: nothing about the patient.
+export const GREETINGS = {
+  friendly: "It's you. Thank God, you were good to me last time.",
+  frustrated: "You again. Please talk to me this time.",
+  wary: "It's you. Please, be careful this time.",
+  familiar: "You've been here before.",
+};
 
 // How close they want to be, in metres from the patient. Standing back is about two metres; a
 // panicking relative ends up at arm's length over the crew's shoulder. Gameplay settings.
@@ -70,15 +80,23 @@ const ASK_AGAIN_PANIC = 0.55;
 export const FEARS = ["dying", "legal"];
 
 export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him", poss: "his" },
-  fears = ["dying"] } = {}) {
+  fears = ["dying"], past = null } = {}) {
   // Somebody carrying no fear at all would read as settled on the first tick, which would open any
   // history their scenario holds back before a word had been said to them. Fall back to the one
   // fear every bystander on these calls has.
   const carried = FEARS.filter((f) => fears.includes(f));
+  // What they remember of this crew from other calls (people/memory.js). Somebody who trusts them is
+  // not afraid they will bring the police, and starts part of the way settled; somebody who was left
+  // unanswered last time runs out of patience sooner.
+  const trusts = (past?.trust ?? 0) >= TRUSTS, fedUp = past?.frustration ?? 0;
+  const fears0 = Object.fromEntries((carried.length ? carried : ["dying"]).map((f) => [f, trusts && f === "legal" ? 1 : (past?.trust ?? 0) * 0.5]));
+  const vals0 = Object.values(fears0);
+  const answerWait = ANSWER_WAIT_S * (1 - 0.5 * fedUp);
   const state = {
-    panic: 0.55,          // they called 911 and are standing in the doorway: not calm to start with
-    fears: Object.fromEntries((carried.length ? carried : ["dying"]).map((f) => [f, 0])),
-    reassured: 0,         // the mean across `fears`: what is left once each has had its answer
+    panic: 0.55 + 0.3 * fedUp, // they called 911 and are standing in the doorway: not calm to start with
+    fears: fears0,
+    trusted: Object.values(fears0).filter((v) => v >= 1).length, // fears answered before the crew said a word
+    reassured: vals0.reduce((a, b) => a + b, 0) / vals0.length, // the mean across `fears`: what is left once each has had its answer
     toldToStandBack: false,
     // Null is "have not looked yet", not "no": a reaction fires on a CHANGE, so the first look only
     // sets the baseline. awake and vomits used to start false and 0, which read as "he was not awake
@@ -158,7 +176,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     if (asks && canHear) state.pending = { waited: 0, ignored: false };
     else if (state.pending && !state.pending.ignored && canHear) {
       state.pending.waited += dt;
-      if (state.pending.waited >= ANSWER_WAIT_S) {
+      if (state.pending.waited >= answerWait) {
         state.pending.ignored = true;
         state.ignored += 1;
         state.toldToStandBack = false;
@@ -203,6 +221,7 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     const { first: a, last: b, stopped, woke, fit, blue } = state.watched;
     if (state.recapped || !a) return null;
     state.recapped = true;
+    const hello = past?.met ? GREETINGS[past.attitude] ?? GREETINGS.familiar : null;
     const out = [];
     if (stopped) out.push(b.stopped ? `${Subj} stopped breathing.` : `${Subj} stopped breathing for a bit, then started again.`);
     else if (a.stopped && !b.stopped) out.push(`${Subj} started breathing again.`);
@@ -220,9 +239,10 @@ export function createFamily({ label = "bystander", pr = { subj: "he", obj: "him
     if (!a.blue && blue) out.push(b.blue ? `${Poss} lips went gray.` : `${Subj} went gray for a bit.`);
     else if (a.blue && !b.blue) out.push(`${Poss} color's come back.`);
 
-    if (!out.length && b.t - a.t < RECAP_QUIET_S) return null;
+    if (!out.length && b.t - a.t < RECAP_QUIET_S && !hello) return null;
     state.lastSpokeAt = b.t;
-    return `"${out.length ? out.join(" ") : "Nothing's really changed since I called, not that I can tell."}"`;
+    if (!out.length && b.t - a.t >= RECAP_QUIET_S) out.push("Nothing's really changed since I called, not that I can tell.");
+    return `"${[hello, ...out].filter(Boolean).join(" ")}"`;
   }
 
   /**

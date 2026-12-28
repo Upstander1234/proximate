@@ -31,7 +31,7 @@ const shared = (host) => new Proxy({}, {
  * the full controls) the state and the engine's steps belong to it: this reads the same patient, and
  * what the player's hands do is written into it.
  */
-export function createPatientRuntime(scenario = "od", { host = null } = {}) {
+export function createPatientRuntime(scenario = "od", { host = null, callerPast = null } = {}) {
   const sc = typeof scenario === "string" ? loadScenario(scenario) : scenario;
   const { S, pr, Subj, Poss } = sc;
   const s = host ? shared(host) : { scen: sc.key, t: 0, doses: [], given: {}, done: {}, activePatientId: null, phase: "scene",
@@ -51,7 +51,7 @@ export function createPatientRuntime(scenario = "od", { host = null } = {}) {
   // A6. The patient's own position on going or staying, and the person who called it in. Both read
   // the engine (through patientSigns) and neither writes to it.
   const refusal = createRefusal();
-  const family = createFamily({ label: sc.staging.bystander.label, pr, fears: sc.staging.fears });
+  const family = createFamily({ label: sc.staging.bystander.label, pr, fears: sc.staging.fears, past: callerPast });
   // What the scene has not been told yet: vomiting, waking, going back under, refusing.
   const changes = [];
   let seenVomits = 0, wasAwake = null, refusalState = "quiet";
