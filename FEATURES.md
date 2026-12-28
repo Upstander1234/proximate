@@ -203,6 +203,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Visiting Northwood Credit Union on foot in the story, or choosing to visit it from the week screen, opens a 3D lobby with a cash machine, teller and loan desk. Each screen shows your money, savings and loans, and the bank's actions are done there (click a station or press 1, 2 or 3).
 - Cedar Court Care Home, a one-story nursing home in the city (lobby, day room, nurses' station, corridor with handrails, resident rooms). The nursing home transfer call now happens there, with the patient in a wheelchair and an aide with them.
 - A school basketball court in the city: a painted half court with a hoop and fence, bleachers, and a paved yard with park benches along the school wall. Six calls now happen there: the sprained ankle, the chest pain on the bleachers, the bee sting, the sucking chest wound, and Chapter 1's two frequent flyers, one of them pacing until you reach him.
+- Six calls happen on a real sidewalk in front of an apartment building: three sitting on the curb (one in a foil blanket behind race barriers), one down on the pavement, one against a picket fence, one curled up beside a stalled pickup.
 
 ## Phone and iPad
 

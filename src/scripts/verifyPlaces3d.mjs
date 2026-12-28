@@ -36,6 +36,8 @@ for (const p of Object.values(PLACES)) {
   for (const key of Object.keys(p.cases)) {
     const tag = `${p.id} ${key}`;
     const items = p.items(X, Z, frame, key), stage = p.stage(X, Z, frame, key);
+    // Props that stand on the ground, as the pieces do. One parked at the curb (road) is not on the sidewalk.
+    const stood = (stage.props ?? []).filter((q) => q.solid).map((q) => ({ x: q.x, z: q.z, lift: 0, road: q.road, ...q.solid }));
     if (indoors) {
       const L = interiorLayout(p.id, fp, b.floors ?? 1, plan?.door);
       const out = items.filter((i) => Math.abs(i.x) + i.w / 2 > L.X + 1e-6 || Math.abs(i.z) + i.d / 2 > L.Z + 1e-6);
@@ -44,13 +46,14 @@ for (const p of Object.values(PLACES)) {
     if (!indoors) {
       // Outside: past our own wall, inside no other building, and off the roadway unless the call
       // is in it (inRoad).
-      for (const [who, q, r] of [["the patient", stage.patient, 0.3], ["the other person", stage.bystander, 0.3], ["the player", stage.player, 0.3], ["the partner", stage.partner, 0.3], ...items.map((i, n) => [`piece ${n + 1}`, i, Math.min(i.w, i.d) / 2])]) {
+      for (const [who, q, r] of [["the patient", stage.patient, 0.3], ["the other person", stage.bystander, 0.3], ["the player", stage.player, 0.3], ["the partner", stage.partner, 0.3], ...[...items, ...stood].map((i, n) => [`piece ${n + 1}`, i, Math.min(i.w, i.d) / 2])]) {
         const w = frame.toW(q.x, q.z);
         check(`${tag}: ${who} is outside every building`, !world.blockedBy(w.x, w.y, null, r - 0.05), `${q.x.toFixed(1)},${q.z.toFixed(1)}`);
-        if (!p.inRoad) check(`${tag}: ${who} is off the roadway`, q.x + r <= X + frame.curb + 0.05, `${(q.x - X).toFixed(1)} m out, curb ${frame.curb.toFixed(1)}`);
+        if (!p.inRoad && !q.road) check(`${tag}: ${who} is off the roadway`, q.x + r <= X + frame.curb + 0.05, `${(q.x - X).toFixed(1)} m out, curb ${frame.curb.toFixed(1)}`);
+        if (q.road) check(`${tag}: ${who} is in the parking lane`, q.x - q.w / 2 >= X + frame.curb && q.x + q.w / 2 <= X + frame.curb + 2.4);
       }
     }
-    const solid = items.filter((i) => !i.lift && i.h > 0.2 && !i.walk && !i.open);
+    const solid = [...items, ...stood].filter((i) => !i.lift && i.h > 0.2 && !i.walk && !i.open);
     const inPiece = (q, r) => solid.find((i) => Math.abs(q.x - i.x) < i.w / 2 + r && Math.abs(q.z - i.z) < i.d / 2 + r);
     for (const [who, q] of [["the other person", stage.bystander], ["the player", stage.player], ["the partner", stage.partner], ["the monitor", stage.monitor], ...stage.bags.map((q, i) => [`bag ${i + 1}`, q]), ...(stage.patient.pace ? [["the pacing patient", stage.patient], ["the far end of the pacing", stage.patient.pace]] : [])]) {
       const hit = inPiece(q, 0.15);

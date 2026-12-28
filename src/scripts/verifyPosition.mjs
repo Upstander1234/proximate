@@ -84,8 +84,8 @@ check("a patient found on the floor, in bed or on a sofa is on their back",
 check("a patient found sitting is sitting",
   ["bedSit", "sofaSit", "floorSit", "chair"].every((p) => positionForPosture(p) === "sitting"));
 check("only the staged side lies start drained, and they start on the side they are named for",
-  Object.entries(POSTURE_POSITION).every(([k, p]) => (lateralOf(p) > 0) === (k === "bedLeft" || k === "bedRight"))
-  && positionForPosture("bedLeft") === "left" && positionForPosture("bedRight") === "right", Object.keys(POSTURE_POSITION).length + " postures");
+  Object.entries(POSTURE_POSITION).every(([k, p]) => (lateralOf(p) > 0) === ["bedLeft", "bedRight", "curledLeft"].includes(k))
+  && positionForPosture("bedLeft") === "left" && positionForPosture("bedRight") === "right" && positionForPosture("curledLeft") === "left", Object.keys(POSTURE_POSITION).length + " postures");
 check("propped up on pillows is sitting, not drained", positionForPosture("bedProp") === "sitting");
 check("a raised leg is lying on the back, not drained", positionForPosture("bedLegUp") === "supine");
 check("an unknown posture is on their back", positionForPosture("hammock") === "supine");

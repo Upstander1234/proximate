@@ -15,17 +15,20 @@
 //     nothing to walk into; `surface` is one of buildWorld.js's textured ground materials.
 //   stage(X, Z, frame, key): where the patient, whoever is with them and the crew are. A patient
 //     with `pace` (a second point) walks between the two until the crew reach them; `holds` is a
-//     hand kept somewhere: "chest", "ankle".
+//     hand kept somewhere: "chest", "ankle"; `pose` is the body's own posture where it is not the
+//     exam's (curbSit, curledLeft); `blanket` ("foil"). stage().props are { prop, x, z, face }, and
+//     optionally solid { w, d, h } (walked into) and road (it stands in the parking lane).
 //   cases: scenario key -> its staging row (call/scenario3d.js says what the fields mean).
 import careHome from "./careHome.js";
 import court from "./court.js";
 import loadingDock from "./loadingDock.js";
+import curbside from "./curbside.js";
 
 /** A place's finished floor. Clear of the ground and land cover under it, which show through a
  * floor only millimeters above them. */
 export const PLACE_FLOOR = 0.03;
 
-export const PLACES = Object.fromEntries([careHome, court, loadingDock].map((p) => [p.id, p]));
+export const PLACES = Object.fromEntries([careHome, court, loadingDock, curbside].map((p) => [p.id, p]));
 
 /**
  * The height of a place's own ground (its `walk` items) at a point in its frame, or null where it

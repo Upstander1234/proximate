@@ -54,7 +54,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
   // How far over the body is, smoothed. The scene decides the target (call/sceneUi.js posture.lean);
   // this only keeps the body from snapping when a roll finishes.
   // A patient staged on a side is already over: starting from 0 would show them rolling at the first frame.
-  const roll = { k: posture0 === "bedLeft" ? 1 : posture0 === "bedRight" ? -1 : 0, base: null, hostRolls: false };
+  const roll = { k: { left: 1, right: -1 }[positionForPosture(posture0)] ?? 0, base: null, hostRolls: false };
   // A6: where the bystander wants to stand, in metres from the patient. Null until the runtime
   // publishes one, which is when the scene starts; until then they keep their staged spot.
   let wantDistance = null;

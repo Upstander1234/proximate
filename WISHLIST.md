@@ -52,7 +52,7 @@ Which list an item sits in is an estimate.
 - A graphic content option in settings, once the game shows enough blood or vomit for it to change anything.
 
 ### Calls and places
-- Every case now runs in 3D. Cases without hand staging still need places of their own (outdoor cases happen in the flat, children are shown adult size).
+- Every case now runs in 3D. Cases without hand staging still need places of their own (most outdoor cases still happen in the flat, children are shown adult size).
 - 3D Medical Education Mode: pick scope and protocols.
 - 65 conditions have no group in the case builder, so neither the call board nor the 2D builder offers them (`data/conditionTaxonomy.js`; 36 of them also have no dispatch line in `data/customScenario.js`).
 

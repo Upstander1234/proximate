@@ -1,12 +1,13 @@
 // placeScene.js: draws a place (./registry.js) for the call that happens there, and puts the
 // patient, whoever is with them and the crew's spots where the place says.
-import { LoadAssetContainerAsync, MeshBuilder, StandardMaterial, Color3, TransformNode, Vector3 } from "@babylonjs/core";
+import { LoadAssetContainerAsync, MeshBuilder, StandardMaterial, Color3, TransformNode, Vector3, Quaternion } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { PLACE_FLOOR, standHeight } from "./registry.js";
 import { COURT_PROPS } from "./courtProps.js";
 import { toonMaterial } from "../../render/toon.js";
 import { worldUVs } from "../../render/surfaces.js";
 import { YARD_PROPS } from "./yardProps.js";
+import { OUTDOOR_PROPS, foilBlanket } from "./outdoorProps.js";
 import { publicUrl } from "../../../publicUrl.js";
 import { finishModel } from "../../render/finishes.js";
 import { spawnPerson, randomLook } from "../../people/person.js";
@@ -16,6 +17,7 @@ import { createHandsOn } from "../../people/handsOn.js";
 import { savedLook, DEFAULT_LOOK } from "../../ui/customize.js";
 
 const BODY_HALF = 0.09;               // [A] as call/callStage.js
+const SIDE_HALF = 0.2;                // [A] half the shoulder width of the rig
 const HIP = { a: 0.9, b: 0.849 };     // hip height of the two rigs, as call/callStage.js
 const LYING = new Set(["supine", "bed", "bedProp", "bedLegUp", "bedLeft", "bedRight", "sofaLie"]);
 const ANIM_POSTURE = { sofaSit: "bedSit", chairSit: "bedSit", sofaLie: "bed" };
@@ -63,7 +65,7 @@ function wheelchair(scene, mat, parent) {
   }
   return root;
 }
-const PROPS = { wheelchair, ...COURT_PROPS, ...YARD_PROPS };
+const PROPS = { wheelchair, ...COURT_PROPS, ...YARD_PROPS, ...OUTDOOR_PROPS };
 
 /**
  * spawnPlaceScene(scene, place, frame, sc, { rng, inside, floorAt })
@@ -84,16 +86,18 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const root = new TransformNode(`place_${place.id}`, scene);
   const cache = new Map();
 
+  /** Something to walk into, for anything standing on the floor. */
+  function collider({ x, z, w, d, h }, y = at({ x, z }).y) {
+    const q = toW(x, z), col = MeshBuilder.CreateBox("placeCol", { width: w, height: h, depth: d }, scene);
+    col.position.set(q.x, y + h / 2, q.y); col.rotation.y = rotY; col.parent = root;
+    col.isVisible = false; col.isPickable = false; col.checkCollisions = true;
+  }
+
   for (const it of items) {
     const w = toW(it.x, it.z), g = floorY(w);
     // On the ground, or on a pad laid over it; `lift` is measured from the ground itself.
     const base = it.walk || it.lift ? g + it.lift : standHeight(items, it.x, it.z, g) ?? g;
-    // Something to walk into, for anything standing on the floor.
-    if ((!it.lift || it.solid) && it.h > 0.2 && !it.climb && !it.open) {
-      const col = MeshBuilder.CreateBox("placeCol", { width: it.w, height: it.h, depth: it.d }, scene);
-      col.position.set(w.x, base + it.h / 2, w.y); col.rotation.y = rotY; col.parent = root;
-      col.isVisible = false; col.isPickable = false; col.checkCollisions = true;
-    }
+    if ((!it.lift || it.solid) && it.h > 0.2 && !it.climb && !it.open) collider(it, base);
     if (it.prop) {
       const n = PROPS[it.prop](scene, mat, root, it);
       n.position.set(w.x, base, w.y); n.rotation.y = rotY + it.yaw;
@@ -125,8 +129,9 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
 
   const stage = place.stage(X, Z, frame, sc.key);
   for (const q of stage.props ?? []) {
-    const n = PROPS[q.prop](scene, mat, root), p = at(q);
+    const n = await PROPS[q.prop](scene, mat, root, q), p = at(q);
     n.position.set(p.x, p.y, p.z); n.rotation.y = yawTo(q.face);
+    if (q.solid) collider({ x: q.x, z: q.z, ...q.solid });
   }
 
   // The patient.
@@ -137,15 +142,21 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   // The rig faces its own -z at yaw 0. Lying (pitched 90 degrees) its head points to +z, and
   // `face` then says which way the head lies from the feet.
   const [fx, fz] = spot.face;
-  const onFloor = posture === "supine" || posture === "floorSit";
-  const seatH = onFloor ? 0 : spot.seat ?? 0;
+  const seatH = posture === "supine" || posture === "floorSit" ? 0 : spot.seat ?? 0, onFloor = !seatH;
   let facing = null;
+  /** Lying, turned `roll` radians about their own length (0 on the back, + onto the left side). */
+  function layDown(roll = 0) {
+    pt.root.rotationQuaternion = Quaternion.RotationAxis(Vector3.Up(), rotY + Math.atan2(fx, fz))
+      .multiply(Quaternion.RotationAxis(Vector3.Right(), Math.PI / 2)).multiply(Quaternion.RotationAxis(Vector3.Up(), -roll));
+    // On a side the body rests on a shoulder and a hip, so its middle is higher.
+    pt.root.position.y = at(spot).y + seatH + BODY_HALF + (SIDE_HALF - BODY_HALF) * Math.abs(Math.sin(roll));
+  }
   if (lying) {
     pt.setPose("stand");
     // `spot` is the middle of the body; the root is at the feet.
     const p = at({ x: spot.x - fx * 0.85, z: spot.z - fz * 0.85 }, seatH + BODY_HALF);
     pt.root.position.set(p.x, p.y, p.z);
-    pt.root.rotation.set(Math.PI / 2, rotY + Math.atan2(fx, fz), 0);
+    layDown();
   } else {
     const upright = posture === "stand";
     pt.setPose(upright ? "stand" : onFloor ? "floorSit" : "sit");
@@ -155,6 +166,7 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
     facing = new Vector3(Math.sin(yawTo(spot.face)), 0, Math.cos(yawTo(spot.face)));
   }
   const face = attachPatientBody(pt, { limbs: false });
+  if (spot.blanket) foilBlanket(scene, pt.joints.Spine);
 
   const by = await spawnPerson(scene, { ...randomLook(rng), build: "a" }, { name: "bystander" });
   by.setPose("stand");
@@ -164,9 +176,13 @@ export async function spawnPlaceScene(scene, place, frame, sc, { rng, floorAt = 
   const ptAt = at(spot);
   by.root.rotation.y = Math.atan2(ptAt.x - b.x, ptAt.z - b.z) + Math.PI;
 
-  const anim = createPeopleAnim({ scene, patient: pt, posture: ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, holds: spot.holds ?? null,
+  const anim = createPeopleAnim({ scene, patient: pt, posture: spot.pose ?? ANIM_POSTURE[posture] ?? posture, facing, bystander: by, painAt: sc.staging.painAt ?? null, holds: spot.holds ?? null,
     pace: spot.pace ? [at(spot), at(spot.pace)] : null });
-  const body = { info: face.info, anim, update(pres, dt, ctx) { face.update(pres, dt); anim.update(pres, dt, ctx); } };
+  anim.hostRolls = true;   // the root is laid down here, so the roll goes on here (layDown)
+  const body = { info: face.info, anim, update(pres, dt, ctx) {
+    face.update(pres, dt); anim.update(pres, dt, ctx);
+    if (lying && !pt.root.parent) layDown(anim.rollAngle);   // once on the cot, the cot carries them
+  } };
   const handsOn = createHandsOn({ scene, patient: pt, skin: (savedLook() ?? DEFAULT_LOOK).skin });
 
   // World point -> the place's own ground there, for whoever is walking (null off it).
