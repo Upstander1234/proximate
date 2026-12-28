@@ -3,6 +3,7 @@
 // hips: [dx, dy, dz], lift } in the rig frame of person.js (+z forward, +y up, left side at +x;
 // negative x swings a hanging limb forward). Animation reads physiology and never writes it.
 
+import { clipPose, WALK } from "./clipPose.js";
 import { legIK, ankleOnToe, ANKLE_H, HEEL, TOE, LINK, EPS } from "./legs.js";
 
 const clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v));
@@ -23,15 +24,8 @@ const toward = (p, j, to, w) => {
 export function basePose(pose, phase = 0) {
   const p = emptyPose();
   if (pose === "walk") {
-    const a = phase * TAU, s = Math.sin(a);
-    put(p, "Thigh_L", -0.45 * s); put(p, "Thigh_R", 0.45 * s);
-    // Knee flexes during swing: about 60 degrees peak in a normal gait.
-    put(p, "Shin_L", 0.9 * Math.max(0, Math.sin(a + 0.9)) + 0.08);
-    put(p, "Shin_R", 0.9 * Math.max(0, Math.sin(a + Math.PI + 0.9)) + 0.08);
-    put(p, "UpperArm_L", 0.35 * s); put(p, "UpperArm_R", -0.35 * s);
-    put(p, "LowerArm_L", -0.25); put(p, "LowerArm_R", -0.25);
-    put(p, "Spine", 0.04, 0.08 * s);
-    p.hips[1] = 0.025 * Math.abs(Math.cos(a));
+    // The CC0 Quaternius Walk_Loop, retargeted offline (docs/design/animation_reference/walk.md).
+    return clipPose(WALK, phase);
   } else if (pose === "sit" || pose === "floorSit") {
     const floor = pose === "floorSit";
     put(p, "Thigh_L", -Math.PI / 2, 0, floor ? 0.08 : 0.05); put(p, "Thigh_R", -Math.PI / 2, 0, floor ? -0.08 : -0.05);

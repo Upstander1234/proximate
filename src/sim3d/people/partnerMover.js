@@ -1,6 +1,7 @@
 // partnerMover.js: where the partner's body is. Seated in the cab, walking the path the player
 // walked (so doors and stairs are the ones the player used), or kneeling beside the patient with
 // their hands on the work. Presentation only: what a task does is call/partner.js.
+import { WALK_CYCLE_M } from "./clipPose.js";
 import { Vector3, Ray } from "@babylonjs/core";
 import { basePose, kneelPose, kneelSpot, leanFor, handsTo, torsoFrame, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
 
@@ -83,7 +84,7 @@ export function createPartnerMover({ person, seat, door, ground }) {
       face(to);
       pos().x += (dx / d) * step; pos().z += (dz / d) * step;
       pos().y = ground(pos().x, pos().z, pos().y + 0.5);
-      phase += step / 1.4; // one stride cycle per 1.4 m
+      phase += step / WALK_CYCLE_M; // one stride cycle per WALK_CYCLE_M
       show(basePose("walk", phase % 1), dt, 18);
     }
     return d - step;

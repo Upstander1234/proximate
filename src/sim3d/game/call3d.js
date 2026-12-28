@@ -21,6 +21,7 @@
 // That is how the warning lights and the siren are worked.
 // Gamepad: right trigger throttle, left trigger brake, left stick steer.
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText } from "../ui/settings.js";
+import { WALK_CYCLE_M } from "../people/clipPose.js";
 import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
 import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
@@ -387,7 +388,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
     for (const q of peds) {
       q.a += (q.dir * q.v * dt) / q.r;
-      q.phase += (q.v * dt) / 1.4; // one gait cycle per ~1.4 m (two 0.7 m steps)
+      q.phase += (q.v * dt) / WALK_CYCLE_M; // one gait cycle per WALK_CYCLE_M (two steps)
       const x = q.cx + q.r * Math.cos(q.a), z = q.cz + q.r * Math.sin(q.a);
       q.p.root.position.set(x, 0, z);
       // Face the direction of travel (tangent of the circle).

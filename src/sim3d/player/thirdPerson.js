@@ -7,6 +7,7 @@
 // The same body is there in first person too (owner, 2026-12-21: the full body when looking down): drawn a
 // little behind the eye with its head folded away, so the player sees their own chest, legs and feet. Its arms
 // fold away while the hands-on arms (people/handsOn.js) are out, so there are never two pairs.
+import { WALK_CYCLE_M } from "../people/clipPose.js";
 import { FreeCamera, Vector3, Ray } from "@babylonjs/core";
 import { spawnPerson } from "../people/person.js";
 import { savedLook, applyLook, bodyMeshOf, DEFAULT_LOOK } from "../ui/customize.js";
@@ -16,7 +17,7 @@ import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
 import { EYE_M } from "./onFoot.js";
 
-const BACK = 2.4, UP = 0.35, STRIDE = 1.4; // camera distance and rise (m); one gait cycle per 1.4 m
+const BACK = 2.4, UP = 0.35, STRIDE = WALK_CYCLE_M; // camera distance and rise (m); one gait cycle per WALK_CYCLE_M
 // First person: how far the body stands behind the eye, so the neck and shoulders stay out of the near plane,
 // and how far its own eye height may differ from the camera's before the feet would show it [G].
 const FP_BACK = 0.16, FP_EYE_SLACK = 0.2, EYE_ABOVE_HEAD_JOINT = 0.09;

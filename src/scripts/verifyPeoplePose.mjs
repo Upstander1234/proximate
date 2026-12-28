@@ -1,6 +1,8 @@
 // verifyPeoplePose.mjs: the pure pose rules of the 3D people, with no browser.
 import { bodyState, patientPose, bystanderPose, kneelPose, kneelSpot, reach, armPoints, STAND_HIP, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M, KNEEL_AT } from "../sim3d/people/pose.js";
 import { cprPush, CPR_RATE_PER_MIN, CPR_DEPTH_M } from "../sim3d/people/cprStroke.js";
+import { WALK, WALK_CYCLE_M, clipPose } from "../sim3d/people/clipPose.js";
+import { basePose } from "../sim3d/people/pose.js";
 import { legPoints } from "../sim3d/people/legs.js";
 
 let pass = 0, fail = 0;
@@ -121,6 +123,32 @@ check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 
   check("cpr: a different rate is honored", Math.abs(Math.max(...Array.from({ length: 3000 }, (_, i) => cprPush(i * 0.002, 100))) - CPR_DEPTH_M) < 1e-3);
   const half = 60 / CPR_RATE_PER_MIN / 2;
   check("cpr: half the cycle down, half up", Math.abs(cprPush(half) - CPR_DEPTH_M) < 1e-9 && cprPush(half * 0.5) > 0 && cprPush(half * 0.5) < CPR_DEPTH_M);
+}
+{ // The walk is the CC0 Quaternius clip, retargeted offline: it loops, plants its feet and keeps its ground speed.
+  const n = WALK.frames, dtc = WALK.seconds / n, sole = (p, s) => legPoints(0.9 + p.hips[1], 0, p.a[`Thigh_${s}`][0], p.a[`Shin_${s}`][0], p.a[`Foot_${s}`][0]);
+  let lowest = Infinity, jump = 0, planted = { L: 0, R: 0 }; const speeds = [];
+  for (let i = 0; i < n; i++) {
+    const a = clipPose(WALK, i / n), b = clipPose(WALK, ((i + 1) % n) / n);
+    check(`walk frame ${i} is finite`, finite(a));
+    for (const s of ["L", "R"]) {
+      const la = sole(a, s), lb = sole(b, s);
+      lowest = Math.min(lowest, la.sole);
+      if (la.sole < 0.004) planted[s]++;
+      if (la.sole < 0.004 && lb.sole < 0.004) speeds.push(-(lb.ankle.z - la.ankle.z) / dtc);
+    }
+    for (const j of Object.keys(a.a)) for (let k = 0; k < 3; k++) jump = Math.max(jump, Math.abs(b.a[j][k] - a.a[j][k]));
+  }
+  speeds.sort((x, y) => x - y);
+  const med = speeds[Math.floor(speeds.length / 2)], ground = WALK.cycleM / WALK.seconds;
+  check("walk: no foot goes through the floor", lowest > -0.004, lowest.toFixed(4));
+  check("walk: each foot is planted for a good part of the cycle", planted.L >= n / 4 && planted.R >= n / 4, JSON.stringify(planted));
+  check("walk: the planted foot slides back at the ground speed (no skating)", Math.abs(med - ground) / ground < 0.25, `${med.toFixed(2)} vs ${ground.toFixed(2)}`);
+  check("walk: a gait cycle is 1.1 to 1.6 m", WALK_CYCLE_M > 1.1 && WALK_CYCLE_M < 1.6, String(WALK_CYCLE_M));
+  check("walk: it loops without a jump", jump < 0.5, jump.toFixed(3));
+  const q = clipPose(WALK, 0.1), r = clipPose(WALK, 0.6);
+  check("walk: the right leg is the left half a cycle later", Math.abs(q.a.Thigh_L[0] - r.a.Thigh_R[0]) < 0.12 && Math.abs(q.a.Shin_L[0] - r.a.Shin_R[0]) < 0.12);
+  check("walk: basePose walk is the clip", JSON.stringify(basePose("walk", 0.37)) === JSON.stringify(clipPose(WALK, 0.37)));
+  check("walk: any phase wraps", JSON.stringify(clipPose(WALK, 1.25)) === JSON.stringify(clipPose(WALK, 0.25)) && finite(clipPose(WALK, -0.3)));
 }
 
 console.log(`verifyPeoplePose: ${pass}/${pass + fail} passed`);
