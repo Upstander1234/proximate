@@ -75,7 +75,6 @@ Which list an item sits in is an estimate.
 - The scope editor from the 2D settings.
 
 ### Radio, handoff and chart
-- The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
 - Radio claims are still judged by keywords. No real local model has been tried on them.
 
 ### People and dialogue

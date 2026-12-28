@@ -1594,7 +1594,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     impressions: (sc.S.imps ?? []).map((code) => ({ code, label: PI[code].n })), conclude: patientRt.conclude,
     refusalNow: () => ({ capacity: capacity(patientRt.vitals, patientRt.patient), refusing: !!patientRt.refusal?.refusing }),
     note: (text) => sceneUi.note(text.replace(/&/g, "&amp;").replace(/</g, "&lt;")),
-    startHour: CALL_HOUR,
+    startHour: CALL_HOUR, cad: () => tripLog, partnerName: partnerPerson ? partner?.name ?? null : null,
     lifeNow: () => {
       const v = patientRt.vitals;
       return { pulse: hasPulse(v), breathing: (v.rr ?? 0) > 0, reactive: patientRt.pres.pupilReact > 0.1 };
@@ -1849,6 +1849,17 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   const clock = createSimClock({ step: 1 / 60, maxCatchUp: 0.25 * TIME_SCALE });
   let padAt = performance.now();
+  // The dispatch record: when each status happened and what the odometer read. [G] The truck's
+  // reading when the shift starts.
+  const METERS_PER_MILE = 1609.34;
+  let odometer = 48210;
+  const tripLog = { times: {}, miles: {} };
+  function logTrip() {
+    for (const [id, t] of [["dispatched", call?.state.dispatchedAt], ["onScene", call?.state.arrivedAt],
+      ["departed", transport?.state.departedAt], ["arrived", transport?.state.arrivedAt]]) {
+      if (t != null && tripLog.times[id] == null) { tripLog.times[id] = t; tripLog.miles[id] = odometer; }
+    }
+  }
   let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
   engine.runRenderLoop(() => {
     const now = performance.now();
@@ -1970,6 +1981,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (patrol.state.phase === "over" && !callOver && onLeave && !devBridge) { callOver = true; onLeave(callResult()); }
       }
       transport?.update(n / 60, clock.simTime, amb);
+      odometer += (Math.abs(veh.forwardSpeed()) * n) / 60 / METERS_PER_MILE;
+      logTrip();
       syncIncident?.(clock.simTime);
       // The receiving bay: the hospital's stretcher beside where our cot comes off, and whoever is standing there.
       if (transport?.bay && !bayBusy && !callOver) {
@@ -2099,7 +2112,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (hud) {
       const driving = !foot.active;
       const player = driving
-        ? `${mph.toFixed(0)} mph  ${veh.input.reverse ? "R" : "D"}${controls ? `  lights ${controls.state.lights ? "on" : "off"}  siren ${controls.state.siren}` : ""}`
+        ? `${mph.toFixed(0)} mph  ${odometer.toFixed(1)} mi  ${veh.input.reverse ? "R" : "D"}${controls ? `  lights ${controls.state.lights ? "on" : "off"}  siren ${controls.state.siren}` : ""}`
         : "";
       const dev = devBridge
         ? `${call ? `  [${call.state.phase}]` : ""}  Type ${TYPE}  contacts ${veh.state.contacts}  ${view}${freeLook ? "  look" : ""}${hover ? "  [hold] " + hover : ""}${menu.isOpen ? "  ring " + (menu.highlighted ?? "open") : selected ? "  at " + selected : ""}  fps ${engine.getFps().toFixed(0)}`
