@@ -8,6 +8,8 @@ const ids = (ctx) => touchLayout(ctx).buttons.map((b) => b.id);
 check("a panel takes the screen", ids({ blocked: true, onFoot: true }).length === 0 && !touchLayout({ blocked: true }).stick);
 check("the menu takes the screen", ids({ ring: true, onFoot: true }).length === 0 && !touchLayout({ ring: true }).stick);
 check("walking has a stick and Use", touchLayout({ onFoot: true }).stick && ids({ onFoot: true }).includes("use"));
+check("holding the cot offers letting go of it, by the key the keyboard uses",
+  touchLayout({ onFoot: true, holdingCot: true }).buttons.find((b) => b.id === "letgo")?.code === "KeyE" && !ids({ onFoot: true }).includes("letgo"));
 check("seated can get out", touchLayout({}).buttons.find((b) => b.id === "door").label === "Get out");
 check("cuff buttons only with a cuff on", ids({ onFoot: true, cuff: true }).includes("pump") && !ids({ onFoot: true }).includes("pump"));
 check("squeeze only with the mask on", ids({ onFoot: true, bag: true }).includes("squeeze") && !ids({ onFoot: true }).includes("squeeze"));
