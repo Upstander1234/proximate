@@ -19,6 +19,11 @@
 // combine with; `sickSinusSyndrome` emergent — its own scenario presents the
 // tachy-brady alternation as the acute complaint, not a silent baseline) are
 // called out inline rather than guessed at silently.
+//
+// Left out on purpose, because a built case cannot run them: `neonatalSepsis`
+// (the builder's youngest patient is 1 year old) and `thermalBurn` (the burned
+// area comes from a written scenario's `patient:` block, which a built case
+// does not have, so the patient would be uninjured).
 export const TAXONOMY = {
   emergent: ["Diseases", "Injuries", "Cardiac Rhythms", "Physiologic States",
     "Toxicologic", "Environmental", "Obstetric", "Psychiatric"],
@@ -75,6 +80,30 @@ export const CONDITION_TAXONOMY = {
   epiglottitis: {tier: E, category: "Diseases"},
   cysticFibrosisExacerbation: {tier: E, category: "Diseases"},
   tuberculosisHemoptysis: {tier: E, category: "Diseases"},
+  aorticStenosis: {tier: E, category: "Diseases"},
+  mitralStenosis: {tier: E, category: "Diseases"},
+  hocmObstructive: {tier: E, category: "Diseases"},
+  mitralRegurgitationAcute: {tier: E, category: "Diseases"},
+  infectiveEndocarditis: {tier: E, category: "Diseases"},
+  deepVeinThrombosis: {tier: E, category: "Diseases"},
+  acuteLimbIschemia: {tier: E, category: "Diseases"},
+  abdominalAorticAneurysm: {tier: E, category: "Diseases"},
+  septicShock: {tier: E, category: "Diseases"},
+  toxicShockSyndrome: {tier: E, category: "Diseases"},
+  necrotizingFasciitis: {tier: E, category: "Diseases"},
+  malaria: {tier: E, category: "Diseases"},
+  dengueFever: {tier: E, category: "Diseases"},
+  allergicReactionMild: {tier: E, category: "Diseases"},
+  upperGIBleed: {tier: E, category: "Diseases"},
+  lowerGIBleed: {tier: E, category: "Diseases"},
+  acuteCholecystitis: {tier: E, category: "Diseases"},
+  acutePancreatitis: {tier: E, category: "Diseases"},
+  bowelObstruction: {tier: E, category: "Diseases"},
+  incarceratedHernia: {tier: E, category: "Diseases"},
+  intussusception: {tier: E, category: "Diseases"},
+  acuteMesentericIschemia: {tier: E, category: "Diseases"},
+  ovarianTorsion: {tier: E, category: "Diseases"},
+  rupturedOvarianCyst: {tier: E, category: "Diseases"},
 
   // ===== EMERGENT — Injuries =====
   crushSyndrome: {tier: E, category: "Injuries"},
@@ -87,6 +116,7 @@ export const CONDITION_TAXONOMY = {
   openPneumothorax: {tier: E, category: "Injuries"},
   hemothorax: {tier: E, category: "Injuries"},
   hypoglycemiaMaskedBleed: {tier: E, category: "Injuries"},
+  neurogenicShock: {tier: E, category: "Injuries"},
 
   // ===== EMERGENT — Cardiac Rhythms =====
   acquiredLongQT: {tier: E, category: "Cardiac Rhythms"},
@@ -136,22 +166,60 @@ export const CONDITION_TAXONOMY = {
   hypoxicBrainInjury: {tier: E, category: "Physiologic States"},
   peripheralVertigo: {tier: E, category: "Physiologic States"},
   neonatalTransition: {tier: E, category: "Physiologic States"},
+  pediatricDKA: {tier: E, category: "Physiologic States"},
+  hyperkalemiaMissedDialysis: {tier: E, category: "Physiologic States"},
+  hypokalemia: {tier: E, category: "Physiologic States"},
+  hypercalcemia: {tier: E, category: "Physiologic States"},
+  hypocalcemia: {tier: E, category: "Physiologic States"},
+  hypermagnesemia: {tier: E, category: "Physiologic States"},
+  hypomagnesemia: {tier: E, category: "Physiologic States"},
+  hyponatremia: {tier: E, category: "Physiologic States"},
+  hypernatremia: {tier: E, category: "Physiologic States"},
+  severeMetabolicAcidosis: {tier: E, category: "Physiologic States"},
 
   // ===== EMERGENT — Toxicologic =====
   digoxinToxicity: {tier: E, category: "Toxicologic"},
   opioidOD: {tier: E, category: "Toxicologic"},
   alcoholicKetoacidosis: {tier: E, category: "Toxicologic"},
+  rocuroniumOverdose: {tier: E, category: "Toxicologic"},
+  diltiazemOverdose: {tier: E, category: "Toxicologic"},
+  metoprololOverdose: {tier: E, category: "Toxicologic"},
+  atropineOverdose: {tier: E, category: "Toxicologic"},
+  lidocaineOverdose: {tier: E, category: "Toxicologic"},
+  tricyclicOverdose: {tier: E, category: "Toxicologic"},
+  amiodaroneOverdose: {tier: E, category: "Toxicologic"},
+  norepinephrineOverdose: {tier: E, category: "Toxicologic"},
+  lithiumToxicity: {tier: E, category: "Toxicologic"},
+  cocaineToxicity: {tier: E, category: "Toxicologic"},
+  ironOverdose: {tier: E, category: "Toxicologic"},
+  toxicInhalationChlorine: {tier: E, category: "Toxicologic"},
+  carbonMonoxidePoisoning: {tier: E, category: "Toxicologic"},
+  cyanidePoisoning: {tier: E, category: "Toxicologic"},
+  organophosphatePoisoning: {tier: E, category: "Toxicologic"},
+  hydrocarbonAspiration: {tier: E, category: "Toxicologic"},
+  acquiredMethemoglobinemia: {tier: E, category: "Toxicologic"},
+  serotoninSyndrome: {tier: E, category: "Toxicologic"},
+  neurolepticMalignantSyndrome: {tier: E, category: "Toxicologic"},
+  acuteDystonicReaction: {tier: E, category: "Toxicologic"},
 
   // ===== EMERGENT — Environmental =====
   pediatricDrowning: {tier: E, category: "Environmental"},
   heatStroke: {tier: E, category: "Environmental"},
+  accidentalHypothermia: {tier: E, category: "Environmental"},
+  decompressionIllness: {tier: E, category: "Environmental"},
+  envenomation: {tier: E, category: "Environmental"},
+  boxJellyfishSting: {tier: E, category: "Environmental"},
 
   // ===== EMERGENT — Obstetric =====
   preeclampsia: {tier: E, category: "Obstetric"},
   uterineAtony: {tier: E, category: "Obstetric"},
+  ectopicPregnancyRuptured: {tier: E, category: "Obstetric"},
+  placentalAbruption: {tier: E, category: "Obstetric"},
+  placentaPrevia: {tier: E, category: "Obstetric"},
 
   // ===== EMERGENT — Psychiatric =====
   excitedDelirium: {tier: E, category: "Psychiatric"},
+  panicAttackHyperventilation: {tier: E, category: "Psychiatric"},
 
   // ===== CHRONIC — Diseases =====
   copd: {tier: C, category: "Diseases"},
@@ -167,6 +235,7 @@ export const CONDITION_TAXONOMY = {
   hyperthyroidism: {tier: C, category: "Diseases"},
   hypothyroidism: {tier: C, category: "Diseases"},
   typeIDiabetes: {tier: C, category: "Diseases"},
+  cirrhosis: {tier: C, category: "Diseases"},
 
   // ===== CHRONIC — Cardiac Rhythms =====
   wpw: {tier: C, category: "Cardiac Rhythms"},
