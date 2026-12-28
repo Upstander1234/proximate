@@ -63,7 +63,7 @@ for i in range(4):
         parts.append(box(f"Stack{i}{k}", -W / 2 + 0.35, -W / 2 + 0.85, 0.9 + k * 0.7, 1.45 + k * 0.7, z + 0.025, z + 0.2, rng.choice(clothes), 0.01))
 parts.append(box("Crate", 1.0, 1.6, D - 0.6, D - 0.1, 0, 0.5, m["wood"], 0.01))
 parts.append(box("CrateStack", 1.05, 1.55, D - 0.55, D - 0.15, 0.5, 0.65, m["c4"], 0.01))
-parts.append(box("Cardboard", -1.2, -0.5, D - 0.6, D - 0.1, 2.0, 2.3, m["box"], 0.01))
+parts.append(box("Cardboard", -1.2, -0.5, D - 0.6, D - 0.1, 0, 0.3, m["box"], 0.01))  # on the floor, below the window
 # counter 1.0 m high, 0.6 m deep, with a register and a leaning mirror
 parts.append(box("CounterBody", W / 2 - 0.7, W / 2, 3.6, D - 0.3, 0, 0.95, m["dark"], 0.01))
 parts.append(box("CounterTop", W / 2 - 0.75, W / 2, 3.55, D - 0.25, 0.95, 1.0, m["wood"], 0.01))
