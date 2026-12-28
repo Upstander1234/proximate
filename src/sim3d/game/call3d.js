@@ -77,6 +77,7 @@ import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
 import { installPhotoreal } from "../render/photoreal.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
+import { freeHands, freeHandsText } from "../call/freeHands.js";
 import { createCrewNotice } from "../call/crewNotice.js";
 import { voiceFor, spokenPart } from "../../dialogue/voice/lines.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
@@ -1155,6 +1156,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   micSign.style.cssText = "position:fixed;left:50%;bottom:170px;transform:translateX(-50%);z-index:20;display:none;padding:7px 12px;color:#E8E6DD";
   document.body.append(micSign);
   const sign = (text) => { micSign.textContent = text; micSign.style.display = text ? "block" : "none"; };
+  // Who has a hand free, on screen only while somebody is being moved or examined (call/freeHands.js).
+  const handsList = document.createElement("div");
+  handsList.dataset.freeHands = "1";
+  handsList.className = "px-glass px-label";
+  handsList.style.cssText = "position:fixed;left:12px;top:42%;z-index:10;display:none;padding:7px 12px;color:#E8E6DD;white-space:pre;line-height:1.5;pointer-events:none";
+  document.body.append(handsList);
+  function showFreeHands() {
+    if (!sceneUi || !partner || PATROL) return;
+    const text = freeHandsText(freeHands({ partnerName: partner.name, pr: sc.pr, hands: sceneUi.hands, examining: examHands.active,
+      dragging: !!apartment?.dragging, sliding: !!bayMove?.moving, job: partner.job?.task.name ?? null, away: partnerAway() }));
+    if (handsList.textContent !== text) { handsList.textContent = text; handsList.style.display = text ? "block" : "none"; }
+  }
   let speakingTo = null, micFailed = false;
   /** Who a spoken line is for: the person looked at, else the nearer one in earshot. */
   function listener() {
@@ -1776,6 +1789,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
       bayMove?.update(n / 60);
       transportUi?.update();
+      showFreeHands();
       // The debrief closed and the chart is filed: the call is over, and there is no next call yet, so
       // the player goes back to the menu. Closing the debrief clears the call and opens the patient care
       // report, so this waits for that screen too. The dev pad stays put for the automated checks.
@@ -1918,7 +1932,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function dispose() {
     ac.abort();
     engine.stopRenderLoop();
-    for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => micSign.remove(), () => talk?.dispose(), () => pause.dispose(),
+    for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(),
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => monitor?.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),

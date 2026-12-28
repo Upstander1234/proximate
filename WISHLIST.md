@@ -263,7 +263,7 @@ Rough names only; check the code before building, since some have shipped.
 - Patient positioning should affect breathing, circulation, comfort and treatment effectiveness.
 - Medical equipment should have functional limitations, battery life, consumables, faults and maintenance requirements. Monitor faults: poor waveform, misplaced leads, motion, skin tone.
 - Treatment should have realistic delays, preparation steps, contraindications and possible complications.
-- Patient movement should account for weight, body mechanics, number of rescuers, available space and obstacles. Count which crew members have free hands during a move or an exam.
+- Patient movement should account for weight, body mechanics, number of rescuers, available space and obstacles. A move should refuse to count a partner who is busy or elsewhere as a second pair of hands.
 - Responders should be able to reassess patients throughout an incident, with findings changing as physiology changes.
 - Communication barriers, hearing impairment, language differences and altered mental status should affect assessments and treatment. Includes an interpreter.
 - A patient's medical history, medications, allergies and baseline function should influence the presentation and treatment of an emergency.
