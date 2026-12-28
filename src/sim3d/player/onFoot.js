@@ -34,20 +34,21 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   let yaw = 0, pitch = 0, active = false;
   let free = false, headYaw = 0, headPitch = 0;
   const viewPitch = () => clamp(pitch + headPitch, PITCH_MAX);
+  let pace = null;      // m/s cap while the hands are on something heavy, or null
   let groundAt = null;  // (x, z, feetY) -> height of a stair under the player, or null
   const keys = new Set();
   const stick = { x: 0, y: 0 }; // a touch stick (../ui/touchControls.js), y down the screen
   // Tap to hurry: a Shift pressed and let go on its own switches the pace (Shift with another key does not).
   let hurrying = false, lone = null;
+  // Held keys are followed even off foot, so a walking key held while stepping out keeps walking.
   const onKey = (e) => {
-    if (!active) return;
     const shift = e.code === "ShiftLeft" || e.code === "ShiftRight";
     if (e.type === "keydown") {
       keys.add(e.code);
-      if (!e.repeat) lone = shift ? e.code : null;
+      if (active && !e.repeat) lone = shift ? e.code : null;
     } else {
       keys.delete(e.code);
-      if (lone === e.code && tapToHurry()) hurrying = !hurrying;
+      if (active && lone === e.code && tapToHurry()) hurrying = !hurrying;
       if (lone === e.code) lone = null;
     }
   };
@@ -78,10 +79,9 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     // Place the ellipsoid center: eye at EYE_M above the ground under `at`.
     cam.position.set(at.x, (at.y ?? 0) + EYE_M + 0.05, at.z); // at.y: the floor, for an upper storey
     scene.activeCamera = cam;
-    keys.clear();
   }
   /** keepLock: the caller goes on using the mouse (getting into the cab). */
-  function exit({ keepLock = false } = {}) { active = false; keys.clear(); if (!keepLock && document.pointerLockElement === canvas) document.exitPointerLock?.(); }
+  function exit({ keepLock = false } = {}) { active = false; lone = null; if (!keepLock && document.pointerLockElement === canvas) document.exitPointerLock?.(); }
 
   function update(dt) {
     if (!active) return;
@@ -96,6 +96,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
       f = -stick.y; r = stick.x; len = Math.hypot(f, r);
       speed = push >= STICK_HURRY ? HURRY_MPS : WALK_MPS * (push / STICK_HURRY);
     }
+    if (pace != null) speed = Math.min(speed, pace);
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     const mx = ((f * fx + r * fz) / len) * speed * dt, mz = ((f * fz - r * fx) / len) * speed * dt;
     // Horizontal move plus gravity, resolved against colliders in one call.
@@ -122,6 +123,8 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     /** Where the eyes point: the body's heading plus the head's turn. */
     get viewYaw() { return yaw + headYaw; },
     setGround(fn) { groundAt = fn; },
+    /** Cap the walking speed (m/s), or null for none. */
+    setPace(v) { pace = v; },
     // The listeners come off with the caller's AbortController; this releases the
     // pointer lock, which outlives the scene.
     dispose() { if (document.pointerLockElement === canvas) document.exitPointerLock(); },

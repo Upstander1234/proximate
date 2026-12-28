@@ -13,6 +13,7 @@ import { parseRadioReport, reportGaps } from "./radioReport.js";
 import { answerable, bayQuestions, bayVoiceLines } from "./edStaffTalk.js";
 import { judgeReportGaps } from "./radioGrade.js";
 import { REVIEW_STYLES, callMoments, callStory, clockText, givenText, plain, readingText, readingsAt, transportMoments } from "./review.js";
+import { scoreHandoff, handoffLines } from "./handoffScore.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 // How long the replay holds each moment.
@@ -135,6 +136,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   let bayAsked = [];   // what the team asked, each with the player's answer ("" is none)
   let bayTimer = null;
   let report = null;
+  let handoffScore = null;      // the report against what mattered for this patient, once filed
   let radioGrade = null;        // the patch's grade, once it has been given and judged
   let radioVia = "typed";       // how the last patch was given
   let rec = null, listening = false;
@@ -317,6 +319,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     next();
   }
   function openDebrief() {
+    handoffScore = scoreHandoff({ scen: patient.scen, said: transport.report ?? "", asked: bayAsked,
+      treatments: treatments(), complaint: patient.chiefComplaint });
     const also = transportMoments(transport.state, transport.hospital?.name);
     const d = buildDebrief({ events, times: transport.times(), handoff: transport.report, pr: patient.pr, also });
     // The scenario's own debrief. The impression is judged here and nowhere earlier.
@@ -345,6 +349,7 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
       sections.push(`Asked at the bay\n${bayAsked.map((q) => `${q.line}\n${q.answer ? `You: ${q.answer}` : "(no answer)"}`).join("\n")}`);
     }
     sections.push(`Your report\n${transport.report ?? "You gave none."}`);
+    if (handoffScore) sections.push(handoffLines(handoffScore).join("\n"));
     // The patch, its grade and the reference it was graded against. Shown here and nowhere earlier:
     // before the player writes it, a reference would be a script to copy.
     sections.push(radioGrade
@@ -470,6 +475,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
     update, openRadio, sendRadio, openHandoff, giveReport, openDebrief, openChart, fileChart,
     /** How many things the team asked and how many went unanswered, for the shift score. */
     get bayAsked() { return { asked: bayAsked.length, unanswered: bayAsked.filter((q) => !q.answer).length }; },
+    /** The handoff against what mattered for this patient (handoffScore.js). Null until the debrief. */
+    get handoffScore() { return handoffScore; },
     /** The chart the player filed and the audit of it against the record. Null until they file one. */
     get chart() { return chart; },
     get chartReview() { return chartReview; },

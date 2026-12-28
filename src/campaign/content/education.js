@@ -93,7 +93,7 @@ export const PATH_OPTIONS = {
   university: "University", community: "Community college", vocational: "Vocational program", workforce: "Straight to work",
 }; // Existing life.js paths plus the requested vocational program.
 const LOCATIONS = {
-  studyHall: { name: "Northwood student center", hours: [7, 23], blurb: "A quiet table, a vending machine, and a long list of deadlines." }, // Hours: no anchor.
+  studyHall: { name: "Carver Study Hall", hours: [7, 23], blurb: "A quiet table, a vending machine, and a long list of deadlines." }, // Hours: no anchor.
 };
 const GEO = {
   studyHall: { x: 0.3, y: 0.8, district: "campus" }, // New location coordinates: relative town-map placement, no anchor.

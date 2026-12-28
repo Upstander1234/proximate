@@ -57,6 +57,9 @@ const ON_EDGE = new Set(["bedSit"]);
  */
 const FLOOR_SIT_YAW = 180;
 
+/** Standing height of each rig, which is how long it is lying down. */
+export const STATURE = { a: 1.75, b: 1.65 };
+
 const rad = (deg) => (deg * Math.PI) / 180;
 /** Where a body at yaw `t` is facing. The rig faces local -z at yaw 0. */
 const facing = (t) => ({ x: -Math.sin(t), z: -Math.cos(t) });
@@ -109,4 +112,19 @@ export function walkUpPosture(plan, { room, posture }, build = "a") {
     : SEAT_IN;
   return { ...base, x: q.x + f.x * out, z: q.z + f.z * out, yaw,
     up: surface + BODY_HALF - hip };
+}
+
+/**
+ * Where to put the rig's root, and how to turn it, for the patient the search layer holds.
+ *
+ * The rig's origin is its feet, and `local` is the middle of a body lying down, so a lying root
+ * goes half a body back from it, away from the head. The two yaws differ too: on the floor the
+ * search layer measures from +x toward +z (apartmentSearch.js bodyFits), while on a piece of
+ * furniture, and for the renderer, the head of a body lying down points to (sin, cos).
+ */
+export function bodyRoot({ local, yaw, lying, onFloor }, build = "a") {
+  if (!lying) return { x: local.x, z: local.z, yaw };
+  const turn = onFloor ? Math.PI / 2 - yaw : yaw;
+  const back = (STATURE[build] ?? STATURE.a) / 2;
+  return { x: local.x - Math.sin(turn) * back, z: local.z - Math.cos(turn) * back, yaw: turn };
 }

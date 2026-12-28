@@ -1,8 +1,8 @@
 export default {
   id: "addiction",
   locations: {
-    rehab: { name: "Rehabilitation Center", hours: [8, 18], blurb: "Recovery programs.", access: null },
-    casino: { name: "Casino", hours: [20, 24], blurb: "Gambling venue.", access: null }
+    rehab: { name: "New Leaf Recovery Center", hours: [8, 18], blurb: "Recovery programs.", access: null },
+    casino: { name: "Silver Heron Casino", hours: [20, 24], blurb: "Gambling venue.", access: null }
   },
   activities: [
     { id: "use_alcohol", at: ["bar"], name: "Use alcohol", hours: 2, needs: { energy: 10 }, effects: { money: -8, mood: 6, fatigue: -5 }, substance: "alcohol", cooldownDays: 0 },

@@ -174,7 +174,8 @@ export const storeStock = (sets, source) => sets.filter((s) => STORE_STOCK[sourc
 
 /** Toggle a piece in the wardrobe, returning a NEW wardrobe object (no mutation).
  *  Rules: if the exact piece is worn in its slot it comes off; otherwise it goes on.
- *  Putting on a dress removes top and bottom; putting on top or bottom removes dress.
+ *  Putting on a dress removes top, bottom and the outer layer (a coat or jacket can go back on over it);
+ *  putting on top or bottom removes dress.
  *  Underwear is always kept.
  */
 // Bottoms that are only the legs visible below their own coat or jacket (the rest of the garment is the top): worn with anything
@@ -196,6 +197,7 @@ export function toggleWorn(wardrobe, item) {
     if (slot === "dress") {
       delete w.top;
       delete w.bottom;
+      delete w.outer;
     }
     if (slot === "top" || slot === "bottom") {
       delete w.dress;

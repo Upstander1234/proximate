@@ -29,7 +29,7 @@ const PREP = {
 };
 
 /** The vocabulary. Each tag is one thing a report can convey; the patterns are how people say it. */
-const WORDS = {
+export const WORDS = {
   unresponsive: /\b(unresponsive|unconscious|not responding|won'?t wake|obtunded|gcs\s*[3-8]\b)/i,
   opioid: /\b(opioid|opiate|heroin|fentanyl|narcan|naloxone|overdose|od\b|track marks?|needle)/i,
   apneic: /\b(apnei?c|not breathing|no respirations?|agonal|barely breathing|respirations? of [0-5]\b|rr (?:of )?[0-5]\b)/i,
@@ -112,7 +112,7 @@ const NEGATED_AFTER = /^\s*(?:(?:is|was|has|been)\s+)*(?:not (?:given|establishe
 const HISTORY_BEFORE = /\b(?:history of|hx of|h\/o|past)\s+(?:[a-z]+\s+)?$/i;
 
 /** Every use of `re` in `s` that was not denied, in the order said. */
-function affirmed(s, re) {
+export function affirmed(s, re) {
   const out = [];
   for (const m of s.matchAll(new RegExp(re.source, "gi"))) {
     const before = s.slice(0, m.index).split(/[.,;:!?]|\bbut\b/i).pop();

@@ -10,7 +10,7 @@
 // Two of these are written to fail, and say so: a sitter placed at the top of the box instead of on
 // its seat, and the staging this flat was laid out around compared with every other one.
 import { walkUpPlan } from "../sim3d/world/walkUpPlan.js";
-import { walkUpPosture, SURFACES, POSTURE_PIECE, LYING, BODY_HALF, HIP, SEAT_IN }
+import { walkUpPosture, bodyRoot, STATURE, SURFACES, POSTURE_PIECE, LYING, BODY_HALF, HIP, SEAT_IN }
   from "../sim3d/world/walkUpPosture.js";
 import { createApartmentSearch, DRAG_TWO_MPS } from "../sim3d/life/apartmentSearch.js";
 import { STAGING } from "../sim3d/call/scenario3d.js";
@@ -130,6 +130,29 @@ threw = false;
 try { walkUpPosture(plan, { room: "bedroom", posture: "sofaSit" }); } catch { threw = true; }
 check("and a sofa in the bedroom throws rather than reaching through the wall", threw);
 
+// ---- where the body itself ends up ------------------------------------------------------------
+// The rig's origin is its feet, so the root has to sit half a body back from the middle. FAILABLE:
+// with the root at the middle, the overdose patient's trunk was in the tub and the head past the wall.
+for (const [key, st] of stagings) {
+  const made = createApartmentSearch({ plan, staging: st });
+  if (!made.patient.lying) continue;
+  const root = bodyRoot(made.patient, "a");
+  const feet = { x: root.x, z: root.z };
+  const head = { x: root.x + Math.sin(root.yaw) * STATURE.a, z: root.z + Math.cos(root.yaw) * STATURE.a };
+  const q = made.patient.piece ? pieceOf(made.patient.piece) : null;
+  const inside = (p) => (q
+    ? Math.abs(p.x - q.x) <= q.w / 2 + 1e-9 && Math.abs(p.z - q.z) <= q.d / 2 + 1e-9
+    : (() => { const r = plan.rects[st.room]; return p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1; })());
+  check(`${key}: head and feet are both ${q ? `on the ${q.id}` : `inside the ${st.room}`}`, inside(feet) && inside(head),
+    `feet (${feet.x.toFixed(2)}, ${feet.z.toFixed(2)}) head (${head.x.toFixed(2)}, ${head.z.toFixed(2)})`);
+}
+const onTile = bodyRoot(createApartmentSearch({ plan, staging: STAGING.od }).patient, "a");
+const tub = pieceOf("tub"), toilet = pieceOf("toilet");
+// [A] An adult's shoulders are about 0.45 m across and the head about 0.18.
+check("the overdose patient lies clear of the tub, with the head beside the toilet and not in it",
+  onTile.x + 0.22 < tub.x - tub.w / 2 && onTile.x - 0.09 > toilet.x + toilet.w / 2,
+  `body x ${onTile.x.toFixed(2)}, toilet to ${(toilet.x + toilet.w / 2).toFixed(2)}, tub from ${(tub.x - tub.w / 2).toFixed(2)}`);
+
 // ---- getting them off it -----------------------------------------------------------------------
 const recorded = [];
 const made = (st, crew = 2) => createApartmentSearch({ plan, staging: st, crew: () => crew,
@@ -194,6 +217,28 @@ const spotAfter = blocked.lowerSpot();
 check("shoving the coffee table changes where they can be laid down",
   spotBefore && spotAfter && (spotBefore.x !== spotAfter.x || spotBefore.z !== spotAfter.z),
   `(${spotBefore?.x}, ${spotBefore?.z}) -> (${spotAfter?.x}, ${spotAfter?.z})`);
+
+// ---- sat forward and laid back (call/exam.js) ---------------------------------------------------
+const flat = made({ room: "bathroom", posture: "supine" });
+const lay = { ...flat.patient.local }, layYaw = flat.patient.yaw;
+flat.sitUp("floorSit");
+const hips = Math.hypot(flat.patient.local.x - lay.x, flat.patient.local.z - lay.z);
+check("sat forward off the floor they are upright, hips where the hips were",
+  !flat.patient.lying && flat.patient.posture === "floorSit" && near(hips, HIP.a) && flat.patient.yaw === layYaw
+  && near(flat.patient.up + HIP.a, BODY_HALF), `hips ${hips.toFixed(2)} m along from the feet`);
+flat.layBack();
+check("and laid back they are exactly where they were",
+  flat.patient.lying && flat.patient.posture === "supine" && near(flat.patient.local.x, lay.x) && near(flat.patient.local.z, lay.z));
+const onSofa = made({ room: "living", posture: "sofaLie" });
+onSofa.sitUp("sofaSit");
+const want = walkUpPosture(plan, { room: "living", posture: "sofaSit" });
+check("sat forward on the sofa they sit on its seat",
+  !onSofa.patient.lying && !onSofa.patient.onFloor && near(onSofa.patient.up, want.up) && near(onSofa.patient.local.z, want.z));
+onSofa.lower();
+for (let i = 0; i < 2000 && onSofa.dragging; i++) onSofa.update(0.05, {});
+onSofa.layBack();
+check("lifted to the floor after that, a late lay back does not put them back on the sofa",
+  onSofa.patient.onFloor && onSofa.patient.lying && onSofa.patient.posture === "supine");
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

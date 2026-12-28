@@ -52,7 +52,7 @@ export const STAGING = {
   // home one (deliriumFluctuating) is left out until there is a care home to stage it in.
   hyperkalemiaMissedDialysis: { room: "living", posture: "chairSit", complaint: "generalized weakness, missed dialysis", bystander: { label: "son", room: "living" } },
   hypothyroidSluggish: { room: "living", posture: "chairSit", complaint: "tired and cold all the time", bystander: { label: "daughter", room: "living" } },
-  copdExacerbationCall: { room: "living", posture: "chairSit", complaint: "worse shortness of breath, known COPD", bystander: { label: "wife", room: "living" } },
+  copdExacerbationCall: { room: "living", posture: "chairSit", complaint: "worse shortness of breath", bystander: { label: "wife", room: "living" } },
   // "Sitting in bed propped on pillows": lying on it. A propped-up pose is not one the body has yet.
   symptomaticBradycardia: { room: "bedroom", posture: "bedProp", complaint: "dizzy and weak for two days", bystander: { label: "home health aide", room: "hall" } },
   pleuralEffusionCall: { room: "bedroom", posture: "bedSit", complaint: "short of breath, worse today", bystander: { label: "daughter", room: "hall" } },

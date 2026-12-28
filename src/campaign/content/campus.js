@@ -78,13 +78,13 @@ export const geo = {
 
 export const locations = {
   lectureHallA: {
-    name: "Lecture Hall A",
+    name: "Ashby Lecture Hall",
     hours: [7, 22],
     blurb: "Large tiered seating. Intro courses and big exams live here.",
     access: (g) => g.life.path === "university" && g.life.school ? null : "University students only"
   },
   lectureHallB: {
-    name: "Lecture Hall B",
+    name: "Whitcomb Lecture Hall",
     hours: [7, 22],
     blurb: "Medium lecture room. Upper-division seminars and review sessions.",
     access: (g) => g.life.path === "university" && g.life.school ? null : "University students only"
@@ -126,13 +126,13 @@ export const locations = {
     access: (g) => g.life.path === "university" && g.life.school ? null : "University students only"
   },
   dormNorth: {
-    name: "North Dormitory",
+    name: "Alder Hall",
     hours: [0, 24],
     blurb: "Freshman heavy. Shared bathrooms, an RA on every floor, and thin walls.",
     access: (g) => g.life.path === "university" && g.life.school ? null : "University students only"
   },
   dormSouth: {
-    name: "South Dormitory",
+    name: "Birch Hall",
     hours: [0, 24],
     blurb: "Upperclassmen and transfers. Suite style with a common kitchen per floor.",
     access: (g) => g.life.path === "university" && g.life.school ? null : "University students only"
@@ -162,13 +162,13 @@ export const locations = {
     access: (g) => g.life.path === "university" && g.life.school ? null : "University students only"
   },
   fraternityHouse: {
-    name: "Fraternity House",
+    name: "Delta Rho House",
     hours: [0, 24],
     blurb: "Letters on the front, a basement bar, and a pledge class cleaning the kitchen.",
     access: (g) => g.life.path === "university" && g.life.school && g.life.campus?.greek?.house === "fraternity" ? null : "Fraternity members only"
   },
   sororityHouse: {
-    name: "Sorority House",
+    name: "Zeta Lark House",
     hours: [0, 24],
     blurb: "Letters on the front, a chapter room, and a strict quiet hours policy.",
     access: (g) => g.life.path === "university" && g.life.school && g.life.campus?.greek?.house === "sorority" ? null : "Sorority members only"
@@ -551,7 +551,7 @@ export const activities = [
       const campus = ng.life.campus;
       const newDorm = campus.housing === "dormNorth" ? "dormSouth" : "dormNorth";
       ng = { ...ng, life: { ...ng.life, campus: { ...campus, housing: newDorm, roommate: null } } };
-      ng = say(ng, `Moved to ${newDorm === "dormNorth" ? "North Dormitory" : "South Dormitory"}. New roommate assigned.`);
+      ng = say(ng, `Moved to ${newDorm === "dormNorth" ? "Alder Hall" : "Birch Hall"}. New roommate assigned.`);
       return ng;
     },
   },
@@ -1363,7 +1363,7 @@ export const hooks = {
 
     if (campus.greek?.status === "active" || (campus.intramurals?.length || 0) > 0) {
       if (randomTestDue(ng, rng)) {
-        const test = drugTest(ng, { employer: "University Athletics", kind: "random" }, rng);
+        const test = drugTest(ng, { employer: "University Athletics", kind: "random" });
         ng = test.g;
         if (test.positive.length > 0) {
           ng = testConsequence(ng, { employer: "University Athletics", kind: "random", positive: test.positive });

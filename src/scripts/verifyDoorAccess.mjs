@@ -151,6 +151,27 @@ check("the check catches doors that open into the next building", intoNeighbor.l
   check("the same house with one neighbor gone gets a way in", pIn(open) === null && reachable(city(open), "in", { x: 100, y: 40 }, 0, 4, 4, "px", 0));
 }
 
+// A walk-up's door is mid +x in its plan and cannot move to another wall, so a walk-up between
+// neighbors turns to face open ground, or says it has no way in; it never claims a moved door.
+{
+  const box = (id, x, y, w, d, more = {}) => ({ id, type: "house", kind: "test", pos: { x, y }, footprint: { w, d, rot: 0 }, floors: 3, ...more });
+  const nodes = [{ id: "a", x: 0, y: 0 }, { id: "b", x: 200, y: 0 }];
+  // Street to the south (-y); neighbors against both x walls and behind.
+  const hemmed = (w, d) => ({
+    nodes, edges: [{ id: "e1", from: "a", to: "b", type: "local", widthM: 8 }],
+    buildings: [box("wu", 100, 40, w, d, { interior: "walkUp" }), box("e", 100 + w / 2 + 4, 40, 8, d),
+      box("w", 100 - w / 2 - 4, 40, 8, d), box("n", 100, 40 + d / 2 + 4, w + 16, 8)],
+  });
+  const plan1 = (m) => planDoor(m.buildings[0], walkWorld(m));
+  const wide = hemmed(14, 14), turned = plan1(wide);
+  const L = turned?.footprint && interiorLayout("walkUp", turned.footprint, 3, turned.door);
+  check("a walk-up between neighbors turns its door to the street",
+    !!L?.walkUp && turned.turn % 2 === 1 && turned.door.side === "px" &&
+    reachable(city(wide), "wu", { x: 100, y: 40 }, turned.footprint.rot, turned.footprint.w / 2, turned.footprint.d / 2, "px", 0));
+  const narrow = plan1(hemmed(11, 14));
+  check("a walk-up too narrow to turn is reported, not given a door its plan cannot have", narrow?.unreached === true, JSON.stringify(narrow));
+}
+
 // Turned and moved plans.
 const moved = [], lostStair = [], fewerRooms = [], turnedBay = [];
 for (const [id, ch] of plan.changes) {

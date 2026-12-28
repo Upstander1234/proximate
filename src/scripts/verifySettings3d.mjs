@@ -1,6 +1,8 @@
 // verifySettings3d.mjs: the 3D settings store and rows, and the ambient sound's
 // logic (against a stand-in audio context; nothing here checks how it sounds).
 import { createSettings, settingsRows, SETTINGS_KEY, SPEC, sirenGain, chaseLerp, scaleText, fovOf, applyViewSettings } from "../sim3d/ui/settings.js";
+import { tutorialText } from "../sim3d/ui/tutorial.js";
+import { KEY_LIST } from "../sim3d/ui/keyList.js";
 import { createAmbient, engineRpm, firingHz, trafficLevel } from "../sim3d/audio/ambient.js";
 
 let pass = 0, fail = 0;
@@ -46,6 +48,16 @@ check("slider writes and shows", a.get().masterVolume === 0.3 && inputs.masterVo
 inputs.reducedMotion[1].checked = true; inputs.reducedMotion[1].onchange();
 check("toggle writes", a.get().reducedMotion === true);
 check("no em dashes in labels", Object.values(SPEC).every((s) => !s.label.includes("\u2014")));
+
+// The first-call tutorial: off by default, one line per place the player can be, and it names no treatment.
+check("tutorial is off by default", createSettings({ storage: memory() }).get().firstCallTutorial === false);
+const at = (o) => tutorialText({ call: "onScene", transport: "scene", onFoot: true, cot: "mount", ...o });
+const lines = [at({ call: "available", onFoot: false }), at({ call: "enroute", onFoot: false }), at({ onFoot: false }), at({}), at({ hasBag: true }),
+  at({ reached: true }), at({ cot: "ground" }), at({ cot: "ground", cotHasPatient: true }), at({ transport: "loading" }),
+  at({ transport: "transporting", onFoot: false }), at({ transport: "atHospital", onFoot: false }), at({ transport: "atHospital" })];
+check("tutorial has a line for each stage", lines.every(Boolean) && new Set(lines).size === lines.length);
+check("tutorial stops at the report", at({ transport: "handoff" }) === null && at({ transport: "cleared" }) === null);
+check("no em dashes in the tutorial or key list", [...lines, JSON.stringify(KEY_LIST)].every((t) => !t.includes("\u2014")));
 
 check("engine idles, revs with speed and throttle", engineRpm(0) === 700 && engineRpm(4) > 700 && engineRpm(0, 1) > engineRpm(0) && firingHz(750) === 50);
 check("engine speed stays bounded", [0, 6, 12, 20, 35, 80].every((v) => engineRpm(v, 1) >= 700 && engineRpm(v, 1) <= 3200));

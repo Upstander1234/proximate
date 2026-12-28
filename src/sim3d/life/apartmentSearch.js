@@ -25,7 +25,7 @@
 // - Dragging speeds and the time a search takes are gameplay settings with no anchor; each says so.
 
 import { freeAt, reachable, connectedNear, STEP_OVER_H, floorY, leafProps } from "../world/walkUpPlan.js";
-import { walkUpPosture, BODY_HALF } from "../world/walkUpPosture.js";
+import { walkUpPosture, BODY_HALF, HIP } from "../world/walkUpPosture.js";
 
 /** What one, and two, can start sliding. */
 export const SHOVE_ONE_KG = 60, SHOVE_TWO_KG = 120;
@@ -187,6 +187,8 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   // Where the scenario says this patient was found, and in what posture (call/scenario3d.js).
   // Defaults to the overdose call's own staging, which is what this flat was laid out around.
   staging = { room: "bathroom", posture: "supine" },
+  // The patient's rig ("a" or "b"): the two do not have the same hip height.
+  build = "a",
   // Called when the crew's hands go into a place, before anything about it is said. What happens
   // to a hand that finds a loose needle is the call's business (call/scenePpe.js), not this
   // layer's: all this knows is that the hands went in and whether the clue says there is one.
@@ -208,7 +210,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   // floor: of the fifteen calls written for this flat, one is found there. world/walkUpPosture.js
   // works out the point and the facing; onFloor is what decides whether there is anything to drag
   // them off, so a patient already sitting on a sofa is not offered it.
-  const staged = walkUpPosture(plan, staging);
+  const staged = walkUpPosture(plan, staging, build);
   const patient = { local: { x: staged.x, z: staged.z }, floor: staged.floor, yaw: staged.yaw,
     onFloor: staged.onFloor, posture: staging.posture, up: staged.up, lying: staged.lying,
     piece: staged.piece };
@@ -462,6 +464,35 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     const here = spots.filter((sp) => sp.room === room).sort(near);
     return here[0] ?? spots.sort(near)[0] ?? null;
   }
+  // Sat forward (call/exam.js sitForward): the same body, sitting. What they were lying like is held
+  // here so laying them back is exact, and so a lift or a drag starts from them lying.
+  let laidAs = null;
+  /** `to` is the sitting posture the exam moved them to. Someone on the floor sits where they lie. */
+  function sitUp(to) {
+    if (!patient.lying || dragJob) return;
+    const { local, yaw, up, posture } = patient;
+    laidAs = { local, yaw, up, posture };
+    if (patient.onFloor) {
+      // The lying root is at the feet, so the hips are a leg's length toward the head, and they sit
+      // facing the way their feet were.
+      const hip = HIP[build] ?? HIP.a;
+      patient.local = { x: local.x + Math.sin(yaw) * hip, z: local.z + Math.cos(yaw) * hip };
+      patient.up = BODY_HALF - hip;
+      patient.posture = "floorSit";
+    } else {
+      const s = walkUpPosture(plan, { room: staging.room, posture: to }, build);
+      patient.local = { x: s.x, z: s.z };
+      patient.yaw = s.yaw;
+      patient.up = s.up;
+      patient.posture = to;
+    }
+    patient.lying = false;
+  }
+  function layBack() {
+    if (!laidAs) return;
+    Object.assign(patient, laidAs, { lying: true });
+    laidAs = null;
+  }
   function lowerOk() {
     if (patient.onFloor) return no("They are already on the floor.");
     if (dragJob) return no("You are already moving them.");
@@ -494,6 +525,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   function lower() {
     const ok = lowerOk();
     if (ok.why) return ok;
+    layBack();
     const to = lowerSpot();
     const secs = LOWER_S + dist(patient.local, to) / DRAG_TWO_MPS;
     dragJob = { to: { x: to.x, z: to.z }, yaw: to.yaw, left: secs, from: { ...patient.local },
@@ -506,6 +538,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
   function startDrag(to, floor = patient.floor, yaw = to.yaw ?? patient.yaw) {
     const ok = startDragOk(to, floor, yaw);
     if (ok.why) return ok;
+    layBack();
     const d = dist(patient.local, to);
     const speed = crew() >= 2 ? DRAG_TWO_MPS : DRAG_ONE_MPS;
     dragJob = { to: { x: to.x, z: to.z }, yaw, left: d / speed, from: { ...patient.local }, total: d / speed };
@@ -617,7 +650,7 @@ export function createApartmentSearch({ plan, scenarioKey = "od", note = () => {
     gaze, openPiece, isOpen, search, searchOk, searched: () => [...searched], found: () => found.slice(),
     startShove, startShoveOk, shove, endShove, get shoving() { return shoveJob?.id ?? null; },
     freeStations, roomToWork, bodyFits, startDrag, startDragOk, get dragging() { return !!dragJob; },
-    lower, lowerOk, lowerSpot, lowerLabel,
+    lower, lowerOk, lowerSpot, lowerLabel, sitUp, layBack,
     /** A piece's name in plain words, for whatever is naming what the crosshair is on. */
     label: (id) => byId.get(id)?.name ?? String(id).replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase(),
     patient, nameOfPoint, setDoor, doorOpen: (id) => openDoors.has(id), openDoorIds: () => new Set(openDoors),

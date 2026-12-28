@@ -10,7 +10,18 @@ import AuthScreen from "./education/AuthScreen.jsx";
 // game downloads none of it.
 const StartMenu3d = lazy(() => import("./sim3d/StartMenu3d.jsx"));
 
+// ?embed=call: the 2D game's call screens inside a frame over the 3D view (sim3d/overlay/).
+const embedRequest = () => {
+  const q = new URLSearchParams(location.search);
+  return q.get("embed") === "call" && window.parent !== window ? { scen: q.get("scen"), level: q.get("level") || "paramedic" } : null;
+};
+const EMBED = embedRequest();
+
 export default function RootApp() {
+  return EMBED ? <App call3d={EMBED} /> : <Root />;
+}
+
+function Root() {
   // ?3d&onscene (a test shortcut, sim3d/call/onScene.js) goes straight to a 3D call. Leaving 3D ends it.
   const [onScene, setOnScene] = useState(() => show3d() && new URLSearchParams(location.search).has("onscene"));
   const [mode, setMode] = useState(onScene ? "3d" : null); // null | "game" | "education" | "3d"

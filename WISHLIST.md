@@ -38,7 +38,6 @@ Which list an item sits in is an estimate.
 - Trees, lamps, parked cars and trim pop in about 150 m ahead. Measure frame rate on a real device first.
 - More animations, including CPR and lifts copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
-- Posture on screen: the patient does not visibly sit up.
 - Patient postures on the wrong furniture.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
@@ -48,13 +47,11 @@ Which list an item sits in is an estimate.
 ## 3. Playable for a friend
 
 ### Feel of a call
-- Stretcher handling feels bad. Let the player get the partner to help.
+- Let the player get the partner to help with the stretcher.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
 - Stair chair: it is built but not in the call. Needs straps, the two-person carry on the stairs, and a seated patient.
-- The caller says nothing about what happened while you drove.
 - A patient moved to the floor stays there, and one left on their side is never noticed.
 - After one call is perfect, vary it: who is in the apartment and what they know.
-- An optional first-call tutorial, off by default.
 
 ### Phone and iPad
 - Lighter models and faster loading.
@@ -74,10 +71,9 @@ Which list an item sits in is an estimate.
 - 12-lead.
 - Trauma: bleeding control, tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
-- Listening to heart and lung sounds (today 3D only writes the finding).
 - Refusal paperwork, declaring death, multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
-- Heart and breath sounds, skin and stroke exams (the biggest unlocks for more calls).
+- Skin and stroke exams (the biggest unlocks for more calls).
 - Child bodies.
 - Crew orders, rank and scope of practice as in 2D, and calling medical control.
 - Achievements, and settings the 2D game has (call speed, weather, scope editor).
@@ -85,10 +81,9 @@ Which list an item sits in is an estimate.
 ### Radio, handoff and chart
 - The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
 - Radio claims are still judged by keywords. No real local model has been tried on them.
-- Handoff scored against what mattered for that patient, not what you happened to gather.
 
 ### People and dialogue
-- Callers who describe only what they could see, with different skill and panic levels. Dispatch text should not give away the diagnosis.
+- Callers who describe only what they could see, with different skill and panic levels.
 - Partner challenges a bad call.
 - Better local AI dialogue. Never let it invent history or findings.
 - A large library of prerecorded voice lines. Check the voices by ear.
@@ -113,14 +108,14 @@ Which list an item sits in is an estimate.
 
 ### Story mode (Zero-To-Hero) in 3D
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
-- Chapters, story scenes and story minigames as 3D (they play on the 2D screens over the city today). Every campaign dialogue line is still a placeholder (102 in the code).
+- Chapters, story scenes and story minigames as 3D (they play on the 2D screens over the city today).
 - Home should follow the player's housing.
+- A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
 - Patrol calls placed where Chapter 1 puts them.
 
 ### Code cleanup
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
 - The walk-up and the generic call house work out the same body placement twice.
-- A walk-up placed against a neighbor could get its street door into that wall. One Tokyo lane fails the building-frontage check.
 - Unused files to check and remove.
 - Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 
@@ -128,14 +123,11 @@ Which list an item sits in is an estimate.
 
 Seen in a click-through on Dec 22 and not fixed:
 - The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
-- Call screen buttons move as the crew panel grows.
-- The campus library scene reads "when they approaches".
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes in player-facing text.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
 - Ankle call: no leg exam, splint or ice.
-- Near-duplicate and placeholder place names.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
 - The gear-up button moves.
@@ -144,7 +136,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.
 - Planned: next-day and same-day delivery, hospital gowns, head and neck clothing locks, footwear types.
 - Alcohol dependence should count 24-hour periods, not calendar days.
-- Small clothing and conduct code cleanups (dress over outer layer, unused random number in the drug test).
 - Story ideas: a moral compass, secrets that can leak, callbacks to small early choices, several measures per relationship.
 - Relationships: on-shift moments, eight relationships not built, partner morale.
 - More lore and characters.
@@ -296,5 +287,5 @@ If I were choosing only five to add right now:
 4. Hospital simulation, because destination choice should have meaningful consequences beyond driving distance.
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
-One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others.
-- The other 28 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.
+One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others. The shared state is built (`src/incident/`: roads, units, casualties); each new system adds its own file in `src/incident/domains/`.
+- The other 20 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.

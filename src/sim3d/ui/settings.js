@@ -29,6 +29,8 @@ export const SPEC = {
   tapToHurry: { group: "controls", label: "Tap Shift to hurry, instead of holding it", toggle: true, def: false, keys: true },
   leftHanded: { group: "controls", label: "Left-handed touch layout", toggle: true, def: false, touch: true },
   buttonSize: { group: "controls", label: "Touch button size", min: 0.8, max: 1.4, step: 0.1, def: 1, touch: true },
+  // One card of control hints during a call (ui/tutorial.js). Opt-in: nothing coaches by default.
+  firstCallTutorial: { group: "controls", label: "First-call tutorial", toggle: true, def: false, keys: true },
   captions: { group: "access", label: "Captions", toggle: true, def: true },
   textSize: { group: "access", label: "Text size", min: 0.8, max: 1.6, step: 0.1, def: 1 },
   highContrast: { group: "access", label: "High contrast", toggle: true, def: false },

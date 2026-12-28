@@ -88,7 +88,7 @@ by("replayBack").onclick();
 check("Back steps one moment", new RegExp(`Moment ${Number(scrub.max)} of`).test(body.textContent));
 
 tab("story").onclick();
-check("the story shows no score", !/of 100|\(correct\)/.test(body.textContent) && /It turned out to be: Opioid overdose/.test(body.textContent), body.textContent.slice(-120));
+check("the story shows no score", !/of 100|\(correct\)|what mattered/.test(body.textContent) && /It turned out to be: Opioid overdose/.test(body.textContent), body.textContent.slice(-120));
 tab("debrief").onclick();
 check("switching back shows the record again", body.textContent.startsWith("What it was:"));
 act.onclick();

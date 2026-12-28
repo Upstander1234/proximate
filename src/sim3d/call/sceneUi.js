@@ -17,6 +17,7 @@ import { reassuresPatient } from "./refusal.js";
 import { answersFamily, reassuresFamily, tellsToStandBack } from "./family.js";
 import { signsLine } from "./patientSigns.js";
 import { createExam, BACK_OUT_OF_REACH } from "./exam.js";
+import { createEars } from "./auscultate3d.js";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 const REACH_M = 1.8;
@@ -26,7 +27,7 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal, takes = null }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null }) {
   const { pr } = runtime.scenario;
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
@@ -146,7 +147,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   // The hands-on assessment. Every finding is the 2D exam library's, run through
   // the same composition the 2D game uses, so there is one set of findings in the
   // project rather than two (./exam.js).
-  const exam = createExam({ runtime, note, record, takes });
+  const ears = createEars({ runtime, note, volume, where, signal });
+  const exam = createExam({ runtime, note, record, takes, hear: (id) => ears.listen(id) });
   /**
    * An assessment the scene declares itself. The act holds the hands for its own seconds
    * (call/examTime.js) and the finding arrives at the end of it, the way the partner's reading
@@ -247,7 +249,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     { id: "avpu", label: "Grade responsiveness (AVPU)", run: () => slow("avpu", () => exam.avpu()) },
     // One look and one touch: the back of a hand to the forehead, a glance at the lips.
     { id: "skin", label: `Skin and lips: color, temperature, moisture`, run: () => slow("skin", () => exam.skin()) },
-    // BREATH SOUNDS, field by field rather than one verdict per lung, because the
+    // LISTENING TO THE CHEST, heard through the stethoscope. Breath sounds, field by field rather than one verdict per lung, because the
     // gradient is the finding: an effusion is dull at the base and clear at the apex,
     // and a player who only hears "dull on both sides" never learns to find the line.
     { id: "listen", label: `Listen to ${poss} chest`, children: () => {
@@ -255,8 +257,10 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       // cannot hear the bases is told why and then shown what it would take to get there.
       const fields = exam.fields();
       const moves = exam.moves();
-      return exam.backReachable() ? [...fields, ...moves]
-        : [...fields, { id: "lung_back", label: "Behind, at the bases", run: () => note(BACK_OUT_OF_REACH) }, ...moves];
+      const spots = exam.heartSpots();
+      const heart = spots.length ? [{ id: "heart_sounds", label: "Heart sounds", children: () => spots }] : [];
+      return exam.backReachable() ? [...fields, ...heart, ...moves]
+        : [...fields, { id: "lung_back", label: "Behind, at the bases", run: () => note(BACK_OUT_OF_REACH) }, ...heart, ...moves];
     } },
     // HEAD-TO-TOE. The regions in survey order, each holding whatever the library
     // declares for it; a region with nothing to do on this patient is not offered.
@@ -465,6 +469,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
 
   function update() {
     updateBp();
+    ears.update();
     // A6. The one thing patientSigns cannot read off the engine: whether anything is physically
     // holding the airway open right now (a hand, or a device that is actually in and working).
     runtime.holdingAirway?.(!!airwayHold || !!api.adjunct3d?.placed);
@@ -566,6 +571,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     },
     /** A reading the partner called out goes on the same record as the player's own. */
     heard(readings) { for (const [k, value] of Object.entries(readings)) measured[k] = { value, at: now() }; },
+    /** Pausing holds the stethoscope's sound with everything else. */
+    pauseSound(v) { ears.pause(v); },
     squeeze: { down() { if (bag.on && !bag.helper && bag.down == null) bag.down = now(); }, up() { if (!bag.helper) bagBreath(); } },
     get bagging() { return bag.on; },
     /** The hands-on mask: how the squeezes are sealed, who squeezes, and taking it off. */
@@ -603,6 +610,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       };
     },
     rollTick,
+    /** Where the exam has them sat forward, or null; game/call3d.js sits the body up to match. */
+    get satForward() { return exam.satForward; },
     /** For checks: cuff pressure, what has been marked, and how many sounds have played. */
     get bp() { return cuffState.bp && { pressure: cuffState.bp.pressure, ...cuffState.bp.marks, beats: cuffState.beats }; },
     dispose() { feed.remove(); ox.remove(); dial.remove(); audio?.close(); } };

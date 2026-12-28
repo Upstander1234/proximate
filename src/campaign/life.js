@@ -748,7 +748,7 @@ export function advance(g, hours, { asleep = false, noDrain = false, rng = Math.
         for (const id of testedJobs) {
           const job = JOBS[id];
           if (!job?.drugTest || !randomTestDue(snapshot, rng)) continue;
-          const result = drugTest({ ...snapshot, life }, { employer: job.employer, kind: "random" }, rng);
+          const result = drugTest({ ...snapshot, life }, { employer: job.employer, kind: "random" });
           Object.assign(life, result.g.life);
           if (result.positive.length) {
             const consequence = testConsequence({ ...snapshot, life }, { employer: job.employer, kind: "random",

@@ -247,7 +247,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if (e.code === "KeyP" && !e.repeat && !story.open && !pause.open && !trips.open && !calling) openScreen("phone");
     if (e.code === "KeyF" && !e.repeat && !away && !story.open && !pause.open && !trips.open) {
       const d = world.doors.nearest(foot.position.x, foot.position.z);
-      if (d) world.doors.set(d.name, !world.doors.isOpen(d.name));
+      if (d && !world.doors.set(d.name, !world.doors.isOpen(d.name), foot.position)) say("You are standing in the doorway.");
     }
   });
 

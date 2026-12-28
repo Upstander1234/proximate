@@ -145,7 +145,7 @@ export const AFTERMATH_LINES=(ctx)=>{
 export const LIBRARY_ENCOUNTER_LINES=(ctx)=>{
   const {partnerFirst}=ctx;
   return [
-    {text:`A quiet study area. You're scanning a shelf when ${partnerFirst||"they"} approaches, eyebrow raised.`},
+    {text:`A quiet study area. You're scanning a shelf when ${partnerFirst?`${partnerFirst} approaches`:"they approach"}, eyebrow raised.`},
     {speaker:partnerFirst||"???",text:`"Hey. Been a couple weeks — figured I'd catch you before finals swallow the campus whole."`},
     {speaker:partnerFirst||"???",text:`"I'll actually tell you what it is this time, instead of just grinning about a t-shirt. It's a few shifts a week, unpaid, and most of it is boring — waiting around, refilling supplies, walking a dorm loop where nothing happens. Some of it isn't boring at all."`},
     {speaker:partnerFirst||"???",text:`"Look, I asked once already, so I'm not going to make a whole thing out of asking twice. But I am asking. Last time. So — is this a yes?"`},
@@ -261,7 +261,7 @@ export const STATION_INTERLUDE1_OPTS=(ctx)=>{
 export const OD_PRECALL_LINES=(ctx)=>{
   const {partnerName}=ctx;
   return [
-    {text:`Evening. The station lights flicker. The radio crackles: "PATROL-2, respond to Morrison Hall. Person unconscious, possible overdose."`},
+    {text:`Evening. The station lights flicker. The radio crackles: "PATROL-2, respond to Morrison Hall. Person unconscious."`},
     {text:`${partnerName}'s expression tightens; the humor from earlier is gone.`},
     {speaker:partnerName,text:`"Okay, this one's serious. We've got naloxone. You can give it intranasally if I tell you to — just spray it in the nose. Stay calm, follow my lead."`},
     {speaker:partnerName,text:`"You ready? I mean it — you don't have to be fine with this. Just tell me if you're not."`},

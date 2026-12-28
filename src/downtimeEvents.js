@@ -228,10 +228,10 @@ export const DOWNTIME_EVENTS = [
     // else) — the first event to use it.
     id: "ed_observation_shift", art: "station_inspection", campaignOnly: true,
     title: "An ED observation shift opens up.",
-    text: "*Placeholder — the EMT program offers a few open observation slots in the local ED. Not a rotation like paramedic school will have, just a chance to watch.*",
+    text: "The local ED has a few open observation slots for EMT students. It isn't a rotation, just a chance to watch.",
     choices: [
       { label: "Take the slot", effects: { moraleAll: 0, fatigueAll: 2, money: 0, knowledgeDelta: 1 },
-        resultText: "*Placeholder — a shift spent watching, not doing. Small, but real, exposure to what's coming later.*" },
+        resultText: "You spend a shift against the wall, staying out of the way and watching how the nurses move. Some of it sticks." },
       { label: "Skip it — you've got other things going on", effects: { moraleAll: 0, fatigueAll: 0, money: 0, knowledgeDelta: 0 },
         resultText: "No harm done. The slot goes to someone else." },
     ],

@@ -66,12 +66,26 @@ for (const c of corners) {
 ok(roadHits === 0, "no lot sits on a road or the alley", `${roadHits} hits`);
 ok(outside === 0, "every lot is inside the bounds", `${outside} outside`);
 
-// Packing: one side of the long lane is at least 80% frontage.
+// Packing: one side of the long lane is at least 80% spoken for. A frontage house with a flag lot
+// behind it gives up a 2 m pole (FLAG_POLE in fillLots.js) as that rear house's way to the street,
+// so the pole counts as the rear lot's frontage, not as a gap.
 const t1 = byId.get("t1"), t2 = byId.get("t2");
 const usable = Math.hypot(t2.x - t1.x, t2.y - t1.y) - 2 * (4 + 2.5);
 const front = lots.filter((b) => b.name.endsWith("Lane R1") && b.pos.y > 100 && b.pos.y < 100 + 2.5 + 0.5 + 16 + 0.1)
-  .reduce((sum, b) => sum + b.footprint.w, 0);
-ok(front >= 0.8 * usable, "a Tokyo lane frontage is at least 80% built", `${front.toFixed(1)} of ${usable.toFixed(1)} m`);
+  .sort((a, b) => a.pos.x - b.pos.x);
+const rear = lots.filter((b) => b.name.endsWith("Lane R1") && b.pos.y > 100 && !front.includes(b));
+// A pole is the strip past a front house's +x end that lies alongside a rear house and holds no other
+// front house: 2 m, to the rounding of the stored sizes.
+let poles = 0, built = 0;
+front.forEach((b, i) => {
+  const end = b.pos.x + b.footprint.w / 2;
+  built += b.footprint.w;
+  const next = front[i + 1], room = next ? next.pos.x - next.footprint.w / 2 - end : Infinity;
+  if (room >= 1.9 && rear.some((r) => Math.abs(r.pos.x - r.footprint.w / 2 - (b.pos.x - b.footprint.w / 2)) <= 0.2)) poles += 2;
+});
+ok(poles > 0, "Tokyo rear houses keep a 2 m pole to the lane", `${poles / 2} poles`);
+ok(built + poles >= 0.8 * usable, "a Tokyo lane frontage is at least 80% lots and their poles",
+  `${built.toFixed(1)} m of fronts + ${poles} m of poles, of ${usable.toFixed(1)} m`);
 ok(lots.some((b) => b.zone === "tokyo" && b.kind === "pencil house"), "Tokyo zone has pencil houses");
 ok(lots.filter((b) => b.zone === "tokyo").length > lots.filter((b) => b.zone === "tokyo" && b.name.endsWith("Lane R1") && Math.abs(b.pos.y - 100) < 20).length,
   "Tokyo blocks get a rear row of flag lots");

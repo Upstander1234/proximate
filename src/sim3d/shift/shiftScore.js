@@ -44,6 +44,9 @@ export const STICK_COST = 10, BARE_STICK_EXTRA = 6;
  */
 export const UNANSWERED_COST = 3;
 
+/** What the bedside handoff is worth, scaled by how much of what mattered it held (call/handoffScore.js). */
+export const HANDOFF_WEIGHT = 7;
+
 export const gradeOf = (score) => (score >= 90 ? "A" : score >= 80 ? "B" : score >= 70 ? "C" : score >= 60 ? "D" : "F");
 
 /** One call's rating: { stab, practice, overall, grade, line, gaps, unstable, outOfRange }. */
@@ -71,11 +74,15 @@ export function rateCall(r) {
   // no chart and has nobody to file it to, so it is credited the way the handoff and the patch are.
   const chartGrade = r.kind === "patrol" ? 100 : (r.chart?.score ?? null);
   const chartPts = chartGrade == null ? 0 : Math.round(CHART_WEIGHT * (chartGrade / 100));
+  // A result with no handoff score (an old save) gets the full points. Any report at all is worth at
+  // least one, and silence at the bay cannot take the last of them, so it still beats no handoff.
+  const handoffGrade = r.kind === "patrol" ? 100 : (r.handoffScore?.score ?? 100);
+  const handoffPts = r.handoff || r.kind === "patrol" ? Math.max(1, Math.round(HANDOFF_WEIGHT * (handoffGrade / 100))) : 0;
   let practice = (r.impression ? 16 : 0) + (r.correct ? 24 : 0) + Math.max(0, 18 - missing.length * 6)
-    + (r.handoff || r.kind === "patrol" ? 7 : 0) + Math.min(10, findings * 5) + radioPts + chartPts;
+    + handoffPts + Math.min(10, findings * 5) + radioPts + chartPts;
   if (lucky) practice -= 15;
   const unanswered = r.bayAsked?.unanswered ?? 0;
-  practice -= UNANSWERED_COST * unanswered;
+  practice -= handoffPts ? Math.min(UNANSWERED_COST * unanswered, handoffPts - 1) : UNANSWERED_COST * unanswered;
   const sticks = r.stuck ?? [];
   for (const st of sticks) practice -= STICK_COST + (st.gloved ? 0 : BARE_STICK_EXTRA);
   practice = Math.max(0, Math.min(100, practice));
@@ -88,6 +95,7 @@ export function rateCall(r) {
   for (const m of missing) gaps.push(`${m} not measured`);
   if (findings < 2) gaps.push("little assessment on the record");
   if (!r.handoff && r.kind !== "patrol") gaps.push("no handoff report");
+  else if (handoffGrade < 60) gaps.push("the handoff left out what mattered for that patient");
   if (unanswered) gaps.push("a question from the receiving team went unanswered");
   if (sticks.length) {
     gaps.push(sticks.some((st) => !st.gloved)
