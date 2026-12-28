@@ -71,7 +71,8 @@ export const monitorGain = (v) => v.masterVolume * v.monitorVolume;
 /** Chase camera follow factor per frame: 1 snaps, so the view never swings behind the truck. */
 export const chaseLerp = (v) => (v.reducedMotion ? 1 : 0.08);
 /** Scale a text panel. Not for elements positioned by pixel coordinates (the interaction ring). */
-export function scaleText(el, v) { if (el) el.style.zoom = String(v.textSize); }
+// --px-zoom lets a stylesheet place a scaled box in screen pixels, since zoom scales offsets too.
+export function scaleText(el, v) { if (el) { el.style.zoom = String(v.textSize); el.style.setProperty?.("--px-zoom", String(v.textSize)); } }
 
 const format = (key, v) => (key === "mouseSensitivity" ? `${v.toFixed(2)}x` : `${Math.round(v * 100)}%`);
 

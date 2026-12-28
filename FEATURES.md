@@ -54,6 +54,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - Touch controls: stick, drag to look, buttons and a list menu.
 - Lighter graphics settings on touch devices.
+- The driving status line stays clear of the touch controls at any text size.
 
 ## Story mode in 3D (development page only)
 
