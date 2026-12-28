@@ -87,14 +87,17 @@
   "bikini": {
     "label": "Bikini",
     "store": "mall",
+    "noBase": ["base_0", "base_1"],
     "parts": [
       {
         "kind": "pants",
         "color": "#56555a",
         "rise": 0.55,
         "length": 0.475,
-        "ease": 0.002,
-        "brief": true
+        "ease": 0.005,
+        "brief": true,
+        "gusset": 0.025,
+        "snug": true
       },
       {
         "kind": "top",
@@ -102,7 +105,8 @@
         "sleeve": 0.0,
         "neck": "scoop",
         "hem": 0.715,
-        "ease": 0.003
+        "ease": 0.005,
+        "snug": true
       }
     ]
   },
