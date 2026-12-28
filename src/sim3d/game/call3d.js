@@ -104,6 +104,9 @@ import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
 import { createTransportUi } from "../call/transportUi.js";
 import { capacity } from "../call/refusal.js";
+import { deathIndicated } from "../call/deathForm.js";
+import { clockHM } from "../call/callClock.js";
+import { hasPulse } from "../equipment/monitorLogic.js";
 import { chartScore } from "../call/careReport.js";
 import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
@@ -309,6 +312,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (peopleMemory) rememberIncident(incident, peopleMemory);
   const casualtyId = `${SCEN_KEY}@${MAP.callAddress}`;
   const call = world ? createSliceCall(scene, {
+    startHour: CALL_HOUR,
     map: MAP, scenario: sc.S, address: MAP.callAddress,
     mdtMesh: model ? scene.meshes.find((m) => /Int_Screen/.test(m.material?.name ?? "")) ?? null : null,
     // From the station the player gets time to look round before the tones drop [G].
@@ -853,7 +857,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Yourself and the seat you are in.
   menu.addProvider((ctx) => {
     if (!ctx.self) return [];
-    const out = [];
+    const out = [{ id: "watch", label: "Check your watch", run: () => say(`Your watch reads ${clockHM(CALL_HOUR, clock.simTime)}.`) }];
     if (ctx.onFoot) {
       const d = doorPoint(), p = foot.position;
       out.push({ id: "getin", label: "Get in the driver's seat",
@@ -1255,8 +1259,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     });
     const mon = monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorEntries }] : [];
     // The form is only there while they are actually refusing, and nobody has driven off.
-    const paper = transportUi && !transportUi.disposition && patientRt.refusal?.refusing && (transport.state.phase === "scene" || transport.state.phase === "loading")
-      ? [{ id: "refusalForm", label: "Refusal of care form", run: () => transportUi.openRefusal() }] : [];
+    // The death record needs a pulse check that found none.
+    const open = transportUi && !transportUi.disposition && (transport.state.phase === "scene" || transport.state.phase === "loading");
+    const paper = [
+      ...(open && patientRt.refusal?.refusing ? [{ id: "refusalForm", label: "Refusal of care form", run: () => transportUi.openRefusal() }] : []),
+      ...(open && deathIndicated(callEvents, patientRt.vitals._cons) ? [{ id: "deathForm", label: "Record the death", run: () => transportUi.openDeath() }] : []),
+    ];
     return [...talk, ...paper, ...medical.group([...own, ...(!PATROL && trauma ? trauma.actions() : [])]), ...mon, ...(partner && !PATROL && !(seated && partnerDriver) ? [{ id: "partner", label: "Ask your partner", children: partnerEntries }] : [])];
   });
   // Talking: a typed line to the patient or to whoever is with them, from across the room at most.
@@ -1586,6 +1594,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     impressions: (sc.S.imps ?? []).map((code) => ({ code, label: PI[code].n })), conclude: patientRt.conclude,
     refusalNow: () => ({ capacity: capacity(patientRt.vitals, patientRt.patient), refusing: !!patientRt.refusal?.refusing }),
     note: (text) => sceneUi.note(text.replace(/&/g, "&amp;").replace(/</g, "&lt;")),
+    startHour: CALL_HOUR,
+    lifeNow: () => {
+      const v = patientRt.vitals;
+      return { pulse: hasPulse(v), breathing: (v.rr ?? 0) > 0, reactive: patientRt.pres.pupilReact > 0.1 };
+    },
     // The in-browser model grades the radio patch, where the player has one and has it switched on.
     // No state is passed: isLocalAiEnabled falls back to the saved preference, which is the player's
     // own setting, and with no model at all the grade falls back to its deterministic rule.
@@ -1724,12 +1737,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return {
       scen: sc.key, title: sc.name, complaint: staging.complaint, kind: patrol ? "patrol" : "ems",
       highAcuity: (sc.S.imps ?? []).some((code) => PI[code]?.base), // as the 2D game marks a call
-      impression: transportUi?.impression ?? null, correct: !!verdict?.correct, died: !!verdict?.died, truth: verdict?.truth ?? null,
+      impression: transportUi?.impression ?? null, correct: !!verdict?.correct, died: !!verdict?.died || transportUi?.disposition === "deceased", truth: verdict?.truth ?? null,
       vitals: { ...patientRt.vitals }, measured: Object.keys(sceneUi?.observed() ?? {}),
       handoff: !!transport?.report, findings: kinds("finding").length,
       handoffScore: transportUi?.handoffScore ?? null,   // against what mattered (call/handoffScore.js)
       disposition: transportUi?.disposition ?? null,     // ended on scene, with nobody transported
-      refusalForm: transportUi?.refusalReview ? { score: transportUi.refusalReview.score } : null,
+      sceneForm: transportUi?.sceneReview ? { score: transportUi.sceneReview.score, alive: !!transportUi.sceneReview.alive } : null,
       // What the receiving team asked back and how much of it got no answer (call/transportUi.js).
       bayAsked: transportUi?.bayAsked ?? null,
       // Somebody got hurt on this scene. The score reads it as a safety failure, and whether the

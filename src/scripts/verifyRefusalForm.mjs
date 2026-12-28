@@ -70,8 +70,8 @@ tr2.loadPatient(1); tr2.depart(2);
 ok(!tr2.closeOnScene(10, "refused") && tr2.state.phase === "transporting", "not once the wheels roll");
 
 const call = { kind: "ems", vitals: {}, measured: [], findings: 2, impression: "x", correct: true, chart: { score: 100 } };
-const refused = rateCall({ ...call, disposition: "refused", refusalForm: { score: 100 } });
-const sloppy = rateCall({ ...call, disposition: "refused", refusalForm: { score: 16 } });
+const refused = rateCall({ ...call, disposition: "refused", sceneForm: { score: 100 } });
+const sloppy = rateCall({ ...call, disposition: "refused", sceneForm: { score: 16 } });
 const carried = rateCall({ ...call, handoff: true, radio: { score: 100 } });
 ok(refused.practice === carried.practice, `a clean refusal is worth a clean patch and handoff (${refused.practice} vs ${carried.practice})`);
 ok(sloppy.practice < refused.practice, "a sloppy form is worth less");
