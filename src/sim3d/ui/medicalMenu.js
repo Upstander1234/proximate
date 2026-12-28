@@ -33,7 +33,7 @@ export const MEDICAL_MENU = [
   // meter is the mental status in front of them, which is what the rest of this group is about.
   // It is not where the blood came from (that would be the cuff-under-circulation reasoning this
   // menu already rejects below).
-  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "avpu", "look", "pupils", "skin", "gluc"] },
+  { id: "med_exam", label: "Responsiveness and exam", ids: ["rouse", "avpu", "look", "pupils", "skin", "fast", "gluc"] },
   // Open it, clear what is in it, then hold it open with a device.
   // In the order you would do them: open it by hand, roll them so it stays open and drains by
   // itself, suction what will not drain, then an adjunct to hold it without your hands.

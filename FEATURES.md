@@ -28,6 +28,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
+- Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
+- Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
