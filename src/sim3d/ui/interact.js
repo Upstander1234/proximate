@@ -1,6 +1,6 @@
 // interact.js: the interaction menu, in the style of ACE's for Arma. The key is
 // HELD, not tapped: holding it opens a ring of labels around the crosshair for
-// whatever is under it, holding ctrl with it opens the self-interaction ring
+// whatever is under it, the self key opens the self-interaction ring
 // (yourself and the seat you are sitting in), the mouse moves onto a label, and
 // LETTING GO of the key does that one thing. A label with a branch opens its
 // children as soon as the mouse reaches it, so a siren mode is one hold and one

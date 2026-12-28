@@ -32,7 +32,7 @@ function scopeTable(scope = getScope("national2019")) {
 const HOW = [
   ["The clock never stops", "You have one pair of hands. While they are busy, the illness keeps going. The patient's clock starts when you reach them, not at the tones."],
   ["Nothing is on screen that you did not go and get", "Vitals start blank and go stale. A pressure from four minutes ago is not a pressure. Look, listen, touch and measure."],
-  ["Everything is in the world", "Your kit is in the bag, the monitor is on its strap, the cot is in the back of the rig. Hold the interaction key on a thing to see what your hands can do with it."],
+  ["Everything is in the world", "Your kit is in the bag, the monitor is on its strap, the cot is in the back of the rig. Hold Q on a thing (on a touch screen, tap Use) to see what your hands can do with it, and Tab for yourself."],
   ["Talk to people", "Type or speak to the patient, the family and your partner. People answer what you ask, not what you meant to ask."],
   ["You are graded on reasoning, not on guessing", "Commit with no evidence and survive anyway, and the debrief will say you got lucky. Which is worse than being wrong."],
 ];

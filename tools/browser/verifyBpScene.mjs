@@ -31,10 +31,10 @@ const center = async (id) => { const bx = await pg.locator(`button[data-interact
 // start each hold from a closed menu, since it comes back on its own after an action.
 const act = async (...path) => {
   if (await pg.evaluate(() => window.__proximate3d.menu?.isOpen)) { await pg.keyboard.press("Escape"); await pg.waitForTimeout(100); }
-  await pg.keyboard.down("Meta");
+  await pg.keyboard.down("q");
   await pg.waitForTimeout(150);
   for (const id of [groupOf(path[0]), ...path].filter(Boolean)) await center(id);
-  await pg.keyboard.up("Meta");
+  await pg.keyboard.up("q");
   await pg.waitForTimeout(200);
 };
 const bp = () => pg.evaluate(() => window.__proximate3d.sceneUi.bp);

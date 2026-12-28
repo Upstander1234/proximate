@@ -3,6 +3,7 @@ import { settingsRows } from "./settings.js";
 import { aiRows } from "./aiSettings.js";
 import { ensureLook } from "./look.js";
 import { isTouchDevice } from "./touchControls.js";
+import { toggleFullScreen } from "../player/keyGuard.js";
 
 const KEY = "proximate3d.renderDistance";
 export const RENDER_DISTANCES = [150, 300, 600, 1200]; // m
@@ -41,7 +42,10 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
     panel.replaceChildren(...(page === "settings"
       ? [head("Settings"), label("Render distance"), distanceRow(), ...(settings ? [label("Sound and controls"), ...settingsRows(settings)] : []),
         ...(ai ? aiRows(ai, () => show("settings")) : []), button("Back", () => show("main"), { key: "Esc" })]
-      : [head("Paused"), button("Resume", () => set(false), { go: true, key: "Esc" }), button("Settings", () => show("settings")), button("Leave", () => onLeave?.())]));
+      : [head("Paused"), button("Resume", () => set(false), { go: true, key: "Esc" }), button("Settings", () => show("settings")),
+        // Full screen also lets the game keep the close-tab shortcuts (Chrome and Edge).
+        ...(document.fullscreenEnabled ? [button(document.fullscreenElement ? "Leave full screen" : "Full screen", () => toggleFullScreen())] : []),
+        button("Leave", () => onLeave?.())]));
   }
   // The four distances sit side by side, like a selector switch.
   function distanceRow() {
@@ -66,6 +70,7 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
     if (v) { show("main"); document.exitPointerLock?.(); }
     onPause?.(v);
   }
+  document.addEventListener?.("fullscreenchange", () => { if (open) show("main"); }, { signal });
   addEventListener("keydown", (e) => { if (e.code === "Escape" && !e.repeat && !e.defaultPrevented) set(!open); }, { signal });
   return { get open() { return open; }, get distance() { return distance; }, set, dispose: () => el.remove() };
 }
