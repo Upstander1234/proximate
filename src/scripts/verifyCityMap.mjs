@@ -4,6 +4,7 @@
 // hang off a real node, and the districts have to be built out of what the
 // district is made of. Pure logic, no browser.
 import { buildCityMap, DISTRICTS, CITY_BOUNDS, zoneAt } from "../sim3d/world/maps/cityMap.js";
+import { isDowntown, SIGNAL_SPACING } from "../sim3d/world/maps/signals.js";
 import { rectCorners, rectHitsSegment } from "../sim3d/world/maps/fillLots.js";
 
 let pass = 0, fail = 0;
@@ -106,6 +107,18 @@ const laneOnly = map.nodes.filter((n) => {
 check("lane junctions in the dense quarter are uncontrolled", laneOnly.length > 0 && laneOnly.every((n) => !n.control), `${laneOnly.length} lane junctions`);
 const signals = map.nodes.filter((n) => n.control === "signal");
 check("the boulevards meet at signals", signals.length >= 8, `${signals.length} signals`);
+const legsOf = (n) => new Set(map.edges.filter((e) => e.from === n.id).map((e) => e.to)).size;
+const downtownCorners = map.nodes.filter((n) => n.x <= map.bounds.width && n.y <= map.bounds.height && legsOf(n) >= 3 && isDowntown(map, n.x, n.y));
+check("every downtown corner has a signal", downtownCorners.length > 20 && downtownCorners.every((n) => n.control === "signal"),
+  `${downtownCorners.filter((n) => n.control === "signal").length} of ${downtownCorners.length}`);
+// And the boulevards in between: no junction with a side street is far from a signal.
+const sideStreet = map.nodes.filter((n) => {
+  const types = map.edges.filter((e) => e.from === n.id).map((e) => e.type);
+  return n.x <= map.bounds.width && n.y <= map.bounds.height && legsOf(n) >= 3 && types.includes("arterial") && types.includes("local");
+});
+const lit = map.nodes.filter((n) => n.control === "signal");
+const farthest = Math.max(...sideStreet.map((n) => Math.min(...lit.map((s) => Math.hypot(n.x - s.x, n.y - s.y)))));
+check("no boulevard side street is far from a signal", sideStreet.length > 0 && farthest < SIGNAL_SPACING.arterial, `${farthest.toFixed(0)} m farthest`);
 check("a point in the tracts zones as residential", zoneAt(400, 1400) === "residential" && zoneAt(1000, 900) === "downtown");
 
 // 7. A city people live in: the school ladder, the shops, the shelters, and
