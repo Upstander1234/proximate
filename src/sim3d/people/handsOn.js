@@ -160,7 +160,8 @@ export function createHandsOn({ scene, patient, skin }) {
     seen ??= events.length;
     for (const e of events.slice(seen)) {
       let name = null, dur = 1.4;
-      if (e.kind === "finding" && e.what === "response") [name, dur] = ["rouse", rt?.pres?.cons === "awake" ? 2.4 : 4];
+      // Waking and going under are recorded as responses too: only your own check moves your hands.
+      if (e.kind === "finding" && e.what === "response" && e.by === "player") [name, dur] = ["rouse", rt?.pres?.cons === "awake" ? 2.4 : 4];
       else if (e.kind === "finding" && e.what === "pupils") [name, dur] = ["pupils", 3.2];
       else if ((e.kind === "attach" || e.kind === "detach") && e.id === "bpcuff" && !partnerDid) [name, dur] = ["cuff", 2.4];
       else if ((e.kind === "attach" || e.kind === "detach") && e.id === "pulseox" && !partnerDid) name = "ox";
