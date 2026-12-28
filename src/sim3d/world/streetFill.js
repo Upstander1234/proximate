@@ -12,6 +12,7 @@ export const PANEL = 2.4;      // [A] an 8 ft fence panel
 export const SETBACK = 0.3;    // m from the back of the sidewalk to a fence line
 export const FILL_REACH = 8;   // m: nothing here stands further than this behind the sidewalk
 export const DOOR_REACH = 22;  // m: how far out from a doorway its path is kept clear
+export const FILL_VIEW = 170;  // m: drawn this far out only; past it a fence is a few pixels and not worth its cost
 const LOOK_BACK = [1, 3, 5, 7, 9, 12, 15]; // m behind the sidewalk, looking for whose lot this is
 
 const hashSeed = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
@@ -81,7 +82,7 @@ export function planFill(road, { walk = 2.5, near = () => [], blocked = () => fa
   }
   function put(k, side, s, off, extra) {
     const p = at(s, side * off), rotY = Math.atan2(-side * uy, side * ux);
-    const prop = { k, x: p.x, z: p.y, rotY, v: Math.floor(rnd() * 1000), ...extra };
+    const prop = { k, x: p.x, z: p.y, rotY, v: Math.floor(rnd() * 1000), fill: true, ...extra };
     if (hits(prop)) return false;
     props.push(prop);
     return true;

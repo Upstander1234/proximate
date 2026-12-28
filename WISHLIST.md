@@ -32,7 +32,7 @@ Which list an item sits in is an estimate.
 ## 2. Looks
 
 - Body camera look: compare it with the reference footage on a real screen, and measure its frame rate on a real GPU.
-- The world still looks too empty.
+- The world still looks too empty. Still to add at the curb: parking and speed signs, manholes, drain grates, utility cabinets, bollards, bike racks with bikes.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).

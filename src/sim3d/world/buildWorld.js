@@ -23,7 +23,7 @@ import { buildWalkUp } from "./walkUp.js";
 import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
 import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
 import { KNOCKABLE, KNOCK_MPS, inPath } from "../../world/gravity.js";
-import { planFill, FILL_REACH } from "./streetFill.js";
+import { planFill, FILL_REACH, FILL_VIEW } from "./streetFill.js";
 import { PARK_W, parkingOn, CAR_SIZE, travelWidth } from "./streetRules.js";
 import { slabRuns } from "./sidewalkCut.js";
 import { STEP_GROUP } from "../player/onFoot.js";
@@ -939,7 +939,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const knocked = new Set(), fallen = [];
   const propKey = (p) => `${p.k}:${p.x.toFixed(2)}:${p.z.toFixed(2)}`;
   function buildStreet(i, j) {
-    const key = `${i},${j}`, batch = makeBatch((k) => k, tint), specs = [], cars = [];
+    const key = `${i},${j}`, batch = makeBatch((k) => k, tint), fill = makeBatch((k) => k, tint), specs = [], cars = [];
     const here = (p) => Math.floor(p.x / CELL) === i && Math.floor(p.z / CELL) === j;
     let count = 0;
     const solid = (...spec) => specs.push(spec);
@@ -948,7 +948,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       if (knocked.has(propKey(p))) return;
       if (KNOCKABLE[p.k]) light.push(p);
       count++;
-      batch.add(propPieces(p), { x: p.x, y: p.z }, p.rotY);
+      (p.fill ? fill : batch).add(propPieces(p), { x: p.x, y: p.z }, p.rotY);
       const s = p.solid ?? SOLID[p.k];
       const at = p.solidAt ?? { x: p.x, y: p.z };
       if (s) solid(`scol_${p.k}`, at.x + (s[3] ?? 0) * Math.sin(p.rotY), CURB_Y + s[1] / 2, at.y + (s[3] ?? 0) * Math.cos(p.rotY), s[0], s[1], s[2], p.rotY);
@@ -974,9 +974,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       }
     }
     for (const c of cars) solid("scol_car", c.x, CAR_SIZE[c.kind].h / 2, c.z, CAR_SIZE[c.kind].w, CAR_SIZE[c.kind].h, CAR_SIZE[c.kind].len, c.yaw);
-    const meshes = meshesFrom(batch.lists, `st_${i}_${j}`);
+    // The lot fill is its own set of meshes, so a far cell can leave it undrawn.
+    const filled = meshesFrom(fill.lists, `st_${i}_${j}_fill`);
+    const meshes = [...meshesFrom(batch.lists, `st_${i}_${j}`), ...filled];
     for (const m of meshes) { m.computeWorldMatrix(true); m.freezeWorldMatrix(); }
-    scells.set(key, { i, j, meshes, specs, cols: null, cars, props: count, light });
+    scells.set(key, { i, j, meshes, filled, specs, cols: null, cars, props: count, light });
     if (cars.length) streetVersion++;
   }
   function solidify(c, on) {
@@ -1046,6 +1048,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     for (const c of scells.values()) {
       const d = cellEdge(c.i, c.j, x, z);
       if (d < STREET_COL_ON) solidify(c, true); else if (d > STREET_COL_OFF) solidify(c, false);
+      for (const m of c.filled) m.setEnabled(d < FILL_VIEW);
     }
   }
 
