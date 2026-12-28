@@ -27,7 +27,7 @@ import { WALK_CYCLE_M } from "../people/clipPose.js";
 import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
 import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
-import { createScenePpe } from "../call/scenePpe.js";
+import { createScenePpe, SPLASH_CLOSE_M } from "../call/scenePpe.js";
 import { createPatientLight, signsInLight } from "../call/patientLight.js";
 import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
@@ -337,10 +337,20 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return lx;
   };
   const ppe = createScenePpe({
-    lux: roomLux, rng,
+    lux: roomLux, rng, now: () => clock.simTime,
     note: (t) => { if (t) say(t); },
     record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
   });
+  // From the player's eyes to the patient's mouth. A close-up has its own camera kneeling at the face;
+  // holding the airway or squeezing the bag from the standing view is done from there too.
+  const eyesToMouth = () => {
+    const pt = scenePeople.patient;
+    if (!pt?.root.isEnabled() || (!foot.active && view === "chase")) return Infinity;
+    const eye = foot.active && !fineWork() ? foot.position : scene.activeCamera?.globalPosition;
+    const d = eye ? Vector3.Distance(eye, pt.joints.Head.getAbsolutePosition()) : Infinity;
+    const h = sceneUi?.hands;
+    return h && (h.airway || h.squeezing) ? Math.min(d, SPLASH_CLOSE_M) : d;
+  };
   const apartment = walkUp ? createApartmentSearch({
     plan: walkUp.plan,
     // Only the overdose call has clues written for this flat; another scenario gets the room and
@@ -762,10 +772,10 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // switch is here and not on a mesh because there is no switch plate modelled to click: you feel
   // along the wall by the door, which is what the hunt's own seconds are.
   if (walkUp && toLocal) menu.addProvider((ctx) => {
-    if (!ctx.self || !ctx.onFoot) return [];
-    const out = [];
-    if (ppe.busy) return [{ id: "ppe_busy", label: () => (ppe.busy === "gloves" ? "Pulling gloves on" : "Feeling for the switch"),
-      disabled: () => true, reason: "Your hands are busy." }];
+    if (!ctx.self) return [];
+    if (ppe.busy) return [{ id: "ppe_busy", label: () => ppe.busyLabel, disabled: () => true, reason: "Your hands are busy." }];
+    const out = [{ id: "ppe_radio", label: "Radio your supervisor", run: () => { const r = ppe.radioSupervisor(); if (r.why) say(r.why); } }];
+    if (!ctx.onFoot) return out;
     if (!ppe.gloved) out.push({ id: "ppe_don", label: "Pull on gloves and eye protection",
       run: () => { const r = ppe.donPpe(); if (r.why) say(r.why); } });
     const l = toLocal(foot.position.x, foot.position.z);
@@ -1031,7 +1041,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       return [{ id: `apt_door_${what.id}`, label: () => (walkUp.doors().find((d) => d.id === what.id)?.open ? "Close it" : "Open it"),
         run: () => { const open = !walkUp.doors().find((d) => d.id === what.id)?.open; if (!walkUp.setDoor(what.id, open, foot.position)) { inTheWay(); return; } apartment.setDoor?.(what.id, open); } }];
     }
-    return apartment.entriesFor(what.id, at);
+    // The basin and the kitchen tap run water. Washing takes both hands, and lasts as long as the
+    // player stays at it.
+    const q = apartment.piece(what.id);
+    const atIt = () => {
+      const l = foot.active && toLocal ? toLocal(foot.position.x, foot.position.z) : null, h = sceneUi?.hands;
+      return !!l && Math.hypot(l.x - q.x, l.z - q.z) <= 1.5 && !fineWork()
+        && !(h && (h.cuff || h.steth || h.squeezing || h.airway || h.rolling));
+    };
+    return [...apartment.entriesFor(what.id, at), ...(q && atIt() ? ppe.tapEntries(what.id, atIt) : [])];
   });
   // Getting the patient off that bathroom floor and onto somewhere there is room to work. The
   // places offered are scanned off the floor as it stands, so shoving the coffee table out of the
@@ -1446,6 +1464,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // own setting, and with no model at all the grade falls back to its deterministic rule.
     judge: (prompt) => judgeWithLocalAi(prompt, null),
     settings, // which way the player looks back over a call (ui/settings.js callReview)
+    onSaid: (text) => ppe.said(text), exposures: () => ppe.exposures(),
     // The receiving nurse's voice on the radio, saying the patch back. The squelch of the player's own
     // key letting go is heard whether or not voices are on.
     speak: (line) => {
@@ -1577,8 +1596,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       bayAsked: transportUi?.bayAsked ?? null,
       // Somebody got hurt on this scene. The score reads it as a safety failure, and whether the
       // hands were gloved changes how hard (shift/shiftScore.js). The sticks are call/scenePpe.js's,
-      // the one place a needle can go into a hand.
-      stuck: (ppe?.sticks?.() ?? []).map((st) => ({ what: "needlestick", gloved: !!st.gloved })),
+      // the one place anything gets through to the crew.
+      stuck: ppe.exposures().map((x) => ({ what: x.what, gloved: !!x.gloved, washed: x.washedAt != null, reported: x.reportedAt != null })),
       // The radio patch and its grade, which the shift score weighs (shift/shiftScore.js). Null when
       // nothing was called ahead, which is what the score marks.
       radio: transportUi?.radioGrade ?? null,
@@ -1840,6 +1859,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
       apartment.update(dtS);
       ppe.update(dtS);
+      if (patientRt?.pres.signs) ppe.vomitNear(patientRt.pres.signs.vomits, eyesToMouth());
       clueProps?.update(apartment);
       walkUp.update(dtS, apartment.props());
       if (scenePeople.patient && apartment.patient) {

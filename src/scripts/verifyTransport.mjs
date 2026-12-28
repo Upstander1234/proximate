@@ -152,6 +152,9 @@ const copy = (t) => JSON.stringify(t.state);
   check("the debrief is in sentences", d.lines[0] === "0:05  You put on the pulse oximeter." && !/\b(attach|dose|phase)\b/.test(d.text), d.lines[0]);
   check("the debrief records the handoff", d.lines[d.lines.length - 1] === "Handoff given.");
   check("with no handoff it says so", buildDebrief({ events }).lines.pop() === "No handoff recorded.");
+  const hurt = buildDebrief({ events, exposures: [{ what: "needlestick", at: 60, washedAt: 90, reportedAt: null }] });
+  check("the debrief says what the crew did about an exposure",
+    hurt.text.includes("Needlestick at 1:00. Washed 30 seconds later. Not reported."), hurt.lines.at(-2));
   check("no em dash in the debrief", !d.text.includes("—"));
 }
 

@@ -38,6 +38,17 @@ export const CHART_WEIGHT = 10;
  */
 export const STICK_COST = 10, BARE_STICK_EXTRA = 6;
 /**
+ * [G] The other two ways a crew gets hurt here, both under a needlestick. A cut on household glass
+ * carries nobody's blood. Vomit in the eyes was avoidable with what is in the pouch, but it is not
+ * counted as infectious unless there is blood in it (MMWR 2001;50(RR-11)).
+ */
+export const CUT_COST = 5, SPLASH_COST = 6;
+/**
+ * [G] What leaving an exposure alone costs, once a call however many there were. Reporting is worth
+ * more than washing because the report is what gets the patient tested and treatment started in time.
+ */
+export const UNWASHED_COST = 3, UNREPORTED_COST = 5;
+/**
  * [G] What each question from the receiving team costs when it gets no answer. The team asks at most
  * two, so the most this takes is 6, under the 7 the handoff is worth: a handoff followed by silence
  * still beats no handoff at all.
@@ -84,7 +95,15 @@ export function rateCall(r) {
   const unanswered = r.bayAsked?.unanswered ?? 0;
   practice -= handoffPts ? Math.min(UNANSWERED_COST * unanswered, handoffPts - 1) : UNANSWERED_COST * unanswered;
   const sticks = r.stuck ?? [];
-  for (const st of sticks) practice -= STICK_COST + (st.gloved ? 0 : BARE_STICK_EXTRA);
+  const needles = sticks.filter((st) => !["cut", "splash"].includes(st.what));
+  const cut = sticks.some((st) => st.what === "cut"), splash = sticks.some((st) => st.what === "splash");
+  for (const st of sticks) {
+    practice -= st.what === "cut" ? CUT_COST : st.what === "splash" ? SPLASH_COST
+      : STICK_COST + (st.gloved ? 0 : BARE_STICK_EXTRA);
+  }
+  // Only a call that kept track says false; a result with nothing either way is not marked down.
+  const unwashed = sticks.some((st) => st.washed === false), unreported = sticks.some((st) => st.reported === false);
+  practice -= (unwashed ? UNWASHED_COST : 0) + (unreported ? UNREPORTED_COST : 0);
   practice = Math.max(0, Math.min(100, practice));
 
   const overall = Math.round(0.55 * stab + 0.45 * practice);
@@ -97,10 +116,14 @@ export function rateCall(r) {
   if (!r.handoff && r.kind !== "patrol") gaps.push("no handoff report");
   else if (handoffGrade < 60) gaps.push("the handoff left out what mattered for that patient");
   if (unanswered) gaps.push("a question from the receiving team went unanswered");
-  if (sticks.length) {
-    gaps.push(sticks.some((st) => !st.gloved)
+  if (needles.length) {
+    gaps.push(needles.some((st) => !st.gloved)
       ? "a needlestick on scene, bare-handed" : "a needlestick on scene");
   }
+  if (cut) gaps.push("a cut on broken glass on scene");
+  if (splash) gaps.push("a splash to the eyes with no eye protection on");
+  if (unwashed) gaps.push("an exposure or injury was not washed");
+  if (unreported) gaps.push("an exposure or injury was not reported");
   if (radioGrade == null) gaps.push("no radio report to the hospital");
   else if (radioGrade < 60) gaps.push("the radio report left the hospital short");
   if (chartGrade == null) gaps.push("no patient care report filed");
@@ -221,6 +244,9 @@ export function qaReview(results, job = {}) {
   if (noReport.length) concerns.push(`There is no handoff report on ${which(noReport)}.`);
   const ignored = calls.filter((c) => (c.bayAsked?.unanswered ?? 0) > 0);
   if (ignored.length) concerns.push(`The receiving team asked you something on ${which(ignored)} and got no answer. Answer them, even if the answer is that you don't know.`);
+
+  const untold = calls.filter((c) => c.rating.gaps.includes("an exposure or injury was not reported"));
+  if (untold.length) concerns.push(`You got hurt or exposed on ${which(untold)} and nobody was told. Report it from the scene, so the patient can be tested and you can be looked after in time.`);
 
   const close = died.length ? "Find me before your next shift. This is about learning from it, not about blame."
     : concerns.length > 2 ? pick(["Pick the two things above that bother you most and focus on them next shift.",

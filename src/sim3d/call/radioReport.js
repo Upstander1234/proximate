@@ -61,7 +61,7 @@ export const WORDS = {
   // different facts and the receiving team wants both. A medic who says "home oxygen" does fire
   // `oxygen` as well and will be asked to account for it, which is a rough edge this does not fix;
   // "concentrator" and the rest of these words do not.
-  treatment: /\b(dialysis|dialyzed|dialyzing|concentrator|home oxygen|oxygen at home|nebulizer|cpap|bipap|infusion center|chemo)\b/i,
+  treatment: /\b(dialysis|dialyzed|dialyzing|concentrator|home oxygen|oxygen at home|nebulizer|cpap|bipap|infusion center|chemo|insulin|pen needles?|lancets?|glucose meter)\b/i,
   age: null, sex: null, eta: null,   // read as numbers below, not as words
 };
 
