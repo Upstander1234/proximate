@@ -121,6 +121,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The crew never gives a sedating drug (midazolam, ketamine, olanzapine, fentanyl, morphine) without your order. They say they would, then wait, and take that go-ahead even if they outrank you.
 - Call screen panel buttons stay in place while crew work; the crew working list sits under the open panel.
 - The campus library scene's narration agrees with itself when your partner has no name ("they approach").
+- Putting on a dress takes off the coat or jacket too, and you can put it back on over the dress.
 
 ## Physiology engine
 

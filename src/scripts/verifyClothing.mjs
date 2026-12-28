@@ -132,4 +132,11 @@ toggleWorn(testWardrobe, testItem);
 const testWardrobeAfter = JSON.stringify(testWardrobe);
 ok(testWardrobeBefore === testWardrobeAfter, "toggleWorn does not mutate input wardrobe");
 
+// a dress replaces the coat too, and a coat can go back on over it
+const coated = { underwear: { id: "underwear:underwear" }, outer: { id: parkaOuter.id } };
+const dressed = toggleWorn(coated, dressItem);
+ok(!dressed.outer && dressed.dress?.id === dressItem.id, "putting on a dress takes the outer layer off");
+const coatBack = toggleWorn(dressed, parkaOuter);
+ok(coatBack.outer?.id === parkaOuter.id && coatBack.dress?.id === dressItem.id, "a coat goes on over a dress");
+
 console.log(fails ? `${fails} failed` : "all passed"); process.exit(fails ? 1 : 0);
