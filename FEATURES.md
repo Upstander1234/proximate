@@ -167,6 +167,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - The diner collapse CPR is played in 3D in the story: the man on the floor of the modeled diner, your hands on his chest, Dana across from you. Mouse or Space. The first aid course's hands-on check is in 3D too: a manikin on the floor among the library tables, Dana teaching.
 - Every Zero-To-Hero chapter line is written (chapters 2 to 10), replacing the placeholders.
+- Chapter scenes are in 3D: the dialogue plays in the place's modeled room (classroom, patrol station, station office, dorm, quad and the rest), with the people who speak standing in it, in uniform at work. Whoever is talking moves and the others turn toward them.
 - Every story location has a place in the city.
 - Northwood Motors and Riverside Cycles are 3D rooms: click a car or bike to look it over, then buy, finance or sell it there.
 - The garage is a 3D room at your apartment: your own car and bike stand in it, and a board on the wall shows the license, passes, parking tickets and car loan.
