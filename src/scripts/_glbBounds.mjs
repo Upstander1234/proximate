@@ -93,3 +93,31 @@ export function nodeBounds(path) {
   for (const s of g.scenes[g.scene ?? 0].nodes) walk(s, [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
   return out;
 }
+
+/**
+ * Every triangle of a model, in the model's own world space, as [a, b, c] points. Reads the binary
+ * chunk, so it is only for a check that needs the surface itself and not just the box around it.
+ */
+export function trianglesOf(path) {
+  const buf = readFileSync(path), g = glbJson(path);
+  const binAt = 20 + buf.readUInt32LE(12) + 8;   // header, JSON chunk, then the BIN chunk's own header
+  const read = (i) => {
+    const a = g.accessors[i], v = g.bufferViews[a.bufferView];
+    const n = a.type === "VEC3" ? 3 : 1;
+    const [size, get] = { 5121: [1, "readUInt8"], 5123: [2, "readUInt16LE"], 5125: [4, "readUInt32LE"], 5126: [4, "readFloatLE"] }[a.componentType];
+    const stride = v.byteStride ?? size * n, start = binAt + (v.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    return Array.from({ length: a.count }, (_, k) => Array.from({ length: n }, (_, c) => buf[get](start + k * stride + c * size)));
+  };
+  const out = [];
+  const walk = (i, parent) => {
+    const n = g.nodes[i], m = mul(parent, trs(n));
+    if (n.mesh != null) for (const prim of g.meshes[n.mesh].primitives) {
+      const pos = read(prim.attributes.POSITION).map((p) => at(m, p));
+      const idx = prim.indices != null ? read(prim.indices).map((x) => x[0]) : pos.map((_, k) => k);
+      for (let k = 0; k + 2 < idx.length; k += 3) out.push([pos[idx[k]], pos[idx[k + 1]], pos[idx[k + 2]]]);
+    }
+    for (const c of n.children ?? []) walk(c, m);
+  };
+  for (const s of g.scenes[g.scene ?? 0].nodes) walk(s, [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+  return out;
+}
