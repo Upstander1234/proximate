@@ -81,6 +81,8 @@ import { createCrowd } from "../people/crowd.js";
 import { createPlacePeople } from "../people/placePeople.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { linkCall } from "../call/incidentLink.js";
+import { createCallRadio } from "../../dispatch/radio/callRadio.js";
+import { createRadioPanel } from "../../dispatch/radio/radioPanel.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
 import { reactTo } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
@@ -1014,7 +1016,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   }
   menu.addProvider((ctx) => {
     if (!police || !ctx.self || call.state.phase === "available" || police.state.phase !== "none") return [];
-    return [{ id: "police_ask", label: "Ask dispatch for police", run: () => police.request(clock.simTime) }];
+    return [{ id: "police_ask", label: "Ask dispatch for police", run: () => { if (!fieldRadio?.send("police")) police.request(clock.simTime); } }];
   });
 
   // Gloves, and the switch on the wall of whichever room you are standing in. Both take a moment,
@@ -1902,6 +1904,21 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     },
   }) : null;
 
+  // The dispatch radio (../../dispatch/radio/): the page, the crew's own transmissions and what
+  // dispatch says back, all filed with the call's incident. X, or "Radio dispatch" on your own ring.
+  const fieldRadio = call && transport && !PATROL ? createCallRadio({
+    map: MAP, incident, scen: SCEN_KEY, scenario: sc.S, address: MAP.callAddress, police, startHour: CALL_HOUR,
+    state: () => ({ call: call.state.phase, transport: transport.state.phase }),
+    onLine: (line) => {
+      say(`Dispatch: "${line.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);
+      voice?.speaker.say(line, voiceFor(sc.key, "dispatch", "female"), { who: "Dispatch", through: () => senses.radio?.transmission() ?? null });
+    },
+  }) : null;
+  const fieldPanel = fieldRadio ? createRadioPanel({ radio: fieldRadio, mic, micOn: () => ai.get().mic, canvas, clock: (t) => clockHM(CALL_HOUR, t) }) : null;
+  on("keydown", (e) => { if (e.code === "KeyX" && !e.repeat && !pause.open && !talk?.open && !transportUi?.screen) fieldPanel?.toggle(); });
+  menu.addProvider((ctx) => (fieldPanel && ctx.self && fieldRadio.incidentId
+    ? [{ id: "dispatch_radio", label: "Radio dispatch", run: () => fieldPanel.show() }] : []));
+
   // A PATROL call: the volunteer starts on foot a short walk out with the backpack on, and
   // the county unit leaves quarters so it pulls up the drawn time after they reach the patient.
   const patrol = PATROL && call ? createPatrolResponse({ log: call.log }) : null;
@@ -2281,6 +2298,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       transport?.update(n / 60, clock.simTime, amb);
       odometer += (Math.abs(veh.forwardSpeed()) * n) / 60 / METERS_PER_MILE;
       logTrip();
+      fieldRadio?.step(clock.simTime);
+      fieldPanel?.update();
       syncIncident?.(clock.simTime);
       stepPolice(n / 60);
       // The receiving bay: the hospital's stretcher beside where our cot comes off, and whoever is standing there.
@@ -2463,7 +2482,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { fieldRadio, bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
 
@@ -2473,7 +2492,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     try { rail?.dispose(); } catch { /* already gone */ }
     for (const off of [offAi, () => voice?.dispose(), () => mic?.dispose(), () => voiceCmd?.dispose(), () => handsFree?.dispose(), () => micSign.remove(), () => handsList.remove(), () => talk?.dispose(), () => pause.dispose(),
       () => ambient?.dispose(), () => roomTone?.dispose?.(), () => ownAudio?.close(), () => minimap?.dispose(), () => tutorial?.dispose(), () => medical.dispose(), () => shelves?.dispose(),
-      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
+      () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => fieldPanel?.dispose(), () => fieldRadio?.dispose(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
       () => third.dispose?.(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {

@@ -266,8 +266,9 @@ Rough names only; check the code before building, since some have shipped.
 - NPCs should be able to make mistakes, misunderstand instructions and communicate incomplete or inaccurate information.
 
 ### Dispatch center, still to do
-- Play the field side of a dispatched call in 3D: today the dispatcher's crews are all AI, and the 3D call still sends its own page. A person can already claim a unit (`crews.claim`), but nothing in 3D does.
-- A dispatcher and a field crew as two players in co-op, and an AI dispatcher for when you play the field.
+- Play a desk call in 3D: the dispatcher's crews are all AI, and a 3D call makes its own incident (paged and worked over the radio there). `crews.claim` is the hook; nothing connects the desk to the 3D scene yet.
+- A dispatcher and a field crew as two players in co-op.
+- On a 3D call the radio can ask only for police; asking for another ambulance or an engine sends nobody.
 - Save and resume a shift (the incident state restores from a snapshot, the screen never saves one).
 - Hear it: voiced callers and radio, and talking to the caller instead of typing.
 - Take a unit out of service and put it back from the roster.
