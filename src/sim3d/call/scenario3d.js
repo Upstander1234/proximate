@@ -57,7 +57,7 @@ export const STAGING = {
   symptomaticBradycardia: { room: "bedroom", posture: "bedProp", complaint: "dizzy and weak for two days", bystander: { label: "home health aide", room: "hall" } },
   pleuralEffusionCall: { room: "bedroom", posture: "bedSit", complaint: "short of breath, worse today", bystander: { label: "daughter", room: "hall" } },
   // "Right leg elevated": the leg itself is not posed.
-  deepVeinThrombosis: { room: "living", posture: "sofaSit", complaint: "painful swollen leg", bystander: { label: "daughter", room: "living" } },
+  deepVeinThrombosis: { room: "bedroom", posture: "bedLegUp", complaint: "painful swollen leg", bystander: { label: "daughter", room: "hall" } },
   bowelObstruction: { room: "living", posture: "sofaLie", painAt: "abdomen", complaint: "belly pain and vomiting", bystander: { label: "daughter", room: "living" } },
   firstDegreeAVBlock: { room: "living", posture: "chairSit", complaint: "a fall at home", bystander: { label: "home health aide", room: "living" } },
   covidPneumonia: { room: "living", posture: "chairSit", complaint: "low oxygen reading at home", bystander: { label: "son", room: "living" } },

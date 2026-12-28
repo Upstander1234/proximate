@@ -212,5 +212,15 @@ check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 
   check("left and right side lies are mirror images in which leg is up", L.a.Thigh_R[0] === R.a.Thigh_L[0] && L.a.Thigh_R[0] < -0.7);
 }
 
+{ // A raised leg: flat on the back, the right leg up on pillows.
+  const lvl = { out: 0, drowsy: 0, up: 0, retch: 0 };
+  const q = patientPose({ posture: "bedLegUp", levels: lvl }), flat = patientPose({ posture: "bed", levels: lvl });
+  check("raised leg: the right hip is flexed, the left leg stays flat", q.a.Thigh_R[0] < -0.4 && Math.abs(q.a.Thigh_L?.[0] ?? 0) < 0.05);
+  check("raised leg: knee nearly straight", Math.abs(q.a.Shin_R[0]) < 0.3);
+  check("raised leg: trunk stays flat like a bed", Math.abs((q.a.Spine?.[0] ?? 0) - (flat.a.Spine?.[0] ?? 0)) < 0.01);
+  check("raised leg: still when unresponsive", JSON.stringify(patientPose({ posture: "bedLegUp", levels: coma, t: 0 })) === JSON.stringify(patientPose({ posture: "bedLegUp", levels: coma, t: 3.7 })));
+  check("raised leg: angles sane", finite(patientPose({ posture: "bedLegUp", levels: panic, t: 2, breath: 1 })));
+}
+
 console.log(`verifyPeoplePose: ${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

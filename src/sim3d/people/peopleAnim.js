@@ -49,7 +49,8 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
   const airway = { k: 0, tilt: 0 };
   // How far over the body is, smoothed. The scene decides the target (call/sceneUi.js posture.lean);
   // this only keeps the body from snapping when a roll finishes.
-  const roll = { k: 0, base: null };
+  // A patient staged on a side is already over: starting from 0 would show them rolling at the first frame.
+  const roll = { k: posture0 === "bedLeft" ? 1 : posture0 === "bedRight" ? -1 : 0, base: null, hostRolls: false };
   // A6: where the bystander wants to stand, in metres from the patient. Null until the runtime
   // publishes one, which is when the scene starts; until then they keep their staged spot.
   let wantDistance = null;
@@ -175,7 +176,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
       if (roll.base == null) roll.base = patient.root.rotation.y;
       const want = post.lean * (post.side === "left" ? 1 : -1);
       roll.k += (want - roll.k) * ease(6, dt);
-      patient.root.rotation.y = roll.base + roll.k * ROLL_RAD;
+      if (!roll.hostRolls) patient.root.rotation.y = roll.base + roll.k * ROLL_RAD;
     }
 
     const crew = [feet, partnerAt].filter(Boolean);
@@ -199,5 +200,7 @@ export function createPeopleAnim({ scene, patient, posture: posture0, facing, by
 
   return { update, get levels() { return levels; }, facing, get speaking() { return t < byUntil; },
     /** The posture the body is in now. pose.js knows supine, bed, bedSit and floorSit. */
-    get posture() { return posture; }, setPosture(p) { posture = p; } };
+    get posture() { return posture; }, setPosture(p) { posture = p; },
+    /** How far the body is turned onto a side, radians about its own long axis. A host that places the root itself every frame adds this to its heading (hostRolls) instead of the body writing it. */
+    get rollAngle() { return roll.k * ROLL_RAD; }, set hostRolls(v) { roll.hostRolls = !!v; } };
 }

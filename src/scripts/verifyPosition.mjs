@@ -87,6 +87,7 @@ check("only the staged side lies start drained, and they start on the side they 
   Object.entries(POSTURE_POSITION).every(([k, p]) => (lateralOf(p) > 0) === (k === "bedLeft" || k === "bedRight"))
   && positionForPosture("bedLeft") === "left" && positionForPosture("bedRight") === "right", Object.keys(POSTURE_POSITION).length + " postures");
 check("propped up on pillows is sitting, not drained", positionForPosture("bedProp") === "sitting");
+check("a raised leg is lying on the back, not drained", positionForPosture("bedLegUp") === "supine");
 check("an unknown posture is on their back", positionForPosture("hammock") === "supine");
 
 console.log("\n[THE ENGINE'S OWN RECOVERY PROCEDURE]");

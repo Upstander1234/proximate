@@ -294,26 +294,29 @@ const PAIN_AT = { chest: [0.02, 0.2, 0.15], abdomen: [0.03, 0.04, 0.15], head: [
 // drawing up under it. All four are modeling choices with no anchor: a fully flexed lumbar spine is
 // about 60 degrees and the model splits the trunk between Hips, Spine and Chest, so this is what
 // reads as sitting up on this rig, not a measured range of motion.
-const UP_SPINE = 0.95, UP_HEAD = -0.35, UP_THIGH = 0.55, UP_SHIN = 0.75;
+const UP_SPINE = 0.95, UP_HEAD = -0.35, UP_THIGH = -0.55, UP_SHIN = 0.75;   // the hips flex forward (negative thigh x), so the knees come up and the legs stay off the mattress
 // Retching: the head goes to one side and the trunk curls over. Modeling choices.
 /** The anim postures that are already lying down: laid flat from a seat means these are left alone, not reset to supine. */
-export const LYING_POSES = new Set(["supine", "bed", "bedProp", "bedLeft", "bedRight"]);
+export const LYING_POSES = new Set(["supine", "bed", "bedProp", "bedLegUp", "bedLeft", "bedRight"]);
 // Propped in bed: modeling choices with no anchor (a semi-Fowler head-of-bed angle is about 30 to 45 degrees).
+const PROP_UP_LEFT = 0.3;
 const PROP_SPINE = 0.75, PROP_HEAD = -0.3, PROP_THIGH = 0.1, PROP_SHIN = 0.2;
 // Lying on a side (recovery position): which side is down for each posture, and the top leg's hip and knee flexion.
 const SIDE_DOWN = { bedLeft: "left", bedRight: "right" };
 const SIDE_HIP = 1.0, SIDE_KNEE = 1.1;
+// A raised leg on pillows: hip and knee flexion, radians.
+const LEG_HIP = 0.55, LEG_KNEE = 0.12;
 const RETCH_SPINE = 0.35, RETCH_HEAD_Y = 0.9, RETCH_HEAD_X = 0.25;
 
 /**
- * posture: supine | bed | bedProp | bedLeft | bedRight | bedSit | floorSit. levels: bodyState() values, already smoothed, plus
+ * posture: supine | bed | bedProp | bedLegUp | bedLeft | bedRight | bedSit | floorSit. levels: bodyState() values, already smoothed, plus
  * `up` (0-1, how far off the floor the trunk is: patientSigns.sitUp) and `retch` (0-1, a pulse the
  * caller decays while the patient is vomiting). t seconds, breath -1..1 (chest), painAt only where
  * the scenario says where it hurts.
  */
 export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null }) {
-  const side = SIDE_DOWN[posture] ?? null, propped = posture === "bedProp";
-  const lying = posture === "supine" || posture === "bed" || propped || !!side, edge = posture === "bedSit";
+  const side = SIDE_DOWN[posture] ?? null, propped = posture === "bedProp", legUp = posture === "bedLegUp";
+  const lying = posture === "supine" || posture === "bed" || propped || legUp || !!side, edge = posture === "bedSit";
   const p = basePose(lying ? "stand" : edge ? "sit" : "floorSit");
   if (propped) {
     // Propped on pillows, the semi-Fowler position taught for breathing trouble: trunk about 45 degrees up
@@ -374,12 +377,18 @@ export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = nu
   // Coming up off the floor. Only means anything for somebody who is lying down; a patient already
   // sitting on the edge of a bed has nowhere to come up from. The legs draw up under the trunk and
   // one arm goes back to prop on, which is how a man actually gets off a bathroom floor.
-  const up = lying ? clamp(L.up ?? 0) : 0;
+  const up = lying ? clamp(L.up ?? 0) * (propped ? PROP_UP_LEFT : 1) : 0;   // someone propped up has already done most of the sitting up
   if (up > 0.001) {
     add(p, "Spine", UP_SPINE * up);
     add(p, "Head", UP_HEAD * up);
     for (const s of ["L", "R"]) { add(p, `Thigh_${s}`, UP_THIGH * up); add(p, `Shin_${s}`, UP_SHIN * up); }
     hand(p, "R", [-0.22, -0.26, -0.12], up * 0.8);
+  }
+  // Set after the sitting-up above, which draws both legs up for anyone awake: the raised leg stays where it is propped.
+  if (legUp) {
+    // Flat on the back with the right leg raised and resting on pillows, the way a swollen leg is elevated:
+    // hip flexed about 30 degrees, knee almost straight, the foot relaxed. Modeling choice, no anchor.
+    put(p, "Thigh_R", -LEG_HIP); put(p, "Shin_R", LEG_KNEE); put(p, "Foot_R", 0.25);
   }
   // Retching: head to one side (which is the only thing between him and his own airway) and the
   // trunk curling over it.

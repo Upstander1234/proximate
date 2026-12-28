@@ -359,7 +359,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const q = apartment.patient;
     const w = walkUp.worldAt(q.local.x, q.local.z, q.floor);
     scenePeople.patient.root.position.set(w.x, w.y + (q.up ?? 0), w.z);
-    scenePeople.patient.root.rotation.set(q.lying ? Math.PI / 2 : 0, walkUp.rotY + q.yaw, 0);
+    const anim = scenePeople.body?.anim;
+    if (anim) anim.hostRolls = true;   // this places the root every frame, so the roll is added here and not written by the body
+    scenePeople.patient.root.rotation.set(q.lying ? Math.PI / 2 : 0, walkUp.rotY + q.yaw + (q.lying ? anim?.rollAngle ?? 0 : 0), 0);
   };
   if (apartment && walkUp && scenePeople.patient) placePatient();
   // The person who called is on the landing outside the door, not in the room.
