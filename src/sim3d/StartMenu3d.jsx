@@ -27,6 +27,7 @@ const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
 const MedEd3d = lazy(() => import("./MedEd3d.jsx"));
 const DispatchCenter = lazy(() => import("../dispatch/ui/DispatchCenter.jsx"));
+const CoopMode = lazy(() => import("./coop/CoopMode.jsx"));
 
 /** What each certification level adds, under the Northwood scope (the 2D "Scope of practice" page). */
 function scopeTable(scope = getScope("northwood")) {
@@ -278,6 +279,7 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
   if (screen === "storyPick") return <StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} />;
   if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d level={level} onLevel={pickLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
   if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
+  if (screen === "coop") return <Suspense fallback={<Loading />}><CoopMode onBack={title} /></Suspense>;
   if (screen === "story" && story) return <Suspense fallback={<Loading />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
 
   return (
@@ -296,6 +298,7 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
             <button className="px-cta px-cta-go" onClick={meded}>Medical Education Mode</button>
             <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero</button>
             <button className="px-cta" onClick={() => setScreen("dispatch")}>Dispatch Center</button>
+            <button className="px-cta" onClick={() => setScreen("coop")}>Co-op: two players</button>
           </div>
           <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
             Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.

@@ -11,6 +11,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Sign on in the station before a call: your lockers set your certification (EMR to Unlimited) and the ambulance sets your unit (BLS or ALS). Patient actions above your certification are greyed out.
 - First person looks like body camera footage: a chest-high wide lens, sway from walking, turning and kneeling, auto exposure, grain, compression and a date stamp. Settings turn it off or turn the shake down, and Reduced motion stills it.
 - Stock your bags at the station's supply shelves: turn on limited supplies, set what you carry and the spares on the truck, and top up from the truck at an open door.
+- Co-op for two on a computer, over your own network with `npm run coop-server`: one hosts, the other joins as the partner with a room code. Both see each other walk, open doors and ride in the truck; the host drives and treats the patient.
 - One call from dispatch to chart: drive with lights and siren (or let the partner drive), walk in, assess, treat, carry the cot, transport, hand off, debrief.
 - Dispatch lines give what the caller saw or was told without naming the diagnosis (2D and 3D). Known conditions come out in the history.
 - 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
