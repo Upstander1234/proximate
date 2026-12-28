@@ -2,6 +2,7 @@
 // (twelveLeadElectrodes.js, twelveLead.js). Pure logic, runs in Node.
 //   node src/scripts/verifyTwelveLead3d.mjs
 import { twelveLead, LEAD_NAMES } from "../twelveLead.js";
+import { physicianReply } from "../sim3d/interact/twelveLeadCall.js";
 import { STANDARD_LIMBS, V_SITES, CHEST_ELECTRODES, ribY, feelAt, electrodeRecipe, missingLimbs } from "../twelveLeadElectrodes.js";
 
 let failed = 0;
@@ -51,6 +52,13 @@ for (const s of [0.03, 0.095]) {
 }
 // V3 is only "between V2 and V4", which is over a rib; the other five are in a space.
 for (const id of ["V1", "V2", "V4", "V5", "V6"]) check(`${id}'s site is in a space`, feelAt(V_SITES[id].s, V_SITES[id].y) === "Soft, between two ribs");
+
+// Sending the strip to the hospital: the physician reads what was printed, or sends it back.
+const scen = {}, sent = (electrodes, extra) => physicianReply({ ...scen, ...extra }, {}, { ...snap, electrodes });
+check("a good strip is read back as the 2D game reads it", sent(right).line === "We have your twelve-lead. Read is: ST ELEVATION - inferior leads (II, III, aVF).", sent(right).line);
+check("a scenario's own finding wins, with no em dash", sent(right, { probes: { ecg: () => ({ say: "Anterior STEMI \u2014 big." }) } }).read === "Anterior STEMI, big.");
+check("crossed limb wires are sent back", sent(armsSwapped).read === null && /crossed/.test(sent(armsSwapped).line));
+check("a missing chest sticker is sent back", sent(noV4).read === null && /flat chest leads/.test(sent(noV4).line));
 
 console.log(failed ? `${failed} FAILED` : "all passed");
 process.exit(failed ? 1 : 0);

@@ -1,20 +1,34 @@
 // twelveLeadCall.js: the 12-lead in the 3D call. It joins the hands-on placement
 // (twelveLeadSession.js) to the monitor: with all four limb electrodes on, the monitor has its ECG;
 // printing takes a few seconds and comes out as the 2D game's paper (../ui/twelveLeadPaper.js),
-// synthesized from the patient as they are and from where the electrodes were put.
+// synthesized from the patient as they are and from where the electrodes were put. A printed strip
+// can be sent to the receiving hospital, where a physician reads it back as in the 2D game.
 import { createTwelveLeadSession } from "./twelveLeadSession.js";
 import { printoutVitals } from "../../displayRules.js";
+import { CHEST_ELECTRODES, electrodeRecipe } from "../../twelveLeadElectrodes.js";
+import { ecgLiveRead, TRANSMIT_READ_S } from "../../ecg.js";
 
 /** A standard 12-lead strip is ten seconds of signal. */
 export const ACQUIRE_S = 10;
+
+/** What the physician says about one sent strip. A badly wired one is sent back, not interpreted. */
+export function physicianReply(scen, state, snap) {
+  const { leads, axes } = electrodeRecipe(snap.electrodes);
+  if (axes != null) return { read: null, line: "Your limb leads look crossed on this one. Check your wires and send me another." };
+  if (CHEST_ELECTRODES.some((id) => !leads[id].length)) return { read: null, line: "I have flat chest leads here. Get all the stickers on and send me another." };
+  const read = ecgLiveRead(scen, state, snap).replace(/\s*\u2014\s*/g, ", ");
+  return { read, line: `We have your twelve-lead. Read is: ${read}` };
+}
 
 /**
  * monitor:    equipment/monitor.js            patientRt: call/patientRuntime.js
  * patient:    () => the patient's model        atPatient: () => the monitor's cables reach them
  * blocked:    () => something else has the screen or the hands, so the paper waits
+ * hospital:   () => the receiving hospital's name, or null when there is none to send to
+ * speak:      (line) => says the physician's reply aloud
  */
-export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, scenario, events, say, now, atPatient, blocked, signal }) {
-  let session = null, paper = null, loading = null, acquiring = null, waiting = false, count = 0, last = null;
+export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, scenario, events, say, now, atPatient, blocked, hospital = () => null, speak = () => {}, signal }) {
+  let sending = null, session = null, paper = null, loading = null, acquiring = null, waiting = false, count = 0, last = null;
   const L = () => monitor.logic;
   const record = (kind, extra) => events.push({ t: now(), kind, ...extra });
 
@@ -62,6 +76,14 @@ export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, s
     };
   }
 
+  function send() {
+    if (!L().on) { say("The screen is dark."); return false; }
+    if (!last || sending || !hospital()) return false;
+    sending = { at: now(), ...physicianReply(scenario.S, patientRt.state, last) };
+    say(`You transmit the 12-lead to ${hospital()}.`);
+    return true;
+  }
+
   async function read() {
     if (!last) return false;
     waiting = false;
@@ -87,15 +109,24 @@ export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, s
         say("The monitor prints a 12-lead.");
       }
     }
+    if (sending && now() - sending.at >= TRANSMIT_READ_S) {
+      const { read: finding, line } = sending;
+      sending = null;
+      if (finding) record("finding", { what: "ecg12:read", text: `A physician at ${hospital()} read your 12-lead: ${finding}` });
+      say(`${hospital()}, physician: "${line.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);
+      speak(line);
+    }
     if (waiting && !session?.active && !blocked()) read();
   }
 
   const entries = () => [
     { id: "mon_12print", label: "Print a 12-lead", disabled: () => !L().on, reason: "The screen is dark.", run: print },
     ...(last ? [{ id: "mon_12read", label: "Look at the 12-lead printout", run: read }] : []),
+    ...(last && hospital() ? [{ id: "mon_12send", label: `Send the 12-lead to ${hospital()}`,
+      disabled: () => !L().on || !!sending, reason: () => (sending ? "A physician is reading it." : "The screen is dark."), run: send }] : []),
   ];
   return {
-    update, place, print, read,
+    update, place, print, read, send,
     /** For the monitor's own ring. */
     entries,
     /** For the patient's Monitor branch. */

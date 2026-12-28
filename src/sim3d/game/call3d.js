@@ -1211,6 +1211,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     ...(cardiac?.sensorEntries() ?? []), ...(ecg12?.patientEntries() ?? [])];
   if (monitor && patientRt) ecg12 = createTwelveLead({ scene, canvas, monitor, patientRt, patient: () => scenePeople.patient, scenario: sc,
     events: callEvents, say, now: () => clock.simTime, atPatient: monitorAtPatient, signal: ac.signal,
+    hospital: () => transport?.hospital?.name ?? null,
+    // The physician at base, over the same radio as the receiving nurse.
+    speak: (line) => {
+      senses.radio?.chirp();
+      voice?.speaker.say(line, voiceFor(sc.key, "physician", "male"), { who: `${transport.hospital.name}, physician`, through: () => senses.radio?.transmission() ?? null });
+    },
     blocked: () => !foot.active || fineWork() || menu.isOpen || pause.open || !!board?.open || !!talk?.open || !!transportUi?.screen });
   function monitorPress(what) {
     const L = monitor.logic, t = clock.simTime;

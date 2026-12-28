@@ -10,6 +10,7 @@
 // the silence bookkeeping. `physioFn(n)` advances the patient to n.t and returns the engine's
 // vitals; it is only called on a tick that needs a reading, as before.
 import { DEVICES } from "../devices.js";
+import { TRANSMIT_READ_S } from "../ecg.js";
 import { recordDeviceReadings } from "../traceRules.js";
 import { monitorAlarms, keepSilenced, nibpTick } from "../monitorAlarms.js";
 
@@ -39,7 +40,7 @@ export function monitoringTick(n, physioFn, { rng = Math.random, ecgText = null,
 
   /* A transmitted 12-lead comes back read by the base physician after a short delay: how a
      sub-paramedic provider legally gets an interpretation. It lands on the Monitor tab. */
-  if (n.ecgTxAt != null && n.t - n.ecgTxAt >= 15) {
+  if (n.ecgTxAt != null && n.t - n.ecgTxAt >= TRANSMIT_READ_S) {
     const rv = physioFn(n);
     const read = (ecgText && ecgText(n, rv)) || "Rhythm unclear on the transmitted strip.";
     n.ecgInterp = read; n.ecgTxAt = null;
