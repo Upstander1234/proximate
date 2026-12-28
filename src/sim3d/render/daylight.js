@@ -71,10 +71,8 @@ export function applyDaylight(scene, look, { date = new Date(), hour = 12 } = {}
   // A directional light points from the sun, so it is the opposite of the vector toward it.
   // Below the horizon the light keeps a high angle so shadows stay sane while it is off.
   look.sun.direction.set(-v.x, -Math.max(v.y, 0.2), -v.z);
-  look.sun.intensity = l.sun;
   look.sun.diffuse.set(...l.sunColor);
-  if (look.bounce) look.bounce.intensity = l.bounce;
-  scene.environmentIntensity = l.env;
+  look.setLevels({ sun: l.sun, bounce: l.bounce, env: l.env });
   scene.fogColor?.set?.(...l.fog);
   return pos;
 }

@@ -33,6 +33,7 @@ Which list an item sits in is an estimate.
 
 - The world still looks too empty.
 - Photoreal look: every object, the patient body, no placeholders.
+- Photoreal lighting and materials, next: glossy porcelain and car paint, cloth and wood textures on the furniture (the models are flat and fully matte); measure the new contact shading's frame cost on a real graphics card; in a software test browser the road drew as grass from a low camera behind the ambulance, check that on a real screen.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
 - First person hands and gear still need checking for clipping at the cot, the kit bags and against walls.

@@ -172,6 +172,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
 - Ask your partner to take the other end of the stretcher (menu, or just say so). They walk round to it, hold on while you push, pull and turn, and the two of you move it faster. They let go for another job.
 - Sound of rooms, streets and footsteps, lighting by time of day.
+- Lighting on a computer (medium and high graphics): sun shadows show clearly outdoors, surfaces shade softly where they meet, every room lamp now lights its room (only two ever did), and the sky dims with the hour.
 - The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
 - Partly cloudy daytime sky from a photograph, with smooth haze at the horizon (no smeared reflection).
