@@ -8,6 +8,7 @@
 import { parkingOn } from "./streetRules.js";
 import { sidePoint } from "./doors.js";
 import { CURB_HEIGHT_M } from "../../world/units.js";
+import { fillPieces } from "./streetFill.js";
 
 export const CURB_Y = CURB_HEIGHT_M; // sidewalk top, as buildWorld lays it
 export const HYDRANT_CLEAR = 4.6;    // [A] no parking within 15 ft of a hydrant (Cal. Veh. Code 22514)
@@ -374,6 +375,6 @@ export function propPieces(p) {
     }
     case "planter": return [box(T, "#9C988F", -0.6, 0.6, 0, 0.48, -0.25, 0.25), box(T, "#4A3B2C", -0.54, 0.54, 0.48, 0.5, -0.2, 0.2),
       ...[-0.36, 0, 0.36].map((x) => shrubPieces(rnd, x, Y + 0.45, 0, 0.22))];
-    default: return [];
+    default: return fillPieces(p) ?? [];
   }
 }
