@@ -91,6 +91,7 @@ import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
 import { spawnPlaceScene } from "../world/places/placeScene.js";
 import { PLACES, streetFrame } from "../world/places/registry.js";
 import { installPhotoreal } from "../render/photoreal.js";
+import { createBodycam } from "../render/bodycam.js";
 import { createTalkVoice } from "../call/talkVoice.js";
 import { createPartnerTalk } from "../call/partnerTalk.js";
 import { freeHands, freeHandsText } from "../call/freeHands.js";
@@ -593,6 +594,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const doors = model ? createDoors(scene) : null;
   // The senses round the player: the light for the hour, the room's sound, music and captions.
   const senses = createImmersion({ scene, look, world, third, settings, hour: CALL_HOUR, lite: touch });
+  // First person filmed as a chest-worn camera sees it (render/bodycam.js).
+  const bodycam = createBodycam(scene, { settings });
+  third.setChestView(() => bodycam.active);
   // In first person the body's own arms fold away while the hands-on arms are out.
   third.setHandsShown(() => !!(scenePeople.handsOn?.props.L.n.isEnabled() || scenePeople.handsOn?.props.R.n.isEnabled()));
   const atDriverDoor = () => { const d = doorPoint(), p = foot.position; return Math.hypot(p.x - d.x, p.z - d.z) <= 2.0; };
@@ -2243,6 +2247,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       cam.position = Vector3.Lerp(cam.position, want, chaseLerp(settings.get()));
       cam.setTarget(chassis.position.add(new Vector3(0, 1, 0)));
     }
+    {
+      const active = scene.activeCamera;
+      const mode = third.active || active === third.camera ? null : foot.active ? (active === foot.camera ? "foot" : "close")
+        : view === "chase" ? (active === cam ? null : "close") : (active === cam ? "cab" : "close");
+      bodycam.update(frameS, { camera: active, mode, base: mode === "foot" ? 1.05 : mode === "cab" ? 1.0 : null,
+        x: foot.active ? foot.position.x : 0, z: foot.active ? foot.position.z : 0,
+        yaw: foot.active ? foot.viewYaw : vehYaw() + lookYaw, busy: fineWork(), vehicleMps: foot.active ? 0 : veh.forwardSpeed(),
+        seconds: CALL_HOUR * 3600 + clock.simTime });
+    }
     // After the camera moves, so the hover name matches what a press would pick.
     cam.computeWorldMatrix(true);
     hover = view === "cab" ? controlNameOf(pickCenter()?.pickedMesh ?? null) : null;
@@ -2287,7 +2300,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
 
   function dispose() {
@@ -2298,7 +2311,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       () => menu.dispose(), () => touchUi?.dispose(), () => sceneUi?.dispose?.(), () => transportUi?.dispose?.(), () => cotView?.dispose?.(), () => bayScene?.dispose?.(), () => places?.dispose(), () => fireView?.dispose(), () => monitor?.dispose(), () => physics.dispose(),
       () => nasal?.dispose?.(), () => mask?.dispose?.(), () => adjunct?.dispose?.(), () => suction?.dispose?.(), () => oxygen?.dispose?.(),
       () => stick?.dispose?.(), () => trauma?.dispose?.(), () => ecg12?.dispose(),
-      () => third.dispose?.(), () => foot.dispose?.(), () => senses.dispose()]) {
+      () => third.dispose?.(), () => foot.dispose?.(), () => bodycam.dispose(), () => senses.dispose()]) {
       try { off(); } catch { /* already gone */ }
     }
     try { controls?.audioCtx?.close?.(); } catch { /* no audio context was opened */ }

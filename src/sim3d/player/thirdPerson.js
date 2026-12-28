@@ -23,7 +23,7 @@ import { EYE_M } from "./onFoot.js";
 const BACK = 2.4, UP = 0.35, STRIDE = WALK_CYCLE_M; // camera distance and rise (m); one gait cycle per WALK_CYCLE_M
 // First person: how far the body stands behind the eye, so the neck and shoulders stay out of the near plane,
 // and how far its own eye height may differ from the camera's before the feet would show it [G].
-const FP_BACK = 0.16, FP_EYE_SLACK = 0.2, EYE_ABOVE_HEAD_JOINT = 0.09;
+const FP_BACK = 0.16, FP_BACK_CHEST = 0.34, FP_EYE_SLACK = 0.2, EYE_ABOVE_HEAD_JOINT = 0.09;
 const FOLD = 0.001; // a joint scaled to this is out of sight
 
 const onDuty = () => ({ ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" });
@@ -33,6 +33,7 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
   cam.minZ = 0.1; // as onFoot.js
   cam.fov = foot.camera.fov;
   let on = false, person = null, loading = null, phase = 0, last = null, gone = false;
+  let chestView = () => false;
   let handsShown = () => false, bodyEye = null, mode = null;
   const own = new Set();
   let outfits = null, model = null, hair = null;
@@ -131,7 +132,9 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       // Its own eye at the camera's height (within the slack), standing a hand's width behind it.
       bodyEye ??= measureEye();
       const lift = Math.max(-FP_EYE_SLACK, Math.min(FP_EYE_SLACK, EYE_M - bodyEye));
-      r.position.set(eye.x - Math.sin(yaw) * FP_BACK, ground + lift, eye.z - Math.cos(yaw) * FP_BACK);
+      // Filmed from the chest (render/bodycam.js) the view is down inside the collar, so the body stands further back.
+      const back = chestView() ? FP_BACK_CHEST : FP_BACK;
+      r.position.set(eye.x - Math.sin(yaw) * back, ground + lift, eye.z - Math.cos(yaw) * back);
     } else r.position.set(eye.x, ground, eye.z);
     r.rotation.set(0, yaw + Math.PI, 0);
     const moved = last ? Math.hypot(eye.x - last.x, eye.z - last.z) : 0;
@@ -165,6 +168,8 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
     get active() { return on; },
     /** fn() -> true while the hands-on arms are out; the first-person body folds its own arms then. */
     setHandsShown(fn) { handsShown = fn ?? (() => false); },
+    /** fn() -> true while first person is filmed from the chest. */
+    setChestView(fn) { chestView = fn ?? (() => false); },
     /** True for a mesh of the player's own body or hair (not a wall, for sound and camera probes). */
     owns: (m) => own.has(m),
     /** Put opts.look() on again (the clothes changed). A change of build reloads the body. */
