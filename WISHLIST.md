@@ -53,7 +53,6 @@ Which list an item sits in is an estimate.
 - A patient moved to the floor stays there, and one left on their side is never noticed.
 - Pick how you review a call: debrief, debrief with timeline replay, or a story with no score.
 - After one call is perfect, vary it: who is in the apartment and what they know.
-- An optional first-call tutorial, off by default.
 
 ### Phone and iPad
 - Lighter models and faster loading.
