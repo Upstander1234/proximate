@@ -25,7 +25,8 @@ import { modesFor, depart, arrive } from "../../campaign/transport.js";
 import { activityShown } from "../../campaign/gates.js";
 import { bac, crashing, hungover, intoxicated } from "../../campaign/conduct.js";
 import { packStatus } from "../../campaign/life.js";
-import { dueInterrupt, eventById } from "../../campaign/storyEvents.js";
+import { dueInterrupt, eventById, waitingHere } from "../../campaign/storyEvents.js";
+import { lecturesFor } from "../../education/lectures.js";
 import { STARTING_MONEY } from "../../campaign/core.js";
 import { PLAYABLE } from "../call/scenario3d.js";
 import { qaReview } from "../shift/shiftScore.js";
@@ -90,21 +91,35 @@ const PACK_LABEL = (p) => (p ? p.replace(/^./, (c) => c.toUpperCase()) : "Here")
  * reason is why it cannot run now (null when it can). Groups: activities by
  * content pack, the jobs based here, the courses taught here, and the shift,
  * class or course session due here now.
+ * screens: the caller can show story screens (sim3d/story), so an entry may carry `screen`
+ * (a LifeHub panel, or "hub") to open after act().
  */
-export function placeEntries(g, placeId) {
+export function placeEntries(g, placeId, { screens = false } = {}) {
   const here = { ...g, life: { ...g.life, location: placeId } };
   const out = [];
   // Due now: a shift you can start, a class or a course session.
   const jobId = startableShift(here.life);
-  if (jobId) out.push(shiftEntry(here, jobId));
+  // Chapter 1's shift, and anyone waiting to talk, play on the story screens.
+  if (jobId) out.push(screens && patrolJob(jobId) && !here.ch1Done
+    ? { id: "shift_now", group: "Now", label: `Start your ${JOBS[jobId].name} shift`, reason: null, screen: "hub", act: (s) => s }
+    : shiftEntry(here, jobId));
+  if (screens && (waitingHere(here).length || (placeId === "station" && here.life.storyPending))) {
+    out.push({ id: "story_waiting", group: "Now", label: "Someone wants to talk", reason: null, screen: "hub", act: (s) => s });
+  }
   if (classNow(here.life)) out.push({ id: "class_now", group: "Now", label: `Go to ${PATHS[here.life.path].classes.name.toLowerCase()}`, reason: null, act: attendClass });
-  if (courseSessionNow(here.life)) out.push({ id: "course_now", group: "Now", label: `Sit in on today's ${COURSES[here.life.course.id].name} session`, reason: null, act: (s) => attendCourse(s) });
+  if (courseSessionNow(here.life)) {
+    const id = here.life.course.id;
+    const lesson = screens && (id === "firstaid" || lecturesFor(id, here.life.course.attended + 1).length > 0);
+    out.push({ id: "course_now", group: "Now", label: `Sit in on today's ${COURSES[id].name} session`, reason: null,
+      ...(lesson ? { screen: "hub", act: (s) => s } : { act: (s) => attendCourse(s) }) });
+  }
   // Activities, the same list and rules as the 2D hub (LifeHub.jsx placeActs).
   for (const a of ACTIVITIES) {
-    if (!a.at.includes(placeId) || !activityShown(a, here) || a.board || a.course || a.dress) continue;
-    const screen = a.shop ? SCREEN.shop : a.panel ? SCREEN.panel : null;
-    const why = screen ? `Opens ${screen}, which is not in 3D yet` : blockedReason(a, here);
-    out.push({ id: `act_${a.id}`, group: PACK_LABEL(a.pack), label: a.name, desc: a.desc, reason: why, act: (s) => doActivity(s, a.id) });
+    if (!a.at.includes(placeId) || !activityShown(a, here) || a.board || a.course || (a.dress && !screens)) continue;
+    const screen = a.shop ? `shop:${a.shop}` : a.panel ? a.panel : a.dress ? "dress" : null;
+    const why = screen && !screens ? `Opens ${a.shop ? SCREEN.shop : SCREEN.panel}, which is not in 3D yet` : blockedReason(a, here);
+    out.push({ id: `act_${a.id}`, group: PACK_LABEL(a.pack), label: a.name, desc: a.desc, reason: why, act: (s) => doActivity(s, a.id),
+      ...(screen && screens ? { screen } : {}) });
   }
   // Work: the jobs based here. Asking at the door replaces the 2D job board.
   for (const [id, job] of Object.entries(JOBS)) {

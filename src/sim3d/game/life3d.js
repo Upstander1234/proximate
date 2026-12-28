@@ -63,9 +63,10 @@ const RING_PAGE = 12;      // entries per ring branch, about a screen's height a
  * onCall(g, pending): a shift's page is due. The caller disposes this module, runs
  *   the call, and starts it again with closeCall(g, result) as the save.
  * onLeave(g): the player left from the pause menu.
+ * onScreen(g, panel): show a story screen (sim3d/story) over the city; the city waits until resume(g).
  * params: dev options (timescale, path).
  */
-export async function startLife3d({ canvas, save = null, onSave = () => {}, onCall = null, onLeave = null, params = {}, devBridge = false }) {
+export async function startLife3d({ canvas, save = null, onSave = () => {}, onCall = null, onLeave = null, onScreen = null, params = {}, devBridge = false }) {
   const settings = createSettings();
   const ai = createAiConfig();
   const ac = new AbortController();
@@ -139,6 +140,17 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const touch = isTouchDevice();
   const menu = createInteraction({ signal: ac.signal, list: touch });
   const say = (text) => hud.toast(text);
+  let away = false;   // a story screen has the player
+  function openScreen(panel = null) {
+    if (away || !onScreen) return;
+    away = true;
+    menu.close();
+    document.exitPointerLock?.();
+    onSave(g);
+    onScreen(g, panel === "hub" ? null : panel);
+  }
+  // Escape belongs to the story screen while it is up (registered before the pause menu's own listener).
+  on("keydown", (e) => { if (away && e.code === "Escape") e.preventDefault(); });
 
   // Where the body is, by the campaign's account.
   let here = null, refusedAt = null;
@@ -165,10 +177,10 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   // A place's ring: one branch per group (now, work, courses, each content pack).
   const node = (e, placeId) => ({
     id: e.id, label: e.label, disabled: () => !!e.reason, reason: () => e.reason ?? e.desc ?? "",
-    run: () => { if (e.reason) return; set(enterPlace(g, placeId).g); set(e.act(g, Math.random)); },
+    run: () => { if (e.reason) return; set(enterPlace(g, placeId).g); set(e.act(g, Math.random)); if (e.screen) openScreen(e.screen); },
   });
   function placeNodes(placeId) {
-    const entries = placeEntries(g, placeId);
+    const entries = placeEntries(g, placeId, { screens: !!onScreen });
     const groups = new Map();
     for (const e of entries) (groups.get(e.group) ?? groups.set(e.group, []).get(e.group)).push(e);
     const out = [];
@@ -214,6 +226,10 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
       .sort((a, b) => order[a.group] - order[b.group] || a.name.localeCompare(b.name)));
   }
   menu.addProvider((ctx) => (!ctx.self ? [] : [
+    ...(onScreen ? [
+      { id: "phone", label: "Phone", run: () => openScreen("phone") },
+      { id: "screen", label: "This place, your week and the town", run: () => openScreen() },
+    ] : []),
     { id: "wait1", label: "Wait an hour", run: () => set(lifeClock.tick(g, 3600 / lifeClock.scale)) },
     { id: "travel", label: "Go somewhere", disabled: () => !!g.life.onShift, reason: () => (g.life.onShift ? "You're on shift" : ""), run: openTrips },
   ]));
@@ -226,9 +242,10 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   }
   // Keys: the ring on Q (Tab for your own), F for street doors.
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable);
-  bindRingKeys({ signal: ac.signal, menu, open: (self) => openRing(self), blocked: () => story.open || pause.open || trips.open });
+  bindRingKeys({ signal: ac.signal, menu, open: (self) => openRing(self), blocked: () => away || story.open || pause.open || trips.open });
   on("keydown", (e) => {
-    if (e.code === "KeyF" && !e.repeat && !story.open && !pause.open && !trips.open) {
+    if (e.code === "KeyP" && !e.repeat && !story.open && !pause.open && !trips.open && !calling) openScreen("phone");
+    if (e.code === "KeyF" && !e.repeat && !away && !story.open && !pause.open && !trips.open) {
       const d = world.doors.nearest(foot.position.x, foot.position.z);
       if (d) world.doors.set(d.name, !world.doors.isOpen(d.name));
     }
@@ -264,7 +281,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const openMenu = (self) => { if (menu.isOpen) menu.close(); else if (!openRing(self, { held: false })) say("Nothing there to use."); };
   const touchUi = touch ? createTouchControls({
     canvas,
-    context: () => ({ blocked: pause.open || story.open || trips.open || calling, ring: menu.isOpen, onFoot: true }),
+    context: () => ({ blocked: away || pause.open || story.open || trips.open || calling, ring: menu.isOpen, onFoot: true }),
     move: (v) => foot.setStick(v),
     look: (dx, dy) => foot.look(dx, dy),
     actions: { use: () => openMenu(false), self: () => openMenu(true) },
@@ -303,7 +320,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     const dtReal = (now - last) / 1000; last = now;
     touchUi?.update();
     // A call brings its own sound; the life's street goes quiet under it and in the pause menu.
-    if (audio && hushed !== (pause.open || calling)) { hushed = pause.open || calling; if (hushed) audio.suspend(); else audio.resume(); }
+    if (audio && hushed !== (pause.open || calling || away)) { hushed = pause.open || calling || away; if (hushed) audio.suspend(); else audio.resume(); }
+    if (away) return;
     if (pause.open || story.open || trips.open || calling) { scene.render(); return; }
     const n = clock.advance(dtReal);
     if (n) foot.update(n / 60);
@@ -327,7 +345,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if (outfit !== wearing) { wearing = outfit; third.dress(); }
     if (g.life.pendingCall && !calling) runCall();
     const ev = !story.open && dueStory(g);
-    if (ev) story.play(ev, () => g, (i) => set(resolveEvent(g, ev.id, i)));
+    if (ev && onScreen && ev.choices?.some((c) => c.minigame)) openScreen();   // the minigames are on the story screen
+    else if (ev) story.play(ev, () => g, (i) => set(resolveEvent(g, ev.id, i)));
     // A shift that ended (its last call, or its hours) gets its QA review, read on the story panel.
     set(reviewIfShiftOver(g));
     const review = !story.open && dueReview(g);
@@ -363,5 +382,13 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     engine.dispose();
     if (devBridge) delete window.__proximateLife;
   }
-  return { engine, scene, dispose, get g() { return g; } };
+  // The story screen is done: take its save and stand where it says the player now is.
+  function resume(next) {
+    const before = g.life.location;
+    if (next?.life) g = next;
+    if (g.life.location !== before) standAt(places.get(g.life.location)?.away ? "home" : g.life.location);
+    calling = false;
+    away = false;
+  }
+  return { engine, scene, dispose, resume, openScreen, sync: (next) => { if (next?.life) g = next; }, get g() { return g; } };
 }

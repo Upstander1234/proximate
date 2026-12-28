@@ -115,7 +115,7 @@ Which list an item sits in is an estimate.
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
-- Phone, shops, car dealer, garage and bank screens.
+- Story screens as 3D scenes in place of the 2D ones shown over the city.
 - Chapters, story scenes and story minigames. Every campaign dialogue line is still a placeholder (102 in the code).
 - Home should follow the player's housing.
 - Patrol calls placed where Chapter 1 puts them.

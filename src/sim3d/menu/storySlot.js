@@ -4,6 +4,7 @@ import { setDifficulty } from "../../campaign/content/difficulty.js";
 import { loadSave, newSaveId } from "../../saves.js";
 import { zthStart } from "../../campaign/zthStart.js";
 import { genCandidatePool, genHospitalStaff } from "../../fleet.js";
+import { resumePhase } from "../story/keys.js";
 
 /**
  * The Zero-To-Hero identity the 2D game keys a story on (learningMode, gmode, saveId, the PATROL
@@ -23,7 +24,7 @@ export function asStory(g, id, name = "Zero-To-Hero") {
 /** The save to play and its slot id: a slot's own save, or a fresh life on the chosen path. */
 export function openStory({ saveId = null, path = "university", difficulty = null } = {}, load = loadSave, newId = newSaveId) {
   const g = saveId ? load(saveId) : null;
-  if (saveId && isLifeSave(g)) { const st = asStory(g, saveId); return { id: saveId, g: st, fresh: false, adopted: st !== g }; }
+  if (saveId && isLifeSave(g)) { const st = asStory(g, saveId); return { id: saveId, g: { ...st, phase: resumePhase(st) }, fresh: false, adopted: st !== g }; }
   const id = newId();
   // The same start the 2D game's New Story makes (App.jsx), then straight into the open week.
   // The 2D game enters the open week with the opening chapters behind it (arrivalPromptSeen, ch1Done).
