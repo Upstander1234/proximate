@@ -1,17 +1,30 @@
 // placeSpots.js: who is at a place and where they stand: a clerk behind a shop counter, the staff at
-// a hospital's triage desk, somebody at home. Pure numbers in the building's local frame
+// a hospital's triage desk, the crews at a station, somebody at home. Pure numbers in the building's local frame
 // (world/interiors.js), no Babylon, so it checks in Node (src/scripts/verifyPlacePeople.mjs).
 
 import { storeCounter, COUNTER } from "../world/storeLayout.js";
 
 const HOME_ROOMS = /living|sales|counter|dayRoom|lobby|triage|room1a|corridor/;
 
+const SEAT = 0.45; // m: a couch seat (world/furniture.js). A sitter is near its front, so the shins clear it.
+
 /**
- * The people of one building: [{ x, z, dx, dz, role }], with (dx, dz) the way each one faces.
+ * The people of one building: [{ x, z, dx, dz, role, seat? }], with (dx, dz) the way each one faces
+ * and seat the height of what a sitter is on.
  * layout: interiorLayout's. rng: 0..1, seeded per building so the same person is there next time.
  */
 export function placeSpots(layout, rng) {
-  const at = (x, z, dx, dz, role) => ({ x, z, dx, dz, role });
+  const at = (x, z, dx, dz, role, seat) => ({ x, z, dx, dz, role, ...(seat && { seat }) });
+  if (layout.plan === "station") {
+    // One on the day room couch, one at the kitchen counter, one checking the gear lockers.
+    const { X, Z } = layout, q = X - 8;
+    return [at(X - 4.5, Z - 0.68, 0, -1, "crew", SEAT), at(q + 1.15, Z - 2, -1, 0, "crew"), at(-X + 2.3, -Z + 1.15, 0, -1, "crew")];
+  }
+  if (layout.plan === "quarters") {
+    // The player's own station: another crew on the couch in front of the TV and at the kitchen.
+    const { X, Z } = layout, q = X - 8;
+    return [at(X - 2.5, 11.5, 1, 0, "crew", SEAT), at(q + 1.15, Z - 4, -1, 0, "crew")];
+  }
   if (layout.plan === "store") {
     const c = storeCounter(layout);
     if (!c) return [];

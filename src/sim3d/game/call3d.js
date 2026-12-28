@@ -1950,8 +1950,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   }
 
-  // People at places: shop clerks, hospital staff, somebody at home (../people/placePeople.js).
-  const places = world ? createPlacePeople(scene, world, { skip: [MAP.callAddress, ...(home ? [MAP.homeStation] : [])] }) : null;
+  // People at places: shop clerks, hospital staff, station crews, somebody at home (../people/placePeople.js).
+  const places = world ? createPlacePeople(scene, world, { skip: [MAP.callAddress] }) : null;
 
   // Escape pauses; render distance is how far out the city is drawn.
   let ambient = null, ownAudio = null;
