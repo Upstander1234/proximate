@@ -97,6 +97,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Story mode (Zero-To-Hero): an open week in Northwood with school paths, jobs, courses and certifications, rent and money, transport, a phone, a town map and 27 content packs (dating, family, health, business, travel and more).
 - Story mode buttons show what an activity really costs on your difficulty, and money always reads with two decimals.
 - Story progress in the open week is saved as it happens, so a reload keeps it.
+- The unit screen shows once, when an arriving unit first takes command from you. Later arrivals are log lines.
 
 ## Physiology engine
 

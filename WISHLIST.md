@@ -138,7 +138,6 @@ Seen in a click-through on Dec 22 and not fixed:
 - Intro captions are hard to read, sprites overlap dialogue boxes, map labels overlap.
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
-- "Take command" popup on every unit arrival (still in the code).
 - Em dashes in player-facing text.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
 - Ankle call: no leg exam, splint or ice.

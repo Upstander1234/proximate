@@ -362,7 +362,7 @@ ok(!/fail\.toFixed\(2\)/.test(app), "hire screen no longer prints a fumble perce
 ok(app.includes("avail=preArrivalTasks(TASKS.filter(t=>obstetricOk(g,t)),SC,tl)") && !app.includes("avail.slice(0,7)") && !app.includes("avail=TASKS.filter(t=>t.lvl<=tl)"), "pre-arrival rows use preArrivalTasks");
 // unit arrival: modal only when outranked
 const arrival = segA("const unitNotice=", "n.newUnit={unit:u,crew:newCrew};") + "n.newUnit={unit:u,crew:newCrew};";
-ok(/if\(keeps\) n\.log=\[\.\.\.n\.log,\{t:n\.t,kind:"disp"/.test(arrival) && /else n\.newUnit=\{unit:u,crew:newCrew\};/.test(arrival), "a unit arrival is a log line when the player keeps command, the screen otherwise");
+ok(/if\(keeps\) n\.log=\[\.\.\.n\.log,\{t:n\.t,kind:"disp"/.test(arrival) && /else if\(firstOrder\) n\.newUnit=\{unit:u,crew:newCrew\};/.test(arrival), "a unit arrival is a log line when the player keeps command, the screen otherwise");
 ok((app.match(/n\.newUnit=\{unit:u,crew:newCrew\}/g) || []).length === 0 && (arrSrc.match(/n\.newUnit=\{unit:u,crew:newCrew\}/g) || []).length === 1, "newUnit is set in exactly one place");
 // kit screen
 ok(/const ready=missing\.length===0;/.test(app) && /disabled=\{!ready\}/.test(app) && /missing\.map\(m=><div key=\{m\}>\{m\}<\/div>\)/.test(app), "kit Roll button derives from one missing list and shows it");

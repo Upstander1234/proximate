@@ -8,7 +8,7 @@
 //
 // It mutates `n`, the tick's working copy of the call state, exactly as the code it replaced did.
 // The caller reads the outcome off `n`: `n.ch1CallEnding` (Chapter 1's takeover ends the call this
-// tick) and `n.newUnit` (an arrival that changes who is in command, shown on the unit screen).
+// tick) and `n.newUnit` (the first arrival that takes command from the player, shown once on the unit screen).
 import { LEVELS } from "../scope.js";
 import { RN, TASKS, POCKETS, STANDARD_BAG_KEYS } from "../gear.js";
 import { bagsForVehicle } from "../fleet.js";
@@ -24,10 +24,10 @@ import { MONITOR_DEVICES } from "./crewAutonomy.js";
 export const pickForcedOrder=(n,boss,physioFn)=>{const v=physioFn(n),pl=LEVELS[n.level].n;
   const cands=[
     [3,"iv","Get me a line.", !(n.ivSites&&n.ivSites.length)],
-    [2,"ecgAcquire","Put them on the monitor — twelve-lead.", !n.done.ecgAcquire],
-    [1,"bvm","Take over ventilation — bag this patient.", v.spo2<92],
+    [2,"ecgAcquire","Put them on the monitor and get a twelve-lead.", !n.done.ecgAcquire],
+    [1,"bvm","Take over ventilation and bag this patient.", v.spo2<92],
     [1,"o2nrb","High-flow oxygen, non-rebreather.", v.spo2<97],
-    [1,"bvm","Support their breathing — bag them.", true],
+    [1,"bvm","Support their breathing: bag them.", true],
   ];
   const pick=cands.find(c=>c[0]<=pl&&c[3]&&!n.done[c[1]]) || cands.find(c=>c[0]<=pl&&!n.done[c[1]]) || cands[4];
   return {by:boss.name, actId:pick[1], label:pick[2]};};
@@ -52,8 +52,8 @@ export function unitArrivalsTick(n, physioFn, { crewFn }) {
     // itself is decided after the command hierarchy below: a player who
     // keeps command gets a log line instead (no pause, no panel switch).
     const unitNotice=!n.lifeCallActive||Math.max(0,...newCrew.map(c=>LEVELS[c.level].n))>(n.commandLevel||0);
-    let ch1Takeover=false;
-    n.log=[...n.log,{t:n.t,kind:"disp",text:`${u.name} ${u.preArrived?"is already on scene":"on scene"} — ${u.personnel.map(p=>`${p.name} (${p.pilot?"Pilot":LEVELS[p.level].name})`).join(", ")}.`}];
+    let ch1Takeover=false, firstOrder=false;
+    n.log=[...n.log,{t:n.t,kind:"disp",text:`${u.name} ${u.preArrived?"is already on scene":"on scene"}: ${u.personnel.map(p=>`${p.name} (${p.pilot?"Pilot":LEVELS[p.level].name})`).join(", ")}.`}];
     // pre-assigned task auto-starts if a capable, free hand is on this unit
     // Indication gate (src/orderGates.js): a pre-assigned task is re-read
     // against the patient the unit actually finds. An electrical therapy
@@ -124,7 +124,7 @@ export function unitArrivalsTick(n, physioFn, { crewFn }) {
       if(u.vehicle&&u.vehicle.transport) n.pendingHandoffUnit=n.pendingHandoffUnit||u.id;
       if(topN>(n.commandLevel||0)){const boss=newCrew.find(c=>LEVELS[c.level].n===topN);
         n.commandLevel=topN; n.commander={name:boss.name,level:boss.level,id:boss.id};
-        n.log=[...n.log,{t:n.t,kind:"good",text:`${boss.name} arrives and starts helping. As a layperson, you keep going — `+
+        n.log=[...n.log,{t:n.t,kind:"good",text:`${boss.name} arrives and starts helping. As a layperson, you keep going and `+
           `care fully passes to EMS once the ambulance is here and you've held the scene at least five minutes.`}];}
     } else if(!(n.gmode==="sandbox"&&n.alwaysCommand)&&topN>(n.commandLevel||0)){
       // Medical Education Mode's "Always have medical authority" option
@@ -132,17 +132,20 @@ export function unitArrivalsTick(n, physioFn, { crewFn }) {
       // calls and getting feedback on your own decisions, not for
       // practicing being outranked and directed by an arriving unit.
       const boss=newCrew.find(c=>LEVELS[c.level].n===topN);
+      firstOrder=LEVELS[n.level].n>=(n.commandLevel||0);   // the player held command until now
       n.commandLevel=topN; n.commander={name:boss.name,level:boss.level,id:boss.id};
       n.forcedTask=pickForcedOrder(n,boss,physioFn);
       n.log=[...n.log,{t:n.t,kind:"warn",text:`${boss.name} assumes command: "${n.forcedTask.label}"`}];}
     // The "unit on scene" screen pauses the clock and blocks every click,
-    // so it is reserved for an arrival that changes who is in command (the
-    // player is outranked and handed an order, or Chapter 1's takeover).
-    // A player who keeps command gets a dispatch log line instead.
+    // so it is raised once, by the arrival that first takes command from
+    // the player and hands them an order. A player who keeps command gets
+    // a dispatch log line instead. Later changes of commander are in the
+    // log and on the order card, a layperson is never ordered about, and
+    // Chapter 1's takeover ends the call with its own log line.
     if(unitNotice){
       const keeps=!ch1Takeover&&(LEVELS[n.level].n>=(n.commandLevel||0)||(n.gmode==="sandbox"&&n.alwaysCommand));
       if(keeps) n.log=[...n.log,{t:n.t,kind:"disp",text:`${u.name} reports to you. You keep medical command.`}];
-      else n.newUnit={unit:u,crew:newCrew};
+      else if(firstOrder) n.newUnit={unit:u,crew:newCrew};
     }
   }});
 }
