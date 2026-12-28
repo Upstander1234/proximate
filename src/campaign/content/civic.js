@@ -11,31 +11,31 @@ export default {
   // ── Locations ──────────────────────────────────────────────────────────
   locations: {
     dmv: {
-      name: "DMV office",
+      name: "Northwood DMV",
       hours: [8, 17],
       blurb: "Wait in line to renew or replace identity documents.",
       access: (_g) => null,
     },
     court: {
-      name: "Court house",
+      name: "Northwood Municipal Court",
       hours: [9, 17],
       blurb: "Legal proceedings and records access.",
       access: (_g) => null,
     },
     pollingPlace: {
-      name: "Polling place",
+      name: "Northwood Polling Place",
       hours: [6, 20],
       blurb: "Cast your vote in local and national elections.",
       access: (_g) => null,
     },
     notary: {
-      name: "Notary public",
+      name: "Quill and Seal Notary",
       hours: [9, 16],
       blurb: "Witness document signing and certification.",
       access: (_g) => null,
     },
     immigrationClinic: {
-      name: "Immigration clinic",
+      name: "Northwood Immigration Law Clinic",
       hours: [9, 15],
       blurb: "Visa renewals, status adjustments, and citizenship information.",
       access: (_g) => null,

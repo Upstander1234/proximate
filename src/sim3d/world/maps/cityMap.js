@@ -38,25 +38,31 @@ const BLV_Y = [200, 700, 1200, 1700];
 const BLV_X_NAMES = ["Harbor Boulevard", "Alameda Boulevard", "Central Boulevard", "Vermont Boulevard", "Crenshaw Boulevard"];
 const BLV_Y_NAMES = ["Route 9", "Olympic Boulevard", "Wilshire Boulevard", "Franklin Boulevard"];
 
+// A district street's name by its place in the grid. The numbered fallback only shows if a
+// spacing change adds more streets than there are names.
+const named = (...list) => (i) => list[i] ?? `${list[0]} ${i + 1}`;
+
 // Districts, as rectangles of the boulevard grid, each with its own street
 // spacing. `zone` is what fillLots packs the frontages with.
 export const DISTRICTS = [
   { id: "downtown", name: "Downtown", zone: "downtown", rect: [700, 700, 1700, 1200],
     vx: 250, hy: 85, vType: "arterial", hType: "local", vName: (i) => `${ord(i + 2)} Avenue`, hName: (i) => `${ord(i + 3)} Street` },
   { id: "littleTokyo", name: "Little Tokyo", zone: "tokyo", rect: [200, 700, 700, 1200],
-    vx: 70, hy: 70, vType: "lane", hType: "lane", vName: () => "Lane", hName: () => "Lane", shopping: true },
+    vx: 70, hy: 70, vType: "lane", hType: "lane", vName: named("Plum Lane", "Lantern Lane", "Crane Lane", "Willow Lane", "Koi Lane", "Camellia Lane", "Bamboo Lane"),
+    hName: named("Paper Lane", "Kite Lane", "Temple Lane", "Maple Lane", "Teahouse Lane", "Sparrow Lane", "Wisteria Lane"), shopping: true },
   { id: "westTracts", name: "West Tracts", zone: "residential", rect: [200, 1200, 700, 1700],
-    vx: 110, hy: 110, vType: "local", hType: "local", vName: (i) => `Larch Street ${i + 1}`, hName: (i) => `West ${ord(i + 1)} Avenue` },
+    vx: 110, hy: 110, vType: "local", hType: "local", vName: named("Larch Street", "Aspen Street", "Cypress Street", "Juniper Street"), hName: (i) => `West ${ord(i + 1)} Avenue` },
   { id: "eastTracts", name: "East Tracts", zone: "residential", rect: [1700, 200, 2200, 1200],
-    vx: 125, hy: 125, vType: "local", hType: "local", vName: (i) => `Hillside Street ${i + 1}`, hName: (i) => `East ${ord(i + 1)} Avenue` },
+    vx: 125, hy: 125, vType: "local", hType: "local", vName: named("Hillside Street", "Summit Street", "Overlook Street"), hName: (i) => `East ${ord(i + 1)} Avenue` },
   { id: "southStrip", name: "South Strip", zone: "commercial", rect: [700, 200, 1700, 700],
-    vx: 200, hy: 170, vType: "local", hType: "local", vName: (i) => `Industry Street ${i + 1}`, hName: (i) => `Slauson Place ${i + 1}` },
+    vx: 200, hy: 170, vType: "local", hType: "local", vName: named("Industry Street", "Foundry Street", "Ironworks Street", "Assembly Street"),
+    hName: named("Slauson Place", "Kiln Place") },
   { id: "university", name: "University Hill", zone: "campus", rect: [1700, 1200, 2200, 1700],
-    vx: 170, hy: 170, vType: "local", hType: "local", vName: (i) => `Campus Drive ${i + 1}`, hName: (i) => `University Way ${i + 1}` },
+    vx: 170, hy: 170, vType: "local", hType: "local", vName: named("Campus Drive", "Scholar Drive"), hName: named("University Way", "Commencement Way") },
   { id: "northMarket", name: "North Market", zone: "commercial", rect: [700, 1200, 1200, 1700],
-    vx: 250, hy: 170, vType: "local", hType: "local", vName: (i) => `Market Street ${i + 1}`, hName: (i) => `Depot Avenue ${i + 1}` },
+    vx: 250, hy: 170, vType: "local", hType: "local", vName: named("Market Street", "Merchant Street"), hName: named("Depot Avenue", "Freight Avenue") },
   { id: "portside", name: "Portside", zone: "industrial", rect: [200, 200, 700, 700],
-    vx: 250, hy: 250, vType: "local", hType: "local", vName: (i) => `Dock Street ${i + 1}`, hName: (i) => `Cannery Row ${i + 1}` },
+    vx: 250, hy: 250, vType: "local", hType: "local", vName: named("Dock Street", "Wharf Street"), hName: named("Cannery Row", "Ropewalk Row") },
   // The 500 m cell at [1200, 1200] is the park: no streets are cut through it.
 ];
 

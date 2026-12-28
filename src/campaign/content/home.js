@@ -9,21 +9,21 @@ import { roadKm } from "../transport.js";
 export const locations = {
   // Travel destinations
   beachTown: { name: "Seaside Cove", travel: 3, hours: [0, 24], blurb: "A quiet beach town two hours away. Sand, salt air, and a pier." },
-  mountainCabin: { name: "Pine Ridge Cabin", travel: 2.5, hours: [0, 24], blurb: "A rented cabin in the mountains. Trees, trails, and no cell service in spots." },
-  bigCity: { name: "Metro Center", travel: 4, hours: [0, 24], blurb: "The big city. Museums, hospitals, traffic, and expensive parking." },
-  hometown: { name: "Home Town", travel: 1.5, hours: [0, 24], blurb: "Where you grew up. Familiar streets, family, and the diner that knows your order." },
+  mountainCabin: { name: "Owl Creek Cabin", travel: 2.5, hours: [0, 24], blurb: "A rented cabin in the mountains. Trees, trails, and no cell service in spots." },
+  bigCity: { name: "Port Alder", travel: 4, hours: [0, 24], blurb: "The big city. Museums, hospitals, traffic, and expensive parking." },
+  hometown: { name: "Millbrook", travel: 1.5, hours: [0, 24], blurb: "Where you grew up. Familiar streets, family, and the diner that knows your order." },
 
   // Pet adoption
   shelter: { name: "County Animal Shelter", travel: 0.75, hours: [10, 18], blurb: "Dogs, cats, and small animals waiting for homes. Adoption fee includes first vaccines." },
 
   // Housing options
-  dorm: { name: "University Dorm", travel: 0.25, hours: [0, 24], blurb: "A shared room on campus. Cheap, loud, and the RA checks for candles." },
+  dorm: { name: "Alder Hall Dorm Room", travel: 0.25, hours: [0, 24], blurb: "A shared room on campus. Cheap, loud, and the RA checks for candles." },
   rentedRoom: { name: "Rented Room", travel: 0.5, hours: [0, 24], blurb: "A room in a shared house near downtown. Thin walls, split utilities." },
   studio: { name: "Studio Apartment", travel: 0.5, hours: [0, 24], blurb: "Your own tiny place. Kitchenette, bathroom, and a bed that touches the fridge." },
   oneBedroom: { name: "One Bedroom Apartment", travel: 0.5, hours: [0, 24], blurb: "A real bedroom, a living area, and a lease in your name." },
 
   // Pet care
-  vetClinic: { name: "Town Vet Clinic", travel: 0.5, hours: [8, 18], blurb: "Checkups, vaccines, and the occasional emergency visit." },
+  vetClinic: { name: "Fernside Vet Clinic", travel: 0.5, hours: [8, 18], blurb: "Checkups, vaccines, and the occasional emergency visit." },
   petStore: { name: "Paws and Claws", travel: 0.5, hours: [9, 20], blurb: "Food, litter, toys, and the good treats." },
 
   // Home services
@@ -105,7 +105,7 @@ export const activities = [
     days: [5, 6],
     from: 8,
     cooldownDays: 14,
-    desc: "Two nights at Pine Ridge Cabin. Gas, firewood, and stargazing. Request time off first.",
+    desc: "Two nights at Owl Creek Cabin. Gas, firewood, and stargazing. Request time off first.",
     block: (g) => {
       const home = g.life?.home || {};
       if (home.travelBlocked) return "Your employer denied the time-off request";
@@ -144,7 +144,7 @@ export const activities = [
     days: [5, 6],
     from: 8,
     cooldownDays: 14,
-    desc: "Two nights in Metro Center. Hotel, shows, and expensive food. Request time off first.",
+    desc: "Two nights in Port Alder. Hotel, shows, and expensive food. Request time off first.",
     block: (g) => {
       const home = g.life?.home || {};
       if (home.travelBlocked) return "Your employer denied the time-off request";

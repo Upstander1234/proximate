@@ -72,6 +72,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - One shared incident state for the world, medical and agency sides (`src/incident/`): closed roads, every agency's units and the casualties bound for each hospital. The router can go round closed roads.
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
+- Places and city streets have their own names: no near-duplicate places (one market, one cafe of each name), no generic ones like "Bistro" or "Home Town", and no bare "Lane" or "Larch Street 1" streets.
 - Every building can be walked into. Detailed fronts for each kind of building. A walk-up between neighbors turns its street door to open ground, never into the wall next door.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
 - Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.

@@ -131,7 +131,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Em dashes in player-facing text.
 - Opening arrest, blood pressure and first aid are multiple choice, not hands-on. Long activities finish instantly.
 - Ankle call: no leg exam, splint or ice.
-- Near-duplicate and placeholder place names.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
 - The gear-up button moves.
