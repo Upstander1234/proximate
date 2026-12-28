@@ -47,7 +47,21 @@ export async function attachVehicleModel(scene, veh, url, { toon = true, lightDi
     wheels.push({ wh, pivot, restY: pivot.position.y, spin: 0 });
   }
 
+  // The cab's steering wheel and speedometer needle, where the model has them as their
+  // own nodes. The wheel turns about its column (local y) at 17:1, a usual cutaway van
+  // ratio [A]; the needle sweeps 240 degrees from 0 to 120 mph about the dial's face.
+  const turnable = (name, axis, angle) => {
+    const node = root.getDescendants(false).find((n) => n.name === name);
+    const rest = node?.rotationQuaternion?.clone();
+    return rest ? () => rest.multiplyToRef(Quaternion.RotationAxis(axis, angle()), node.rotationQuaternion) : null;
+  };
+  const gauges = [
+    turnable("SteeringWheel", new Vector3(0, 1, 0), () => -veh.state.steerAngle * 17),
+    turnable("SpeedoNeedle", new Vector3(0, 0, 1), () => (Math.min(120, Math.abs(veh.forwardSpeed()) * 2.23694) / 120) * (4 * Math.PI / 3)),
+  ].filter(Boolean);
+
   function sync(dt) {
+    for (const turn of gauges) turn();
     const v = veh.forwardSpeed();
     for (const w of wheels) {
       // Contact: compression above static raises the wheel; airborne: full droop.

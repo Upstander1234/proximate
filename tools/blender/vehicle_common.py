@@ -82,13 +82,13 @@ def finish(obj, mat, bevel=0.0, segments=2):
     return obj
 
 
-def box(name, x0, x1, y0, y1, z0, z1, mat, bevel=0.03):
+def box(name, x0, x1, y0, y1, z0, z1, mat, bevel=0.03, segments=2):
     bpy.ops.mesh.primitive_cube_add(size=1, location=((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2))
     o = bpy.context.active_object
     o.name = name
     o.scale = (abs(x1 - x0), abs(y1 - y0), abs(z1 - z0))
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    return finish(o, mat, bevel)
+    return finish(o, mat, bevel, segments)
 
 
 def prism(name, profile_yz, x0, x1, mat, bevel=0.04):

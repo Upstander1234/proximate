@@ -13,7 +13,8 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(__file__))
-from vehicle_common import (M, add_interior, box, cab_doors, cube_cutter, cut_with, export, finish,  # noqa: E402
+from ambulance_type3_cab import add_cab  # noqa: E402
+from vehicle_common import (M, box, cab_doors, cube_cutter, cut_with, export, finish,  # noqa: E402
                             hollow_cab, init_materials, join, preview, prism, rear_doors, reset_scene,
                             side_door, wheel)
 from vehicle_detail import (arc_band, chevrons, compartment, cylinder, diamond_bumps, lettering,  # noqa: E402
@@ -258,8 +259,7 @@ for name, x0, x1, mat in (("BarL", -0.86, -0.52, "red"), ("BarLC", -0.50, -0.19,
 parts.append(cylinder("Antenna", (-0.55, -0.98, 2.23), (-0.55, -0.92, 2.85), 0.008, M["frame"], 6))
 
 parts += underbody(FRONT_AXLE, REAR_AXLE, WHEEL_R, -3.20, BOX_REAR - 0.10, 0.88)
-add_interior(parts, dict(dash=(-2.05, -1.72, 1.10, 1.42), wheel=(-1.62, 1.40), seat_y=(-0.98, -0.82), floor=0.78,
-                         half_w=1.0, roof=2.16, back_y=-0.86, ws_top_y=-1.62, sill_z=1.48, bulkhead=True, pass_through=True))
+add_cab(parts)
 body = join("Body", parts)
 
 # ---- glass ---------------------------------------------------------------
