@@ -24,10 +24,8 @@ opt = lambda k, d=None: argv[argv.index(k) + 1] if k in argv else d
 OUT = opt("--out", MODELS)
 ONLY = opt("--only")
 
-BASE_OUTFITS = [o["id"] for o in json.load(open(os.path.join(ROOT, "tools", "blender", "outfits.json")))] \
-    if isinstance(json.load(open(os.path.join(ROOT, "tools", "blender", "outfits.json"))), list) \
-    else list(json.load(open(os.path.join(ROOT, "tools", "blender", "outfits.json"))))
-MORE = list(json.load(open(os.path.join(ROOT, "tools", "blender", "outfits_more.json"))))
+BASE_OUTFITS = [k for k in json.load(open(os.path.join(ROOT, "tools", "blender", "outfits.json"))) if not k.startswith("_")]
+MORE = [k for k in json.load(open(os.path.join(ROOT, "tools", "blender", "outfits_more.json"))) if not k.startswith("_")]
 
 # What undoes the slimming toward the old 2D base figure that the player's body carries
 # (hair_shapes.py BASE_SHAPE), as shape key values.
@@ -44,11 +42,17 @@ PEOPLE = {
     "m_ems": ("m", "emsuniform", {"shoulders": 0.3}, (0.1, 0.2, 0.5, 0.2, 0.0, 0.0, 0.3)),
     "m_scrubs": ("m", "scrubsteal", {"build": -0.2}, (-0.4, 0.3, -0.3, 0.5, -0.3, 0.2, -0.2)),
     "m_doctor": ("m", "doctor", {"waist": 0.3}, (0.3, 0.5, -0.1, -0.2, 0.2, -0.3, 0.5)),
+    "m6": ("m", "parka", {"build": 0.3}, (-0.5, -0.5, 0.2, 0.4, 0.5, -0.6, 0.6)),
+    "m_police": ("m", "patrolq", {"shoulders": 0.4, "build": 0.2}, (0.3, -0.2, 0.7, 0.1, 0.2, 0.1, 0.2)),
+    "m_office": ("m", "blazer", {}, (-0.2, 0.4, -0.4, -0.3, -0.4, 0.4, -0.3)),
     "f1": ("f", "tshirtjeans", {}, (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)),
     "f2": ("f", "sweater", {"build": 0.6, "hips": 0.6}, (0.7, -0.4, 0.8, -0.4, 0.7, 0.5, -0.3)),
     "f3": ("f", "hoodie", {"build": -0.4}, (-0.6, 0.6, -0.5, 0.6, -0.4, -0.3, 0.4)),
     "f4": ("f", "pinkdress", {"hips": 0.4, "chest": 0.3}, (0.3, 0.3, 0.3, 0.2, -0.2, 0.6, -0.5)),
     "f5": ("f", "bizcasual", {"waist": 0.4, "shoulders": -0.2}, (-0.2, -0.6, -0.7, -0.2, 0.2, -0.5, 0.2)),
+    "f6": ("f", "raincoat", {"waist": 0.3}, (0.4, 0.5, -0.3, 0.5, 0.4, -0.2, 0.6)),
+    "f_police": ("f", "patrolq", {"shoulders": 0.4, "build": 0.3}, (-0.1, 0.2, 0.5, 0.0, 0.1, 0.0, 0.2)),
+    "f_office": ("f", "blazerskirt", {}, (-0.4, -0.3, -0.5, 0.3, -0.5, 0.4, -0.4)),
     "f_ems": ("f", "emsuniform", {"shoulders": 0.3}, (0.2, 0.1, 0.3, 0.1, 0.0, 0.1, 0.1)),
     "f_scrubs": ("f", "scrubsteal", {"build": 0.3}, (0.5, 0.2, 0.2, -0.3, 0.3, -0.1, -0.2)),
     "f_doctor": ("f", "doctor", {"build": -0.2}, (-0.5, 0.4, -0.2, 0.4, -0.3, 0.1, 0.4)),
@@ -192,7 +196,7 @@ def natural_face(body, rig, sex):
 
 def face_field(face, eye_z, front):
     """A displacement for one person's features, smooth, so eyes, brows, skin and hair move together."""
-    nose_w, nose_l, jaw_w, chin_l, head_w, mouth_w, brow_d = face
+    nose_w, nose_l, jaw_w, chin_l, head_w, mouth_w, brow_d = (1.5 * v for v in face)
     nose = Vector((0, front, eye_z - 0.035))
     mouth_z = eye_z - 0.068
 
@@ -326,7 +330,7 @@ def person(name):
         if kind == "body":
             decimate(o, 0.24)
         elif kind.startswith("G_"):
-            decimate(o, 0.34)
+            decimate(o, 0.5)
         elif kind == "shoes01":
             decimate(o, 0.5)
         elif kind == "eyes":

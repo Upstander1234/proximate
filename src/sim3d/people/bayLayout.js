@@ -4,7 +4,7 @@
 export const SPOTS = { nurse: [[0.85, 0.15], [-0.85, -0.25]], technician: [[0.85, -0.55]], physician: [[0, 1.55]] };
 export const SCRUBS = {
   nurse: { top: "#3C8FA0", bottom: "#3C8FA0", shoes: "#E8E4DA", role: "scrubs" },
-  technician: { top: "#4B6FA8", bottom: "#4B6FA8", shoes: "#E8E4DA", role: "scrubs", clothesTint: "#A8B4F0" },
+  technician: { top: "#4B6FA8", bottom: "#4B6FA8", shoes: "#E8E4DA", role: "scrubs", topTint: "#A8B4F0" },
   physician: { top: "#E8E4DA", bottom: "#2E3440", shoes: "#2A2A2E", role: "doctor" },
 };
 

@@ -79,7 +79,7 @@ import { createPlacePeople } from "../people/placePeople.js";
 import { createSliceCall } from "../call/sliceCall.js";
 import { linkCall } from "../call/incidentLink.js";
 import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, TOWN, WARY } from "../people/memory.js";
-import { reactTo, STILL_PHASE } from "../people/reactions.js";
+import { reactTo } from "../people/reactions.js";
 import { createIncident } from "../../incident/incident.js";
 import { createFireView } from "../world/fire.js";
 import { createPoliceResponse } from "../call/police.js";
@@ -476,8 +476,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const crowdRng = mulberry32(SEED + 101);
   const peds = [];
   for (let i = 0; i < nPeds; i++) {
-    // Phones keep the small rigid figures for the crowd: two dozen skinned bodies are too much for them.
-    const p = await spawnPerson(scene, { ...randomLook(crowdRng), lite: touch }, { name: `ped${i}` });
+    const p = await spawnPerson(scene, randomLook(crowdRng), { name: `ped${i}` });
     const r = 8 + crowdRng() * 14, a0 = crowdRng() * Math.PI * 2, cx = (crowdRng() - 0.5) * 30, cz = 20 + crowdRng() * 40;
     peds.push({ p, r, a: a0, cx, cz, v: 1.1 + crowdRng() * 0.4, dir: crowdRng() < 0.5 ? 1 : -1, phase: 0 });
   }
@@ -525,7 +524,6 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         const walking = w.stance === "walk";
         if (walking) q.p.setPose("walk", w.phase);
         else q.p.drive(w.stance === "film" ? filmPose() : basePose("stand"), Math.min(1, 8 * dt));
-        if (eye) q.p.lod(eye, walking ? w.phase : STILL_PHASE);
       });
       return;
     }
@@ -538,7 +536,6 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       q.p.root.rotationQuaternion = null;
       q.p.root.rotation.set(0, Math.atan2(-Math.sin(q.a) * q.dir, Math.cos(q.a) * q.dir) + Math.PI, 0);
       q.p.setPose("walk", q.phase);
-      if (scene.activeCamera) q.p.lod(scene.activeCamera.globalPosition, q.phase);
     }
   }
   // A phone held up at chest height: the right arm solved to it, and a handset-sized slab in the hand.

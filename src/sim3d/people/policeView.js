@@ -6,7 +6,7 @@ import { spawnPerson, randomLook } from "./person.js";
 import { WALK_CYCLE_M } from "./clipPose.js";
 
 const CAR = { len: 5.0, w: 1.9, h: 1.55 };   // [E] a police pursuit sedan
-const UNIFORM = { top: "#1B2333", bottom: "#141A26", shoes: "#0F0F12" };
+const UNIFORM = { role: "police", shoes: "#0F0F12" };
 const DRIVE_FROM_M = 45, DRIVE_S = 6;        // [G] how far back the car is first seen
 const WALK = 1.4, CLIMB = 0.8;               // [G] m/s on the flat and on the stairs
 const BEHIND_M = 1.3;                        // [G] the second officer follows the first

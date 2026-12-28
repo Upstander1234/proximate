@@ -24,7 +24,7 @@ const seeded = (a) => () => {
 
 function lookFor(role, rng, shirt) {
   const look = randomLook(rng);
-  if (role === "clerk") return { ...look, top: shirt, bottom: "#2E3440" };
+  if (role === "clerk") return { ...look, role: "staff", topTint: shirt };
   if (role === "triage" || role === "nurse") return { ...look, ...SCRUBS.nurse };
   return look;
 }
