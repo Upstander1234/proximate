@@ -43,6 +43,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
+- Refusal of care: when a patient refuses, a form to fill in (orientation, risks explained, patient, witness and crew signatures). It is audited after filing against what was actually asked and true at the signature, and the call ends on scene with no transport.
 - A shift score with a grade after each call.
 - Pick how you review a call: a debrief in plain sentences, a timeline replay that steps through the call with the readings you had at each moment, or a story with no score (on the review screen, or Settings, Game, Call review).
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
