@@ -1,5 +1,7 @@
 // freeLook.js: hold Option (Alt on other keyboards) to look round without turning. The mouse
 // turns the body on foot and steers at the wheel; while this key is down it only moves the head.
+import { onKeysLost } from "./keyGuard.js";
+
 export function bindFreeLook(canvas, { signal, onChange, win = globalThis, doc = globalThis.document } = {}) {
   let held = false, tookLock = false;
   const release = () => {
@@ -20,6 +22,8 @@ export function bindFreeLook(canvas, { signal, onChange, win = globalThis, doc =
     onChange?.(true);
   }, { signal });
   win.addEventListener("keyup", (e) => { if (e.key === "Alt") { e.preventDefault(); release(); } }, { signal });
-  win.addEventListener("blur", release, { signal }); // switching away never sends the keyup
+  onKeysLost(release, { signal, win }); // switching away, or Command, never sends the keyup
+  // A lock lost meanwhile (the menu, a close-up) is no longer this key's to give back.
+  doc.addEventListener?.("pointerlockchange", () => { if (doc.pointerLockElement !== canvas) tookLock = false; }, { signal });
   return { get held() { return held; } };
 }

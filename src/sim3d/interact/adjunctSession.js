@@ -8,6 +8,7 @@
 //
 // The clinical rules are in adjuncts.js, the reflex is the engine's (physio/airwayAttempt.js), and
 // what reaches the patient goes through the engine's own opa/npa procedures.
+import { onKeysLost } from "../player/keyGuard.js";
 import { Vector3, FreeCamera } from "@babylonjs/core";
 import { createMoves } from "./moves.js";
 import { createOpa, createNpa } from "../equipment/airwayAdjuncts.js";
@@ -119,7 +120,7 @@ export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi,
     roll = kind === "opa" ? 180 : 0;   // an OPA comes out of the bag the way it goes in: inverted
     pitch = 0; rollAtPalate = null; stall = 0; lastDepth = 0; depressor = false; placed = null;
     lube = 0; coating = false;   // a fresh device and a fresh packet
-    live = true;
+    live = true; keys.clear();
     node = model(kind, size);
     node.setEnabled(true);
     before = scene.activeCamera;
@@ -158,7 +159,9 @@ export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi,
 
   // Captured first, so walking, the ring and the pause menu do not also act on these.
   const keys = new Set();
-  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
+  // Key releases pass on: a key held or let go during the close-up must still come up for the feet, the
+  // free look and the microphone.
+  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; if (type !== "keyup") e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
   listen("mousemove", (e) => { moves.drag(e.movementX, e.movementY, Math.max(1 / 240, (e.timeStamp - (lastT || e.timeStamp - 16)) / 1000)); lastT = e.timeStamp; });
   listen("mousedown", (e) => { if (e.button === 0) moves.grip(true); else end(); });
   listen("mouseup", (e) => { if (e.button === 0) moves.grip(false); });
@@ -170,7 +173,7 @@ export function createAdjunctSession({ scene, canvas, patient, handsOn, sceneUi,
     keys.add(e.code);
   });
   listen("keyup", (e) => keys.delete(e.code));
-  addEventListener("blur", () => keys.clear(), { signal });
+  onKeysLost(() => keys.clear(), { signal });
   addEventListener("pointerlockchange", () => {
     if (document.pointerLockElement === canvas) locked = true; else if (live && locked) end();
   }, { signal });
