@@ -25,6 +25,7 @@ import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { createInteraction } from "../ui/interact.js";
 import { createGamepadControls } from "../ui/gamepad.js";
 import { installPhotoreal } from "../render/photoreal.js";
+import { createBodycam } from "../render/bodycam.js";
 import { buildWorld } from "../world/buildWorld.js";
 import { createParkedCars } from "../world/parkedCars.js";
 import { gameMap } from "../world/maps/gameMap.js";
@@ -125,6 +126,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const third = createThirdPerson(scene, foot, { signal: ac.signal, look: lookNow });
   settings.subscribe((v) => applyViewSettings(v, scene, [[foot.camera, 1.05], [third.camera, 1.05]]));
   let wearing = lookNow().outfit;
+  // First person filmed as a chest-worn camera sees it (render/bodycam.js); the stamp sits under the day bar.
+  const bodycam = createBodycam(scene, { settings, stampTop: 128 });
 
   // Stand at a place: at home, inside by the door; anywhere else, at its street spot
   // facing the building.
@@ -362,7 +365,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     touchUi?.update();
     // A call brings its own sound; the life's street goes quiet under it and in the pause menu.
     if (audio && hushed !== (pause.open || calling || away)) { hushed = pause.open || calling || away; if (hushed) audio.suspend(); else audio.resume(); }
-    if (away) return;
+    if (away) { bodycam.off(); return; }
     if (pause.open || story.open || trips.open || calling) { scene.render(); return; }
     const n = clock.advance(dtReal);
     if (n) foot.update(n / 60);
@@ -404,6 +407,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     world.update(clock.simTime);
     parkedCars.sync();
     hud.update(g, { where: here ? here.ids.map((id) => places.get(id).display)[0] : null });
+    bodycam.update(dtReal, { camera: scene.activeCamera, mode: !third.active && scene.activeCamera === foot.camera ? "foot" : null, base: 1.05,
+      x: foot.position.x, z: foot.position.z, yaw: foot.viewYaw, seconds: g.life.hour * 3600 });
     const f = scene.activeCamera.getForwardRay(1).direction;
     minimap.draw(now, { x: foot.position.x, y: foot.position.z, heading: Math.atan2(f.x, f.z) }, [], goal());
     if ((saveAcc += n / 60) >= SAVE_EVERY_S) { saveAcc = 0; onSave(g); }
@@ -419,7 +424,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     engine.stopRenderLoop();
     try { onSave(g); } catch { /* the caller's store may be gone */ }
     restoreGeo();
-    try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); foot.dispose(); } catch { /* already gone */ }
+    try { touchUi?.dispose(); hud.dispose(); story.dispose(); trips.dispose(); pause.dispose(); minimap.dispose(); menu.dispose(); foot.dispose(); bodycam.dispose(); } catch { /* already gone */ }
     try { ambient?.dispose(); senses.dispose(); audio?.close(); } catch { /* already gone */ }
     scene.dispose();
     engine.dispose();

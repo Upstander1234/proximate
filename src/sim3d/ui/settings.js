@@ -24,6 +24,8 @@ export const SPEC = {
   graphicsQuality: { group: "graphics", label: "Graphics quality", choices: ["low", "medium", "high"], def: "medium" },
   fieldOfView: { group: "graphics", label: "Field of view", min: 50, max: 85, step: 5, def: 60, unit: "deg" },
   brightness: { group: "graphics", label: "Brightness", min: 0.6, max: 1.8, step: 0.1, def: 1 },
+  // First person as a chest-worn camera films it (render/bodycam.js). Reduced motion also stills its shake.
+  bodyCam: { group: "graphics", label: "Body camera look in first person", toggle: true, def: true },
   masterVolume: { group: "audio", label: "Volume", min: 0, max: 1, step: 0.05, def: 0.8 },
   sirenVolume: { group: "audio", label: "Siren volume", min: 0, max: 1, step: 0.05, def: 1 },
   ambientVolume: { group: "audio", label: "Engine and street volume", min: 0, max: 1, step: 0.05, def: 0.8 },
@@ -46,6 +48,7 @@ export const SPEC = {
   textSize: { group: "access", label: "Text size", min: 0.8, max: 1.6, step: 0.1, def: 1 },
   highContrast: { group: "access", label: "High contrast", toggle: true, def: false },
   reducedMotion: { group: "access", label: "Reduced motion", toggle: true, def: false },
+  bodyCamShake: { group: "access", label: "Body camera shake", min: 0, max: 1, step: 0.1, def: 1 },
 };
 
 const clean = (key, v) => {
