@@ -3,6 +3,7 @@
 // quality setting, bloom, ambient occlusion and antialiasing. Sun and exposure values were set by eye.
 import { HDRCubeTexture, HemisphericLight, DirectionalLight, Vector3, Color3, CascadedShadowGenerator, DefaultRenderingPipeline,
   SSAO2RenderingPipeline, ImageProcessingConfiguration, MeshBuilder, StandardMaterial, Texture, Scene } from "@babylonjs/core";
+import { cullShadowCasters } from "./shadowCull.js";
 
 const SUN = new Vector3(-0.4, -1, 0.3);
 
@@ -51,6 +52,9 @@ export function installPhotoreal(scene, { quality = "medium" } = {}) {
     shadows.shadowMaxZ = high ? 90 : 45; shadows.lambda = 0.8; shadows.bias = 0.008; shadows.normalBias = 0.02;
     shadows.usePercentageCloserFiltering = true;
     shadows.filteringQuality = high ? CascadedShadowGenerator.QUALITY_HIGH : CascadedShadowGenerator.QUALITY_LOW;
+    // Three cascades reach medium's 45 m as sharply as needed; each one is another draw of the street.
+    if (!high) shadows.numCascades = 3;
+    cullShadowCasters(scene, shadows);
     const cast = (m) => {
       // The ground only receives; see-through things neither cast nor need to.
       if (m === sky || !m.getTotalVertices?.() || (m.material?.alpha ?? 1) < 1) return;
