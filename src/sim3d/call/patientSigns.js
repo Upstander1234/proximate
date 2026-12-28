@@ -27,6 +27,7 @@
 // changes the respiratory load of every obtunded patient in the game and belongs in its own batch.
 
 import { cyan } from "../../util.js";
+import { TOO_DIM } from "./patientLight.js";
 
 const clamp = (x, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, x));
 
@@ -94,17 +95,22 @@ export function patientSigns(v = {}, pat = {}, { airwayHeld = false } = {}) {
   };
 }
 
-/** One line of what a crew member would say they can see. Used by the scene feed, not by physiology. */
-export function signsLine(s, poss = "his") {
+/**
+ * One line of what a crew member would say they can see. Used by the scene feed, not by physiology.
+ * color: whether there is light enough on the patient to judge it (./patientLight.js). Without it,
+ * breathing, noise and what a hand feels still come through, and the line says color does not.
+ */
+export function signsLine(s, poss = "his", { color = true } = {}) {
   const bits = [];
   if (s.breathing === "none") bits.push("The chest is not moving.");
   else bits.push(`Breathing ${s.rate === "normal" ? "at a steady rate" : s.rate}, ${s.breathing === "normal" ? "ordinary depth" : s.breathing}.`);
   if (s.noise === "gurgle") bits.push("Gurgling with every breath.");
   else if (s.noise === "snore") bits.push("Snoring on the back of the tongue.");
-  if (s.cyanosis !== "none") bits.push(`${s.cyanosis[0].toUpperCase()}${s.cyanosis.slice(1)} cyanosis at the lips.`);
+  if (color && s.cyanosis !== "none") bits.push(`${s.cyanosis[0].toUpperCase()}${s.cyanosis.slice(1)} cyanosis at the lips.`);
   if (s.sweat > 0.5) bits.push("Wringing wet.");
-  else if (s.pale) bits.push("Pale and cool.");
-  else if (s.flushed) bits.push("Warm, almost flushed.");
+  else if (s.pale) bits.push(color ? "Pale and cool." : "Cool to the touch.");
+  else if (s.flushed) bits.push(color ? "Warm, almost flushed." : "Warm to the touch.");
+  if (!color) bits.push(TOO_DIM);
   if (s.sitUp > 0.6) bits.push(`${poss[0].toUpperCase()}${poss.slice(1)} shoulders are off the floor.`);
   return bits.join(" ");
 }

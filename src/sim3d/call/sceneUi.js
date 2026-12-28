@@ -28,7 +28,7 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true }) {
   const { pr } = runtime.scenario;
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
@@ -150,7 +150,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   // the same composition the 2D game uses, so there is one set of findings in the
   // project rather than two (./exam.js).
   const ears = createEars({ runtime, note, volume, where, signal });
-  const exam = createExam({ runtime, note, record, takes, hear: (id) => ears.listen(id) });
+  const exam = createExam({ runtime, note, record, takes, hear: (id) => ears.listen(id), seesColor });
   /**
    * An assessment the scene declares itself. The act holds the hands for its own seconds
    * (call/examTime.js) and the finding arrives at the end of it, the way the partner's reading
@@ -165,7 +165,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     // Looking at him: breathing, airway noise, color, skin, posture — every one of them read off
     // the engine (patientSigns.js), none of them a number and none of them a measurement.
     { id: "look", label: `Look at ${poss} breathing and color`, run: () => slow("look", () => {
-      const line = signsLine(runtime.pres.signs ?? {}, poss);
+      const line = signsLine(runtime.pres.signs ?? {}, poss, { color: seesColor() });
       if (!line) return;
       note(line); record("finding", { what: "appearance", text: line });
     }) },
