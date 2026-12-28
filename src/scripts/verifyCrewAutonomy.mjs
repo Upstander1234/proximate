@@ -3,7 +3,7 @@
 // patients under the Northwood protocol.
 //   node src/scripts/verifyCrewAutonomy.mjs
 import { readFileSync } from "node:fs";
-import { crewAutonomyTick, exclConflict, URGENT_TASKS, MONITOR_DEVICES } from "../call/crewAutonomy.js";
+import { crewAutonomyTick, exclConflict, URGENT_TASKS, MONITOR_DEVICES, ORDER_ONLY_TASKS } from "../call/crewAutonomy.js";
 import { createCrewTask } from "../call/crewTask.js";
 import { physio } from "../physiology.js";
 import northwood from "../protocols/northwood.js";
@@ -149,6 +149,18 @@ const tasks = (n) => Object.values(n.cBusy).map((b) => b.taskId);
   ok(run({ pain: 8 }, { ivSites: ["armL"] }).includes("painFentanyl"), "severe pain gets fentanyl");
   ok(!run({ spo2: 85, _cons: "unconscious", bronch: 0.5 }).includes("asthmaCpap"), "no CPAP when not awake");
   ok(run({ spo2: 85, bronch: 0.5 }).includes("asthmaCpap"), "CPAP when awake");
+}
+
+// 13. Sedating drugs wait for the player's order: an active seizure gets one ask, never an auto-assigned push.
+{
+  const crew = [person("p0", "Avery", "paramedic"), person("p1", "Sam", "paramedic")];
+  const n = call("statusEpilepticus", { level: "paramedic", crew, devices: { pulseox: { at: 0 } } });
+  while (!n.patient.seizing && n.t < 180) { n.t += 5; physio(n); }
+  const log = [];
+  for (let i = 0; i < 4; i++) { n.t += 5; n.cBusy = {}; crewAutonomyTick(n, physio, opt()); log.push(...tasks(n)); }
+  ok(!!n.patient.seizing, "the patient is seizing");
+  ok(!log.some((id) => ORDER_ONLY_TASKS.has(id)), "no sedating drug without an order", JSON.stringify(log));
+  ok(n.log.filter((l) => /I'd give midazolam here/.test(l.text)).length === 1, "the crew asks once", JSON.stringify(n.log.map((l) => l.text)));
 }
 
 console.log(`${pass} passed, ${fail} failed`);

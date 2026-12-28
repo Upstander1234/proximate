@@ -104,6 +104,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Transport destinations: the community option goes to the nearest general ED, specialty options go to the most capable center, and the debrief no longer faults you when two options lead to the same hospital.
 - Story progress in the open week is saved as it happens, so a reload keeps it.
 - The unit screen shows once, when an arriving unit first takes command from you. Later arrivals are log lines.
+- The crew never gives a sedating drug (midazolam, ketamine, olanzapine, fentanyl, morphine) without your order. They say they would, then wait, and take that go-ahead even if they outrank you.
 
 ## Physiology engine
 

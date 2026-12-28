@@ -129,7 +129,6 @@ Which list an item sits in is an estimate.
 
 Seen in a click-through on Dec 22 and not fixed:
 - The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
-- The crew gave a sedating drug with no order.
 - Call screen buttons move as the crew panel grows.
 - Intro captions are hard to read, sprites overlap dialogue boxes, map labels overlap.
 
