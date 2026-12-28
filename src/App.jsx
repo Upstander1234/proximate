@@ -1728,7 +1728,7 @@ export default function App({onHome,onOpen3d,embed}={}){
       log:[...s.log,...names.map(n=>({t:s.t,kind:"good",text:`🏆 Achievement unlocked — ${n}.`}))]};
   };
   const resolve=(s,a)=>{const base=scenOf(s).resolve(s,physio(s),a);
-    const dNote=destinationNote(scenOf(s),s.destHospitalType);
+    const dNote=destinationNote(scenOf(s),s.destHospitalType,s);
     // F44: snapshot outcomeReport(s) while s.phase is still "scene"/"transport"
     // — its own GUARD requires that, and it would read null once phase below
     // flips to "debrief".
@@ -3533,7 +3533,7 @@ export default function App({onHome,onOpen3d,embed}={}){
   const pickImpression=(pi)=>setG(s=>{const withPI={...s,pi};
     const v=physio(withPI);
     const base=scenOf(s).resolve(withPI,v,s.arrivalArrest);
-    if(!s.ama){const dNote=destinationNote(scenOf(s),s.destHospitalType);
+    if(!s.ama){const dNote=destinationNote(scenOf(s),s.destHospitalType,s);
       return creditOutcome({...withPI,phase:"debrief",busy:null,cBusy:{},
         outcome:{...base,notes:dNote?[...(base.notes||[]),dNote]:base.notes,arrest:s.arrivalArrest}});}
     // Scored separately from the scenario's own clinical resolve(): whether
