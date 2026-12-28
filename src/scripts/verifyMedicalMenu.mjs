@@ -230,10 +230,22 @@ check("letting the key go over an action closes the ring and takes it", !ring.is
 check("the menu is owed back, in the group the action was in", med.owed === "med_exam", String(med.owed));
 check("it does not come back before the beat is up", med.tick(clock + REOPEN_MS - 1) === false && !ring.isOpen);
 check("it comes back at once after it", med.tick(clock + REOPEN_MS) === true && ring.isOpen);
-check("it comes back where it was, with that group showing",
-  lastOpts.expand === "med_exam" && ring.labels().includes("Penlight: pupils"), ring.labels().join(", "));
+check("it comes back where it was, on the entry just taken",
+  lastOpts.at.join(">") === "med_exam>pupils" && ring.highlighted === "Penlight: pupils"
+  && litPill(globalThis.document.body) === "Penlight: pupils", `${ring.highlighted} ${ring.labels().join(", ")}`);
 check("it comes back pinned, so the next key-up commits nothing",
   !ring.isHeld && ring.release() === false && ring.isOpen);
+// The key on the reopened ring: one tap puts it away, and holding it takes the next entry.
+check("a tap of the key puts the reopened ring away without doing anything",
+  ring.grab() && ring.isHeld && ring.release() === false && !ring.isOpen && med.owed === null);
+med.group(actions);
+openPatient({ held: false, at: ["med_exam", "pupils"] });
+ring.grab(); ring.hover("Tap shoulders");
+check("holding the key and sliding onto an entry takes it", ring.release() === true && !ring.isOpen && med.owed === "med_exam");
+med.cancel();
+openPatient({ held: false, at: ["med_airway", "adjunct", "gone"] });
+check("an entry that is no longer there leaves the mark on its branch",
+  ring.highlighted === "Airway adjunct" && ring.labels().some((l) => /Oral airway, size/.test(l)), ring.labels().join(", "));
 ring.close(); med.cancel();
 
 // An action that hands the player into a first-person session: nothing comes back until
@@ -247,14 +259,14 @@ check("a session-handing action asks for the menu back too", med.owed === "med_m
 check("but it does not come back while the hands are busy",
   med.tick(clock + REOPEN_MS) === false && med.tick(clock + 60000) === false && !ring.isOpen);
 sessions.live = false;               // Escape, or the right button: the device goes down
-check("it comes back the moment the session ends", med.tick(clock + 60000) === true && ring.isOpen && lastOpts.expand === "med_meds");
+check("it comes back the moment the session ends", med.tick(clock + 60000) === true && ring.isOpen && lastOpts.at[0] === "med_meds");
 ring.close(); med.cancel();
 
 // The player's own hold wins over a pending reopen.
 clock = 3000;
 openPatient(); ring.hover("Put on gloves"); ring.release();
 check("gloves went on", feed.some((e) => /nitrile gloves/.test(e.text)));
-check("an action on the ring itself asks for the ring back with nothing expanded", med.owed === "");
+check("an action on the ring itself asks for the ring back with no group", med.owed === "");
 openPatient();                       // the player got there first
 check("their own hold drops the pending reopen", med.tick(clock + REOPEN_MS) === false && med.owed === null);
 ring.close();
@@ -290,6 +302,19 @@ check("an ordinary entry is taken on key-up, once", (() => { flat.hover("Sound t
 flat.open({ onFoot: false }, "Light and siren head");
 fire("keydown", { key: "Escape" });
 check("Escape closes the ring", !flat.isOpen);
+// The same through the real keys (../sim3d/player/keyGuard.js).
+const { bindRingKeys } = await import("../sim3d/player/keyGuard.js");
+const keys = {};
+const win = { addEventListener: (type, fn) => { (keys[type] ??= []).push(fn); } };
+const key = (type, code) => { for (const fn of keys[type] ?? []) fn({ code, preventDefault() {} }); };
+const pinned = () => flat.open({ onFoot: false }, "Light and siren head", { held: false });
+bindRingKeys({ menu: flat, open: () => flat.open({ onFoot: false }, "Light and siren head"), win });
+pinned(); key("keydown", "KeyQ"); key("keyup", "KeyQ");
+check("one tap of Q closes a pinned ring", !flat.isOpen);
+pinned(); key("keydown", "KeyQ"); flat.hover("Sound the air horn"); key("keyup", "KeyQ");
+check("holding Q on a pinned ring takes the entry the mouse is moved to", !flat.isOpen && horn === 2);
+key("keydown", "KeyQ"); key("keyup", "KeyQ");
+check("a tap with nothing under the mouse still pins a ring that was closed", flat.isOpen);
 flat.dispose();
 ring.dispose();
 

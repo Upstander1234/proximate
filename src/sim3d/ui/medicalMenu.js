@@ -111,15 +111,16 @@ export const REOPEN_MS = 120;
 export function createMedicalMenu({ menu, busy = () => false, open, signal,
   now = () => (globalThis.performance?.now?.() ?? Date.now()),
   raf = globalThis.requestAnimationFrame } = {}) {
-  let pending = null;   // { group, at }: a reopen waiting for the hands to come free
+  let pending = null;   // { group, path, at }: a reopen waiting for the hands to come free
   let built = false;    // the ring built last included this menu's own groups
   let looping = false;
 
-  /** Wrap one node so that finishing it asks for the menu back, in its own group. */
-  function decorate(node, group) {
+  /** Wrap one node so that finishing it asks for the menu back, on that same entry. */
+  function decorate(node, group, above = group ? [group] : []) {
     const out = { ...node };
-    if (node.run) out.run = (ctx) => { node.run(ctx); pending = { group, at: now() + REOPEN_MS }; pump(); };
-    if (node.children) out.children = (ctx) => (val(node.children, ctx) ?? []).map((k) => decorate(k, group));
+    const path = [...above, node.id];
+    if (node.run) out.run = (ctx) => { node.run(ctx); pending = { group, path, at: now() + REOPEN_MS }; pump(); };
+    if (node.children) out.children = (ctx) => (val(node.children, ctx) ?? []).map((k) => decorate(k, group, path));
     return out;
   }
 
@@ -141,10 +142,10 @@ export function createMedicalMenu({ menu, busy = () => false, open, signal,
     // own hold wins, and the reopen is dropped rather than queued behind it.
     if (menu?.isOpen) { pending = null; return false; }
     if (t < pending.at || busy()) return false;
-    const group = pending.group;
+    const { path } = pending;
     pending = null;
     built = false;
-    const opened = !!open?.({ expand: group, held: false });
+    const opened = !!open?.({ at: path, held: false });
     // The crosshair moved off the patient while the hands were busy, so the ring
     // that came back belongs to something else. It goes away again: the player
     // asked for a medical menu, not for whatever they happen to be facing now.

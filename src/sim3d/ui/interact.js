@@ -68,7 +68,9 @@ export function createInteraction({ host = document.body, signal, list = false }
   const providers = [];
   // open: the key is down or the ring is pinned. held: the key is still down, so
   // letting go commits. path: the chain of open branches, outermost last.
-  const state = { open: false, held: false, ctx: null, nodes: [], path: [], kids: [], highlight: null, title: "" };
+  // moved: the mouse has been put on an entry since the ring opened or the key took it in hand.
+  // grabbed: the key that is down took a pinned ring in hand, so a plain tap puts it away.
+  const state = { open: false, held: false, moved: false, grabbed: false, ctx: null, nodes: [], path: [], kids: [], highlight: null, title: "" };
   const pills = [];
 
   function clear() {
@@ -119,7 +121,11 @@ export function createInteraction({ host = document.body, signal, list = false }
     const why = h && val(h.disabled, state.ctx) ? val(h.reason, state.ctx) : null;
     caption.textContent = why ?? (open ? val(open.label, state.ctx) : state.title);
     column.append(caption);
-    for (const node of nodes) { node._depth = depth; row(node); }
+    for (const node of nodes) {
+      node._depth = depth;
+      if (h?.id === node.id) state.highlight = node;   // fresh objects each draw, matched by id
+      row(node);
+    }
     state.kids = open ? nodes : [];
     if (open) extra("menu_back", "Back", () => { state.path = state.path.slice(0, -1); state.highlight = null; draw(); });
     extra("menu_close", "Close", () => close());
@@ -170,6 +176,7 @@ export function createInteraction({ host = document.body, signal, list = false }
   }
 
   function highlight(node) {
+    state.moved = true;
     // Reaching a branch opens it under whatever it hangs from; reaching a leaf
     // closes anything deeper than it but leaves its own siblings up.
     const path = state.path.slice(0, node._depth ?? 0);
@@ -200,34 +207,54 @@ export function createInteraction({ host = document.body, signal, list = false }
    * whatever the game knows about what is under the crosshair. Returns false, and
    * shows nothing, when there is nothing here to do.
    *
-   * held false pins the ring open without a key down, so letting a key go does
-   * not commit anything; expand is the id of a root branch to come back to with
-   * its children already showing (../ui/medicalMenu.js reopens that way).
+   * held false pins the ring open without a key down, so a key coming up commits
+   * nothing until the mouse has been put on an entry; at is the chain of ids from
+   * the ring down to an entry to come back to, with its branches open and the
+   * entry marked (../ui/medicalMenu.js reopens that way).
    */
-  function open(ctx = {}, title = "", { held = true, expand = null } = {}) {
+  function open(ctx = {}, title = "", { held = true, at = [] } = {}) {
     const nodes = [];
     for (const p of providers) {
       try { nodes.push(...(p(ctx) ?? [])); } catch { /* a provider that throws offers nothing */ }
     }
     if (!nodes.length) return false;
     state.open = true; state.held = held; state.ctx = ctx; state.nodes = nodes;
+    state.moved = false; state.grabbed = false;
     state.path = []; state.kids = []; state.highlight = null; state.title = title;
-    const back = expand ? nodes.find((x) => x.id === expand && x.children) : null;
-    if (back) { back._depth = 0; state.path = [back]; state.highlight = back; }
+    // As far down the chain as is still there to be taken: an entry that has gone or
+    // cannot be done now leaves the mark on the branch it was in.
+    let level = nodes;
+    for (let depth = 0; depth < at.length; depth++) {
+      const node = level.find((x) => x.id === at[depth]);
+      if (!node || val(node.disabled, ctx)) break;
+      node._depth = depth;
+      state.highlight = node;
+      if (!node.children) break;
+      state.path.push(node);
+      level = val(node.children, ctx) ?? [];
+    }
     wrap.style.display = "block";
     if (document.pointerLockElement) document.exitPointerLock();
     draw();
     return true;
   }
 
+  /** The key went down on a pinned ring: it is in hand again, as if just opened. */
+  function grab() {
+    if (!state.open) return false;
+    state.held = true; state.grabbed = true; state.moved = false;
+    return true;
+  }
+
   /**
-   * The key came back up: do whatever the mouse is on. Letting go over nothing,
-   * or over a branch, leaves the ring pinned so the player can still reach a
-   * child; pressing the key again or Escape closes it.
+   * The key came back up: do whatever the mouse was put on. Letting go over
+   * nothing, or over a branch, leaves the ring pinned so the player can still
+   * reach a child. A tap of the key on a pinned ring, or Escape, closes it.
    */
   function release() {
     if (!state.open) return false;
     state.held = false;
+    if (!state.moved) { if (state.grabbed) close(); return false; }
     const h = state.highlight;
     if (h && !h.children) return commit(h);
     return false;
@@ -245,7 +272,7 @@ export function createInteraction({ host = document.body, signal, list = false }
 
   return {
     addProvider: (fn) => { providers.push(fn); return fn; },
-    open, release, close,
+    open, grab, release, close,
     get isOpen() { return state.open; },
     get isHeld() { return state.held; },
     /** Labels now on screen, in ring order then children: for checks and the HUD. */

@@ -105,9 +105,8 @@ Which list an item sits in is an estimate.
 - Jolts that restart bleeding or dislodge a tube. Nothing in the game produces a jolt yet.
 - Which way a patient visibly rolls is reasoned in the code, not yet seen on screen.
 
-### Airway and menu follow-ups
+### Airway follow-ups
 - A real suction recording and a gag sound.
-- A reopened menu needs two key presses to close, and reopens to the group, not the exact entry.
 - A bag-mask with a bad seal or head position should matter more. Partner technique as a trait.
 
 ### Living city (later)
