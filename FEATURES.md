@@ -36,6 +36,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - A windlass tourniquet by hand on a bleeding limb: wrap it between the wound and the body, pull the strap, wind the rod in circles and let go with it in its clip. A slack strap or the wrong place does not stop the bleeding.
 - A neck collar by hand: draw the chin support out to fit the neck, click to slide it round, then pull the strap. The wrong size or a strap too tight shows on the patient. Your partner can be told to hold the head, and the head moves if nobody does.
+- A vented chest seal by hand: wipe the wound dry with gauze, then press the seal over the hole and let go as the chest falls. On wet skin it slides, and laid on a breath in it traps air and comes away.
 - Splinting a deformed limb or a sprained ankle by hand: lay the padded splint so it reaches past the injury both ways, then tie it snugly above and below. A tie pulled too tight turns the skin below it pale.
 - IV lines by hand on either arm or leg: pick the catheter gauge, tie the band, swab, stick, thread and flush, with blown veins, rolled veins, arterial sticks and infiltration.
 - IO needles by hand at the shin, shoulder or breastbone: find the bone, drill until it gives, lift the driver off and flush.

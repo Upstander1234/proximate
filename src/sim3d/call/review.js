@@ -88,6 +88,7 @@ function sentence(e, pr) {
       if (e.id === "tq") return `You put a tourniquet on ${poss} ${SITE_NAME[e.site] ?? "limb"}.`;
       if (e.id === "cspine") return `You had your partner hold ${poss} head in line.`;
       if (e.id === "cCollar") return e.headMoved ? `You put a neck collar on ${obj}, and ${poss} head moved because nobody was holding it.` : `You put a neck collar on ${obj}.`;
+      if (e.id === "chestSeal") return `You put a vented chest seal on the wound on ${poss} chest.`;
       if (e.id === "splint") return `You splinted ${poss} ${e.site ?? "limb"}.`;
       if (e.id === "pack") return `You packed the wound on ${poss} ${SITE_NAME[e.site] ?? "body"} and held pressure on it.`;
       if (e.id === "gluc") return e.error ? "The sugar meter showed an error." : `You checked ${poss} blood sugar: ${e.mgdl} mg/dL.`;

@@ -71,6 +71,49 @@ const ITEMS = {
       check(`${scen}: it is not offered again`, !(await offered()).includes(`trauma_splint_${loc}`));
     }
   },
+  async seal() {
+    await onScene("openPneumothorax");
+    check("a chest seal is offered", (await offered()).includes("trauma_seal"), (await offered()).join(" "));
+    await run("trauma_seal");
+    await pg.waitForTimeout(1500);
+    // The hand starts off the hole: bring it over, with the button up.
+    const center = () => pg.evaluate(() => { const t = window.__proximate3d.trauma.tool; t.moves.state.x = 0; t.moves.state.y = 0; });
+    // Press and hold still, and let go with the chest falling or rising.
+    const lay = async (falling) => {
+      await center();
+      await pg.mouse.down();
+      await pg.waitForTimeout(500);
+      await pg.waitForFunction((falling) => {
+        const d = window.__proximate3d;
+        if ((d.patientRt.pres.breathPhase >= 0.4) !== falling) return false;
+        d.trauma.tool.grip(false); return true;
+      }, falling, { polling: 50 });
+      await pg.mouse.up();
+      await pg.waitForTimeout(400);
+    };
+    await lay(true);
+    check("laid on wet skin, it does not stay", !(await tool()).done && await given("chestSeal") === 0);
+    await center();
+    await pg.mouse.down(); await pg.waitForTimeout(250);
+    await drag([[60, 0], [-120, 0], [120, 0], [-120, 0], [120, 0], [-120, 0], [120, 0], [-60, 0]]);
+    await shot("seal-1-wiping");
+    await pg.mouse.up(); await pg.waitForTimeout(400);
+    let s = await tool();
+    check("wiping dries the skin and lays nothing", s.wiped === 1 && !s.done, JSON.stringify(s));
+    await center();
+    await pg.waitForTimeout(1500);
+    await shot("seal-2-in-hands");
+    await lay(false);
+    check("laid on a breath in, it comes away", !(await tool()).done && await given("chestSeal") === 0);
+    await lay(true);
+    s = await tool();
+    check("laid on wiped skin as the chest falls, it stays and is given once", s.done && await given("chestSeal") === 1, JSON.stringify(s));
+    await pg.waitForTimeout(1500);
+    await shot("seal-3-on");
+    await putDown();
+    await shot("seal-4-after");
+    check("it is not offered again", !(await offered()).includes("trauma_seal"));
+  },
   async collar() {
     await onScene("fall");
     const list = await offered();
