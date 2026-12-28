@@ -8,7 +8,8 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import CreditsScreen from "../components/CreditsScreen.jsx";
 import PartnerPick from "./menu/PartnerPick.jsx";
 import RigRear from "../components/RigRear.jsx";
-import { deleteSave } from "../saves.js";
+import { deleteSave, exportSave } from "../saves.js";
+import { importSaveFile } from "./menu/saveFiles.js";
 import { PATHS } from "../campaign/life.js";
 import { DISCLAIMER_KEY, seenDisclaimer, storySlots } from "./menu/frontDoor.js";
 import { DIFFICULTIES } from "../campaign/content/difficulty.js";
@@ -24,6 +25,7 @@ import { achievementRows } from "./shift/achievements3d.js";
 const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
 const StoryMode3d = lazy(() => import("./StoryMode3d.jsx"));
 const MedEd3d = lazy(() => import("./MedEd3d.jsx"));
+const DispatchCenter = lazy(() => import("../dispatch/ui/DispatchCenter.jsx"));
 
 /** What each certification level adds, under the Northwood scope (the 2D "Scope of practice" page). */
 function scopeTable(scope = getScope("northwood")) {
@@ -56,7 +58,12 @@ function Page({ children, onBack, title }) {
 
 function Disclaimer({ onDone }) {
   return (
-    <Page title="Before you start">
+    <Page title="Proximate">
+      <p className="mb-6 text-[17px] leading-relaxed text-[#D2D0C6]">
+        A fictional EMS game set in the city of Northwood. Run calls in 3D, or study with NREMT-style
+        practice questions. Free, in your web browser.
+      </p>
+      <h2 className="px-study-head mb-3">Before you start</h2>
       <div className="px-home-card p-5 text-[16px] leading-relaxed text-[#D2D0C6]">
         This is a training simulation, not medical direction. It does not replace certified EMS education,
         your local protocols, or your medical director's authority. Nothing here is a substitute for
@@ -151,6 +158,18 @@ function ScopePage({ onBack }) {
 function StoryPick({ onBack, onPlay }) {
   const [slots, setSlots] = useState(() => storySlots());
   const [path, setPath] = useState(null);
+  const [note, setNote] = useState("");
+  const importFile = async (e) => {
+    const input = e.target, file = input.files?.[0];
+    if (!file) return;
+    const text = await file.text().catch(() => "");
+    input.value = ""; // the same file can be picked again
+    const said = importSaveFile(text, (q) => confirm(q));
+    if (said) { setNote(said); setSlots(storySlots()); }
+  };
+  const exportButton = (s) => (
+    <button className="px-home-link text-[15px]" onClick={() => { if (!exportSave(s.id)) setNote("That save could not be read."); }}>Export</button>
+  );
   if (path) {
     return (
       <Page title="How hard is the world on you?" onBack={() => setPath(null)}>
@@ -178,6 +197,7 @@ function StoryPick({ onBack, onPlay }) {
                   <div className="font-semibold text-[#E8E6DD]">{s.name}</div>
                   <div className="text-[13px] text-[#9C9E93]">Day {s.day}{PATHS[s.path] ? `, ${PATHS[s.path].short}` : ""}{s.mode === "2d" ? ", last played in 2D" : ""}</div>
                 </button>
+                {exportButton(s)}
                 <button className="px-home-link text-[15px]" onClick={() => {
                   if (!confirm(`Delete "${s.name}"? This cannot be undone.`)) return;
                   deleteSave(s.id); setSlots(storySlots());
@@ -192,11 +212,24 @@ function StoryPick({ onBack, onPlay }) {
           <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Still in the opening chapters</h2>
           <div className="flex flex-col gap-2 mb-8">
             {slots.chapters.map((s) => (
-              <button key={s.id} className="px-home-card p-3 text-left font-semibold text-[#E8E6DD]" onClick={() => onPlay({ saveId: s.id })}>{s.name}</button>
+              <div key={s.id} className="px-home-card p-3 flex items-center justify-between gap-3">
+                <button className="text-left flex-1 font-semibold text-[#E8E6DD]" onClick={() => onPlay({ saveId: s.id })}>{s.name}</button>
+                {exportButton(s)}
+              </div>
             ))}
           </div>
         </>
       ) : null}
+      <div className="mb-8">
+        <label className="px-home-link cursor-pointer">
+          Import a save file
+          <input type="file" accept="application/json,.json" onChange={importFile} className="sr-only" />
+        </label>
+        <p className="text-[13px] text-[#9C9E93] mt-2">
+          Saves live in this browser. Export one to keep a copy, or to move it to another computer.
+        </p>
+        {note ? <p role="status" className="text-[14px] text-[#D4EE3C] mt-2">{note}</p> : null}
+      </div>
       <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">New story</h2>
       <button className="px-home-card p-4 text-left w-full mb-8 hover:border-[#9C9E93]" onClick={() => onPlay({ opening: true })}>
         <div className="font-semibold text-[#E8E6DD]">From the beginning</div>
@@ -222,7 +255,9 @@ const Loading = () => <div className="px-home min-h-screen p-8"><p className="px
 
 export default function StartMenu3d({ account = null, onStudy, startStory = null, startShift = false }) {
   // startStory: a story the 2D game handed over ("Continue in 3D"), opened straight away.
-  const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : startStory ? "story" : startShift ? "shift" : "title"));
+  // ?ecc on the web address goes straight to the dispatch center.
+  const first = () => (startStory ? "story" : startShift ? "shift" : new URLSearchParams(location.search).has("ecc") ? "dispatch" : "title");
+  const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : first()));
   const [story, setStory] = useState(startStory);
   const title = () => setScreen("title");
   const [scen, setScen] = useState(null);   // the one case picked in Medical Education Mode
@@ -230,7 +265,8 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
   const [level, setLevel] = useState("paramedic");
   useEffect(() => startPadMenus(), []); // a controller on these screens (ui/gamepad.js)
 
-  if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(story ? "story" : startShift ? "shift" : "title")} />;
+  if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(first())} />;
+  if (screen === "dispatch") return <Suspense fallback={<Loading />}><DispatchCenter onExit={title} /></Suspense>;
   if (screen === "credits") return <CreditsScreen onDone={title} />;
   if (screen === "settings") return <Settings onBack={title} />;
   if (screen === "how") return <How onBack={title} />;
@@ -256,6 +292,7 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
           <div className="mt-9 flex flex-wrap items-stretch gap-3">
             <button className="px-cta px-cta-go" onClick={meded}>Medical Education Mode</button>
             <button className="px-cta" onClick={() => setScreen("storyPick")}>Story Mode: Zero-To-Hero</button>
+            <button className="px-cta" onClick={() => setScreen("dispatch")}>Dispatch Center</button>
           </div>
           <p className="mt-3 text-[14px] text-[#9C9E93] max-w-xl">
             Medical Education Mode: pick any written case, or go on shift for calls one after another with a score at the end.

@@ -73,7 +73,7 @@ ok("the moving lanes give up the parking lanes", travelWidth("local", 11, 2) ===
   }
   for (const k of [...kinds, "yardTree", "shrub", "shed"]) {
     const pieces = propPieces({ k, v: 3, len: 9 });
-    ok(`${k}: has a shape made of finite numbers`, pieces.length > 0 && pieces.every((q) => (q.b ?? q.cyl ?? q.cone ?? q.tris.flat()).every(Number.isFinite)));
+    ok(`${k}: has a shape made of finite numbers`, pieces.length > 0 && pieces.every((q) => (q.b ?? q.cyl ?? q.cone ?? q.mesh?.p ?? q.tris.flat()).every(Number.isFinite)));
   }
 }
 

@@ -9,6 +9,7 @@ export const KEY_LIST = [
     ["Space", "Brake"],
     ["F", "Get out once stopped"],
     ["C", "Change view"],
+    ["Back seat", "Click the view to look around, hold Q on the patient to treat them"],
     ["Alt / Option", "Hold and move the mouse to look around"],
     ["Tab", "Hold for lights, siren, horn and your partner"],
     ["O", "Partner drives to the hospital, or take the wheel back"],
@@ -17,5 +18,6 @@ export const KEY_LIST = [
     ["H", "Radio the hospital, on the way in with your patient"],
     ["V", "On foot, hold to speak (turn on Push to talk in Settings)"],
     ["Enter", "On foot, type to the person you are looking at"],
+    ["Y / N", "Confirm or deny a spoken command"],
   ] },
 ];

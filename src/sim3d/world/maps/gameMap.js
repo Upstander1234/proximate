@@ -5,13 +5,15 @@ import { MIN_W as WALK_UP_MIN_W, MIN_D as WALK_UP_MIN_D } from "../walkUpPlan.js
 import { buildCityMap } from "./cityMap.js";
 import { SLICE_MAP } from "./sliceMap.js";
 import { walkWorld, planDoor } from "../doors.js";
+import { applyPlaces } from "../places/registry.js";
 
 // The seed of the drawing on the preview page (sim3d-map.html?map=city3d).
 const CITY_SEED = 1;
 const CALL_DISTANCE_M = 450; // [G] a short urban response from EMS 1
 const DOOR_LOOK_M = 150;     // [A] past doors.js's 40 m walk round the neighbors and their footprints
 
-export function gameMap(id = "city") {
+/** `place` (../places/registry.js) moves the call from the walk-up to that place. */
+export function gameMap(id = "city", place = null) {
   if (id === "slice") return { ...SLICE_MAP, callAddress: "slice-house1", hospitalId: "slice-hospital" };
   const map = buildCityMap({ seed: CITY_SEED });
   const node = new Map(map.nodes.map((n) => [n.id, n]));
@@ -50,5 +52,7 @@ export function gameMap(id = "city") {
   const quarterTurns = { s: 1, n: -1, e: 2, w: 0 }[home.face] ?? 0; // from the plan's -x to the face
   const { w, d, rot = 0 } = home.footprint;
   home.footprint = { ...(quarterTurns % 2 ? { w: d, d: w } : { w, d }), rot: rot + quarterTurns * (Math.PI / 2) };
-  return { ...map, callAddress: house.id, hospitalId: hospital.id, homeStation: home.id };
+  applyPlaces(map, new Set([house.id, home.id]));
+  const site = place ? map.sites[place] : null;
+  return { ...map, callAddress: site ?? house.id, callPlace: site ? place : null, hospitalId: hospital.id, homeStation: home.id };
 }

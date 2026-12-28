@@ -65,7 +65,8 @@ function kneelingSide(patient, wound, n, along) {
 
 /**
  * The skin over a wound: `at` the point, `n` straight out of the skin, `along` toward the head end
- * of that part, `side` toward the rescuer, `radius` of the limb (0 on the trunk). Null when the model has no such joint.
+ * of that part, `side` toward the rescuer, `radius` of the limb (0 on the trunk), and
+ * `room` the meters of a limb between here and the joint above. Null when the model has no such joint.
  */
 export function woundSite(patient, wound) {
   const j = patient.joints, dirOf = (node, d) => { node.computeWorldMatrix(true); return Vector3.TransformNormal(V(...d), node.getWorldMatrix()).normalize(); };
@@ -82,7 +83,8 @@ export function woundSite(patient, wound) {
     let n = reach.subtract(along.scale(Vector3.Dot(reach, along)));
     n = n.lengthSquared() < 1e-4 ? front : n.normalize();
     const core = Vector3.Lerp(top, low, t);
-    return { at: core.add(n.scale(depthFor(patient, wound, core, n, radius))), n, along, side: kneelingSide(patient, wound, n, along), core, radius };
+    return { at: core.add(n.scale(depthFor(patient, wound, core, n, radius))), n, along, side: kneelingSide(patient, wound, n, along), core, radius,
+      room: Vector3.Distance(top, core) };
   }
   const trunk = TRUNK[wound.loc];
   const node = trunk && j[trunk[0]];

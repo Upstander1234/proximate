@@ -11,12 +11,13 @@ export const REACH_M = 1.4; // [G] an arm and a half step from the middle of the
  * Each station: its anchor in local coords, and the room rectangle the player has
  * to be standing in, so nothing is used through a partition.
  */
-export function apartmentStations({ X, Z, dx, dz }) {
+export function apartmentStations({ X, Z, dx, dz, stations }) {
+  if (stations) return stations;   // a home with its own plan (./homePlans.js)
   const bedroom = { x0: -X, x1: dx, z0: -Z, z1: dz };
   const kitchen = { x0: X - 3.5, x1: X, z0: Z - 3, z1: Z };
   return {
     bed: { x: -X + 1.1, z: -Z + 1.2, reach: 1.6, room: bedroom },
-    stove: { x: X - 1.85, z: Z - 0.35, reach: REACH_M, room: kitchen },
+    stove: { x: X - 1.85, z: Z - 0.41, reach: REACH_M, room: kitchen },
     wardrobe: { x: -X + 1.6, z: dz - 0.4, reach: REACH_M, room: bedroom },
   };
 }

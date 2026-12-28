@@ -4,7 +4,8 @@ import { cprPush, CPR_RATE_PER_MIN, CPR_DEPTH_M, CPR_ARM_STRAIGHT, CPR_MAX_LEAN 
 import { WALK, WALK_CYCLE_M, SIT_IDLE, SIT_TALK, clipPose } from "../sim3d/people/clipPose.js";
 import { basePose } from "../sim3d/people/pose.js";
 import { legPoints, ANKLE_H, THIGH, LINK, legIK } from "../sim3d/people/legs.js";
-import { descent, stairCarryPose, carryHands, carryWrist, STEP_S, HIP_ABOVE_TREAD, TORSO_M, HAND_DROP_TORSO, CARRY_ARM_STRAIGHT, PALM_M, FOOT_CLEAR } from "../sim3d/people/stairCarry.js";
+import { standIdle, CLASP, BREATH_PER_MIN, BREATH_M, SHIFT_M, SHIFT_PERIOD_S, STANCE_M } from "../sim3d/people/standIdle.js";
+import { descent, stairCarryPose, stairBackPose, carryHands, carryWrist, footHands, FOOT_LEAN, FOOT_TRUNK, FOOT_SPAN, trunkLine, spineBendFor, STEP_S, HIP_ABOVE_TREAD, TORSO_M, HAND_DROP_TORSO, CARRY_ARM_STRAIGHT, PALM_M, FOOT_CLEAR } from "../sim3d/people/stairCarry.js";
 
 let pass = 0, fail = 0;
 const check = (name, ok, extra = "") => { if (ok) pass++; else { fail++; console.log(`FAIL ${name} ${extra}`); } };
@@ -319,6 +320,93 @@ check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 
   check("stair carry: the swing foot lifts off by at least the clearance", Math.max(...steps.map((st) => { const d = descent(st, flight), f = d[d.swing]; return f.up + flight.rise * (f.fwd / flight.run - 0.5); })) >= FOOT_CLEAR - 1e-9);
   check("stair carry: a flight of other proportions still reaches (a 7 inch riser on a 11 inch tread)", (() => { let w = 0; const fl = { rise: 0.178, run: 0.279 }; for (let st = 0; st < 10; st += 0.01) { const d = descent(st, fl); for (const side of ["L", "R"]) { const f = d[side]; w = Math.max(w, Math.hypot(f.up - d.root.up + ANKLE_H - HIP_ABOVE_TREAD, f.fwd - d.root.fwd)); } } return w < THIGH + LINK; })());
   check("stair carry: a flight too steep for the legs is caught by the reach check (the helper is two-sided)", (() => { const fl = { rise: 0.3, run: 0.2 }; let w = 0; for (let st = 0; st < 6; st += 0.01) { const d = descent(st, fl); for (const side of ["L", "R"]) { const f = d[side]; w = Math.max(w, Math.hypot(f.up - d.root.up + ANKLE_H - HIP_ABOVE_TREAD, f.fwd - d.root.fwd)); } } return w > THIGH + LINK; })());
+}
+
+{ // The rescuer at the foot end, facing up the flight and backing down it (stairBackPose). Reference: ceLw5yTkG8g, same document.
+  const flight = { rise: 0.19, run: 0.25 }, hipY = HIP_ABOVE_TREAD, spineY = 1.08 + (hipY - STAND_HIP);
+  // Legs: the same feet on the same treads, seen from the other side, so a foot that is behind the hips down the flight is ahead of the body.
+  let legErr = 0, worstReach = 0, early = 0, late = 0, seen = 0;
+  for (let st = 0; st <= 12; st += 0.035) {
+    const { pose, descent: d } = stairBackPose(st, flight);
+    for (const side of ["L", "R"]) {
+      const f = d[side], want = { y: f.up - d.root.up + ANKLE_H, z: -(f.fwd - d.root.fwd) };
+      const got = legPoints(hipY, 0, pose.a[`Thigh_${side}`][0], pose.a[`Shin_${side}`][0], 0).ankle;
+      legErr = Math.max(legErr, Math.hypot(got.y - want.y, got.z - want.z));
+      worstReach = Math.max(worstReach, Math.hypot(want.y - hipY, want.z));
+    }
+    const sw = d[d.swing], u = (st - Math.floor(st)) / 0.8;
+    if (u > 0 && u < 0.3) early = Math.max(early, sw.pitch);
+    if (u > 0.7 && u < 1) { late = Math.max(late, sw.pitch); seen++; }
+  }
+  check("stair back: the posed legs put each ankle on its target (z toward the chair)", legErr < 1e-6, legErr);
+  check("stair back: every foot target is within the leg's reach", worstReach < THIGH + LINK, worstReach.toFixed(3));
+  check("stair back: the swing foot reaches behind and lands toe first (toe down late in the step, little early)", late > 0.1 && late > 2 * early && seen > 10, `${early.toFixed(2)} early, ${late.toFixed(2)} late`);
+  check("stair back: the same pace as the carrier (the steps a minute are the descent's)", Math.abs(descent(2, { ...flight, back: true }).root.fwd - descent(2, flight).root.fwd) < 1e-12);
+  // Hands: on the foot bar at hip height, the trunk bent as the video's shoulders say.
+  const [pl, pr] = footHands(), { pose, lean } = stairBackPose(3, { hands: [pl, pr], ...flight });
+  const cs = Math.cos(lean), sn = Math.sin(lean);
+  const arm = (side) => {
+    const u = pose.a[`UpperArm_${side}`], m = side === "L" ? 1 : -1, ap = armPoints([u[0], u[1] * m, u[2] * m], pose.a[`LowerArm_${side}`][0]);
+    const back = (v) => [v[0] * m, v[1] * cs - v[2] * sn + spineY, v[1] * sn + v[2] * cs];   // the leaned spine frame, left arm, to the root frame
+    return { elbow: back(ap.elbow), hand: back(ap.hand) };
+  };
+  for (const side of ["L", "R"]) {
+    const { elbow, hand: palm } = arm(side), want = side === "L" ? pl : pr, shoulder = [(side === "L" ? 1 : -1) * SHOULDER[0], spineY + SHOULDER[1] * cs, SHOULDER[1] * sn];
+    const dir = palm.map((v, i) => v - elbow[i]), n = Math.hypot(...dir), wr = elbow.map((v, i) => v + (dir[i] / n) * (n - PALM_M));
+    const straight = Math.hypot(...wr.map((v, i) => v - shoulder[i])) / (0.26 + Math.hypot(...wr.map((v, i) => v - elbow[i])));
+    check(`stair back: the ${side} palm reaches the foot bar`, Math.hypot(...palm.map((v, i) => v - want[i])) < 0.015, Math.hypot(...palm.map((v, i) => v - want[i])).toFixed(3));
+    check(`stair back: the ${side} arm is as straight as the carrier's (0.90 to 0.97)`, straight >= 0.9 && straight <= 0.97, straight.toFixed(3));
+  }
+  check("stair back: the hands are on the bar a hand's breadth either side (0.36 to 0.48 m apart) at hip height", Math.abs(pl[0] - pr[0] - FOOT_SPAN) < 0.02 && FOOT_SPAN >= 0.36 && FOOT_SPAN <= 0.48 && Math.abs(pl[1] - hipY) < 0.05 && pl[2] > 0.3, `${(pl[0] - pr[0]).toFixed(3)} apart, ${(pl[1] - hipY).toFixed(3)} from hip height, ${pl[2].toFixed(2)} ahead`);
+  const line = trunkLine(lean) * 57.2958;
+  check("stair back: the hips-to-shoulders line is the measured 23 degrees from vertical (11 to 33 over the clip)", Math.abs(FOOT_TRUNK * 180 / Math.PI - 23) < 1e-9 && line > 11 && line < 33 && Math.abs(line - 23) < 1.5, `${line.toFixed(1)} deg`);
+  check("stair back: the spine bend that gives a line is the inverse of the line a bend gives (10 to 40 degrees, both ways)", [10, 20, 30, 40].every((deg) => Math.abs(trunkLine(spineBendFor(deg / 57.2958)) * 57.2958 - deg) < 1e-6) && trunkLine(0.3) < trunkLine(0.6));
+  check("stair back: the solved bend is the measured one for the hold made from it (the two agree)", Math.abs(lean - FOOT_LEAN) < 0.03 && stairBackPose(3, flight).lean === FOOT_LEAN, lean.toFixed(3));
+  // Two-sided: a bar further away takes more bend, a bar nearer takes less, and one out of reach stops at the cap without breaking.
+  const shift = (dz) => [[pl[0], pl[1], pl[2] + dz], [pr[0], pr[1], pr[2] + dz]];
+  const far = stairBackPose(3, { hands: shift(0.1), ...flight }).lean, near = stairBackPose(3, { hands: shift(-0.12), ...flight }).lean, out = stairBackPose(3, { hands: shift(1.5), ...flight });
+  check("stair back: a bar 10 cm further out takes more bend, 12 cm nearer takes less", far > lean + 0.03 && near < lean - 0.03, `${near.toFixed(2)} ${lean.toFixed(2)} ${far.toFixed(2)}`);
+  check("stair back: a bar out of reach stops at the bend cap and the pose stays finite", Math.abs(out.lean - 0.75) < 1e-9 && finite(out.pose), out.lean.toFixed(2));
+  check("stair back: the angles are sane and the trunk is bent forward", pose.a.Spine[0] > 0 && finite(pose));
+}
+
+{ // A clinician standing by (standIdle.js). Reference: docs/design/animation_reference/stand_idle.md
+  const ts = []; for (let t = 0; t < 56; t += 0.02) ts.push(t);
+  const lifts = ts.map((t) => standIdle(t).lift), hipX = ts.map((t) => standIdle(t).hips[0]);
+  let crossings = 0; for (let i = 1; i < lifts.length; i++) if (lifts[i - 1] < 0 && lifts[i] >= 0) crossings++;
+  check("stand idle: breathes 19 a minute (19 breaths in 60 s)", Math.abs(crossings - (BREATH_PER_MIN * 56) / 60) <= 1, `${crossings} in 56 s`);
+  check("stand idle: the shoulder line travels 1.5 cm a breath", Math.abs(Math.max(...lifts) - Math.min(...lifts) - BREATH_M) < 1e-3, ((Math.max(...lifts) - Math.min(...lifts)) * 100).toFixed(2));
+  const travel = Math.max(...hipX) - Math.min(...hipX), lo = Math.min(...hipX), hi = Math.max(...hipX);
+  check("stand idle: the weight goes over by the measured 5.7 cm", Math.abs(travel - SHIFT_M) < 1e-3, (travel * 100).toFixed(2));
+  const still = hipX.filter((x) => x < lo + 0.1 * travel || x > hi - 0.1 * travel).length / hipX.length;
+  check("stand idle: the hips are still most of the time (one move in a measured 13 s), not a sway", still > 0.6, still.toFixed(2));
+  check("stand idle: the move takes about 2 s", (() => { const k = ts.findIndex((t, i) => i && hipX[i - 1] < lo + 0.05 * travel && hipX[i] >= lo + 0.05 * travel); let n = 0; for (let i = k; i < ts.length && hipX[i] < hi - 0.05 * travel; i++) n++; return n * 0.02 > 1.4 && n * 0.02 < 2.6; })());
+  check("stand idle: both stances are inside the period", SHIFT_PERIOD_S > 8 && SHIFT_PERIOD_S < 20);
+  // Feet stay where they are through the shift: each ankle's sideways place is the hips' travel plus the thigh's own swing.
+  let ankleErr = 0;
+  for (const t of ts.filter((_, i) => i % 5 === 0)) {
+    const p = standIdle(t);
+    for (const [side, sgn] of [["L", 1], ["R", -1]]) ankleErr = Math.max(ankleErr, Math.abs(p.hips[0] + sgn * 0.088 + 0.815 * Math.sin(p.a[`Thigh_${side}`][2]) - sgn * STANCE_M / 2));
+  }
+  check("stand idle: the ankles stay 0.31 m apart and planted through the shift (within 3 mm)", ankleErr < 0.003, (ankleErr * 1000).toFixed(1));
+  check("stand idle: the soles stay flat (foot roll undoes the thigh's)", ts.every((t) => { const p = standIdle(t); return Math.abs(p.a.Foot_L[2] + p.a.Thigh_L[2]) < 1e-9 && Math.abs(p.a.Foot_R[2] + p.a.Thigh_R[2]) < 1e-9; }));
+  // The clasp: forward kinematics of the solved arms against the measured hands.
+  const q = standIdle(3), palms = hands(q), spineY = 1.08, want = CLASP;
+  for (const [i, side] of ["L", "R"].entries()) {
+    const m = side === "L" ? 1 : -1, u = q.a[`UpperArm_${side}`], ap = armPoints([u[0], u[1] * m, u[2] * m], q.a[`LowerArm_${side}`][0]);
+    const palm = [ap.hand[0] * m, ap.hand[1], ap.hand[2]], tgt = want[i], err = Math.hypot(palm[0] - tgt[0], palm[1] - tgt[1], palm[2] - tgt[2]);
+    check(`stand idle: the ${side} palm is on the clasp`, err < 0.02, err.toFixed(3));
+    const elbow = Math.PI + q.a[`LowerArm_${side}`][0], bend = (elbow * 180) / Math.PI;   // interior angle: a straight arm is 180
+    check(`stand idle: the ${side} elbow is bent 106 to 124 degrees (measured), within 10`, bend > 96 && bend < 134, bend.toFixed(0));
+  }
+  check("stand idle: the palms are 0.18 m or less apart (the wrists measured 0.41 shoulder widths)", Math.abs(palms[0][0] - palms[1][0]) < 0.3 && palms[0][0] > 0 && palms[1][0] < 0);
+  // Speaking: a hand comes out, the other stays; silent is the clasp.
+  const quiet = standIdle(2, { speaking: 0 }), talk = standIdle(2, { speaking: 1 });
+  const moved = (side) => Math.hypot(...hands(talk)[side === "L" ? 0 : 1].map((v, i) => v - hands(quiet)[side === "L" ? 0 : 1][i]));
+  check("stand idle: speaking brings one hand out by at least 15 cm and leaves the other", Math.max(moved("L"), moved("R")) > 0.15 && Math.min(moved("L"), moved("R")) < 0.01, `${moved("L").toFixed(2)} / ${moved("R").toFixed(2)}`);
+  check("stand idle: not speaking is the clasp whatever the time", [0, 1.3, 7.7].every((t) => Math.abs(hands(standIdle(t))[0][1] - hands(standIdle(0))[0][1]) < 1e-9));
+  check("stand idle: the head turns by the look it is given and no more", (() => { const a = standIdle(2).a.Head ?? [0, 0, 0], b = standIdle(2, { look: [0.1, 0.4] }).a.Head; return Math.abs(b[0] - a[0] - 0.1) < 1e-9 && Math.abs(b[1] - a[1] - 0.4) < 1e-9; })());
+  check("stand idle: every angle is sane", ts.filter((_, i) => i % 50 === 0).every((t) => finite(standIdle(t, { speaking: t % 2 < 1 ? 1 : 0, look: [0.1, -0.3] }))));
 }
 
 console.log(`verifyPeoplePose: ${pass}/${pass + fail} passed`);

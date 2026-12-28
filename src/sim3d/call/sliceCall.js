@@ -5,6 +5,7 @@
 // (the title states findings the crew has not seen yet).
 import { DynamicTexture, StandardMaterial, MeshBuilder, Color3, Vector3, VertexBuffer } from "@babylonjs/core";
 import { buildRoadGraph, route, tripPolyline } from "../traffic/traffic.js";
+import { clockHM } from "./callClock.js";
 import { MPH } from "../../world/units.js";
 
 
@@ -23,7 +24,7 @@ function nearestNode(map, x, y) {
  * closed: returns the edge ids nobody can drive (incident/domains/roads.js), or null.
  * Returns { state, update(dt, t, amb), dispatchNow(), log }.
  */
-export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null }) {
+export function createSliceCall(scene, { map, scenario, address, mdtMesh = null, dispatchAt = 15, audio = () => null, radio = () => null, roadLine = false, closed = () => null, startHour = 14 }) {
   const g = buildRoadGraph(map);
   const bld = map.buildings.find((b) => b.id === address);
   const node = map.nodes.find((n) => n.id === bld.node);
@@ -125,7 +126,7 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
     c.font = "bold 16px sans-serif"; c.fillStyle = "#CFE8F0";
     const status = { available: "AVAILABLE", enroute: "EN ROUTE", onScene: "ON SCENE" }[state.phase];
     c.fillText(`MEDIC 1   ${status}`, 10, 20);
-    c.fillText(clock(state.t), W - 70, 20);
+    c.fillText(clockHM(startHour, state.t), W - 70, 20);
     if (state.phase === "available") {
       c.font = "18px sans-serif"; c.fillStyle = "#7FA8B4"; c.fillText("No active call", 20, 70);
     } else {
@@ -166,7 +167,6 @@ export function createSliceCall(scene, { map, scenario, address, mdtMesh = null,
 }
 
 const fmt = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
-const clock = (t) => { const s = Math.floor(t) + 14 * 3600; return `${String(Math.floor(s / 3600) % 24).padStart(2, "0")}:${String(Math.floor(s / 60) % 60).padStart(2, "0")}`; };
 function wrap(c, text, x, y, w, lh) {
   let line = "";
   for (const word of text.split(" ")) {

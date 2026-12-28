@@ -154,13 +154,14 @@ const house = interiorLayout("residence", 8, 8);
 const rooms = house?.rooms ?? {};
 for (const key of PLAYABLE) {
   const st = STAGING[key];
+  if (st.place) continue; // staged somewhere else: verifyPlaces3d.mjs
   ok(POSTURES.has(st.posture), `${key}: a posture the call house can stage (${st.posture})`);
   ok(st.room in rooms && st.bystander.room in rooms, `${key}: its rooms are rooms of the house`);
   ok(!st.painAt || ["chest", "abdomen", "head"].includes(st.painAt), `${key}: pain where the body can show it`);
   ok(!/\u2014/.test(st.complaint + st.bystander.label), `${key}: no em dash in its text`);
 }
-for (const key of [...CH1_CALL_POOL, ...JOBS.ift.calls.filter((k) => k !== "deliriumFluctuating")]) ok(PLAYABLE.includes(key), `${key} plays in 3D`);
-ok(!PLAYABLE.includes("deliriumFluctuating"), "the nursing home call waits for a care home to stage it in");
+for (const key of [...CH1_CALL_POOL, ...JOBS.ift.calls]) ok(PLAYABLE.includes(key), `${key} plays in 3D`);
+ok(STAGING.deliriumFluctuating.place === "careHome", "the nursing home call is staged in the care home");
 
 // Each new call: the engine builds the patient, they can talk, and the person with them defers.
 const NEW = ["chronicBackPain", "testicularTorsion", "hyperkalemiaMissedDialysis", "hypothyroidSluggish", "copdExacerbationCall",

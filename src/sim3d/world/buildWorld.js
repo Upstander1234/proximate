@@ -15,9 +15,12 @@ import { isWater } from "./maps/region.js";
 import { VertexData, CreateBoxVertexData, Matrix, MeshBuilder, Mesh, Vector3, Color3, PhysicsAggregate, PhysicsShapeType, TransformNode, DynamicTexture, StandardMaterial } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 import { worldUVs, surfaceTints } from "../render/surfaces.js";
+import { dressFoliage } from "../render/foliage.js";
+import { treePieces } from "./trees.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
 import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
 import { buildWalkUp } from "./walkUp.js";
+import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
 import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
 import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
 import { slabRuns } from "./sidewalkCut.js";
@@ -89,6 +92,10 @@ const MERGE_TILE = 120, COL_TILE = 60, COL_ON = 170, COL_OFF = 230, SIGN_ON = 13
 // the rest are built nearest first, a few per pass, so crossing a chunk edge does not stall.
 const BRIDGE_LIFT = 0.2; // m: deck top above the ground, clear of the 0.15 m water surface
 export const CHUNK = 2 * MERGE_TILE, GEO_MARGIN = 60, GEO_DROP = 180, GEO_PER_PASS = 3; // m, m, m, chunks
+// Ground, paint, flat roofs and poles are a few triangles a tile, so they are merged a whole chunk
+// at a time: a quarter of the draw calls, for next to nothing culled less finely.
+const FLAT = /^(asphalt|sidewalk|curb|white|yellow|intersection|apron|roof_flat|roof_metal|pole)$/;
+const tileKey = (key, x, z) => { const t = FLAT.test(key) ? CHUNK : MERGE_TILE; return `${key}|${Math.floor(x / t)},${Math.floor(z / t)}`; };
 // The planning grid behind the per-building streams (fit-outs, signs): a query looks at nearby
 // cells only, so a pass costs the same in a 100 km^2 city as in this one.
 const CELL = 120; // m
@@ -115,6 +122,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (!mats.has(key)) {
       const m = toonMaterial(scene, `w_${key}`, hex(h), { ...(lightDir ? { lightDir } : {}), alpha: key === "pane" ? 0.25 : 1 });
       m.zOffsetUnits = LAYER_DEPTH[key] ?? 0;
+      // Window glass seen from the street mirrors the sky more than it shows its own color.
+      if (key === "glass") { m.metallic = 0.7; m.roughness = 0.04; }
       mats.set(key, m);
     }
     return mats.get(key);
@@ -123,12 +132,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // trim...) whatever the paint, so a street of differently painted houses is one draw call.
   // [A] roughness and metalness for the class of surface (glassy curtain wall, galvanized metal).
   const FAMILY = /^(bld_|roof_|fx_)/;
-  const FAMILY_RESPONSE = { bld_curtain: [0.12, 0.6], bld_metal: [0.45, 0.45], roof_metal: [0.45, 0.45], fx_metal: [0.42, 0.55], fx_trim: [0.6, 0], bld_tile: [0.35, 0] };
+  const FAMILY_RESPONSE = { bld_curtain: [0.12, 0.6], bld_metal: [0.45, 0.45], roof_metal: [0.45, 0.45], fx_metal: [0.42, 0.55], fx_trim: [0.6, 0], fx_glass: [0.06, 0.75], bld_tile: [0.35, 0] };
   const VM = (key) => {
     if (!mats.has(key)) {
       const m = toonMaterial(scene, `w_${key}`, null, { vertexColors: true });
       const r = FAMILY_RESPONSE[key];
       if (r) { m.roughness = r[0]; m.metallic = r[1]; }
+      dressFoliage(scene, key, m);
       mats.set(key, m);
     }
     return mats.get(key);
@@ -144,7 +154,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const buckets = new Map();
   const add = (mesh, key, h) => {
     mesh.material = M(key, h); // no parent yet: reparenting thousands of boxes is quadratic
-    const k = `${key}|${Math.floor(mesh.position.x / MERGE_TILE)},${Math.floor(mesh.position.z / MERGE_TILE)}`;
+    const k = tileKey(key, mesh.position.x, mesh.position.z);
     (buckets.get(k) ?? buckets.set(k, []).get(k)).push(mesh);
     return mesh;
   };
@@ -153,7 +163,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const boxes = new Map(); // bucket -> { key, hex, positions, normals, indices }
   const unit = CreateBoxVertexData({ size: 1 });
   function batchBox(cx, cy, cz, w, h, d, rotY, key, hex) {
-    const k = `${key}|${Math.floor(cx / MERGE_TILE)},${Math.floor(cz / MERGE_TILE)}`;
+    const k = tileKey(key, cx, cz);
     let b = boxes.get(k);
     if (!b) boxes.set(k, b = { key, hex, positions: [], normals: [], indices: [] });
     const c = Math.cos(rotY), s = Math.sin(rotY), base = b.positions.length / 3;
@@ -245,7 +255,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const ground = MeshBuilder.CreateGround("ground", { width: W + 400, height: H + 400 }, scene);
   ground.position.set(W / 2, 0, H / 2);
   ground.material = M("ground", PALETTE.ground); ground.parent = root; ground.checkCollisions = true;
-  worldUVs(ground);
+  // What is drawn is cut into pieces about 100 m across: two triangles across the whole region lose so much
+  // depth precision that the grass shows through floors millimeters above it. Walking still collides with the
+  // two-triangle one, which is not drawn.
+  const turf = MeshBuilder.CreateGround("turf", { width: W + 400, height: H + 400, subdivisions: Math.ceil((Math.max(W, H) + 400) / 100) }, scene);
+  turf.position.copyFrom(ground.position); turf.material = ground.material; turf.parent = root; turf.isPickable = false;
+  worldUVs(turf);
+  ground.isVisible = false;
   if (colliders) new PhysicsAggregate(ground, PhysicsShapeType.BOX, { mass: 0 }, scene).shape.filterMembershipMask = 1;
 
   // Undirected roads.
@@ -522,13 +538,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     // [G] about one tree to 400 m^2, thinner on a paved plaza.
     const n = Math.min(120, Math.round((w * d) / (bld.park === "plaza" ? 800 : 400)));
     for (let i = 0; i < n; i++) {
-      const p = scatter(), tall = 2.4 + rnd() * 1.4, spread = 1.5 + rnd();
-      if (inBuilding(p.x, p.y, spread)) continue;
-      const trunk = MeshBuilder.CreateCylinder("trunk", { diameter: 0.35, height: tall, tessellation: 6 }, scene);
-      trunk.position.set(p.x, tall / 2, p.z); add(trunk, "trunk", "#6B4F38");
-      const crown = MeshBuilder.CreateIcoSphere("crown", { radius: spread, subdivisions: 1 }, scene);
-      crown.position.set(p.x, tall + 1.2, p.z); add(crown, "leaf", "#4E7A45");
-      deferBox("scol_tree", p.x, 1, p.z, 0.35, 2, 0.35, 0);
+      const p = scatter(), spread = 1.5 + rnd();
+      if (inBuilding(p.x, p.z, spread)) continue;
+      plantTree(p.x, p.z, rnd);
     }
   }
 
@@ -1075,6 +1087,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const api = buildWalkUp({ scene, toW, rotY, parent: root,
         material: (key, h) => M(key, h ?? PALETTE.interior),
         collide: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) cols.push(c); return c; },
+        // Solid for things that fall (physics.js), not for the walker, whose feet have their own surface there.
+        solid: (n, ...rest) => { const c = staticBox(`${n}_${id}`, ...rest); if (c) { c.mesh.checkCollisions = false; cols.push(c); } return c; },
+        // A collider the game has moved: the camera reads the mesh, the physics body has to be laid again.
+        moved: (c) => {
+          c.agg.dispose(); c.mesh.computeWorldMatrix(true);
+          c.agg = new PhysicsAggregate(c.mesh, PhysicsShapeType.BOX, { mass: 0 }, scene);
+          c.agg.shape.filterMembershipMask = 1;
+        },
       }, layout.walkUp);
       api.node.parent = root;
       walkUps.set(id, api);
@@ -1090,9 +1110,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     // tile or a stockroom slab laid over the main floor does not fight it.
     layout.floors.forEach((f, i) => {
       const w = f.x1 - f.x0, d = f.z1 - f.z0;
-      const m = MeshBuilder.CreateBox("floor", { width: Math.max(0.1, w - 0.08), height: FLOOR_TOP + i * 0.0015, depth: Math.max(0.1, d - 0.08) }, scene);
+      // A place's patches stand higher and further apart (./places/registry.js).
+      const top = PLACE_LAYOUTS[layout.plan] ? PLACE_FLOOR + (i - layout.floors.length + 1) * 0.008 : FLOOR_TOP + i * 0.0015;
+      const m = MeshBuilder.CreateBox("floor", { width: Math.max(0.1, w - 0.08), height: top, depth: Math.max(0.1, d - 0.08) }, scene);
       const c = toW((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2);
-      m.position.set(c.x, (FLOOR_TOP + i * 0.0015) / 2, c.y); m.rotation.y = rotY;
+      m.position.set(c.x, top / 2, c.y); m.rotation.y = rotY;
       ctx.emit(m, `floor_${f.mat}`, FLOOR_MAT[f.mat] ?? PALETTE.interior);
     });
     // The call address is furnished by hand (furnish.js); every other building gets its plan's pieces.
@@ -1453,14 +1475,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       }
     }
   }
-  function tree(x, z, rnd) {
-    const tall = 2.4 + rnd() * 1.4, spread = 1.5 + rnd() * 1.5;
-    if (inBuilding(x, z, spread)) return;
-    const trunk = MeshBuilder.CreateCylinder("trunk", { diameter: 0.35, height: tall, tessellation: 6 }, scene);
-    trunk.position.set(x, tall / 2, z); add(trunk, "trunk", "#6B4F38");
-    const crown = MeshBuilder.CreateIcoSphere("crown", { radius: spread, subdivisions: 1 }, scene);
-    crown.position.set(x, tall + 1.2, z); add(crown, "leaf", "#4E7A45");
+  /** A park or woodland tree, built with its chunk and lighter than a street's: seen from far off. */
+  function plantTree(x, z, rnd) {
+    const kind = ["maple", "maple", "zelkova", "pear", "pine"][Math.floor(rnd() * 5)];
+    colored.add(treePieces(kind, rnd, { s: 0.85 + rnd() * 0.4, lod: true }), { x, y: z }, rnd() * Math.PI * 2);
     deferBox("scol_tree", x, 1, z, 0.35, 2, 0.35, 0);
+  }
+  function tree(x, z, rnd) {
+    if (!inBuilding(x, z, 1.5 + rnd() * 1.5)) plantTree(x, z, rnd);
   }
 
   /** Merge what the jobs just made, per material and tile, to keep draw calls low. */
@@ -1621,7 +1643,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       ensure: (id) => fitOut(id),
       release: (id) => (pinned.has(id) || kept.has(id) ? false : releaseFitOut(id)),
       keep: (id) => { kept.add(id); return fitOut(id); },
-      pin: (id) => { pinned.add(id); return fitOut(id); },
+      // A place's call draws its own furniture, so a fit-out already up with the plain pieces is redone.
+      pin: (id) => { pinned.add(id); if (PLACE_LAYOUTS[plans.get(id)?.layout.plan]) releaseFitOut(id); return fitOut(id); },
       unpin: (id) => pinned.delete(id),
       streamTo,
       get active() { return [...built.keys()]; },

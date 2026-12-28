@@ -15,27 +15,33 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The bathroom mirror cabinet swings open onto shelves stocked with what each call says is in it.
 - The light switches on the walk-up's stairs and landings work the light for that floor.
 - Patient lying or sitting where the call says, in the recovery position when rolled, with gloves, dark rooms and a loose needle that can stick you.
+- Police: sent with calls where somebody may hurt the crew, or asked for on the radio; a patrol car pulls up and two officers walk up to the flat. Going in ahead of them on an unsafe scene can interrupt your work.
 - Loose needles, lancets and broken glass where the case supports them; eye protection stops vomit reaching your eyes; wash at a tap and report by radio or in the handoff, and the debrief and score show what was done.
 - Skin color, cyanosis and capillary refill can be judged only when enough light reaches the patient where they lie; breathing, sounds and touch still come through in the dark.
 - Sitting a patient forward sits them up on screen, and you can lay them back down.
 - The walk-up has an armchair for the chair calls, and the swollen-leg call sits on the couch with the leg up.
 
 ### Hands-on care
+- Your own forearms come up from the bottom of the view at adult size, the cuffs cover the glove's edge, and the kneeling close-ups sit at a working distance.
 - Gloves, rouse, look, pupils, head tilt and jaw thrust.
 - Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
+- A windlass tourniquet by hand on a bleeding limb: wrap it between the wound and the body, pull the strap, wind the rod in circles and let go with it in its clip. A slack strap or the wrong place does not stop the bleeding.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
 - Skin exam you can see on the patient: blue lips and nail beds, pale or flushed skin, sweat.
 - Face, arm and speech stroke check done by the patient in front of you: a crooked smile, a drifting arm, slurred words.
 - A monitor for ECG, oxygen saturation and cuff pressure.
+- A 12-lead with your own hands: ten stickers placed by mouse or finger, ribs found by feel, and a printed tracing that records from wherever you put them (swapped or misplaced wires show).
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 
 ### People
+- People at places: a clerk behind the counter in every shop (sometimes with a customer), a triage nurse and another nurse in each general hospital. Shops are an open floor with a counter and stocked shelves, and staff look up when you come close.
 - A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
 - The person who called remembers you the next time you take that call: one who trusts you says so, starts calmer and is not afraid you will bring the police, and one you left unanswered is quicker to crowd you. Settings, Game, "People remember you" turns it off.
+- Passers-by react: at an on-scene call some stop to watch, some film it on their phones and some walk off. Drive past one too fast and they jump back, shout if the siren is off and give the truck room; with "People remember you" on, the town stays wary until a patient reaches hospital.
 - Choose your partner on the 3D start menu before a Medical Education call: Sam, Mateo or Ama, who differ in experience, pace, how soon they speak up and looks. The choice is remembered.
 - Talk to your partner from the cab seat; they gesture while they answer.
 - The partner says each order back aloud, including ones picked from the menu, asks "Say again?" when they cannot place what you said, and holds off when told not to do something.
@@ -43,15 +49,20 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
 - When you reach them, the family member tells you what they saw change while you drove (breathing, waking or passing out, shaking, being sick, color), or that nothing has that they can tell.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
+- Voice commands on the 3D call with hold to talk: order your partner by name ("Sam, check a sugar"), or say what your own hands should do ("give naloxone") and then "confirm" or "deny" (Y or N).
+- Hands-free voice commands, off by default (Settings, Controls): the same commands off an open microphone, in browsers with speech recognition.
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
+- The patient care report carries the dispatch times and odometer readings, and you add patient contact time, crew, your signature and the hospital's receiving signature. They are audited with the narrative. Check the time on your watch.
+- Declaring death: feel for a carotid pulse; when there is none, record the death (time off your watch, what you found, your signature). It is audited after filing, and pronouncing someone with a pulse is scored as the failure it is.
 - Refusal of care: when a patient refuses, a form to fill in (orientation, risks explained, patient, witness and crew signatures). It is audited after filing against what was actually asked and true at the signature, and the call ends on scene with no transport.
 - A shift score with a grade after each call.
 - Pick how you review a call: a debrief in plain sentences, a timeline replay that steps through the call with the readings you had at each moment, or a story with no score (on the review screen, or Settings, Game, Call review).
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
 ### Menu and controls
-- Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own.
+- Achievements in 3D: calls and shifts unlock them, a message says so, and the start menu has an Achievements screen. Medical Education Mode counts per browser; a story also keeps its own. EMS Station 1 has an awards board in the day room with a plate for each one earned.
+- Story saves can be exported to a file and imported from the Story Mode screen.
 - Weather in settings (clear, rain, fog, snow, heat): the sky and light change, fog shortens the view, rain and snow fall outdoors, rain can be heard, the truck grips less on a wet or snowy road and a partner at the wheel drives slower.
 - Call speed in settings (0.5x to 4x): how fast the patient changes. Walking and driving keep their own pace.
 - A game controller on desktop does the whole 3D game: walk, look, drive (right trigger gas, left trigger brake and reverse), the interaction menu, close-up hand work, pause and the 3D menus. Typing and the 2D controls panel still need the mouse and keyboard. The pause menu lists the buttons once a controller is connected. Checked with a simulated controller, not yet a real one.
@@ -76,6 +87,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The hospital's ambulance bay has a concrete apron and a flat canopy with a red fascia over the spot where the ambulance stops.
 - At the receiving bay, standing by the hospital's bed offers raise, lower, rails and "Slide the patient across". The slide follows the bed's own rules (brake, rails, height gap, staff with free hands), and the crew cannot clear while the patient is still on your cot. Once across, the patient lies on the hospital's bed. A move the team had to strain through gets a remark from them.
 - The Zero-To-Hero corner diner story screen has a modeled 3D room (windows onto the street, red booths, counter with display cases, stools), ready for the story frame to plug in through `storyScene("diner")`.
+- Building fires with smoke: a fire grows with its fuel and windows, climbs floor to floor and can be put out with water. Flames show at the windows, a smoke column leans with the wind, smoke indoors cuts how far you can see, and burned windows stay black. Add `&fire` to a `?3d` address to start one near you (`&fire=<building id>` picks the building).
 
 ## Testing
 
@@ -114,11 +126,26 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero response_windshield story screen has a modeled 3D room (ambulance cab (dash, wheel, pillars, headliner) looking down a 12 m avenue with traffic, lamps, trees and the lead ambulance).
 - The Zero-To-Hero campus_map story screen has a modeled 3D room (aerial campus diorama: two-story brick halls, quad lawn, student center, dorm, two parking lots with marked stalls and cars, cross street).
 - The Zero-To-Hero town_map story screen has a modeled 3D room (aerial town diorama: 12 m street grid with 70 x 55 m blocks, mid-rise brick and cream buildings, stadium, pond, training center with ambulance, trees and cars).
+- The apartment story room is dressed with CC0 Poly Haven furniture (bedside table and lamp, dining table and chairs, shelves, plant), credited on the credits screen.
+- The dorm room story scene is dressed with CC0 Poly Haven models (office desk, lamp, stool, plant, moving boxes).
+- The library story scene has real school chairs and arm desk lamps from Poly Haven (CC0); `polyhaven()` now shares repeated models so they cost little.
+- The coffee shop story scene has Poly Haven (CC0) pedestal tables, wooden chairs and a potted plant at real size.
+- The bar story scene has Poly Haven (CC0) bar stools at the counter and high tables.
+- The diner story scene has Poly Haven (CC0) counter stools.
+- The ED hallway story scene has a Poly Haven (CC0) wheelchair and first aid box at real size.
+- The station breakroom story scene has a Poly Haven (CC0) sofa, table, chairs and television at real size.
+- The portable monitor/defibrillator has a modeled case (Blender: rounded body, rubber bumpers, handle, knob, keys, pouch) in the 3D call; the screen and cables are unchanged.
+- Thrift store: CC0 register, radio, armchair, rocking chair and basket
+- Station office: CC0 plants, kettle, chair and steel shelf
+- Station training room: CC0 plastic chairs at the tables
+- EMS station bay: CC0 tool cart, toolbox, extinguisher, first aid box and day room armchair
+- The rec center story scene has modeled gym equipment at real size: treadmills with consoles and rails, a power rack with a loaded barbell, a dumbbell rack, a bench, kettlebells and mats (`tools/blender/gym_kit.py`).
 
 ## 3D world
 
 - One shared incident state for the world, medical and agency sides (`src/incident/`): closed roads, every agency's units and the casualties bound for each hospital. The 3D call records its unit and patient there, and its GPS and a driving partner go round closed roads (nothing closes a road yet).
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
+- Bags and the monitor have weight: set down, they drop the last bit and rest on the floor or the stairs, fall if what held them is moved, and can be stacked. The stretcher stays on the ground under its wheels and drops off a curb.
 - One scale everywhere: one unit is one meter. House kitchens and bathrooms, camp tents and the hospital's ambulance bay canopy stand at real sizes.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
 - Places and city streets have their own names: no near-duplicate places (one market, one cafe of each name), no generic ones like "Bistro" or "Home Town", and no bare "Lane" or "Larch Street 1" streets.
@@ -126,15 +153,22 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
 - Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
+- Trees with bark trunks, limbs and leafy crowns: several broadleaf shapes, pines in yards and parks, palms along some Los Angeles streets, and leafy shrubs.
+- Sidewalks are poured concrete squares with tooled joints.
+- Windows mirror the sky, many with blinds or curtains, and towers are glazed from the lobby up.
 - On a computer at 600 m render distance or more, trees, lamps and parked cars appear about 280 m out (trim 240 m, signs 220 m), so they no longer pop in close ahead.
+- Faster frames at the default graphics: shadows are drawn only for what can fall in view of each shadow map (about nine tenths fewer shadow draw calls, same picture).
 - Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
+- The Type III ambulance outside has real detail: compartment doors, chrome and diamond plate, rear chevrons, "NORTHWOOD EMS" lettering, and warning lamps that flash in their own colors.
 - Pushing the stretcher: it comes round at the pace of the person holding it, stops at walls and the ambulance with its whole frame, slides along them, can always be pulled back, and is slower with a patient on it.
 - Sound of rooms, streets and footsteps, lighting by time of day.
 - The city makes noise around you: cars a block away, horns, birds in the day and crickets at night, talk near shops, dogs, clanks in the industrial blocks, wind, and now and then a far-off siren. What you hear depends on the district and the hour, and it is quieter indoors and in the cab. All synthesized, and the engine and street volume setting controls it.
 - The radio sounds like a radio: the page and the hospital's reply come with static and squelch, other units break in now and then, and sometimes two key over each other. All synthesized.
 - Partly cloudy daytime sky from a photograph, with smooth haze at the horizon (no smeared reflection).
-- Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits, including doctor coats, nurse scrubs, flight suit, hi-vis jacket, wildland firefighter, chef whites and work shirt.
-- Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video. A person carrying a stair chair down a flight: feet landing on the treads at 45 steps a minute, arms nearly straight to the handle (the body only; the chair is not in the call yet).
+- Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits, including doctor coats, nurse scrubs, flight suit, hi-vis jacket, wildland firefighter, chef whites, work shirt, police uniform, parkas, raincoats, leather jacket, dresses, ao dai, sports wear and scrubs with hijab.
+- Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video. The partner standing by is no longer a statue: hands clasped low, breathing 19 a minute, a slow shift of weight, turning to face you, looking at you and gesturing when they speak (measured from a reference video). A person carrying a stair chair down a flight: feet landing on the treads at 45 steps a minute, arms nearly straight to the handle; and the rescuer at the foot end, bent over, facing the chair and backing down the flight (the bodies only; the chair is not in the call yet).
+- Visiting Northwood Credit Union on foot in the story, or choosing to visit it from the week screen, opens a 3D lobby with a cash machine, teller and loan desk. Each screen shows your money, savings and loans, and the bank's actions are done there (click a station or press 1, 2 or 3).
+- Cedar Court Care Home, a one-story nursing home in the city (lobby, day room, nurses' station, corridor with handrails, resident rooms). The nursing home transfer call now happens there, with the patient in a wheelchair and an aide with them.
 
 ## Phone and iPad
 
@@ -149,16 +183,19 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - The diner collapse CPR is played in 3D in the story: the man on the floor of the modeled diner, your hands on his chest, Dana across from you. Mouse or Space. The first aid course's hands-on check is in 3D too: a manikin on the floor among the library tables, Dana teaching.
 - Every Zero-To-Hero chapter line is written (chapters 2 to 10), replacing the placeholders.
+- Chapter scenes are in 3D: the dialogue plays in the place's modeled room (classroom, patrol station, station office, dorm, quad and the rest), with the people who speak standing in it, in uniform at work. Whoever is talking moves and the others turn toward them.
 - Every story location has a place in the city.
 - Northwood Motors and Riverside Cycles are 3D rooms: click a car or bike to look it over, then buy, finance or sell it there.
 - The garage is a 3D room at your apartment: your own car and bike stand in it, and a board on the wall shows the license, passes, parking tickets and car loan.
 - PATROL calls happen at student houses by University Hill, a different one from page to page, and the county crew takes over even when a tree or parked car holds their truck short.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
 - One save shared with the 2D game, and a written review after a shift.
-- The phone, shops, car dealer, garage, job and course boards and story minigames open over the 3D city on the same save (the 2D screens for now).
+- The phone is a 3D handset held in your hand over the city, with the same apps and save as before. P opens it; P or Esc puts it away.
+- Shops, car dealer, garage, job and course boards and story minigames open over the 3D city on the same save (the 2D screens for now).
 - Story screens at the diner, coffee shop, grocery and library show a modeled 3D room behind them.
 - A new story can start at the opening chapters from the 3D menu, and a story saved partway through them continues there.
 - Getting dressed and clothes shopping are 3D: your own body in the bedroom, the thrift store or the mall, clothes on rails that you click to put on or try on, then buy. Shopping online keeps the same room with its order list.
+- Your home is in the building of your story's housing: the one bedroom apartment from the opening, then a studio, dorm room, rented room, friend's couch or your parents' house after a move.
 
 ## 2D game
 
@@ -191,6 +228,19 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - EMT-B practice questions with spaced repetition, adaptive exams, lectures, daily challenge, Medicdle and question submissions.
 - Medicdle is explained in one line where players first meet it, and its contribution tab reads "Submit a Case".
+
+## Search and link previews
+
+- The front page has a title, description, canonical address, sitemap, structured data and a link preview image (`public/social-card.png`). The first-visit screen names the game and says what it is, so a search engine reads more than the notice.
+
+## Dispatch
+- The 911 caller (`src/dispatch/caller/`): typed free-text interview with a caller who has a relation to the patient and a temperament, gives up only what is asked, can misread breathing, guess an age or give a wrong house number, may need asking twice, can hang up and be rung back, and notices the patient getting worse. What they claim lands on the call and the incident. Test: `src/scripts/verifyDispatchCaller.mjs`.
+- Calls that come out of the city (`src/dispatch/generate/`): the district, call type and address follow population, hour, weather and what each building is used for, at a city-sized call rate. Every written case can be raised.
+- City calls ring into the dispatch center with a patient, a caller (who they are, how well they talk, how well they know where they are), a phone location fix, second callers on road crashes and calls for world fires, up to six lines at once. Test: `src/scripts/verifyDispatchCalls.mjs`.
+- Resource recommendations follow what has been reported (not breathing, violence, traffic, trapped, several patients) and say what to add as news comes in. Units are ranked by arrival time, capability and what the rest of town loses; a shortage is named, with a BLS stopgap, units that can be turned round and mutual aid. The dispatcher can send anything. Test: `src/scripts/verifyDispatchResources.mjs`.
+- A recommendation lists the hospitals by drive time, those equipped for the report first (trauma, stroke, cardiac, children).
+- The shift has a time of day and weather (`createDispatch({ startHour, weather })`): rush hour, rain and fog slow every drive and ETA, less for lights and siren.
+- Dispatch Center on the start menu (`src/dispatch/ui/`): a 3D room with a video wall and your console, and a workstation with the phone lines and interview, CAD incident list, record and timeline, unit recommendations and assignment, a live map of the city and its units, the unit roster and the radio. F2 answers, F4 holds, F8 saves the incident, F9 sends the units, Esc looks around the room. Test: `src/scripts/verifyDispatchUi.mjs`.
 
 ## Repo
 

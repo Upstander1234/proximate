@@ -19,4 +19,5 @@ export function showAchievements(names, doc = document) {
   }
   doc.body.append(box);
   setTimeout(() => box.remove(), SHOWN_MS);
+  doc.dispatchEvent?.(new CustomEvent("proximate:achievements")); // the station board redraws
 }

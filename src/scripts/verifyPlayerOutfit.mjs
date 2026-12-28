@@ -4,7 +4,7 @@
 // with the body's shape keys; the player models' hide2 cover mask; the id lists; the wardrobe and uniform rules.
 //   node src/scripts/verifyPlayerOutfit.mjs
 import fs from "node:fs";
-import { MORE_OUTFITS, MORE_INDEX, BASE_OUTFITS, SAME_AS, CARRIED, coversMore, coverBits, hasOutfit3d, boneRemap } from "../sim3d/people/outfitIds.js";
+import { MORE_OUTFITS, MORE_INDEX, BASE_OUTFITS, SAME_AS, CARRIED, HIDES_HAIR, coversMore, coverBits, hasOutfit3d, boneRemap } from "../sim3d/people/outfitIds.js";
 import { outfitFromWardrobe, uniformFor, lifeLook, withLook3d, UNIFORM_3D } from "../sim3d/life/lifeLook.js";
 import { JOBS } from "../campaign/life.js";
 
@@ -39,6 +39,7 @@ const specIds = Object.keys(spec).filter((k) => !k.startsWith("_"));
 ok(JSON.stringify(specIds) === JSON.stringify(MORE_OUTFITS.map(([id]) => id)), "MORE_OUTFITS is outfits_more.json's order");
 ok(specIds.length - CARRIED.size <= 48, "hide2 holds 48 outfits");
 for (const id of specIds) ok((spec[id].cover === "file") === CARRIED.has(id), `${id}: CARRIED_OUTFITS matches the spec's "cover"`);
+for (const id of specIds) ok(!!spec[id].hidesHair === HIDES_HAIR.has(id), `${id}: HIDES_HAIR matches the spec's "hidesHair"`);
 ok(coverBits(Buffer.from([0b10000001, 0b10]).toString("base64"))(7) === 1 && coverBits(Buffer.from([1, 2]).toString("base64"))(8) === 0, "a carried mask reads bit by bit");
 for (const [id, label] of MORE_OUTFITS) {
   if (!SAME_AS[id]) ok(spec[id].label === label, `${id}: label matches the spec`);
@@ -158,7 +159,8 @@ ok(outfitFromWardrobe({ top: { id: "breton:top" }, bottom: { id: "breton:bottom"
 ok(outfitFromWardrobe({ outer: { id: "blazer:outer" }, top: { id: "blazer__inner:top" } }) === "blazer", "the outer layer names the outfit");
 ok(outfitFromWardrobe({ dress: { id: "cheongsam:dress" } }) === "cheongsam", "a dress");
 ok(outfitFromWardrobe({ underwear: { id: "underwear:underwear" } }) === null, "underwear alone is no outfit");
-ok(outfitFromWardrobe({ top: { id: "leather:top" }, bottom: { id: "leather:bottom" } }) === null, "a drawing-only outfit falls back");
+ok(outfitFromWardrobe({ top: { id: "underwear__acc_scarf:acc_neck" } }) === null, "a drawing-only piece falls back");
+ok(outfitFromWardrobe({ top: { id: "leather:top" }, bottom: { id: "leather:bottom" } }) === "leather", "the leather jacket");
 ok(outfitFromWardrobe({ outer: { id: "doctor:outer" }, top: { id: "doctor__inner:top" } }) === "doctor", "the doctor's coat from the wardrobe");
 ok(outfitFromWardrobe(undefined) === null, "no wardrobe");
 const jobUniforms = new Set(Object.values(JOBS).map((j) => j.uniform).filter(Boolean));

@@ -1,8 +1,10 @@
 // verifyPeopleMemory.mjs: what a caller remembers of the player from one call to the next
-// (sim3d/people/memory.js with call/family.js). node src/scripts/verifyPeopleMemory.mjs
+// (sim3d/people/memory.js with call/family.js), and what passers-by do (people/reactions.js). node src/scripts/verifyPeopleMemory.mjs
 import { createIncident } from "../incident/incident.js";
 import { peopleOf } from "../incident/domains/people.js";
-import { createPeopleMemory, rememberIncident, linkCaller, attitude, MEMORY_KEY } from "../sim3d/people/memory.js";
+import { createPeopleMemory, rememberIncident, linkCaller, nearMissed, attitude, MEMORY_KEY, TOWN } from "../sim3d/people/memory.js";
+import { reactTo, TEMPERS } from "../sim3d/people/reactions.js";
+import { createCrowd } from "../sim3d/people/crowd.js";
 import { createFamily, GREETINGS, ANSWER_WAIT_S } from "../sim3d/call/family.js";
 
 let pass = 0, fail = 0;
@@ -83,6 +85,57 @@ box.clear();
 const many = createPeopleMemory({ storage });
 for (let i = 0; i < 230; i++) many.meet(`p${i}`);
 check("memory is capped", Object.keys(JSON.parse(box.get(MEMORY_KEY)).people).length === 200 && many.about("p0").met === 0 && many.about("p229").met === 1);
+
+// Passers-by (sim3d/people/reactions.js), one at a time.
+const walker = (x = 0, z = 0) => ({ x, z });
+const truck = (x, speed, siren = false) => ({ x, z: 0, speed, siren });
+const react = (w, i, what) => reactTo(w, i, { truck: null, emergency: null, ...what }, 0.1);
+const idx = (t) => TEMPERS.indexOf(t);
+check("nothing going on, everybody walks", TEMPERS.every((_, i) => react(walker(), i, {}).stance === "walk"));
+const scene = { x: 10, z: 0 };
+check("a watcher stops and looks", react(walker(), idx("watcher"), { emergency: scene }).stance === "watch");
+check("a filmer films", react(walker(), idx("filmer"), { emergency: scene }).stance === "film");
+check("a minder carries on", react(walker(), idx("minder"), { emergency: scene }).stance === "walk");
+check("a wary one walks away", react(walker(), idx("wary"), { emergency: scene }).from === scene);
+check("too close, nobody stops", react(walker(6, 0), idx("watcher"), { emergency: scene }).stance === "walk");
+check("too far to notice", react(walker(60, 0), idx("watcher"), { emergency: scene }).stance === "walk");
+check("a town that distrusts the crew does not gather", react(walker(), idx("watcher"), { emergency: scene, wary: true }).from === scene);
+const near = walker();
+check("normal driving in the near lane startles nobody", !react(walker(), 0, { truck: truck(3.5, 13) }).nearMiss);
+check("creeping past close is no near miss", !react(walker(), 0, { truck: truck(2, 3) }).nearMiss);
+const miss = react(near, 0, { truck: truck(2, 13) });
+check("a fast truck close by is one, and they shout", miss.nearMiss && miss.stance === "startled" && !!miss.shout);
+check("counted once while they are shaken", !react(near, 0, { truck: truck(2, 13) }).nearMiss);
+check("with the siren going they do not shout", react(walker(), 0, { truck: truck(2, 13, true) }).shout === null);
+for (let i = 0; i < 40; i++) react(near, 0, {});
+check("they calm down", react(near, 0, {}).stance === "walk");
+check("but flinch when it comes by again", react(near, 0, { truck: truck(10, 8) }).stance === "startled");
+check("somebody it never startled does not", react(walker(), 0, { truck: truck(10, 8) }).stance === "walk");
+
+// The town remembers it, and a delivery eases it.
+box.clear();
+{
+  const incident = createIncident(), memory = createPeopleMemory({ storage });
+  rememberIncident(incident, memory);
+  nearMissed(incident, 1, 5); nearMissed(incident, 1, 6);
+  check("a near miss is remembered by the town, once", memory.about(TOWN).fear === 0.4 && memory.about(TOWN).attitude === "wary", JSON.stringify(memory.about(TOWN)));
+  incident.post("casualty.found", { id: CASUALTY }, 7);
+  incident.post("casualty.delivered", { id: CASUALTY }, 8);
+  check("getting somebody to hospital eases it", memory.about(TOWN).fear < 0.3);
+}
+
+// The crowd moves them: a stopped walker stays put and faces the thing.
+{
+  const roads = [{ a: { x: 0, y: -200 }, b: { x: 0, y: 200 }, width: 7, e: { type: "local" } }];
+  let k = 0;
+  const crowd = createCrowd({ roads, rng: () => ((k = (k * 9301 + 49297) % 233280) / 233280), count: 4, focus: { x: 0, z: 0 } });
+  const w = crowd.walkers.find((q) => q.road), i = crowd.walkers.indexOf(w), at = { x: w.x, z: w.z }, target = { x: w.x + 10, z: w.z };
+  crowd.step(1, { x: 0, z: 0 }, null, (q) => (q === w ? { stance: "watch", face: target } : null));
+  check("a watcher stands still and turns to it", w.x === at.x && w.z === at.z && Math.abs(w.yaw - Math.PI / 2) < 0.01, `${i} ${w.yaw}`);
+  const before = Math.abs(w.z - target.z);
+  crowd.step(1, { x: 0, z: 0 }, null, (q) => (q === w ? { stance: "walk", from: { x: w.x, z: w.z - 5 } } : null));
+  check("walking away goes the other way, faster", w.z - at.z > w.v * 1.4 && before === 0, `${w.z - at.z}`);
+}
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

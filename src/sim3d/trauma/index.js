@@ -4,8 +4,10 @@
 import { createCloseUp } from "./closeUp.js";
 import { createBlood } from "./blood.js";
 import { createPressureTool } from "./pressure.js";
+import { createTourniquetTool } from "./tourniquet.js";
+import { giveDose } from "../../physiology.js";
 import { remeasure } from "./sites.js";
-import { bleedingWounds, packable, SITE_NAME } from "./rules.js";
+import { bleedingWounds, packable, LIMBS, SITE_NAME } from "./rules.js";
 
 /**
  * gate(item): why the thing cannot be done for want of its bag, or null (call/loadCarry.js ids).
@@ -16,7 +18,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   const blood = createBlood({ scene, patient, wounds });
   const closeUp = createCloseUp({ scene, canvas, handsOn, signal });
   const tools = new Map();   // one per wound and kind, so a half-packed wound stays half packed
-  const done = new Set();    // "press:legR", "pack:legR"
+  const done = new Set();    // "press:legR", "pack:legR", "tq:legR"
 
   /** Both hands are needed: let go of the head and set the mask down. */
   function freeHands() {
@@ -36,11 +38,25 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
       : `Blood stops coming through between your fingers.`);
   }
 
+  /** A tourniquet is clipped with the artery closed: the 2D procedure, on that limb alone. */
+  function tourniquetOn(wound) {
+    done.add(`tq:${wound.loc}`);
+    giveDose(runtime.state, { id: "tq", at: runtime.state.t, location: wound.loc });
+    runtime.state.given.tq = (runtime.state.given.tq ?? 0) + 1;
+    runtime.state.done.tq = 1;
+    sceneUi.record("procedure", { id: "tq", site: wound.loc });
+    blood.cover(wound.loc);
+    sceneUi.note(`The rod is in its clip. Nothing more comes from the ${SITE_NAME[wound.loc]} wound.`);
+  }
+
   function open(kind, wound) {
     const key = `${kind}:${wound.loc}`;
     let tool = tools.get(key);
     if (!tool) {
-      tool = createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound) });
+      tool = kind === "tq"
+        ? createTourniquetTool({ scene, patient, handsOn, wound, onClip: () => tourniquetOn(wound) })
+        : createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound) });
+      tool.loc = wound.loc; tool.kind = kind;
       tools.set(key, tool);
     }
     freeHands();
@@ -51,12 +67,16 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   function entries() {
     return wounds.flatMap((w) => {
       const where = SITE_NAME[w.loc] ?? w.loc;
-      if (done.has(`pack:${w.loc}`)) return [];
+      if (done.has(`pack:${w.loc}`) || done.has(`tq:${w.loc}`)) return [];
       const out = [];
       if (!done.has(`press:${w.loc}`)) out.push({ id: `trauma_press_${w.loc}`, label: `Press on the ${where} wound`, run: () => open("press", w) });
       if (packable(w)) {
         const why = gate("dressing");
         out.push({ id: `trauma_pack_${w.loc}`, label: `Pack the ${where} wound`, ...(why ? { disabled: true, reason: why } : {}), run: () => open("pack", w) });
+      }
+      if (LIMBS.includes(w.loc)) {
+        const why = gate("tourniquet");
+        out.push({ id: `trauma_tq_${w.loc}`, label: `Tourniquet on the ${where}`, ...(why ? { disabled: true, reason: why } : {}), run: () => open("tq", w) });
       }
       return out;
     });
@@ -68,6 +88,8 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     get active() { return closeUp.active; },
     update(dt) {
       closeUp.update(dt);
+      const held = closeUp.tool?.kind === "tq" ? closeUp.tool : null;
+      for (const w of wounds) blood.stop(w.loc, held?.loc === w.loc && held.occluding);
       blood.update(dt, { bleeding: runtime.patient?.activeBleedRate ?? 0, visible: patient.root.isEnabled() });
       for (const t of tools.values()) if (t !== closeUp.tool) t.settle?.();
     },

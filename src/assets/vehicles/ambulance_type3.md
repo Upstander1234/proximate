@@ -7,8 +7,12 @@
   van cutaway chassis, 158 in (4.01 m) wheelbase, about 22.5 ft (6.9 m) overall, 96 in (2.4 m)
   box width, about 9.3 ft (2.85 m) to the box roof, dual rear wheels. No manufacturer badge,
   grille shape or trade dress is copied; the grille and lamps are generic.
-- **Style:** project art direction (proposal 8.1): clean, slightly rounded forms, flat base
-  colors meant for toon shading with outlines, no photo textures.
+- **Style:** photoreal direction: real proportions, rounded forms, physically based materials
+  (paint, chrome, aluminum, diamond plate, rubber, lens colors), no photo textures.
+- **Exterior detail** (`tools/blender/vehicle_detail.py`): outside compartment doors with hinges and
+  latches, skirt compartments and wheel arches, side step well, rear step bumper, red and lime rear
+  chevrons, gold-pinstriped band, "NORTHWOOD EMS" lettering, lamps in bezels, grille, mirrors, wipers,
+  underbody. Lettering is fictional; no real agency mark or Star of Life.
 - **Frame:** meters, Blender Z up / -Y forward at export (glTF +Y up, +Z forward after the
   importer). Ground at z = 0 with the suspension at rest. Rear axle at y = +1.55 (Blender),
   front axle at y = -2.46: the same axle positions as `AMBULANCE_TYPE_III` in
@@ -16,7 +20,6 @@
 - **Named nodes:** `Body` (cab and module, one mesh, material slots), `Glass`, `Wheel_FL`,
   `Wheel_FR`, `Wheel_RL`, `Wheel_RR` (origin at the wheel center, so the game can spin and steer
   them), `LightBar`, `Lamp_*` (emergency lamps, emissive slots the game drives).
-- **Palette:** body white #F2F1EC, stripe red #C8312B, trim and bumpers dark gray #2B2F33,
-  tires #1C1D1F, rims #B8BCC0, glass #26323A, lamps red #E0362C / white #F5F2E6 / amber #F2A23A.
-- **Budget:** under 15k triangles, under 300 KB.
-- **Not in this pass:** interior, opening doors, text decals, wheel-well cutouts in the box.
+- **Palette:** body white #F2F1EC, stripe red #C8312B, pinstripe #D9A521, chevron lime #D8E63A,
+  lettering #14305C, trim #2B2F33, tires #1C1D1F, lamps red #E0362C / white #F5F2E6 / amber #F2A23A.
+- **Size now:** about 49k triangles, 1.8 MB. Not optimized yet (owner: optimize later).

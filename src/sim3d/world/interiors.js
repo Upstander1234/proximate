@@ -15,6 +15,9 @@
 
 import { walkUpPlan, FLOOR_TO_FLOOR as WALK_UP_FLOOR_H } from "./walkUpPlan.js";
 import { CEILING_HEIGHT_M } from "../../world/units.js";
+import { PLACE_LAYOUTS } from "./places/registry.js";
+import { homeLayout, HOME_PLANS } from "../life/homePlans.js";
+import { storeLayout } from "./storeLayout.js";
 
 export const CEILING_H = CEILING_HEIGHT_M;
 export const WALL_T = 0.15;     // [A] 2x4 stud wall with board both sides
@@ -78,6 +81,8 @@ const LAYOUTS = {
       },
     };
   },
+  // A shop from the street: open floor, a counter and shelving (./storeLayout.js).
+  store: storeLayout,
   // Hospital ground floor: the lobby inside the street door, a corridor down the
   // length of it, and treatment bays off both sides, open to the corridor as a
   // curtain is. The ambulance entrance is the second street door, in the -z wall.
@@ -164,6 +169,9 @@ const LAYOUTS = {
     return { walls, floors: [{ x0: -X, x1: X, z0: -Z, z1: Z, mat: "vinyl" }], rooms };
   },
 };
+
+// Places a call can happen in (./places/registry.js) bring their own plans.
+Object.assign(LAYOUTS, PLACE_LAYOUTS);
 
 // ---- Stairs ---------------------------------------------------------------------------------
 // One straight flight per storey, stacked in the same plan rectangle. Numbers are the US
@@ -269,7 +277,8 @@ export function stairSurface(st, lx, lz, feet) {
 
 const BY_TYPE = {
   house: "residence", bungalow: "residence", pencil: "residence", apartment: "corridorBlock",
-  business: "business", shop: "business", restaurant: "business",
+  business: "business", restaurant: "business",
+  shop: "store", "corner store": "store", bodega: "store", pharmacy: "store", "gas station": "store",
   hospital: "hospital", emsStation: "station", fireStation: "station",
   school: "corridorBlock", police: "corridorBlock", office: "corridorBlock",
 };
@@ -296,9 +305,10 @@ export function interiorLayout(type, fp, floors = 1, door = null) {
     type = "residence";
   }
   // A map may name the plan straight out (building.interior: "residence").
-  const name = LAYOUTS[type] ? type : (BY_TYPE[type] ?? "corridorBlock");
+  const home = HOME_PLANS.includes(type);   // the player's own home (../life/homePlans.js)
+  const name = home || LAYOUTS[type] ? type : (BY_TYPE[type] ?? "corridorBlock");
   const X = fp.w / 2, Z = fp.d / 2;
-  const plan = LAYOUTS[name](X, Z);
+  const plan = home ? homeLayout(type, X, Z, door) : LAYOUTS[name](X, Z);
   // The street door goes in the +x wall unless the map says otherwise (./doors.js moves it where
   // +x stands against a neighbor). The plan's own extra doors (an ambulance or bay door) stay.
   const streetDoor = { side: door?.side ?? plan.door?.side ?? "px", at: door?.at ?? plan.door?.at ?? 0 };

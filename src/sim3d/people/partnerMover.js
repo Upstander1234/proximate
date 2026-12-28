@@ -2,10 +2,11 @@
 // walked (so doors and stairs are the ones the player used), or kneeling beside the patient with
 // their hands on the work. Presentation only: what a task does is call/partner.js.
 import { WALK_CYCLE_M, SIT_IDLE, SIT_TALK } from "./clipPose.js";
-import { Vector3, Ray } from "@babylonjs/core";
+import { Vector3, Ray, Matrix } from "@babylonjs/core";
 import { basePose, kneelPose, kneelSpot, leanFor, lockedLean, inLeanedSpine, handsTo, torsoFrame, ARM_REACH_M, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
 import { CPR_ARM_STRAIGHT, CPR_MAX_LEAN } from "./cprStroke.js";
-import { descent, stairCarryPose } from "./stairCarry.js";
+import { descent, stairCarryPose, stairBackPose } from "./stairCarry.js";
+import { standIdle } from "./standIdle.js";
 
 const WALK = 1.5;     // m/s, ordinary walking pace
 const HURRY = 3.0;    // m/s, when left well behind
@@ -22,6 +23,7 @@ const FOLLOW_RATE = 30; // how tightly the body follows a kneel pose: a planted 
 // While compressing, the body has to follow a 5.5 cm push at 110 per minute: a first-order follow at
 // rate k keeps 1 / sqrt(1 + (2 pi f / k)^2) of it, 93 percent at 30 and 98 percent at 80.
 const STROKE_RATE = 80;
+const STAND_TURN_RATE = 2.5; // how fast a partner standing by turns to face the player: a quarter turn in about a second (a choice)
 const CARRY_RATE = 200;   // how fast the pose is followed on a flight: tight enough that a planted foot does not slide on its tread
 
 /**
@@ -62,21 +64,45 @@ export function createPartnerMover({ person, seat, door, ground }) {
   }
   const pos = () => person.root.position;
 
+  // Standing by: the clock of the idle (breath, weight shift), how far the head has turned, and how far into a line they are.
+  let idleT = 0, talk = 0;
+  const gaze = [0, 0];
+  /** [pitch, yaw] the head needs to face a world point, in the spine's frame (as peopleAnim does for the bystander); null behind them. */
+  function headToward(world) {
+    const { Spine, Head } = person.joints;
+    Spine.computeWorldMatrix(true);
+    const inv = Matrix.Invert(Spine.getWorldMatrix());
+    const d = Vector3.TransformCoordinates(world, inv).subtract(Vector3.TransformCoordinates(Head.getAbsolutePosition(), inv));
+    const yaw = Math.atan2(d.x, d.z);
+    if (Math.abs(yaw) > 2.2) return null;
+    return [Math.max(-0.5, Math.min(0.6, -Math.atan2(d.y, Math.hypot(d.x, d.z)))), Math.max(-1.1, Math.min(1.1, yaw))];
+  }
+  /** Standing next to the player: face them, breathe, shift weight, gesture when speaking, look at them. */
+  function standBy(player, speaking, dt) {
+    idleT += dt;
+    turnTo(Math.atan2(player.x - pos().x, player.z - pos().z), dt, STAND_TURN_RATE);
+    talk += ((speaking ? 1 : 0) - talk) * (1 - Math.exp(-6 * dt));
+    const want = headToward(new Vector3(player.x, (player.y ?? pos().y) + 1.55, player.z)) ?? [0, 0], k = 1 - Math.exp(-4 * dt);
+    gaze[0] += (want[0] - gaze[0]) * k; gaze[1] += (want[1] - gaze[1]) * k;
+    show(standIdle(idleT, { speaking: talk, look: gaze }), dt, 9);
+  }
+
   /**
    * Down a flight behind a stair chair (stairCarry.js). The caller owns where the flight is and how
    * far down it the carry has got; this puts the body there and shows it stepping.
    * @param {object} c  { origin: the first tread's middle on the pitch line, yaw: the way down, steps: how far
-   *   into the flight (fractional), rise, run, hands: the two world points the hands go to }
+   *   into the flight (fractional), rise, run, hands: the two world points the hands go to, back: true for the
+   *   rescuer at the foot end, who faces up the flight and backs down it }
    */
   function carrying(c, dt) {
     const d = descent(c.steps, c), dx = Math.sin(c.yaw), dz = Math.cos(c.yaw);
     pos().set(c.origin.x + dx * d.root.fwd, c.origin.y + d.root.up, c.origin.z + dz * d.root.fwd);
-    person.root.rotation.set(0, c.yaw, 0);
+    person.root.rotation.set(0, c.back ? c.yaw + Math.PI : c.yaw, 0);
     person.root.computeWorldMatrix(true);
     const into = person.root.getWorldMatrix().clone().invert();
     const hands = c.hands?.map((h) => { const v = Vector3.TransformCoordinates(h, into); return [v.x, v.y, v.z]; }) ?? null;
     mode = "carrying";
-    show(stairCarryPose(c.steps, { hands, rise: c.rise, run: c.run }).pose, dt, CARRY_RATE);
+    show((c.back ? stairBackPose : stairCarryPose)(c.steps, { hands, rise: c.rise, run: c.run }).pose, dt, CARRY_RATE);
     return true;
   }
 
@@ -106,9 +132,9 @@ export function createPartnerMover({ person, seat, door, ground }) {
   /** Drive toward a pose with a short blend, so stand, walk and kneel never snap. */
   const show = (pose, dt, rate = 14) => person.drive(pose, 1 - Math.exp(-rate * dt));
   /** Turn the body toward a heading; returns how far off it still is. */
-  const turnTo = (want, dt) => {
+  const turnTo = (want, dt, rate = 8) => {
     const d = Math.atan2(Math.sin(want - person.root.rotation.y), Math.cos(want - person.root.rotation.y));
-    person.root.rotation.y += d * (1 - Math.exp(-8 * dt));
+    person.root.rotation.y += d * (1 - Math.exp(-rate * dt));
     return Math.abs(d);
   };
   /** Gets up if down. True once on their feet: nothing walks before that. */
@@ -208,7 +234,7 @@ export function createPartnerMover({ person, seat, door, ground }) {
         show(basePose("walk", phase % 1), dt, 18);
         return false;
       }
-      if (gap <= FOLLOW_M) { trail = [{ x: player.x, z: player.z }]; show(basePose("stand"), dt, 9); return false; }
+      if (gap <= FOLLOW_M) { trail = [{ x: player.x, z: player.z }]; standBy(player, speaking, dt); return false; }
       while (trail.length > 1 && Math.hypot(trail[0].x - pos().x, trail[0].z - pos().z) < 0.1) trail.shift();
       walkTo(trail[0] ?? player, gap > 6 ? HURRY : WALK, dt);
       return false;

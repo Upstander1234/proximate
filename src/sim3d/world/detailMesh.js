@@ -8,7 +8,10 @@
 //      +z for axis x), and `cull` the index of one face to leave out (+z, -z, +x, -x, +y, -y);
 //   { k, c, cyl: [cx, cz, r, y0, y1], n? }   an upright prism of n sides (8 by default), capped;
 //   { k, c, cone: [cx, cz, r, y0, y1], n? }  a cone, base at y0;
-//   { k, c, tris: [[x, y, z] x 3, ...], in: [x, y, z], slope? }  flat triangles, faced away from `in`.
+//   { k, c, tris: [[x, y, z] x 3, ...], in: [x, y, z], slope? }  flat triangles, faced away from `in`;
+//   { k, c, mesh: { p, n, uv, shade, i } }  a ready mesh (./trees.js): flat lists of positions,
+//      normals and uvs, a brightness per vertex that multiplies `c`, and triangle indices. Each
+//      triangle is faced along its own vertex normals.
 // k names the material; c is its color as "#rrggbb" (sRGB), stored per vertex (linear).
 // UVs are in meters, as buildWorld's worldUVs makes them (box mapping on the world axes); a `slope`
 // piece (a roof) is mapped in its own plane instead, rows along the eaves, so shingles run level.
@@ -126,6 +129,21 @@ export function makeBatch(bucketOf = (k) => k, tint = null) {
           else { tri([ax, y0, az], [bx, y0, bz], [bx, y1, bz], nn); tri([ax, y0, az], [bx, y1, bz], [ax, y1, az], nn); }
           tri([ax, y0, az], [cx, y0, cz], [bx, y0, bz], [0, -1, 0]);
           if (!cone) tri([ax, y1, az], [bx, y1, bz], [cx, y1, cz], [0, 1, 0]);
+        }
+      } else if (p.mesh) {
+        const g = p.mesh, base = l.positions.length / 3;
+        for (let v = 0; v < g.shade.length; v++) {
+          const lx = g.p[3 * v], lz = g.p[3 * v + 2], nx = g.n[3 * v], nz = g.n[3 * v + 2], k = g.shade[v];
+          l.positions.push(X(lx, lz), g.p[3 * v + 1], Z(lx, lz));
+          l.normals.push(nx * cs + nz * sn, g.n[3 * v + 1], -nx * sn + nz * cs);
+          l.colors.push(rgb[0] * k, rgb[1] * k, rgb[2] * k, 1);
+          l.uvs.push(g.uv[2 * v], g.uv[2 * v + 1]);
+        }
+        for (let t = 0; t < g.i.length; t += 3) {
+          const tri = [g.i[t], g.i[t + 1], g.i[t + 2]];
+          const nn = [0, 1, 2].map((a) => tri.reduce((s, v) => s + g.n[3 * v + a], 0));
+          const pts = tri.flatMap((v) => [g.p[3 * v], g.p[3 * v + 1], g.p[3 * v + 2]]);
+          for (const i of orient([0, 1, 2], pts, nn)) l.indices.push(base + tri[i]);
         }
       } else if (p.tris) {
         const inside = p.in;

@@ -25,6 +25,7 @@ const HANDS = {
   rollL: PAD.LB, less: PAD.LB, flowDown: PAD.LB, shallow: PAD.LB,
   rollR: PAD.RB, more: PAD.RB, flowUp: PAD.RB, deep: PAD.RB,
   tipUp: PAD.UP, tipDown: PAD.DOWN,
+  lastwire: PAD.LB, nextwire: PAD.RB, lean: PAD.Y,
 };
 const CAB = [
   { id: "handbrake", code: "Space", hold: true },
