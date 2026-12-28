@@ -1743,6 +1743,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (ambient) {
       const d = world?.doors.nearest(foot.position.x, foot.position.z), at = foot.active ? foot.position : chassis.position;
       ambient.update({ speed: veh.forwardSpeed(), throttle: veh.input.throttle, inCab: earsIn, onFoot: foot.active, indoors,
+        hour: CALL_HOUR, shelter: heard.room === "open" || heard.room === "street" || earsIn ? 0 : 1,
+        zone: world && (() => world.soundZoneAt(at.x, at.z)),
         at: { x: at.x, z: at.z }, surface: heard.surface, cars: traffic?.cars,
         doors: { ...(doors && { driver: doors.isOpen("driver"), side: doors.isOpen("side"), rearDriver: doors.isOpen("rearDriver") }),
           ...(d && { [d.name]: world.doors.isOpen(d.name) }) } });

@@ -8,6 +8,7 @@ import { sunPosition, sunVector, lightFor } from "../sim3d/render/daylight.js";
 import { createMixer, BUSES } from "../sim3d/audio/mixer.js";
 import { createRadio } from "../sim3d/audio/radio.js";
 import { pickNext, sourceGain } from "../sim3d/audio/music.js";
+import { createCitySound, soundMix, pickSound, nextGap, dayPart, placeKind, KINDS } from "../sim3d/audio/citySound.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -139,6 +140,32 @@ check("a radio does not repeat the track it just played when it has another", pi
 check("a use with one track plays it again", pickNext(tracks, "background", "c.mp3").file === "c.mp3");
 check("no track for a use: silence", pickNext(tracks, "tv") === null && pickNext([], "radio") === null);
 check("a world source fades with distance and stops far away", sourceGain(1) === 1 && sourceGain(15) < sourceGain(3) && sourceGain(60) === 0);
+
+// City sounds: what is heard where and when, and that every sound asks Web Audio for legal values.
+const zones = ["downtown", "commercial", "residential", "industrial", "campus", "medical", "park", "tokyo", "nyWalkup", "la", "suburb"];
+check("every map zone sounds like something, night and day", zones.every((z) => [3, 7, 12].every((h) => Object.keys(soundMix(z, h)).length > 2 && Object.keys(soundMix(z, h)).every((k) => KINDS.includes(k)))));
+check("an unknown zone sounds residential", placeKind(null) === "residential" && placeKind("tokyo") === "commercial");
+check("day, dawn and night by the clock", dayPart(12) === "day" && dayPart(6) === "dawn" && dayPart(23) === "night" && dayPart(27) === "night");
+check("birds by day, crickets by night", soundMix("park", 12).bird > 0 && !soundMix("park", 12).cricket && soundMix("park", 23).cricket > 0 && !soundMix("park", 23).bird);
+check("a park is birdier than downtown, downtown busier with cars", soundMix("park", 12).bird > soundMix("downtown", 12).bird && soundMix("downtown", 12).car > soundMix("park", 12).car);
+check("downtown is busier than a residential street, and nights are quieter", nextGap("downtown", 12, () => 0.5) < nextGap("residential", 12, () => 0.5) && nextGap("downtown", 23, () => 0.5) > nextGap("downtown", 12, () => 0.5));
+check("picking by weight reaches both ends of a mix", pickSound({ a: 1, b: 3 }, () => 0) === "a" && pickSound({ a: 1, b: 3 }, () => 0.99) === "b");
+const bad = [];
+const strict = () => { const p = { value: 0 }; for (const m of ["setValueAtTime", "setTargetAtTime", "linearRampToValueAtTime", "exponentialRampToValueAtTime"]) p[m] = (val, t) => { if (!Number.isFinite(val) || !(t >= 0) || (m.startsWith("exp") && !(val > 0))) bad.push([m, val, t]); }; return p; };
+let nodes = 0;
+const snode = () => { nodes++; return { connect() {}, disconnect() {}, start() {}, stop(t) { if (!(t >= 0)) bad.push(["stop", t]); }, gain: strict(), frequency: strict(), Q: strict(), pan: strict() }; };
+const sky = { currentTime: 0, createGain: snode, createBiquadFilter: snode, createOscillator: snode, createBufferSource: snode, createStereoPanner: snode };
+let seed = 1; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const city = createCitySound(sky, {}, { noise: {}, rnd });
+let lengths = true;
+for (let i = 0; i < 40; i++) for (const k of KINDS) { sky.currentTime += 1; const len = city.play(k); if (!(len > 0 && len <= 12)) lengths = false; }
+check("every city sound plays with legal values and ends", lengths && !bad.length, JSON.stringify(bad.slice(0, 3)));
+const heard = [];
+for (let t = 0; t < 120; t += 0.1) { sky.currentTime = 1000 + t; const k = city.update({ zone: () => "downtown", hour: 12 }); if (k) heard.push(k); }
+check("left walking downtown, sounds come every few seconds", heard.length > 25 && heard.length < 90 && new Set(heard).size >= 4, `${heard.length} in two minutes`);
+nodes = 0; sky.currentTime = 1200.01;
+city.update({ zone: "downtown" });
+check("after a long gap one sound comes, not a backlog", nodes < 60, `${nodes} nodes`);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
