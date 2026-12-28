@@ -27,6 +27,7 @@ import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
 import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
 import { createScenePpe } from "../call/scenePpe.js";
+import { createPatientLight, signsInLight } from "../call/patientLight.js";
 import { switchFloorOfY } from "../world/walkUpPlan.js";
 import { createApartmentSearch } from "../life/apartmentSearch.js";
 import { bodyRoot } from "../world/walkUpPosture.js";
@@ -302,7 +303,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
-    takes: (id, fn) => examHands.takes(id, fn),
+    takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(),
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
@@ -374,6 +375,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       // The floor lamp by the couch is on when the crew arrive; the stair core is not.
       { on: ["floorLamp"] })
     : null;
+  // The light on the patient where they are lying now; the hospital's bay is always lit.
+  const patientLight = apartment ? createPatientLight({ plan: walkUp.plan, hour: CALL_HOUR, lamps: () => interiorLights.lit(), doorOpen: apartment.doorOpen }) : null;
+  const seesColor = () => !patientLight || onBay || patientLight.seesColor(apartment.patient.local, apartment.patient.floor);
   let roomTone = null;
   // The patient is one storey up, in the room and the posture the scenario staged them in, which
   // the ground-level placement in call/callStage.js cannot know. `up` is how high the body's own
@@ -1242,7 +1246,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const partnerLooked = (ctx) => !!(!PATROL && partner && partnerPerson && ctx.mesh && ctx.distance <= HEARING_M && isUnder(ctx.mesh, partnerPerson.root));
   const partnerTalk = partner ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
     // What the partner can see of the patient, which is what the family sees: call/patientSigns.js.
-    signs: () => patientRt.pres.signs, pr: sc.pr, seated: () => mover?.mode === "seat", away: () => partnerAway(),
+    signs: () => signsInLight(patientRt.pres.signs, seesColor()), pr: sc.pr, seated: () => mover?.mode === "seat", away: () => partnerAway(),
     order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
   function partnerSpeaks(lines) {
     for (const l of lines) {

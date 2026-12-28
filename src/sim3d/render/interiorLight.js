@@ -53,7 +53,7 @@ export function installInteriorLight(scene, plan, at, { on = [] } = {}) {
     l.specular = new Color3(tone.r * 0.3, tone.g * 0.3, tone.b * 0.3);
     l.range = range;
     l.intensity = 0;                                      // off until switched
-    lamps.set(id, { light: l, lux, want: 0, have: 0 });
+    lamps.set(id, { light: l, lux, want: 0, have: 0, at: { id, x: lx, z: lz, floor, h, lux } });
     return l;
   };
 
@@ -90,6 +90,8 @@ export function installInteriorLight(scene, plan, at, { on = [] } = {}) {
     isOn: (id) => (lamps.get(id)?.want ?? 0) > 0.5,
     /** The illuminance a fixture is set to give, for anything that wants to reason about the dark. */
     lux: (id) => lamps.get(id)?.lux ?? 0,
+    /** Every fixture that is on, where it hangs in the building's own frame (call/patientLight.js). */
+    lit: () => [...lamps.values()].filter((l) => l.want > 0.5).map((l) => l.at),
     /** Filament lamps do not snap on. 80 ms is roughly a tube striking; set by eye. [A] */
     update(dt) {
       for (const l of lamps.values()) {

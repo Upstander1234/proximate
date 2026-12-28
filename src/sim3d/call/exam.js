@@ -24,6 +24,7 @@ import { scenOf } from "../../call/crewTask.js";
 import { lungSound } from "../../physio/auscultation.js";
 import { HEART_SPOTS, heartWords } from "./auscultate3d.js";
 import { crewHands } from "./edBay.js";
+import { skinByTouch, TOO_DIM } from "./patientLight.js";
 
 /**
  * The survey, in the order it is done, and the body region each step examines.
@@ -116,14 +117,17 @@ const FIELD_SEVERE = new Set(["absent", "diminished", "none", "dull", "stridor"]
  * "later" (it has the act and will run it), "refused" (the hands are full, nothing happens) or
  * "now" (run it). Left out, every act is instant, which is what it was before.
  * `hear(id)` is called as the stethoscope goes on, so it can be heard (./auscultate3d.js).
+ * `seesColor()` is whether there is light enough on the patient to tell color (./patientLight.js).
  */
-export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null }) {
+export function createExam({ runtime, note, record, maxLevel = 1, takes = null, hear = null, seesColor = () => true }) {
   const s = runtime.state;
   const probes = () => scenOf(s)?.probes ?? {};
   const done = new Set();
 
   /** Run one 2D act and tell the player what it found. */
   function act(a) {
+    // A refill is watched: pink coming back into a nail bed, which is color and nothing else.
+    if (a.id === "capRefill" && !seesColor()) { note("It is too dim to see the color come back."); return null; }
     const out = examSource(a, probes()[a.probe], s, runtime.vitals);
     if (!out?.say) return null;
     done.add(a.id);
@@ -140,9 +144,19 @@ export function createExam({ runtime, note, record, maxLevel = 1, takes = null, 
    * your hand to the forehead and glance at the lips in the same movement.
    */
   function skin() {
+    if (!seesColor()) return skinInTheDim();
     const colour = act(LIB.find((a) => a.id === "skin"));
     const lips = act(LIB.find((a) => a.id === "cyan"));
     return { colour, lips };
+  }
+
+  /** The same movement with the glance left out of it: what the hand feels, and nothing of the lips. */
+  function skinInTheDim() {
+    const a = LIB.find((x) => x.id === "skin");
+    const felt = skinByTouch(examSource(a, probes()[a.probe], s, runtime.vitals)?.say);
+    note(`${felt} ${TOO_DIM}`.trim());
+    if (felt) record("finding", { what: "skin", text: `${felt} Color not seen.` });
+    return { colour: null, lips: null };
   }
 
   // How the patient is lying, which starts as the scenario staged them and is the player's to
