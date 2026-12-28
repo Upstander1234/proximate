@@ -26,6 +26,10 @@ ok(noLook.practice < best.practice && noLook.gaps.includes("pulse not measured")
 ok(rateCall(call({ measured: [] })).stab === best.stab, "not measuring cannot hide a patient's state: stability reads the true vitals");
 const lowSat = rateCall(call({ vitals: { ...stable, spo2: 84 } }));
 ok(lowSat.stab < 100 && lowSat.outOfRange.includes("oxygen saturation"), "a patient handed over hypoxic loses stability points");
+const noProbe = call({ vitals: { ...stable, spo2: 84 }, measured: ["pr", "bp"] });
+ok(rateCall(noProbe).stab === lowSat.stab && !rateCall(noProbe).outOfRange.includes("oxygen saturation"), "no oximeter: the saturation still counts but is not named");
+const noProbeText = qaReview([noProbe], { id: "ems911", uniform: "ems911" }).paragraphs.join(" ");
+ok(!/out of a safe range/.test(noProbeText) && !/handed over stable/.test(noProbeText), "no oximeter: the review neither reports the saturation nor calls the patient stable");
 const arrested = rateCall(call({ vitals: { ...stable, hr: 0, rhythm: "VF" } }));
 ok(arrested.stab <= 40, "a patient in arrest is never rated stable");
 ok(rateCall(call({ impression: null, correct: false })).gaps[0] === "no impression declared", "no impression is the first gap");
