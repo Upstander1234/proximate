@@ -38,7 +38,7 @@ Which list an item sits in is an estimate.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
-- Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
+- 3D Bikini outfit: ragged edges, with the underwear showing through.
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
 - Story Mode's grocery, diner, coffee shop, bank, PATROL Station and other places in office-block buildings have no counter or crew room yet, so they have no clerk or crew there, only a couple of people standing about.
 

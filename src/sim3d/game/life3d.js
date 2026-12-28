@@ -130,7 +130,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   bindFreeLook(canvas, { signal: ac.signal, onChange: (held) => foot.setFreeLook(held) });
   const third = createThirdPerson(scene, foot, { signal: ac.signal, look: lookNow });
   settings.subscribe((v) => applyViewSettings(v, scene, [[foot.camera, 1.05], [third.camera, 1.05]]));
-  let wearing = lookNow().outfit;
+  const wearKey = () => { const l = lookNow(); return JSON.stringify([l.outfit, l.accessories]); };
+  let wearing = wearKey();
   // First person filmed as a chest-worn camera sees it (render/bodycam.js); the stamp sits under the day bar.
   const bodycam = createBodycam(scene, { settings, stampTop: 128 });
   third.setChestView(() => bodycam.active);
@@ -393,8 +394,8 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     set(lifeClock.tick(g, n / 60));
     set(firePage(g));
     // A change of clothes (the wardrobe, a shift starting or ending) shows on the body.
-    const outfit = lookNow().outfit;
-    if (outfit !== wearing) { wearing = outfit; third.dress(); }
+    const clothes = wearKey();
+    if (clothes !== wearing) { wearing = clothes; third.dress(); }
     if (g.life.pendingCall && !calling) runCall();
     const ev = !story.open && dueStory(g);
     if (ev && onScreen && ev.choices?.some((c) => c.minigame)) openScreen();   // the minigames are on the story screen
