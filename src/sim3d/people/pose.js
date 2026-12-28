@@ -402,6 +402,7 @@ function checkWrist(p, t, w) {
 export function patientPose({ posture, levels: L, t = 0, breath = 0, painAt = null, legUp: seatedLegUp = false, holds = null }) {
   const side = SIDE_DOWN[posture] ?? null, propped = posture === "bedProp", legUp = posture === "bedLegUp";
   const lying = posture === "supine" || posture === "bed" || propped || legUp || !!side, edge = posture === "bedSit";
+  const upright = posture === "stand";
   const p = basePose(lying || upright ? "stand" : edge ? "sit" : posture === "curbSit" ? "curbSit" : "floorSit");
   if (propped) {
     // Propped on pillows, the semi-Fowler position taught for breathing trouble: trunk about 45 degrees up
