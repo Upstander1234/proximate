@@ -13,6 +13,7 @@ import { FreeCamera, Vector3, Ray } from "@babylonjs/core";
 import { spawnPerson } from "../people/person.js";
 import { savedLook, applyLook, bodyMeshOf, DEFAULT_LOOK } from "../ui/customize.js";
 import { createOutfitSlot } from "../people/playerOutfit.js";
+import { HIDES_HAIR } from "../people/outfitIds.js";
 import { applyToon } from "../render/toon.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
@@ -34,14 +35,17 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
   let on = false, person = null, loading = null, phase = 0, last = null, gone = false;
   let handsShown = () => false, bodyEye = null, mode = null;
   const own = new Set();
-  let outfits = null, model = null;
+  let outfits = null, model = null, hair = null;
 
   // Put the look on the loaded body: a file outfit loads the first time it is worn.
   async function wear(p, look) {
     const meshes = p.root.getChildMeshes(false).filter((m) => !outfits.meshes.includes(m));
     const worn = await applyLook(meshes, p.root, look, outfits);
     for (const m of worn) { if (!own.has(m)) applyToon({ getChildMeshes: () => [m] }, scene); m.checkCollisions = false; own.add(m); }
+    showHair(look);
   }
+  // Some outfits cover the hair (a hijab).
+  function showHair(look) { for (const m of hair?.meshes ?? []) m.setEnabled(!HIDES_HAIR.has(look.outfit)); }
 
   function load() {
     loading ??= (async () => {
@@ -55,8 +59,9 @@ export function createThirdPerson(scene, foot, { signal, allowed = () => true, l
       outfits = createOutfitSlot(scene, bodyMeshOf(meshes), { prefix: "self_" });
       await wear(p, look);
       if (gone || scene.isDisposed) { p.dispose(); return null; }
-      const hair = createHairSlot(scene, p.joints.Head);
+      hair = createHairSlot(scene, p.joints.Head);
       const worn = await hair.wear(look.body, look.hair, look.hairColor);
+      showHair(look);
       if (gone || scene.isDisposed) { p.dispose(); return null; }
       for (const m of worn) own.add(m);
       swing = createHairSwing(worn, p.joints.Head);
