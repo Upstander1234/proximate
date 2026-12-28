@@ -1,6 +1,7 @@
 // verifyShiftSetup.mjs: the 3D shift sign-on rules (src/sim3d/shift/shiftSetup.js).
 //   node src/scripts/verifyShiftSetup.mjs
-import { normalizeSetup, readSetup, writeSetup, scopeBlock, gateByScope, SHIFT_LEVELS } from "../sim3d/shift/shiftSetup.js";
+import { normalizeSetup, readSetup, writeSetup, scopeBlock, gateByScope, SHIFT_LEVELS,
+  loadoutFor, stockFor, packItem, spendItem, topUp, itemUsed, gateByStock } from "../sim3d/shift/shiftSetup.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -25,6 +26,21 @@ const menu = [{ id: "adjunct", children: () => [{ id: "opa_3" }, { id: "npa_28" 
 const [adjunct, gluc] = gateByScope(menu, "emr");
 check("the gate reaches into children", is(adjunct.children().map((c) => !!c.disabled), [false, true]));
 check("a greyed branch cannot be opened", gluc.disabled === true && gluc.children === undefined && !!gluc.reason);
+
+const als = normalizeSetup({ level: "paramedic" }), lim = { ...als, limited: true };
+check("unlimited supplies use nothing up", spendItem(als, "opa") === null && gateByStock(menu, als) === menu);
+check("an EMR's shelves hold no nasal airways", loadoutFor(normalizeSetup({ level: "emr" })).bags.npa === 0);
+const two = { ...lim, ...packItem(lim, "bags", "naloxone_in", 2) };
+check("what is packed is what is carried", loadoutFor(two).bags.naloxone_in === 2 && stockFor(two).bags.naloxone_in === 2);
+check("a count stays inside the 2D cap", loadoutFor({ ...lim, ...packItem(lim, "bags", "opa", 999) }).bags.opa === 11);
+const one = { ...two, ...spendItem(two, "naloxone_in") }, none = { ...one, ...spendItem(one, "naloxone_in") };
+check("using it counts down to nothing", stockFor(none).bags.naloxone_in === 0 && spendItem(none, "naloxone_in") === null);
+check("an empty item is greyed out", gateByStock([{ id: "narcan" }], none)[0].disabled === true && !gateByStock([{ id: "narcan" }], one)[0].disabled);
+const filled = { ...none, ...topUp(none) };
+check("the truck's spares refill the bags", stockFor(filled).bags.naloxone_in > 0 && stockFor(filled).truck.naloxone_in < stockFor(none).truck.naloxone_in);
+check("a full bag takes nothing", topUp(two) === null);
+check("the record says what was used", itemUsed({ kind: "dose", id: "naloxone_in" }) === "naloxone_in" && itemUsed({ kind: "procedure", id: "gluc" }) === "glucoseStrips"
+  && itemUsed({ kind: "procedure", id: "directPressure" }) === null && itemUsed({ kind: "attach", id: "bvm" }) === null);
 
 console.log(`${pass}/${pass + fail} passed`);
 process.exit(fail ? 1 : 0);

@@ -116,7 +116,7 @@ Which list an item sits in is an estimate.
 ### Only the 2D game has (open it with `?2d` on the web address)
 - Co-op.
 - The custom scenario builder.
-- Choosing your department and bag loadout for a shift.
+- Choosing your department for a shift.
 - Saves for 2D shifts.
 
 ### 2D game and classic story mode (being replaced by 3D)
