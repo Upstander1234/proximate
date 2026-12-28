@@ -5,8 +5,8 @@
 //
 // Controls: WASD and the mouse walk and look (click to lock the pointer), Shift
 // hurries, C shows yourself from behind, F opens or shuts the street door in front
-// of you. Hold the Windows/Command key for the interaction ring on whatever place
-// you are at; hold ctrl with it for your own ring (wait, travel by bus, bike or car).
+// of you. Hold Q for the interaction ring on whatever place you are at; hold Tab
+// for your own ring (wait, travel by bus, bike or car).
 // Escape pauses. The body seen with C is the save's own 3D character (made on the character screen the first
 // time the save is played in 3D), in the clothes the save wears now or the job's uniform (life/lifeLook.js).
 //
@@ -29,6 +29,7 @@ import { createParkedCars } from "../world/parkedCars.js";
 import { gameMap } from "../world/maps/gameMap.js";
 import { createOnFoot } from "../player/onFoot.js";
 import { bindFreeLook } from "../player/freeLook.js";
+import { installKeyGuard, bindRingKeys } from "../player/keyGuard.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
 import { createImmersion } from "./immersion.js";
 import { createAmbient } from "../audio/ambient.js";
@@ -69,6 +70,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const ai = createAiConfig();
   const ac = new AbortController();
   const on = (type, fn, opts) => addEventListener(type, fn, { ...(opts ?? {}), signal: ac.signal });
+  const guard = installKeyGuard({ signal: ac.signal }); // first, so it sees every key before the game does
 
   // The game state. Only this file writes it, through set().
   let g = isLifeSave(save) ? save : newLifeGame({ path: params.path ?? "university" });
@@ -220,20 +222,15 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     const title = self ? "Yourself" : here ? here.ids.map((id) => places.get(id).display)[0] : "Here";
     return menu.open({ self, mesh: hit?.pickedMesh ?? null, point: hit?.pickedPoint ?? null, onFoot: true, distance: hit?.distance ?? Infinity }, title, opts);
   }
-  // Keys: the ring on the Windows/Command key (ctrl for your own), F for street doors.
+  // Keys: the ring on Q (Tab for your own), F for street doors.
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable);
+  bindRingKeys({ signal: ac.signal, menu, open: (self) => openRing(self), blocked: () => story.open || pause.open || trips.open });
   on("keydown", (e) => {
-    if ((e.key === "Meta" || e.key === "OS") && !e.repeat && !story.open && !pause.open && !trips.open) {
-      e.preventDefault();
-      if (menu.isOpen) { menu.close(); return; }
-      openRing(e.ctrlKey);
-    }
     if (e.code === "KeyF" && !e.repeat && !story.open && !pause.open && !trips.open) {
       const d = world.doors.nearest(foot.position.x, foot.position.z);
       if (d) world.doors.set(d.name, !world.doors.isOpen(d.name));
     }
   });
-  on("keyup", (e) => { if (e.key === "Meta" || e.key === "OS") menu.release(); });
 
   // Sound: the street bed, footsteps that follow the floor and doors, heard in the room the player is
   // in (game/immersion.js), from the first key press (a browser starts audio only after one). The light
@@ -257,7 +254,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   settings.subscribe((v) => ambient?.setVolume(ambientGain(v)));
 
   const pause = createPauseMenu({ settings, ai, signal: ac.signal,
-    onLeave: () => { onSave(g); (onLeave ?? (() => location.assign("/")))(g); },
+    onLeave: () => { onSave(g); guard.release(); (onLeave ?? (() => location.assign("/")))(g); },
     onPause: (v) => { if (v) onSave(g); },
     onDistance: () => {} });
   const minimap = createMinimap(world.roads);

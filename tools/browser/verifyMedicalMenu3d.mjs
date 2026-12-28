@@ -33,8 +33,8 @@ await pg.evaluate(() => {
 });
 await pg.waitForTimeout(600);
 
-const hold = async () => { if ((await M()).open) await pg.keyboard.press("Escape"); await pg.keyboard.down("Meta"); await pg.waitForTimeout(150); };
-const letGo = async () => { await pg.keyboard.up("Meta"); await pg.waitForTimeout(350); };
+const hold = async () => { if ((await M()).open) await pg.keyboard.press("Escape"); await pg.keyboard.down("q"); await pg.waitForTimeout(150); };
+const letGo = async () => { await pg.keyboard.up("q"); await pg.waitForTimeout(350); };
 const onto = async (id) => {
   const bx = await pg.locator(`button[data-interact="${id}"]`).boundingBox({ timeout: 4000 }).catch(() => null);
   if (!bx) return false;

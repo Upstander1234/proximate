@@ -4,6 +4,7 @@
 // the body, and in free look (freeLook.js) only the head, so the walk keeps its heading.
 import { UniversalCamera, Vector3 } from "@babylonjs/core";
 import { STICK_HURRY } from "../ui/touchMap.js";
+import { onKeysLost } from "./keyGuard.js";
 
 // Comfortable walking speed about 1.4 m/s; brisk/jog for an emergency about 2.5 m/s
 // (Bohannon 1997, Age Ageing 26:15; jog threshold about 2.0-2.5 m/s). [A]
@@ -34,6 +35,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
   const stick = { x: 0, y: 0 }; // a touch stick (../ui/touchControls.js), y down the screen
   const onKey = (e) => { if (!active) return; if (e.type === "keydown") keys.add(e.code); else keys.delete(e.code); };
   addEventListener("keydown", onKey, { signal }); addEventListener("keyup", onKey, { signal });
+  onKeysLost(() => keys.clear(), { signal });
   /** Turn by a mouse-sized movement, in pixels. */
   const turn = (dx, dy) => {
     if (!active) return;
@@ -87,11 +89,13 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
       const g = groundAt(cam.position.x, cam.position.z, cam.position.y - EYE_M);
       if (g !== null && g > cam.position.y - EYE_M) cam.position.y = g + EYE_M;
     }
-    cam.rotation.set(-viewPitch(), yaw + headYaw, 0);
+    aim();
   }
+  /** Point the eyes where the mouse has turned them. */
+  function aim() { if (active) cam.rotation.set(-viewPitch(), yaw + headYaw, 0); }
 
   return {
-    camera: cam, enter, exit, update,
+    camera: cam, enter, exit, update, aim,
     setStick(v) { stick.x = v.x; stick.y = v.y; },
     look: turn,
     /** While on, the mouse moves the head only; letting go faces the way the body does. */

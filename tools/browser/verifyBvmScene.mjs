@@ -47,14 +47,14 @@ const oxText = () => pg.evaluate(() => [...document.querySelectorAll("div")].fin
 // that would only close it.
 const act = async (id) => {
   if (await pg.evaluate(() => window.__proximate3d.menu?.isOpen)) { await pg.keyboard.press("Escape"); await pg.waitForTimeout(100); }
-  await pg.keyboard.down("Meta");
+  await pg.keyboard.down("q");
   await pg.waitForTimeout(150);
   for (const step of [groupOf(id), id].filter(Boolean)) {
     const bx = await pg.locator(`button[data-interact="${step}"]`).boundingBox({ timeout: 5000 });
     await pg.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2);
     await pg.waitForTimeout(100);
   }
-  await pg.keyboard.up("Meta");
+  await pg.keyboard.up("q");
   await pg.waitForTimeout(150);
 };
 

@@ -15,11 +15,11 @@
 // ambulance the cot answers U (out of the mount, and back in once it is ready),
 // [ and ] for its height, R for the side rails, T for the straps and G to move
 // the patient onto it. Click the view to take the mouse: it turns you on foot and
-// steers at the wheel. Hold Alt/Option to look around without turning. The
-// Windows/Command key is HELD, not tapped: holding it opens the interaction ring
-// for whatever is under the crosshair, ctrl with it opens the self-interaction
-// ring (the seat you are in), and letting go does the entry the mouse is on.
-// That is how the warning lights and the siren are worked.
+// steers at the wheel. Hold Alt/Option to look around without turning. Q is
+// HELD, not tapped: holding it opens the interaction ring for whatever is under
+// the crosshair, Tab opens the self-interaction ring (the seat you are in), and
+// letting go does the entry the mouse is on. That is how the warning lights and
+// the siren are worked. Browser shortcuts are held back (player/keyGuard.js).
 // Gamepad: right trigger throttle, left trigger brake, left stick steer.
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText } from "../ui/settings.js";
 import { WALK_CYCLE_M } from "../people/clipPose.js";
@@ -43,6 +43,7 @@ import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleMod
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
 import { bindFreeLook } from "../player/freeLook.js";
+import { installKeyGuard, bindRingKeys, onKeysLost } from "../player/keyGuard.js";
 import { createMouseSteer } from "../vehicle/mouseSteer.js";
 import { createInteraction } from "../ui/interact.js";
 import { createMedicalMenu } from "../ui/medicalMenu.js";
@@ -119,6 +120,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Every listener carries this signal, so dispose() takes them all off at once.
   const ac = new AbortController();
   const on = (type, fn, opts) => addEventListener(type, fn, { ...(opts ?? {}), signal: ac.signal });
+  const guard = installKeyGuard({ signal: ac.signal }); // first, so it sees every key before the game does
   // While paused, game keys stay with the pause menu: only Escape and keys typed
   // into a field or on a button get through. Registered first, so it runs first.
   let paused = () => false;
@@ -467,11 +469,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (e.code === "KeyC") view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length];
   });
   on("keyup", (e) => keys.delete(e.code));
+  onKeysLost(() => keys.clear(), { signal: ac.signal });
   // The mouse turns: the body on foot (player/onFoot.js), the wheel in the cab
   // (vehicle/mouseSteer.js). Free look (player/freeLook.js) holds Alt, Option on
-  // a Mac, to move only the head. Select: the Windows key (Command on a Mac) picks
-  // whatever sits under the screen center. The browser cannot keep Windows from
-  // opening the Start menu on a lone Windows-key press.
+  // a Mac, to move only the head. Select: Q picks whatever sits under the screen
+  // center, Tab your own ring (player/keyGuard.js).
   let lookYaw = 0, lookPitch = 0, freeLook = false, selected = "", hover = null;
   const menu = createInteraction({ signal: ac.signal, list: touch });
   let nasal = null; // naloxone in the player's hands
@@ -496,16 +498,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (touch || e.pointerType === "touch" || foot.active || view === "back") return;
     if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
   }, { signal: ac.signal });
-  on("keydown", (e) => {
-    if ((e.key === "Meta" || e.key === "OS") && !e.repeat) {
-      e.preventDefault();
-      if (menu.isOpen) { menu.close(); return; }
-      openInteraction(e.ctrlKey);
-    }
-  });
-  on("keyup", (e) => {
-    if (e.key === "Meta" || e.key === "OS") menu.release();
-  });
+  bindRingKeys({ signal: ac.signal, menu, open: (self) => openInteraction(self), blocked: () => pause.open });
   // Mouse deltas: movementX/Y under pointer lock; otherwise the change in cursor
   // position (movementX is zero for some synthetic and unlocked events).
   let lastMX = null, lastMY = null;
@@ -1405,7 +1398,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     };
   }
   const pause = createPauseMenu({ settings, ai, signal: ac.signal,
-    onLeave: onLeave ?? (() => location.assign("/")),
+    onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } },
     onDistance: () => { streamAcc = 1; } });
   paused = () => pause.open;
@@ -1505,7 +1498,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       }
     }
     for (let i = 0; i < n; i++) { veh.step(1 / 60); pe._step(1 / 60); }
-    if (!fineWork()) foot.update(n / 60); // kneeling over the face: the feet stay put
+    if (!fineWork()) foot.update(n / 60); else foot.aim(); // hands busy: the feet stay put, the eyes still move
     third.update(n / 60);
     pushCot();
     streetPeople();
