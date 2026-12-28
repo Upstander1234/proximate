@@ -139,7 +139,6 @@ Seen in a click-through on Dec 22 and not fixed:
 - Call screen buttons move as the crew panel grows.
 - Phone size clips the title, boot screen and question bank tabs. Some grey text is hard to read.
 - "Eat" shows $12 and charges $8.40 on Easy. Money shows one decimal.
-- "Submit a Medicdle" reads like a typo and Medicdle is never explained.
 - Intro captions are hard to read, sprites overlap dialogue boxes, map labels overlap.
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:

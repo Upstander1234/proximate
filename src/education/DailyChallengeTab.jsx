@@ -3,7 +3,7 @@ import { DAILY_CHALLENGES } from "./dailyChallenge.js";
 
 // initialChallenge/launchId let recommendations deep-link straight to a
 // specific daily game (e.g. QOTD or Medicdle). onOpenMedicdleSubmit opens the
-// "Submit a Medicdle" form from the Medicdle community-stats footer.
+// "Submit a Case" form from the Medicdle community-stats footer.
 export default function DailyChallengeTab({ user, initialChallenge, launchId, onOpenMedicdleSubmit }) {
   const validKeys = new Set(DAILY_CHALLENGES.map((c) => c.key));
   const [active, setActive] = useState(() =>

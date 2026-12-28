@@ -125,7 +125,7 @@ export default function MedicdleTab({ user, onOpenSubmit }) {
       <div className="text-center">
         <h1 className="text-3xl font-bold">Education Medicdle</h1>
         <p className="text-slate-400 mt-1">
-          Reach a working diagnosis with as little information as possible.
+          Medicdle is a daily diagnosis puzzle: name the patient's condition from up to five clues, the fewer the better.
         </p>
       </div>
 
@@ -196,7 +196,7 @@ function Solution({ caseObj, guesses, solvedStage, providerLevel, onOpenSubmit }
     <div className="space-y-5">
       <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-3">
         <div className="text-lg font-semibold">
-          {gotIt ? "Correct — " : "The diagnosis was — "}
+          {gotIt ? "Correct: " : "The diagnosis was: "}
           <span className="text-sky-400">{conditionName(caseObj.conditionKey)}</span>
         </div>
         <div className="text-sm text-slate-300">{caseObj.explanation}</div>
@@ -204,12 +204,12 @@ function Solution({ caseObj, guesses, solvedStage, providerLevel, onOpenSubmit }
           {gotIt
             ? `Identified at Stage ${solvedStage} (${STAGES[solvedStage - 1]}) in ${guesses.length} guess${
                 guesses.length === 1 ? "" : "es"
-              } — ${points} point${points === 1 ? "" : "s"}.`
+              }, for ${points} point${points === 1 ? "" : "s"}.`
             : `Not identified in ${guesses.length} guess${guesses.length === 1 ? "" : "es"}. Come back tomorrow for a new case.`}
         </div>
         {caseObj.source === "community" && (
           <div className="text-xs text-emerald-400/80">
-            Community-submitted case (reviewed and approved){caseObj.contributor ? ` — contributed by ${caseObj.contributor}` : ""}.
+            Community-submitted case (reviewed and approved){caseObj.contributor ? `, contributed by ${caseObj.contributor}` : ""}.
           </div>
         )}
       </div>
@@ -232,7 +232,7 @@ function AlreadyPlayed({ caseObj, attempt, providerLevel, onOpenSubmit }) {
       </div>
       <div className="rounded-xl bg-slate-900 border border-slate-800 p-5 space-y-3">
         <div className="text-lg font-semibold">
-          {attempt.solved ? "Solved — " : "Not solved — "}
+          {attempt.solved ? "Solved: " : "Not solved: "}
           <span className="text-sky-400">{conditionName(caseObj.conditionKey)}</span>
         </div>
         <div className="text-sm text-slate-300">{caseObj.explanation}</div>

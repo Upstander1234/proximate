@@ -44,7 +44,7 @@ export default function MedicdleCommunityStats({ caseId, providerLevel, onOpenSu
     return (
       <div className="rounded-xl bg-slate-900 border border-slate-800 p-4 text-sm text-slate-400">
         Community statistics aren&apos;t available
-        {firebaseConfigured ? " right now." : " — sign-in isn't configured on this deployment."}
+        {firebaseConfigured ? " right now." : ". Sign-in isn't configured on this deployment."}
       </div>
     );
   }
@@ -85,7 +85,7 @@ export default function MedicdleCommunityStats({ caseId, providerLevel, onOpenSu
 
         {onOpenSubmit && (
           <button onClick={onOpenSubmit} className="text-xs text-sky-400 hover:text-sky-300 underline underline-offset-4">
-            Think you can write a better one? Submit a Medicdle
+            Think you can write a better one? Submit a case
           </button>
         )}
       </div>
@@ -104,7 +104,7 @@ function OverallStats({ overall }) {
         />
         <Figure
           label="Completion rate"
-          value={overall.completionRatePct != null ? `${overall.completionRatePct}%` : "—"}
+          value={overall.completionRatePct != null ? `${overall.completionRatePct}%` : "n/a"}
           sub={`${overall.total} finished of ${overall.started} started`}
         />
         <Figure label="Average clues" value={overall.averageClues} sub={`of ${STAGES.length} stages`} />
@@ -163,7 +163,7 @@ function MyLevelRow({ myRow, providerLevel }) {
         </div>
       ) : (
         <div className="text-sm text-slate-500">
-          {myRow.completed} completed attempt{myRow.completed === 1 ? "" : "s"} at {providerLevel} so far — at least{" "}
+          {myRow.completed} completed attempt{myRow.completed === 1 ? "" : "s"} at {providerLevel} so far. At least{" "}
           {MIN_LEVEL_ATTEMPTS_FOR_DISPLAY} are needed before a percentage for this level is shown.
         </div>
       )}
@@ -176,7 +176,7 @@ function LevelComparison({ byLevel, myRow }) {
     <div className="space-y-2">
       <div className="text-xs text-slate-500">
         Performance on this same Medicdle, grouped by the provider level each player reported. The levels are shown
-        separately because they have different training backgrounds — this describes how each group did on this one
+        separately because they have different training backgrounds. This describes how each group did on this one
         case, not which level is better.
       </div>
       {byLevel.length === 0 ? (
@@ -206,7 +206,7 @@ function LevelComparison({ byLevel, myRow }) {
                     </>
                   ) : (
                     <>
-                      {row.completed} attempt{row.completed === 1 ? "" : "s"} — not enough data yet (needs{" "}
+                      {row.completed} attempt{row.completed === 1 ? "" : "s"} : not enough data yet (needs{" "}
                       {MIN_LEVEL_ATTEMPTS_FOR_DISPLAY})
                     </>
                   )}
