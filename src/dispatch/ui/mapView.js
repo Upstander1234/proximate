@@ -109,7 +109,7 @@ export function drawBase(c, prepared, v) {
     const taken = [];
     for (const s of prepared.streets) {
       const [x, y] = toScreen(v, s.x, s.y);
-      if (x < 0 || x > v.width || y < 0 || y > v.height || taken.some(([a, b]) => Math.abs(a - x) < 80 && Math.abs(b - y) < 24)) continue;
+      if (x < 0 || x > v.width || y < 0 || y > v.height || taken.some(([a, b]) => Math.abs(a - x) < 190 && Math.abs(b - y) < 70)) continue;
       taken.push([x, y]);
       const angle = s.angle > Math.PI / 2 ? s.angle - Math.PI : s.angle < -Math.PI / 2 ? s.angle + Math.PI : s.angle;
       c.save(); c.translate(x, y); c.rotate(angle); c.fillText(s.name, 0, -7); c.restore();

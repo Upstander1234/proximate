@@ -130,6 +130,17 @@ export default function DispatchCenter({ onExit }) {
     setTimeout(() => input.current?.focus(), 0);
   };
 
+  const callBack = (old) => {
+    let id = null;
+    act(() => {
+      const d = shift.dispatch;
+      for (const c of d.calls({ open: true })) if (c.state === "active") d.hold(c.id);
+      id = shift.caller.callBack(old);
+      if (!id) throw new Error("No answer on the call back.");
+    });
+    if (id) { setSelected({ kind: "call", id }); setTimeout(() => input.current?.focus(), 0); }
+  };
+
   const keys = useRef({});
   useEffect(() => { keys.current = { call, incident, answer, act }; });
   useEffect(() => {
@@ -193,7 +204,7 @@ export default function DispatchCenter({ onExit }) {
           <div className="dx-grid">
             <div className="dx-col">
               <CallQueue view={view} call={call} onSelect={select} act={act} dispatch={shift.dispatch} answer={answer} />
-              <CallTalk call={call} dispatch={shift.dispatch} caller={shift.caller} act={act} inputRef={input} onLocate={() => look(call?.ali, call?.id)} />
+              <CallTalk call={call} dispatch={shift.dispatch} caller={shift.caller} act={act} inputRef={input} onLocate={() => look(call?.ali, call?.id)} onCallBack={callBack} />
             </div>
             <div className="dx-col">
               <div className="dx-sec dx-map-sec" style={{ flex: "3 1 0" }}>
@@ -206,7 +217,7 @@ export default function DispatchCenter({ onExit }) {
             </div>
             <div className="dx-col">
               <IncidentList view={view} incident={incident} onSelect={select} />
-              <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} />
+              <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} onCallBack={callBack} />
               <UnitRoster view={view} selected={picked} onSelect={select} />
             </div>
           </div>

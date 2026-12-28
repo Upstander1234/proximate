@@ -43,7 +43,9 @@ export function viewOf(dispatch) {
 const WORDS = {
   address: "Address", type: "Type", priority: "Priority", patients: "Patients", complaint: "Complaint", age: "Age", sex: "Sex",
   conscious: "Conscious", breathing: "Breathing", bleeding: "Bleeding", hazards: "Hazards", sceneSafe: "Scene safe",
-  callerName: "Caller", callback: "Callback", relation: "Relation",
+  callerName: "Caller", callback: "Callback", relation: "Relation", clue: "Also said", drugs: "Drugs", onset: "Onset",
+  pain: "Pain", pregnant: "Pregnant", patientName: "Patient", color: "Color", stroke: "Stroke signs", seizing: "Seizing",
+  crossStreet: "Cross street", landmark: "Landmark", access: "Access",
 };
 /** One reported field as [label, value] in words. */
 export function reportedText(dispatch, key, value) {
@@ -52,5 +54,5 @@ export function reportedText(dispatch, key, value) {
     : Array.isArray(value) ? value.join(", ") || "none"
     : typeof value === "boolean" ? (value ? "yes" : "no")
     : String(value);
-  return [WORDS[key] ?? key, v];
+  return [WORDS[key] ?? `${key[0].toUpperCase()}${key.slice(1)}`, v];
 }

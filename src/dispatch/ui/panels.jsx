@@ -44,8 +44,9 @@ export function CallQueue({ view, call, onSelect, act, dispatch, answer }) {
   );
 }
 
-export function CallTalk({ call, dispatch, caller, act, inputRef, onLocate }) {
+export function CallTalk({ call, dispatch, caller, act, inputRef, onLocate, onCallBack }) {
   const [say, setSay] = useState("");
+  const [hints, setHints] = useState(false); // the interview is free text; hints are opt-in
   const end = useStickToEnd(call?.lines.length ?? 0);
   const talking = call?.state === "active";
   const ask = (words) => { if (talking && words.trim()) act(() => { caller.say(call.id, words.trim()); setSay(""); }); };
@@ -54,10 +55,16 @@ export function CallTalk({ call, dispatch, caller, act, inputRef, onLocate }) {
       <Section title={call ? `Call ${call.id}` : "Call"} right={call?.ali ? <button type="button" className="dx-btn" onClick={onLocate}>Phone ping, about {Math.round(call.ali.accuracyM)} m</button> : null}>
         {!call ? <p className="dx-pad dx-dim">Answer a line to start the interview.</p> : (
           <div className="dx-pad dx-talk" aria-live="polite">
-            {!call.lines.length ? <p className="dx-dim">{call.state === "ringing" ? "Ringing." : "911, what is the address of the emergency?"}</p> : null}
+            {!call.lines.length ? <p className="dx-dim">{call.state === "ringing" ? "Ringing." : call.state === "active" ? "The line is open. Start the interview." : "Nothing was said."}</p> : null}
             {call.lines.map((l, i) => (
               <p key={i} className={l.who === "caller" ? "" : "dx-dim"}><b className={l.who === "caller" ? "dx-lime" : ""}>{l.who === "caller" ? "CALLER" : "YOU"}</b>{l.text}</p>
             ))}
+            {call.state === "ended" ? (
+              <div className="dx-line">
+                <span className="dx-hot">{call.endedBy === "dispatcher" ? "Call ended." : "The line dropped."}</span>
+                <button type="button" className="dx-btn" onClick={() => onCallBack(call.id)}>Call back</button>
+              </div>
+            ) : null}
             <div ref={end} />
           </div>
         )}
@@ -73,15 +80,16 @@ export function CallTalk({ call, dispatch, caller, act, inputRef, onLocate }) {
         </Section>
       ) : null}
       <div className="dx-sec dx-pad" style={{ flex: "0 0 auto", gap: 6 }}>
-        {talking ? (
+        {talking && hints ? (
           <div className="dx-chips" style={{ maxHeight: 108, overflow: "auto" }}>
-            {caller.suggestions(call.id).map((q) => <button type="button" key={q} className="dx-btn" onClick={() => ask(q)}>{q}</button>)}
+            {caller.suggestions(call.id, { hints: true }).map((q) => <button type="button" key={q} className="dx-btn" onClick={() => ask(q)}>{q}</button>)}
           </div>
         ) : null}
         <form className="dx-line" style={{ flexWrap: "nowrap" }} onSubmit={(e) => { e.preventDefault(); ask(say); }}>
           <input ref={inputRef} className="dx-field" value={say} disabled={!talking} aria-label="Say to the caller"
             placeholder={talking ? "Ask or tell the caller, then Enter" : "No caller on the line"} onChange={(e) => setSay(e.target.value)} />
           <button type="submit" className="dx-btn" disabled={!talking || !say.trim()}>Say</button>
+          <button type="button" className={`dx-btn ${hints ? "dx-on" : ""}`} aria-pressed={hints} title="Suggested questions" onClick={() => setHints((h) => !h)}>Hints</button>
         </form>
       </div>
     </>
@@ -179,7 +187,7 @@ function AnyUnit({ view, onAssign }) {
 
 const CLOSE_AS = ["Completed", "Cancelled by caller", "Duplicate", "No patient found", "Patient refused"];
 
-export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect }) {
+export function IncidentRecord({ view, incident, call, nearest, dispatch, act, formRef, onSelect, onCallBack }) {
   const [note, setNote] = useState("");
   const inc = incident;
   const unit = (id) => view.units.find((u) => u.id === id);
@@ -216,6 +224,9 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
             </span>
           ))}
           {!assigned.length && inc.open ? <span className="dx-hot">No unit assigned</span> : null}
+          {inc.open ? view.calls.filter((c) => inc.calls.includes(c.id) && c.state === "ended").slice(-1).map((c) => (
+            <button type="button" key={c.id} className="dx-btn" onClick={() => onCallBack(c.id)}>Call back {c.phone}</button>
+          )) : null}
           {unsent ? <button type="button" className="dx-btn dx-go" onClick={() => act(() => dispatch.send(inc.id))}>Send units<kbd>F9</kbd></button> : null}
         </div>
         {plan.reasons?.length ? <p className="dx-dim" style={{ margin: "6px 0 0" }}>{plan.reasons.join(". ")}.</p> : null}
@@ -285,8 +296,8 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
       ) : <p className="dx-pad dx-dim">Disposition: {inc.disposition ?? "cleared by the crew"}.</p>}
       <div className="dx-h">Timeline</div>
       <ol className="dx-pad" style={{ margin: 0, listStyle: "none" }}>
-        {timeline.map((e) => (
-          <li key={e.seq} className="dx-line" style={{ flexWrap: "nowrap", alignItems: "baseline" }}>
+        {timeline.map((e, n) => (
+          <li key={`${e.seq} ${n}`} className="dx-line" style={{ flexWrap: "nowrap", alignItems: "baseline" }}>
             <span className="dx-mono dx-dim">{clockText(view.startHour, e.t)}</span><span>{e.text}</span>
           </li>
         ))}
