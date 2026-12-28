@@ -62,7 +62,7 @@ Which list an item sits in is an estimate.
 ## 4. Everything else
 
 ### Procedures not in 3D yet
-- Drugs (draw up and give), IV and IO, fluids.
+- Drugs (draw up and give) and fluids.
 - Cardiac arrest: your own chest compressions, and a partner who keeps compressing between shocks. A pacer rate you can set (the engine only paces at 70).
 - 12-lead follow-ups: send it to the hospital for a physician's read (2D has this), show swapped wires on the monitor's own trace, and a chest for women and children.
 - Trauma: neck collar, chest seal, needle decompression.
