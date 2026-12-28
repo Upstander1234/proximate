@@ -43,6 +43,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
 - When you reach them, the family member tells you what they saw change while you drove (breathing, waking or passing out, shaking, being sick, color), or that nothing has that they can tell.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
+- Voice commands on the 3D call with hold to talk: order your partner by name ("Sam, check a sugar"), or say what your own hands should do ("give naloxone") and then "confirm" or "deny" (Y or N).
 - A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
 - The bedside handoff is scored against what mattered for that patient, whether or not you found it. The debrief lists what the team heard and never heard, and the shift score uses it.
 - Refusal of care: when a patient refuses, a form to fill in (orientation, risks explained, patient, witness and crew signatures). It is audited after filing against what was actually asked and true at the signature, and the call ends on scene with no transport.

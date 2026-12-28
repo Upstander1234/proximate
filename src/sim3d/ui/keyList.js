@@ -17,5 +17,6 @@ export const KEY_LIST = [
     ["H", "Radio the hospital, on the way in with your patient"],
     ["V", "On foot, hold to speak (turn on Push to talk in Settings)"],
     ["Enter", "On foot, type to the person you are looking at"],
+    ["Y / N", "Confirm or deny a spoken command"],
   ] },
 ];
