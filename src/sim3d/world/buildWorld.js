@@ -19,6 +19,8 @@ import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_ST
 import { buildWalkUp } from "./walkUp.js";
 import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
 import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
+import { slabRuns } from "./sidewalkCut.js";
+import { STEP_GROUP } from "../player/onFoot.js";
 
 // Curb-to-curb widths when an edge gives none: US lane 3.5 m (AASHTO 3.3-3.6),
 // arterial 2+2 lanes, local 2 lanes plus parking edge. [A]
@@ -166,6 +168,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const b = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
     b.position.set(cx, cy, cz); b.rotation.y = rotY; b.isVisible = false; b.isPickable = false;
     b.checkCollisions = true; // for the on-foot camera's collider
+    if (name === "sw_step") b.collisionGroup = STEP_GROUP; // walked onto by pavementAt, not bumped into
     const agg = new PhysicsAggregate(b, PhysicsShapeType.BOX, { mass: 0 }, scene);
     agg.shape.filterMembershipMask = 1;
     return { mesh: b, agg };
@@ -181,6 +184,26 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const i = Math.floor(cx / COL_TILE), j = Math.floor(cz / COL_TILE), k = `${i},${j}`;
     const t = colTiles.get(k) ?? colTiles.set(k, { i, j, specs: [], live: null }).get(k);
     t.specs.push([name, cx, cy, cz, ...rest]);
+  }
+  // Where the sidewalk is stood on, hashed for the walker's feet (pavementAt).
+  const PAVE_CELL = 30, paving = new Map();
+  function pave(x, z, w, d, rotY) {
+    if (!colliders || !registering) return;
+    const c = Math.cos(rotY), s = Math.sin(rotY), rect = { x, z, c, s, hw: w / 2, hd: d / 2 };
+    const ex = (Math.abs(w * c) + Math.abs(d * s)) / 2, ez = (Math.abs(w * s) + Math.abs(d * c)) / 2;
+    for (let i = Math.floor((x - ex) / PAVE_CELL); i <= Math.floor((x + ex) / PAVE_CELL); i++) {
+      for (let j = Math.floor((z - ez) / PAVE_CELL); j <= Math.floor((z + ez) / PAVE_CELL); j++) {
+        (paving.get(`${i},${j}`) ?? paving.set(`${i},${j}`, []).get(`${i},${j}`)).push(rect);
+      }
+    }
+  }
+  /** The sidewalk's height at (x, z), or null off it. */
+  function pavementAt(x, z) {
+    for (const r of paving.get(`${Math.floor(x / PAVE_CELL)},${Math.floor(z / PAVE_CELL)}`) ?? []) {
+      const dx = x - r.x, dz = z - r.z;
+      if (Math.abs(dx * r.c - dz * r.s) <= r.hw && Math.abs(dx * r.s + dz * r.c) <= r.hd) return CURB_H;
+    }
+    return null;
   }
   const liveCols = new Set();
   function streamColliders(x, z) {
@@ -294,15 +317,23 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         if (parkingOn(r.e.type, width, r.lanes, r.e.bridge)) for (const side of [-1, 1]) line("pl", s0, s1, side * (width / 2 - PARK_W), ROAD_Y, "white", PALETTE.white);
         // Sidewalks with curbs, both sides, cut back at each end for the crossing.
         for (const side of [-1, 1]) {
-          const off = side * (width / 2 + SIDEWALK_W / 2);
           const c0 = s0 + (ra ? SIDEWALK_W : 0), c1 = s1 - (rb ? SIDEWALK_W : 0);
           if (c1 - c0 < 1) continue;
           span(c0, c1, (s, length) => {
-            const p = at(s, off);
-            add(flatBox("sw", p.x, p.y, length, SIDEWALK_W, 0, CURB_H + lift, rotY), "sidewalk", PALETTE.sidewalk);
+            // The slab and its collider stop at the wall of a building that stands on the sidewalk.
+            for (const run of slabRuns(s - length / 2, s + length / 2, sidewalkCuts(r, side, s - length / 2, s + length / 2), SIDEWALK_W)) {
+              if (run.width < 0.05) continue;
+              const q = at((run.from + run.to) / 2, side * (width / 2 + run.width / 2)), long = run.to - run.from;
+              batchBox(q.x, (CURB_H + lift) / 2, q.y, run.width, CURB_H + lift, long, rotY, "sidewalk", PALETTE.sidewalk);
+              // The collider also covers the curb, 0.08 m out into the road.
+              const c = at((run.from + run.to) / 2, side * (width / 2 + run.width / 2 - (run.width < SIDEWALK_W ? 0.04 : 0)));
+              const cw = run.width + (run.width < SIDEWALK_W ? 0.08 : 0.16);
+              // A bridge's sidewalk stands high over the water, so there the collider holds the walker.
+              deferBox(lift ? "sw_col" : "sw_step", c.x, (CURB_H + lift) / 2, c.y, cw, CURB_H + lift, long, rotY);
+              if (!lift) pave(c.x, c.y, cw, long, rotY);
+            }
             const pc = at(s, side * (width / 2 + 0.08));
             add(flatBox("curb", pc.x, pc.y, length, 0.16, 0, CURB_H + 0.01 + lift, rotY), "curb", PALETTE.curb);
-            deferBox("sw_col", p.x, (CURB_H + lift) / 2, p.y, SIDEWALK_W + 0.16, CURB_H + lift, length, rotY);
             if (lift) {
               // Bridge railing: a concrete barrier about 1.07 m high on the outer edge. [A: AASHTO 42 in]
               const pr = at(s, side * (width / 2 + SIDEWALK_W + 0.15));
@@ -313,6 +344,26 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         }
       });
     }
+  }
+
+  /** The buildings standing on one side's sidewalk between from and to, for slabRuns. */
+  function sidewalkCuts(r, side, from, to) {
+    const { a, width } = r, { ux, uy, nx, ny } = r.geom, curb = width / 2;
+    const xs = [], zs = [];
+    for (const s of [from, to]) for (const o of [curb, curb + SIDEWALK_W]) {
+      xs.push(a.x + ux * s + nx * side * o); zs.push(a.y + uy * s + ny * side * o);
+    }
+    const cuts = [];
+    for (const b of rectsIn(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs))) {
+      const along = [], out = [];
+      for (const [i, j] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
+        const dx = b.x + i * b.hw * b.c - j * b.hd * b.s - a.x, dz = b.z + i * b.hw * b.s + j * b.hd * b.c - a.y;
+        along.push(dx * ux + dz * uy); out.push((dx * nx + dz * ny) * side - curb);
+      }
+      // Only a building on this side of the road that reaches into the sidewalk.
+      if (Math.max(...out) > 0 && Math.min(...out) < SIDEWALK_W) cuts.push({ s0: Math.min(...along), s1: Math.max(...along), depth: Math.min(...out) });
+    }
+    return cuts;
   }
 
   // Intersection pads, stop lines, stop signs and signals.
@@ -1526,7 +1577,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // The first chunks, round the station, before the first frame.
   if (station) streamGeometry(station.x, station.y, preload, true);
   if (station && preload > 0) streamStreet(station.x, station.y, Math.min(preload, STREET_ON), true);
-  return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, groundAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
+  return { root, bounds: map.bounds, roads, signals, stops, buildings: buildingRecords, groundAt, pavementAt, update, setVisible, station, nodeById, rooms: interiorRooms, soundZoneAt,
     // Which buildings are furnished right now, and who decides.
     doors,
     /** The built walk-up in a building, while its fit-out is up: its doors, props and stairs. */

@@ -111,7 +111,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
 
   const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
     invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry });
-  foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
+  foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY) ?? world.pavementAt(x, z));
   bindFreeLook(canvas, { signal: ac.signal, onChange: (held) => foot.setFreeLook(held) });
   const third = createThirdPerson(scene, foot, { signal: ac.signal, look: lookNow });
   settings.subscribe((v) => applyViewSettings(v, scene, [[foot.camera, 1.05], [third.camera, 1.05]]));

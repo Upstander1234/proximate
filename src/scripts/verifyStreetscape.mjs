@@ -5,6 +5,7 @@ import { planStreet, planYard, propPieces, propBounds, HYDRANT_CLEAR, PARK_CORNE
 import { PARK_W, parkingOn, travelWidth, CAR_SIZE } from "../sim3d/world/streetRules.js";
 import { clipToNeighbors } from "../sim3d/world/facades.js";
 import { createCrowd, WALK_IN } from "../sim3d/people/crowd.js";
+import { slabRuns } from "../sim3d/world/sidewalkCut.js";
 
 let pass = 0, fail = 0;
 const ok = (name, cond) => { if (cond) pass++; else { fail++; console.log("FAIL", name); } };
@@ -123,6 +124,16 @@ ok("the moving lanes give up the parking lanes", travelWidth("local", 11, 2) ===
   ok("one above its roof is left alone", high.b[1] === 6);
   ok("a tipped awning is only shortened along the wall", Math.abs(awning.b[1] - 5) <= 0.06 && awning.b[4] === 0 && awning.b[5] === 1.3);
   ok("a post inside the neighbor is dropped", clipToNeighbors([{ k: "fx_metal", c: "#fff", cyl: [6, 0, 0.1, 0, 2] }], [next]).length === 0);
+}
+
+// The sidewalk slab stops at the wall of a building standing on it (world/sidewalkCut.js).
+{
+  const runs = (cuts) => slabRuns(0, 40, cuts, 2.5).map((r) => `${r.from}-${r.to}:${r.width}`).join(" ");
+  ok("an open sidewalk is one full slab", runs([]) === "0-40:2.5");
+  ok("a building behind the sidewalk cuts nothing", runs([{ s0: 5, s1: 15, depth: 3 }]) === "0-40:2.5");
+  ok("a close front narrows the slab to its wall", runs([{ s0: 5, s1: 15, depth: 0.5 }]) === "0-5:2.5 5-15:0.5 15-40:2.5");
+  ok("a sliver between two fronts is not left standing out", runs([{ s0: 5, s1: 15, depth: 0.5 }, { s0: 15.3, s1: 25, depth: 0.5 }]) === "0-5:2.5 5-25:0.5 25-40:2.5");
+  ok("a front at the curb leaves no slab", runs([{ s0: -3, s1: 50, depth: -0.2 }]) === "0-40:0");
 }
 
 console.log(`verifyStreetscape: ${pass}/${pass + fail}`);
