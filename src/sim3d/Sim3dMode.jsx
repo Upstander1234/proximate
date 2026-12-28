@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { startCall3d } from "./game/call3d.js";
 import { PLAYABLE } from "./call/scenario3d.js";
 import { savedPartnerId } from "../call/partnerRoster.js";
+import { createShiftSetup } from "./shift/shiftSetup.js";
 import { openCustomizer, savedLook } from "./ui/customize.js";
 import { createShiftPanel } from "./shift/shiftPanel.js";
 import { openSharedCall } from "./overlay/sharedCall.js";
@@ -80,7 +81,8 @@ export default function Sim3dMode({ onExit, scen: picked = null, level = "parame
       .then((c) => {
         if (disposed) { c?.dispose(); return null; }
         controls = c;
-        return startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, patientHost: c?.bridge ?? null });
+        return startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave, patientHost: c?.bridge ?? null,
+          shiftSetup: createShiftSetup() });
       })
       .then((h) => {
         if (!h) return;

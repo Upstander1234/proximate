@@ -115,5 +115,17 @@ const { createPartner } = await import("../call/partner.js");
 const real = createPartner({ state: { doses: [] }, name: "Sam" });
 ok("the pulse ox order is read back", real.order("attachPulseOx").say === 'SAM: "Pulse ox, copy."');
 
+{ // the other end of the cot is asked for by talking, not only off the menu
+  const asked = [];
+  const t = make({ cotEnd: (want) => { asked.push(want); return { say: "SAM: ok" }; } });
+  for (const words of ["Grab the other end", "help me with the stretcher", "take that cot with me"]) await t.hear(words);
+  ok("asking for a hand with the cot puts them on it", asked.length === 3 && asked.every((w) => w === true), asked.join());
+  await t.hear("let go");
+  ok("and they let go when told", asked.at(-1) === false);
+  const before = asked.length;
+  await t.hear("let's get him on the cot then go");
+  ok("talking about getting the patient onto it is still the plan, not the cot's end", asked.length === before);
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

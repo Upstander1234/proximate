@@ -114,6 +114,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     pres.signs = signs;
     // Retching: a short pulse the animation decays, started by the engine's own stomach emptying.
     pres.retch = Math.max(0, pres.retch - dt / 4);
+    pres.jerk = Math.max(0, (pres.jerk ?? 0) - dt * 3); // the jump of a shock (call/cardiac.js)
     if (signs.vomits > seenVomits) {
       const fromWithdrawal = signs.withdrawalEmesis > (pres._wdEmesisSeen ?? 0);
       pres._wdEmesisSeen = signs.withdrawalEmesis;
@@ -325,6 +326,8 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     get vitals() { return v; },
     get patient() { return activePatient(s); },
     pres, update, setSpeed, rouse, pupils, bvm, stopBvm,
+    /** Take a running procedure off the patient again (the pacer switched off). */
+    dropProc: (id) => dropDose((d) => d.id === id),
     adjunctIn, adjunctOut, suctionPass, suctionStimulus, jolted, oxygenOn, oxygenOff,
     /** Whether this patient tolerates the adjunct that just went in. The engine's call. */
     adjunctAttempt: (kind, detail) => applyAdjunctAttempt(activePatient(s), kind, detail),

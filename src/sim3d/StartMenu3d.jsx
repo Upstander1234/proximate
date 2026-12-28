@@ -18,6 +18,7 @@ import { PROCS } from "../data/procedures.js";
 import { DRUGS } from "../data/drugs.js";
 import { getScope, effectiveLvl } from "../scopes/index.js";
 import { createSettings, settingsRows, applyPageSettings } from "./ui/settings.js";
+import { readSetup, writeSetup } from "./shift/shiftSetup.js";
 import { ensureLook } from "./ui/look.js";
 import { startPadMenus } from "./ui/gamepad.js";
 import { achievementRows } from "./shift/achievements3d.js";
@@ -261,8 +262,10 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
   const [story, setStory] = useState(startStory);
   const title = () => setScreen("title");
   const [scen, setScen] = useState(null);   // the one case picked in Medical Education Mode
-  const meded = () => setScreen("meded");
-  const [level, setLevel] = useState("paramedic");
+  // The certification is the one signed on with at the station's lockers (shift/shiftSetup.js).
+  const [level, setLevel] = useState(() => readSetup().level);
+  const meded = () => { setLevel(readSetup().level); setScreen("meded"); };
+  const pickLevel = (k) => setLevel(writeSetup({ level: k }).level);
   useEffect(() => startPadMenus(), []); // a controller on these screens (ui/gamepad.js)
 
   if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(first())} />;
@@ -273,7 +276,7 @@ export default function StartMenu3d({ account = null, onStudy, startStory = null
   if (screen === "scope") return <ScopePage onBack={title} />;
   if (screen === "achievements") return <Achievements onBack={title} />;
   if (screen === "storyPick") return <StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} />;
-  if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d level={level} onLevel={setLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
+  if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d level={level} onLevel={pickLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
   if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
   if (screen === "story" && story) return <Suspense fallback={<Loading />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
 

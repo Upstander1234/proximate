@@ -6,6 +6,15 @@ import { storePieces } from "./storeLayout.js";
 
 const WOOD = "#8A6A48", CLOTH = "#4F6070", METAL = "#8C9298", WHITE = "#E4E6E2", DARK = "#3A3F45", RED = "#8E3B36";
 
+/** The player's station bay: what they sign on at (shift/stationSignOn.js), as the same pieces. */
+export function quartersFixtures(X, Z) {
+  const q = X - 8, lockers = [], shelves = [];
+  for (const z of [-Z + 0.45, Z - 0.45]) for (let x = -X + 1.6; x < q - 1.2; x += 0.65) lockers.push([x, z, 0.6, 0.55, 1.9, RED]); // gear lockers down both bay walls
+  for (let z = -Z + 3; z < -3; z += 2.2) shelves.push([q - 0.4, z, 0.6, 1.8, 1.8, METAL]);                 // supply shelving
+  for (let z = 5; z < Z - 3; z += 2.2) shelves.push([q - 0.4, z, 0.6, 1.8, 1.8, METAL]);
+  return { lockers, shelves };
+}
+
 const PLANS = {
   station(X, Z) {
     const q = X - 8, out = [];
@@ -17,10 +26,7 @@ const PLANS = {
     return out;
   },
   quarters(X, Z) {
-    const q = X - 8, out = [];
-    for (const z of [-Z + 0.45, Z - 0.45]) for (let x = -X + 1.6; x < q - 1.2; x += 0.65) out.push([x, z, 0.6, 0.55, 1.9, RED]); // gear lockers down both bay walls
-    for (let z = -Z + 3; z < -3; z += 2.2) out.push([q - 0.4, z, 0.6, 1.8, 1.8, METAL]);                 // supply shelving
-    for (let z = 5; z < Z - 3; z += 2.2) out.push([q - 0.4, z, 0.6, 1.8, 1.8, METAL]);
+    const q = X - 8, { lockers, shelves } = quartersFixtures(X, Z), out = [...lockers, ...shelves];
     // Day room: kitchen along the bay wall, a table with its chairs, couches facing a TV, a desk.
     out.push([q + 0.45, Z - 4, 0.65, 3.0, 0.9, WHITE], [q + 0.5, Z - 1.5, 0.75, 0.8, 1.8, METAL]);
     out.push([q + 3.5, 9, 1.2, 2.4, 0.75, WOOD]);

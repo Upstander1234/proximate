@@ -31,7 +31,7 @@ const SQUEEZE_PER_S = 0.625;
 // reading on a perfused finger. [A]
 const OXIMETER_ACQUIRE_S = 6;
 
-export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true }) {
+export function createSceneUi({ runtime, log, now, events = [], signal, takes = null, volume = () => 1, where = () => null, seesColor = () => true, maxLevel = 1 }) {
   const { pr } = runtime.scenario;
   const poss = pr.poss;
   const Subj = runtime.scenario.Subj;
@@ -153,7 +153,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   // the same composition the 2D game uses, so there is one set of findings in the
   // project rather than two (./exam.js).
   const ears = createEars({ runtime, note, volume, where, signal });
-  const exam = createExam({ runtime, note, record, takes, hear: (id) => ears.listen(id), seesColor });
+  const exam = createExam({ runtime, note, record, takes, maxLevel, hear: (id) => ears.listen(id), seesColor });
   const stroke = createStrokeCheck({ runtime, note, record, takes, speak: (line) => speak(line) });
   /**
    * An assessment the scene declares itself. The act holds the hands for its own seconds
@@ -582,6 +582,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,
+    /** Both hands off the patient at once: "Clear!" (call/cardiac.js). */
+    handsOff() { letGo(true); maskOff(); },
     /** The patient's own actions, for the interaction ring to list. */
     actions: () => ACTIONS,
     /** How close the player's hands have to be for those actions. */
