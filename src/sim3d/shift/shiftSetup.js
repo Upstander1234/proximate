@@ -12,6 +12,7 @@ import { effectiveLvl } from "../../scopes/engine.js";
 import { PROCS } from "../../data/procedures.js";
 import { DRUGS } from "../../data/drugs.js";
 import { POCKETS } from "../../gear.js";
+import { STOCK_ITEMS, defaultLoadout, maxCapacity } from "../../data/loadout.js";
 
 export const SETUP_KEY = "proximate.shiftSetup";
 // As the 2D level screen for Medical Education: a layperson has too little scope to practice against.
@@ -29,7 +30,9 @@ export function normalizeSetup(raw) {
   // With no choice made, the 2D game's usual unit for the level (fleet.js myVehicle).
   const usual = rigAllowed("ambALS", level) ? "ambALS" : "ambBLS";
   const rig = RIGS.includes(raw?.rig) && rigAllowed(raw.rig, level) ? raw.rig : usual;
-  return { level, rig };
+  // Supplies are kept only once somebody has been to the shelves.
+  return { level, rig, ...(raw?.limited ? { limited: true } : {}),
+    ...(raw?.loadout ? { loadout: raw.loadout } : {}), ...(raw?.stock ? { stock: raw.stock } : {}) };
 }
 
 const defaultStorage = () => { try { return globalThis.localStorage; } catch { return null; } };
@@ -49,6 +52,87 @@ export function writeSetup(patch, storage = defaultStorage()) {
 export function createShiftSetup(storage = defaultStorage()) {
   let now = readSetup(storage);
   return { get: () => now, set: (patch) => (now = writeSetup({ ...now, ...patch }, storage)) };
+}
+
+// ---- supplies (data/loadout.js, the 2D game's limited items) ----------------------------------
+// Only the supplies the 3D call uses up: a count of anything else would do nothing.
+export const SHELF_ITEMS = ["naloxone_in", "opa", "npa", "pack", "tq", "glucoseStrips"];
+export const itemName = (id) => STOCK_ITEMS[id].label;
+
+/** What a truck may carry: the player's certification, and on the BLS unit no more than its crew's (AEMT). */
+export const stockLevel = ({ level, rig }) => (rig === "ambBLS" ? Math.min(LEVELS[level].n, LEVELS.aemt.n) : LEVELS[level].n);
+export const capacity = (setup, id) => maxCapacity(id, stockLevel(setup));
+
+const count = (value, fallback, max) => Math.max(0, Math.min(max, Number.isInteger(value) ? value : fallback));
+
+/** What the shift is set to carry: in the bags, and spare on the truck. */
+export function loadoutFor(setup) {
+  const base = defaultLoadout(stockLevel(setup)), out = { bags: {}, truck: {} };
+  for (const id of SHELF_ITEMS) {
+    const max = capacity(setup, id);
+    out.bags[id] = count(setup.loadout?.bags?.[id], base.carried[id], max);
+    out.truck[id] = count(setup.loadout?.truck?.[id], base.truck[id], max);
+  }
+  return out;
+}
+
+/** What is left of it now. */
+export function stockFor(setup) {
+  const full = loadoutFor(setup), out = { bags: {}, truck: {} };
+  for (const pool of ["bags", "truck"]) for (const id of SHELF_ITEMS) out[pool][id] = count(setup.stock?.[pool]?.[id], full[pool][id], full[pool][id]);
+  return out;
+}
+
+/** Change what one pool carries of one item. Restocks, since it is done at the station's shelves. */
+export function packItem(setup, pool, id, n) {
+  const loadout = { bags: { ...setup.loadout?.bags }, truck: { ...setup.loadout?.truck } };
+  loadout[pool][id] = count(n, 0, capacity(setup, id));
+  return { loadout, stock: undefined };
+}
+
+/** One of `id` used from the bags. Null when there is nothing to take off the count. */
+export function spendItem(setup, id) {
+  if (!setup.limited) return null;
+  const stock = stockFor(setup);
+  if (!stock.bags[id]) return null;
+  stock.bags[id] -= 1;
+  return { stock };
+}
+
+/** The bags refilled from the truck's spares, as the 2D crew's "fetch" does. Null when nothing would move. */
+export function topUp(setup) {
+  if (!setup.limited) return null;
+  const full = loadoutFor(setup), stock = stockFor(setup);
+  let moved = 0;
+  for (const id of SHELF_ITEMS) {
+    const n = Math.min(full.bags[id] - stock.bags[id], stock.truck[id]);
+    stock.bags[id] += n; stock.truck[id] -= n; moved += n;
+  }
+  return moved ? { stock } : null;
+}
+
+/** The supply a line of the call's record used up, or null. */
+export function itemUsed(event) {
+  if ((event.kind === "dose" || event.kind === "wasted") && event.id === "naloxone_in") return "naloxone_in";
+  if (event.kind !== "procedure") return null;
+  if (event.id === "gluc") return "glucoseStrips";
+  return SHELF_ITEMS.includes(event.id) ? event.id : null;
+}
+
+const NEEDS = [[/^narcan$/, "naloxone_in"], [/^opa_/, "opa"], [/^npa_/, "npa"], [/^gluc$/, "glucoseStrips"],
+  [/^trauma_pack_/, "pack"], [/^trauma_tq_/, "tq"]];
+
+/** The menu with what has run out of the bags greyed out, down through its children. */
+export function gateByStock(actions, setup) {
+  if (!setup.limited) return actions;
+  const stock = stockFor(setup);
+  const walk = (list) => list.map((a) => {
+    const id = NEEDS.find(([re]) => re.test(a.id))?.[1];
+    if (id && !stock.bags[id]) return { ...a, children: undefined, disabled: true, reason: "None left in your bags." };
+    const kids = a.children;
+    return kids ? { ...a, children: (...args) => walk(typeof kids === "function" ? kids(...args) : kids) } : a;
+  });
+  return walk(actions);
 }
 
 // ---- scope of practice on the 3D patient menu ------------------------------------------------

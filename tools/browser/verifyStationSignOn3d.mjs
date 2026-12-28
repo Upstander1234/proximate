@@ -1,5 +1,6 @@
 // verifyStationSignOn3d.mjs: signing on for a shift in EMS Station 1, in a real browser
-// (src/sim3d/shift/stationSignOn.js). The lockers offer the certification, the ambulance the unit.
+// (src/sim3d/shift/stationSignOn.js). The lockers offer the certification, the ambulance the unit,
+// the shelves the bags' stock.
 //   PROXIMATE_URL=http://127.0.0.1:5391 node tools/browser/verifyStationSignOn3d.mjs [shot-folder]
 import { chromium } from "playwright";
 
@@ -66,6 +67,24 @@ await pg.waitForTimeout(1500);
 labels = await ring();
 await shot("2-truck");
 check("looking at the ambulance offers the unit", labels.some((l) => l.startsWith("Unit:")), labels.join(" | "));
+
+// The shelves, by the day room wall: stand in the bay facing them.
+const shelfZ = -local.Z + 3;
+await stand(local.X - 8 - 2.0, shelfZ, local.X - 8, shelfZ);
+await pg.waitForTimeout(1000);
+labels = await ring();
+check("looking at the shelves offers to stock the bags", labels.some((l) => l.startsWith("Stock your bags")), labels.join(" | "));
+await pg.evaluate(() => { const d = window.__proximate3d; d.menu.close(); d.signOn.actions({ self: false, onFoot: true, mesh: null, distance: Infinity })[0].run(); });
+const panel = pg.locator("[data-shelf-panel]");
+check("the shelf panel opens", await panel.isVisible());
+await pg.click('[data-shelf="limited"]');
+await pg.click('[data-shelf="bags-naloxone_in-less"]');
+await shot("3-shelves");
+now = await pg.evaluate(() => window.__proximate3d.shift.get());
+check("limited supplies and the count are stored", now.limited === true && Number.isInteger(now.loadout?.bags?.naloxone_in), JSON.stringify(now));
+await pg.keyboard.press("Escape");
+await pg.waitForTimeout(500);
+check("Escape closes the shelves and not the game", !(await panel.isVisible()) && await pg.evaluate(() => !window.__proximate3d.pause.open));
 
 check("no page errors", !errs.length, errs.join(" | "));
 console.log(`${pass}/${pass + fail} passed`);
