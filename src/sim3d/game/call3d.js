@@ -14,7 +14,8 @@
 // P dispatch now, O hands the wheel to the partner. On foot at the back of the
 // ambulance the cot answers U (out of the mount, and back in once it is ready),
 // [ and ] for its height, R for the side rails, T for the straps and G to move
-// the patient onto it. Hold Alt/Option to look around with the mouse. The
+// the patient onto it. Click the view to take the mouse: it turns you on foot and
+// steers at the wheel. Hold Alt/Option to look around without turning. The
 // Windows/Command key is HELD, not tapped: holding it opens the interaction ring
 // for whatever is under the crosshair, ctrl with it opens the self-interaction
 // ring (the seat you are in), and letting go does the entry the mouse is on.
@@ -41,6 +42,8 @@ import { createRaycastVehicle, AMBULANCE_TYPES } from "../vehicle/raycastVehicle
 import { attachVehicleModel, attachVehicleInterior } from "../vehicle/vehicleModel.js";
 import { createEmergencyControls, controlNameOf, SIREN_KEYS, SIREN_LABELS } from "../vehicle/emergencyControls.js";
 import { createTouchControls, isTouchDevice } from "../ui/touchControls.js";
+import { bindFreeLook } from "../player/freeLook.js";
+import { createMouseSteer } from "../vehicle/mouseSteer.js";
 import { createInteraction } from "../ui/interact.js";
 import { createMedicalMenu } from "../ui/medicalMenu.js";
 import { createExamTimer } from "../call/examTime.js";
@@ -425,7 +428,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     foot.enter({ x: d.x, z: d.z }, vehYaw() - Math.PI / 2);
   }
   function stepIn() {
-    foot.exit();
+    foot.exit({ keepLock: true });
     scene.activeCamera = cam;
     doors?.set("driver", false); // pulled shut behind you
   }
@@ -464,11 +467,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (e.code === "KeyC") view = VIEWS[(VIEWS.indexOf(view) + 1) % VIEWS.length];
   });
   on("keyup", (e) => keys.delete(e.code));
-  // Free look: hold Alt (Option on a Mac) and move the mouse; release to face
-  // forward again. Select: the Windows key (Command on a Mac) picks whatever sits
-  // under the screen center. The browser cannot keep Windows from opening the
-  // Start menu on a lone Windows-key press; preventDefault stops Alt from
-  // focusing the browser menu bar.
+  // The mouse turns: the body on foot (player/onFoot.js), the wheel in the cab
+  // (vehicle/mouseSteer.js). Free look (player/freeLook.js) holds Alt, Option on
+  // a Mac, to move only the head. Select: the Windows key (Command on a Mac) picks
+  // whatever sits under the screen center. The browser cannot keep Windows from
+  // opening the Start menu on a lone Windows-key press.
   let lookYaw = 0, lookPitch = 0, freeLook = false, selected = "", hover = null;
   const menu = createInteraction({ signal: ac.signal, list: touch });
   let nasal = null; // naloxone in the player's hands
@@ -479,11 +482,22 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const pickCenter = () => scene.pick(engine.getRenderWidth() / 2, engine.getRenderHeight() / 2, (m) => m.isVisible && m.isPickable && m.isEnabled() && m.name !== "ground");
   on("keydown", () => controls?.audioStart(), { once: true });
   let drive = { x: 0, y: 0 }; // the touch stick while seated: x steers, y up is the throttle
+  const wheel = createMouseSteer();
+  bindFreeLook(canvas, {
+    signal: ac.signal,
+    onChange: (held) => {
+      freeLook = held;
+      foot.setFreeLook(held);
+      if (!held) { lookYaw = 0; lookPitch = 0; }
+    },
+  });
+  // In the cab a click takes the mouse for steering (on foot, onFoot.js does this).
+  canvas.addEventListener("click", (e) => {
+    if (touch || e.pointerType === "touch" || foot.active || view === "back") return;
+    if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {});
+  }, { signal: ac.signal });
   on("keydown", (e) => {
-    if (e.key === "Alt") {
-      e.preventDefault();
-      if (!freeLook) { freeLook = true; canvas.requestPointerLock?.()?.catch?.(() => {}); }
-    } else if ((e.key === "Meta" || e.key === "OS") && !e.repeat) {
+    if ((e.key === "Meta" || e.key === "OS") && !e.repeat) {
       e.preventDefault();
       if (menu.isOpen) { menu.close(); return; }
       openInteraction(e.ctrlKey);
@@ -491,11 +505,6 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("keyup", (e) => {
     if (e.key === "Meta" || e.key === "OS") menu.release();
-    if (e.key === "Alt") {
-      e.preventDefault();
-      freeLook = false; lookYaw = 0; lookPitch = 0;
-      if (document.pointerLockElement === canvas) document.exitPointerLock();
-    }
   });
   // Mouse deltas: movementX/Y under pointer lock; otherwise the change in cursor
   // position (movementX is zero for some synthetic and unlocked events).
@@ -505,7 +514,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const dx = locked ? e.movementX : (lastMX === null ? 0 : e.clientX - lastMX);
     const dy = locked ? e.movementY : (lastMY === null ? 0 : e.clientY - lastMY);
     lastMX = e.clientX; lastMY = e.clientY;
-    if (!freeLook) return;
+    if (foot.active) return; // on foot the mouse is onFoot.js's
+    if (!freeLook) {
+      if (locked && view !== "back") wheel.move(e.movementX, settings.get().mouseSensitivity);
+      return;
+    }
     // Head range: about 140 degrees either side and 70 degrees down, enough to
     // read the console control head and check the mirrors.
     // Without pointer lock the cursor stops at the window edge, so the unlocked
@@ -1466,6 +1479,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     } else {
       veh.input.analogSteer = false;
       veh.input.steer = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
+      // The mouse's wheel steers when neither key is down; a key takes over from straight.
+      const turned = wheel.update(n / 60, veh.forwardSpeed());
+      if (keys.has("KeyA") || keys.has("KeyD") || view === "back") wheel.reset(); else veh.input.steer = turned;
       // W and S: each brakes while the vehicle rolls the other way, and once it
       // is nearly stopped, drives in its own direction (S = reverse). Space brakes.
       // The stick's sideways travel steers; past a third of the way up or down it is a pedal.
@@ -1478,10 +1494,11 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         if (v > 0.5) veh.input.brake = 1; else { veh.input.reverse = true; veh.input.throttle = 0.35; }
       }
     }
-    if (foot.active) { keys.clear(); veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; }
+    if (foot.active) { keys.clear(); veh.input.throttle = 0; veh.input.brake = 1; veh.input.steer = 0; wheel.reset(); }
     // The partner overwrites the inputs the keys just wrote, so the two can never
     // fight over the wheel.
     if (partnerDriver) {
+      wheel.reset();
       const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix());
       for (let i = 0; i < n; i++) {
         partnerDriver.update(1 / 60, { x: chassis.position.x, z: chassis.position.z, yaw: Math.atan2(f.x, f.z) }, traffic?.cars);

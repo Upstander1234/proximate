@@ -1,6 +1,7 @@
 // onFoot.js: the player on foot. A first-person camera with an ellipsoid collider
 // (Babylon's camera collisions against meshes with checkCollisions), gravity, and
-// walking speeds from gait studies. Mouse look uses pointer lock while on foot.
+// walking speeds from gait studies. Mouse look uses pointer lock while on foot: the mouse turns
+// the body, and in free look (freeLook.js) only the head, so the walk keeps its heading.
 import { UniversalCamera, Vector3 } from "@babylonjs/core";
 import { STICK_HURRY } from "../ui/touchMap.js";
 
@@ -9,6 +10,9 @@ import { STICK_HURRY } from "../ui/touchMap.js";
 export const WALK_MPS = 1.4, HURRY_MPS = 2.5;
 // Eye height of a 1.75 m adult about 1.63 m (eye at ~93% of stature). [A]
 export const EYE_M = 1.63;
+// How far the head turns from the body in free look, and how far the view tips, radians [G].
+const HEAD_YAW = 2.4, PITCH_MAX = 1.45;
+const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
 export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = {}) {
   scene.collisionsEnabled = true;
@@ -23,6 +27,8 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
   cam.applyGravity = false; // gravity is in the displacement passed to the collider below
   cam.inputs.clear(); // movement and look are driven below, not by Babylon's defaults
   let yaw = 0, pitch = 0, active = false;
+  let free = false, headYaw = 0, headPitch = 0;
+  const viewPitch = () => clamp(pitch + headPitch, PITCH_MAX);
   let groundAt = null;  // (x, z, feetY) -> height of a stair under the player, or null
   const keys = new Set();
   const stick = { x: 0, y: 0 }; // a touch stick (../ui/touchControls.js), y down the screen
@@ -31,8 +37,14 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
   /** Turn by a mouse-sized movement, in pixels. */
   const turn = (dx, dy) => {
     if (!active) return;
-    yaw += dx * 0.0025 * sensitivity();
-    pitch = Math.max(-1.45, Math.min(1.45, pitch - dy * 0.0025 * sensitivity()));
+    const k = 0.0025 * sensitivity();
+    if (free) {
+      headYaw = clamp(headYaw + dx * k, HEAD_YAW);
+      headPitch = viewPitch() - pitch - dy * k;
+    } else {
+      yaw += dx * k;
+      pitch = clamp(pitch - dy * k, PITCH_MAX);
+    }
   };
   const onMove = (e) => {
     if (document.pointerLockElement !== canvas) return;
@@ -42,13 +54,14 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
   canvas.addEventListener("click", () => { if (active && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); }, { signal });
 
   function enter(at, facingYaw) {
-    active = true; yaw = facingYaw; pitch = 0;
+    active = true; yaw = facingYaw; pitch = 0; headYaw = 0; headPitch = 0;
     // Place the ellipsoid center: eye at EYE_M above the ground under `at`.
     cam.position.set(at.x, EYE_M + 0.05, at.z);
     scene.activeCamera = cam;
     keys.clear();
   }
-  function exit() { active = false; keys.clear(); if (document.pointerLockElement === canvas) document.exitPointerLock?.(); }
+  /** keepLock: the caller goes on using the mouse (getting into the cab). */
+  function exit({ keepLock = false } = {}) { active = false; keys.clear(); if (!keepLock && document.pointerLockElement === canvas) document.exitPointerLock?.(); }
 
   function update(dt) {
     if (!active) return;
@@ -74,13 +87,17 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
       const g = groundAt(cam.position.x, cam.position.z, cam.position.y - EYE_M);
       if (g !== null && g > cam.position.y - EYE_M) cam.position.y = g + EYE_M;
     }
-    cam.rotation.set(-pitch, yaw, 0);
+    cam.rotation.set(-viewPitch(), yaw + headYaw, 0);
   }
 
   return {
     camera: cam, enter, exit, update,
     setStick(v) { stick.x = v.x; stick.y = v.y; },
     look: turn,
+    /** While on, the mouse moves the head only; letting go faces the way the body does. */
+    setFreeLook(v) { free = !!v; if (!free) { headYaw = 0; headPitch = 0; } },
+    /** Where the eyes point: the body's heading plus the head's turn. */
+    get viewYaw() { return yaw + headYaw; },
     setGround(fn) { groundAt = fn; },
     // The listeners come off with the caller's AbortController; this releases the
     // pointer lock, which outlives the scene.
