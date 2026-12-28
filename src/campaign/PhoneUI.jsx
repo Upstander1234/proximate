@@ -4,7 +4,7 @@ import { phoneOf, replyText, ignoreText, markPhoneRead } from "./content/phone.j
 import { digitalOf, communicationHistory } from "./content/digital.js";
 import { datingOf } from "./content/dating.js";
 import { installApp, setAppNotifications, STORAGE_LIMIT } from "./content/digital.js";
-import { JOBS, LOCATIONS, COURSES, PATHS, RENT, arrearsOf, classesOf, nextClass, dateText, dayName, clock, displayDay } from "./life.js";
+import { JOBS, LOCATIONS, COURSES, PATHS, RENT, arrearsOf, classesOf, nextClass, dateText, dayName, clock, displayDay, usd } from "./life.js";
 import { newsHeadlines } from "./content/economy.js";
 import { C, MONO } from "../theme.js";
 import { SCREEN_KEYS } from "./PhoneUIScreens.js";
@@ -34,7 +34,7 @@ const ICON_GLYPHS = {
 function bills(g) {
   const life = g.life, days = life.rentDueDay - life.day, owed = arrearsOf(life), tuition = PATHS[life.path]?.tuition || 0;
   const due = days <= 0 ? "tonight" : `in ${days} day${days > 1 ? "s" : ""}`;
-  return [`Rent $${RENT} due ${due}`, tuition && `Tuition $${tuition} due ${due}`, owed > 0 && `Overdue rent $${owed}`, g.debt > 0 && `Loan balance $${g.debt}`].filter(Boolean);
+  return [`Rent $${RENT} due ${due}`, tuition && `Tuition $${tuition} due ${due}`, owed > 0 && `Overdue rent ${usd(owed)}`, g.debt > 0 && `Loan balance ${usd(g.debt)}`].filter(Boolean);
 }
 function ClassCard({ life }) {
   const classes = classesOf(life), next = nextClass(life);
@@ -471,7 +471,7 @@ function BankScreen({ g, _onNavigate, _onBack, _screenWidth }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", flex: 1, overflow: "auto", padding: "12px 16px" }}>
       <div style={{ marginBottom: 16 }}>
-        <div style={{ fontWeight: 600, fontSize: 24, color: "#fff", marginBottom: 4 }}>${g.money || 0}</div>
+        <div style={{ fontWeight: 600, fontSize: 24, color: "#fff", marginBottom: 4 }}>{usd(g.money)}</div>
         <div style={{ fontFamily: MONO, fontSize: 12, color: C.dim }}>Available balance</div>
       </div>
       <div style={{ fontWeight: 600, fontSize: 14, color: "#fff", marginBottom: 8 }}>Bills & payments</div>

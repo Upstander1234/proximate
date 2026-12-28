@@ -45,6 +45,10 @@ export const LOW_MOOD = 30; // warn once on the way down, well before the single
 /** Unpaid rent and late fees. Saves from before rentOwed only counted late weeks. */
 export const arrearsOf = (life) => life.rentOwed ?? (life.rentLate || 0) * RENT;
 export const cents = (x) => Math.round(x * 100) / 100;
+/** A money amount as the player reads it: "$8.40". */
+export const usd = (x) => `$${cents(x || 0).toFixed(2)}`;
+/** What a money effect really moves: difficulty scales costs, never pay. */
+export const scaledMoney = (g, amount) => (amount < 0 ? amount * scale(g, "cost") : amount);
 export const BEDTIME = 20, NIGHT_END = 5;
 export const bedtime = (hour) => { const h = ((hour % 24) + 24) % 24; return h >= BEDTIME || h < NIGHT_END; };
 /** The calendar starts on internal day 57 (the first day of fall); players count from day 1. */
@@ -461,7 +465,7 @@ export const ACTIVITIES = [
   { id: "pickup", at: ["park"], name: "Pickup basketball", days: [5, 6], hours: 1.5, needs: { energy: 30, satiety: 20 },
     effects: { fatigue: 14, satiety: -8, mood: 6, fitness: 1.5 }, social: true, desc: "Join a pickup game at the park courts." },
   { id: "walk", at: ["park"], name: "Walk and unwind", hours: 1, effects: { fatigue: -3, mood: 8, burnout: -3 }, desc: "No phone, no radio." },
-  { id: "eatOut", at: ["diner"], name: "Eat", hours: 1, effects: { money: -12, satiety: 70, mood: 5 }, desc: "The breakfast special is $12 all day." },
+  { id: "eatOut", at: ["diner"], name: "Eat", hours: 1, effects: { money: -12, satiety: 70, mood: 5 }, desc: "The breakfast special, served all day." },
   { id: "crewHang", at: ["station", "ems4"], name: "Hang out with the crew", hours: 1, effects: { mood: 6, burnout: -1 }, morale: 2, social: true,
     desc: "Coffee and stories in the day room." },
   { id: "checkRig", at: ["station", "ems4"], name: "Restock and check equipment", hours: 1, needs: { energy: 15 },
@@ -804,9 +808,7 @@ export function applyEffects(n, e, label) {
   const cs = wornStats(n);   // clothes: comfort eases activity fatigue, style helps confidence stick
   const fatigueMult = scale(n, "fatigueDrain"); // difficulty: fatigue drain multiplier
   const tired = (e.fatigue || 0) > 0 ? e.fatigue * fatigueMult * tireMult(life) * (1 - FATIGUE_PER_COMFORT * cs.comfort) : (e.fatigue || 0);
-  const costMult = scale(n, "cost"); // difficulty: cost multiplier for player-paid expenses
-  const moneyEffect = e.money || 0;
-  const scaledMoneyEffect = moneyEffect < 0 ? moneyEffect * costMult : moneyEffect; // only costs (negative) are scaled
+  const scaledMoneyEffect = scaledMoney(n, e.money || 0);
   const newMoney = (n.money || 0) + scaledMoneyEffect;
   const money = cents(Math.max(0, newMoney));
   const short = cents(Math.max(0, -newMoney));
@@ -819,8 +821,8 @@ export function applyEffects(n, e, label) {
     out[s] = Math.round(((out[s] ?? 10) + add) * 10) / 10;
     if (add > 0) gains.push(`${s} +${add.toFixed(1)}`);
   }
-  say(life, `${label}${scaledMoneyEffect ? ` ${scaledMoneyEffect > 0 ? "+" : "-"}$${cents(Math.abs(scaledMoneyEffect))}.` : ""}${gains.length ? ` (${gains.join(", ")})` : ""}`);
-  if (short) say(life, `You could not cover $${short}. It went on a payment plan.`);
+  say(life, `${label}${scaledMoneyEffect ? ` ${scaledMoneyEffect > 0 ? "+" : "-"}${usd(Math.abs(scaledMoneyEffect))}.` : ""}${gains.length ? ` (${gains.join(", ")})` : ""}`);
+  if (short) say(life, `You could not cover ${usd(short)}. It went on a payment plan.`);
   return out;
 }
 
@@ -867,7 +869,7 @@ export function doActivity(g, actId, rng = Math.random) {
   if ((out.money || 0) < 0) {
     const owed = -out.money;
     out = { ...out, money: 0, debt: (out.debt || 0) + owed };
-    out.life = { ...out.life, log: [...(out.life.log || []), { day: out.life.day, hour: out.life.hour, text: `You could not cover $${Math.round(owed)}. It went on a payment plan.` }] };
+    out.life = { ...out.life, log: [...(out.life.log || []), { day: out.life.day, hour: out.life.hour, text: `You could not cover ${usd(owed)}. It went on a payment plan.` }] };
   }
   return recordActivity(out, act, actId, usesPantry);
 }
@@ -1152,7 +1154,7 @@ export function enrollCourse(g, id) {
   const c = COURSES[id], { startDay, endDay } = courseDates(id, g.life.day, g.life.hour);
   const pay = Math.min(g.money || 0, c.cost), loan = c.cost - pay;
   const life = { ...g.life, course: { id, startDay, endDay, attended: 0, missed: 0, lastDay: 0 } };
-  say(life, `Signed up: ${c.name}, starts ${dateText(startDay)}. Paid $${pay}${loan ? `, $${loan} on a student loan` : ""}.`);
+  say(life, `Signed up: ${c.name}, starts ${dateText(startDay)}. Paid ${usd(pay)}${loan ? `, ${usd(loan)} on a student loan` : ""}.`);
   return { ...g, money: (g.money || 0) - pay, debt: (g.debt || 0) + loan, life };
 }
 export function courseSessionNow(life) {
