@@ -134,7 +134,6 @@ Seen in a click-through on Dec 22 and not fixed:
 - Every transport destination can end up at the same hospital.
 - The crew gave a sedating drug with no order.
 - Call screen buttons move as the crew panel grows.
-- "Can't afford it" checks an activity's price before the difficulty discount, so on Easy an $8.40 meal is blocked below $12.
 - Intro captions are hard to read, sprites overlap dialogue boxes, map labels overlap.
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:

@@ -533,8 +533,8 @@ export function blockedReason(act, g) {
   if (act.cooldownDays && last != null && life.day < last + act.cooldownDays) return `Again on ${dateText(last + act.cooldownDays)}`;
   if (act.needs?.energy && energyOf(g) < act.needs.energy) return "Too tired";
   if (act.needs?.satiety && life.satiety < act.needs.satiety) return "Too hungry";
-  const cost = (act.usesPantry && (life.pantry || 0) > 0 ? 0
-    : act.usesPantry ? 9 : Math.max(0, -(act.effects?.money || 0))) + (act.illegal?.price || 0);
+  const listed = act.usesPantry ? ((life.pantry || 0) > 0 ? 0 : -9) : Math.min(0, act.effects?.money || 0);
+  const cost = cents((act.illegal?.price || 0) - scaledMoney(g, listed)); // what doActivity will really charge
   if ((g.money || 0) < cost) return "Can't afford it";
   const gated = gateReason(act, g);
   if (gated) return gated;
