@@ -164,12 +164,22 @@ function StoryPick({ onBack, onPlay }) {
           </div>
         </>
       ) : null}
-      {slots.early ? (
-        <p className="px-tag mb-6">
-          {slots.early === 1 ? "One story is" : `${slots.early} stories are`} still in the opening chapters, which are 2D for now. Continue {slots.early === 1 ? "it" : "them"} from Classic 2D.
-        </p>
+      {slots.chapters.length ? (
+        <>
+          <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Still in the opening chapters</h2>
+          <div className="flex flex-col gap-2 mb-8">
+            {slots.chapters.map((s) => (
+              <button key={s.id} className="px-home-card p-3 text-left font-semibold text-[#E8E6DD]" onClick={() => onPlay({ saveId: s.id })}>{s.name}</button>
+            ))}
+          </div>
+        </>
       ) : null}
-      <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">New story: where do you start?</h2>
+      <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">New story</h2>
+      <button className="px-home-card p-4 text-left w-full mb-8 hover:border-[#9C9E93]" onClick={() => onPlay({ opening: true })}>
+        <div className="font-semibold text-[#E8E6DD]">From the beginning</div>
+        <div className="text-[14px] text-[#A9AB9F] mt-1">The opening chapters, then your week in the city.</div>
+      </button>
+      <h2 className="text-[13px] font-semibold text-[#9C9E93] mb-2">Or skip the opening: where do you start?</h2>
       <div className="flex flex-col gap-3">
         {Object.entries(PATHS).map(([id, p]) => (
           <button key={id} className="px-home-card p-4 text-left hover:border-[#9C9E93]" onClick={() => setPath(id)}>

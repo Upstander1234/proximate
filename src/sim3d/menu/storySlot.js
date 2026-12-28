@@ -21,11 +21,20 @@ export function asStory(g, id, name = "Zero-To-Hero") {
   return { ...defaults, ...kept, learningMode: "zth", saveId: g.saveId || id, saveName: g.saveName || name };
 }
 
-/** The save to play and its slot id: a slot's own save, or a fresh life on the chosen path. */
-export function openStory({ saveId = null, path = "university", difficulty = null } = {}, load = loadSave, newId = newSaveId) {
+/**
+ * The save to play and its slot id: a slot's own save, or a new story. A new story starts at the
+ * opening chapters (`opening`), or straight in the open week on the chosen path.
+ */
+export function openStory({ saveId = null, path = "university", difficulty = null, opening = false } = {}, load = loadSave, newId = newSaveId) {
   const g = saveId ? load(saveId) : null;
   if (saveId && isLifeSave(g)) { const st = asStory(g, saveId); return { id: saveId, g: { ...st, phase: resumePhase(st) }, fresh: false, adopted: st !== g }; }
+  // A story still in its opening chapters picks up where it was.
+  if (saveId && g?.learningMode === "zth") return { id: saveId, g: { ...g, saveId, phase: resumePhase(g) }, fresh: false };
   const id = newId();
+  if (opening) {
+    return { id, fresh: true, g: zthStart({ saveId: id, saveName: "Zero-To-Hero", playerFirst: "", playerLast: "",
+      candidatePool: genCandidatePool(), hospitalStaff: genHospitalStaff() }) };
+  }
   // The same start the 2D game's New Story makes (App.jsx), then straight into the open week.
   // The 2D game enters the open week with the opening chapters behind it (arrivalPromptSeen, ch1Done).
   let fresh = { ...zthStart({ ...newLifeGame({ path }), saveId: id, saveName: "Zero-To-Hero",

@@ -42,7 +42,9 @@ const load = (id) => saves[id];
 const cont = openStory({ saveId: "b" }, load, newId);
 ok(cont.id === "b" && !cont.fresh && cont.g.life === life3d.life && cont.g.lifePath === "workforce", "Continue opens that slot's own life");
 const bad = openStory({ saveId: "c" }, load, newId);
-ok(bad.fresh && bad.id === "new1" && isLifeSave(bad.g), "a slot that is not a life yet starts a fresh life in a new slot, never over it");
+ok(!bad.fresh && bad.id === "c" && !bad.g.life, "a story still in its opening chapters resumes in its own slot");
+const opening = openStory({ opening: true }, load, newId);
+ok(opening.fresh && opening.g.phase === "lifePathPick" && opening.g.learningMode === "zth" && !opening.g.life, "a new story from the beginning starts at the opening chapters");
 for (const path of Object.keys(PATHS)) {
   const s = openStory({ path, difficulty: "hard" }, load, newId);
   ok(s.fresh && s.g.lifePath === path && isLifeSave(s.g), `a new story starts on the ${path} path`);
