@@ -143,6 +143,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Partly cloudy daytime sky from a photograph, with smooth haze at the horizon (no smeared reflection).
 - Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits, including doctor coats, nurse scrubs, flight suit, hi-vis jacket, wildland firefighter, chef whites, work shirt, police uniform, parkas, raincoats, leather jacket, dresses, ao dai, sports wear and scrubs with hijab.
 - Walking, sitting and talking animations. Compressions: the partner kneels close, arms locked, trunk rocking over them, about 110 a minute and 5.5 cm, measured from a reference video. A person carrying a stair chair down a flight: feet landing on the treads at 45 steps a minute, arms nearly straight to the handle (the body only; the chair is not in the call yet).
+- Visiting Northwood Credit Union on foot in the story, or choosing to visit it from the week screen, opens a 3D lobby with a cash machine, teller and loan desk. Each screen shows your money, savings and loans, and the bank's actions are done there (click a station or press 1, 2 or 3).
 
 ## Phone and iPad
 
