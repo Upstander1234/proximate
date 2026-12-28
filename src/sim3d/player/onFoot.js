@@ -36,6 +36,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   const viewPitch = () => clamp(pitch + headPitch, PITCH_MAX);
   let pace = null;      // m/s cap while the hands are on something heavy, or null
   let groundAt = null;  // (x, z, feetY) -> height of a stair under the player, or null
+  let keepOut = null;   // (from, to, dt) -> where a step past the cot and floor kit ends (keepOut.js)
   const keys = new Set();
   const stick = { x: 0, y: 0 }; // a touch stick (../ui/touchControls.js), y down the screen
   // Tap to hurry: a Shift pressed and let go on its own switches the pace (Shift with another key does not).
@@ -102,7 +103,9 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     // Horizontal move plus gravity, resolved against colliders in one call.
     // FreeCamera._collideWithWorld (Babylon internal, returns nothing) moves the camera
     // through the collision coordinator.
+    const from = { x: cam.position.x, z: cam.position.z };
     cam._collideWithWorld(new Vector3(mx, scene.gravity.y, mz));
+    if (keepOut) { const p = keepOut(from, cam.position, dt); cam.position.x = p.x; cam.position.z = p.z; }
     // Stairs are not colliders (an ellipsoid cannot climb a riser and would slide back down a ramp):
     // a flight is a walking surface the feet are lifted onto.
     if (groundAt) {
@@ -123,6 +126,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     /** Where the eyes point: the body's heading plus the head's turn. */
     get viewYaw() { return yaw + headYaw; },
     setGround(fn) { groundAt = fn; },
+    setKeepOut(fn) { keepOut = fn; },
     /** Cap the walking speed (m/s), or null for none. */
     setPace(v) { pace = v; },
     // The listeners come off with the caller's AbortController; this releases the

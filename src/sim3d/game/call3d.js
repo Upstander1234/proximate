@@ -114,7 +114,8 @@ import { createImmersion } from "./immersion.js";
 import { createOnFoot, EYE_M } from "../player/onFoot.js";
 import { hangAwardsBoard } from "../shift/awardsBoard.js";
 import { createDoors } from "../vehicle/doors.js";
-import { createKitBag, clearSpot } from "../equipment/kitBag.js";
+import { createKitBag, clearSpot, BAG_LOOK } from "../equipment/kitBag.js";
+import { createKeepOut } from "../player/keepOut.js";
 import { createWorldPhysics } from "../world/physics.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
 import { createMonitor } from "../equipment/monitor.js";
@@ -134,7 +135,7 @@ import { chartScore } from "../call/careReport.js";
 import { judgeWithLocalAi } from "../../dialogue/dialogueManager.js";
 import { createStretcher, FLOOR_H } from "../equipment/stretcher.js";
 import { createStretcherView } from "../equipment/stretcherView.js";
-import { createCotPush, cotPace, footprintSegments, gripSpots, helperSpots, offCot, overlapsBox, roundCot } from "../equipment/cotPush.js";
+import { createCotPush, COT_LEN, COT_WID, cotPace, footprintSegments, gripSpots, helperSpots, offCot, overlapsBox, roundCot } from "../equipment/cotPush.js";
 import { basePose, reach, LYING_POSES } from "../people/pose.js";
 import { createBayScene } from "../people/bayScene.js";
 import { createBayMove } from "../call/bayMove.js";
@@ -1095,14 +1096,18 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const want = besideCot({ x: p.x + Math.sin(f) * 0.8, z: p.z + Math.cos(f) * 0.8 }, p);
       const at = clearSpot(scene, p, want.x, want.z, floor);
       bag.setDown(at.x, at.z, floor, f); // long side across the way you face
+      handsOnBag(bag, false);
       say(`You set the ${bagName(key).toLowerCase()} down.`);
       return true;
     }
     if (!bagInReach(bag)) return false;
     if (!canCarry(bagsOnMe(), key)) { say("Your hands are full."); return false; }
+    handsOnBag(bag, true);
     bag.carry(); say(`You pick up the ${bagName(key).toLowerCase()}.`);
     return true;
   }
+  /** Your hands on the bag's handle, called while the bag stands where the hands meet it. */
+  const handsOnBag = (bag, lifting) => scenePeople.handsOn?.lift(bag.position().add(new Vector3(0, BAG_LOOK[bag.kind].body.height + 0.03, 0)), lifting);
   /** Every bag down at one spot, spread a bag's width apart. For the dev pages and the checks. */
   function bagsDown(x, z, y = 0) {
     let i = 0;
@@ -1153,12 +1158,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const want = besideCot({ x: p.x + Math.sin(f) * 0.7, z: p.z + Math.cos(f) * 0.7 }, p);
       const at = clearSpot(scene, p, want.x, want.z, floor);
       monitor.setDown(at.x, at.z, floor, p);
+      scenePeople.handsOn?.lift(monitor.handlePoint(), false);
       say("You set the monitor down.");
       return true;
     }
     if (monitor.where === "carried" || !monitorInReach()) return false;
     const leads = pullLeads();
     ecg12?.clear();
+    scenePeople.handsOn?.lift(monitor.handlePoint(), true);
     monitor.carry(); say(leads ? "You take the leads off and pick up the monitor." : "You pick up the monitor.");
     return true;
   }
@@ -1335,6 +1342,23 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return { hold: true, at: v(to, cotFloor), face: v(pose, cotFloor), hands: spot.hands.map((s) => v(s, h)) };
   }
   on("keydown", (e) => { if (e.code === "KeyE" && !e.repeat) holdCot(); });
+  // The cot and the kit on the floor cannot be walked through (player/keepOut.js). The cot in your
+  // hands moves ahead of you, so it is left out; bags and the monitor can be stepped over.
+  const keepOut = createKeepOut();
+  const footprint = (key, node, width, depth, step) => {
+    node.computeWorldMatrix(true);
+    const x = Vector3.TransformNormal(new Vector3(1, 0, 0), node.getWorldMatrix()), at = node.getAbsolutePosition();
+    return { key, x: at.x, y: at.y, z: at.z, yaw: Math.atan2(-x.z, x.x), halfLen: depth / 2, halfWid: width / 2, step };
+  };
+  function floorSolids() {
+    const out = [];
+    if (cot && !holdingCot && cot.state.site === "ground" && !cotView.host.parent) out.push(footprint("cot", cotView.host, COT_WID, COT_LEN, false));
+    for (const [k, b] of kits) if (b.where === "down") out.push(footprint(k, b.root, BAG_LOOK[k].body.width, BAG_LOOK[k].body.depth, true));
+    if (monitor?.where === "down") out.push(footprint("monitor", monitor.root, 0.35, 0.24, true)); // the case's foot ring (equipment/monitor.js)
+    const feet = foot.position.y - EYE_M; // another storey's kit is not in the way
+    return out.filter((b) => Math.abs(b.y - feet) < 0.8);
+  }
+  foot.setKeepOut((from, to, dt) => keepOut(from, to, floorSolids(), dt));
   /** Call after the player has moved: a wall in front of the cot stops both. */
   function pushCot(dt) {
     if (!holdingCot) return;
@@ -1841,7 +1865,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     sceneUi?.rollTick(dt);
     // What hands are on what: the player's own are drawn here, the partner's work comes back.
     const onPatient = at ? scenePeople.handsOn?.update(dt, { rt: patientRt, sceneUi, events: callEvents, partner, mover, foot, camera: third.active ? foot.camera : scene.activeCamera,
-      kit: [...kits.values()].find((b) => b.where === "carried") ?? null, cot, holdingCot, cotHandle }) : null;
+      cot, holdingCot, cotHandle }) : null;
     if (mover) {
       let work = null;
       if (onPatient && at) {
