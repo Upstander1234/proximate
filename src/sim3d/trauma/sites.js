@@ -20,9 +20,11 @@ const TRUNK = {
 // How far out the body reaches from a point inside it, along `n`, as drawn: the outermost triangle
 // of the posed, clothed model that the line crosses. Null when it crosses nothing.
 const DEEPEST_M = 0.22;
-export function surfaceDepth(patient, from, n) {
-  let best = null;
-  const ray = new Ray(from, n, DEEPEST_M), a = new Vector3(), b = new Vector3(), c = new Vector3();
+export const surfaceDepth = (patient, from, n) => surfaceDepths(patient, [from], n)[0];
+/** The same along parallel lines, posing the model once for all of them. */
+export function surfaceDepths(patient, froms, n) {
+  const best = froms.map(() => null);
+  const rays = froms.map((from) => new Ray(from, n, DEEPEST_M)), a = new Vector3(), b = new Vector3(), c = new Vector3();
   for (const m of patient.root.getChildMeshes(false)) {
     if (!m.isEnabled() || !m.isVisible || !m.getTotalVertices?.()) continue;
     const pos = m.getPositionData?.(true, true), idx = m.getIndices?.();
@@ -34,8 +36,10 @@ export function surfaceDepth(patient, from, n) {
     }
     for (let i = 0; i < idx.length; i += 3) {
       Vector3.FromArrayToRef(at, idx[i] * 3, a); Vector3.FromArrayToRef(at, idx[i + 1] * 3, b); Vector3.FromArrayToRef(at, idx[i + 2] * 3, c);
-      const hit = ray.intersectsTriangle(a, b, c);
-      if (hit && hit.distance <= DEEPEST_M && (best == null || hit.distance > best)) best = hit.distance;
+      for (let k = 0; k < rays.length; k++) {
+        const hit = rays[k].intersectsTriangle(a, b, c);
+        if (hit && hit.distance <= DEEPEST_M && (best[k] == null || hit.distance > best[k])) best[k] = hit.distance;
+      }
     }
   }
   return best;

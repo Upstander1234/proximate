@@ -1,7 +1,7 @@
 // verifyTraumaRules.mjs: the hands-on trauma rules (src/sim3d/trauma/rules.js) in plain node, and
 // that the procedures they lead to still stop the bleeding on a real case.
 //   node tools/browser/verifyTraumaRules.mjs
-import { bleedingWounds, packable, createHold, createPacking, pushesToFill, createTourniquet, splintable, createSplint, FIRM } from "../../src/sim3d/trauma/rules.js";
+import { bleedingWounds, packable, createHold, createPacking, pushesToFill, createTourniquet, splintable, createSplint, createSeal, sealable, FIRM } from "../../src/sim3d/trauma/rules.js";
 import { giveDose } from "../../src/physiology.js";
 import { createPatientRuntime } from "../../src/sim3d/call/patientRuntime.js";
 
@@ -77,5 +77,16 @@ check("tied on one side only, it does not", !tied(0, [[0.15, 160]]).holds);
 check("tied slack, it does not", !tied(0, [[0.15, 40], [-0.15, 40]]).holds);
 check("a tie cutting off the limb does not count", !tied(0, [[0.15, 160], [-0.15, 160], [0.25, 260]]).holds);
 check("laid short of the injury, it does not", !tied(0.4, [[0.15, 160], [0.0, 160], [-0.04, 160]]).holds);
+const chest = createPatientRuntime("openPneumothorax");
+chest.arrive();
+check("an open chest wound takes a seal, a thigh wound does not", bleedingWounds(chest.patient._conditions).some(sealable) && !sealable(at("legR")));
+const lay = (wipe, off, exhaling) => { const s = createSeal(); s.wipe(wipe); return s.lay({ off, exhaling }); };
+check("a seal stays on a wiped hole as the chest falls", lay(0.3, 0.01, true) === "sealed");
+check("on wet skin it slides", lay(0.05, 0.01, true) === "wet");
+check("off the hole it does not cover it", lay(0.3, 0.09, true) === "off");
+check("laid on a breath in it traps air", lay(0.3, 0.01, false) === "air");
+chest.give("chestSeal");
+for (let i = 0; i < 100; i++) chest.update(0.1);
+check("the 2D procedure seals the chest", chest.patient.chestSealApplied === true);
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -7,9 +7,10 @@ import { createPressureTool } from "./pressure.js";
 import { createTourniquetTool } from "./tourniquet.js";
 import { createSplintTool } from "./splint.js";
 import { createCollarTool } from "./collar.js";
+import { createSealTool } from "./seal.js";
 import { giveDose } from "../../physiology.js";
 import { remeasure } from "./sites.js";
-import { bleedingWounds, packable, splintable, collarIndicated, COLLAR_HEIGHTS, LIMBS, SITE_NAME } from "./rules.js";
+import { bleedingWounds, packable, splintable, sealable, collarIndicated, COLLAR_HEIGHTS, LIMBS, SITE_NAME } from "./rules.js";
 
 /**
  * gate(item): why the thing cannot be done for want of its bag, or null (call/loadCarry.js ids).
@@ -65,6 +66,22 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     sceneUi.note(`The splint holds the ${limb.name} still.`);
   }
 
+  /** A seal that stays: the 2D procedure, which stops air collecting behind the hole. */
+  function sealedOn() {
+    done.add("seal:torso");
+    runtime.give("chestSeal");
+    runtime.state.done.chestSeal = 1;
+    sceneUi.record("procedure", { id: "chestSeal" });
+    blood.cover("torso");
+  }
+
+  function seals() {
+    return wounds.filter((w) => sealable(w) && !done.has("seal:torso")).map((w) => {
+      const why = gate("chestSeal");
+      return { id: "trauma_seal", label: "Put a chest seal on the chest wound", ...(why ? { disabled: true, reason: why } : {}), run: () => open("seal", w) };
+    });
+  }
+
   /** The collar is round the neck: with nobody holding the head, it moves. */
   function collarRound() {
     if (!crew || crew.holding()) return;
@@ -107,6 +124,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     let tool = tools.get(key);
     if (!tool) {
       tool = kind === "collar" ? createCollarTool({ scene, patient, handsOn, need: neckSize, onWrap: collarRound, onHold: collared, say: sceneUi.note })
+        : kind === "seal" ? createSealTool({ scene, patient, handsOn, runtime, wound, onSeal: sealedOn, say: sceneUi.note })
         : kind === "tq" ? createTourniquetTool({ scene, patient, handsOn, wound, onClip: () => tourniquetOn(wound) })
         : kind === "splint" ? createSplintTool({ scene, patient, handsOn, wound, onHold: () => splinted(wound), say: sceneUi.note })
         : createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound) });
@@ -126,7 +144,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   }
 
   function entries() {
-    return [...bleeds(), ...splints(), ...collars()];
+    return [...bleeds(), ...seals(), ...splints(), ...collars()];
   }
 
   function bleeds() {

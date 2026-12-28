@@ -196,3 +196,31 @@ export function createCollar(need) {
     get holds() { return wrapped && this.fits && snug >= COLLAR_SNUG_MIN && snug <= COLLAR_SNUG_MAX; },
   };
 }
+
+// ── Vented chest seal ───────────────────────────────────────────────────
+// How far from the middle of the hole the seal may be laid and still cover it, meters: a seal is
+// about 15 cm across and wants a few centimeters of skin all round. [A]
+export const SEAL_REACH_M = 0.04;
+// Gauze travel over the wound that leaves the skin dry, and the travel past which a press counts as
+// a wipe, meters. Feel settings.
+export const WIPE_M = 0.25, WIPE_MOVED_M = 0.012;
+// The share of the breath cycle spent breathing in (call/patientRuntime.js).
+export const EXHALE_FROM = 0.4;
+
+/** One seal for one hole. It stays on dry skin, over the hole, laid as the chest falls. */
+export function createSeal() {
+  let run = 0, done = false;
+  return {
+    get wiped() { return Math.min(1, run / WIPE_M); }, get done() { return done; },
+    moved: (travel) => travel > WIPE_MOVED_M,
+    wipe(m) { run += m; },
+    lay({ off, exhaling }) {
+      const got = off > SEAL_REACH_M ? "off" : run < WIPE_M ? "wet" : !exhaling ? "air" : "sealed";
+      if (got === "sealed") done = true;
+      return got;
+    },
+  };
+}
+
+/** A hole in the chest wall wants a seal. */
+export const sealable = (w) => w.loc === "torso" && w.type === "puncture";
