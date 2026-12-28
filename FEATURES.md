@@ -93,6 +93,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## Story mode in 3D
 
+- The diner collapse CPR is played in 3D in the story: the man on the floor of the modeled diner, your hands on his chest, Dana across from you. Mouse or Space.
 - Every Zero-To-Hero chapter line is written (chapters 2 to 10), replacing the placeholders.
 - Every story location has a place in the city.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.

@@ -1,7 +1,7 @@
 // The Zero-To-Hero open week, drawn like a life-sim visual novel: the place you're in fills the screen, you stand
 // in it, a slim top bar carries time and needs, picture buttons along the bottom are what you can do here, and
 // "Go out" opens the town as a board of picture cards. Rules live in life.js; this only draws them.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useContext } from "react";
 import { C, MONO } from "../theme.js";
 // theme dim/faint read about 3:1 on the translucent hub panels; these two pass 4.5:1 (readable over the scene paintings)
 const HUB_DIM = "#B4C2CA";
@@ -24,6 +24,7 @@ import { dueInterrupt, waitingHere, resolveEvent, choiceBlock, eventById, speake
 import { hubChromeVisible } from "./hubLayout.js";
 import LecturePlayer from "../education/LecturePlayer.jsx";
 import CprMinigame from "../components/CprMinigame.jsx";
+import { CprViewContext } from "../sim3d/story/cpr/view.js";
 import BpMinigame from "../components/BpMinigame.jsx";
 import { PROCEDURE_OUTCOME } from "../procedureOutcome.js";
 import { staminaFitness } from "./core.js";
@@ -91,6 +92,7 @@ const MG_BTN = { background: "rgba(11,15,18,0.9)", color: "#fff", border: "1px s
 // produced (choiceOutcome). Skip resolves it exactly as before; cancelling Beatrice's cuff returns to the choices.
 function StoryScene({ g, scene, setScene, set, bar }) {
   const ev = eventById(scene.id);
+  const cprView = useContext(CprViewContext);
   if (!ev) return null;
   const mgChoice = scene.mg != null ? ev.choices?.[scene.mg] : null;
   const lines = mgChoice ? (mgChoice.bridge || mgChoice.reply || [])
@@ -145,7 +147,7 @@ function StoryScene({ g, scene, setScene, set, bar }) {
         </div>
       </div>
       {mgChoice && scene.playing && <>
-        {mgChoice.minigame === "cpr" && <CprMinigame open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
+        {mgChoice.minigame === "cpr" && <CprMinigame View={scene.id === "diner_collapse" ? cprView : null} open kind="cpr" pat={null} fitness={staminaFitness(g)} crew={[]} interrupted={false}
           onProgress={NOOP} onFinish={(sum) => finish(scene.mg, sum)} onAbort={() => finish(scene.mg, null)} onHandoff={NOOP} />}
         {mgChoice.minigame === "bp" && <BpMinigame open kind="bp" pat={BEA_PAT} interrupted={false} onResolve={onBp} />}
         <div style={MG_CORNER}><button onClick={() => finish(scene.mg, null)} style={MG_BTN}>Skip</button></div>
