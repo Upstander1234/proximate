@@ -1532,7 +1532,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       times: transport?.times() ?? {}, minutes: Math.round(clock.simTime / 60),
     };
   }
-  const pause = createPauseMenu({ settings, ai, signal: ac.signal,
+  const pause = createPauseMenu({ settings, ai, signal: ac.signal, showKeys: true,
     onLeave: (...args) => { guard.release(); (onLeave ?? (() => location.assign("/")))(...args); },
     onPause: (v) => { keys.clear(); const a = audioOn(); if (v) { a?.suspend(); voice?.suspend(); } else { a?.resume(); voice?.resume(); } },
     onDistance: () => { streamAcc = 1; } });
