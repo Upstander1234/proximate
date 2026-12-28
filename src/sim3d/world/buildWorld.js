@@ -23,7 +23,7 @@ import { buildWalkUp } from "./walkUp.js";
 import { PLACE_LAYOUTS, PLACE_FLOOR } from "./places/registry.js";
 import { planStreet, planYard, hasYard, propPieces, propBounds, SOLID, CURB_Y } from "./streetscape.js";
 import { KNOCKABLE, KNOCK_MPS, inPath } from "../../world/gravity.js";
-import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
+import { PARK_W, parkingOn, CAR_SIZE, travelWidth } from "./streetRules.js";
 import { slabRuns } from "./sidewalkCut.js";
 import { STEP_GROUP } from "../player/onFoot.js";
 import { SIDEWALK_WIDTH_M, CURB_HEIGHT_M } from "../../world/units.js";
@@ -37,11 +37,17 @@ const SIDEWALK_W = SIDEWALK_WIDTH_M, CURB_H = CURB_HEIGHT_M;
 // only millimeters proud of it or soles sink into them. Millimeters are less than the depth buffer
 // can tell apart past a few tens of meters, so each layer's material also carries a depth offset in
 // depth-buffer steps (LAYER_DEPTH), which keeps the order at any distance. Roads lie over land cover.
-const LAND_Y = 0.003, ROAD_Y = 0.006, PAD_Y = 0.007, MARK_H = 0.002;
+// Paint stands 12 mm proud of the road: at 2 mm it sank into the asphalt kilometers from the map's
+// origin, where 32-bit vertex positions are coarser.
+const LAND_Y = 0.003, ROAD_Y = 0.006, PAD_Y = 0.007, MARK_H = 0.012;
+const STOP_LINE_AT = 0.5; // m from the edge of the intersection pad to the stop line
+const FIELD_CELL = 60; // m: fields are laid in squares no longer than this
 const LAYER_DEPTH = {
-  ground: 8, field: 4, fallow: 4, sand: 4, grass: 4, dirt: 4, plaza: 4,
+  ground: 64, field: 32, fallow: 32, sand: 32, grass: 32, dirt: 32, plaza: 32,
   asphalt: 0, apron: 0, intersection: -2, yellow: -4, white: -4,
 };
+// What lies under the roads also steps back with its slant to the eye, as seen edge on from far off.
+const LAYER_SLOPE = { ground: 2, field: 1, fallow: 1, sand: 1, grass: 1, dirt: 1, plaza: 1 };
 /** The ambulance bay canopy at a hospital: along the way the truck drives, across it, and the underside height. [A] a US emergency entrance canopy clears 3.5 m or more (the ambulance is about 2.9 m); no anchor for the plan size, which holds one truck with room to open the doors. */
 const CANOPY = { along: 9, across: 6.5, h: 3.7 };
 
@@ -123,6 +129,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (!mats.has(key)) {
       const m = toonMaterial(scene, `w_${key}`, hex(h), { ...(lightDir ? { lightDir } : {}), alpha: key === "pane" ? 0.25 : 1 });
       m.zOffsetUnits = LAYER_DEPTH[key] ?? 0;
+      m.zOffset = LAYER_SLOPE[key] ?? 0;
       // Window glass seen from the street mirrors the sky more than it shows its own color.
       if (key === "glass") { m.metallic = 0.7; m.roughness = 0.04; }
       mats.set(key, m);
@@ -280,6 +287,20 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   for (const r of roads) for (const n of [r.a, r.b]) (touching.get(n.id) ?? touching.set(n.id, []).get(n.id)).push(r);
   const nodeRadius = (n) => Math.max(0, ...(touching.get(n.id) ?? []).map((r) => r.width / 2));
   const isJunction = (n) => (touching.get(n.id)?.length ?? 0) >= 2;
+  /** Two pieces of one street meeting end to end (a bridge and its approach): no crossing here. */
+  const runsThrough = (n) => {
+    const list = touching.get(n.id) ?? [];
+    if (list.length !== 2 || n.control) return false;
+    const [p, q] = list;
+    if (p.width !== q.width || p.lanes !== q.lanes) return false;
+    const [u, v] = list.map((r) => {
+      const o = r.a === n ? r.b : r.a, L = Math.hypot(o.x - n.x, o.y - n.y);
+      return { x: (o.x - n.x) / L, y: (o.y - n.y) / L };
+    });
+    return u.x * v.x + u.y * v.y < -0.996; // within 5 degrees of straight on
+  };
+  /** How far from a node the painted lines end: at the stop line, or not at all where the street runs on. */
+  const markEnd = (n) => (!isJunction(n) || runsThrough(n) ? 0 : nodeRadius(n) + 1 + (n.control ? STOP_LINE_AT : 0));
 
   const flatBox = (name, cx, cz, len, wid, y, h, rotY) => {
     const m = MeshBuilder.CreateBox(name, { width: wid, height: h, depth: len }, scene);
@@ -299,6 +320,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const s0 = ra, s1 = L - rb, len = s1 - s0;
     if (len > 1) r.geom = { ux, uy, nx, ny, L, s0, s1, rotY };
     const at = (s, off) => ({ x: a.x + ux * s + nx * off, y: a.y + uy * s + ny * off });
+    const m0 = markEnd(a), m1 = L - markEnd(b); // where the paint starts and stops
     const pieces = Math.max(1, Math.ceil(L / ROAD_PIECE));
     for (let i = 0; i < pieces; i++) {
       const p0 = (i * L) / pieces, p1 = ((i + 1) * L) / pieces, mid = at((p0 + p1) / 2, 0);
@@ -308,7 +330,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         if (hi - lo > 0.01) fn((lo + hi) / 2, hi - lo);
       };
       /** fn(s) for each 3 m dash whose middle falls in this piece: 9 m gaps. [MUTCD] */
-      const dashes = (fn) => { for (let s = s0 + 2; s + 3 < s1; s += 12) if (s + 1.5 >= p0 && s + 1.5 < p1) fn(s + 1.5); };
+      const dashes = (fn) => { for (let s = m0 + 2; s + 3 < m1; s += 12) if (s + 1.5 >= p0 && s + 1.5 < p1) fn(s + 1.5); };
       later(mid.x, mid.y, () => {
         // A bridge deck stands clear of the water (whose surface is 0.15 m up) and carries its own
         // collider, so wheels and feet ride on it; elsewhere the ground collider is the road.
@@ -327,13 +349,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         });
         // Center line: double yellow on multi-lane two-way roads, dashed yellow on two-lane locals. [MUTCD]
         if (r.lanes >= 4) {
-          for (const off of [-0.15, 0.15]) line("cl", s0, s1, off, ROAD_Y + lift, "yellow", PALETTE.yellow);
+          for (const off of [-0.11, 0.11]) line("cl", m0, m1, off, ROAD_Y + lift, "yellow", PALETTE.yellow);
           // Lane lines between same-direction lanes, dashed.
-          const laneW = width / r.lanes;
+          const laneW = travelWidth(r.e.type, width, r.lanes, r.e.bridge) / r.lanes;
           for (const side of [-1, 1]) for (let k = 1; k < r.lanes / 2; k++) dash("ll", side * k * laneW, "white", PALETTE.white);
         } else if (r.lanes === 2 && width >= 8) dash("cl", 0, "yellow", PALETTE.yellow);
         // The edge of the parking lane.
-        if (parkingOn(r.e.type, width, r.lanes, r.e.bridge)) for (const side of [-1, 1]) line("pl", s0, s1, side * (width / 2 - PARK_W), ROAD_Y, "white", PALETTE.white);
+        if (parkingOn(r.e.type, width, r.lanes, r.e.bridge)) for (const side of [-1, 1]) line("pl", m0, m1, side * (width / 2 - PARK_W), ROAD_Y, "white", PALETTE.white);
         // Sidewalks with curbs, both sides, cut back at each end for the crossing.
         for (const side of [-1, 1]) {
           const c0 = s0 + (ra ? SIDEWALK_W : 0), c1 = s1 - (rb ? SIDEWALK_W : 0);
@@ -404,7 +426,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   };
   for (const n of map.nodes) {
     const list = touching.get(n.id) ?? [];
-    if (list.length < 2) continue;
+    if (list.length < 2 || runsThrough(n)) continue;
     const rad = nodeRadius(n) + 1;
     later(n.x, n.y, () => {
       const pad = MeshBuilder.CreateCylinder(`int_${n.id}`, { diameter: 2 * rad, height: PAD_Y, tessellation: 24 }, scene);
@@ -418,7 +440,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const dx = n.x - from.x, dy = n.y - from.y, L = Math.hypot(dx, dy);
       const ux = dx / L, uy = dy / L, nx = uy, ny = -ux; // right-hand side of the approach
       const rotY = Math.atan2(dx, dy);
-      const sStop = rad + 0.5; // stop line just before the pad
+      const sStop = rad + STOP_LINE_AT; // stop line just before the pad
       const half = r.width / 2;
       // Stop line across the approach lanes (right half), 0.45 m wide. [MUTCD 3B.16: 12-24 in]
       const sl = { x: n.x - ux * sStop + nx * half / 2, y: n.y - uy * sStop + ny * half / 2 };
@@ -1478,7 +1500,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     // Fields in strips about 60 m wide, alternating crop and fallow. [G]
     for (const r of geo.farmland ?? []) pieces(r, "farm", (a, b, c, d) => {
       for (let x = a, k = Math.floor(a / 60); x < c; x = Math.min(c, (k + 1) * 60), k++) {
-        patch(x, b, Math.min(c, (k + 1) * 60), d, LAND_Y, k % 2 ? "field" : "fallow", k % 2 ? PALETTE.field : PALETTE.fallow);
+        // Laid in squares: a strip hundreds of meters long showed through the road across it.
+        for (let z = b; z < d; z += FIELD_CELL) patch(x, z, Math.min(c, (k + 1) * 60), Math.min(d, z + FIELD_CELL), LAND_Y, k % 2 ? "field" : "fallow", k % 2 ? PALETTE.field : PALETTE.fallow);
       }
     });
     // Woodland: [G] about one tree to 500 m^2 (open oak woodland), at most 120 a chunk.
