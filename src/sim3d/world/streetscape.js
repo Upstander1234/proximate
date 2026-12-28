@@ -5,7 +5,7 @@
 // Everything on the sidewalk keeps to the curb side (the furnishing zone), leaving the walking
 // line at about 1.7 m in from the curb clear. Each road is planned from its own id, so a street
 // looks the same every time it loads. Spacing values are [G] unless a source is named.
-import { parkingOn } from "./streetRules.js";
+import { parkingOn, travelWidth, ROAD_Y } from "./streetRules.js";
 import { sidePoint } from "./doors.js";
 import { CURB_HEIGHT_M } from "../../world/units.js";
 import { fillPieces } from "./streetFill.js";
@@ -41,6 +41,7 @@ export const zoneRules = (zone) => ZONE[zone] ?? ZONE[ALIAS[zone]] ?? ZONE.resid
 export const SOLID = {
   lamp: [0.22, 3, 0.22], tree: [0.3, 2.5, 0.3], pole: [0.32, 3, 0.32], hydrant: [0.42, 0.85, 0.42],
   shed: [2.4, 2.3, 1.9], yardTree: [0.3, 2.5, 0.3], bin: [0.66, 1.05, 0.66], bench: [1.8, 0.9, 0.6], mail: [0.62, 1.25, 0.58], news: [1.7, 1.1, 0.45],
+  sign: [0.12, 2.9, 0.12], cabinet: [0.95, 1.4, 0.55], bollard: [0.14, 0.93, 0.14], rack: [1.85, 1.05, 0.65],
   shelter: [3.6, 2.4, 0.1, -0.52], carts: [1.45, 1.1, 0.75], vending: [1.0, 1.85, 0.72], planter: [1.2, 0.65, 0.5],
 };
 
@@ -62,7 +63,8 @@ export function planStreet(road, { blocked = () => false, hits = () => false, ke
   // Narrow Tokyo blocks are short and have no parking: less is kept clear at their corners.
   const narrow = type === "lane" || type === "shoppingStreet", corner = narrow ? 3 : CORNER_CLEAR;
   if (bridge || !FLAT_TYPES.has(type) || s1 - s0 < 2 * corner) return { props, cars };
-  const rnd = seeded(hashSeed(road.id)), half = width / 2;
+  let rnd = seeded(hashSeed(road.id));
+  const half = width / 2;
   // A boulevard is planted and parked along whatever district it runs through.
   const local = zoneRules(zone);
   const rules = type === "arterial" ? { ...local, tree: local.tree || 16, park: Math.max(local.park, 0.6), meters: true } : local;
@@ -167,6 +169,43 @@ export function planStreet(road, { blocked = () => false, hits = () => false, ke
       }
     }
   }
+
+  // ---- Curb details. Planned last, on their own stream, so they only take spots left free. ----
+  rnd = seeded(hashSeed(`curb${road.id}`));
+  const local2 = type === "arterial" || type === "local";
+  /** Put k near s, trying a few spots along the curb on either side of it. */
+  const near = (k, side, s, inset, extra, halfLen) => [0, 1.6, -1.6, 3.2, -3.2, 4.8, -4.8].some((d) => put(k, side, s + d, inset, extra, halfLen));
+  // Signs face the traffic coming up on their side (local -x), at the head of its block.
+  for (const side of [1, -1]) {
+    const head = side > 0 ? s0 + corner + 4 : s1 - corner - 4, foot = side > 0 ? s1 - corner - 1 : s0 + corner + 1;
+    const limit = zone === "campus" || zone === "medical" ? 20 : type === "arterial" ? 35 : 25;
+    if (local2 && rnd() < (type === "arterial" ? 0.9 : 0.4)) near("sign", side, head, 0.45, { face: "speed", mph: limit }, 0.2);
+    if (parkingOn(type, width, lanes, bridge) && rules.park > 0) {
+      near("sign", side, head + 7, 0.45, { face: "hours" }, 0.2);
+      if (rnd() < 0.7) near("sign", side, foot, 0.45, { face: "noPark" }, 0.2);
+    }
+  }
+  // A signal or telecom cabinet by a corner.
+  if (local2 && rnd() < 0.55) near("cabinet", rnd() < 0.5 ? 1 : -1, rnd() < 0.5 ? s0 + corner + 2 : s1 - corner - 2, 0.5, {}, 0.55);
+  // Steel bollards 1.5 m apart along the curb at a corner. [A: 1.2 to 1.8 m spacing]
+  if (["downtown", "commercial", "campus", "medical"].includes(zone)) {
+    for (const [from, step] of [[s0 + corner, 1.5], [s1 - corner, -1.5]]) {
+      const side = rnd() < 0.5 ? 1 : -1;
+      if (rnd() < 0.5) for (let i = 0; i < 4; i++) put("bollard", side, from + i * step, 0.4, {}, 0.1);
+    }
+  }
+  // Bike racks with bikes leaning on them, parallel to the curb.
+  const racks = { downtown: 0.6, campus: 0.8, commercial: 0.45, medical: 0.4, nyWalkup: 0.4 }[zone] ?? 0;
+  for (const side of [1, -1]) if (rnd() < racks) near("rack", side, s0 + len * (0.3 + rnd() * 0.4), 0.65, {}, 1.1);
+  // In the road: manhole covers down the middle of a travel lane, storm grates in the gutter at
+  // each end of the block. Both are flat, so nothing bumps into them.
+  const flat = (k, s, off, pad) => {
+    const p = at(s, off);
+    if (open(p, pad)) props.push({ k, x: p.x, z: p.y, rotY: Math.atan2(-Math.sign(off) * uy, Math.sign(off) * ux), v: Math.floor(rnd() * 1000) });
+  };
+  const laneW = local2 ? travelWidth(type, width, lanes, bridge) / Math.max(2, lanes) : width / 2;
+  for (let s = s0 + corner + 6 + rnd() * 20; s < s1 - corner; s += 38 + rnd() * 24) flat("manhole", s, (rnd() < 0.5 ? 1 : -1) * laneW / 2, 0);
+  for (const side of [1, -1]) for (const s of [s0 + corner - 0.5, s1 - corner + 0.5]) flat("drain", s, side * (half - 0.26), 0);
   return { props, cars };
 }
 
@@ -249,6 +288,83 @@ const cone = (k, c, cx, cz, r, y0, y1, n = 8) => ({ k, c, cone: [cx, cz, r, Y + 
 
 const NEWS = ["#2F5D8C", "#9A3B33", "#D0A62C", "#2E3236"];
 const AWN = ["#8E3B36", "#2F4A3A", "#23457A", "#C98A2B"];
+
+// Which of the seven bars [top, upper right, lower right, bottom, lower left, upper left, middle]
+// each character of a sign lights.
+const BARS = { 0: "abcdef", 2: "abged", 3: "abgcd", 5: "afgcd", P: "abefg", H: "bcefg", R: "abefg" };
+/** One character on a sign's face (-x), w by h with strokes t. A reader's right is -z. */
+function glyph(ch, c, zc, y, w, h, t, x = -0.01) {
+  const L = zc + w / 2, Rt = zc - w / 2, mid = y + h / 2;
+  const bar = (z0, z1, y0, y1) => box(T, c, x, x + 0.006, y0, y1, z0, z1);
+  const at = {
+    a: () => bar(Rt, L, y + h - t, y + h), g: () => bar(Rt, L, mid - t / 2, mid + t / 2), d: () => bar(Rt, L, y, y + t),
+    b: () => bar(Rt, Rt + t, mid, y + h), c: () => bar(Rt, Rt + t, y, mid), f: () => bar(L - t, L, mid, y + h), e: () => bar(L - t, L, y, mid),
+  };
+  const out = [...BARS[ch]].map((s) => at[s]());
+  if (ch === "R") out.push(bar(Rt, Rt + t, y, mid - t / 2)); // its leg
+  return out;
+}
+
+/** A sign on a square post, its plate across the sidewalk so traffic reads it. Sizes [A: MUTCD]. */
+function signPieces(p) {
+  const speed = p.face === "speed";
+  const half = speed ? 0.3 : 0.15, lo = 2.13, hi = lo + (speed ? 0.76 : 0.46); // 24x30 in and 12x18 in, 7 ft up
+  const plate = box(M, "#F2F0E8", -0.004, 0.004, lo, hi, -half, half);
+  const out = [box(M, "#8B9094", 0.004, 0.054, 0, hi - 0.04, -0.025, 0.025), plate];
+  const edge = (c, inset, t) => {
+    const bar = (z0, z1, y0, y1) => box(T, c, -0.008, -0.004, y0, y1, z0, z1);
+    const a = -half + inset, b = half - inset, y0 = lo + inset, y1 = hi - inset;
+    out.push(bar(a, b, y1 - t, y1), bar(a, b, y0, y0 + t), bar(a, a + t, y0 + t, y1 - t), bar(b - t, b, y0 + t, y1 - t));
+  };
+  const BLACK = "#15161A", RED = "#B3261E", GREEN = "#1F6B45";
+  if (speed) {
+    edge(BLACK, 0.025, 0.018);
+    // Two lines of lettering, then the limit in figures 14 in tall.
+    for (const [y, w] of [[hi - 0.15, 0.4], [hi - 0.27, 0.36]]) out.push(box(T, BLACK, -0.008, -0.004, y, y + 0.07, -w / 2, w / 2));
+    const digits = String(p.mph);
+    out.push(...glyph(digits[0], BLACK, 0.11, lo + 0.07, 0.17, 0.35, 0.045), ...glyph(digits[1], BLACK, -0.11, lo + 0.07, 0.17, 0.35, 0.045));
+  } else if (p.face === "hours") {
+    edge(GREEN, 0.012, 0.012);
+    out.push(...glyph("2", GREEN, 0.06, hi - 0.2, 0.08, 0.15, 0.022), ...glyph("H", GREEN, -0.03, hi - 0.19, 0.035, 0.07, 0.01),
+      ...glyph("R", GREEN, -0.085, hi - 0.19, 0.035, 0.07, 0.01), ...glyph("P", GREEN, 0, lo + 0.05, 0.09, 0.17, 0.026));
+  } else {
+    edge(RED, 0.012, 0.012);
+    const cy = lo + 0.25, r = 0.11;
+    out.push(...glyph("P", BLACK, 0, cy - 0.065, 0.07, 0.13, 0.022));
+    // A ring of eight chords, and the slash across it.
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4, z = r * Math.sin(a), y = cy + r * Math.cos(a);
+      out.push({ ...box(T, RED, -0.014, -0.008, y - 0.01, y + 0.01, z - 0.048, z + 0.048), r: { axis: "x", a, o: [0, Y + y, z] } });
+    }
+    out.push({ ...box(T, RED, -0.018, -0.012, cy - 0.01, cy + 0.01, -r, r), r: { axis: "x", a: -Math.PI / 4, o: [0, Y + cy, 0] } });
+  }
+  return out;
+}
+
+/** An adult bike: 700c wheels, 1.05 m wheelbase, 1.73 m long, bars at 1 m. dir: the way it heads along x. */
+function bikePieces(color, x, z, dir) {
+  const frame = meshPiece("fx_metal", color), black = meshPiece("fx_trim", "#17181B"), bright = meshPiece("fx_metal", "#AEB3B8");
+  const P = (u, v, w = 0) => [x + dir * u, Y + v, z + w];
+  const tube = (out, a, b, r) => limb(out, P(...a), P(...b), r, r, 5);
+  for (const hub of [-0.53, 0.52]) {
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6, b = ((i + 1) * Math.PI) / 6;
+      tube(black, [hub + 0.33 * Math.cos(a), 0.345 + 0.33 * Math.sin(a)], [hub + 0.33 * Math.cos(b), 0.345 + 0.33 * Math.sin(b)], 0.016);
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 4 + 0.3, dx = 0.31 * Math.cos(a), dy = 0.31 * Math.sin(a);
+      tube(bright, [hub - dx, 0.345 - dy], [hub + dx, 0.345 + dy], 0.004);
+    }
+  }
+  const rear = [-0.53, 0.345], front = [0.52, 0.345], crank = [-0.1, 0.29], seat = [-0.24, 0.8], headLo = [0.38, 0.72], headHi = [0.34, 0.87];
+  for (const [a, b, r] of [[rear, crank, 0.012], [rear, seat, 0.012], [crank, seat, 0.017], [crank, headLo, 0.019], [seat, headHi, 0.017], [headLo, headHi, 0.022], [headLo, front, 0.015]]) tube(frame, a, b, r);
+  tube(bright, seat, [-0.27, 0.91], 0.013);
+  tube(black, [-0.36, 0.93], [-0.19, 0.93], 0.025); // saddle
+  tube(bright, headHi, [0.33, 0.99], 0.014);
+  tube(black, [0.33, 0.99, -0.29], [0.33, 0.99, 0.29], 0.014); // bars
+  tube(black, [-0.1, 0.29, -0.09], [-0.1, 0.29, 0.09], 0.018); // pedals' spindle
+  return [frame, black, bright];
+}
 
 /** The ground rectangle [x0, x1, z0, z1] each raised piece of a prop covers, in its local frame. */
 export function propBounds(p) {
@@ -375,6 +491,40 @@ export function propPieces(p) {
     }
     case "planter": return [box(T, "#9C988F", -0.6, 0.6, 0, 0.48, -0.25, 0.25), box(T, "#4A3B2C", -0.54, 0.54, 0.48, 0.5, -0.2, 0.2),
       ...[-0.36, 0, 0.36].map((x) => shrubPieces(rnd, x, Y + 0.45, 0, 0.22))];
+    case "sign": return signPieces(p);
+    case "cabinet": {
+      // A curbside equipment cabinet on its concrete pad, with a door seam, vents and a handle.
+      const c = pick(["#8D948F", "#5E6E60", "#A7A9A6"]);
+      return [box(T, "#B3AFA5", -0.55, 0.55, 0, 0.1, -0.32, 0.32), box(M, c, -0.45, 0.45, 0.1, 1.35, -0.23, 0.23),
+        box(M, "#6D7277", -0.48, 0.48, 1.35, 1.4, -0.26, 0.26), box(T, "#3A3F45", -0.006, 0.006, 0.16, 1.3, -0.236, -0.23),
+        box(M, "#C8CCD0", 0.05, 0.09, 0.7, 0.86, -0.25, -0.23), ...[0.25, 0.32, 0.39].map((y) => box(T, "#3A3F45", -0.36, -0.1, y, y + 0.025, -0.236, -0.23))];
+    }
+    case "bollard": return [cyl(M, "#3A3F45", 0, 0, 0.057, 0, 0.91, 10), cone(M, "#3A3F45", 0, 0, 0.057, 0.91, 0.94, 10), cyl(M, "#D0A62C", 0, 0, 0.059, 0.76, 0.82, 10)];
+    case "rack": {
+      // An inverted-U rack, and one or two bikes heading opposite ways so their bars clear.
+      const steel = meshPiece(M, "#9AA0A4");
+      for (const [a, b] of [[[-0.35, 0], [-0.35, 0.82]], [[-0.35, 0.82], [-0.25, 0.9]], [[-0.25, 0.9], [0.25, 0.9]], [[0.25, 0.9], [0.35, 0.82]], [[0.35, 0.82], [0.35, 0]]]) {
+        limb(steel, [a[0], Y + a[1], 0], [b[0], Y + b[1], 0], 0.025, 0.025, 6);
+      }
+      const colors = ["#B5392C", "#23457A", "#2F7D4F", "#1E1E22", "#D0A62C", "#E4E6E2"];
+      const out = [steel, ...bikePieces(pick(colors), 0.05, 0.16, 1)];
+      if (p.v % 3) out.push(...bikePieces(pick(colors), -0.05, -0.16, -1));
+      return out;
+    }
+    case "manhole": {
+      // A 24 in cover in its frame, with raised ribs.
+      const flat = (c, r, top) => ({ k: M, c, cyl: [0, 0, r, ROAD_Y, top], n: 16 });
+      const rib = (x0, x1, z0, z1) => ({ k: M, c: "#57544F", b: [x0, x1, ROAD_Y, ROAD_Y + 0.011, z0, z1] });
+      return [flat("#55524C", 0.39, ROAD_Y + 0.006), flat("#34322F", 0.305, ROAD_Y + 0.009),
+        ...[-0.13, 0, 0.13].map((z) => rib(-0.22, 0.22, z - 0.012, z + 0.012)), rib(-0.012, 0.012, -0.24, 0.24)];
+    }
+    case "drain": {
+      // A 24 x 18 in storm grate in the gutter.
+      const flat = (c, x0, x1, z0, z1, top) => ({ k: M, c, b: [x0, x1, ROAD_Y, top, z0, z1] });
+      return [flat("#111315", -0.31, 0.31, -0.23, 0.23, ROAD_Y + 0.006),
+        ...[-0.305, -0.2, -0.1, 0, 0.1, 0.2, 0.305].map((x) => flat("#55524C", x - 0.022, x + 0.022, -0.23, 0.23, ROAD_Y + 0.01)),
+        flat("#55524C", -0.33, 0.33, -0.25, -0.22, ROAD_Y + 0.01), flat("#55524C", -0.33, 0.33, 0.22, 0.25, ROAD_Y + 0.01)];
+    }
     default: return fillPieces(p) ?? [];
   }
 }

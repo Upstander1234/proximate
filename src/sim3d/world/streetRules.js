@@ -1,6 +1,9 @@
 // streetRules.js: the facts about a street that the painted lines, the moving cars and the
 // parked cars have to agree on. No imports, so it runs anywhere.
 
+/** Top of the road surface, m: buildWorld lays it here, and covers and grates sit just on it. */
+export const ROAD_Y = 0.006;
+
 /** Width of a curbside parking lane, m. [A: NACTO Urban Street Design Guide, 7-9 ft] */
 export const PARK_W = 2.4;
 
