@@ -23,7 +23,6 @@ Which list an item sits in is an estimate.
 
 ## Already lined up
 
-- Full call check: fix the automated 3D call test (`tools/browser/verifyCallLoop.mjs`). It is out of date at the stretcher load and reported a missing dose and finding. Cause not confirmed.
 - Start in the station: pick the spot from our city map, and let the player explore before the tones drop.
 - Shortcut to start a test call already on scene, then test touch and frame rate on real devices.
 
