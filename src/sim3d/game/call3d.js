@@ -24,6 +24,7 @@
 // brake then reverse, left stick steers or walks, right stick looks.
 import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText, applyViewSettings } from "../ui/settings.js";
 import { WALK_CYCLE_M } from "../people/clipPose.js";
+import { standIdle } from "../people/standIdle.js";
 import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
 import { installInteriorLight, lampForRoom } from "../render/interiorLight.js";
@@ -562,7 +563,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         q.p.root.rotation.set(0, w.yaw + Math.PI, 0);
         const walking = w.stance === "walk";
         if (walking) q.p.setPose("walk", w.phase);
-        else q.p.drive(w.stance === "film" ? filmPose() : basePose("stand"), Math.min(1, 8 * dt));
+        else if (w.stance === "watch") {
+          // Stopped to look: breathing and shifting their weight, the arms at the sides. Each starts at its own
+          // point in the cycle so a crowd does not sway together.
+          q.idle = (q.idle ?? i * 4.7) + dt;
+          q.p.drive(standIdle(q.idle, { arms: "side" }), Math.min(1, 8 * dt));
+        } else q.p.drive(w.stance === "film" ? filmPose() : basePose("stand"), Math.min(1, 8 * dt));
       });
       return;
     }
