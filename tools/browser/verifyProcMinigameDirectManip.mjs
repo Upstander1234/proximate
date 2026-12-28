@@ -16,8 +16,7 @@ const bad = (msg) => { findings.push(msg); console.log("FAIL: " + msg); };
 
 async function freshCharacter(page) {
   await page.goto(BASE_URL);
-  const playLink = page.getByText("Run a call", { exact: true }).first();
-  if (await playLink.count()) await playLink.click({ timeout: 10000 });
+  await page.getByText("Continue", { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
   const creditsContinue = page.getByText("Continue", { exact: true }).first();
   if (await creditsContinue.count().catch(() => 0)) await creditsContinue.click({ timeout: 5000 }).catch(() => {});
   await clickText(page, "CONTINUE WITHOUT AI");

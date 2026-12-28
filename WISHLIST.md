@@ -113,6 +113,17 @@ Which list an item sits in is an estimate.
 - Unused files to check and remove.
 - Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 
+### Still borrowed from the 2D game (needed before 2D can be deleted)
+- Story screens with no 3D scene of their own run the 2D game over the city: the opening chapters, story scenes, most minigames, the phone, shops, job and course boards and the week and town panels, with their 2D art.
+- "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
+
+### Only the 2D game has (open it with `?2d` on the web address)
+- Co-op.
+- The custom scenario builder.
+- Choosing your level, department, vehicles, partners and bag loadout for a shift.
+- Saves for 2D shifts, and exporting or importing a save.
+- Voice commands, and the achievements list.
+
 ### 2D game and classic story mode (being replaced by 3D)
 
 Seen in a click-through on Dec 22 and not fixed:

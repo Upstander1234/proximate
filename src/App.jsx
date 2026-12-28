@@ -3814,10 +3814,6 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         A PREHOSPITAL REASONING SIMULATOR
       </div>
       <div className="f4" style={{display:"flex",gap:12,marginTop:40,flexWrap:"wrap",justifyContent:"center"}}>
-        <button onClick={()=>setG(s=>({...s,phase:"tut"}))} className="px-7 py-3 rounded"
-          style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:14}}>How it works</button>
-        <button onClick={()=>setG(s=>({...s,phase:"faq"}))} className="px-7 py-3 rounded"
-          style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:14}}>Scope of practice</button>
         <button onClick={()=>setG(s=>({...s,phase:"credits"}))} className="px-7 py-3 rounded"
           style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:14}}>Credits</button>
         <button onClick={()=>setG(s=>({...s,phase:goOnShiftPhase()}))} className="px-7 py-3 rounded"
@@ -3842,7 +3838,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       setG(()=>st);};
     const onContinue=(id)=>{const st=loadSave(id); if(!st){alert("Couldn't read that save.");return;}
       const merged={...blank(),...st};
-      const gone=merged.phase==="learningMode"||merged.phase==="testerGate";   // removed 2026-12-01
+      const gone=["learningMode","testerGate","faq","tut"].includes(merged.phase);   // removed screens
       const resume=merged.phase==="shiftSummary"?"shiftSummary":merged.life?"life":gone?"gmodePick":(MENU_PHASES.has(merged.phase)||/^(campaign|lifePath)/.test(merged.phase||"")?merged.phase:"station");
       setG(()=>({...merged,phase:resume}));};
     return (<Shell g={g} setG={setG} css={css}><StoryTitle onNew={onNew} onContinue={onContinue} onContinue3d={onOpen3d?(id)=>onOpen3d({saveId:id}):null} onBack={()=>setG(s=>({...s,phase:"title"}))}/></Shell>);
@@ -3870,66 +3866,6 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
         I understand, continue</button>
     </div></Shell>);
   }
-
-  /* ═══ FAQ — SCOPE OF PRACTICE, EVERY LEVEL ═══ */
-  if(g.phase==="faq"){
-    const atLevel=(n)=>({procs:Object.entries(PROCS).filter(([id,p])=>lvlOf(id,p.lvl)===n).map(([,p])=>p.name),
-      drugs:Object.entries(DRUGS).filter(([id,d])=>lvlOf(id,d.lvl)===n).map(([,d])=>d.name)});
-    const back={background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:12,padding:"6px 12px",borderRadius:6,cursor:"pointer"};
-    return (<Shell g={g} setG={setG} css={css}>
-      <div style={{maxWidth:860,margin:"0 auto",paddingTop:20}}>
-        <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline",flexWrap:"wrap",gap:8}}>
-          <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".24em",color:C.dim}}>SCOPE OF PRACTICE — NATIONAL EMS MODEL 2019</div>
-          <button onClick={()=>setG(s=>({...s,phase:"title"}))} style={back}>← Back</button></div>
-        <div className="f1" style={{fontSize:12.5,color:C.dim,marginTop:10,lineHeight:1.7}}>
-          Scope is cumulative: each level can do everything below it, plus what is listed as NEW here. "New procedures" and
-          "new medications" are the skills and drugs that first become available at that level in this simulator.</div>
-        <div className="f2" style={{display:"flex",flexDirection:"column",gap:12,marginTop:16}}>
-          {Object.values(LEVELS).sort((a,b)=>a.n-b.n).map(lv=>{const {procs,drugs}=atLevel(lv.n);
-            return (<div key={lv.n} className="p-4 rounded" style={{background:C.panel,border:`1px solid ${lv.n===5?C.violet:C.line}`}}>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
-                <span style={{fontSize:16,fontWeight:600,color:lv.n===5?C.violet:C.text}}>{lv.name}</span>
-                <span style={{fontFamily:MONO,fontSize:10,color:C.faint}}>LEVEL {lv.n}</span></div>
-              <div style={{fontSize:13,color:C.dim,marginTop:4,lineHeight:1.65}}>{lv.note}</div>
-              <div style={{display:"flex",flexWrap:"wrap",gap:16,marginTop:12}}>
-                <div style={{flex:"1 1 240px",minWidth:0}}>
-                  <div style={{fontFamily:MONO,fontSize:9,letterSpacing:".14em",color:C.hr,marginBottom:4}}>NEW PROCEDURES</div>
-                  <div style={{fontSize:12,color:procs.length?C.text:C.faint,lineHeight:1.7}}>{procs.length?procs.join(" · "):"— nothing new at this level —"}</div></div>
-                <div style={{flex:"1 1 240px",minWidth:0}}>
-                  <div style={{fontFamily:MONO,fontSize:9,letterSpacing:".14em",color:C.spo2,marginBottom:4}}>NEW MEDICATIONS</div>
-                  <div style={{fontSize:12,color:drugs.length?C.text:C.faint,lineHeight:1.7}}>{drugs.length?drugs.join(" · "):"— nothing new at this level —"}</div></div>
-              </div></div>);})}
-        </div>
-        <div className="f2" style={{display:"flex",gap:12,marginTop:18,flexWrap:"wrap"}}>
-          <button onClick={()=>setG(s=>({...s,phase:goOnShiftPhase()}))} className="px-7 py-3 rounded"
-            style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>▲ Go on shift</button>
-          <button onClick={()=>setG(s=>({...s,phase:"title"}))} className="px-7 py-3 rounded"
-            style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:14}}>Back to title</button>
-        </div>
-      </div></Shell>);
-  }
-
-  if(g.phase==="tut") return (<Shell g={g} setG={setG} css={css}>
-    <div style={{maxWidth:720,margin:"0 auto",paddingTop:20}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim}}>SEVEN THINGS, THEN YOU ARE ON YOUR OWN</div>
-      <div className="f1 mt-5 flex flex-col gap-3">
-        {[["THE CLOCK NEVER STOPS","One pair of hands. While you cannulate, the disease keeps working. The patient's clock starts when you REACH them — not at the tones."],
-          ["NOTHING IS ON SCREEN THAT YOU DID NOT GO AND GET","Vitals start blank and go STALE. A pressure from four minutes ago is not a pressure."],
-          ["THE BODY IS THE MENU","Blood pressure lives under the arms. BOTH of them. Nothing will remind you that there are two."],
-          ["THE STRIP IS ON THE SCREEN — READ IT YOURSELF","Acquiring a 12-lead shows you the read directly. Nobody interprets it for you."],
-          ["EVERY PAIR OF HANDS HAS ITS OWN LICENCE","Bystanders are already there. Units arrive mid-call. You command them — and only within THEIR scope. They read the order back. Then they report the result."],
-          ["BASE CONTACT IS A CONSULTATION, NOT AN ABDICATION","The physician is working from the report YOU gave, and sometimes the physician is wrong. Accept, Question, or Refuse, but you can only refuse with a finding you actually have."],
-          ["YOU ARE GRADED ON REASONING, NOT ON GUESSING","Commit with no evidence and survive anyway, and the debrief will say you got lucky. Which is worse than being wrong."],
-        ].map(([h,b],i)=>(<div key={i} className="p-4 rounded" style={{background:C.panel,border:`1px solid ${C.line}`}}>
-          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".14em",color:C.amber,marginBottom:6}}>{h}</div>
-          <div style={{fontSize:13.5,lineHeight:1.7}}>{b}</div></div>))}
-      </div>
-      <div className="flex gap-2 mt-6">
-        <button onClick={()=>setG(s=>({...s,phase:goOnShiftPhase()}))} className="px-7 py-3 rounded"
-          style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>▲ Go on shift</button>
-        <BackBtn toPhase="title" setG={setG}/>
-      </div>
-    </div></Shell>);
 
   /* ═══ SAVES — slot select, load, delete, export/import ═══ */
   if(g.phase==="saves"){
