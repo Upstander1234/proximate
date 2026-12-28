@@ -37,7 +37,6 @@ Which list an item sits in is an estimate.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
 - First person hands and gear still need checking for clipping at the cot, the kit bags and against walls.
-- The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.

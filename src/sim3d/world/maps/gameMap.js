@@ -11,6 +11,7 @@ import { applyPlaces } from "../places/registry.js";
 const CITY_SEED = 1;
 const CALL_DISTANCE_M = 450; // [G] a short urban response from EMS 1
 const DOOR_LOOK_M = 150;     // [A] past doors.js's 40 m walk round the neighbors and their footprints
+const ER_STREET_Y = 1125, LANE_OFF = 1.55; // m: the street south of the trauma center, and its lane
 
 /** `place` (../places/registry.js) moves the call from the walk-up to that place. */
 export function gameMap(id = "city", place = null) {
@@ -43,7 +44,11 @@ export function gameMap(id = "city", place = null) {
   house.interior = "walkUp";
   house.floors = 3;
   const hospital = map.buildings.find((b) => b.id === "city-trauma");
-  hospital.bay = { dx: 0, dy: 0 }; // the ambulance stops on the road at the hospital's own node
+  // The ambulance stops at the curb in front of the hospital's ambulance doors (world/edRoom.js),
+  // in the westbound lane of the street along its south side, so the cot goes straight in.
+  const corner = node.get(hospital.node);
+  hospital.bay = { dx: hospital.pos.x - 5 - corner.x, dy: corner.y - (ER_STREET_Y + LANE_OFF) };
+  hospital.curbside = true;
   // The player starts in their own station, EMS Station 1 on the drawn map (the closest to this
   // call). The map faces it on 7th Street, with other buildings hard against two of its other walls,
   // so it is turned in place until its bay opens on that street.

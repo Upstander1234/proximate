@@ -136,6 +136,7 @@ import { createBayMove } from "../call/bayMove.js";
 import { crewAtBed } from "../call/edBay.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, createStuckWatch, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { atPatrolSite } from "../call/patrolSites.js";
+import { curbEdge, pathToCurb, edPlace, edDoorway, workDoors } from "../call/erArrival.js";
 import { publicUrl } from "../../publicUrl.js";
 import { createCoopSeat } from "../coop/seat.js";
 import { onSceneSpots, parkedPose } from "../call/onScene.js";
@@ -743,19 +744,25 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   };
   function routeToHospital() {
     const hospitalNode = MAP.buildings.find((b) => b.id === MAP.hospitalId)?.node;
+    // Where a street runs past the bay the truck pulls up at that curb (call/erArrival.js).
+    const curb = transport && curbEdge(roadGraph ??= buildRoadGraph(MAP), transport.hospital.bay);
+    if (curb) { const poly = routeTo(curb.a.id, null, curb); if (poly) return endAtCurb(poly, transport.hospital.bay); }
     // The road route ends at the junction; the bay is off it by the building's offset.
     return routeTo(hospitalNode, transport ? { ...transport.hospital.bay, stopShort: 0 } : null);
   }
-  /** The road route from where the truck is to a node, then on to `end` ({x, y, stopShort}) off the road. */
-  function routeTo(node, end) {
+  /** The road route from where the truck is to a node, then on to `end` ({x, y, stopShort}) off the road.
+   * `curb` is a road to finish along instead (call/erArrival.js). */
+  function routeTo(node, end, curb = null) {
     const g = (roadGraph ??= buildRoadGraph(MAP));
     const x = chassis.position.x, y = chassis.position.z;
     const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix());
     const here = roadUnder(g, x, y, f.x, f.z);
-    const rest = here && node ? route(g, here.b.id, node, closedEdges(incident)) : null;
-    if (!rest) return null;
+    const closed = closedEdges(incident);
+    const rest = here && node && !curb ? route(g, here.b.id, node, closed) : null;
+    const path = curb ? here && pathToCurb(g, here, curb, closed) : rest && [here, ...rest];
+    if (!path) return null;
     // lane 1: the right-hand lane
-    const poly = trimStart(tripPolyline(g, [here, ...rest], 1), x, y, Math.hypot(here.b.x - here.a.x, here.b.y - here.a.y));
+    const poly = trimStart(tripPolyline(g, path, 1), x, y, Math.hypot(here.b.x - here.a.x, here.b.y - here.a.y));
     return end ? extendToBay(poly, end.x, end.y, { stopShort: end.stopShort }) : poly;
   }
   function togglePartnerDriving() {
@@ -1444,6 +1451,12 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return bedMove()?.entries() ?? [];
   });
 
+  // A hospital with a resuscitation room (world/edRoom.js): the bed and the team wait in it.
+  const erRoom = () => {
+    const r = transport && world?.rooms.get(MAP.hospitalId);
+    return r?.local.ed ? r : null;
+  };
+
   // What an action needs is in one particular bag (call/loadCarry.js), read off that bag's own
   // contents in gear.js. Anything that needs no gear, or that the table has never heard of, goes
   // through: a new action must not be silently locked away in a bag nobody packed.
@@ -1844,6 +1857,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // At the bay: the report, then the call's own record.
   const transportUi = transport && sceneUi ? createTransportUi({
     transport, observed: sceneUi.observed, events: callEvents, now: () => clock.simTime,
+    // In a room of its own the report is given at the bedside, once the patient is across.
+    ready: () => !cotView || !erRoom() || !transport.state.patientAboard,
     patient: { scen: sc.key, name: sc.name, age: sc.age, sex: sc.sex === "female" ? "woman" : "man", pr: sc.pr, chiefComplaint: staging.complaint },
     impressions: (sc.S.imps ?? []).map((code) => ({ code, label: PI[code].n })), conclude: patientRt.conclude,
     refusalNow: () => ({ capacity: capacity(patientRt.vitals, patientRt.patient), refusing: !!patientRt.refusal?.refusing }),
@@ -2253,12 +2268,22 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         (async () => {
           try {
             bayScene ??= await createBayScene(scene, { lightDir: new Vector3(-0.4, -1, 0.3), rng });
-            if (!bayAnchored) { const r = rearPoint(); bayScene.place({ x: r.x, z: r.z, yaw: vehYaw() + Math.PI }); bayAnchored = true; }
+            if (!bayAnchored) {
+              const er = erRoom(), r = rearPoint();
+              bayScene.place(er ? edPlace(er) : { x: r.x, z: r.z, yaw: vehYaw() + Math.PI });
+              // The room is built and kept, though a call otherwise builds only the call address inside.
+              if (er) { world.interiors.pin(MAP.hospitalId); say("Nurse: Bring them in through the ambulance doors."); }
+              bayAnchored = true;
+            }
             await bayScene.update(transport.bay.bed.state, transport.staffNow(clock.simTime));
           } finally { bayBusy = false; }
         })();
       }
       bayMove?.update(n / 60);
+      if (transport?.bay) {
+        const er = erRoom();
+        if (er) workDoors(world.doors, edDoorway(er), [foot.active ? foot.position : null, cotView?.host.position]);
+      }
       transportUi?.update();
       showFreeHands();
       voiceCmd?.tick(n / 60);
@@ -2417,7 +2442,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   });
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
-  if (devBridge) window.__proximate3d = { bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) window.__proximate3d = { bodycam, voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, cotEnd, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, bedMove, get bayScene() { return bayScene; }, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
   if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
   if (devBridge) window.__proximate3d.rail = rail;
 
