@@ -4,10 +4,12 @@
 import { MIN_W as WALK_UP_MIN_W, MIN_D as WALK_UP_MIN_D } from "../walkUpPlan.js";
 import { buildCityMap } from "./cityMap.js";
 import { SLICE_MAP } from "./sliceMap.js";
+import { walkWorld, planDoor } from "../doors.js";
 
 // The seed of the drawing on the preview page (sim3d-map.html?map=city3d).
 const CITY_SEED = 1;
 const CALL_DISTANCE_M = 450; // [G] a short urban response from EMS 1
+const DOOR_LOOK_M = 150;     // [A] past doors.js's 40 m walk round the neighbors and their footprints
 
 export function gameMap(id = "city") {
   if (id === "slice") return { ...SLICE_MAP, callAddress: "slice-house1", hospitalId: "slice-hospital" };
@@ -22,7 +24,20 @@ export function gameMap(id = "city") {
   const fits = map.buildings.filter((b) => b.type === "house" && !b.region && b.footprint
     && b.footprint.w >= WALK_UP_MIN_W && b.footprint.d >= WALK_UP_MIN_D);
   const off = (b) => Math.abs(Math.hypot(at(b).x - station.x, at(b).y - station.y) - CALL_DISTANCE_M);
-  const house = fits.reduce((a, b) => (off(b) < off(a) ? b : a));
+  // The nearest to that distance whose walk-up door can be reached: a walk-up's door only faces one
+  // way in its plan, so a lot shut in by its neighbors on that side and unable to turn is passed over.
+  // Only the buildings and streets round each candidate are read, which keeps this cheap on a phone.
+  const reaches = (b) => {
+    const p = at(b), within = (q) => Math.abs(q.x - p.x) <= DOOR_LOOK_M && Math.abs(q.y - p.y) <= DOOR_LOOK_M;
+    const buildings = map.buildings.filter((o) => o.pos && within(o.pos));
+    const edges = map.edges.filter((e) => {
+      const u = node.get(e.from), v = node.get(e.to);
+      return u && v && Math.min(u.x, v.x) <= p.x + DOOR_LOOK_M && Math.max(u.x, v.x) >= p.x - DOOR_LOOK_M
+        && Math.min(u.y, v.y) <= p.y + DOOR_LOOK_M && Math.max(u.y, v.y) >= p.y - DOOR_LOOK_M;
+    });
+    return !planDoor({ ...b, interior: "walkUp", floors: 3 }, walkWorld({ ...map, buildings, edges }))?.unreached;
+  };
+  const house = fits.sort((a, b) => off(a) - off(b)).find(reaches);
   house.interior = "walkUp";
   house.floors = 3;
   const hospital = map.buildings.find((b) => b.id === "city-trauma");

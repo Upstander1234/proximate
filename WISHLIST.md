@@ -120,7 +120,6 @@ Which list an item sits in is an estimate.
 ### Code cleanup
 - Move the rest of the 2D game loop out of `App.jsx`, so 3D and 2D share it.
 - The walk-up and the generic call house work out the same body placement twice.
-- A walk-up placed against a neighbor could get its street door into that wall. One Tokyo lane fails the building-frontage check.
 - Unused files to check and remove.
 - Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 

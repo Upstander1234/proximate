@@ -68,7 +68,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).
-- Every building can be walked into. Detailed fronts for each kind of building.
+- Every building can be walked into. Detailed fronts for each kind of building. A walk-up between neighbors turns its street door to open ground, never into the wall next door.
 - Sidewalks stop at building walls, and the player steps up onto curbs.
 - Passers-by stay out of buildings: they step toward the curb to get by one close to the street, or turn round.
 - Traffic, passers-by, parked cars, street furniture and traffic lights.
