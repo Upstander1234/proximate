@@ -1,5 +1,5 @@
 // unitArrivals.js: units arriving on scene, one call tick's worth, with no framework around it.
-// Extracted unchanged from App.jsx's tick effect (docs/3d-migration-plan.md, stage 1: the call
+// Extracted unchanged from App.jsx's tick effect (3D move, stage 1: the call
 // rules both games share), beside crewAutonomy.js. A unit whose ETA has come joins the crew; a
 // pre-assigned task starts if a capable, free hand came with it; a higher-scope unit tops up the
 // bags, pockets and stock; and command shifts by level (a layperson keeps going until the

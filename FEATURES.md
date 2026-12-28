@@ -1,0 +1,73 @@
+# Proximate features
+
+What has been built. Everything still to do is in [WISHLIST.md](WISHLIST.md).
+
+"Built" means it is in the code on the `3d-game` branch. Much of the newest 3D work has been checked by
+automated tests or still renders, not yet played in a browser or on a phone.
+
+## 3D call
+
+- One call from dispatch to chart: drive with lights and siren (or let the partner drive), walk in, assess, treat, carry the cot, transport, hand off, debrief.
+- 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
+- A furnished walk-up apartment with stairs, doors, searchable cabinets, movable furniture and clues to find.
+- Patient lying or sitting where the call says, in the recovery position when rolled, with gloves, dark rooms and a loose needle that can stick you.
+
+### Hands-on care
+- Gloves, rouse, look, pupils, head tilt and jaw thrust.
+- Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
+- Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
+- Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
+- Skin, head to toe and breath sound findings, including the back of the chest.
+- A monitor for ECG, oxygen saturation and cuff pressure.
+- Kit bags with real jobs and two hands to carry them. Assessments take real time.
+
+### People
+- A partner with their own traits who drives, takes orders, plans, looks before offering and can do compressions.
+- A family member who gives history, has fears, asks questions and crowds you if ignored.
+- History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
+- A radio report the hospital reads back and grades, receiving team questions you answer, and a written chart audited against what happened.
+- A shift score with a grade after each call.
+
+### Menu and controls
+- Hold-key interaction menu grouped by task, which returns after each action.
+- Mouse turns you, Option or Alt looks around freely.
+- Keyboard presses stay inside the game (hold Q for the menu, full screen in the pause menu).
+- Pause menu, settings, minimap, captions, start menu.
+
+## 3D world
+
+- A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
+- Every building can be walked into. Detailed fronts for each kind of building.
+- Traffic, passers-by, parked cars, street furniture and traffic lights.
+- Drivable ambulances, a stretcher that can be picked up and set down, and a stair chair model (not yet in the call).
+- Sound of rooms, streets and footsteps, lighting by time of day.
+- Photoreal first pass, people built from open (CC0) assets, player body and hair customization with many outfits.
+- Walking, sitting and talking animations.
+
+## Phone and iPad
+
+- Touch controls: stick, drag to look, buttons and a list menu.
+- Lighter graphics settings on touch devices.
+
+## Story mode in 3D (development page only)
+
+- Every story location has a place in the city.
+- Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
+- One save shared with the 2D game, and a written review after a shift.
+
+## 2D game
+
+- Go on shift: medical simulation with 188 scenarios, scope of practice, protocols, crew orders, arriving units, hands-on procedure minigames, transport and debrief.
+- Custom scenario builder, co-op, monitor alarms, indication checks on procedures, a crash screen.
+- Story mode (Zero-To-Hero): an open week in Northwood with school paths, jobs, courses and certifications, rent and money, transport, a phone, a town map and 27 content packs (dating, family, health, business, travel and more).
+
+## Physiology engine
+
+- A closed loop heart, lungs, kidneys, metabolism, clotting, temperature, brain and pregnancy model with two-compartment drug handling.
+- 192 conditions. Vital signs come from the mechanisms, not from scripts.
+- Death is graded: reversible arrest, permanent death and neurological outcome, including potassium rise after arrest.
+- A read-only debug console in the browser.
+
+## Study platform
+
+- EMT-B practice questions with spaced repetition, adaptive exams, lectures, daily challenge, Medicdle and question submissions.

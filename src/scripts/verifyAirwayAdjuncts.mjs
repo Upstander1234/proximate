@@ -1,4 +1,4 @@
-// verifyAirwayAdjuncts.mjs: oropharyngeal and nasopharyngeal airways (docs/design/3d.md, A5).
+// verifyAirwayAdjuncts.mjs: oropharyngeal and nasopharyngeal airways (build item A5).
 // Pure rules first, both sides of every one of them: the fit window, the three accepted OPA
 // techniques and the two ways of getting it wrong, the child's palate, the NPA's pitch, bevel and
 // force, and the gag stimulus each device makes. Then the patient, through the real engine and the

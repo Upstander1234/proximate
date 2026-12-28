@@ -1,5 +1,5 @@
 // crewAutonomy.js: protocol-driven crew direction, one call tick's worth, with no framework around it.
-// Extracted unchanged from App.jsx's tick effect (docs/3d-migration-plan.md, stage 1: the call
+// Extracted unchanged from App.jsx's tick effect (3D move, stage 1: the call
 // rules both games share), beside monitoring.js and crewTask.js, so the 3D call can put its crew
 // to work by the same protocol rules the 2D game uses instead of a second copy that drifts.
 //

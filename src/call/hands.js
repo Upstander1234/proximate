@@ -1,5 +1,5 @@
 // hands.js: the timers on the player's own hands and every crew member's, one call tick's worth.
-// Extracted unchanged from App.jsx's tick effect (docs/3d-migration-plan.md, stage 1: the call
+// Extracted unchanged from App.jsx's tick effect (3D move, stage 1: the call
 // rules both games share). When a timer runs out its task lands through the caller's own apply();
 // a finished action stamps its done entry, uses up a limited item, and closes the order an
 // outranking unit gave. An action marked `commit` ends the call, which the caller resolves.

@@ -1,4 +1,4 @@
-// verifyWaking.mjs: the patient half of A6 (docs/design/3d.md) — waking after naloxone, precipitated
+// verifyWaking.mjs: the patient half of A6 (build item A6) — waking after naloxone, precipitated
 // withdrawal, nausea and vomiting, re-sedation, and whether he has the capacity to refuse. Everything
 // the patient experiences is driven through the REAL physiology engine (physio()/giveDose() and the
 // 3D call's own patientRuntime), never through a reconstruction of its formulas: the numbers below

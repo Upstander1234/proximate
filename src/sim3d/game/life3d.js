@@ -10,7 +10,7 @@
 // Escape pauses. The body seen with C is the save's own 3D character (made on the character screen the first
 // time the save is played in 3D), in the clothes the save wears now or the job's uniform (life/lifeLook.js).
 //
-// What it does not do (see docs/design/zth3d.md): a shift's calls are handed to the
+// What it does not do (see WISHLIST.md): a shift's calls are handed to the
 // caller through onCall(pending) and the caller runs them (the dev page swaps in
 // game/call3d.js); the call reports what it knows when it ends, and a shift's QA review is written
 // from those once the shift is over. Screens the 3D game lacks (shops, bank, phone) show greyed.

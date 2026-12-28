@@ -1,6 +1,6 @@
 # PK literature review brief (for the pk.js realism and weight-scaling rework)
 
-Prepared 2026-10-04. Purpose: everything needed to review the literature and hand back parameters so `src/physio/pk.js` can move from adult-only, partly effect-matched parameters to weight- and age-aware, literature-anchored ones. Companion to the "weight-aware dosing" item in CLAUDE.md section 6.
+Prepared 2026-10-04. Purpose: everything needed to review the literature and hand back parameters so `src/physio/pk.js` can move from adult-only, partly effect-matched parameters to weight- and age-aware, literature-anchored ones. Background for the weight-aware dosing item in `WISHLIST.md`.
 
 ## 1. How the engine models a drug today
 

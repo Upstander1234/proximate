@@ -92,7 +92,7 @@ console.log("== it goes through the mechanisms that were already there");
   // But the RISE is the same, because the block is a flat subtraction from a whole-body pain
   // scalar rather than the silencing of one limb: it lowers the floor the jolt lands on and not
   // what the jolt itself is worth, until the subtraction bottoms out at nothing. That is the
-  // per-region limitation docs/design/3d.md already records for the survey, showing up here, and
+  // per-region limitation already recorded for the survey, showing up here, and
   // it is worth holding so a later per-region pain model has something to break.
   check("though the block lowers the floor rather than the jolt, which is the per-region gap",
     Math.abs((blocked.p.drugPain - b0) - plainRise) < 0.01,

@@ -22,7 +22,7 @@ const HEAD_TILT_RAD = -0.35;
 // along z and `rotation.y` as the roll: y is applied before x, so it spins the figure about its own
 // spine and the tip then lays it down facing whichever way y left it. Positive y therefore rolls
 // one way and negative the other. WHICH way round is NOT confirmed: nothing in this container can
-// open a browser, so the sign below is reasoned, not seen, and it is listed in docs/design/3d.md
+// open a browser, so the sign below is reasoned, not seen, and it is listed in WISHLIST.md
 // as one of the things to look at on a real screen.
 const ROLL_RAD = Math.PI / 2;
 

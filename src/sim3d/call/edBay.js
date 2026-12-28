@@ -12,7 +12,7 @@
 // Rules held to here, as everywhere below the call runtime:
 //   - no physiology. Nothing here reads a patient or calls physio(). A rough move
 //     emits a jolt the scene can show; what a jolt does to a body is not this file's
-//     business and is not modeled anywhere yet (see the note in 3d.md).
+//     business and is not modeled anywhere yet (see WISHLIST.md).
 //   - nothing is printed as a rule. Every refusal comes back as a sentence the player
 //     can read, from the physical situation that caused it.
 //   - no scoring. The debrief recounts the move; it does not mark it.
