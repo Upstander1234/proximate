@@ -152,11 +152,11 @@ export function createHandsOn({ scene, patient, skin }) {
   const props = makeProps(scene);
   const bare = bareHex(skin);
   const show = (n, on, at) => { n.setEnabled(on); if (on && at) n.position.copyFrom(at); };
-  let t = 0, seen = null, act = null, kitWas = null, cotWas = null, lastTask = null, out = { L: null, R: null };
+  let t = 0, seen = null, act = null, cotWas = null, lastTask = null, out = { L: null, R: null };
   let held = null; // hands placed by a hands-on interaction (../interact/), which wins over everything else
 
   /** The player's one-off actions, from the record of what was done. */
-  function watch({ events, partnerDid, kit, cot, rt }) {
+  function watch({ events, partnerDid, cot, rt }) {
     seen ??= events.length;
     for (const e of events.slice(seen)) {
       let name = null, dur = 1.4;
@@ -169,7 +169,6 @@ export function createHandsOn({ scene, patient, skin }) {
       if (name) act = { name, dur, t0: t, deep: name === "rouse" && dur > 3 };
     }
     seen = events.length;
-    if (kit) { if (kitWas && kitWas !== kit.where) act = { name: "kit", dur: 1.1, t0: t, at: kit.position().add(V(0, 0.2, 0)) }; kitWas = kit.where; }
     if (cot) {
       const now = JSON.stringify([cot.state.site, cot.state.heightIndex, cot.state.strapped, cot.state.railL, cot.state.brake]);
       if (cotWas && cotWas !== now) act = { name: "cot", dur: 0.9, t0: t };
@@ -205,7 +204,20 @@ export function createHandsOn({ scene, patient, skin }) {
       const pts = ctx.cotHandle?.();
       return pts ? { L: pts[0], R: pts[1], grip: 1 } : null;
     }
-    if (a?.name === "kit") return { L: plus(a.at, -0.12, 0, 0), R: plus(a.at, 0.12, 0, 0), grip: u > 0.5 ? 1 : 0 };
+    // A bag or the monitor, by its handle: down to it and up to the chest, or the other way to put it
+    // down. The floor is out of arm's reach and often out of the picture, so the hands stop short of
+    // the handle, low in the view and toward it.
+    if (a?.name === "kit") {
+      const r = ctx.camera.getDirection(Vector3.Right()), up = ctx.camera.getDirection(UP), f = ctx.camera.getDirection(Vector3.Forward());
+      const d = a.at.subtract(eye), ahead = Math.max(0.3, Math.min(0.55, Vector3.Dot(d, f)));
+      const handle = eye.add(f.scale(ahead))
+        .addInPlace(r.scale(Math.max(-0.2, Math.min(0.2, Vector3.Dot(d, r)))))
+        .addInPlace(up.scale(Math.max(-0.42 * ahead, Math.min(0.1, Vector3.Dot(d, up)))));
+      const chest = eye.add(f.scale(0.34)).addInPlace(up.scale(-0.15));
+      const at = a.lifting ? Vector3.Lerp(handle, chest, smooth((u - 0.4) / 0.6)) : Vector3.Lerp(chest, handle, smooth(u / 0.7));
+      const half = r.scale(0.07);
+      return { L: at.subtract(half), R: at.add(half), grip: a.lifting ? (u > 0.25 ? 1 : 0.2) : (u < 0.75 ? 1 : 0.2) };
+    }
     if (!near) return null;
     // No answer to the shake: knuckles rubbed hard on the breastbone, the other hand steadying the shoulder.
     if (a?.name === "rouse" && a.deep && u > 0.45) {
@@ -265,7 +277,7 @@ export function createHandsOn({ scene, patient, skin }) {
   }
 
   /**
-   * @param {object} ctx  { rt, sceneUi, events, partner, mover, foot, camera, kit, cot, holdingCot, cotHandle }
+   * @param {object} ctx  { rt, sceneUi, events, partner, mover, foot, camera, cot, holdingCot, cotHandle }
    * @returns the partner's work on the patient ({ at, hands, key, prefer }) or null
    */
   function update(dt, ctx) {
@@ -277,7 +289,7 @@ export function createHandsOn({ scene, patient, skin }) {
     const job = partner?.job ?? null;
     const partnerDid = /attach|vitals/.test(job?.task.id ?? lastTask ?? "");
     lastTask = job?.task.id ?? null;
-    watch({ events: ctx.events, partnerDid, kit: ctx.kit, cot: ctx.cot, rt: ctx.rt });
+    watch({ events: ctx.events, partnerDid, cot: ctx.cot, rt: ctx.rt });
 
     // The partner: the job in hand, or else the bagging they were left doing.
     const partnerBags = !!mover && !job && !sceneUi.bagging && rt.state.doses.some((d) => d.id === "bvm");
@@ -347,6 +359,8 @@ export function createHandsOn({ scene, patient, skin }) {
   }
 
   return { update, props, get acting() { return act?.name ?? null; }, dispose: props.dispose,
+    /** The player's hands on a carry handle at `at` (world): lifting it, or else setting it down. */
+    lift(at, lifting) { act = { name: "kit", dur: 1.1, t0: t, at: at.clone(), lifting }; },
     /** { L, R, pose, poseL, grip } in world space, or null to give the hands back. */
     hold(want) { held = want; } };
 }

@@ -46,6 +46,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A 12-lead with your own hands: ten stickers placed by mouse or finger, ribs found by feel, and a printed tracing that records from wherever you put them (swapped or misplaced wires show).
 - Kit bags with real jobs and two hands to carry them. Assessments take real time.
 - In first person your hands stay on the cot's frame or side rail however it is turned, with no crossed arms; facing a wall, putting on gloves stays this side of it; a bag or the monitor set down at the cot goes beside it, not inside it.
+- You cannot walk through the cot, or through a kit bag or the monitor on the floor; walking on into a bag or the monitor steps over it, so neither can block a doorway. Your hands show when you pick either up or set it down.
 
 ### People
 - Your own character and the story cast have the same realistic face and natural body shape as everyone else, with hair that leaves the face clear (no bangs).

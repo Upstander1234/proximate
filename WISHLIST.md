@@ -37,7 +37,6 @@ Which list an item sits in is an estimate.
 - Photoreal lighting and materials, next: glossy porcelain and car paint, cloth and wood textures on the furniture (the models are flat and fully matte); measure the new contact shading's frame cost on a real graphics card; in a software test browser the road drew as grass from a low camera behind the ambulance, check that on a real screen.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot and the player's own hands on the stair chair. They need reference video (the stair chair carry has it; a supine lift does not).
-- You can still walk through the cot and through bags left on the floor. No hands show when you pick up or set down a kit bag.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Accessories and legwear are still only drawn in 2D (hats, glasses, jewelry, belts, tights).
 - The clothes hanging in the 3D bedroom and shops are simple flat shapes, not modeled garments.
