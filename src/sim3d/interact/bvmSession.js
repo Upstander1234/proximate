@@ -88,7 +88,9 @@ export function createBvmSession({ scene, canvas, patient, handsOn, sceneUi, hel
   }
 
   // Captured first, so walking, the ring and the pause menu do not also act on these.
-  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
+  // Key releases pass on: a key held or let go during the close-up must still come up for the feet, the
+  // free look and the microphone.
+  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; if (type !== "keyup") e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
   listen("mousemove", (e) => { moves.drag(e.movementX, e.movementY, Math.max(1 / 240, (e.timeStamp - (last || e.timeStamp - 16)) / 1000)); last = e.timeStamp; });
   listen("mousedown", (e) => { if (e.button === 0) moves.grip(true); else end(); });
   listen("mouseup", (e) => { if (e.button === 0) moves.grip(false); });

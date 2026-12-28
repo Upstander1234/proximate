@@ -61,7 +61,8 @@ export function createTransportUi({ transport, observed, events, patient = {}, i
   entry.setAttribute("aria-label", "Your report");
   entry.className = "px-field";
   entry.style.cssText = `display:none;width:100%;margin:0 0 10px;padding:10px 12px;font:15px/1.55 ${FONT.body};resize:vertical`;
-  for (const type of ["keydown", "keyup"]) entry.addEventListener(type, (e) => e.stopPropagation());
+  // Releases are let through, so a key held when the field took the focus still comes up.
+  entry.addEventListener("keydown", (e) => e.stopPropagation());
   // The provider impression, from the same candidate list the 2D game offers for this call.
   const pick = document.createElement("select");
   pick.dataset.transportImpression = "";

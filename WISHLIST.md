@@ -36,7 +36,7 @@ Which list an item sits in is an estimate.
 - The world still looks too empty.
 - Photoreal look: every object, the patient body, no placeholders.
 - Trees, lamps, parked cars and trim pop in about 150 m ahead. Measure frame rate on a real device first.
-- More animations, including CPR and lifts copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
+- More animations: lifts and carries copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
 - Patient postures on the wrong furniture.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
@@ -290,4 +290,4 @@ If I were choosing only five to add right now:
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others. The shared state is built (`src/incident/`: roads, units, casualties); each new system adds its own file in `src/incident/domains/`.
-- The other 18 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.
+- The other 17 Zero-To-Hero story screens (`public/assets/backgrounds/life/`) still need a modeled 3D room each, one per PR with `tools/blender/story_<id>.py` and a line in `src/sim3d/life/storyScenes.js`. The diner and coffee shop are done. All of them, and every other 3D asset, should use real, realistic dimensions.

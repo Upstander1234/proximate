@@ -6,7 +6,7 @@ import { Vector3, MeshBuilder, TransformNode, Color3, Quaternion } from "@babylo
 import { toonMaterial } from "../render/toon.js";
 import { HAND_POSES } from "./handPoses.js";
 import { loadGlove, createGlove } from "./gloveHand.js";
-import { cprPush } from "./cprStroke.js";
+import { cprPush, CPR_KNEEL_OFF_M, CPR_KNEEL_TURN } from "./cprStroke.js";
 
 const V = (x, y, z) => new Vector3(x, y, z);
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -40,7 +40,7 @@ export function bodySites(patient) {
 }
 
 /** The two hand places of a partner task, p = fraction of the job done. */
-function taskHands(id, s, t, p, squeeze) {
+export function taskHands(id, s, t, p, squeeze) {
   const near = (v, x, y, z) => v.add(V(x, y, z));
   const wrap = (c) => [near(c, 0.07 * Math.cos(t * 5), 0.05 + 0.04 * Math.sin(t * 5), 0), near(c, -0.07 * Math.cos(t * 5), 0.03, 0.04 * Math.sin(t * 5))];
   if (id === "vitals") id = p < 0.55 ? "attachBpCuff" : "attachPulseOx";
@@ -50,7 +50,7 @@ function taskHands(id, s, t, p, squeeze) {
     // Heel of one hand on the lower half of the sternum, the other hand on top of it, both pushed
     // straight down by the stroke (see cprStroke.js). The patient lies on their back.
     const c = s.chest.subtract(UP.scale(cprPush(t)));
-    return { at: s.chest, hands: [near(c, 0.012, 0, 0), near(c, -0.012, 0.025, 0)], key: "chest" };
+    return { at: s.chest, hands: [near(c, 0.012, 0, 0), near(c, -0.012, 0.025, 0)], key: "chest", compress: true, near: CPR_KNEEL_OFF_M, turn: CPR_KNEEL_TURN };
   }
   if (id === "assessPupils") {
     const eye = Math.sin(t * 2.2) > 0 ? s.eyeL : s.eyeR;

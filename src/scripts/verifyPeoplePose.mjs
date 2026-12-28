@@ -1,6 +1,6 @@
 // verifyPeoplePose.mjs: the pure pose rules of the 3D people, with no browser.
-import { bodyState, patientPose, bystanderPose, kneelPose, kneelSpot, reach, armPoints, STAND_HIP, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M, KNEEL_AT } from "../sim3d/people/pose.js";
-import { cprPush, CPR_RATE_PER_MIN, CPR_DEPTH_M } from "../sim3d/people/cprStroke.js";
+import { bodyState, patientPose, bystanderPose, kneelPose, kneelSpot, reach, armPoints, leanFor, lockedLean, inLeanedSpine, ARM_REACH_M, SHOULDER, STAND_HIP, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M, KNEEL_AT } from "../sim3d/people/pose.js";
+import { cprPush, CPR_RATE_PER_MIN, CPR_DEPTH_M, CPR_ARM_STRAIGHT, CPR_MAX_LEAN } from "../sim3d/people/cprStroke.js";
 import { WALK, WALK_CYCLE_M, SIT_IDLE, SIT_TALK, clipPose } from "../sim3d/people/clipPose.js";
 import { basePose } from "../sim3d/people/pose.js";
 import { legPoints } from "../sim3d/people/legs.js";
@@ -123,6 +123,41 @@ check("partner avoids a wall side", kneelSpot(at, along, null, 0.55, (x) => x > 
   check("cpr: a different rate is honored", Math.abs(Math.max(...Array.from({ length: 3000 }, (_, i) => cprPush(i * 0.002, 100))) - CPR_DEPTH_M) < 1e-3);
   const half = 60 / CPR_RATE_PER_MIN / 2;
   check("cpr: half the cycle down, half up", Math.abs(cprPush(half) - CPR_DEPTH_M) < 1e-9 && cprPush(half * 0.5) > 0 && cprPush(half * 0.5) < CPR_DEPTH_M);
+}
+{ // The compressor's body: arms locked, shoulders over the hands, the trunk carries the push.
+  // The settled kneel's spine joint is 0.568 m up, the hands (torso frame, from the spine joint) sit 0.37 m
+  // forward at CPR_KNEEL_OFF_M and 0.18 m up at the top of the stroke (measured in the work lab, /sim3d-work.html).
+  const spineY = 0.568, len = CPR_ARM_STRAIGHT * ARM_REACH_M;
+  const hands = (push) => [[0.012, 0.18 - push, 0.37], [-0.012, 0.205 - push, 0.37]];
+  const shoulderY = (lean) => spineY + SHOULDER[1] * Math.cos(lean);
+  // The hand with the larger x takes the left shoulder, as handsTo does; the arms are locked on average.
+  const awayFar = (lean, push) => { const sy = shoulderY(lean), sz = SHOULDER[1] * Math.sin(lean), [l, r] = hands(push); return (Math.hypot(l[0] - SHOULDER[0], l[1] - sy, l[2] - sz) + Math.hypot(r[0] + SHOULDER[0], r[1] - sy, r[2] - sz)) / 2; };
+  const pushes = Array.from({ length: 56 }, (_, i) => i * 0.001);
+  const leans = pushes.map((p) => lockedLean(hands(p), spineY, len, CPR_MAX_LEAN));
+  check("cpr body: the arms stay locked (on average) through the whole push", pushes.every((p, i) => Math.abs(awayFar(leans[i], p) - len) < 1e-3), String(Math.max(...pushes.map((p, i) => Math.abs(awayFar(leans[i], p) - len)))));
+  check("cpr body: the trunk leans further as the hands go down", leans.every((l, i) => i === 0 || l > leans[i - 1]));
+  const swing = leans[55] - leans[0];
+  check("cpr body: the trunk rocks 7 to 14 degrees over a 5.5 cm push", swing > 7 * Math.PI / 180 && swing < 14 * Math.PI / 180, `${(swing * 180 / Math.PI).toFixed(1)} deg`);
+  const drop = shoulderY(leans[0]) - shoulderY(leans[55]);
+  check("cpr body: the shoulders come down with the hands (90 to 110 percent of the push)", drop > 0.9 * 0.055 && drop < 1.1 * 0.055, `${(drop * 100).toFixed(1)} cm`);
+  const stiff = [0, 55].map((i) => leanFor(hands(pushes[i]), spineY));
+  check("cpr body: without the lock the shoulders barely move (the defect this replaced)", shoulderY(stiff[0]) - shoulderY(stiff[1]) < 0.5 * 0.055, `${((shoulderY(stiff[0]) - shoulderY(stiff[1])) * 100).toFixed(1)} cm`);
+  check("cpr body: the lean stays under the cap", Math.max(...leans) <= CPR_MAX_LEAN + 1e-9, Math.max(...leans).toFixed(3));
+  let worstErr = 0, worstElbow = 180;
+  for (const i of [0, 14, 28, 42, 55]) {
+    const t = inLeanedSpine(hands(pushes[i]), spineY, leans[i]).map((v) => v.map((n) => Math.round(n / 0.005) * 0.005));
+    const lower = t[0][0] >= t[1][0] ? t[0] : t[1], r = reach("L", lower), { elbow, hand } = armPoints(r.upper, r.lower[0]);
+    worstErr = Math.max(worstErr, Math.hypot(hand[0] - lower[0], hand[1] - lower[1], hand[2] - lower[2]));
+    const up = [SHOULDER[0] - elbow[0], SHOULDER[1] - elbow[1], -elbow[2]], fo = [hand[0] - elbow[0], hand[1] - elbow[1], hand[2] - elbow[2]];
+    const cos = (up[0] * fo[0] + up[1] * fo[1] + up[2] * fo[2]) / (Math.hypot(...up) * Math.hypot(...fo));
+    worstElbow = Math.min(worstElbow, Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI);
+  }
+  check("cpr body: the arm solution reaches the lower hand within 1.5 cm at both ends of the push", worstErr < 0.015, worstErr.toFixed(4));
+  check("cpr body: the lower hand's arm is near straight (elbow interior over 150 degrees; the reference reads 168 to 173 in the image plane)", worstElbow > 150, worstElbow.toFixed(0));
+  const far = lockedLean([[0, 0.1, 2], [0, 0.1, 2]], spineY, len, CPR_MAX_LEAN);
+  check("cpr body: hands out of reach give the nearest lean, not a NaN", Number.isFinite(far) && far <= CPR_MAX_LEAN, String(far));
+  const bed = [[0.012, 0.45, 0.2], [-0.012, 0.475, 0.2]];
+  check("cpr body: hands already within reach (a high bed) fall back to the ordinary lean", lockedLean(bed, spineY, len, CPR_MAX_LEAN) === leanFor(bed, spineY));
 }
 { // The walk is the CC0 Quaternius clip, retargeted offline: it loops, plants its feet and keeps its ground speed.
   const n = WALK.frames, dtc = WALK.seconds / n, sole = (p, s) => legPoints(0.9 + p.hips[1], 0, p.a[`Thigh_${s}`][0], p.a[`Shin_${s}`][0], p.a[`Foot_${s}`][0]);
