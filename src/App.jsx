@@ -10001,6 +10001,15 @@ export default function App({onHome,onOpen3d,embed}={}){
           <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".16em",color:C.amber}}>SUPERVISOR ORDER · {g.commander?.name||"COMMAND"}</div>
           <div style={{fontSize:13.5,marginTop:3}}>"{g.forcedTask.label}"</div>
           <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:3}}>Your other actions are locked until this is done.</div></div>}
+        {/* Panel buttons sit above anything that grows, so they never move. */}
+        <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+          {PANELS.map(([k,n])=>(<button key={k}
+            data-tutorial-id={k==="crew"?"crew":k==="monitor"?"monitor":(k==="transport"||k==="report")?"transport":undefined}
+            onClick={()=>setG(s=>({...s,panel:k}))} className="px-3.5 py-2 rounded"
+            style={{background:g.panel===k?C.panelHi:"transparent",border:`1px solid ${g.panel===k?C.amber:C.line}`,
+              color:g.panel===k?C.amber:C.dim,fontFamily:MONO,fontSize:10.5,letterSpacing:".06em",cursor:"pointer",padding:"7px 12px",borderRadius:6}}>
+            {n.toUpperCase()}</button>))}
+        </div>
         <div style={{display:"flex",gap:12,flexWrap:"wrap",alignItems:"flex-start"}}>
           {(g.classicUi||g.panel!=="actions")&&<><div className="p-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,flex:"0 0 240px",maxWidth:260}}>
             <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:6}}>PATIENT</div>
@@ -10039,22 +10048,7 @@ export default function App({onHome,onOpen3d,embed}={}){
                     <span style={{fontFamily:MONO,color:C.faint,whiteSpace:"nowrap"}}>{clk(r.at-(g.onSceneAt??0))}</span></div>))}
             </div>);})()}
           </>}
-          {Object.keys(g.cBusy).length>0&&<div className="p-3 rounded" style={{background:"#101C18",border:`1px solid ${C.hr}`,flex:"1 1 220px"}}>
-            <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.hr,marginBottom:6}}>CREW WORKING</div>
-            {Object.entries(g.cBusy).map(([k,b])=>(<div key={k} style={{fontSize:11.5,marginBottom:4}}>
-              <div className="flex justify-between" style={{display:"flex",justifyContent:"space-between"}}><span>{b.name} — {b.task}</span>
-                <span style={{fontFamily:MONO,color:C.hr}}>{b.left>9000?"∞":Math.ceil(b.left)+"s"}</span></div>
-              <div style={{height:3,background:"#16241C",borderRadius:2,marginTop:2}}>
-                <div style={{height:"100%",width:`${b.left>9000?100:(1-b.left/b.dur)*100}%`,background:C.hr,borderRadius:2}}/></div>
-            </div>))}</div>}
-        </div>
-        <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
-          {PANELS.map(([k,n])=>(<button key={k}
-            data-tutorial-id={k==="crew"?"crew":k==="monitor"?"monitor":(k==="transport"||k==="report")?"transport":undefined}
-            onClick={()=>setG(s=>({...s,panel:k}))} className="px-3.5 py-2 rounded"
-            style={{background:g.panel===k?C.panelHi:"transparent",border:`1px solid ${g.panel===k?C.amber:C.line}`,
-              color:g.panel===k?C.amber:C.dim,fontFamily:MONO,fontSize:10.5,letterSpacing:".06em",cursor:"pointer",padding:"7px 12px",borderRadius:6}}>
-            {n.toUpperCase()}</button>))}
+
         </div>
 
         {g.panel==="actions"&&!g.classicUi&&<MedicalMenu tabs={tabs} tab={tab}
@@ -10130,12 +10124,12 @@ export default function App({onHome,onOpen3d,embed}={}){
                     className="text-left px-2.5 py-1.5 rounded" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:11.5}}>
                     Dismiss</button>
                 </div>}
-                {c.id!=="bys"&&!busy&&<button onClick={()=>setG(s=>({...s,securedIds:[...(s.securedIds||[]),c.id],
+                {c.id!=="bys"&&<button disabled={!!busy} onClick={()=>setG(s=>({...s,securedIds:[...(s.securedIds||[]),c.id],
                     log:[...s.log,{t:s.t,kind:"obs",text:`${c.name} peels off to secure the scene.`}]}))}
-                  className="text-left px-2.5 py-1.5 rounded w-full mb-2" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.faint,fontSize:11}}>
+                  className="text-left px-2.5 py-1.5 rounded w-full mb-2" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.faint,fontSize:11,opacity:busy?0.4:1}}>
                   Assign — secure the scene<div style={{fontFamily:MONO,fontSize:9,color:C.faint}}>Off the roster for the rest of this call.</div></button>}
-                {!busy&&<div data-testid="crew-status" style={{fontSize:12,color:C.faint,marginBottom:6}}>Idle</div>}
-                {busy&&<div data-testid="crew-status" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:6}}>
+                {!busy&&<div data-testid="crew-status" style={{fontSize:12,color:C.faint,marginBottom:6,minHeight:24}}>Idle</div>}
+                {busy&&<div data-testid="crew-status" style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:6,minHeight:24}}>
                   <span style={{fontSize:12,color:C.hr}}>Working — {busy.task}{busy.taskId==="monitor"?" ● LIVE":` (${busy.left>9000?"ongoing":Math.ceil(busy.left)+"s"})`}</span>
                   {busy.taskId==="monitor"
                     ?<button onClick={()=>stopMonitor(c.id)}
@@ -10440,6 +10434,15 @@ export default function App({onHome,onOpen3d,embed}={}){
                   <span style={{color:st?C.amber:C.faint,fontSize:10}}> {st?`⚠ ${clk(g.t-v.at)} OLD`:`(${clk(v.at-(g.onSceneAt??0))})`}</span></>
                   :<span style={{color:C.red}}>NEVER OBTAINED ⚠</span>}</div>);})}
           </div></div>)}
+        {/* Below the panel, so a longer list never pushes buttons down. */}
+        {Object.keys(g.cBusy).length>0&&<div className="p-3 rounded" style={{background:"#101C18",border:`1px solid ${C.hr}`}}>
+          <div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.hr,marginBottom:6}}>CREW WORKING</div>
+          {Object.entries(g.cBusy).map(([k,b])=>(<div key={k} style={{fontSize:11.5,marginBottom:4}}>
+            <div className="flex justify-between" style={{display:"flex",justifyContent:"space-between"}}><span>{b.name} — {b.task}</span>
+              <span style={{fontFamily:MONO,color:C.hr}}>{b.left>9000?"∞":Math.ceil(b.left)+"s"}</span></div>
+            <div style={{height:3,background:"#16241C",borderRadius:2,marginTop:2}}>
+              <div style={{height:"100%",width:`${b.left>9000?100:(1-b.left/b.dur)*100}%`,background:C.hr,borderRadius:2}}/></div>
+          </div>))}</div>}
       </div>{/* end px-work */}
 
       {/* ═══ RIGHT — MONITOR: VITALS + NARRATIVE, always on screen ═══ */}
