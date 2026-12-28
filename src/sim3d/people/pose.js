@@ -11,6 +11,8 @@ const TAU = Math.PI * 2;
 // Rig lengths in m, from person_a.glb. The forearm includes the palm.
 const UPPER = 0.26, FORE = 0.3, THIGH = 0.4, SHIN = 0.415, KNEE_PAD = 0.085, FOOT = 0.085;
 export const SHOULDER = [0.195, 0.33, 0];
+/** Shoulder joint to the palm with the arm straight, m (the rig's upper arm plus its forearm, palm included). */
+export const ARM_REACH_M = UPPER + FORE;
 
 export const emptyPose = () => ({ a: {}, hips: [0, 0, 0], lift: 0 });
 const add = (p, j, x, y = 0, z = 0) => { const a = (p.a[j] ??= [0, 0, 0]); a[0] += x; a[1] += y; a[2] += z; };
@@ -262,10 +264,46 @@ export function leanFor(targets, spineY) {
   return best;
 }
 
-/** Put both hands on targets given in the spine frame: the further left one takes the left hand. */
-export function handsTo(p, targets, w = 1) {
+/**
+ * The trunk lean at which the arms are locked: the two hands sit `len` from their shoulders on
+ * average (one hand rests on the other, so the arm to the top one is a little shorter and bends a
+ * little, and the arm to the lower one is a little past straight, which it takes as fully
+ * extended), so a hand that is pushed down can only follow if the shoulder comes down with it, and
+ * the trunk rocks. Same frames as leanFor, and the further left hand takes the left shoulder as
+ * handsTo does. The first lean, from upright, at which the hands are in reach of straight arms; if
+ * they never are, the lean that gets nearest; if they already are (a high bed), leanFor's.
+ */
+export function lockedLean(targets, spineY, len, maxLean = 1.25) {
   const [l, r] = targets[0][0] >= targets[1][0] ? targets : [targets[1], targets[0]];
-  const grid = (v) => Math.round(v * 50) / 50; // 2 cm, so solved arms are reused
+  const away = (lean) => {
+    const sy = spineY + SHOULDER[1] * Math.cos(lean), sz = SHOULDER[1] * Math.sin(lean);
+    return (Math.hypot(l[0] - SHOULDER[0], l[1] - sy, l[2] - sz) + Math.hypot(r[0] + SHOULDER[0], r[1] - sy, r[2] - sz)) / 2;
+  };
+  const LO = 0.15, HI = maxLean, STEP = 0.01;
+  if (away(LO) <= len) return leanFor(targets, spineY);
+  let best = LO, near = Infinity;
+  for (let a = LO; a < HI; a += STEP) {
+    const b = Math.min(HI, a + STEP), db = away(b);
+    if (db <= len) {          // away(a) > len >= away(b): the crossing is in between
+      let lo = a, hi = b;
+      for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (away(m) > len) lo = m; else hi = m; }
+      return hi;
+    }
+    if (db < near) { near = db; best = b; }
+  }
+  return best;
+}
+
+/** Hand targets from torsoFrame as the arms see them: in the spine frame once the trunk has leaned. */
+export function inLeanedSpine(targets, spineY, lean) {
+  const c = Math.cos(lean), s = Math.sin(lean);
+  return targets.map(([x, y, z]) => { const dy = y - spineY; return [x, dy * c + z * s, z * c - dy * s]; });
+}
+
+/** Put both hands on targets given in the spine frame: the further left one takes the left hand. */
+export function handsTo(p, targets, w = 1, step = 0.02) {
+  const [l, r] = targets[0][0] >= targets[1][0] ? targets : [targets[1], targets[0]];
+  const grid = (v) => Math.round(v / step) * step; // 2 cm unless asked, so solved arms are reused
   hand(p, "L", [grid(l[0]), grid(l[1]), grid(l[2])], w);
   hand(p, "R", [grid(-r[0]), grid(r[1]), grid(r[2])], w);
   return p;
