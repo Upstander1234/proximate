@@ -23,6 +23,7 @@ Which list an item sits in is an estimate.
 
 ## Already lined up
 
+- **Important:** things in the game should have real and realistic dimensions.
 - Start in the station: pick the spot from our city map, and let the player explore before the tones drop.
 - Shortcut to start a test call already on scene, then test touch and frame rate on real devices.
 
