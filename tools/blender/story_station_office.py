@@ -2,11 +2,12 @@
 #   blender -b -P tools/blender/story_station_office.py -- [--preview out.png]
 # Writes public/models/story/station_office.glb. Real dimensions: office 4.6 x 4.6 x 2.7 m, desk 1.8 x 0.8 x 0.75 m, four-drawer file cabinet
 # 0.46 x 0.62 x 1.32 m, whiteboard 2.4 x 1.2 m, window 2.0 x 1.1 m at 1.0 m onto the apparatus bay, ambulances 2.4 x 6.3 x 2.9 m.
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell  # noqa: E402
 
 reset_scene()
 W, D, H = 4.6, 4.6, 2.7
@@ -44,9 +45,8 @@ for i, y in enumerate((1.0, 1.6)):
     parts.append(box(f"Monitor{i}", -W / 2 + 0.2, -W / 2 + 0.24, y, y + 0.55, 0.95, 1.27, m["dark"], 0.005))
     parts.append(box(f"MonStand{i}", -W / 2 + 0.2, -W / 2 + 0.3, y + 0.22, y + 0.33, 0.75, 0.95, m["dark"], 0))
 parts.append(box("Keyboard", -W / 2 + 0.45, -W / 2 + 0.65, 1.0, 1.45, 0.75, 0.765, m["dark"], 0.003))
-parts.append(cyl("CoffeeMaker", -W / 2 + 0.3, 0.75, 0.75, 1.15, 0.1, m["steel"]))
-parts.append(cyl("PlantPot", -W / 2 + 0.3, 0.45, 0.75, 0.87, 0.07, m["pot"], 10))
-parts.append(cyl("Plant", -W / 2 + 0.3, 0.45, 0.87, 1.05, 0.1, m["plant"], 8))
+polyhaven("vintage_electric_kettle", -W / 2 + 0.3, 0.75, z=0.75, height=0.26)
+polyhaven("potted_plant_04", -W / 2 + 0.3, 0.45, z=0.75, height=0.3)   # Poly Haven, CC0
 parts.append(box("Papers", -W / 2 + 0.45, -W / 2 + 0.75, 1.8, 2.1, 0.75, 0.83, m["paper"], 0.003))
 parts.append(cyl("Wastebin", -W / 2 + 1.3, 1.5, 0, 0.35, 0.15, m["bin"], 10))
 # two file cabinets 0.46 x 0.62 x 1.32 m (one four-drawer, one five) against the back wall, plant on top
@@ -54,15 +54,16 @@ parts.append(box("CabA", -0.9, -0.44, D - 0.65, D - 0.03, 0, 1.32, m["cab"], 0.0
 parts.append(box("CabB", -0.4, 0.06, D - 0.65, D - 0.03, 0, 1.15, m["cab"], 0.01))
 for i in range(4):
     parts.append(box(f"CabDrawer{i}", -0.88, -0.46, D - 0.66, D - 0.65, 0.05 + i * 0.32, 0.3 + i * 0.32, m["steel"], 0))
-parts.append(cyl("CabPlant", -0.65, D - 0.34, 1.32, 1.5, 0.1, m["plant"], 8))
+polyhaven("potted_plant_02", -0.65, D - 0.34, z=1.32, height=0.45)
 # clock, corkboard with notes, wall shelf with binders
-parts.append(cyl("Clock", 1.3, D - 0.03, 2.3, 2.34, 0.17, m["clock"], 16))
-parts[-1].rotation_euler = (1.5708, 0, 0)
 parts.append(box("Corkboard", W / 2 - 0.04, W / 2, 1.9, 2.6, 1.4, 2.0, m["cork"], 0))
 parts.append(box("Shelf", W / 2 - 0.25, W / 2, 2.8, 3.8, 1.2, 1.23, m["frame"], 0))
 parts.append(box("Binder", W / 2 - 0.2, W / 2 - 0.03, 3.4, 3.55, 1.23, 1.55, m["dark"], 0))
 parts.append(box("Light0", -1.0, 0.4, 1.0, 1.4, H - 0.02, H, m["white"], 0))
 parts.append(box("Light1", 0.8, 2.2, 2.5, 2.9, H - 0.02, H, m["white"], 0))
+# a rolling task chair at the desk and a steel shelf unit by the door (Poly Haven, CC0)
+polyhaven("painted_wooden_chair_02", -W / 2 + 1.25, 1.4, yaw=math.pi / 2 * -1, height=0.9)
+polyhaven("steel_frame_shelves_02", W / 2 - 0.4, 0.8, yaw=-math.pi / 2, height=1.9)
 join("StationOffice", [p for p in parts if p.type == "MESH"])
 cam_marker((0.5, 0.2, 1.45), (0.4, D, 1.35))
 export(out_path("station_office"), "story_station_office")
