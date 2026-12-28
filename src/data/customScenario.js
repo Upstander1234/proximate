@@ -314,7 +314,7 @@ export const CONDITION_META = Object.fromEntries(Object.keys(CONDITIONS).map((k)
   return [k, {
     name: CONDITION_INFO[k]?.name || hand?.name || k,
     correct: hand?.correct || auto?.imps?.[0] || "ALOC",
-    dispatch: hand?.dispatch || "Unspecified presentation — no dispatch text authored yet.",
+    dispatch: hand?.dispatch || "Unspecified presentation: no dispatch text authored yet.",
     imps: hand?.imps || auto?.imps || [hand?.correct || "ALOC"],
     clothing: hand?.clothing || auto?.clothing || DEFAULT_CLOTHING,
   }];
@@ -359,9 +359,9 @@ export function buildCustomScenario({conditions, age, gender}) {
     bystanders: "A bystander flagged you down and is standing back now, watching.",
     units: [],
     dispatch: [`${a}${genderLetter}. ${dispatch}`,
-      "Details limited — dispatch is working off a single caller."],
+      "Details limited: dispatch is working off a single caller."],
     update: [],
-    impression: "You'll have to work this one from scratch — nobody wrote you a script for this presentation.",
+    impression: "You'll have to work this one from scratch: nobody wrote you a script for this presentation.",
     imps,
     condition: keys,
     patient: {age: a, gender},
@@ -378,7 +378,7 @@ export function buildCustomScenario({conditions, age, gender}) {
     resolve: (s, v, arr) => {
       const died = !!arr, cause = arr?.story || "";
       const notes = [];
-      if (!died && s.evidence.length === 0) notes.push("No findings recorded before you committed to a plan. Custom cases grade on the same standard as everything else — a reason has to exist before the action does.");
+      if (!died && s.evidence.length === 0) notes.push("No findings recorded before you committed to a plan. Custom cases grade on the same standard as everything else: a reason has to exist before the action does.");
       const truth = metas.map((m) => m.key === primary.key ? m.name : `${m.name} (comorbidity)`).join("; ");
       return {died, cause, notes, correct: correctCodes.has(s.pi), truth};
     },

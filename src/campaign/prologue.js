@@ -31,11 +31,11 @@
 
 // campaignDisclaimer — plain strings, two text nodes separated by <br/><br/>
 // in the original JSX (unchanged in App.jsx).
-export const DISCLAIMER_TEXT=`This mode is meant to be a fun visual-novel-style experience simulating the life of someone in EMS. It was written by one person — a working EMT, not a training program or a medical director — so it is not meant to be a fully accurate representation of EMS, its culture, or how any real agency actually runs. Some liberties were taken with the campaign, and this route is not the only way to get into EMS (and, realistically, this exact pathway doesn't exist).`;
+export const DISCLAIMER_TEXT=`This mode is meant to be a fun visual-novel-style experience simulating the life of someone in EMS. It was written by one person (a working EMT, not a training program or a medical director) so it is not meant to be a fully accurate representation of EMS, its culture, or how any real agency actually runs. Some liberties were taken with the campaign, and this route is not the only way to get into EMS (and, realistically, this exact pathway doesn't exist).`;
 export const DISCLAIMER_FOOTER=`If you're looking purely to practice clinical skills, please exit and choose Medical Education Mode from the main menu.`;
 
 // campaignCoincidence — one paragraph.
-export const COINCIDENCE_TEXT=`Every character, agency, hospital, and school in this campaign — Northwood University, PATROL, the crew you're about to meet, all of it — is fictional. Any resemblance to real people, living or dead, or to real organizations, is merely a coincidence.`;
+export const COINCIDENCE_TEXT=`Every character, agency, hospital, and school in this campaign (Northwood University, PATROL, the crew you're about to meet, all of it) is fictional. Any resemblance to real people, living or dead, or to real organizations, is merely a coincidence.`;
 
 // campaignLetter — four separate text nodes (kept separate rather than one
 // blob, matching the original JSX's own separate nodes/styling around each).
@@ -94,7 +94,7 @@ export const HEATSTROKE_SIM_INTRO_LINES=(ctx)=>{
   order.forEach((k)=>{const v=stats[k]??10; if(v>topVal){topVal=v;top=k;}});
   const REFLECTION_LINE={
     confidence:"(People are already looking around, waiting for someone else to move first. Fine. You'll be the someone.)",
-    knowledge:"(Heat. Collapse. This exact weather. That's heat stroke — get them out of the sun, that much you remember.)",
+    knowledge:"(Heat. Collapse. This exact weather. That's heat stroke: get them out of the sun, that much you remember.)",
     ambition:"(You don't know why, but you're already moving before you've actually decided to.)",
     fitness:"(Your legs are already moving toward them. You'll figure out the rest on the way.)",
   }[top];
@@ -128,15 +128,15 @@ export const AFTERMATH_LINES=(ctx)=>{
     {speaker:partnerFirst,pose:"kneeling",text:`"Heat stroke. They're seizing slightly. Get me the ice packs and spray bottle. ${secondResp}, what's the ETA on that ambulance!"`},
     {speaker:secondResp,text:`"On it… they're four minutes out."`},
     {speaker:partnerFirst,text:`"You were here first, right? ${moved
-      ?"You did the right thing, moving them out of the sun — probably saved brain cells. Good job."
+      ?"You did the right thing, moving them out of the sun: probably saved brain cells. Good job."
       :"You didn't do bad. Good job."}"${moved?"  (+1 CONFIDENCE)":""}`},
-    ...(hesitated?[{speaker:partnerFirst,pose:"thinking",text:`"You looked like you were waiting for someone else to step in first, back there. That's normal — everybody freezes a little the first time. Just don't wait as long next time."`}]:[]),
+    ...(hesitated?[{speaker:partnerFirst,pose:"thinking",text:`"You looked like you were waiting for someone else to step in first, back there. That's normal: everybody freezes a little the first time. Just don't wait as long next time."`}]:[]),
     {text:`An ambulance siren wails in the distance. The patient is loaded onto a stretcher. ${partnerFirst} wipes sweat from ${pr.poss} forehead and turns to you with an easy grin.`},
     {speaker:partnerFirst,text:hesitated
-      ?`"Hey — thanks for the help back there. You got there in the end, and that's what actually counts. Nobody's grading your reaction time."`
-      :`"Hey — thanks for the help back there. You kept your head when a lot of people would've frozen. That's not nothing."`},
-    {speaker:partnerFirst,pose:"thinking",text:`"You know what you actually did back there? You helped. Before anyone official showed up, before anyone told you to — you just did."`},
-    {speaker:partnerFirst,text:`"You should join us. Northwood PATROL, campus first-response. We train you, you help people, and — okay, you also get a cool green shirt."`},
+      ?`"Hey: thanks for the help back there. You got there in the end, and that's what actually counts. Nobody's grading your reaction time."`
+      :`"Hey: thanks for the help back there. You kept your head when a lot of people would've frozen. That's not nothing."`},
+    {speaker:partnerFirst,pose:"thinking",text:`"You know what you actually did back there? You helped. Before anyone official showed up, before anyone told you to; you just did."`},
+    {speaker:partnerFirst,text:`"You should join us. Northwood PATROL, campus first-response. We train you, you help people, and: okay, you also get a cool green shirt."`},
   ];
 };
 
@@ -146,9 +146,9 @@ export const LIBRARY_ENCOUNTER_LINES=(ctx)=>{
   const {partnerFirst}=ctx;
   return [
     {text:`A quiet study area. You're scanning a shelf when ${partnerFirst?`${partnerFirst} approaches`:"they approach"}, eyebrow raised.`},
-    {speaker:partnerFirst||"???",text:`"Hey. Been a couple weeks — figured I'd catch you before finals swallow the campus whole."`},
-    {speaker:partnerFirst||"???",text:`"I'll actually tell you what it is this time, instead of just grinning about a t-shirt. It's a few shifts a week, unpaid, and most of it is boring — waiting around, refilling supplies, walking a dorm loop where nothing happens. Some of it isn't boring at all."`},
-    {speaker:partnerFirst||"???",text:`"Look, I asked once already, so I'm not going to make a whole thing out of asking twice. But I am asking. Last time. So — is this a yes?"`},
+    {speaker:partnerFirst||"???",text:`"Hey. Been a couple weeks: figured I'd catch you before finals swallow the campus whole."`},
+    {speaker:partnerFirst||"???",text:`"I'll actually tell you what it is this time, instead of just grinning about a t-shirt. It's a few shifts a week, unpaid, and most of it is boring, waiting around, refilling supplies, walking a dorm loop where nothing happens. Some of it isn't boring at all."`},
+    {speaker:partnerFirst||"???",text:`"Look, I asked once already, so I'm not going to make a whole thing out of asking twice. But I am asking. Last time. So: is this a yes?"`},
   ];
 };
 
@@ -161,7 +161,7 @@ export const STATION_LINES=(ctx)=>{
     {text:"A repurposed storage room. Mismatched desks, an old whiteboard with call tallies, a crooked campus map. A worn-out couch sits in one corner; a small locker holds basic medical supplies."},
     {text:`${supervisorFirst}, mid-40s, built like they could still play linebacker, looks up from a stack of paperwork.`},
     {speaker:supervisorFirst,pose:"holding_clipboard",text:`"Welcome, probationary. You'll ride with ${partnerFirst}. ${capWord(partnerPr.subj)} will show you the ropes. Mostly it's scraped knees, drunk kids, and the occasional real emergency. Pay attention and you'll do fine."`},
-    {speaker:partnerFirst,pose:"holding_coffee",text:`"Ready for your first shift, ${playerFirst||"partner"}? Each day isn't certain — we might get one call, we might get six. Don't worry, I'll do all the talking. You just try not to pass out."`},
+    {speaker:partnerFirst,pose:"holding_coffee",text:`"Ready for your first shift, ${playerFirst||"partner"}? Each day isn't certain; we might get one call, we might get six. Don't worry, I'll do all the talking. You just try not to pass out."`},
     {speaker:supervisorFirst,text:"\"Northwood's a small campus. That means when something happens, we're usually the first ones there, sometimes the only ones there for a few minutes. Don't let that scare you. Let it make you sharp.\""},
     {speaker:partnerFirst,text:`"Also don't let ${supervisorFirst} scare you either. ${capWord(supervisorPr.subj)} says that to every new EMR on their first shift. It's basically our welcome mat."`},
   ];
@@ -172,31 +172,31 @@ export const CLASS_LINES=(ctx)=>{
   const {supervisorFirst,partnerFirst}=ctx;
   return [
     {text:"Not the storage room. The student health center loans PATROL its real skills lab twice a semester: a manikin flat on a mat, an AED trainer on a shelf, a folding table laid out with pocket masks and tourniquets. A locked case sits at the end of the table. Folding chairs face all of it."},
-    {speaker:supervisorFirst,pose:"holding_clipboard",text:`"You're on the radio starting tonight, so before that happens, I need you to actually have these — not memorized, just in your hands once. Forty minutes. Sit."`},
-    {speaker:partnerFirst,text:`"I still remember mine. I passed out during the AED part. Not from the patient — from the coffee."`},
+    {speaker:supervisorFirst,pose:"holding_clipboard",text:`"You're on the radio starting tonight, so before that happens, I need you to actually have these, not memorized, just in your hands once. Forty minutes. Sit."`},
+    {speaker:partnerFirst,text:`"I still remember mine. I passed out during the AED part. Not from the patient, from the coffee."`},
     {text:`${supervisorFirst} kneels beside the manikin and pulls its shirt open.`},
-    {speaker:supervisorFirst,pose:"kneeling",text:`"Compressions first. Always first. If somebody drops in front of you and stops breathing, you don't wait on the AED and you don't wait on us — you start pushing. Nothing outranks this. Not a drug, not a transport decision. If somebody's choking and goes unconscious, compressions ARE the maneuver. That's not the backup plan — that's the whole plan."`},
-    {speaker:supervisorFirst,pose:"demonstrating_cpr",text:`"Two inches deep, center of the chest. Hard and fast — a hundred to a hundred-twenty a minute — and let it come all the way back up between pushes. You'll get tired faster than you think. That's why you work in pairs: swap every two minutes, before you're the one who needs it."`},
+    {speaker:supervisorFirst,pose:"kneeling",text:`"Compressions first. Always first. If somebody drops in front of you and stops breathing, you don't wait on the AED and you don't wait on us; you start pushing. Nothing outranks this. Not a drug, not a transport decision. If somebody's choking and goes unconscious, compressions ARE the maneuver. That's not the backup plan; that's the whole plan."`},
+    {speaker:supervisorFirst,pose:"demonstrating_cpr",text:`"Two inches deep, center of the chest. Hard and fast, a hundred to a hundred-twenty a minute, and let it come all the way back up between pushes. You'll get tired faster than you think. That's why you work in pairs: swap every two minutes, before you're the one who needs it."`},
     {speaker:partnerFirst,pose:"thinking",text:`"'Stayin' Alive' is the right tempo, if you need something to count to. Or 'Another One Bites the Dust.'"`},
     {text:`${supervisorFirst} pulls the AED trainer down off the shelf and sets it on the table next to the manikin.`},
-    {speaker:supervisorFirst,pose:"demonstrating_aed",text:`"Pads on bare skin — one below the right collarbone, one on the lower left ribs. Then you let it do the thinking. It analyzes the rhythm, and it will not let you shock one that doesn't need it. You cannot make this worse by following what it tells you to do."`},
+    {speaker:supervisorFirst,pose:"demonstrating_aed",text:`"Pads on bare skin: one below the right collarbone, one on the lower left ribs. Then you let it do the thinking. It analyzes the rhythm, and it will not let you shock one that doesn't need it. You cannot make this worse by following what it tells you to do."`},
     {speaker:supervisorFirst,pose:"pointing",text:`"The only way to actually get it wrong is to freeze. Turn it on, follow the voice, that's the whole skill."`},
     {text:`${supervisorFirst} lays a tourniquet and a folded pocket mask out on the table.`},
-    {speaker:supervisorFirst,pose:"applying_tourniquet",text:`"Bleeding: direct pressure first, if you can hold it there yourself. Tourniquet if you can't — or if it's bad enough that you shouldn't waste time trying. High and tight, above the wound, crank it until the bleeding actually stops, not until it hurts less. This one's every level, all the way down to you — it's not held back for anybody higher up the chain."`},
-    {speaker:supervisorFirst,pose:"pointing",text:`"Quick one — where does it go on a forearm bleed that won't stop?"`},
+    {speaker:supervisorFirst,pose:"applying_tourniquet",text:`"Bleeding: direct pressure first, if you can hold it there yourself. Tourniquet if you can't, or if it's bad enough that you shouldn't waste time trying. High and tight, above the wound, crank it until the bleeding actually stops, not until it hurts less. This one's every level, all the way down to you; it's not held back for anybody higher up the chain."`},
+    {speaker:supervisorFirst,pose:"pointing",text:`"Quick one: where does it go on a forearm bleed that won't stop?"`},
     {speaker:partnerFirst,pose:"thinking",text:`"...Right above the wrist?"`},
-    {speaker:supervisorFirst,text:`"Above the elbow. High and tight means high — you're not trying to pinch the exact spot, you're cutting off everything below it. Forearm and lower leg wounds both get it above the joint, every time."`},
+    {speaker:supervisorFirst,text:`"Above the elbow. High and tight means high; you're not trying to pinch the exact spot, you're cutting off everything below it. Forearm and lower leg wounds both get it above the joint, every time."`},
     {speaker:partnerFirst,pose:"idle",text:`"...Right. I knew that."`},
-    {speaker:supervisorFirst,pose:"giving_rescue_breath",text:`"Rescue breaths: the pocket mask, not mouth-to-mouth, if you've got the choice. Exhaled air runs about sixteen percent oxygen instead of twenty-one — but sixteen percent is infinitely more than none. Don't overthink it."`},
+    {speaker:supervisorFirst,pose:"giving_rescue_breath",text:`"Rescue breaths: the pocket mask, not mouth-to-mouth, if you've got the choice. Exhaled air runs about sixteen percent oxygen instead of twenty-one, but sixteen percent is infinitely more than none. Don't overthink it."`},
     {speaker:partnerFirst,text:`"It tastes like the inside of a first-aid kit. You get used to it faster than you'd think."`},
     {text:`${supervisorFirst} unlocks the case at the end of the table. Inside: a row of small intranasal devices.`},
-    {speaker:supervisorFirst,pose:"holding_naloxone",text:`"This one's new to your scope — it wasn't always layperson-level. Intranasal, one spray, point-four milligrams. If somebody's not breathing and you think it's an opioid, ventilate them FIRST — the mask, not this. Then give it, and titrate to their BREATHING coming back, not to them waking up. Waking up too fast is its own problem — you'll see why the hard way if you're not careful."`},
+    {speaker:supervisorFirst,pose:"holding_naloxone",text:`"This one's new to your scope; it wasn't always layperson-level. Intranasal, one spray, point-four milligrams. If somebody's not breathing and you think it's an opioid, ventilate them FIRST: the mask, not this. Then give it, and titrate to their BREATHING coming back, not to them waking up. Waking up too fast is its own problem; you'll see why the hard way if you're not careful."`},
     {speaker:partnerFirst,text:`"Campus has had four overdoses this year. That's the actual reason they finally let us carry it."`},
     {text:`${supervisorFirst} sets the clipboard down and leans back against the table.`},
-    {speaker:supervisorFirst,pose:"holding_radio",text:`"Last one, and it matters more than people give it credit for: when a real crew gets there, you hand off what you saw. In order — who the patient is, what happened, what you found, what you did about it. Real crews call that an IMIST-AMBO. You'll give one after every call you run out here, and it's graded on whether you actually SAID what you found — not on hitting exact words."`},
-    {speaker:supervisorFirst,text:`"Get it wrong and nobody's in trouble — you just make the next person's job harder, walking in blind. Get it right and you buy the patient a few extra seconds nobody else could."`},
+    {speaker:supervisorFirst,pose:"holding_radio",text:`"Last one, and it matters more than people give it credit for: when a real crew gets there, you hand off what you saw. In order, who the patient is, what happened, what you found, what you did about it. Real crews call that an IMIST-AMBO. You'll give one after every call you run out here, and it's graded on whether you actually SAID what you found, not on hitting exact words."`},
+    {speaker:supervisorFirst,text:`"Get it wrong and nobody's in trouble; you just make the next person's job harder, walking in blind. Get it right and you buy the patient a few extra seconds nobody else could."`},
     {speaker:partnerFirst,text:`"Also, talk slower than you think you need to. Everybody's first few reports come out sounding like an auctioneer. Slow is smooth, and smooth is fast."`},
-    {speaker:supervisorFirst,pose:"idle",text:`"That's the whole kit: compressions, the AED, bleeding, breaths, naloxone, the report. Everything past this you learn on scene — same as everyone above you did, by doing it and getting corrected. There's a card on the table with all of it written down. Take it."`},
+    {speaker:supervisorFirst,pose:"idle",text:`"That's the whole kit: compressions, the AED, bleeding, breaths, naloxone, the report. Everything past this you learn on scene: same as everyone above you did, by doing it and getting corrected. There's a card on the table with all of it written down. Take it."`},
     {speaker:supervisorFirst,text:`"One more thing, and it matters more than any of the steps I just gave you: you don't have to know everything out there. Nobody does, not even me. You have to know what to do next. That's it. That's the whole job."`},
     {speaker:supervisorFirst,text:`"Your radio works. Go. And stay sharp."`},
   ];
@@ -212,11 +212,11 @@ export const CLASS_LINES=(ctx)=>{
 export const PRE_CALL1_LINES=(ctx)=>{
   const {partnerFirst,partnerPr,capFirst}=ctx;
   return [
-    {text:`You and ${partnerFirst||"your partner"} sit on a bench near the dining hall, sipping water. The radio crackles: "PATROL-2, respond to the library — person fainted."`},
+    {text:`You and ${partnerFirst||"your partner"} sit on a bench near the dining hall, sipping water. The radio crackles: "PATROL-2, respond to the library, person fainted."`},
     {speaker:partnerFirst,text:`"Classic library faint. Too much studying, not enough food. Or they saw the price of textbooks. Let's go."`},
     {text:`${capFirst(partnerPr.subj)} stands and sets a brisk pace toward the library, forbidding you from running.`},
     {speaker:partnerFirst,pose:"walking",text:`"Sweaty responder is a useless responder."`},
-    {speaker:partnerFirst,text:`"Stay close and watch what I do. First one's just about not panicking — I've got the rest."`},
+    {speaker:partnerFirst,text:`"Stay close and watch what I do. First one's just about not panicking; I've got the rest."`},
     {speaker:"Radio",text:`"Radio check, you copy?"`},
     {text:`"Copy. Just wanted a voice on the line before your first one."`},
     {speaker:"Radio",text:`"You'll do fine. Call it in clean, and if you forget a step I'll walk you through it."`},
@@ -243,13 +243,13 @@ export const STATION_INTERLUDE1_OPTS=(ctx)=>{
   const {partnerName,supervisorName,interludePr,capFirst,adjustFriendship}=ctx;
   return [
     {id:"coffee",label:`Grab coffee with ${partnerName}.`,
-      text:`${partnerName} leads you to a vending machine that dispenses brown liquid allegedly resembling coffee. ${capFirst(interludePr.subj)} tells you about ${interludePr.poss} first call — a nosebleed that wouldn't stop, and how ${interludePr.subj} panicked.`,
+      text:`${partnerName} leads you to a vending machine that dispenses brown liquid allegedly resembling coffee. ${capFirst(interludePr.subj)} tells you about ${interludePr.poss} first call: a nosebleed that wouldn't stop, and how ${interludePr.subj} panicked.`,
       apply:(s)=>({relationships:{...s.relationships,partner_patrol:adjustFriendship(s.relationships.partner_patrol,2)}})},
     {id:"equipment",label:"Ask to see the equipment.",
       text:`You go through the patrol bag: bandages, ice packs, pocket mask, AED, naloxone, gloves. ${partnerName} explains each item and what you're allowed to do with it. (+1 Knowledge)`,
       apply:(s)=>({knowledge:(s.knowledge??10)+1})},
     {id:"vehicles",label:"Check out the vehicles.",
-      text:`Out back, there's a slightly battered golf cart with "NORTHWOOD PATROL" stenciled on the side. "That's for senior members," ${partnerName} says. "Maybe one day." You also spot a bicycle with a medical bag strapped to the rear rack — the e-bike senior PATROL officers use. (+1 Ambition)`,
+      text:`Out back, there's a slightly battered golf cart with "NORTHWOOD PATROL" stenciled on the side. "That's for senior members," ${partnerName} says. "Maybe one day." You also spot a bicycle with a medical bag strapped to the rear rack: the e-bike senior PATROL officers use. (+1 Ambition)`,
       apply:(s)=>({ambition:(s.ambition??10)+1})},
     {id:"rest",label:"Just rest and people-watch.",
       text:`You sink onto the couch, watching a student come in for a band-aid. ${supervisorName} handles it with practiced patience. (-2 Fatigue)`,
@@ -263,8 +263,8 @@ export const OD_PRECALL_LINES=(ctx)=>{
   return [
     {text:`Evening. The station lights flicker. The radio crackles: "PATROL-2, respond to Morrison Hall. Person unconscious."`},
     {text:`${partnerName}'s expression tightens; the humor from earlier is gone.`},
-    {speaker:partnerName,text:`"Okay, this one's serious. We've got naloxone. You can give it intranasally if I tell you to — just spray it in the nose. Stay calm, follow my lead."`},
-    {speaker:partnerName,text:`"You ready? I mean it — you don't have to be fine with this. Just tell me if you're not."`},
+    {speaker:partnerName,text:`"Okay, this one's serious. We've got naloxone. You can give it intranasally if I tell you to, just spray it in the nose. Stay calm, follow my lead."`},
+    {speaker:partnerName,text:`"You ready? I mean it: you don't have to be fine with this. Just tell me if you're not."`},
   ];
 };
 
@@ -314,7 +314,7 @@ export const STATION_INTERLUDE2_LATE_OPTS=(ctx)=>{
       text:`${radioName} is studying nursing. She talks about balancing school and shifts, and gives you a tip: "Always carry snacks. Low blood sugar makes everything harder." She hands you a granola bar from her own bag.`,
       apply:(s)=>({relationships:{...s.relationships,radio_crew:adjustFriendship(s.relationships.radio_crew,1)}})},
     {id:"binder",label:"Review the protocol binder.",
-      text:"You flip through the PATROL handbook — basic first aid, when to call ALS, campus-specific procedures. (+1 Knowledge)",
+      text:"You flip through the PATROL handbook: basic first aid, when to call ALS, campus-specific procedures. (+1 Knowledge)",
       apply:(s)=>({knowledge:(s.knowledge??10)+1,binderReviewed:1})},
     {id:"rest",label:"Close your eyes for five minutes.",
       text:`${partnerName} tosses you a thin blanket from the couch. (-2 Fatigue)`,
@@ -326,10 +326,10 @@ export const STATION_INTERLUDE2_LATE_OPTS=(ctx)=>{
 export const SEIZURE_PRECALL_LINES=(ctx)=>{
   const {partnerName,binderReviewed}=ctx;
   return [
-    {text:`Almost midnight. The radio crackles: "PATROL-2, seizure at the arts building — one student, now post-ictal." You both hurry over.`},
+    {text:`Almost midnight. The radio crackles: "PATROL-2, seizure at the arts building, one student, now post-ictal." You both hurry over.`},
     {text:"The student is on the floor, groggy, with a small crowd gathered. Another student explains they convulsed for about a minute."},
-    {speaker:partnerName,text:`"Post-ictal. Seizure's over. Protect their head — I don't want them hitting the floor again. Don't restrain them, just talk calmly. I'll check vitals."${binderReviewed?" (You remember the protocol binder said the same thing — time it, protect the head, nothing more.)":""}`},
-    {speaker:partnerName,pose:"idle",text:`"So — what do you think? Walk me through it before I confirm it. I want to hear you get there, not just watch me get there."`},
+    {speaker:partnerName,text:`"Post-ictal. Seizure's over. Protect their head: I don't want them hitting the floor again. Don't restrain them, just talk calmly. I'll check vitals."${binderReviewed?" (You remember the protocol binder said the same thing: time it, protect the head, nothing more.)":""}`},
+    {speaker:partnerName,pose:"idle",text:`"So: what do you think? Walk me through it before I confirm it. I want to hear you get there, not just watch me get there."`},
   ];
 };
 
@@ -367,9 +367,9 @@ export const TUTORIAL_FINALE_EPILOGUE_LINES=(ctx)=>{
   const {partnerFirst,supervisorFirst}=ctx;
   return [
     {text:`Your phone buzzes. A text from ${supervisorFirst||"your supervisor"}: "Probationary status confirmed. Welcome to Northwood PATROL. Next step: talk to me about EMR school."`},
-    {speaker:partnerFirst,pose:"holding_bag",text:`"So, you thinking about the EMR course? They'll teach you the real skills — airway management, splinting, maybe even some meds. I'll still be here, holding down the fort. Go for it. You're ready."`},
-    {speaker:partnerFirst,pose:"idle",text:`"Radio's been quiet about it, but ${supervisorFirst||"the supervisor"} wasn't always running this station. There's a story there. Ask about it sometime — when you've earned it."`},
-    {text:"Undeclared, still — on paper, anyway. Weeks ago, you checked that box because you had to check something. It felt like nothing. Tonight it doesn't."},
+    {speaker:partnerFirst,pose:"holding_bag",text:`"So, you thinking about the EMR course? They'll teach you the real skills: airway management, splinting, maybe even some meds. I'll still be here, holding down the fort. Go for it. You're ready."`},
+    {speaker:partnerFirst,pose:"idle",text:`"Radio's been quiet about it, but ${supervisorFirst||"the supervisor"} wasn't always running this station. There's a story there. Ask about it sometime: when you've earned it."`},
+    {text:"Undeclared, still, on paper, anyway. Weeks ago, you checked that box because you had to check something. It felt like nothing. Tonight it doesn't."},
     {text:"You chose something."},
     {text:"Fade to black.\n\nEnd of Prologue."},
   ];

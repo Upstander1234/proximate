@@ -28,7 +28,7 @@ function legacy(n, physio, ecgLiveText, rand) {
   if (n.ecgTxAt != null && n.t - n.ecgTxAt >= 15) {
     const rv = physio(n); const read = ecgLiveText(n, rv) || "Rhythm unclear on the transmitted strip.";
     n.ecgInterp = read; n.ecgTxAt = null;
-    n.log = [...n.log, { t: n.t, kind: "disp", text: `BASE: "We have your twelve-lead. Read is — ${read}"` }];
+    n.log = [...n.log, { t: n.t, kind: "disp", text: `BASE: "We have your twelve-lead. Read is: ${read}"` }];
   }
   Object.assign(n, nibpTick(n));
   if (n.autoBPAt != null && n.t - n.autoBPAt >= 30) {

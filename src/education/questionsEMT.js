@@ -127,7 +127,7 @@ export const EMT_QUESTIONS = [
     ],
     answerIndex: 1,
     explanation:
-      "'No shock advised' means the rhythm is not a shockable rhythm (e.g. asystole or PEA) — it does NOT mean return of a pulse. CPR should resume immediately, starting with chest compressions.",
+      "'No shock advised' means the rhythm is not a shockable rhythm (e.g. asystole or PEA): it does NOT mean return of a pulse. CPR should resume immediately, starting with chest compressions.",
   },
 
   {
@@ -145,7 +145,7 @@ export const EMT_QUESTIONS = [
     ],
     answerIndex: 0,
     explanation:
-      "Beck's triad — muffled/distant heart sounds, jugular venous distension, and hypotension — is the classic presentation of cardiac tamponade. Tracheal deviation with unilateral absent breath sounds instead points to tension pneumothorax.",
+      "Beck's triad (muffled/distant heart sounds, jugular venous distension, and hypotension) is the classic presentation of cardiac tamponade. Tracheal deviation with unilateral absent breath sounds instead points to tension pneumothorax.",
   },
 
   {
@@ -199,7 +199,7 @@ export const EMT_QUESTIONS = [
     ],
     answerIndex: 1,
     explanation:
-      "An open (sucking) chest wound is sealed with an occlusive/vented dressing taped on three sides, creating a one-way valve that lets air escape on exhalation but prevents air from being drawn in on inhalation — reducing the risk of tension pneumothorax.",
+      "An open (sucking) chest wound is sealed with an occlusive/vented dressing taped on three sides, creating a one-way valve that lets air escape on exhalation but prevents air from being drawn in on inhalation, reducing the risk of tension pneumothorax.",
   },
 
   {
@@ -426,7 +426,7 @@ export const EMT_QUESTIONS = [
     ],
     answerIndex: 1,
     explanation:
-      "Scope of practice is legally defined at the state level and further shaped by local protocols and medical direction, combined with the individual's certification/training level — it is not a matter of personal comfort or patient preference.",
+      "Scope of practice is legally defined at the state level and further shaped by local protocols and medical direction, combined with the individual's certification/training level; it is not a matter of personal comfort or patient preference.",
   },
 
   {
@@ -457,7 +457,7 @@ export const EMT_QUESTIONS = [
     ],
     answerIndex: 1,
     explanation:
-      "Patient decontamination happens in the warm zone by appropriately trained/PPE-equipped personnel. Definitive treatment and transport occur from the cold zone after decontamination — contaminated patients should not be brought directly into the cold zone.",
+      "Patient decontamination happens in the warm zone by appropriately trained/PPE-equipped personnel. Definitive treatment and transport occur from the cold zone after decontamination: contaminated patients should not be brought directly into the cold zone.",
   },
 
   {

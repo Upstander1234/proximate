@@ -1560,7 +1560,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "Thorough refusal documentation should show the patient had capacity, was properly informed of risks/benefits/alternatives (informed refusal), still refused, and received appropriate instructions (e.g., to call back if symptoms worsen) — this is critical for both patient safety and legal protection. A bare 'patient refused' note, omitting the refusal, or subjective commentary are all inadequate.",
+      "Thorough refusal documentation should show the patient had capacity, was properly informed of risks/benefits/alternatives (informed refusal), still refused, and received appropriate instructions (e.g., to call back if symptoms worsen); this is critical for both patient safety and legal protection. A bare 'patient refused' note, omitting the refusal, or subjective commentary are all inadequate.",
   },
   {
     id:"emt-ops-5094",

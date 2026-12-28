@@ -147,7 +147,7 @@ export default function QuestionSessionView({ q, progress, onUpdateCard, positio
                       <span>{c}</span>
                       {revealed && (
                         <span className="text-xs text-slate-400 shrink-0">
-                          {enoughData ? `${pcts[display.toCanonical[i]]}%` : "—"}
+                          {enoughData ? `${pcts[display.toCanonical[i]]}%` : "-"}
                         </span>
                       )}
                     </div>
@@ -171,7 +171,7 @@ export default function QuestionSessionView({ q, progress, onUpdateCard, positio
           <div className="text-sm text-slate-300">{q.explanation}</div>
           {cardState.leech && (
             <div className="text-xs text-amber-400">
-              This card keeps coming back wrong — it's a "leech." Consider reviewing the explanation more closely.
+              This card keeps coming back wrong; it's a "leech." Consider reviewing the explanation more closely.
             </div>
           )}
           <div className="flex gap-2">

@@ -211,7 +211,7 @@ function Dashboard({ pool, progress, level, domainFilter, setDomainFilter, onSta
               onChange={(e) => setDomainFilter(e.target.value)}
               className="w-full rounded-lg bg-slate-900 border border-slate-800 px-3 py-2"
             >
-              <option value="All">Entire bank — mixed topics ({total})</option>
+              <option value="All">Entire bank: mixed topics ({total})</option>
               {domains.map((d) => (
                 <option key={d} value={d}>
                   {d} ({domainCounts[d] || 0})
@@ -225,7 +225,7 @@ function Dashboard({ pool, progress, level, domainFilter, setDomainFilter, onSta
             disabled={due === 0}
             className="w-full py-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-lg font-semibold transition"
           >
-            {due === 0 ? "Nothing due right now — nice work" : `Start review (${due} due)`}
+            {due === 0 ? "Nothing due right now: nice work" : `Start review (${due} due)`}
           </button>
         </>
       )}

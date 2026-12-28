@@ -225,10 +225,10 @@ function QuizMode({
           <div className="flex items-center justify-between pt-2 border-t border-slate-800">
             <div className="text-sm">
               {selected === clip.category ? (
-                <span className="text-emerald-400">Correct — {clip.category}.</span>
+                <span className="text-emerald-400">Correct: {clip.category}.</span>
               ) : (
                 <span className="text-red-400">
-                  Not quite — this was <span className="font-semibold">{clip.category}</span>.
+                  Not quite: this was <span className="font-semibold">{clip.category}</span>.
                 </span>
               )}
               <span className="text-slate-500 ml-2 text-xs">

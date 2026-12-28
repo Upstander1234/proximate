@@ -107,7 +107,7 @@ import { pulseless, apnoeic } from "./engine.js";
 export default {
   id:"_template_example", name:"Template Example (not a real protocol)",
   rules:[
-    {id:"cpr",  when:pulseless, task:"cpr", note:"no pulse — compressions"},
-    {id:"vent", when:apnoeic,   task:"bvm", note:"inadequate breathing — bag them"},
+    {id:"cpr",  when:pulseless, task:"cpr", note:"no pulse: compressions"},
+    {id:"vent", when:apnoeic,   task:"bvm", note:"inadequate breathing: bag them"},
   ],
 };

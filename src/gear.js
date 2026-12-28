@@ -75,7 +75,7 @@ export const BAGS={monitor:{name:"Monitor",carry:"hand",note:"12-lead, cuff, SpO
   // Chapter 1's foot-patrol Layperson kit — not a real EMS bag, a volunteer
   // patroller's basic kit. App.jsx forces this as the ONLY bagChoices entry
   // for that one context; every other consumer of BAGS is unaffected.
-  backpack:{name:"Backpack",carry:"back",note:"Gloves, dressings, CPR mask, a tourniquet — a volunteer patroller's basic kit"}};
+  backpack:{name:"Backpack",carry:"back",note:"Gloves, dressings, CPR mask, a tourniquet: a volunteer patroller's basic kit"}};
 // Every real EMS bag EXCEPT "backpack" — the Layperson-only kit above.
 // `bagsForVehicle()`'s own "null = unrestricted (full loadout)" fallback
 // (fleet.js) used to resolve to plain `Object.keys(BAGS)`/`Object.entries(BAGS)`
@@ -95,7 +95,7 @@ export const TASKS=[
   {id:"mouthMask",name:"Ventilate with the pocket mask",lvl:0,dur:25,readback:'"Pocket mask, copy."',report:'"I can see the chest going up."',dose:"mouthMask"},
   {id:"suction",name:"Suction the airway",lvl:1,dur:20,readback:'"Suctioning."',report:'"Clear."',sets:{suctioned:1}},
   {id:"vitals",name:"Full set of vitals",lvl:1,dur:25,readback:'"Full set, copy."',vitals:1},
-  {id:"monitor",name:"Monitor vitals — continuous",lvl:1,dur:9999,monitor:true,readback:'"On the monitor. I will keep the numbers live and call out changes."'},
+  {id:"monitor",name:"Monitor vitals: continuous",lvl:1,dur:9999,monitor:true,readback:'"On the monitor. I will keep the numbers live and call out changes."'},
   // doneKey:"ecgAcquire" — a crew member acquiring the 12-lead needs to mark
   // the SAME s.done key the player's own ecgAcquire action sets (via the
   // generic start() handler in App.jsx), or any check that reads
@@ -117,8 +117,8 @@ export const TASKS=[
   {id:"prep",name:"Draw up the next drug",lvl:2,dur:25,readback:'"Drawing up."',report:'"Drawn, labeled, and in your hand."',sets:{prepped:1}},
   {id:"cspine",name:"Hold manual C-spine",lvl:0,dur:9999,readback:'"I have the head."',report:""},
   {id:"fetch",name:"Fetch a bag from the truck",lvl:0,dur:25,readback:'"On my way."',fetch:1},
-  {id:"iv",name:"Establish IV access",lvl:3,dur:25,readback:'"Getting a line."',report:'"No good site left — every limb already has a line."',ivAttempt:1},
-  {id:"tq",name:"Tourniquet / pressure",lvl:0,dur:8,readback:'"Tourniquet, copy."',report:'"No good limb left — every limb already has one on."',tqAttempt:1},
+  {id:"iv",name:"Establish IV access",lvl:3,dur:25,readback:'"Getting a line."',report:'"No good site left; every limb already has a line."',ivAttempt:1},
+  {id:"tq",name:"Tourniquet / pressure",lvl:0,dur:8,readback:'"Tourniquet, copy."',report:'"No good limb left; every limb already has one on."',tqAttempt:1},
   {id:"airwayKit",name:"Assemble the airway kit",lvl:1,dur:25,readback:'"Setting it out."',report:'"Bougie, tube, syringe, suction to hand."'},
   {id:"report",name:"Write the run sheet",lvl:2,dur:25,readback:'"I have the sheet."',report:'"Report is written. One less thing."'},
   {id:"crowd",name:"Move the bystanders back",lvl:0,dur:25,readback:'"On it."',report:'"They are behind the truck. You have room to work."'},
@@ -129,13 +129,13 @@ export const TASKS=[
   // src/data/drugs.js or src/data/procedures.js — giveDose() looks the id up
   // directly (physio.js/pk.js), so a task that doesn't match a real drug/
   // procedure id would silently do nothing when a crew member "completed" it.
-  {id:"o2",name:"Administer oxygen — NRB",lvl:1,dur:12,readback:'"High-flow O2, copy."',report:'"Non-rebreather on, fifteen liters."',dose:"o2nrb"},
+  {id:"o2",name:"Administer oxygen: NRB",lvl:1,dur:12,readback:'"High-flow O2, copy."',report:'"Non-rebreather on, fifteen liters."',dose:"o2nrb"},
   {id:"glucoseCheck",name:"Check blood glucose",lvl:2,dur:25,readback:'"Checking sugar."',glucoseCheck:1},
   {id:"oralGlucose",name:"Oral glucose",lvl:2,dur:25,readback:'"Glucose gel, copy."',report:'"{Subj} took it. Should come up in a few minutes."',dose:"oralGlucose"},
   {id:"dextrose",name:"Dextrose 10% IV/IO",lvl:3,dur:25,readback:'"D-ten, going in."',report:'"D-ten is in. Rechecking sugar."',dose:"d10"},
   {id:"glucagonIM",name:"Glucagon IM",lvl:3,dur:15,readback:'"Glucagon, IM, copy."',report:'"One milligram, IM. No line for D-ten."',dose:"glucagon"},
   {id:"ondansetron",name:"Ondansetron 4mg",lvl:3,dur:15,readback:'"Zofran, copy."',report:'"Four milligrams on board."',dose:"ondansetron"},
-  {id:"salineBolus",name:"Normal saline — rapid infusion",lvl:3,dur:20,readback:'"Fluids wide open."',report:'"Bag is wide open, watching for overload."',dose:"saline"},
+  {id:"salineBolus",name:"Normal saline: rapid infusion",lvl:3,dur:20,readback:'"Fluids wide open."',report:'"Bag is wide open, watching for overload."',dose:"saline"},
   // Queue item 69 (laCounty.js's own conservative-fluid TP 1244 rule):
   // a smaller, permissive-hypotension bolus, distinct task/dose id from
   // salineBolus above so the two can never be confused or double-counted.
@@ -253,7 +253,7 @@ export const TASKS=[
   // Batch 8 — TP 1237(-P) (Respiratory Distress), TP 1238(-P) (Carbon
   // Monoxide Exposure — no new rules, see laCounty.js's own header note),
   // TP 1239(-P) (Dystonic Reaction — no automatic rule, see the same note).
-  {id:"needleDecompTask",name:"Needle decompression",lvl:4,dur:15,readback:'"Needle decompression, copy."',report:'"In. Air rushed out — pressure is off."',dose:"needleD"},
+  {id:"needleDecompTask",name:"Needle decompression",lvl:4,dur:15,readback:'"Needle decompression, copy."',report:'"In. Air rushed out: pressure is off."',dose:"needleD"},
   // Batch 9 — TP 1240(-P) (HAZMAT), TP 1241(-P) (Overdose/Poisoning/
   // Ingestion), TP 1242(-P) (Crush Injury/Syndrome).
   {id:"duodoteTask",name:"DuoDote auto-injector IM",lvl:1,dur:15,readback:'"DuoDote, copy."',report:'"DuoDote is in."',dose:"duodote"},
@@ -343,7 +343,7 @@ export const TASKS=[
 
 // Concise, cumulative capability lists for the partner-select screen (§1).
 export const CAPS={
-  layperson:["Chest compressions (CPR)","AED — apply pads, analyze, shock","Pocket-mask ventilation","Direct pressure & tourniquet","Intranasal naloxone"],
+  layperson:["Chest compressions (CPR)","AED: apply pads, analyze, shock","Pocket-mask ventilation","Direct pressure & tourniquet","Intranasal naloxone"],
   emr:["Everything a layperson can, plus:","BVM, OPA, suction, O₂","Manual blood pressure","IN naloxone","No IV line, no drugs from a box"],
   emt:["Everything an EMR can, plus:","NPA, SGA, CPAP","Pulse oximetry, glucometry","Nebulisers, aspirin, IM epinephrine","Acquire a 12-lead (may NOT interpret it)","Still no needle"],
   aemt:["Everything an EMT can, plus:","IV / IO access","IV fluids","Waveform capnography","A CLOSED list of IV drugs","Cannot interpret a monitor"],

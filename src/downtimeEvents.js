@@ -49,7 +49,7 @@ export const DOWNTIME_EVENTS = [
     text: "The chief calls the crew together in the bay. One of the medics you've worked with for years just made captain. There's cake. There's also a shift schedule that needs covering while everyone celebrates.",
     choices: [
       { label: "Join the celebration", effects: { moraleAll: 8, fatigueAll: 2, money: 0 },
-        resultText: "Good morale for the whole house — this kind of thing matters more than people admit." },
+        resultText: "Good morale for the whole house; this kind of thing matters more than people admit." },
       { label: "Congratulate them and get back to checking the rig", effects: { moraleAll: 2, fatigueAll: -2, money: 0 },
         resultText: "Efficient. The rig is squared away early, but you missed most of the moment." },
     ],
@@ -57,7 +57,7 @@ export const DOWNTIME_EVENTS = [
   {
     id: "equipment_failure", art: "equipment_failure",
     title: "The monitor won't power on.",
-    text: "Pre-shift check and the cardiac monitor on your rig is dead — battery, not the unit itself, but there's no spare charged and ready.",
+    text: "Pre-shift check and the cardiac monitor on your rig is dead: battery, not the unit itself, but there's no spare charged and ready.",
     choices: [
       { label: "Swap monitors with a rig that's out of service", effects: { moraleAll: -2, fatigueAll: 3, money: 0 },
         resultText: "Took twenty minutes and some paperwork, but the rig is mission-capable." },
@@ -77,13 +77,13 @@ export const DOWNTIME_EVENTS = [
       { label: "Let them sort it out themselves", effects: { moraleAll: -4, fatigueAll: 0, money: 0 },
         resultText: "It cooled off on its own, but it left a mark on the house mood." },
       { label: "Step in and mediate", effects: { moraleAll: 3, fatigueAll: 2, money: 0 },
-        resultText: "Took some doing, but everyone's talking again — and actually restocking the bag." },
+        resultText: "Took some doing, but everyone's talking again, and actually restocking the bag." },
     ],
   },
   {
     id: "storm_prep", art: "storm",
     title: "A storm's rolling in.",
-    text: "Dispatch puts out an advisory — severe weather expected tonight, and every unit is asked to top off fuel and double-check flashlights and cold-weather gear before it hits.",
+    text: "Dispatch puts out an advisory: severe weather expected tonight, and every unit is asked to top off fuel and double-check flashlights and cold-weather gear before it hits.",
     choices: [
       { label: "Take the extra time to prep properly", effects: { moraleAll: -1, fatigueAll: 4, money: 0 },
         resultText: "Thorough. Everyone's tired, but the rig is ready for whatever the night brings." },
@@ -97,7 +97,7 @@ export const DOWNTIME_EVENTS = [
     text: "It's one of the rookies' birthdays and nobody remembered until this morning. Someone's already talking about a food run.",
     choices: [
       { label: "Chip in for something nice", effects: { moraleAll: 6, fatigueAll: 0, money: -10 },
-        resultText: "A good house looks after its own — the rookie won't forget this." },
+        resultText: "A good house looks after its own: the rookie won't forget this." },
       { label: "Sign the card and leave it at that", effects: { moraleAll: 1, fatigueAll: 0, money: 0 },
         resultText: "Simple and cheap. Nobody's upset, nobody's thrilled." },
     ],
@@ -116,7 +116,7 @@ export const DOWNTIME_EVENTS = [
   {
     id: "training_day", art: "training_day",
     title: "Mandatory skills day.",
-    text: "Today's a training day — refreshers on extrication and airway skills the whole house has to sit through.",
+    text: "Today's a training day: refreshers on extrication and airway skills the whole house has to sit through.",
     // §1.5.3: "reputation grows by... doing training" — reputationDelta on
     // the choice that actually engages with it, 0 on the one that coasts.
     choices: [
@@ -138,14 +138,14 @@ export const DOWNTIME_EVENTS = [
     choices: [
       { label: "Take a real break and catch up", effects: { moraleAll: 5, fatigueAll: -3, money: 0, friendshipDelta: 6, romanceDelta: 1 },
         resultText: "Good to be reminded why you started. You come back to the rig lighter than you left it." },
-      { label: "Keep it short — there's a rig to check", effects: { moraleAll: 1, fatigueAll: 0, money: 0, friendshipDelta: -3, romanceDelta: 0 },
+      { label: "Keep it short: there's a rig to check", effects: { moraleAll: 1, fatigueAll: 0, money: 0, friendshipDelta: -3, romanceDelta: 0 },
         resultText: "Polite, brief, professional. Something about it feels like a missed chance." },
     ],
   },
   {
     id: "thank_you_letter", art: "thank_you_letter", campaignOnly: true,
     title: "A letter came for you.",
-    text: "Addressed to \"the PATROL responder who helped me\" — a patient from a call weeks back wrote in. No fanfare, just a few sentences saying it mattered.",
+    text: "Addressed to \"the PATROL responder who helped me\": a patient from a call weeks back wrote in. No fanfare, just a few sentences saying it mattered.",
     choices: [
       { label: "Read it out loud to the crew", effects: { moraleAll: 6, fatigueAll: 0, money: 0 },
         resultText: "The whole house needed that more than they'd say out loud." },
@@ -167,7 +167,7 @@ export const DOWNTIME_EVENTS = [
   {
     id: "media_ridealong", art: "reporter",
     title: "A reporter wants a ride-along.",
-    text: "The local news called ahead — a reporter's shadowing a unit for a piece on EMS staffing shortages, and today it's yours.",
+    text: "The local news called ahead: a reporter's shadowing a unit for a piece on EMS staffing shortages, and today it's yours.",
     choices: [
       { label: "Let them ride and answer questions honestly", effects: { moraleAll: 1, fatigueAll: 2, money: 0 },
         resultText: "The piece airs a few weeks later, mostly fair. A couple of quotes get taken out of context, same as always." },
@@ -178,7 +178,7 @@ export const DOWNTIME_EVENTS = [
   {
     id: "rookie_nerves", art: "training_day",
     title: "The new hire is spiraling.",
-    text: "A rookie who started two weeks ago is visibly rattled after a rough call — hands shaking, replaying it out loud to anyone who'll listen.",
+    text: "A rookie who started two weeks ago is visibly rattled after a rough call: hands shaking, replaying it out loud to anyone who'll listen.",
     choices: [
       { label: "Sit with them and actually talk it through", effects: { moraleAll: 5, fatigueAll: 1, money: 0 },
         resultText: "Not glamorous, but this is half of what keeps people in this job past year one." },
@@ -189,7 +189,7 @@ export const DOWNTIME_EVENTS = [
   {
     id: "holiday_shift", art: "birthday",
     title: "Nobody wanted the holiday shift.",
-    text: "It's a major holiday and the house is running skeleton crew — everyone who could trade out of today, did.",
+    text: "It's a major holiday and the house is running skeleton crew: everyone who could trade out of today, did.",
     choices: [
       { label: "Cook something for whoever's stuck here", effects: { moraleAll: 7, fatigueAll: 1, money: -8 },
         resultText: "Not the same as being home, but it's something. The house remembers who did this." },
@@ -203,7 +203,7 @@ export const DOWNTIME_EVENTS = [
     text: "Someone from logistics is going bin by bin through every rig's inventory, cross-checking against what's actually billed.",
     choices: [
       { label: "Walk them through it yourself", effects: { moraleAll: -1, fatigueAll: 3, money: 0 },
-        resultText: "Tedious, but it turns up two expired epi kits nobody caught — worth catching before a call, not after." },
+        resultText: "Tedious, but it turns up two expired epi kits nobody caught: worth catching before a call, not after." },
       { label: "Let them do their thing and stay out of the way", effects: { moraleAll: 1, fatigueAll: 0, money: 0 },
         resultText: "Faster for you. The audit takes a little longer without anyone to point it in the right direction." },
     ],
@@ -211,10 +211,10 @@ export const DOWNTIME_EVENTS = [
   {
     id: "cisd_pediatric", art: "cisd_debrief", campaignOnly: true,
     title: "Critical incident stress debriefing.",
-    text: "The department has scheduled a formal CISD session following last week's pediatric call. Attendance is voluntary but strongly encouraged — a counselor and a peer-support team member are both present.",
+    text: "The department has scheduled a formal CISD session following last week's pediatric call. Attendance is voluntary but strongly encouraged: a counselor and a peer-support team member are both present.",
     choices: [
       { label: "Go, and actually talk", effects: { moraleAll: 4, fatigueAll: 2, money: 0 },
-        resultText: "Hard hour. Worth it — the ones who skip these tend to carry it longer, not less." },
+        resultText: "Hard hour. Worth it: the ones who skip these tend to carry it longer, not less." },
       { label: "Sit in the back and say nothing", effects: { moraleAll: -2, fatigueAll: 1, money: 0 },
         resultText: "You showed up, which counts for something. But you're carrying the same weight out the door you brought in." },
     ],
@@ -232,7 +232,7 @@ export const DOWNTIME_EVENTS = [
     choices: [
       { label: "Take the slot", effects: { moraleAll: 0, fatigueAll: 2, money: 0, knowledgeDelta: 1 },
         resultText: "You spend a shift against the wall, staying out of the way and watching how the nurses move. Some of it sticks." },
-      { label: "Skip it — you've got other things going on", effects: { moraleAll: 0, fatigueAll: 0, money: 0, knowledgeDelta: 0 },
+      { label: "Skip it: you've got other things going on", effects: { moraleAll: 0, fatigueAll: 0, money: 0, knowledgeDelta: 0 },
         resultText: "No harm done. The slot goes to someone else." },
     ],
   },

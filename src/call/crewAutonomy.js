@@ -123,7 +123,7 @@ export function crewAutonomyTick(n, physioFn, { crewFn, getProtocol, rng = Math.
           n.done=startHold(n.done,t,hand.id,n.t);
         } else {
           const willFail=rng()<failChance(effectiveCrewMorale(hand,n.morale),t.lvl);
-          const fn=willFail?()=>({say:`${hand.name.toUpperCase()}: "Damn — that didn't go right."`,kind:"warn"}):crewFn(hand,t,tg);
+          const fn=willFail?()=>({say:`${hand.name.toUpperCase()}: "Damn, that didn't go right."`,kind:"warn"}):crewFn(hand,t,tg);
           n.cBusy={...n.cBusy,[hand.id]:{name:hand.name,task:t.name,taskId:t.id,dur:t.dur,left:t.dur,startedAt:n.t,fn,...(tg?{target:tg}:{})}};
           n.done=startHold(n.done,t,hand.id,n.t);
           if(willFail){ const hit=randRange(0,15);
@@ -192,7 +192,7 @@ export function crewAutonomyTick(n, physioFn, { crewFn, getProtocol, rng = Math.
             &&n.cBusy[c.id]&&!URGENT_TASKS.has(n.cBusy[c.id].taskId)
             &&n.cBusy[c.id].taskId!=="cspine"&&n.cBusy[c.id].taskId!=="monitor");
           if(candidate){
-            n.log=[...n.log,{t:n.t,kind:"warn",text:`${boss.name} pulls ${candidate.name} off ${n.cBusy[candidate.id].task.toLowerCase()} — ${t.name.toLowerCase()} now.`}];
+            n.log=[...n.log,{t:n.t,kind:"warn",text:`${boss.name} pulls ${candidate.name} off ${n.cBusy[candidate.id].task.toLowerCase()}: ${t.name.toLowerCase()} now.`}];
             const cb={...n.cBusy}; delete cb[candidate.id]; n.cBusy=cb;
             if(n.monitorBy===candidate.id) n.monitorBy=null;
             hand=candidate;

@@ -151,7 +151,7 @@ function MedicdleReviewCard({ sub, gateState, onToggleGate, note, onNote, busy, 
 
       {(sub.revisionHistory || []).length > 1 && (
         <div className="text-xs text-slate-500">
-          Revision history: {sub.revisionHistory.length} entries, latest first —{" "}
+          Revision history: {sub.revisionHistory.length} entries, latest first: {" "}
           {sub.revisionHistory
             .slice(-3)
             .reverse()

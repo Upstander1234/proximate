@@ -176,7 +176,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "A stable, adequately perfusing bradycardic patient is managed with supportive measures — oxygen as indicated, IV access, monitoring, and transport — rather than aggressive interventions reserved for unstable patients. Pacing, cardioversion, and push-dose epinephrine are not indicated for a stable patient.",
+      "A stable, adequately perfusing bradycardic patient is managed with supportive measures (oxygen as indicated, IV access, monitoring, and transport) rather than aggressive interventions reserved for unstable patients. Pacing, cardioversion, and push-dose epinephrine are not indicated for a stable patient.",
   },
   {
     id: "aemt-medical-5011",
@@ -423,7 +423,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Epinephrine can increase myocardial oxygen demand and provoke ischemia in patients with coronary artery disease, so it should be used with careful monitoring in this population — but it should still be given, since untreated anaphylaxis is immediately life-threatening and outweighs the cardiac risk. A cold, well-controlled hypertension, or an unrelated broken finger are not meaningful contraindications.",
+      "Epinephrine can increase myocardial oxygen demand and provoke ischemia in patients with coronary artery disease, so it should be used with careful monitoring in this population, but it should still be given, since untreated anaphylaxis is immediately life-threatening and outweighs the cardiac risk. A cold, well-controlled hypertension, or an unrelated broken finger are not meaningful contraindications.",
   },
   // ---------------------------------------------------------------------
   // TOXICOLOGY / OVERDOSE
@@ -663,7 +663,7 @@ export const BATCH = [
     choices: ["Exhaustion: mostly normal mentation, moist skin; stroke: altered mentation, hot skin", "Heat exhaustion always causes seizures, while heat stroke never causes them at all", "Heat stroke is a mild, self-limited condition, while exhaustion is a true emergency", "There is no meaningful clinical difference, so both are treated exactly the same way"],
     answerIndex: 0,
     explanation:
-      "Heat exhaustion generally presents with near-normal to mildly altered mental status and diaphoresis, while heat stroke involves significant CNS dysfunction (confusion, seizures, coma) and often hot, dry skin as sweating mechanisms fail — a critical distinction for triage and treatment urgency. Heat stroke is a severe, potentially fatal emergency, not a mild condition, and the two presentations are clinically distinguishable.",
+      "Heat exhaustion generally presents with near-normal to mildly altered mental status and diaphoresis, while heat stroke involves significant CNS dysfunction (confusion, seizures, coma) and often hot, dry skin as sweating mechanisms fail: a critical distinction for triage and treatment urgency. Heat stroke is a severe, potentially fatal emergency, not a mild condition, and the two presentations are clinically distinguishable.",
   },
   // ---------------------------------------------------------------------
   // OBGYN
@@ -776,7 +776,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "In later pregnancy, the gravid uterus can compress the inferior vena cava when the patient lies supine, reducing venous return and causing hypotension — supine hypotensive syndrome — which improves with left lateral positioning. This is a pregnancy-specific mechanism, not a primary dysrhythmia, ordinary orthostasis, or anaphylaxis.",
+      "In later pregnancy, the gravid uterus can compress the inferior vena cava when the patient lies supine, reducing venous return and causing hypotension, supine hypotensive syndrome, which improves with left lateral positioning. This is a pregnancy-specific mechanism, not a primary dysrhythmia, ordinary orthostasis, or anaphylaxis.",
   },
   {
     id: "aemt-medical-5048",
@@ -1183,7 +1183,7 @@ export const BATCH = [
     choices: ["Immediate synchronized cardioversion before any transport begins", "Supportive care, monitoring, IV, transport; vagal maneuvers per protocol", "Immediate defibrillation, since the heart rate is over 150 beats a minute", "Stop the monitoring, since the patient looks stable, alert, and comfortable"],
     answerIndex: 1,
     explanation:
-      "A stable tachycardic patient is managed with supportive, non-invasive measures — monitoring, IV access, and transport, with vagal maneuvers if within local AEMT scope — reserving cardioversion for unstable patients. Defibrillation is not appropriate for an organized rhythm with a pulse, and monitoring should never be withheld.",
+      "A stable tachycardic patient is managed with supportive, non-invasive measures (monitoring, IV access, and transport, with vagal maneuvers if within local AEMT scope) reserving cardioversion for unstable patients. Defibrillation is not appropriate for an organized rhythm with a pulse, and monitoring should never be withheld.",
   },
   {
     id: "aemt-medical-5072",
@@ -1199,7 +1199,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Instability in a tachycardic patient is defined by signs of poor perfusion — hypotension, altered mentation, chest pain, or shock — not by the heart rate number alone. A mildly elevated heart rate with no other findings, patient anxiety alone, or a normal blood pressure and clear mentation do not by themselves indicate instability.",
+      "Instability in a tachycardic patient is defined by signs of poor perfusion (hypotension, altered mentation, chest pain, or shock) not by the heart rate number alone. A mildly elevated heart rate with no other findings, patient anxiety alone, or a normal blood pressure and clear mentation do not by themselves indicate instability.",
   },
   {
     id: "aemt-medical-5073",
@@ -1238,7 +1238,7 @@ export const BATCH = [
     choices: ["Improving airflow as the bronchospasm resolves", "Severe, life-threatening bronchospasm with little airflow", "A normal finding that needs no further intervention at all", "Complete resolution of the asthma attack"],
     answerIndex: 1,
     explanation:
-      "A silent chest with minimal air movement in a patient with worsening asthma symptoms indicates critically severe bronchoconstriction — there is too little airflow to generate audible wheezing, a pre-respiratory-arrest sign requiring aggressive intervention. This is the opposite of improvement or resolution and is never a normal, reassuring finding.",
+      "A silent chest with minimal air movement in a patient with worsening asthma symptoms indicates critically severe bronchoconstriction; there is too little airflow to generate audible wheezing, a pre-respiratory-arrest sign requiring aggressive intervention. This is the opposite of improvement or resolution and is never a normal, reassuring finding.",
   },
   {
     id: "aemt-medical-5076",
@@ -1660,7 +1660,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Multi-system involvement — skin (hives), respiratory (wheezing), and cardiovascular (hypotension) — after a known allergen exposure meets diagnostic criteria for anaphylaxis, requiring immediate epinephrine. This is not a localized reaction, normal digestion, or an unrelated panic attack.",
+      "Multi-system involvement (skin (hives), respiratory (wheezing), and cardiovascular (hypotension)) after a known allergen exposure meets diagnostic criteria for anaphylaxis, requiring immediate epinephrine. This is not a localized reaction, normal digestion, or an unrelated panic attack.",
   },
   {
     id: "aemt-medical-5103",
@@ -1775,7 +1775,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Supportive care — scene safety, cooling measures, and monitoring — along with careful, safe management (avoiding prolonged prone restraint, which increases the risk of positional asphyxia and worsens hyperthermia) is the appropriate approach to a severely agitated, hyperthermic stimulant-toxicity patient. Naloxone does not reverse stimulant toxicity, and withholding assessment is inappropriate even with an agitated patient, provided scene safety allows evaluation.",
+      "Supportive care (scene safety, cooling measures, and monitoring) along with careful, safe management (avoiding prolonged prone restraint, which increases the risk of positional asphyxia and worsens hyperthermia) is the appropriate approach to a severely agitated, hyperthermic stimulant-toxicity patient. Naloxone does not reverse stimulant toxicity, and withholding assessment is inappropriate even with an agitated patient, provided scene safety allows evaluation.",
   },
   {
     id: "aemt-medical-5111",
@@ -1944,7 +1944,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Supportive care — cooling for hyperthermia, oxygen, IV access, monitoring, and prompt transport — is the appropriate AEMT-level approach to serotonin syndrome, since definitive pharmacologic treatment occurs at the hospital. Giving another serotonergic medication would worsen the condition, withholding cooling ignores a dangerous hyperthermia, and insulin is unrelated.",
+      "Supportive care (cooling for hyperthermia, oxygen, IV access, monitoring, and prompt transport) is the appropriate AEMT-level approach to serotonin syndrome, since definitive pharmacologic treatment occurs at the hospital. Giving another serotonergic medication would worsen the condition, withholding cooling ignores a dangerous hyperthermia, and insulin is unrelated.",
   },
   {
     id: "aemt-medical-5122",
