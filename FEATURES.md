@@ -46,6 +46,10 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A patient can lie in bed with a leg raised on pillows (deep vein thrombosis now starts that way, in the bedroom). A patient who is rolled onto a side now visibly rolls in the walk-up flat, and one who starts on a side starts rolled. Awake patients lying in bed no longer sink their legs into the mattress when they sit up a little.
 - The hospital's ambulance bay has a concrete apron and a flat canopy with a red fascia over the spot where the ambulance stops.
 
+## Testing
+
+- `?3d&onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
+
 ## 3D world
 
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
