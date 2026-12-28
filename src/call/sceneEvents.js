@@ -1,5 +1,5 @@
 // sceneEvents.js: the scene's own events in one call tick, with no framework around it. Extracted
-// unchanged from App.jsx's tick effect (docs/3d-migration-plan.md, stage 1: the call rules both
+// unchanged from App.jsx's tick effect (3D move, stage 1: the call rules both
 // games share), beside crewAutonomy.js and unitArrivals.js:
 //   - an unsafe scene that nobody made safe can interrupt the work once, a minute after arrival;
 //   - a layperson's care passes to EMS once the ambulance is there and they have held five minutes;

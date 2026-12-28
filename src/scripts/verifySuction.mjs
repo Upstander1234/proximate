@@ -1,4 +1,4 @@
-// verifySuction.mjs: suctioning the upper airway (docs/design/3d.md, A5).
+// verifySuction.mjs: suctioning the upper airway (build item A5).
 // Pure rules first, both sides of each: the vacuum window (too low clears nothing, too high takes
 // mucosa), the direction of travel under suction (out clears, in pushes the pool past the glottis),
 // how far the tip reached, the pass-length limit, and the depth that stimulates the pharynx. Then

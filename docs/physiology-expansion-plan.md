@@ -20,13 +20,9 @@ so grep and confirm before building on them. Several mechanisms that looked
 like gaps turned out to be built, and two turned out to be built with the
 coupling missing, which is the more dangerous shape.
 
-**Status.** Nothing here is built except where a line says otherwise.
-Continuous airway patency (3.1) is in progress on its own branch.
-
-**Scope.** This file is now the single place for physiology engine work. The
-physiology entries that used to sit in `CLAUDE.md`'s open work queue were moved
-into tiers 7, 9 and 10, and the defect list into section 11; `CLAUDE.md` points here
-instead of carrying them. Non-physiology queue entries stayed where they were.
+**This is background, not the to-do list.** What is open or done is tracked in
+`WISHLIST.md` and `FEATURES.md` at the repo root. This file keeps the mechanism notes and
+sources; some mechanisms here have shipped since it was written, so check the code.
 
 ---
 
@@ -237,7 +233,7 @@ Tests: two-sided, fires when a patient with fluid in the airway is bagged
 unprotected and silent when they are rolled and suctioned first.
 
 ### 3.4 Tube placement and gastric volume
-*Medium. Already scoped in `CLAUDE.md`; this read found no reason to change
+*Medium. Already scoped earlier; this read found no reason to change
 that scoping, and 3.1 makes it cheaper.*
 
 `pat.ettPlacement` routes delivered volume, an esophageal tube fills
@@ -305,7 +301,7 @@ perfusion pressures of 23.4, 19.5 and 16.9 mmHg, with survival 6/7 at 12
 against 1/7 at 30.[4][5]
 
 The hook is already sitting there unused. `pat.assistedRR` is written twice in
-`respiratory.js` and read nowhere (it is on the defect list in `CLAUDE.md`).
+`respiratory.js` and read nowhere (a known dead field).
 Wiring it into this term turns the delivered rate into a hemodynamic input
 instead of a number nobody reads, and the same term then produces
 breath-stacking collapse in the bagged asthmatic and worsens tension
@@ -363,7 +359,7 @@ own short pass, since `ageProfile.js` and the pregnancy compliance path already
 carry the inputs.
 
 ### 4.4 Peri-intubation collapse
-*State in the engine: on the `CLAUDE.md` queue already, under the realism-plan
+*State in the engine: scoped already, under the realism-plan
 steps. This read agrees with the scoping.*
 
 Hypotension complicates a quarter to two-fifths of emergency intubations,
@@ -865,7 +861,7 @@ activity.[38]
 *State in the engine: ABSENT, and already acknowledged as a gap.*
 
 `pain.js` models sensitization and allodynia well, but pain is one scalar.
-`CLAUDE.md`'s queue already recorded that the `palp` and `abdo` exam text waits
+an earlier queue already recorded that the `palp` and `abdo` exam text waits
 on a per-region pain model, which is now in tier 9 of this plan. What that model
 needs, specifically:
 
@@ -1077,8 +1073,8 @@ rather than in every kit.
 **Already built.** Peaked T waves are in `ecg.js` and `twelveLead.js` as a
 `peakedT` rhythm with real amplitude and QRS widening, driven by `pat.k`, which
 `renal.js` and `metabolic.js` compute and which `crushSyndrome` exercises
-through reperfusion. The open work is the hyperkalemia items already on the
-`CLAUDE.md` queue, not a new mechanism.
+through reperfusion. The open work is the hyperkalemia items already on
+`WISHLIST.md`, not a new mechanism.
 
 ### 7.6 Carbon monoxide, and a CO-oximeter
 *Small, and it closes a stale gap.* The mechanism is built: `pat.cohb` is real,
@@ -1154,8 +1150,7 @@ story, and a patient's HbA1c can be high, normal or anything between.
 
 ## 9. Tier 6: calibration, PK and condition work
 
-Moved here from `CLAUDE.md`'s physiology queue so that all of it lives in one
-place. Wording is condensed; the full background for each is in git history,
+Moved here from an earlier physiology queue. Wording is condensed; the full background for each is in git history,
 searchable by subject.
 
 ### 9.1 Calibration owed
@@ -1231,7 +1226,7 @@ searchable by subject.
   `toxicInhalationChlorine`; alcohol breath odor.
 - Condition library: one condition per batch, done fully (literature,
   mechanism, time course, treatment, two-sided assertions). Backlog in
-  `docs/condition_backlog.md`.
+  the condition list in `WISHLIST.md`.
 - A dead-field sweep across non-constructor fields. Section 11 lists what the
   2026-12-22 read already found.
 
@@ -1274,176 +1269,6 @@ should come off the list.
 
 Note that 3.1, 3.2 and 6.6 all want the continuous arousal score, so it is worth
 doing with them rather than after.
-
----
-
-## 11. Known defects
-
-Moved here from `CLAUDE.md`. Found by reading `src/physio/` and the 3D airway
-path on `3d-game` at `b372fcd`, plus one more found while checking the
-cardiopulmonary coupling in tier 2. Entries that say "measured" were run against
-the engine and quote what came back; every other claim is a read of the code, so
-grep and confirm it before building on it. None of them is fixed unless its own
-entry says so.
-
-- **Compressions generate no coronary perfusion pressure.** Measured from inside
-  `updateMyocardialOxygen` during fibrillation with a real stream of `cpr`
-  doses, so `pat.cprActive` sat at 0.61 and the compressions were genuinely
-  running: `pat.dbp` was 4 to 6 mmHg against a `cvp` of 13 to 15, so
-  `perf = max(0, dbp - cvp)` was exactly zero, `coronaryTarget` was zero and the
-  myocardium received nothing. Oxygen was not the limit, since `sao2` was 98 to
-  100 with ventilation. Real CPR produces an aortic diastolic of roughly 20 to
-  40 mmHg and a coronary perfusion pressure of 15 to 25, with ROSC very unlikely
-  below 15, which is the number the compression-quality teaching is about. As it
-  stands, no quality of CPR buys the heart anything, so the myocardial clock
-  runs the same whether the crew compresses well, badly or not at all. This is
-  item 4.5's own subject and is the companion to the fibrillation-demand fix:
-  the demand side is now right and the supply side is not.
-  Note for whoever measures this: `pk.js` resets `pat.cprActive` to 0 every
-  tick, so a probe that assigns it directly measures nothing. CPR has to be
-  given as repeated `cpr` doses, which is how `pk.js` builds the freshness term.
-- **Fibrillation never becomes asystole.** `updateRhythm` returns early for any
-  of `asystole`, `PEA` or `VF`, and the `pat.atp < 0.1` asystole trigger sits
-  below that return, so it is unreachable for the one rhythm whose energy state
-  it was written for. Measured: a fibrillating heart held at an ATP floor of
-  0.02 for twenty minutes stayed in VF. Untreated VF degenerating to asystole is
-  one of the few things about a long code that every protocol assumes, and the
-  monitor should show it.
-
-- **Airway patency is a binary latch and nothing ever re-closes it.**
-  `pat.airway` is the string `"clear" | "occluded"`, and `respiratory.js` does
-  `if (pat.airway !== "clear") pat.vt = 0`: the whole breath or none of it.
-  `pk.js`'s `applyProcedures` sets `pat.airway = "clear"` for any procedure
-  carrying `airwayFix` and never unsets it, so letting go of a jaw thrust,
-  pulling the OPA back out, or letting the patient slump leaves the airway open
-  for the rest of the call. `sim3d/call/patientRuntime.js` works around this
-  with a scene-side `airwayHeld` flag whose own comment says the engine cannot
-  answer the question; that flag drives only the narrated signs. Only `fbao`
-  ever occludes an airway, and it does so from a session flag. Item 3.1 is the
-  fix.
-- **`fbao` scripts its own bradycardia.** Its `progress()` runs
-  `pat.hrBase = clamp(pat.hrBase - dt * 20, 0, 150)`. Complete obstruction
-  should reach bradycardia through hypoxia, which `cardiovascular.js` already
-  models with a severe-hypoxia term. A stat write under rule 1, and it will
-  fight the real mechanism once patency is continuous.
-- **Aspiration has no engine state.** `s.aspirated` is a session boolean set
-  only in `App.jsx` when an airway device is used on a patient who vomited and
-  was not rolled; `conditions.js` answers it for `opioidOD` with
-  `pat.hrBase = 128; pat.rrBase = 30`. Nothing in `src/sim3d/` sets it at all,
-  so in the 3D game vomiting into an unprotected airway costs nothing beyond
-  `airwayFluid`'s shunt term. Item 3.3 is the fix.
-- **Dead fields** (rule 2): `pat.assistedRR` (written twice in
-  `respiratory.js`, read nowhere), `pat.frc` (set in the constructor from
-  `ageProfile.js`'s real formula and multiplied by 1.5 for air trapping, read
-  nowhere), `pat.venousReturnResistance` (`cardiovascular.js`, read nowhere),
-  and `pat._cardiacScale` (`cardiovascular.js`, read nowhere). The first two
-  are worth wiring rather than deleting: `assistedRR` is the rate input 4.1
-  needs, and `frc` is the oxygen store 4.3 needs.
-- **`pat.drugHr` and `pat.drugSbp` are dead sinks.** `pk.js` still routes
-  `fx: { hr }` and `fx: { sbp }` into accumulators nothing reads. No live drug
-  declares either any more (every hit in `drugs.js` is a comment recording a
-  past fix), so this is a trap rather than a live bug: the next
-  `fx: { sbp: -10 }` anybody writes will be silently inert. Delete the sinks or
-  make `pk.js` throw on those props. `pat.drugRr` is real and read.
-- **The capnograph waveform is a fixed shape.** `ecg.js`'s `capnoPoints()`
-  always draws a square alveolar plateau. The obstructive upslope is a taught
-  diagnostic finding and `pat.broncho` already exists to drive it; the curare
-  cleft and the sudden loss of trace on a dislodged tube are the same
-  mechanism's other ends.
-- **Two stale "no such mechanism" notes in `protocols/laCounty.js`.** Its own
-  comment records that CO exposure has no representable signal because no
-  carboxyhemoglobin mechanism exists, and that no dystonic signal exists
-  anywhere in the engine. Both are now real state published in `vitals()`
-  (`pat.cohb`, `pat.dystonia`), so TP 1238 and TP 1239 can have rules. See 7.6.
-
----
-
-- **A fibrillating ventricle is scored as nearly quiescent.** Measured, not
-  read: with `pat.rhythm` held at `"VF"`, `updateMyocardialOxygen` reports
-  `coronaryFlow` 0.00 and `myoO2Balance` a flat -0.200 for as long as the arrest
-  lasts, so `pat.atp` drains at 0.03 per minute and takes about 33 minutes of
-  zero coronary flow to reach its floor. The supply side is right, and the
-  demand side is the problem: the balance says a fibrillating myocardium
-  consumes 0.2 against a resting coronary supply near 3.5, about six percent of
-  resting demand. Fibrillation is not a resting state, and the real ischemic
-  fibrillating heart depletes its high-energy phosphates in minutes. Everything
-  downstream of `pat.atp` inherits this: contractility's `atpFactor`, the
-  QRS-width and AV-conduction terms, the ischemic ectopy substrate, the
-  defibrillation-success limb, and now the post-arrest stun in section 5, which
-  is taken from the ATP nadir and is therefore shallow for the same reason. This
-  is the one defect here whose fix changes behaviour in every arrest and every
-  shock in the game, so it wants its own measured pass rather than a coefficient
-  nudge.
-- **The post-ROSC adrenergic surge outweighs everything it is supposed to
-  compete with.** Measured on a patient arrested ten minutes and shocked back:
-  `beta1Tone` sits at 0.88 five minutes after the rhythm returns, against a
-  resting 0.175, and decays slowly from there; `svr` holds near 1500 and the
-  mean pressure runs 116 to 118 while the ventricle is stunned and vasoplegic.
-  So the engine's post-arrest patient is hyperadrenergic, vasoconstricted and
-  high-output, which is the opposite of the post-arrest shock the literature
-  describes. A real early hypertensive phase does exist, so the surge itself is
-  not wrong; its size and its decay are what need measuring against the eight
-  hours of falling cardiac index in section 5's sources.
-- **A needle cures a pneumothorax outright, and where the pleural pressure
-  equilibrates is unmeasured.** Two loose ends left by making tension a real
-  pressure. `pk.js`'s `ptxFix` sets `pat.ptx` to null and now empties
-  `pat.pleuralPressure` with it, so one needle ends the problem permanently.
-  Real needle decompression converts a tension pneumothorax to a simple one, the
-  lung stays down, and a 14-gauge catheter kinks, clots or is outpaced by the
-  leak often enough that every protocol teaches reassessment; the engine has no
-  way to express a partial or failing vent. Separately, the pressure ramp is
-  capped at the 18 cmH2O this engine has always used for an established tension,
-  which deliberately keeps untreated tension exactly as lethal as it was. A real
-  chest keeps accumulating toward equilibrium with whatever airway pressure is
-  driving it, which under positive-pressure ventilation is well above 18. Both
-  want their own measured pass, and the second changes how lethal every
-  untreated tension is.
-
-## 12. Order
-
-1. Airway patency as continuous state. Unblocks 3.2 to 3.5, the position item
-   and part of the arousal score.
-2. Cough, swallowing and clearance. Small once the first is in, and it is what
-   makes level of consciousness mean something.
-3. Aspiration as engine state.
-4. Ketones as their own state, then euglycemic DKA on top of it.
-5. Capnograph morphology and the CO-oximeter, with the stale LA County protocol
-   notes corrected. A short, satisfying pass.
-6. Tube placement and gastric volume, then gastric insufflation from mask
-   pressure on top of it (4.2).
-7. Position, then laryngospasm in both grades, then central emesis.
-
-Two of tier 2 jump the queue, because each is a small change to something that
-already exists and each is currently wrong rather than merely absent:
-
-- **Carbon dioxide reactivity of cerebral blood flow (4.6)** should be fixed
-  first of all. Today the engine rewards hyperventilating a head injury, which
-  is the opposite of what the outcome data says, and that is worse than having
-  no mechanism at all.
-- **The delivered rate in the intrathoracic pressure term (4.1)** is a few
-  lines, it retires a dead field, and it is what makes bagging too fast cost
-  something.
-
-Then the oxygen store (4.3), which is the other dead field, and the lethal-triad
-edges (4.8), which are small additions to a mechanism that already works.
-
-Shock (section 5) is mostly acceptance tests over machinery that exists, so it
-costs little: run its counterexamples against the current engine first and let
-the failures pick the work. Its three real additions are microvascular oxygen
-extraction, a post-arrest shock state, and tension physiology as a real pleural
-pressure.
-
-Tier 3's everyday-call work runs alongside this rather than after it, since it
-touches different modules: glucose and brain fuel, then syncope and recovery,
-then nonhemorrhagic fluid loss, then postictal recovery, then abdominal
-examination mechanics. Pulmonary congestion (4.9) is the one tier 2 item that
-belongs with that group by subject even though it sits with the coupling work
-by mechanism, and it is the largest single correction in this document.
-
-Items 1 to 3 and 6 all touch `respiratory.js` and `pk.js`'s procedure block,
-which the 3D airway work (`sim3d/interact/adjuncts.js`,
-`sim3d/call/patientRuntime.js`) also reads. Do them as one branch in that order
-rather than in parallel.
 
 ---
 

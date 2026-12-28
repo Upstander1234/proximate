@@ -1,4 +1,4 @@
-// verifyOxygen.mjs: tank, regulator, flow and delivery device (docs/design/3d.md, A5).
+// verifyOxygen.mjs: tank, regulator, flow and delivery device (build item A5).
 // Pure rules first, both sides of each: the cylinder-duration formula against the published
 // cylinder factors, the regulator's detents, each device's own published FiO2 range, what happens
 // when the flow does not fit the device (a simple mask under its flush flow, a non-rebreather whose

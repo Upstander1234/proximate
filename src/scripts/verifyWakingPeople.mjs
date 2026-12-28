@@ -1,4 +1,4 @@
-// verifyWakingPeople.mjs: the people half of A6 (docs/design/3d.md) — what the patient looks like,
+// verifyWakingPeople.mjs: the people half of A6 (build item A6) — what the patient looks like,
 // the family member's panic, interference and withheld history, and the refusal reaching the call's
 // own record and the debrief. Plain node: the scene UI is built against a small DOM stub (below) so
 // the REAL createSceneUi runs and the real record() call is what is being measured, not a copy of it.

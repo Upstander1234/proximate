@@ -1,8 +1,6 @@
 # Zero-To-Hero: EMS life sim design
 
-Supersedes the chapter structure in `zth_campaign_design.md`. That document is now a parts bin: its cast,
-money tables, exam formulas, funding-cut incident, advocate system and supervisor subplot can be reused as story
-events, but nothing in it is a required sequence any more.
+Replaces the older chapter-based campaign design (in git history).
 
 ## What the game is
 
@@ -69,10 +67,3 @@ are events too. Effects live in a per-character table so each partner feels diff
 You just moved to Northwood. On your first evening, someone collapses at the Corner Diner and you don't know what to
 do; a stranger starts CPR. The next morning a flyer for the Saturday First Aid and CPR course is on your door. From
 there the week is yours.
-
-## Build order
-
-1. Calendar, stamina, burnout, courses, event engine, the opening. (this batch)
-2. Event scene UI in the hub; a first wave of career and town events.
-3. The cast and their friendship chains; romance and partner effects.
-4. Call-outcome events; seasonal call pools (heat in summer, cold in winter).

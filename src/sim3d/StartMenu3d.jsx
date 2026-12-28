@@ -1,4 +1,4 @@
-// StartMenu3d: the front door of the 3D game (docs/3d-migration-plan.md, stage 1).
+// StartMenu3d: the front door of the 3D game.
 // It does for 3D what the 2D title, disclaimer, saves and Story Mode screens do in App.jsx:
 // the liability notice, a Medical Education shift, Zero-To-Hero from a save slot, settings,
 // how it works, scope of practice and credits. It is light on purpose: the heavy 3D modules

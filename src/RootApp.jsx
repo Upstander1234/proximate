@@ -47,7 +47,7 @@ export default function RootApp() {
 }
 
 // The 3D game is unfinished: it shows up in development, or with ?3d on the URL.
-// The home page switches to it at the end of the move to 3D (docs/3d-migration-plan.md).
+// The home page switches to it at the end of the move to 3D (WISHLIST.md).
 const show3d = () => {
   try { return import.meta.env.DEV || new URLSearchParams(location.search).has("3d"); } catch { return false; }
 };
