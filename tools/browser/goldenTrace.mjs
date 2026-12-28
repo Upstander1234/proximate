@@ -116,7 +116,6 @@ async function click(page, text, exact = false) {
 // character, driven on the fake clock.
 async function freshCharacter(page) {
   await until(page, () => !!document.querySelector("button"), "first screen");
-  await page.getByRole("button", { name: "Run a call", exact: true }).click(); await tick(page, 300);
   await click(page, "Continue"); await tick(page, 200);
   await click(page, "CONTINUE WITHOUT AI");
   await until(page, () => typeof window.__proximateTestGetState === "function", "test hooks");

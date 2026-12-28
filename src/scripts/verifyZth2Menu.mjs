@@ -135,7 +135,7 @@ for (const c of [ctxOf(), ctxOf({ v: { _cons: "coma", rr: 0 } }),
   ok(declareDeathIndicated(asys), "asystole on leads: declare death shown");
   ok(!declareDeathIndicated(ctxOf({ s: state({ evidence: ["No central pulse."], done: { carotid: { at: 1 } } }) })),
     "awake patient: declare death under More whatever the evidence says");
-  ok(declareDeathIndicated(ctxOf({ s: state({ evidence: ["Rigor mortis established — obvious death."] }), v: { _cons: "coma", rr: 0 } })),
+  ok(declareDeathIndicated(ctxOf({ s: state({ evidence: ["Rigor mortis established: obvious death."] }), v: { _cons: "coma", rr: 0 } })),
     "obvious death found: declare death shown");
 }
 

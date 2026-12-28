@@ -47,7 +47,7 @@ export default function EducationDashboard({ user, onNavigate, onStartStudy }) {
       {stats && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Stat label="Answered" value={stats.questionsAnswered} />
-          <Stat label="Accuracy" value={stats.accuracy != null ? `${stats.accuracy}%` : "—"} />
+          <Stat label="Accuracy" value={stats.accuracy != null ? `${stats.accuracy}%` : "-"} />
           <Stat label="Due for review" value={stats.dueCount} accent />
           <Stat label="Mastered" value={stats.masteredCount} />
         </div>

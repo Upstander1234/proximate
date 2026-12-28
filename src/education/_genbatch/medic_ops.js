@@ -98,7 +98,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "ICS is designed to expand modularly — as complexity grows, the IC should delegate command staff (like a PIO) and general staff (section chiefs) rather than remain overloaded, which risks errors and delayed decisions. Continuing to do everything alone violates manageable span of control. Command should transfer only when appropriate (e.g., a more qualified or higher-authority officer arrives), not automatically to whoever shows up next. Dispatch is not a substitute for an on-scene PIO who can speak to the specific incident.",
+      "ICS is designed to expand modularly, as complexity grows, the IC should delegate command staff (like a PIO) and general staff (section chiefs) rather than remain overloaded, which risks errors and delayed decisions. Continuing to do everything alone violates manageable span of control. Command should transfer only when appropriate (e.g., a more qualified or higher-authority officer arrives), not automatically to whoever shows up next. Dispatch is not a substitute for an on-scene PIO who can speak to the specific incident.",
   },
   {
     id:"paramedic-ops-4005",
@@ -116,7 +116,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "The Safety Officer monitors incident operations and has the authority to stop or prevent unsafe acts. The Liaison Officer serves as the point of contact for assisting/cooperating agencies; the Logistics Chief provides resources, facilities, and services; the Finance/Administration Chief tracks incident costs and administrative needs — none of these carry the Safety Officer's direct safety-authority role.",
+      "The Safety Officer monitors incident operations and has the authority to stop or prevent unsafe acts. The Liaison Officer serves as the point of contact for assisting/cooperating agencies; the Logistics Chief provides resources, facilities, and services; the Finance/Administration Chief tracks incident costs and administrative needs, none of these carry the Safety Officer's direct safety-authority role.",
   },
   {
     id:"paramedic-ops-4006",
@@ -227,7 +227,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "The priority is to formalize command and validate that the resource request reflects 22 patients, then fold the EMT's ongoing triage into the structure rather than stopping it — triage that is already underway should continue since it directly benefits patients. Silently taking over triage abandons the command function that's actually missing; staging units unnecessarily far away delays care; and waiting passively for a higher-ranking officer delays essential actions the on-scene supervisor is qualified to take now.",
+      "The priority is to formalize command and validate that the resource request reflects 22 patients, then fold the EMT's ongoing triage into the structure rather than stopping it: triage that is already underway should continue since it directly benefits patients. Silently taking over triage abandons the command function that's actually missing; staging units unnecessarily far away delays care; and waiting passively for a higher-ranking officer delays essential actions the on-scene supervisor is qualified to take now.",
   },
   {
     id:"paramedic-ops-4012",
@@ -264,7 +264,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Rehab is specifically tasked with responder rest, rehydration, nutrition, and medical monitoring during extended operations, typically coordinated through logistics/medical support. Finance/Administration handles cost tracking, the PIO manages public and media messaging, and the Liaison Officer coordinates with outside agencies — none manage responder physiological recovery.",
+      "Rehab is specifically tasked with responder rest, rehydration, nutrition, and medical monitoring during extended operations, typically coordinated through logistics/medical support. Finance/Administration handles cost tracking, the PIO manages public and media messaging, and the Liaison Officer coordinates with outside agencies; none manage responder physiological recovery.",
   },
   {
     id:"paramedic-ops-4014",
@@ -301,7 +301,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Area Command is used to oversee the management of multiple incidents that are each being handled by a separate ICS organization, or to oversee the management of a very large incident with multiple IC teams — it sets overall strategy and resource priorities without directly managing tactics at each site. A Division Supervisor, Strike Team leader, Task Force leader, and Staging Area Manager are all tactical-level positions embedded within a single incident's ICS structure, not multi-incident coordination roles.",
+      "Area Command is used to oversee the management of multiple incidents that are each being handled by a separate ICS organization, or to oversee the management of a very large incident with multiple IC teams; it sets overall strategy and resource priorities without directly managing tactics at each site. A Division Supervisor, Strike Team leader, Task Force leader, and Staging Area Manager are all tactical-level positions embedded within a single incident's ICS structure, not multi-incident coordination roles.",
   },
   {
     id:"paramedic-ops-4016",
@@ -372,7 +372,7 @@ export const BATCH = [
     ],
     correctIndices: [0, 1, 3],
     explanation:
-      "Unified command is appropriate when multiple agencies or jurisdictions with independent legal authority must jointly manage a single incident — as with a multi-agency structure fire, a multi-agency hazmat release on a roadway, or a wildfire spanning two counties' jurisdictions. A single-crew diabetic call and a routine interfacility transfer involve only one agency/unit and do not require any command structure beyond normal operations.",
+      "Unified command is appropriate when multiple agencies or jurisdictions with independent legal authority must jointly manage a single incident, as with a multi-agency structure fire, a multi-agency hazmat release on a roadway, or a wildfire spanning two counties' jurisdictions. A single-crew diabetic call and a routine interfacility transfer involve only one agency/unit and do not require any command structure beyond normal operations.",
   },
   {
     id:"paramedic-ops-4020",
@@ -495,7 +495,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "The core principle of MCI resource allocation is doing the greatest good for the greatest number — ALS resources, the highest level of care, should be matched to the patients with the most time-sensitive, life-threatening needs (Immediate), while BLS and other resources manage lower-acuity patients. Sending scarce ALS assets to Minor patients first, holding them back entirely while critical patients wait, or splitting them evenly without regard to acuity all fail to prioritize resources according to need.",
+      "The core principle of MCI resource allocation is doing the greatest good for the greatest number: ALS resources, the highest level of care, should be matched to the patients with the most time-sensitive, life-threatening needs (Immediate), while BLS and other resources manage lower-acuity patients. Sending scarce ALS assets to Minor patients first, holding them back entirely while critical patients wait, or splitting them evenly without regard to acuity all fail to prioritize resources according to need.",
   },
   {
     id:"paramedic-ops-4026",
@@ -546,7 +546,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "Distributing patients evenly across available receiving facilities according to their real-time capacity is the job of the Transport Officer working with medical communications/hospital coordination — a failure here produces exactly this pattern of one hospital being overwhelmed while another is underused. Triage failure would show as misclassified acuity, not maldistribution; scene safety and PPE selection are unrelated to how patients were distributed among hospitals.",
+      "Distributing patients evenly across available receiving facilities according to their real-time capacity is the job of the Transport Officer working with medical communications/hospital coordination: a failure here produces exactly this pattern of one hospital being overwhelmed while another is underused. Triage failure would show as misclassified acuity, not maldistribution; scene safety and PPE selection are unrelated to how patients were distributed among hospitals.",
   },
   {
     id:"paramedic-ops-4029",
@@ -583,7 +583,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Expectant reflects a resource-allocation decision under scarcity: given the severity of injury and the resources available, effort is redirected toward patients more likely to survive — it is not the same as being already deceased, and as more resources become available these patients may be re-triaged and treated. Paramedics, not only physicians, routinely make and apply these triage determinations under an MCI plan.",
+      "Expectant reflects a resource-allocation decision under scarcity: given the severity of injury and the resources available, effort is redirected toward patients more likely to survive, it is not the same as being already deceased, and as more resources become available these patients may be re-triaged and treated. Paramedics, not only physicians, routinely make and apply these triage determinations under an MCI plan.",
   },
   {
     id:"paramedic-ops-4031",
@@ -637,7 +637,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Level A provides the greatest protection, used when the highest level of respiratory and skin protection is needed — a fully encapsulating, vapor-tight suit with SCBA worn inside. Level B has a lower skin-protection standard than Level A but the same respiratory protection (SCBA). Level C uses an air-purifying respirator instead of SCBA, and Level D is essentially a standard work uniform offering minimal chemical protection.",
+      "Level A provides the greatest protection, used when the highest level of respiratory and skin protection is needed: a fully encapsulating, vapor-tight suit with SCBA worn inside. Level B has a lower skin-protection standard than Level A but the same respiratory protection (SCBA). Level C uses an air-purifying respirator instead of SCBA, and Level D is essentially a standard work uniform offering minimal chemical protection.",
   },
   {
     id:"paramedic-ops-4034",
@@ -656,7 +656,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "Without identification of the hazard and without proper PPE or hazmat-trained personnel, EMS should stage at a safe distance (upwind/uphill when possible), avoid entry, and request the appropriate specialized response while trying to identify the substance (placards, SDS, witness reports) — entering without that information risks becoming additional victims. Sending anyone in, even briefly or alone, in standard uniform is unsafe, and there is no fixed universal waiting period; the decision is driven by hazard information and resource arrival, not the clock alone.",
+      "Without identification of the hazard and without proper PPE or hazmat-trained personnel, EMS should stage at a safe distance (upwind/uphill when possible), avoid entry, and request the appropriate specialized response while trying to identify the substance (placards, SDS, witness reports), entering without that information risks becoming additional victims. Sending anyone in, even briefly or alone, in standard uniform is unsafe, and there is no fixed universal waiting period; the decision is driven by hazard information and resource arrival, not the clock alone.",
   },
   {
     id:"paramedic-ops-4035",
@@ -669,7 +669,7 @@ export const BATCH = [
     choices: ["Quickly remove most contaminant to limit ongoing and secondary exposure", "Fully sterilize the patient before any assessment is allowed to begin", "Replace the need for any further medical treatment of the patient", "Identify the specific chemical agent involved by visual inspection"],
     answerIndex: 0,
     explanation:
-      "Gross decontamination (typically removing contaminated clothing and a bulk water rinse) aims to quickly reduce the contaminant load on the patient, limiting continued absorption/exposure and the risk of contaminating responders and equipment downstream. It is not sterilization, it does not replace subsequent medical treatment (which still follows), and it does not identify the chemical — identification comes from other sources like placards, SDS sheets, or hazmat technicians.",
+      "Gross decontamination (typically removing contaminated clothing and a bulk water rinse) aims to quickly reduce the contaminant load on the patient, limiting continued absorption/exposure and the risk of contaminating responders and equipment downstream. It is not sterilization, it does not replace subsequent medical treatment (which still follows), and it does not identify the chemical: identification comes from other sources like placards, SDS sheets, or hazmat technicians.",
   },
   {
     id:"paramedic-ops-4036",
@@ -739,7 +739,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "CRM specifically encourages graded assertiveness — every team member, regardless of rank or experience, is expected to voice safety concerns in real time, because catching an error before it reaches the patient is the entire point of a flattened communication hierarchy. Staying silent, administering an unverified high dose, or waiting until after the call to mention a live medication safety concern all allow a potentially serious error to reach the patient.",
+      "CRM specifically encourages graded assertiveness; every team member, regardless of rank or experience, is expected to voice safety concerns in real time, because catching an error before it reaches the patient is the entire point of a flattened communication hierarchy. Staying silent, administering an unverified high dose, or waiting until after the call to mention a live medication safety concern all allow a potentially serious error to reach the patient.",
   },
   {
     id:"paramedic-ops-4040",
@@ -776,7 +776,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Cognitive tunneling, or fixation error, occurs when a provider becomes so focused on one task or problem that they lose awareness of everything else happening around them — exactly what's described here. Graded assertiveness is the practice of appropriately escalating a safety concern; situational awareness is the (here, lost) broader perception of what's happening; closed-loop communication is a verification technique for orders, not the phenomenon being described.",
+      "Cognitive tunneling, or fixation error, occurs when a provider becomes so focused on one task or problem that they lose awareness of everything else happening around them: exactly what's described here. Graded assertiveness is the practice of appropriately escalating a safety concern; situational awareness is the (here, lost) broader perception of what's happening; closed-loop communication is a verification technique for orders, not the phenomenon being described.",
   },
   {
     id:"paramedic-ops-4042",
@@ -808,7 +808,7 @@ export const BATCH = [
     choices: ["Noticing what is happening, understanding it, and anticipating next steps", "Being able to recite every protocol from memory without any error", "Physical fitness sufficient to perform prolonged CPR without any break", "Knowing a single patient's past medical history in complete detail"],
     answerIndex: 0,
     explanation:
-      "Situational awareness is the perception of elements in the environment, comprehension of their meaning, and projection of their status into the near future — essential for anticipating problems before they escalate. It is distinct from rote protocol memorization, physical endurance for CPR, and knowledge limited to one patient's history.",
+      "Situational awareness is the perception of elements in the environment, comprehension of their meaning, and projection of their status into the near future: essential for anticipating problems before they escalate. It is distinct from rote protocol memorization, physical endurance for CPR, and knowledge limited to one patient's history.",
   },
   {
     id:"paramedic-ops-4044",
@@ -885,7 +885,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "When a needed intervention falls outside standing orders, the correct path is to contact online medical control and obtain explicit physician authorization — this preserves both patient safety and the legal framework under which paramedics practice. Administering it unilaterally is a protocol deviation that exposes the patient and provider to unnecessary risk; withholding all treatment pending ED arrival may harm the patient when other indicated care remains available; and a bystander, even one with medical training, has no authority to authorize EMS treatment.",
+      "When a needed intervention falls outside standing orders, the correct path is to contact online medical control and obtain explicit physician authorization; this preserves both patient safety and the legal framework under which paramedics practice. Administering it unilaterally is a protocol deviation that exposes the patient and provider to unnecessary risk; withholding all treatment pending ED arrival may harm the patient when other indicated care remains available; and a bystander, even one with medical training, has no authority to authorize EMS treatment.",
   },
   {
     id:"paramedic-ops-4048",
@@ -899,7 +899,7 @@ export const BATCH = [
     choices: ["It is automatically illegal and can never be justified under any circumstance", "Possibly justified if contact was impossible and delay would harm; document", "The paramedic should have withheld treatment rather than deviate from protocol", "No documentation is needed as long as the patient survived the transport"],
     answerIndex: 1,
     explanation:
-      "Most EMS systems recognize that in a genuine emergency where contact is impossible and the patient's condition demands immediate action, a documented, good-faith deviation from protocol may be defensible — but it must be clearly documented with the reasoning and typically reported to the medical director per agency policy for review. Treating every deviation as automatically illegal ignores this recognized exception; refusing to treat at all would abandon a deteriorating patient; and outcome (survival) does not eliminate the documentation requirement.",
+      "Most EMS systems recognize that in a genuine emergency where contact is impossible and the patient's condition demands immediate action, a documented, good-faith deviation from protocol may be defensible, but it must be clearly documented with the reasoning and typically reported to the medical director per agency policy for review. Treating every deviation as automatically illegal ignores this recognized exception; refusing to treat at all would abandon a deteriorating patient; and outcome (survival) does not eliminate the documentation requirement.",
   },
   {
     id:"paramedic-ops-4049",
@@ -918,7 +918,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "A valid informed refusal requires that the patient has decision-making capacity (is a competent adult, or an appropriately emancipated/legally authorized minor) and demonstrates understanding of the risks of refusing, the recommended treatment, and alternatives — documentation like a signed form supports but does not by itself establish validity. Family consent is not required for a competent adult's own refusal, and having a chronic medical condition does not automatically strip a patient of decision-making capacity.",
+      "A valid informed refusal requires that the patient has decision-making capacity (is a competent adult, or an appropriately emancipated/legally authorized minor) and demonstrates understanding of the risks of refusing, the recommended treatment, and alternatives: documentation like a signed form supports but does not by itself establish validity. Family consent is not required for a competent adult's own refusal, and having a chronic medical condition does not automatically strip a patient of decision-making capacity.",
   },
   {
     id:"paramedic-ops-4050",
@@ -1007,7 +1007,7 @@ export const BATCH = [
     choices: ["Suspected abuse or neglect of children, elders, and vulnerable adults", "Only cases that involve injuries caused by firearms or other weapons", "Only patients who do not have any health insurance coverage at all", "Only patients who specifically ask the crew for a report to be made"],
     answerIndex: 0,
     explanation:
-      "Mandatory reporting statutes for EMS providers typically cover suspected abuse or neglect of children, elders, and dependent/vulnerable adults, requiring a report based on reasonable suspicion regardless of the patient's wishes. These laws are not limited to firearm injuries, are unrelated to insurance status, and do not require the patient's request — the duty exists independent of what the patient wants.",
+      "Mandatory reporting statutes for EMS providers typically cover suspected abuse or neglect of children, elders, and dependent/vulnerable adults, requiring a report based on reasonable suspicion regardless of the patient's wishes. These laws are not limited to firearm injuries, are unrelated to insurance status, and do not require the patient's request: the duty exists independent of what the patient wants.",
   },
   {
     id:"paramedic-ops-4055",
@@ -1026,7 +1026,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "An emancipated minor is generally treated as having the legal capacity to consent to (or refuse) their own medical care, independent of parental wishes, under most state laws — so the patient's own informed decision should generally control. Automatically deferring to the parents ignores the entire purpose of emancipated status, waiting for a judge is impractical and unnecessary for routine care, and conditioning treatment on the parents' agreement defeats the patient's legal right to decide.",
+      "An emancipated minor is generally treated as having the legal capacity to consent to (or refuse) their own medical care, independent of parental wishes, under most state laws, so the patient's own informed decision should generally control. Automatically deferring to the parents ignores the entire purpose of emancipated status, waiting for a judge is impractical and unnecessary for routine care, and conditioning treatment on the parents' agreement defeats the patient's legal right to decide.",
   },
   {
     id:"paramedic-ops-4056",
@@ -1044,7 +1044,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Abandonment occurs when a provider who has begun a duty to act terminates care without the patient's consent and without transferring that care to someone of equal or higher training — for example, leaving a patient with a lower-trained provider without justification. Declining a call outside a unit's coverage area, honoring a valid informed refusal, and requesting more resources before initiating care do not meet this definition.",
+      "Abandonment occurs when a provider who has begun a duty to act terminates care without the patient's consent and without transferring that care to someone of equal or higher training, for example, leaving a patient with a lower-trained provider without justification. Declining a call outside a unit's coverage area, honoring a valid informed refusal, and requesting more resources before initiating care do not meet this definition.",
   },
   {
     id:"paramedic-ops-4057",
@@ -1063,7 +1063,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "To avoid abandonment liability, care must be affirmatively transferred to someone who acknowledges and assumes responsibility, not simply presumed complete because the patient is now inside the hospital — the paramedic should confirm a staff member has actually taken over before leaving. Assuming transfer is automatic upon arrival, applying an arbitrary fixed wait time regardless of actual handoff, and departing without any confirmation from staff all risk leaving the patient without continuity of care.",
+      "To avoid abandonment liability, care must be affirmatively transferred to someone who acknowledges and assumes responsibility, not simply presumed complete because the patient is now inside the hospital: the paramedic should confirm a staff member has actually taken over before leaving. Assuming transfer is automatic upon arrival, applying an arbitrary fixed wait time regardless of actual handoff, and departing without any confirmation from staff all risk leaving the patient without continuity of care.",
   },
   {
     id:"paramedic-ops-4058",
@@ -1119,7 +1119,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Informed consent for a high-risk procedure requires explaining the nature of the procedure, its risks and benefits, and reasonable alternatives, allowing a capable patient to make a voluntary decision — exactly what's described here. Implied consent applies when a patient cannot express wishes (e.g., unconscious) and a reasonable person would want treatment, which doesn't apply to a capable, questioning patient; substituted judgment applies to surrogate decision-making for incapacitated patients; and standing orders govern what a paramedic may do without physician contact, not whether patient consent is required.",
+      "Informed consent for a high-risk procedure requires explaining the nature of the procedure, its risks and benefits, and reasonable alternatives, allowing a capable patient to make a voluntary decision: exactly what's described here. Implied consent applies when a patient cannot express wishes (e.g., unconscious) and a reasonable person would want treatment, which doesn't apply to a capable, questioning patient; substituted judgment applies to surrogate decision-making for incapacitated patients; and standing orders govern what a paramedic may do without physician contact, not whether patient consent is required.",
   },
   {
     id:"paramedic-ops-4061",
@@ -1244,7 +1244,7 @@ export const BATCH = [
     choices: ["Likely a systems issue, such as similar packaging or stocking", "That all three providers should be terminated right away for the errors", "That the errors are coincidental and do not need further investigation", "That the medication should be removed from the formulary permanently"],
     answerIndex: 0,
     explanation:
-      "A recurring error pattern across multiple, otherwise competent providers strongly suggests a systems-level contributing factor (look-alike packaging, ambiguous protocol wording, storage/stocking issues) rather than three coincidentally similar individual mistakes — this is the core insight of a systems-based, non-punitive QA approach (similar to root cause analysis). Jumping to termination ignores the systemic pattern and punishes individuals for a likely system flaw; dismissing a repeated pattern as coincidence misses a real safety signal; and removing the medication outright, without first investigating the cause, may not solve the underlying issue and could remove a needed treatment.",
+      "A recurring error pattern across multiple, otherwise competent providers strongly suggests a systems-level contributing factor (look-alike packaging, ambiguous protocol wording, storage/stocking issues) rather than three coincidentally similar individual mistakes; this is the core insight of a systems-based, non-punitive QA approach (similar to root cause analysis). Jumping to termination ignores the systemic pattern and punishes individuals for a likely system flaw; dismissing a repeated pattern as coincidence misses a real safety signal; and removing the medication outright, without first investigating the cause, may not solve the underlying issue and could remove a needed treatment.",
   },
   {
     id:"paramedic-ops-4068",
@@ -1290,7 +1290,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "Air medical transport is appropriately utilized when it offers a clinically meaningful time savings to definitive, time-critical care that ground transport cannot match — a large-vessel occlusion stroke needing a comprehensive stroke center is a classic example where a large time differential (90 minutes versus 15) justifies activation. Air transport is a well-established option for time-critical stroke care, not something to categorically avoid; delaying transport to see if symptoms resolve wastes critical time in a time-dependent condition; and bypassing to the nearest hospital regardless of capability ignores that this patient needs a comprehensive stroke center specifically.",
+      "Air medical transport is appropriately utilized when it offers a clinically meaningful time savings to definitive, time-critical care that ground transport cannot match: a large-vessel occlusion stroke needing a comprehensive stroke center is a classic example where a large time differential (90 minutes versus 15) justifies activation. Air transport is a well-established option for time-critical stroke care, not something to categorically avoid; delaying transport to see if symptoms resolve wastes critical time in a time-dependent condition; and bypassing to the nearest hospital regardless of capability ignores that this patient needs a comprehensive stroke center specifically.",
   },
   {
     id:"paramedic-ops-4071",
@@ -1322,7 +1322,7 @@ export const BATCH = [
     choices: ["Transport by ground now, since it reaches definitive care sooner than waiting for the aircraft", "Wait for the helicopter regardless of the time comparison, since air transport is always faster overall", "Cancel EMS transport entirely and wait for the patient to arrange private transport", "Request the helicopter to fly the crew only, without the patient, to save time"],
     answerIndex: 0,
     explanation:
-      "When ground transport time to an appropriate facility is shorter than the total time air transport would add (helicopter response, patient loading, and flight), ground transport is the correct choice — this scenario is a textbook example where waiting for the helicopter would only delay definitive care. Assuming air is always faster ignores the actual time math in this scenario; canceling transport for private arrangement abandons a critical patient; and flying the crew without the patient makes no operational sense.",
+      "When ground transport time to an appropriate facility is shorter than the total time air transport would add (helicopter response, patient loading, and flight), ground transport is the correct choice; this scenario is a textbook example where waiting for the helicopter would only delay definitive care. Assuming air is always faster ignores the actual time math in this scenario; canceling transport for private arrangement abandons a critical patient; and flying the crew without the patient makes no operational sense.",
   },
   {
     id:"paramedic-ops-4073",
@@ -1340,7 +1340,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Per Boyle's Law, gas volume increases as atmospheric pressure decreases with altitude, which can worsen a pneumothorax or exacerbate decompression sickness in a recent diver — flight planning may require low-altitude flight or a pressurized cabin. Altitude very much affects trapped gas physiologically, this effect applies to any aircraft gaining altitude (not fixed-wing exclusively), and gas volume increases, not decreases, as pressure drops.",
+      "Per Boyle's Law, gas volume increases as atmospheric pressure decreases with altitude, which can worsen a pneumothorax or exacerbate decompression sickness in a recent diver: flight planning may require low-altitude flight or a pressurized cabin. Altitude very much affects trapped gas physiologically, this effect applies to any aircraft gaining altitude (not fixed-wing exclusively), and gas volume increases, not decreases, as pressure drops.",
   },
   {
     id:"paramedic-ops-4074",
@@ -1359,7 +1359,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "Flight crews and pilots have final authority over flight safety decisions, including weather-based declines, and this decision should not be challenged or pressured — the ground crew should pivot immediately to the best available ground transport option for the patient. Pressuring a flight crew to fly in unsafe conditions endangers the aircraft, crew, and patient; waiting indefinitely on scene delays needed care; and shopping for another aircraft willing to accept unsafe conditions defeats the purpose of the safety-based decline and risks the same outcome with a different crew.",
+      "Flight crews and pilots have final authority over flight safety decisions, including weather-based declines, and this decision should not be challenged or pressured: the ground crew should pivot immediately to the best available ground transport option for the patient. Pressuring a flight crew to fly in unsafe conditions endangers the aircraft, crew, and patient; waiting indefinitely on scene delays needed care; and shopping for another aircraft willing to accept unsafe conditions defeats the purpose of the safety-based decline and risks the same outcome with a different crew.",
   },
   {
     id:"paramedic-ops-4075",
@@ -1414,7 +1414,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Community paramedicine/mobile integrated healthcare programs expand the paramedic's role into proactive, non-emergency care — chronic disease management, post-discharge follow-up, preventive services, and connecting patients with community resources — with a goal of reducing avoidable ED visits, readmissions, and 911 utilization for non-emergent needs. These programs supplement rather than replace 911 response, they work alongside (not instead of) primary care physicians, and their purpose is patient-centered care coordination, not billing optimization.",
+      "Community paramedicine/mobile integrated healthcare programs expand the paramedic's role into proactive, non-emergency care (chronic disease management, post-discharge follow-up, preventive services, and connecting patients with community resources) with a goal of reducing avoidable ED visits, readmissions, and 911 utilization for non-emergent needs. These programs supplement rather than replace 911 response, they work alongside (not instead of) primary care physicians, and their purpose is patient-centered care coordination, not billing optimization.",
   },
   {
     id:"paramedic-ops-4078",
@@ -1483,7 +1483,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "A thorough handoff and chart review gives the transporting crew the clinical picture needed to anticipate potential complications, prepare appropriate equipment/medications, and plan for deterioration during transport — this is directly relevant to patient safety. It is not primarily a billing exercise, it has nothing to do with radio channel selection, and it is clinically essential rather than a mere administrative formality.",
+      "A thorough handoff and chart review gives the transporting crew the clinical picture needed to anticipate potential complications, prepare appropriate equipment/medications, and plan for deterioration during transport; this is directly relevant to patient safety. It is not primarily a billing exercise, it has nothing to do with radio channel selection, and it is clinically essential rather than a mere administrative formality.",
   },
   {
     id:"paramedic-ops-4082",
@@ -1497,7 +1497,7 @@ export const BATCH = [
     choices: ["BLS interfacility transport, since the patient's needs do not exceed basic care", "Critical care transport with a specialized team, regardless of the patient's actual needs", "Air medical transport by default for all interfacility transfers", "No transport is needed since specialist consultations do not require transfer"],
     answerIndex: 0,
     explanation:
-      "Transport level should match the patient's actual anticipated clinical needs during the transfer — a stable patient with no advanced monitoring or intervention needs is appropriately transported at the BLS level, reserving ALS/critical care resources for patients who need them. Defaulting to critical care or air transport for a stable, non-time-critical transfer wastes scarce specialized resources without clinical benefit, and the scenario explicitly requires transport since the consultation is at another facility.",
+      "Transport level should match the patient's actual anticipated clinical needs during the transfer: a stable patient with no advanced monitoring or intervention needs is appropriately transported at the BLS level, reserving ALS/critical care resources for patients who need them. Defaulting to critical care or air transport for a stable, non-time-critical transfer wastes scarce specialized resources without clinical benefit, and the scenario explicitly requires transport since the consultation is at another facility.",
   },
   {
     id:"paramedic-ops-4083",
@@ -1516,7 +1516,7 @@ export const BATCH = [
     ],
     answerIndex: 1,
     explanation:
-      "Identifying an oxygen supply shortfall before departure requires recalculating actual needs (including a safety margin for delays) and arranging additional supply or a refill point, delaying departure if adequate supply cannot be assured — this is a critical pre-transport safety check for any ventilated interfacility transfer. Proceeding and hoping is an unacceptable risk for a ventilator-dependent patient; switching to room air for a ventilated patient is dangerous and inappropriate; and increasing respiratory rate to 'finish faster' does not address the oxygen supply problem and could cause iatrogenic harm (e.g., respiratory alkalosis, barotrauma risk) unrelated to the actual issue.",
+      "Identifying an oxygen supply shortfall before departure requires recalculating actual needs (including a safety margin for delays) and arranging additional supply or a refill point, delaying departure if adequate supply cannot be assured; this is a critical pre-transport safety check for any ventilated interfacility transfer. Proceeding and hoping is an unacceptable risk for a ventilator-dependent patient; switching to room air for a ventilated patient is dangerous and inappropriate; and increasing respiratory rate to 'finish faster' does not address the oxygen supply problem and could cause iatrogenic harm (e.g., respiratory alkalosis, barotrauma risk) unrelated to the actual issue.",
   },
   {
     id:"paramedic-ops-4084",
@@ -1582,7 +1582,7 @@ export const BATCH = [
     choices: ["The battalion chief should simply begin issuing orders without any formal announcement, since rank alone establishes authority", "A face-to-face or radio transfer-of-command briefing, then an announcement that command has changed", "Command cannot be transferred once established, regardless of who arrives", "The paramedic captain must leave the scene immediately once a chief officer arrives"],
     answerIndex: 1,
     explanation:
-      "Proper transfer of command requires a briefing (face-to-face or by radio) covering the incident's current status, and a clear announcement so every responder knows who now holds command — rank alone does not silently establish this. Command absolutely can and often does transfer as more qualified personnel arrive; and the outgoing IC does not need to leave the scene, and often continues in another role (e.g., Operations Section Chief) using their situational knowledge.",
+      "Proper transfer of command requires a briefing (face-to-face or by radio) covering the incident's current status, and a clear announcement so every responder knows who now holds command: rank alone does not silently establish this. Command absolutely can and often does transfer as more qualified personnel arrive; and the outgoing IC does not need to leave the scene, and often continues in another role (e.g., Operations Section Chief) using their situational knowledge.",
   },
   {
     id:"paramedic-ops-4088",
@@ -1614,7 +1614,7 @@ export const BATCH = [
     choices: ["Work/rest and accountability built into the Incident Action Plan", "The Finance Section's cost summary for overtime and equipment", "The Public Information Officer's log of media requests and releases", "The hazmat placard guide used to assess exposure on scene"],
     answerIndex: 0,
     explanation:
-      "Tracking personnel work/rest cycles and building appropriate rotation into each operational period's Incident Action Plan is a Planning Section responsibility, generally supported by Logistics for rehab and lodging — directly addressing responder fatigue and safety over a multi-day incident. A cost summary, a media log, and a hazmat placard guide are unrelated tools serving entirely different functions.",
+      "Tracking personnel work/rest cycles and building appropriate rotation into each operational period's Incident Action Plan is a Planning Section responsibility, generally supported by Logistics for rehab and lodging: directly addressing responder fatigue and safety over a multi-day incident. A cost summary, a media log, and a hazmat placard guide are unrelated tools serving entirely different functions.",
   },
   {
     id:"paramedic-ops-4090",
@@ -1703,7 +1703,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "A DNR/advance directive that specifies which interventions are and are not wanted should be followed precisely — here, comfort measures and oxygen are explicitly permitted while intubation/ventilation are explicitly declined, and the patient still has a pulse so this is not a cardiac arrest scenario at all. Intubating despite the clear directive violates the patient's documented wishes; withholding all care including oxygen goes beyond what the directive actually restricts; and disregarding a valid directive because the patient hasn't yet arrested misunderstands that many directives (and POLST forms in particular) apply to treatment decisions before arrest as well.",
+      "A DNR/advance directive that specifies which interventions are and are not wanted should be followed precisely: here, comfort measures and oxygen are explicitly permitted while intubation/ventilation are explicitly declined, and the patient still has a pulse so this is not a cardiac arrest scenario at all. Intubating despite the clear directive violates the patient's documented wishes; withholding all care including oxygen goes beyond what the directive actually restricts; and disregarding a valid directive because the patient hasn't yet arrested misunderstands that many directives (and POLST forms in particular) apply to treatment decisions before arrest as well.",
   },
   {
     id:"paramedic-ops-4095",
@@ -1722,7 +1722,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "LVAD patients require specialized assessment because standard pulse checks are often unreliable (a functioning LVAD can produce continuous, non-pulsatile flow) — absence of pump hum and device alarms are important abnormal findings, and early contact with the device coordinator/medical control for device-specific guidance is a priority alongside standard resuscitative care. LVAD patients absolutely can experience true cardiac arrest or device failure; the device should never be removed in the field; and compressions are not universally contraindicated — guidance is more nuanced and depends on device status and local protocol, but they are not simply always forbidden.",
+      "LVAD patients require specialized assessment because standard pulse checks are often unreliable (a functioning LVAD can produce continuous, non-pulsatile flow): absence of pump hum and device alarms are important abnormal findings, and early contact with the device coordinator/medical control for device-specific guidance is a priority alongside standard resuscitative care. LVAD patients absolutely can experience true cardiac arrest or device failure; the device should never be removed in the field; and compressions are not universally contraindicated, guidance is more nuanced and depends on device status and local protocol, but they are not simply always forbidden.",
   },
   {
     id:"paramedic-ops-4096",
@@ -1740,7 +1740,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Beneficence is the ethical duty to act affirmatively for the patient's benefit/best interest. Nonmaleficence is the related but distinct duty to avoid causing harm ('first, do no harm'); autonomy is respecting the patient's right to make their own informed decisions; justice concerns the fair distribution of resources and treatment — none of which is the specific principle of actively promoting the patient's wellbeing being described here.",
+      "Beneficence is the ethical duty to act affirmatively for the patient's benefit/best interest. Nonmaleficence is the related but distinct duty to avoid causing harm ('first, do no harm'); autonomy is respecting the patient's right to make their own informed decisions; justice concerns the fair distribution of resources and treatment, none of which is the specific principle of actively promoting the patient's wellbeing being described here.",
   },
   {
     id:"paramedic-ops-4097",
@@ -1778,7 +1778,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "EMS must still assess and provide care as needed (survivability is not always obvious at first glance) while minimizing disturbance of the scene, documenting anything necessarily moved, and coordinating with law enforcement — balancing patient care duty with evidence preservation. Refusing to approach at all risks missing a viable patient; moving the body for photography purposes actively destroys scene integrity and is not EMS's role; and discarding used equipment can destroy evidence relevant to the investigation.",
+      "EMS must still assess and provide care as needed (survivability is not always obvious at first glance) while minimizing disturbance of the scene, documenting anything necessarily moved, and coordinating with law enforcement, balancing patient care duty with evidence preservation. Refusing to approach at all risks missing a viable patient; moving the body for photography purposes actively destroys scene integrity and is not EMS's role; and discarding used equipment can destroy evidence relevant to the investigation.",
   },
   {
     id:"paramedic-ops-4099",
@@ -1812,7 +1812,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Dispatch information describing multiple patients and a vehicle fire on a high-traffic overpass is sufficient to justify requesting additional fire, ALS/BLS, and traffic-control law enforcement resources proactively while en route — early over-requesting is far less costly than a delayed response to an actually large incident. Waiting until arrival to request help delays resources that take time to respond; requesting only one additional ambulance almost certainly under-resources a 'multiple people down' scene; and waiting for personal confirmation the fire is out before requesting any help ignores the immediate danger described and delays a response that may already be urgently needed.",
+      "Dispatch information describing multiple patients and a vehicle fire on a high-traffic overpass is sufficient to justify requesting additional fire, ALS/BLS, and traffic-control law enforcement resources proactively while en route: early over-requesting is far less costly than a delayed response to an actually large incident. Waiting until arrival to request help delays resources that take time to respond; requesting only one additional ambulance almost certainly under-resources a 'multiple people down' scene; and waiting for personal confirmation the fire is out before requesting any help ignores the immediate danger described and delays a response that may already be urgently needed.",
   },
   {
     id:"paramedic-ops-4101",
@@ -1833,7 +1833,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "With no command established, the first-arriving paramedic must establish command, relay an accurate scene size-up (patient count, hazards, resource needs) and begin or delegate triage — this creates the organizational structure the rest of the response depends on. Immediately committing to treating one patient before command is established leaves the whole incident unmanaged; waiting passively for a fire officer delays essential early actions within your authority; and directing all patients to walk toward the ambulance ignores that some patients may be unable to walk and bypasses proper triage.",
+      "With no command established, the first-arriving paramedic must establish command, relay an accurate scene size-up (patient count, hazards, resource needs) and begin or delegate triage; this creates the organizational structure the rest of the response depends on. Immediately committing to treating one patient before command is established leaves the whole incident unmanaged; waiting passively for a fire officer delays essential early actions within your authority; and directing all patients to walk toward the ambulance ignores that some patients may be unable to walk and bypasses proper triage.",
   },
   {
     id:"paramedic-ops-4102",
@@ -1878,7 +1878,7 @@ export const BATCH = [
     choices: ["Send both Immediate patients first on the 2 ALS units, then use the BLS units for the Delayed and Minor patients", "Transport the 3 Minor patients first since they can be loaded and cleared quickly, freeing units sooner", "Wait until all 4 units are on scene, then transport every patient at the same time in one convoy", "Transport the Delayed patient first because they have been waiting the longest for a triage decision"],
     answerIndex: 0,
     explanation:
-      "The two highest-acuity (Immediate) patients should receive the highest level of care and be transported first via the ALS units already on scene, while the arriving BLS units handle the lower-acuity Delayed and Minor patients — this matches resource capability to clinical need and doesn't delay the most time-critical patients. Prioritizing Minor patients for speed abandons patients with life-threatening conditions; waiting for all four units unnecessarily delays the Immediate patients who are already ready for transport; transporting the Delayed patient first based on wait time ignores acuity-based prioritization; and combining an Immediate and a Minor patient in one ALS unit divides that crew's attention away from the critical patient.",
+      "The two highest-acuity (Immediate) patients should receive the highest level of care and be transported first via the ALS units already on scene, while the arriving BLS units handle the lower-acuity Delayed and Minor patients; this matches resource capability to clinical need and doesn't delay the most time-critical patients. Prioritizing Minor patients for speed abandons patients with life-threatening conditions; waiting for all four units unnecessarily delays the Immediate patients who are already ready for transport; transporting the Delayed patient first based on wait time ignores acuity-based prioritization; and combining an Immediate and a Minor patient in one ALS unit divides that crew's attention away from the critical patient.",
   },
   {
     id:"paramedic-ops-4104",
@@ -1937,7 +1937,7 @@ export const BATCH = [
     choices: ["The surrogate makes the decision they believe the patient would have made, based on the patient's values and wishes", "The surrogate makes whatever decision benefits the surrogate personally, including financially, regardless of the patient", "The surrogate is legally required to choose the most aggressive treatment available regardless of the patient's wishes", "The surrogate's decision is always overridden by EMS clinical judgment when the crew disagrees with the choice"],
     answerIndex: 0,
     explanation:
-      "Substituted judgment means a surrogate decision-maker attempts to decide as the incapacitated patient would have decided for themselves, based on the patient's known values, beliefs, and previously expressed wishes — not what the surrogate personally would prefer. It is not about the surrogate's own financial interest, it does not require choosing maximal aggressive treatment regardless of the patient's actual wishes, and a properly authorized surrogate's decision is not simply overridden by EMS at will.",
+      "Substituted judgment means a surrogate decision-maker attempts to decide as the incapacitated patient would have decided for themselves, based on the patient's known values, beliefs, and previously expressed wishes, not what the surrogate personally would prefer. It is not about the surrogate's own financial interest, it does not require choosing maximal aggressive treatment regardless of the patient's actual wishes, and a properly authorized surrogate's decision is not simply overridden by EMS at will.",
   },
   {
     id:"paramedic-ops-4108",
@@ -2113,7 +2113,7 @@ export const BATCH = [
     choices: ["Apply a tourniquet right away, then move them to casualty collection", "Perform a full, detailed secondary assessment before any intervention", "Delay all care until the patient can be moved into the cold zone", "Focus on airway management first and address the bleeding later"],
     answerIndex: 0,
     explanation:
-      "In an active-threat/warm-zone environment, care follows a rapid, threat-focused approach (often based on frameworks like TCCC/MARCH) prioritizing immediate life-threatening hemorrhage control (e.g., tourniquet application) before moving to a safer area for further care — speed and simplicity are prioritized due to the ongoing threat. A full detailed secondary assessment in the warm zone delays critical hemorrhage control and prolongs exposure to danger; delaying all care until reaching the cold zone risks the patient exsanguinating; and ignoring an active life-threatening hemorrhage to focus solely on airway misprioritizes care in a trauma patient with catastrophic bleeding.",
+      "In an active-threat/warm-zone environment, care follows a rapid, threat-focused approach (often based on frameworks like TCCC/MARCH) prioritizing immediate life-threatening hemorrhage control (e.g., tourniquet application) before moving to a safer area for further care: speed and simplicity are prioritized due to the ongoing threat. A full detailed secondary assessment in the warm zone delays critical hemorrhage control and prolongs exposure to danger; delaying all care until reaching the cold zone risks the patient exsanguinating; and ignoring an active life-threatening hemorrhage to focus solely on airway misprioritizes care in a trauma patient with catastrophic bleeding.",
   },
   {
     id:"paramedic-ops-4118",
@@ -2131,7 +2131,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Operations-level hazmat training (the typical standard for paramedics) prepares responders for defensive actions — isolating the area, denying entry, and performing patient decontamination in warm/cold zones — without hot-zone entry, while technician-level training prepares for offensive actions including hot-zone entry to control or stop the release itself. The choices reversing these roles, denying any meaningful distinction, or limiting operations-level training to law enforcement all misstate this well-established hazmat training hierarchy (which actually applies broadly, including to EMS).",
+      "Operations-level hazmat training (the typical standard for paramedics) prepares responders for defensive actions (isolating the area, denying entry, and performing patient decontamination in warm/cold zones) without hot-zone entry, while technician-level training prepares for offensive actions including hot-zone entry to control or stop the release itself. The choices reversing these roles, denying any meaningful distinction, or limiting operations-level training to law enforcement all misstate this well-established hazmat training hierarchy (which actually applies broadly, including to EMS).",
   },
   {
     id:"paramedic-ops-4119",
@@ -2150,7 +2150,7 @@ export const BATCH = [
     ],
     answerIndex: 0,
     explanation:
-      "Dismissive joking about a colleague seeking mental health support reflects the well-documented stigma in EMS/first-responder culture that discourages help-seeking and contributes to underreported burnout, PTSD, and even increased suicide risk within the profession — it is a recognized organizational problem, not harmless banter. It says nothing about whether the coworker's leave was justified (an unrelated and inappropriate inference), and this behavior is the opposite of, not evidence for, a functioning CISM program.",
+      "Dismissive joking about a colleague seeking mental health support reflects the well-documented stigma in EMS/first-responder culture that discourages help-seeking and contributes to underreported burnout, PTSD, and even increased suicide risk within the profession; it is a recognized organizational problem, not harmless banter. It says nothing about whether the coworker's leave was justified (an unrelated and inappropriate inference), and this behavior is the opposite of, not evidence for, a functioning CISM program.",
   },
   {
     id:"paramedic-ops-4120",

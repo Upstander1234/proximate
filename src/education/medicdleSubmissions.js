@@ -132,7 +132,7 @@ export function validateMedicdleDraft(draft) {
     errors.push("Pick a condition.");
   } else if (!isKnownCondition(draft.conditionKey)) {
     errors.push(
-      `"${draft.conditionKey}" is not a condition in src/physio/conditions.js. Medicdle cases must reuse an existing condition — a genuinely new condition needs separate condition-content review first, so it cannot be submitted as a Medicdle.`
+      `"${draft.conditionKey}" is not a condition in src/physio/conditions.js. Medicdle cases must reuse an existing condition: a genuinely new condition needs separate condition-content review first, so it cannot be submitted as a Medicdle.`
     );
   }
 
@@ -140,7 +140,7 @@ export function validateMedicdleDraft(draft) {
     errors.push("Correct diagnosis is required.");
   } else if (isKnownCondition(draft.conditionKey) && norm(draft.correctDiagnosis) !== norm(conditionDisplayName(draft.conditionKey))) {
     errors.push(
-      `Correct diagnosis must match the selected condition ("${conditionDisplayName(draft.conditionKey)}") — a case whose stated answer differs from its condition would be scored against the wrong key.`
+      `Correct diagnosis must match the selected condition ("${conditionDisplayName(draft.conditionKey)}"): a case whose stated answer differs from its condition would be scored against the wrong key.`
     );
   }
 
@@ -379,7 +379,7 @@ async function loadApprovedMedicdleCases() {
   for (const s of approved) {
     const c = submissionToCase(s);
     if (c) out.push(c);
-    else console.warn(`[medicdleSubmissions] excluding approved submission ${s.id} — not a usable case shape`);
+    else console.warn(`[medicdleSubmissions] excluding approved submission ${s.id}: not a usable case shape`);
   }
   return out;
 }

@@ -149,7 +149,7 @@ function SubmissionsReview({ user }) {
 
               {!shapeCheck.valid && (
                 <div className="rounded-lg border border-red-700 bg-red-950/30 p-3 text-xs text-red-300">
-                  <div className="font-semibold mb-1">Not well-formed — cannot approve:</div>
+                  <div className="font-semibold mb-1">Not well-formed, cannot approve:</div>
                   <ul className="list-disc list-inside space-y-0.5">
                     {shapeCheck.errors.map((e, i) => (
                       <li key={i}>{e}</li>
@@ -168,7 +168,7 @@ function SubmissionsReview({ user }) {
               <div className="flex gap-2">
                 <button
                   disabled={busyId === q.id || !shapeCheck.valid}
-                  title={!shapeCheck.valid ? "Fix or reject — this submission isn't well-formed" : undefined}
+                  title={!shapeCheck.valid ? "Fix or reject: this submission isn't well-formed" : undefined}
                   onClick={() => decide(q, "approved")}
                   className="flex-1 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 font-medium disabled:opacity-50"
                 >
@@ -286,7 +286,7 @@ function ReportsReview({ user }) {
   const decide = async (r, decision) => {
     const note = notes[r.id] || "";
     if (!note.trim()) {
-      alert("Give a reason before approving or denying this report — it's shown to explain the decision.");
+      alert("Give a reason before approving or denying this report; it's shown to explain the decision.");
       return;
     }
     setBusyId(r.id);
@@ -387,7 +387,7 @@ function ClipReportsReview({ user }) {
   const decide = async (r, decision) => {
     const note = notes[r.id] || "";
     if (!note.trim()) {
-      alert("Give a reason before approving or denying this report — it's shown to explain the decision.");
+      alert("Give a reason before approving or denying this report; it's shown to explain the decision.");
       return;
     }
     setBusyId(r.id);
@@ -504,7 +504,7 @@ function ClipAuditReview() {
         <div>
           Every heart and lung recording ({AUDIT_FLAGS.length} clips), sorted by how much its spectral/timing
           profile resembles the OTHER instrument's clips rather than its own category's ({flaggedTotal} score
-          above zero). This is a triage order, not a verdict — listen and judge for yourself.
+          above zero). This is a triage order, not a verdict: listen and judge for yourself.
         </div>
         <div>Already-reported clips (open player reports) are marked so you don't duplicate that work.</div>
       </div>
@@ -554,7 +554,7 @@ function ClipAuditReview() {
             <audio controls src={`${AUSC_BASE}/${c.dir}/${c.id}.wav`} className="h-8 flex-1 min-w-[220px]" />
             <span
               className={`text-xs w-16 shrink-0 text-right font-mono ${c.susScore > 0 ? "text-amber-400" : "text-slate-500"}`}
-              title="Suspicion score — margin toward the other instrument's acoustic profile"
+              title="Suspicion score: margin toward the other instrument's acoustic profile"
             >
               {c.susScore > 0 ? "+" : ""}
               {c.susScore}

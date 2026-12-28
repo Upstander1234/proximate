@@ -162,7 +162,7 @@ export const AEMT_QUESTIONS = [
     ],
     answerIndex: 1,
     explanation:
-      "Anaphylaxis is defined by multi-system involvement (here, respiratory compromise plus hypotension), which is the indication for immediate epinephrine — the only medication that reverses the underlying pathophysiology. Hives alone, a known allergy history, or elapsed time do not by themselves indicate systemic anaphylaxis requiring epinephrine.",
+      "Anaphylaxis is defined by multi-system involvement (here, respiratory compromise plus hypotension), which is the indication for immediate epinephrine: the only medication that reverses the underlying pathophysiology. Hives alone, a known allergy history, or elapsed time do not by themselves indicate systemic anaphylaxis requiring epinephrine.",
   },
   {
     id: "aemt-ops-500",

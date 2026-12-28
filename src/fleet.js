@@ -65,7 +65,7 @@ export function failChance(p, taskLvl){
 // anything else in the tree still displaying it — delete once confirmed
 // unused everywhere.
 export const MODES={
-  city:{key:"city",name:"City",note:"Dense coverage. Many units, short ETAs — you are rarely alone for long.",
+  city:{key:"city",name:"City",note:"Dense coverage. Many units, short ETAs; you are rarely alone for long.",
     units:["engine","squad","pd","pso"], medicChance:0.35, emrBias:0.30, driveMult:0.7},
   suburban:{key:"suburban",name:"Suburban",note:"Moderate coverage. An engine and a medic, most of the time.",
     units:["engine","squad","pd"], medicChance:0.30, emrBias:0.35, driveMult:1.0},
@@ -395,14 +395,14 @@ export function rigOptions(level, partner, allowedKinds){
   const n=level?LEVELS[level].n:0;
   const allowed=allowedKinds instanceof Set?allowedKinds:new Set(allowedKinds||DEFAULT_ALLOWED);
   if(n===0) return [{key:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,
-    name:"On foot — you are already here",note:"Laypeople don't drive a rig to the call; you're already on scene."}];
+    name:"On foot: you are already here",note:"Laypeople don't drive a rig to the call; you're already on scene."}];
   const opts=[];
   if(allowed.has("ambBLS")) opts.push({key:"bls",type:"bls",normalSeats:2,totalSeats:4,transport:true,name:"BLS ambulance",
     note:"Transport-capable. Your partner drives once you load."});
   if(n>=4&&allowed.has("ambALS")) opts.push({key:"als",type:"als",normalSeats:2,totalSeats:4,transport:true,name:"ALS ambulance",
     note:"Transport-capable. Your partner drives once you load."});
   if(n>=4&&allowed.has("squad")) opts.push({key:"chase",type:"chase",normalSeats:2,totalSeats:2,transport:false,name:"Solo chase car",
-    note:"No transport — you'll need an ambulance on scene to move this patient."});
+    note:"No transport: you'll need an ambulance on scene to move this patient."});
   if(opts.length===0) opts.push({...myVehicle(level,partner),key:"default"});
   return opts;
 }
@@ -519,10 +519,10 @@ export function bagsForVehicle(vehicle){
 
 export function myVehicle(level, partner){
   const n=level?LEVELS[level].n:0;
-  if(n===0) return {type:"none",normalSeats:1,totalSeats:1,transport:false,name:"On foot — you are already here"};
+  if(n===0) return {type:"none",normalSeats:1,totalSeats:1,transport:false,name:"On foot: you are already here"};
   if(n<=3)  return {type:"bls", normalSeats:2,totalSeats:4,transport:true, name:"BLS ambulance"};
   if(n===4) return partner
     ? {type:"als", normalSeats:2,totalSeats:4,transport:true, name:"ALS ambulance"}
-    : {type:"chase",normalSeats:2,totalSeats:2,transport:false,name:"Solo chase car — no transport"};
+    : {type:"chase",normalSeats:2,totalSeats:2,transport:false,name:"Solo chase car: no transport"};
   return {type:"als",normalSeats:2,totalSeats:4,transport:true,name:"ALS ambulance"};
 }

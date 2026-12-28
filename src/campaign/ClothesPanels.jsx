@@ -1,5 +1,6 @@
 // Life-sim clothing screens (2026-11-30): the dresser at home and the clothes shop (thrift store, mall, online). Rules
-// live in clothing.js; this draws them. Full-screen panels like LifeHub's job board.
+// live in clothing.js; this draws them. Full-screen panels like LifeHub's job board, or docked beside the 3D fitting
+// room (sim3d/story/scenes/Clothes.jsx), where the player's own body shows the clothes.
 import { C } from "../theme.js";
 import { avatarSrc } from "../avatar/index.js";
 import { WARDROBE } from "../avatar/sprite.js";
@@ -14,6 +15,8 @@ const SLOT_NAME = { top: "Top", bottom: "Bottom", dress: "Dress", outer: "Outer 
   acc_ears: "Ears", acc_neck: "Neck", acc_wrists: "Wrists", acc_waist: "Waist", acc_bag: "Bag", acc_navel: "Navel" };
 const STAT_LABEL = [["warmth", "Warmth"], ["comfort", "Comfort"], ["pro", "Professional"], ["style", "Style"]];
 const fmt = (v) => (v > 0 ? `+${v}` : `${v}`);
+const full = { position: "absolute", inset: 0, background: "rgba(5,8,10,0.92)", zIndex: 32, overflow: "auto", padding: "32px 32px 32px" };
+const side = { height: "100%", background: "rgba(5,8,10,0.96)", overflow: "auto", padding: "18px 18px 28px", boxSizing: "border-box", color: C.text };
 
 function StatLine({ s, small }) {
   return (
@@ -40,21 +43,24 @@ function Summary({ g }) {
 
 const isFem = (g) => (g.avatar?.sprite ?? "medic") === "medic";
 
-export function Dresser({ g, set, onClose }) {
+export function Dresser({ g, set, onClose, docked = false, onWear = null }) {
   const ready = useClothing();
   const closet = g.life.closet || {};
   const worn = g.avatar?.wardrobe || {};
   const owned = Object.keys(closet).map((id) => WARDROBE.items.get(id)).filter((it) => it && it.slot !== "underwear");
   const slots = [...new Set(owned.map((it) => it.slot))];
-  const wear = (it) => set((s) => {
-    const w = toggleWorn(s.avatar?.wardrobe || { underwear: { id: "underwear:underwear" } }, it);
-    return { ...s, avatar: { ...s.avatar, wardrobe: w } };
-  });
-  const pic = ready && avatarSrc(g.avatar, { expression: "neutral" });
+  const wear = (it) => {
+    set((s) => {
+      const w = toggleWorn(s.avatar?.wardrobe || { underwear: { id: "underwear:underwear" } }, it);
+      return { ...s, avatar: { ...s.avatar, wardrobe: w } };
+    });
+    onWear?.(it);
+  };
+  const pic = !docked && ready && avatarSrc(g.avatar, { expression: "neutral" });
   return (
-    <div style={{ position: "absolute", inset: 0, background: "rgba(5,8,10,0.92)", zIndex: 32, overflow: "auto", padding: "32px 32px 32px" }}>
-      <div style={{ maxWidth: 980, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0,220px) minmax(0,1fr)", gap: 24 }}>
-        <div>{pic && <img src={pic} alt="You" style={{ width: "100%", ...glass, padding: 6 }} />}</div>
+    <div style={docked ? side : full}>
+      <div style={docked ? undefined : { maxWidth: 980, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0,220px) minmax(0,1fr)", gap: 24 }}>
+        {docked ? null : <div>{pic && <img src={pic} alt="You" style={{ width: "100%", ...glass, padding: 6 }} />}</div>}
         <div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
             <h2 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>Get dressed</h2>
@@ -113,7 +119,7 @@ export function Dresser({ g, set, onClose }) {
   );
 }
 
-export function Shop({ g, set, source, onClose }) {
+export function Shop({ g, set, source, onClose, docked = false, tried = null, onTry = null, preview = null }) {
   const ready = useClothing();
   const sets = ready ? catalog() : [];
   const stock = storeStock(sets, source);
@@ -123,7 +129,7 @@ export function Shop({ g, set, source, onClose }) {
   const note = { thrift: "Secondhand and cheap. Wash things before you wear them.",
     mall: "New clothes, full price.", online: `Mall prices plus $${ONLINE_SHIPPING} shipping. Orders arrive in a couple of days.` }[source];
   return (
-    <div style={{ position: "absolute", inset: 0, background: "rgba(5,8,10,0.92)", zIndex: 32, overflow: "auto", padding: "32px 32px 32px" }}>
+    <div style={docked ? side : full}>
       <div style={{ maxWidth: 980, margin: "0 auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
           <h2 style={{ fontSize: 22, fontWeight: 600, margin: 0 }}>{title}</h2>
@@ -136,13 +142,17 @@ export function Shop({ g, set, source, onClose }) {
               const have = owns(s), p = price(s), afford = (g.money ?? 0) >= p;
               const st = { warmth: s.stats[0], comfort: s.stats[1], pro: s.stats[2], style: s.stats[3] };
               return (
-                <div key={s.key} style={{ ...glass, padding: 12 }}>
+                <div key={s.key} data-set={s.key} style={{ ...glass, padding: 12, borderColor: tried === s.key ? C.amber : C.line }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                     <div style={{ fontSize: 14, color: C.text }}>{s.label}</div>
                     <div style={{ fontSize: 14, color: C.amber }}>${p}</div>
                   </div>
                   <div style={{ fontSize: 11.5, color: C.faint, margin: "2px 0 6px" }}>{s.items.length > 1 ? `${s.items.length} pieces` : SLOT_NAME[s.items[0].slot]}</div>
                   <StatLine s={st} small />
+                  {tried === s.key ? preview : null}
+                  {onTry ? (
+                    <button onClick={() => onTry(s)} aria-pressed={tried === s.key} style={{ ...btn, marginTop: 8, width: "100%" }}>
+                      {tried === s.key ? "Take it off" : "Try on"}</button>) : null}
                   <button disabled={have || !afford} onClick={() => set((x) => buy(x, s, source))}
                     style={{ ...btn, marginTop: 8, width: "100%", opacity: have || !afford ? 0.5 : 1, cursor: have || !afford ? "default" : "pointer" }}>
                     {have ? "You own this" : afford ? (source === "online" ? "Order" : "Buy") : "Not enough money"}</button>

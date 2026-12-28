@@ -200,8 +200,7 @@ function StoryPick({ onBack, onPlay }) {
 
 const Loading = () => <div className="px-home min-h-screen p-8"><p className="px-tag">Loading 3D...</p></div>;
 
-export default function StartMenu3d({ account = null, onStudy, onExit = null, onClassic = null, startStory = null, startShift = false }) {
-  // onExit and onClassic are only given on the `?2d` address: they lead back to the old 2D screens.
+export default function StartMenu3d({ account = null, onStudy, startStory = null, startShift = false }) {
   // startStory: a story the 2D game handed over ("Continue in 3D"), opened straight away.
   const [screen, setScreen] = useState(() => (!seenDisclaimer() ? "disclaimer" : startStory ? "story" : startShift ? "shift" : "title"));
   const [story, setStory] = useState(startStory);
@@ -223,13 +222,7 @@ export default function StartMenu3d({ account = null, onStudy, onExit = null, on
 
   return (
     <div className="px-home min-h-screen w-full">
-      <div className="px-6 sm:px-12 pt-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex gap-5">
-          {onExit ? <button onClick={onExit} className="px-home-link">Home</button> : null}
-          {onClassic ? <button onClick={onClassic} className="px-home-link">Classic 2D</button> : null}
-        </div>
-        {account}
-      </div>
+      <div className="px-6 sm:px-12 pt-6">{account}</div>
       <main className="px-hero px-6 sm:px-12">
         <section className="px-hero-text">
           <h1 className="px-wordmark">Proximate</h1>
@@ -256,21 +249,19 @@ export default function StartMenu3d({ account = null, onStudy, onExit = null, on
         </section>
         <RigRear />
       </main>
-      {onStudy ? (
-        <section className="px-study px-6 sm:px-12 pb-16">
-          <div className="max-w-2xl pt-7">
-            <h2 className="px-study-head">Studying for the NREMT?</h2>
-            <p className="mt-2 text-[16px] leading-relaxed text-[#A9AB9F]">
-              Practice questions that come back when you are about to forget them,
-              plus a practice exam that adjusts to how you answer. Free. Sign in to
-              keep your progress.
-            </p>
-            <button onClick={onStudy} className="px-home-link mt-4">
-              Open the question bank
-            </button>
-          </div>
-        </section>
-      ) : null}
+      <section className="px-study px-6 sm:px-12 pb-16">
+        <div className="max-w-2xl pt-7">
+          <h2 className="px-study-head">Studying for the NREMT?</h2>
+          <p className="mt-2 text-[16px] leading-relaxed text-[#A9AB9F]">
+            Practice questions that come back when you are about to forget them,
+            plus a practice exam that adjusts to how you answer. Free. Sign in to
+            keep your progress.
+          </p>
+          <button onClick={onStudy} className="px-home-link mt-4">
+            Open the question bank
+          </button>
+        </div>
+      </section>
     </div>
   );
 }

@@ -26,7 +26,7 @@ export const DRUGS = {
     dose: 0.4,
     dosePerKg: 0.1,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     fx: {},
-    note: "Intranasal unit‑dose — layperson and EMR scope. Publicly available; ventilate first, titrate to RR."
+    note: "Intranasal unit‑dose: layperson and EMR scope. Publicly available; ventilate first, titrate to RR."
   },
   naloxone_im: {
     molecule: "naloxone",
@@ -36,7 +36,7 @@ export const DRUGS = {
     dose: 0.4,
     dosePerKg: 0.1,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     fx: {},
-    note: "Intramuscular auto‑injector — EMT scope."
+    note: "Intramuscular auto‑injector: EMT scope."
   },
   naloxone_iv: {
     molecule: "naloxone",
@@ -46,7 +46,7 @@ export const DRUGS = {
     dose: 0.4,
     dosePerKg: 0.1,   // mg/kg for a child (< 40 kg), capped at the adult dose above
     fx: {},
-    note: "Intravenous bolus — AEMT/Paramedic scope. Faster onset, shorter duration."
+    note: "Intravenous bolus: AEMT/Paramedic scope. Faster onset, shorter duration."
   },
 
   epiAuto: {
@@ -148,7 +148,7 @@ export const DRUGS = {
     // or arise from endogenous catecholamines the way real beta-2 activity does.
     fx: {},
     receptors: { beta2: 1.0 },
-    note: "β₂ agonist. National Scope: EMT. Expect tachycardia — that is the drug, not the patient."
+    note: "β₂ agonist. National Scope: EMT. Expect tachycardia: that is the drug, not the patient."
   },
 
   ipratropium: {
@@ -156,7 +156,7 @@ export const DRUGS = {
     name: "Ipratropium 0.5 mg", route: "NEB", lvl: 2,
     onset: 150, dur: 2400, max: 2,
     fx: { bronch: -0.25 },
-    note: "Anticholinergic — SYNERGISTIC with albuterol. Give them together, not instead."
+    note: "Anticholinergic: SYNERGISTIC with albuterol. Give them together, not instead."
   },
 
   epiIM: {
@@ -258,12 +258,12 @@ export const DRUGS = {
     // that window (onset through peak effect) is what a single scene needs.
     onset: 150, dur: 2400, max: 3,
     fx: { upperAirwayObstruction: -0.45 },
-    note: "Local alpha-1 mucosal vasoconstriction for stridor (croup, epiglottitis, inhalation injury). NOT a bronchodilator — does not treat lower-airway wheeze, and does not treat systemic anaphylaxis; give epiIM/epiAuto for that. Rebound swelling is real: this is a temporizing measure, not definitive airway management."
+    note: "Local alpha-1 mucosal vasoconstriction for stridor (croup, epiglottitis, inhalation injury). NOT a bronchodilator, does not treat lower-airway wheeze, and does not treat systemic anaphylaxis; give epiIM/epiAuto for that. Rebound swelling is real: this is a temporizing measure, not definitive airway management."
   },
 
   nitroOwn: {
     pkModel: "curve",
-    name: "Nitroglycerin — patient's own", route: "SL", lvl: 2,
+    name: "Nitroglycerin: patient's own", route: "SL", lvl: 2,
     onset: 45, dur: 360, max: 3,
     fx: { pain: -2 },                           // pain relief from coronary vasodilation
     receptors: { venodilation: 0.8, arteriolarDilation: 0.4 },
@@ -364,7 +364,7 @@ export const DRUGS = {
     onset: 60, dur: 5400, max: 8,
     naConc: 154,
     fx: { blood: 0.2, k: -0.125, ph: -10, coag: -3, temp: -0.15 },
-    note: "Permissive hypotension — smaller volume to limit clotting-factor dilution in a bleeding trauma patient."
+    note: "Permissive hypotension: smaller volume to limit clotting-factor dilution in a bleeding trauma patient."
   },
 
   d10: {
@@ -397,7 +397,7 @@ export const DRUGS = {
     // reversal of BB overdose is partial and temporary, not curative; see
     // metoprololOverdose's own resolve() text.
     receptors: { beta1: 0.3 },
-    note: "Useless without hepatic glycogen — cirrhosis, malnutrition."
+    note: "Useless without hepatic glycogen: cirrhosis, malnutrition."
   },
 
   fentanyl: {
@@ -492,7 +492,7 @@ export const DRUGS = {
     name: "Metoclopramide 10 mg", route: "IV/IM", lvl: 4,
     onset: 180, dur: 3600, max: 1,
     fx: { dystonia: 0.15 },
-    note: "D2-antagonist antiemetic. Push slowly — rapid IV administration raises the risk of an acute dystonic reaction."
+    note: "D2-antagonist antiemetic. Push slowly: rapid IV administration raises the risk of an acute dystonic reaction."
   },
 
   epiIV: {
@@ -502,7 +502,7 @@ export const DRUGS = {
     onset: 20, dur: 300, max: 3,
     dose: 1,
     dosePerKg: 0.01,   // mg/kg for a child (< 40 kg), capped at the adult dose above
-    note: "On the AEMT closed IV list — for ARREST. Benefit falls away after 3 doses."
+    note: "On the AEMT closed IV list, for ARREST. Benefit falls away after 3 doses."
   },
 
   /* ================================================================
@@ -536,7 +536,7 @@ export const DRUGS = {
     receptors: { beta1: 0.75, alpha: 0.45, beta2: 0.1 },
     indirectSympathomimetic: true,
     myocardialDepression: 0.25,
-    note: "The analgesic that RAISES HR and BP — unlike every opioid. Also a bronchodilator."
+    note: "The analgesic that RAISES HR and BP: unlike every opioid. Also a bronchodilator."
   },
 
   ketorolac: {
@@ -546,7 +546,7 @@ export const DRUGS = {
     onset: 300, dur: 3600, max: 1,
     fx: { pain: -4, coag: -10 },
     hold: (v) => v.coag < 70 && "Coagulopathic. Ketorolac inhibits platelets. Do not.",
-    note: "NSAID — analgesia with NO respiratory depression. Contraindicated in trauma and bleeding."
+    note: "NSAID: analgesia with NO respiratory depression. Contraindicated in trauma and bleeding."
   },
 
   acetaminophenIV: {
@@ -604,7 +604,7 @@ export const DRUGS = {
     fx: {},
     receptors: { arteriolarDilation: 0.25 },
     antiarrhythmic: { sodiumBlock: 0.35, potassiumBlock: 0.5, avSlowing: 0.3 },
-    note: "The repeat dose after the initial 300mg — TP 1210's own 450mg total ceiling, not a second full dose."
+    note: "The repeat dose after the initial 300mg: TP 1210's own 450mg total ceiling, not a second full dose."
   },
 
   lidocaine: {
@@ -640,7 +640,7 @@ export const DRUGS = {
     // The old 10/18 pair was fit on top of a central volume about 4x too small, which inflated every
     // concentration; with honest kinetics the thresholds sit where the literature puts them.
     toxicity: { seizureThreshold: 15, cardiacThreshold: 21 },                           // local anesthetic / antiarrhythmic, no receptor model needed
-    note: "Cumulative toxicity above ~3 mg/kg — seizures, cardiac depression."
+    note: "Cumulative toxicity above ~3 mg/kg: seizures, cardiac depression."
   },
 
   // QUEUE ITEM 62'S REMAINDER — hematoma block (local anesthetic nerve
@@ -767,7 +767,7 @@ export const DRUGS = {
     // endothelial uptake, adenosine deaminase); path volume from the injection site to
     // the heart; reference technique is a standard rapid flush (about 7 mL/s).
     transit: { halfLifeSec: 10, pathMl: { IV: 40, IO: 15 }, refFlushMlPerSec: 7 },
-    note: "Contraindicated in WPW+AF. Does NOT touch sinus tach. Warn them: it feels like dying. Rapid IV push, then a rapid saline flush immediately behind it — a slow push never reaches the AV node."
+    note: "Contraindicated in WPW+AF. Does NOT touch sinus tach. Warn them: it feels like dying. Rapid IV push, then a rapid saline flush immediately behind it: a slow push never reaches the AV node."
   },
 
   diltiazem: {
@@ -827,7 +827,7 @@ export const DRUGS = {
     // `effK`, not this receptor) — a small, real, same-direction nudge to
     // contractility/vascular tone on top of those, not a competing effect.
     receptors: { calciumChannel: 0.3 },
-    note: "GIVE FIRST. Stabilises the myocardium; does not lower K⁺. Precipitates with bicarb — FLUSH."
+    note: "GIVE FIRST. Stabilises the myocardium; does not lower K⁺. Precipitates with bicarb: FLUSH."
   },
 
   bicarb: {
@@ -1098,7 +1098,7 @@ export const DRUGS = {
     onset: 900, dur: 14400, max: 1,
     fx: {},
     antipsychotic: 0.7,
-    hold: (v) => v.rr < 10 && "Not awake enough to safely take an oral disintegrating tablet — this needs a cooperative, protected airway.",
+    hold: (v) => v.rr < 10 && "Not awake enough to safely take an oral disintegrating tablet; this needs a cooperative, protected airway.",
     note: "First-line for a cooperative agitated patient who can safely take an oral tablet. Not for a patient who cannot cooperate enough to take it."
   },
 
@@ -1355,7 +1355,7 @@ export const DRUGS = {
     // Pump form (mg/min): 40 mcg/min reproduces the standard 100 mcg push effect level, a typical 20 to 100 mcg/min infusion.
     infusion: { refPerMin: 0.04, tauMin: 1.5 },
     drip: true,
-    note: "Pure alpha. Raises pressure, DROPS heart rate — the one for tachycardic hypotension."
+    note: "Pure alpha. Raises pressure, DROPS heart rate: the one for tachycardic hypotension."
   },
 
   blood: {
@@ -1393,7 +1393,7 @@ export const DRUGS = {
     // ~25.5 and pH by a few hundredths — real, correctly signed,
     // clinically honest for a single unit.
     fx: { blood: 0.5, ph: 25, coag: 14, temp: -0.4 },  // volume, pH, clotting factors, cold
-    note: "Carries oxygen AND clotting factors. Warm it — cold blood worsens the lethal triad."
+    note: "Carries oxygen AND clotting factors. Warm it: cold blood worsens the lethal triad."
   },
 
   plasma: {
@@ -1473,7 +1473,7 @@ export const DRUGS = {
     // Was fx:{pain:-9}. Etomidate is a hypnotic with no analgesic action (bug S);
     // sedation comes from `sedative`, the SBP drop from arteriolarDilation.
     fx: {},
-    note: "RSI induction. Hemodynamically kind — which is why you reach for it in shock."
+    note: "RSI induction. Hemodynamically kind, which is why you reach for it in shock."
   },
 
   rocuronium: {

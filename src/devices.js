@@ -27,7 +27,7 @@ export const DEVICES={
   capno:{ name:"Capnography", attach:"Attach capnography (nasal / inline)", region:"head", tab:"assess",
     lvl:3, bag:"monitor", wave:"capno",
     reads:(v)=> ({"EtCO₂":`${v.etco2}`}) },
-  artline:{ name:"Arterial line", attach:"Arterial line — transduce", region:"armR", tab:"procedures",
+  artline:{ name:"Arterial line", attach:"Arterial line: transduce", region:"armR", tab:"procedures",
     lvl:4, bag:"monitor", wave:"art",
     reads:(v)=> ({"BP (R)":`${v.sbp}/${v.dbp}`}) },
   bpcuff:{ name:"BP cuff", attach:"Apply the BP cuff", region:"armR", tab:"assess",

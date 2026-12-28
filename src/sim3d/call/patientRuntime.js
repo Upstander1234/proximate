@@ -62,10 +62,24 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   // knows; with no scene they are, once they have arrived.
   let crewNear = true;
 
+  // Call speed: how many seconds the patient lives for each second on the player's clock.
+  // What is seen (breathing, retching) and the hands keep real time.
+  let speed = 1, sinceSqueeze = Infinity;
+  function setSpeed(x) {
+    const next = Number.isFinite(x) && x > 0 ? x : 1;
+    if (next === speed) return;
+    speed = next;
+    host?.set("speed", speed); // the 2D call steps this patient, at its own call speed
+  }
+
   function update(dt) {
     if (host) v = latest(); // the 2D call steps the engine and fires the scenario's events
     else if (sc.staging.startsAtArrival && s.onSceneAt == null) acc = 0;
-    else acc += dt;
+    else acc += dt * speed;
+    // The engine lets a squeeze of the bag lapse after 12 s of the patient's time. At a faster
+    // call speed that is less than 12 s of the player's, so it is held for their 12.
+    sinceSqueeze += dt;
+    if (speed > 1 && sinceSqueeze < 12) { const p = activePatient(s); if (p) p._bvmQualityAt = s.t; }
     while (acc >= STEP) {
       acc -= STEP;
       s.t = +(s.t + STEP).toFixed(3);
@@ -155,6 +169,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
   function bvm(volQ, rateQ, seal = 1) {
     const pat = activePatient(s);
     pat.bvmVolQ = volQ; pat.bvmRateQ = rateQ; pat._bvmQualityAt = s.t;
+    sinceSqueeze = 0;
     s.bvm = 1; s.done.bvm = 1;
     // The seal decides the oxygen fraction as well as the volume: what the mask is delivering now,
     // not what the bag holds. Handed over on the dose record, the way the hands-on oxygen
@@ -164,7 +179,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     if (bvmDose) bvmDose.fio2 = fio2;
     else bvmDose = giveDose(s, { id: "bvm", at: s.t, fio2 });
   }
-  function stopBvm() { dropDose((d) => d.id === "bvm"); bvmDose = null; }
+  function stopBvm() { sinceSqueeze = Infinity; dropDose((d) => d.id === "bvm"); bvmDose = null; }
 
   /**
    * Take a dose back off the patient. `s.doses` is only the record of what was given: pk.js builds
@@ -309,7 +324,7 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     state: s,
     get vitals() { return v; },
     get patient() { return activePatient(s); },
-    pres, update, rouse, pupils, bvm, stopBvm,
+    pres, update, setSpeed, rouse, pupils, bvm, stopBvm,
     adjunctIn, adjunctOut, suctionPass, suctionStimulus, jolted, oxygenOn, oxygenOff,
     /** Whether this patient tolerates the adjunct that just went in. The engine's call. */
     adjunctAttempt: (kind, detail) => applyAdjunctAttempt(activePatient(s), kind, detail),

@@ -1,0 +1,79 @@
+// index.js: hands-on trauma care in the 3D call. One object the call makes once the patient is in
+// the scene: it lists what can be done for the wounds the player can see, runs the close-ups and
+// draws the bleeding. It reads the patient and calls the 2D game's own procedures; nothing else.
+import { createCloseUp } from "./closeUp.js";
+import { createBlood } from "./blood.js";
+import { createPressureTool } from "./pressure.js";
+import { remeasure } from "./sites.js";
+import { bleedingWounds, packable, SITE_NAME } from "./rules.js";
+
+/**
+ * gate(item): why the thing cannot be done for want of its bag, or null (call/loadCarry.js ids).
+ * sceneUi: the feed, the call record, and whatever else has the player's hands.
+ */
+export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi, gate = () => null, signal }) {
+  const wounds = bleedingWounds(runtime.patient?._conditions);
+  const blood = createBlood({ scene, patient, wounds });
+  const closeUp = createCloseUp({ scene, canvas, handsOn, signal });
+  const tools = new Map();   // one per wound and kind, so a half-packed wound stays half packed
+  const done = new Set();    // "press:legR", "pack:legR"
+
+  /** Both hands are needed: let go of the head and set the mask down. */
+  function freeHands() {
+    sceneUi.freeHands?.();
+    if (sceneUi.bagging && !sceneUi.mask?.helping) sceneUi.mask.off();
+  }
+
+  function finish(kind, wound) {
+    const id = kind === "pack" ? "pack" : "directPressure";
+    done.add(`${kind}:${wound.loc}`);
+    runtime.give(id);
+    runtime.state.done[id] = 1;
+    sceneUi.record("procedure", { id, site: wound.loc });
+    blood.cover(wound.loc);
+    sceneUi.note(kind === "pack"
+      ? `The packed wound on the ${SITE_NAME[wound.loc]} stays dry under your hands.`
+      : `Blood stops coming through between your fingers.`);
+  }
+
+  function open(kind, wound) {
+    const key = `${kind}:${wound.loc}`;
+    let tool = tools.get(key);
+    if (!tool) {
+      tool = createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound) });
+      tools.set(key, tool);
+    }
+    freeHands();
+    remeasure(patient);
+    closeUp.open(tool);
+  }
+
+  function entries() {
+    return wounds.flatMap((w) => {
+      const where = SITE_NAME[w.loc] ?? w.loc;
+      if (done.has(`pack:${w.loc}`)) return [];
+      const out = [];
+      if (!done.has(`press:${w.loc}`)) out.push({ id: `trauma_press_${w.loc}`, label: `Press on the ${where} wound`, run: () => open("press", w) });
+      if (packable(w)) {
+        const why = gate("dressing");
+        out.push({ id: `trauma_pack_${w.loc}`, label: `Pack the ${where} wound`, ...(why ? { disabled: true, reason: why } : {}), run: () => open("pack", w) });
+      }
+      return out;
+    });
+  }
+
+  return {
+    /** Nodes for the patient's ring. Nothing is offered when there is nothing to treat. */
+    actions: () => (entries().length ? [{ id: "med_trauma", label: "Bleeding and trauma", children: entries }] : []),
+    get active() { return closeUp.active; },
+    update(dt) {
+      closeUp.update(dt);
+      blood.update(dt, { bleeding: runtime.patient?.activeBleedRate ?? 0, visible: patient.root.isEnabled() });
+      for (const t of tools.values()) if (t !== closeUp.tool) t.settle?.();
+    },
+    /** For checks: the wounds, the open tool and a way to open one. */
+    wounds, open, close: closeUp.end,
+    get tool() { return closeUp.tool; },
+    dispose() { closeUp.dispose(); for (const t of tools.values()) t.dispose(); blood.dispose(); },
+  };
+}

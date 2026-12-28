@@ -34,7 +34,7 @@ export default function SubmitQuestionForm({ user, initialLevel }) {
         <h1 className="text-3xl font-bold">Submit a Question</h1>
         <div className="rounded-xl border border-slate-800 bg-slate-900 p-5 text-sm text-slate-400">
           Sign in to submit a question for review. Every submission is manually reviewed by an admin before
-          it's usable by anyone — nothing you submit becomes live on its own.
+          it's usable by anyone, nothing you submit becomes live on its own.
         </div>
       </div>
     );
@@ -76,7 +76,7 @@ export default function SubmitQuestionForm({ user, initialLevel }) {
 
       {status === "done" ? (
         <div className="rounded-xl border border-emerald-700 bg-emerald-950/40 p-5 text-sm text-emerald-300">
-          Submitted — thank you. It's now pending admin review.
+          Submitted: thank you. It's now pending admin review.
           <button onClick={() => setStatus(null)} className="block mt-3 text-slate-300 underline underline-offset-4">
             Submit another
           </button>
@@ -191,7 +191,7 @@ export default function SubmitQuestionForm({ user, initialLevel }) {
 // ---------------------------------------------------------------------
 function MultipleChoiceFields({ draft, setDraft }) {
   return (
-    <Field label="Answer choices — select the correct one">
+    <Field label="Answer choices: select the correct one">
       <div className="space-y-2">
         {draft.choices.map((c, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -241,7 +241,7 @@ function MultipleResponseFields({ draft, setDraft }) {
   };
 
   return (
-    <Field label={`Answer choices — check every correct one (2 or 3 of ${draft.choices.length})`}>
+    <Field label={`Answer choices: check every correct one (2 or 3 of ${draft.choices.length})`}>
       <div className="space-y-2">
         {draft.choices.map((c, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -303,7 +303,7 @@ function BuildListFields({ draft, setDraft }) {
   };
 
   return (
-    <Field label="Steps, written in the CORRECT order (this is the answer key — the player sees them shuffled)">
+    <Field label="Steps, written in the CORRECT order (this is the answer key: the player sees them shuffled)">
       <div className="space-y-2">
         {draft.steps.map((s, i) => (
           <div key={i} className="flex items-center gap-2">
@@ -412,7 +412,7 @@ function DragDropFields({ draft, setDraft }) {
         </div>
       </Field>
 
-      <Field label="Items — each one assigned to its correct category">
+      <Field label="Items: each one assigned to its correct category">
         <div className="space-y-2">
           {draft.items.map((it, i) => (
             <div key={it.id} className="flex items-center gap-2">
@@ -513,7 +513,7 @@ function OptionsTableFields({ draft, setDraft }) {
         </div>
       </Field>
 
-      <Field label="Rows — each finding, with its correct classification">
+      <Field label="Rows: each finding, with its correct classification">
         <div className="space-y-2">
           {draft.rows.map((r, i) => (
             <div key={r.id} className="flex items-center gap-2">

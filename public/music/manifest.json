@@ -1,4 +1,175 @@
 {
   "note": "CC0 tracks only. Each entry: file (in this folder), title, artist, license, source (the page that states the license), use (radio, store, background). See src/assets/audio/music.md.",
-  "tracks": []
+  "tracks": [
+    {
+      "file": "holizna_fire_place.mp3",
+      "title": "Fire Place",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/winter-lofi/fire-place/",
+      "use": [
+        "store",
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_first_snow.mp3",
+      "title": "First Snow",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/winter-lofi/first-snowmp3/",
+      "use": [
+        "store",
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_snow_drift.mp3",
+      "title": "Snow Drift",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/winter-lofi/snow-drift/",
+      "use": [
+        "store",
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_winter_blues.mp3",
+      "title": "Winter Blues",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/winter-lofi/winter-blues/",
+      "use": [
+        "store",
+        "background"
+      ]
+    },
+    {
+      "file": "holizna_50_over_the_speed_limit.mp3",
+      "title": "50 Over The Speed Limit",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/50-over-the-speed-limit/",
+      "use": [
+        "radio"
+      ]
+    },
+    {
+      "file": "holizna_a_small_town_on_pluto.mp3",
+      "title": "A Small Town On Pluto",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/a-small-town-on-pluto-1/",
+      "use": [
+        "radio",
+        "store"
+      ]
+    },
+    {
+      "file": "holizna_bouncing.mp3",
+      "title": "Bouncing",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/bouncing/",
+      "use": [
+        "radio",
+        "store"
+      ]
+    },
+    {
+      "file": "holizna_day_dreams.mp3",
+      "title": "Day Dreams",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/day-dreams/",
+      "use": [
+        "radio",
+        "store"
+      ]
+    },
+    {
+      "file": "holizna_dear_mr_super_computer.mp3",
+      "title": "Dear Mr Super Computer",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/dear-mr-super-computer/",
+      "use": [
+        "radio"
+      ]
+    },
+    {
+      "file": "holizna_drama.mp3",
+      "title": "Drama",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/drama/",
+      "use": [
+        "radio"
+      ]
+    },
+    {
+      "file": "holizna_funky_pop.mp3",
+      "title": "Funky Pop",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/funky-pop/",
+      "use": [
+        "radio",
+        "store"
+      ]
+    },
+    {
+      "file": "holizna_happy_dance.mp3",
+      "title": "Happy Dance",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/happy-dance-2/",
+      "use": [
+        "radio",
+        "store"
+      ]
+    },
+    {
+      "file": "holizna_love_love_love.mp3",
+      "title": "Love Love Love",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/love-love-love/",
+      "use": [
+        "radio",
+        "store"
+      ]
+    },
+    {
+      "file": "holizna_retro_soundtrack.mp3",
+      "title": "Retro Soundtrack",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/retro-soundtrack/",
+      "use": [
+        "radio"
+      ]
+    },
+    {
+      "file": "holizna_retro_synths.mp3",
+      "title": "Retro Synths",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/retro-synths/",
+      "use": [
+        "radio"
+      ]
+    },
+    {
+      "file": "holizna_transcendental_earth_people.mp3",
+      "title": "Transcendental Earth People",
+      "artist": "Holizna",
+      "license": "CC0 1.0",
+      "source": "https://freemusicarchive.org/music/holiznacc0/power-pop/transcendental-earth-people/",
+      "use": [
+        "radio"
+      ]
+    }
+  ]
 }

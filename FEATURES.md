@@ -7,6 +7,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## 3D call
 
+- A shift starts on foot in EMS Station 1, picked from the city map: day room, bunks, the ambulance in the bay, and 90 seconds to look round before the tones drop.
 - One call from dispatch to chart: drive with lights and siren (or let the partner drive), walk in, assess, treat, carry the cot, transport, hand off, debrief.
 - Dispatch lines give what the caller saw or was told without naming the diagnosis (2D and 3D). Known conditions come out in the history.
 - 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
@@ -24,6 +25,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
+- Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - Skin, head to toe and breath sound findings, including the back of the chest.
 - Heart and lung sounds through the stethoscope on the 3D call: every lung field and four heart spots, at the patient's own heart and breathing rate.
 - A monitor for ECG, oxygen saturation and cuff pressure.
@@ -46,6 +48,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The debrief and shift review report oxygen saturation only when an oximeter read it (2D and 3D). It still counts toward stability.
 
 ### Menu and controls
+- Weather in settings (clear, rain, fog, snow, heat): the sky and light change, fog shortens the view, rain and snow fall outdoors, rain can be heard, the truck grips less on a wet or snowy road and a partner at the wheel drives slower.
+- Call speed in settings (0.5x to 4x): how fast the patient changes. Walking and driving keep their own pace.
 - A game controller on desktop does the whole 3D game: walk, look, drive (right trigger gas, left trigger brake and reverse), the interaction menu, close-up hand work, pause and the 3D menus. Typing and the 2D controls panel still need the mouse and keyboard. The pause menu lists the buttons once a controller is connected. Checked with a simulated controller, not yet a real one.
 - Hold-key interaction menu grouped by task, which returns after each action with that entry marked. A tap of the key puts it away; holding it takes the next one.
 - Mouse turns you, Option or Alt looks around freely. Looking down or back shows your body, never your own head from inside.
@@ -101,9 +105,11 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The Zero-To-Hero volunteer_rescue story screen has a modeled 3D room (two-bay station and wing with glowing open bays, vans, flagpole, lamp post, trees).
 - The Zero-To-Hero station_dusk story screen has a modeled 3D room (three-bay flat-roofed station with a glowing open bay, parked ambulance, wet street, lamp post and trees).
 
-- The site opens straight into the 3D game, with the question bank and sign-in on its menu. The old 2D home page is still at `?2d` on the web address for what 3D does not have yet.
+- The site opens straight into the 3D game, with the question bank and sign-in on its menu. The old 2D game is still at `?2d` on the web address for what 3D does not have yet.
 - The Zero-To-Hero arrived_street story screen has a modeled 3D room (two-story house with porch and gable roof, curb-side ambulance van, cot on the lawn, trees and fence).
 - The Zero-To-Hero response_windshield story screen has a modeled 3D room (ambulance cab (dash, wheel, pillars, headliner) looking down a 12 m avenue with traffic, lamps, trees and the lead ambulance).
+- The Zero-To-Hero campus_map story screen has a modeled 3D room (aerial campus diorama: two-story brick halls, quad lawn, student center, dorm, two parking lots with marked stalls and cars, cross street).
+- The Zero-To-Hero town_map story screen has a modeled 3D room (aerial town diorama: 12 m street grid with 70 x 55 m blocks, mid-rise brick and cream buildings, stadium, pond, training center with ambulance, trees and cars).
 
 ## 3D world
 
@@ -142,11 +148,13 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Every story location has a place in the city.
 - Northwood Motors and Riverside Cycles are 3D rooms: click a car or bike to look it over, then buy, finance or sell it there.
 - The garage is a 3D room at your apartment: your own car and bike stand in it, and a board on the wall shows the license, passes, parking tickets and car loan.
+- PATROL calls happen at student houses by University Hill, a different one from page to page, and the county crew takes over even when a tree or parked car holds their truck short.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
 - One save shared with the 2D game, and a written review after a shift.
 - The phone, shops, car dealer, garage, job and course boards and story minigames open over the 3D city on the same save (the 2D screens for now).
 - Story screens at the diner, coffee shop, grocery and library show a modeled 3D room behind them.
 - A new story can start at the opening chapters from the 3D menu, and a story saved partway through them continues there.
+- Getting dressed and clothes shopping are 3D: your own body in the bedroom, the thrift store or the mall, clothes on rails that you click to put on or try on, then buy. Shopping online keeps the same room with its order list.
 
 ## 2D game
 
@@ -182,5 +190,6 @@ automated tests or still renders, not yet played in a browser or on a phone.
 
 ## Repo
 
+- Player-facing text outside the physiology engine uses plain punctuation instead of em dashes.
 - Stray files removed from the top of the repo (old `CLAUDE.md` backup, one-off scripts, lint output, `temp/`).
 - The full 3D call check (`tools/browser/verifyCallLoop.mjs`) passes from dispatch to the filed care report, and the partner steers correctly on a slow or fast-forwarded frame.

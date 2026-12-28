@@ -99,15 +99,15 @@ export const LIB=[
       const angioedema=v.angioedema??0;
       if(urticaria>0.15&&angioedema>0.2) return {say:`Raised, red welts scattered across the skin, and ${patientPron(s).poss} lips and tongue are visibly swollen.`,kind:"crit",
         find:`Skin: urticaria present, angioedema (lips/tongue) present${angioedema>0.4?", severe":""}.`};
-      if(urticaria>0.15) return {say:"Raised, red welts scattered across the skin — hives. Warm, no swelling of the lips, tongue or airway.",kind:"warn",
+      if(urticaria>0.15) return {say:"Raised, red welts scattered across the skin: hives. Warm, no swelling of the lips, tongue or airway.",kind:"warn",
         find:`Skin: urticaria present (no angioedema)${urticaria>0.4?", diffuse":""}.`};
       if(angioedema>0.2) return {say:`No hives, but ${patientPron(s).poss} lips and tongue are visibly swollen.`,kind:"crit",
         find:`Skin: no urticaria, angioedema (lips/tongue) present${angioedema>0.4?", severe":""}.`};
       if(hypotensive&&warmShock) return {say:"Warm. Flushed, even. Not what you'd expect from a pressure this low.",kind:"warn",
-        find:"Skin: warm, flushed despite hypotension — distributive (warm) shock."};
+        find:"Skin: warm, flushed despite hypotension, distributive (warm) shock."};
       if(hypotensive) return {say:"Gray. Cool. Wringing wet.",kind:"warn",find:"Skin: gray, cool, diaphoretic."};
-      if(cool) return {say:"Cool and clammy to the touch — pale, a little damp. Blood pressure's not showing it yet.",kind:"warn",
-        find:"Skin: cool, clammy, pale — early compensated-shock sign, sbp still normal."};
+      if(cool) return {say:"Cool and clammy to the touch: pale, a little damp. Blood pressure's not showing it yet.",kind:"warn",
+        find:"Skin: cool, clammy, pale, early compensated-shock sign, sbp still normal."};
       if(painDiaphoretic) return {say:"Pale, almost gray, and sweaty. Cool to the touch.",kind:"warn",
         find:"Skin: pale, diaphoretic with a normal pressure (pain-driven sympathetic response)."};
       return {say:"Warm, dry.",kind:"obs",find:null};}},
@@ -115,7 +115,7 @@ export const LIB=[
     run:(s,v)=>{const c=cyan(v.spo2);
       return {say:c==="none"?"No cyanosis.":`${c[0].toUpperCase()+c.slice(1)} cyanosis.`,
         kind:c==="none"?"obs":c==="severe"?"crit":"warn",find:c==="none"?null:`Cyanosis: ${c}.`,
-        evid:(c==="severe"||c==="mild")?`${c} cyanosis — hypoxic, and you did not need a machine to see it.`:null};}},
+        evid:(c==="severe"||c==="mild")?`${c} cyanosis: hypoxic, and you did not need a machine to see it.`:null};}},
   {id:"pupils",region:"head",tab:"assess",label:"Pupils",gerund:"Checking pupils",cost:10,lvl:0,pocket:"penlight",probe:"pupils",
     // Was a hardcoded "Equal, reactive" on every patient, including severe TBI
     // scenarios that never bothered to override probes.pupils. Reads the same
@@ -176,18 +176,18 @@ export const LIB=[
     // positive-screen wording, which would misrepresent the actual exam.
     run:(s)=>{const pat=s.patient,w=pat?.strokeWeakness||0,side=pat?.strokeSide,aphasia=!!pat?.strokeAphasia;
       const dystonia=pat?.dystonia||0;
-      if(dystonia>0.3) return {say:"No arm drift or facial droop — but the neck is twisted hard to one side and won't release, jaw forced open, eyes deviated upward. Not a stroke pattern.",kind:"crit",
-        find:`Stroke screen: negative for FAST (no drift/droop), but sustained dystonic spasm present (neck/jaw/eye deviation) — a real stroke mimic, not CVA.`,
-        evid:"Involuntary sustained head/neck/face spasm with a NEGATIVE FAST screen is the classic acute dystonic reaction pattern, not a stroke — ask about any antiemetic/antipsychotic given recently and treat with diphenhydramine, not a stroke activation."};
+      if(dystonia>0.3) return {say:"No arm drift or facial droop, but the neck is twisted hard to one side and won't release, jaw forced open, eyes deviated upward. Not a stroke pattern.",kind:"crit",
+        find:`Stroke screen: negative for FAST (no drift/droop), but sustained dystonic spasm present (neck/jaw/eye deviation), a real stroke mimic, not CVA.`,
+        evid:"Involuntary sustained head/neck/face spasm with a NEGATIVE FAST screen is the classic acute dystonic reaction pattern, not a stroke: ask about any antiemetic/antipsychotic given recently and treat with diphenhydramine, not a stroke activation."};
       if(w<0.15) return {say:"Face symmetric, no droop. Both arms hold steady, no drift. Speech clear.",
-        find:"FAST: negative — no facial droop, arm drift, or speech deficit."};
+        find:"FAST: negative, no facial droop, arm drift, or speech deficit."};
       const armPart=w>=0.5?`the ${side||"affected"} arm drifts all the way down and can't be held up against gravity`
         :`the ${side||"affected"} arm drifts and settles lower than the other side, weaker but not collapsed`;
       const facePart=w>=0.4?" One side of the face droops, flat at the corner of the mouth.":"";
       const speechPart=aphasia?" Speech is slurred, garbled, or the words don't come at all.":"";
       return {say:`Positive.${facePart} Raised together, ${armPart}.${speechPart}`,kind:"crit",
-        find:`FAST: positive — ${side||"unilateral"} arm drift/weakness (${Math.round(w*100)}%)${w>=0.4?", facial droop":""}${aphasia?", speech deficit":""}.`,
-        evid:"A positive FAST/Cincinnati stroke screen — time of last known well and rapid transport to a stroke-capable facility are the priority; there is no field-reversible treatment for the deficit itself."};}},
+        find:`FAST: positive: ${side||"unilateral"} arm drift/weakness (${Math.round(w*100)}%)${w>=0.4?", facial droop":""}${aphasia?", speech deficit":""}.`,
+        evid:"A positive FAST/Cincinnati stroke screen, time of last known well and rapid transport to a stroke-capable facility are the priority; there is no field-reversible treatment for the deficit itself."};}},
   {id:"airwayLook",region:"head",tab:"assess",label:"Look in the airway",gerund:"Inspecting the airway",cost:10,lvl:0,probe:"airwayLook",
     // Reads the live airway fluid (pat.airwayFluid: secretions, vomit, blood,
     // aspirated water) and failed-laryngoscopy trauma instead of a fixed string.
@@ -236,9 +236,9 @@ export const LIB=[
     // first: muffled > gallop > irregular > rate > normal.
     run:(s,v)=>{const pat=s.patient;
       if((pat?.pericardialEffusion||0)>0.3) return {say:"Distant. Muffled. Hard to make out even with the bell.",kind:"crit",
-        find:"Heart sounds muffled/distant.",evid:"Muffled heart sounds — with JVD and hypotension, that is Beck's triad for tamponade."};
-      if(v.edema>0.3) return {say:"Rapid, with a soft extra sound right after S2 — a gallop.",kind:"warn",
-        find:"S3 gallop present.",evid:"S3 gallop — volume overload, a failing ventricle."};
+        find:"Heart sounds muffled/distant.",evid:"Muffled heart sounds, with JVD and hypotension, that is Beck's triad for tamponade."};
+      if(v.edema>0.3) return {say:"Rapid, with a soft extra sound right after S2: a gallop.",kind:"warn",
+        find:"S3 gallop present.",evid:"S3 gallop: volume overload, a failing ventricle."};
       if(v.rhythm==="afib") return {say:"Irregular. No two beats quite the same distance apart.",kind:"warn",find:"Heart sounds irregularly irregular."};
       if(v.ecg==="sinusPVC"||v.ecg==="sinusPAC") return {say:"Mostly regular, with the occasional early beat that breaks the pattern.",kind:"obs",find:"Occasional ectopic beats on auscultation."};
       return {say:v.hr>100?"Rapid, regular, no murmurs or rubs.":v.hr<60?"Slow, regular, no murmurs or rubs.":"Regular rate and rhythm. No murmurs, rubs, or gallops.",
@@ -249,7 +249,7 @@ export const LIB=[
     // heard: absent or diminished breath sounds (pneumothorax), dullness (effusion or
     // hemothorax), crackles (edema, aspiration), wheeze, rhonchi.
     run:(s,v)=>{const pat=s.patient;
-      if(s.aspirated) return {say:"Coarse and wet at the right base. You did that.",kind:"crit",find:"Coarse crackles R base — aspiration."};
+      if(s.aspirated) return {say:"Coarse and wet at the right base. You did that.",kind:"crit",find:"Coarse crackles R base: aspiration."};
       const R=sideFinding(pat,v,"R",s), L=sideFinding(pat,v,"L",s);
       if(R==="clear"&&L==="clear") return {say:"Clear and equal.",kind:"obs",find:"Lungs clear."};
       const W={clear:"clear",wheeze:"wheezes",crackles:"crackles",rhonchi:"rhonchi",diminished:"diminished breath sounds",absent:"absent breath sounds",dull:"dull and reduced at the base",none:"no breath sounds"};
@@ -260,7 +260,7 @@ export const LIB=[
     // The say line reports what was counted; interpretation lives in evid/find.
     run:(s,v)=>({say:`${v.rr} a minute.`,
       kind:v.rr<8?"crit":v.rr>24?"warn":"obs",find:`RR ${v.rr}.`,meas:{RR:`${v.rr}`},
-      evid:v.rr<8?"RR 8 with decreased LOC — respiratory failure. Positive pressure ventilation is indicated.":null})},
+      evid:v.rr<8?"RR 8 with decreased LOC: respiratory failure. Positive pressure ventilation is indicated.":null})},
   {id:"palp",region:"abdo",tab:"assess",label:"Palpate four quadrants",gerund:"Palpating abdomen",cost:25,lvl:1,probe:"abdo",
     // Hepatic congestion (queue item 1, Phase 3): a real, global-vitals-based
     // finding, NOT the localized-trauma-pain misattribution this action's own
@@ -273,7 +273,7 @@ export const LIB=[
     // Scenario overrides (18 real ones exist) still win, since this only
     // fires when no probes.abdo override applies.
     run:(s)=>{const cvp=s.patient?.cvp??4;
-      if(cvp>12) return {say:"Liver edge palpable well below the costal margin, firm, and tender. Positive hepatojugular reflux.",kind:"warn",find:"Hepatomegaly, RUQ tenderness — hepatic congestion."};
+      if(cvp>12) return {say:"Liver edge palpable well below the costal margin, firm, and tender. Positive hepatojugular reflux.",kind:"warn",find:"Hepatomegaly, RUQ tenderness: hepatic congestion."};
       if(cvp>8) return {say:"Mild fullness and tenderness in the right upper quadrant.",kind:"obs",find:"Mild RUQ tenderness."};
       return {say:"Soft. Non-tender.",find:"Abdomen soft."};}},
   // Fetal heart tones (queue item V2-28, scoped slice) — a real Doppler
@@ -288,24 +288,24 @@ export const LIB=[
     show:(g)=>g.patient?.sex==="female"&&(g.patient?.ageProfile?.age??30)>=12&&(g.patient?.ageProfile?.age??30)<=55,
     run:(s)=>{
       const preg=s.patient?._pregnancy;
-      if(!preg) return {say:"No fetus to assess — patient is not pregnant.",find:"N/A — not pregnant."};
-      if(preg.delivered) return {say:"The baby has already been delivered.",find:"N/A — already delivered."};
+      if(!preg) return {say:"No fetus to assess: patient is not pregnant.",find:"N/A, not pregnant."};
+      if(preg.delivered) return {say:"The baby has already been delivered.",find:"N/A: already delivered."};
       const fhr=Math.round(s.patient.fetalHR??140);
       if(fhr<110) return {say:`${fhr} beats per minute.`,kind:"warn",
-        find:`Fetal HR ${fhr} — sustained bradycardia.`,
-        evid:"Fetal bradycardia (<110 bpm) — a real sign of fetal distress from reduced placental perfusion. Position, oxygenate, transport."};
+        find:`Fetal HR ${fhr}: sustained bradycardia.`,
+        evid:"Fetal bradycardia (<110 bpm): a real sign of fetal distress from reduced placental perfusion. Position, oxygenate, transport."};
       return {say:`${fhr} beats per minute.`,find:`Fetal HR ${fhr}.`};
     }},
   {id:"bpR",region:"armR",tab:"assess",label:"Blood pressure, RIGHT arm",gerund:"Right-arm pressure",cost:25,lvl:1,
     run:(s,v)=>{const d=Math.abs(v.sbp-v.sbpL),o={meas:{"BP (R)":`${v.sbp}/${v.dbp}`}};
       if(s.vitals["BP (L)"]&&d>=20){o.evid=`Systolic differential of ${d} mmHg between arms.`;
-        o.find=`BP differential ${d} mmHg.`;o.say=`${v.sbp} here — nothing like the other side.`;o.kind="warn";}
+        o.find=`BP differential ${d} mmHg.`;o.say=`${v.sbp} here, nothing like the other side.`;o.kind="warn";}
       else o.say=`${v.sbp}/${v.dbp} on the right.`;
       return o;}},
   {id:"radR",region:"armR",tab:"assess",label:"Radial pulse, right",gerund:"Right radial",cost:15,lvl:0,
     run:(s,v)=>v.sbp>=LIM.sbpRadial?{say:`Present. ${v.hr}.`,meas:{HR:`${v.hr}`}}
-      :{say:"You cannot find it. A radial needs about 90 systolic to be felt. Its ABSENCE is a finding — go central.",kind:"warn",
-        evid:"Radial absent, carotid present — hypoperfusion, SBP under 90."}},
+      :{say:"You cannot find it. A radial needs about 90 systolic to be felt. Its ABSENCE is a finding: go central.",kind:"warn",
+        evid:"Radial absent, carotid present: hypoperfusion, SBP under 90."}},
   // The old "pulseox" quick-action here read v.spo2 instantly with no device
   // actually attached — a decorative shortcut around the real attach_pulseox
   // -> DeviceMinigame -> s.devices.pulseox path (devices.js), which is the
@@ -346,12 +346,12 @@ export const LIB=[
     // PaO2/FiO2 ratio ARDS is actually staged on).
     run:(s,v)=>{
       if (v._fio2 < 0.8) return {say:"Not on sustained high-flow oxygen. Nothing to compare yet.",kind:"obs"};
-      if (v._roomAirPao2 == null) return {say:"No room-air baseline on record — this patient was never seen on room air, so there is nothing to compare against.",kind:"obs"};
+      if (v._roomAirPao2 == null) return {say:"No room-air baseline on record; this patient was never seen on room air, so there is nothing to compare against.",kind:"obs"};
       const delta = v._o2TestDelta;
       if (delta == null) return {say:"No comparison yet.",kind:"obs"};
       if (delta < 150) return {say:`Blood oxygen barely moved on sustained high-flow oxygen (room-air baseline ~${Math.round(v._roomAirPao2)} mmHg, now ~${v._pao2} mmHg).`,
           kind:"warn",find:`O2 test: refractory (ΔPaO2 ${delta.toFixed(0)} mmHg).`,
-          evid:"Refractory to supplemental oxygen — a real, positive shunt finding, not a hypoventilation problem."};
+          evid:"Refractory to supplemental oxygen: a real, positive shunt finding, not a hypoventilation problem."};
       return {say:`Blood oxygen genuinely improved on sustained high-flow oxygen (room-air baseline ~${Math.round(v._roomAirPao2)} mmHg, now ~${v._pao2} mmHg).`,
         kind:"obs",find:`O2 test: responsive (ΔPaO2 +${delta.toFixed(0)} mmHg).`};
     }},
@@ -383,7 +383,7 @@ export const LIB=[
     // mechanical fact a distal-pulse exam actually tests for.
     run:(s,v)=>{
       const legDO2=s.patient?.limbDO2?.legL??1;
-      if(legDO2<0.3) return {say:"Can't find it. Cold below the point of pain. No pedal, no popliteal.",kind:"crit",find:"Pedal pulse absent — left leg."};
+      if(legDO2<0.3) return {say:"Can't find it. Cold below the point of pain. No pedal, no popliteal.",kind:"crit",find:"Pedal pulse absent: left leg."};
       return v.sbp>=LIM.sbpRadial+10?{say:"Present. Calf soft.",find:"Pedal pulse present."}
         :{say:"Can't find it. The radial pulse is still there.",kind:"warn",find:"Pedal pulse absent."};
     }},
@@ -394,9 +394,9 @@ export const LIB=[
     // parity, same fix shape as F20's earlier probe-key gaps.
     run:(s,v)=>{
       const legDO2=s.patient?.limbDO2?.legR??1;
-      if(legDO2<0.3) return {say:"Can't find it. Cold below the point of pain. No pedal, no popliteal.",kind:"crit",find:"Pedal pulse absent — right leg."};
+      if(legDO2<0.3) return {say:"Can't find it. Cold below the point of pain. No pedal, no popliteal.",kind:"crit",find:"Pedal pulse absent: right leg."};
       return v.sbp>=LIM.sbpRadial+10?{say:"Present, equal to the left.",find:"Pedal pulse present."}
-        :{say:"Can't find it here either — symmetric, at least.",kind:"warn",find:"Pedal pulse absent."};
+        :{say:"Can't find it here either: symmetric, at least.",kind:"warn",find:"Pedal pulse absent."};
     }},
   // Quick primary-survey check — "is he breathing at all," not a timed rate
   // count (that's countRespirations, torso, below — same A-then-B ordering
@@ -429,13 +429,13 @@ export const LIB=[
   {id:"breathingCheck",region:"head",tab:"assess",label:"Check breathing (present/absent, odor)",gerund:"Checking breathing",cost:2,lvl:0,probe:"breathOdor",
     run:(s,v)=>{
       if(v.rr<1) return {say:"Nothing. No chest rise, no air movement.",kind:"crit",
-        find:"Apneic — not breathing.",evid:"Patient is apneic. Ventilate now."};
+        find:"Apneic: not breathing.",evid:"Patient is apneic. Ventilate now."};
       const gap=s.patient?.anionGap??12;
-      if(gap>16) return {say:"Breathing. A sweet, fruity smell on the breath — ketones.",kind:"warn",
-        find:"Breathing present. Ketotic (fruity/acetone) breath odor.",evid:"Fruity breath odor with an elevated anion gap — ketoacidosis."};
+      if(gap>16) return {say:"Breathing. A sweet, fruity smell on the breath: ketones.",kind:"warn",
+        find:"Breathing present. Ketotic (fruity/acetone) breath odor.",evid:"Fruity breath odor with an elevated anion gap: ketoacidosis."};
       const bun=s.patient?.bun??12;
       if(bun>60) return {say:"Breathing. An ammonia-like, urine-like smell on the breath.",kind:"warn",
-        find:"Breathing present. Uremic (ammonia) breath odor.",evid:"Uremic fetor — suggests significant renal failure/azotemia."};
+        find:"Breathing present. Uremic (ammonia) breath odor.",evid:"Uremic fetor: suggests significant renal failure/azotemia."};
       return {say:"Breathing. No unusual odor.",find:"Breathing present. Breath odor unremarkable."};}},
   // Renamed from "checkBreathing" — this is the timed rate/depth/effort
   // count; odor moved to the new head action above, where breath is
@@ -458,18 +458,18 @@ export const LIB=[
       const warmShock=(s.patient?.vasodilation??0)>0.15;
       const shocky=(v.sbp<LIM.sbpShock||v.hr===0)&&!warmShock;
       const delayed=!shocky&&!warmShock&&skinDO2<0.65; // 0.78 sat on the resting value; see the skin action
-      if(shocky) return {say:"The color crawls back — past four seconds. Poor peripheral perfusion.",kind:"warn",
-        find:"Cap refill >4s — poor perfusion.",evid:"Delayed capillary refill (>4s) — peripheral hypoperfusion."};
-      if(delayed) return {say:"Two, three seconds — a little sluggish. Not brisk, not alarming yet.",kind:"warn",
-        find:"Cap refill 2-4s — early peripheral vasoconstriction, sbp still normal.",
-        evid:"Mildly delayed capillary refill with a normal blood pressure — compensated, not decompensated."};
+      if(shocky) return {say:"The color crawls back: past four seconds. Poor peripheral perfusion.",kind:"warn",
+        find:"Cap refill >4s: poor perfusion.",evid:"Delayed capillary refill (>4s): peripheral hypoperfusion."};
+      if(delayed) return {say:"Two, three seconds: a little sluggish. Not brisk, not alarming yet.",kind:"warn",
+        find:"Cap refill 2-4s: early peripheral vasoconstriction, sbp still normal.",
+        evid:"Mildly delayed capillary refill with a normal blood pressure: compensated, not decompensated."};
       // A warm-shock (distributive) patient can be genuinely hypotensive
       // and still refill briskly, or even faster than normal early on
       // (vasodilation) -- confirmed by reading pat.vasodilation directly
       // rather than guessed; a brisk refill with a low sbp is itself a real
       // finding worth distinguishing from ordinary "everything's fine".
-      if(warmShock&&(v.sbp<LIM.sbpShock||v.hr===0)) return {say:"Brisk — almost too brisk. Doesn't match a pressure this low.",kind:"warn",
-        find:"Cap refill brisk despite hypotension — distributive (warm) shock, not hypovolemic.",evid:null};
+      if(warmShock&&(v.sbp<LIM.sbpShock||v.hr===0)) return {say:"Brisk: almost too brisk. Doesn't match a pressure this low.",kind:"warn",
+        find:"Cap refill brisk despite hypotension: distributive (warm) shock, not hypovolemic.",evid:null};
       return {say:"Color returns in under two seconds. Brisk.",kind:"obs",find:"Cap refill <2s.",evid:null};}},
   // F20b: severePreeclampsia declared a probes.neuro finding (hyperreflexia
   // with ankle clonus — a real severe-feature teaching point) that no action
@@ -506,16 +506,16 @@ export const LIB=[
       // intermittent/inducible clonus.
       const rigidity=s.patient?.nmsRigidity||0;
       if(rigidity>=0.7) return {say:"Rigid. Whole limb moves as one stiff unit through the full range, no give anywhere, no beating, doesn't relax when you stop pushing.",kind:"crit",
-        find:"Sustained, uniform lead-pipe rigidity — no clonus. Neuroleptic malignant syndrome.",evid:"Lead-pipe rigidity, sustained and uniform through passive range, with no clonus and no relaxation between passes — NMS, not serotonin toxicity."};
+        find:"Sustained, uniform lead-pipe rigidity: no clonus. Neuroleptic malignant syndrome.",evid:"Lead-pipe rigidity, sustained and uniform through passive range, with no clonus and no relaxation between passes: NMS, not serotonin toxicity."};
       if(rigidity>=0.35) return {say:"Increased tone throughout, stiffer than normal, but no beating, no clonus.",kind:"warn",
-        find:"Early sustained rigidity, no clonus.",evid:"A uniform increase in resting tone with no clonus — early lead-pipe rigidity."};
+        find:"Early sustained rigidity, no clonus.",evid:"A uniform increase in resting tone with no clonus: early lead-pipe rigidity."};
       if(clonus>=0.7) return {say:"Sustained clonus at both ankles, worse than the wrists. Hyperreflexic throughout, more so in the legs than the arms.",kind:"crit",
-        find:"Sustained inducible clonus, hyperreflexia — worse in the lower extremities. Serotonin syndrome.",evid:"Clonus and hyperreflexia, more pronounced in the legs than the arms — classic serotonin toxicity, not a dystonic reaction."};
+        find:"Sustained inducible clonus, hyperreflexia: worse in the lower extremities. Serotonin syndrome.",evid:"Clonus and hyperreflexia, more pronounced in the legs than the arms: classic serotonin toxicity, not a dystonic reaction."};
       if(clonus>=0.35) return {say:"A few beats of clonus at the ankle. Reflexes brisk, legs more than arms.",kind:"warn",
         find:"Inducible clonus and hyperreflexia, lower extremities more than upper.",evid:"Early clonus and hyperreflexia, lower extremities worse than upper."};
       if(tox>=0.6) return {say:"Nothing. No patellar reflex at all.",kind:"crit",
-        find:"DTRs absent — magnesium toxicity.",evid:"Absent deep tendon reflexes on a magnesium infusion — stop it and reassess before the next sign is respiratory depression."};
-      if(tox>=0.25) return {say:"Diminished. Barely there on the patella.",kind:"warn",find:"DTRs diminished — early magnesium toxicity."};
+        find:"DTRs absent: magnesium toxicity.",evid:"Absent deep tendon reflexes on a magnesium infusion; stop it and reassess before the next sign is respiratory depression."};
+      if(tox>=0.25) return {say:"Diminished. Barely there on the patella.",kind:"warn",find:"DTRs diminished: early magnesium toxicity."};
       return {say:"Reflexes 2+, symmetric. No clonus.",find:"DTRs 2+ symmetric, no clonus."};}},
   // Queue item V2-9 (thirst, generalized): pat.thirstDrive (renal.js) is a
   // real, osmolality-plus-effective-circulating-volume-derived 0-1 signal
@@ -525,10 +525,10 @@ export const LIB=[
   // already uses for the same case.
   {id:"askThirst",region:"head",tab:"assess",label:"Ask if thirsty",gerund:"Asking about thirst",cost:2,lvl:0,
     run:(s,v)=>{
-      if(v._cons&&v._cons!=="awake") return {say:"No response.",find:"Cannot assess thirst — not responsive enough to ask."};
+      if(v._cons&&v._cons!=="awake") return {say:"No response.",find:"Cannot assess thirst, not responsive enough to ask."};
       const thirst=s.patient?.thirstDrive??0;
       if(thirst>=0.5) return {say:"\"I'm so thirsty. Can I have some water?\"",kind:"obs",
-        find:"Reports significant thirst.",evid:"Patient reports marked thirst — consistent with dehydration/hyperosmolar state."};
+        find:"Reports significant thirst.",evid:"Patient reports marked thirst: consistent with dehydration/hyperosmolar state."};
       if(thirst>=0.15) return {say:"\"A little thirsty, I guess.\"",find:"Reports mild thirst."};
       return {say:"\"No, not really.\"",find:"Denies thirst."};}},
 ];

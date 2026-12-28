@@ -47,3 +47,5 @@ and falls back to the 2D picture when it returns null.
 | station_dusk | station_dusk.glb | first pass: three-bay flat-roofed station with a glowing open bay, parked ambulance, wet street, lamp post and trees |
 | arrived_street | arrived_street.glb | first pass: two-story house with porch and gable roof, curb-side ambulance van, cot on the lawn, trees and fence |
 | response_windshield | response_windshield.glb | first pass: ambulance cab (dash, wheel, pillars, headliner) looking down a 12 m avenue with traffic, lamps, trees and the lead ambulance |
+| campus_map | campus_map.glb | first pass: aerial campus diorama: two-story brick halls, quad lawn, student center, dorm, two parking lots with marked stalls and cars, cross street |
+| town_map | town_map.glb | first pass: aerial town diorama: 12 m street grid with 70 x 55 m blocks, mid-rise brick and cream buildings, stadium, pond, training center with ambulance, trees and cars |
