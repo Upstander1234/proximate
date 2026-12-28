@@ -220,6 +220,10 @@ Rough names only; check the code before building, since some have shipped.
 ## World, fire, people and agencies
 
 ### World and physics
+- Gravity for every object: anything dropped, set down or knocked loose falls and rests on a real surface, nothing floats or sinks, through one physics module that all objects share.
+- Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
+- Vehicle weight: what an ambulance hits, and how it handles, follows what it and the other thing weigh.
+- Sizes still off: the diner story room's booth seats are about 0.6 m high (real is about 0.46), the first-person eye height is the same for every body, and vehicle models nothing loads yet are not to scale (the golf cart is 80 m long).
 - Structural damage: buildings, walls, floors, ceilings and roofs can crack, deform, collapse and create debris based on damage and load-bearing structure.
 - Vehicles can collide with buildings, other vehicles, pedestrians and objects, with damage affecting vehicle handling and occupant injuries.
 - Doors, windows, gates, furniture and other objects should be physically interactable, movable and destructible where appropriate.

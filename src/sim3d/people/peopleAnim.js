@@ -5,8 +5,9 @@ import { WALK_CYCLE_M } from "./clipPose.js";
 import { Vector3, Matrix, Ray } from "@babylonjs/core";
 import { bodyState, patientPose, bystanderPose, basePose } from "./pose.js";
 import { positionForPosture } from "../../call/position.js";
+import { EYE_HEIGHT_M } from "../../world/units.js";
 
-const EYE_M = 1.6;          // standing eye height of the player
+const EYE_M = EYE_HEIGHT_M; // standing eye height of the player
 const PERSONAL_M = 0.95;    // closer than this and the bystander gives way
 const RETURN_M = 1.7;       // and goes back once the crew is this far from where they stood
 // A6: a frightened bystander wants to be nearer the patient than a calm one, and crowding beats

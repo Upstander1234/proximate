@@ -7,8 +7,9 @@
 // looks the same every time it loads. Spacing values are [G] unless a source is named.
 import { parkingOn } from "./streetRules.js";
 import { sidePoint } from "./doors.js";
+import { CURB_HEIGHT_M } from "../../world/units.js";
 
-export const CURB_Y = 0.15;          // sidewalk top, as buildWorld lays it
+export const CURB_Y = CURB_HEIGHT_M; // sidewalk top, as buildWorld lays it
 export const HYDRANT_CLEAR = 4.6;    // [A] no parking within 15 ft of a hydrant (Cal. Veh. Code 22514)
 export const CORNER_CLEAR = 7;       // m kept clear at each end of a block
 export const PARK_CORNER = 9;        // m: no parking closer to a junction [A: 20-30 ft]

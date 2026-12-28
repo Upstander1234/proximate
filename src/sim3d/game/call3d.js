@@ -106,6 +106,7 @@ import { crewAtBed } from "../call/edBay.js";
 import { PATROL_KIT, patrolStart, createPatrolResponse, emsEtaS, curbStop, endAtCurb } from "../call/patrolCall.js";
 import { publicUrl } from "../../publicUrl.js";
 import { onSceneSpots, parkedPose } from "../call/onScene.js";
+import { GRAVITY, MPH } from "../../world/units.js";
 
 /**
  * Start the call. `params` takes the same keys the dev page reads from its query
@@ -149,7 +150,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const scene = new Scene(engine);
   scene.clearColor.set(0.55, 0.62, 0.68, 1);
   const hk = await HavokPhysics({ locateFile: () => havokWasmUrl });
-  scene.enablePhysics(new Vector3(0, -9.81, 0), new HavokPlugin(false, hk));
+  scene.enablePhysics(new Vector3(0, -GRAVITY, 0), new HavokPlugin(false, hk));
   const pe = scene.getPhysicsEngine();
   // The render loop steps physics itself at a fixed 1/60 (veh.step then pe._step).
   // Left on, scene.render() ran one more Havok step per frame with no tire forces,
@@ -204,7 +205,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // Driver's eye in chassis space: left seat, behind the windshield top, eye
   // height from the ground (~1.85-2.0 m in these cabs) minus the box center height.
   const EYE = { I: [-0.45, 1.78, 1.12], II: [-0.45, 1.85, 1.12], III: [-0.45, 1.92, 1.15] }[TYPE];
-  const centerY = veh.restHeight - (veh.params.mass * 9.81) / 4 / veh.params.springRate;
+  const centerY = veh.restHeight - (veh.params.mass * GRAVITY) / 4 / veh.params.springRate;
   const eyeLocal = new Vector3(EYE[0], EYE[1] - centerY, EYE[2]);
   const model = qs.get("model") === "0" ? null
     : await attachVehicleModel(scene, veh, publicUrl(`/models/ambulance_type${{ I: 1, II: 2, III: 3 }[TYPE]}.glb`), { lightDir: new Vector3(-0.4, -1, 0.3) });
@@ -1866,7 +1867,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const look = walkUp.labelOf(pickCenter()?.pickedMesh ?? null);
       apartment.gaze(look?.kind === "prop" ? look.id : null, dtS);
     }
-    const mph = veh.forwardSpeed() / 0.44704;
+    const mph = veh.forwardSpeed() / MPH;
     // The instrument panel: what the driver can read without taking their hands off the wheel. On
     // foot there is nothing to read, so the box goes away rather than sitting there empty.
     //

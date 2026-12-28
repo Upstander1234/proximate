@@ -14,8 +14,9 @@
 // upper floors as solid mass above the ceiling.
 
 import { walkUpPlan, FLOOR_TO_FLOOR as WALK_UP_FLOOR_H } from "./walkUpPlan.js";
+import { CEILING_HEIGHT_M } from "../../world/units.js";
 
-export const CEILING_H = 2.7;   // [A] typical US finished ceiling, 8 to 9 ft
+export const CEILING_H = CEILING_HEIGHT_M;
 export const WALL_T = 0.15;     // [A] 2x4 stud wall with board both sides
 export const DOOR_W = 0.9;      // [A] standard interior door, 32 in clear
 export const STREET_DOOR_W = 1.0;
