@@ -125,7 +125,7 @@ export function VNHeader({ title, onBack, backLabel = "← Back" }) {
       justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8,
       padding: "10px clamp(16px,4vw,56px)", fontFamily: MONO, fontSize: 11,
       letterSpacing: ".24em", color: C.amber }}>
-      <span>{title}</span>
+      <span style={{ background: "rgba(10,9,8,0.82)", padding: "5px 10px", borderRadius: 6 }}>{title}</span>
       {onBack && <button onClick={onBack} style={{ background: "rgba(20,26,31,0.85)",
         border: `1px solid ${C.line}`, color: C.dim, fontSize: 12, padding: "6px 12px",
         borderRadius: 6, cursor: "pointer", whiteSpace: "nowrap", fontFamily: "inherit",

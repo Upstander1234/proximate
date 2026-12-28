@@ -133,7 +133,7 @@ Seen in a click-through on Dec 22 and not fixed:
 - The day 1 cardiac arrest has no CPR or 911 step, and the clock stays at 07:00.
 - The crew gave a sedating drug with no order.
 - Call screen buttons move as the crew panel grows.
-- Intro captions are hard to read, sprites overlap dialogue boxes, map labels overlap.
+- The campus library scene reads "when they approaches".
 
 Older reports (early to mid December). Many in the same batch are fixed; these were not all rechecked:
 - Em dashes in player-facing text.
@@ -142,7 +142,7 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Near-duplicate and placeholder place names.
 - Phone apps mostly say "Nothing here yet". Placeholder art on some screens.
 - Injection angle and nebulizer flow are still sliders in disguise.
-- The AI download badge overlaps other things, and the gear-up button moves.
+- The gear-up button moves.
 - Career exams are dice rolls, not calls. The service commitment does nothing. Chapter 4 funding cuts for Chapters 2 and 3 are not built.
 - Public transport not linked to travel; travel time uses straight-line distance.
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.
