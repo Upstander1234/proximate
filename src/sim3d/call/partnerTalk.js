@@ -202,5 +202,5 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     return [make(s)];
   }
 
-  return { hear, tick, get plan() { return plan.map((s) => ({ ...s, done: !!done(s) })); }, markDone(id) { for (const s of plan) if (s.id === id) s.done = true; } };
+  return { hear, tick, get offering() { return !!offer; }, get plan() { return plan.map((s) => ({ ...s, done: !!done(s) })); }, markDone(id) { for (const s of plan) if (s.id === id) s.done = true; } };
 }

@@ -120,7 +120,6 @@ Which list an item sits in is an estimate.
 - The custom scenario builder.
 - Choosing your level, department, vehicles, partners and bag loadout for a shift.
 - Saves for 2D shifts.
-- Voice commands.
 
 ### 2D game and classic story mode (being replaced by 3D)
 
