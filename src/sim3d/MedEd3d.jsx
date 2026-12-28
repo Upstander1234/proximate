@@ -5,8 +5,9 @@ import { useMemo, useState } from "react";
 import { SCEN } from "../data/scenarios.js";
 import { bodySystemOf, BODY_SYSTEMS } from "../data/bodySystems.js";
 import { CASES } from "./call/scenario3d.js";
+import { LEVELS } from "../scope.js";
 
-export default function MedEd3d({ onBack, onShift, onCase }) {
+export default function MedEd3d({ onBack, onShift, onCase, level, onLevel }) {
   const [find, setFind] = useState("");
   const [open, setOpen] = useState(null);
   const groups = useMemo(() => BODY_SYSTEMS
@@ -26,8 +27,13 @@ export default function MedEd3d({ onBack, onShift, onCase }) {
         <p className="mt-3 text-[14px] text-[#9C9E93]">
           Go on shift runs calls one after another and scores the shift. Or pick one case below.
         </p>
+        <label className="mt-6 flex items-center gap-3 text-[14px] text-[#9C9E93]">Your level for a picked case
+          <select value={level} onChange={(e) => onLevel(e.target.value)} className="px-home-card p-2 text-[16px] text-[#E8E6DD] bg-[#16181a]">
+            {Object.entries(LEVELS).filter(([k]) => k !== "layperson").map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
+          </select>
+        </label>
         <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Search cases" aria-label="Search cases"
-          className="px-home-card mt-6 w-full p-3 text-[16px] text-[#E8E6DD] bg-transparent" />
+          className="px-home-card mt-3 w-full p-3 text-[16px] text-[#E8E6DD] bg-transparent" />
         <div className="mt-4 flex flex-col gap-3">
           {groups.map(([sys, keys]) => {
             const shown = q ? keys.filter((k) => `${SCEN[k].title} ${sys}`.toLowerCase().includes(q)) : keys;

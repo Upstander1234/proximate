@@ -205,6 +205,7 @@ export default function StartMenu3d({ onExit, onClassic, startStory = null, star
   const title = () => setScreen("title");
   const [scen, setScen] = useState(null);   // the one case picked in Medical Education Mode
   const meded = () => setScreen("meded");
+  const [level, setLevel] = useState("paramedic");
 
   if (screen === "disclaimer") return <Disclaimer onDone={() => setScreen(story ? "story" : startShift ? "shift" : "title")} />;
   if (screen === "credits") return <CreditsScreen onDone={title} />;
@@ -212,8 +213,8 @@ export default function StartMenu3d({ onExit, onClassic, startStory = null, star
   if (screen === "how") return <How onBack={title} />;
   if (screen === "scope") return <ScopePage onBack={title} />;
   if (screen === "storyPick") return <StoryPick onBack={title} onPlay={(s) => { setStory(s); setScreen("story"); }} />;
-  if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
-  if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode scen={scen} onExit={meded} /></Suspense>;
+  if (screen === "meded") return <Suspense fallback={<Loading />}><MedEd3d level={level} onLevel={setLevel} onBack={title} onShift={() => { setScen(null); setScreen("shift"); }} onCase={(k) => { setScen(k); setScreen("shift"); }} /></Suspense>;
+  if (screen === "shift") return <Suspense fallback={<Loading />}><Sim3dMode scen={scen} level={level} onExit={meded} /></Suspense>;
   if (screen === "story" && story) return <Suspense fallback={<Loading />}><StoryMode3d {...story} onExit={() => { setStory(null); setScreen("storyPick"); }} /></Suspense>;
 
   return (
