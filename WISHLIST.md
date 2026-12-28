@@ -139,7 +139,6 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - Public transport not linked to travel; travel time uses straight-line distance.
 - Pulseless rhythms: the monitor can show a pulse when there is none, and no banner.
 - Planned: next-day and same-day delivery, hospital gowns, head and neck clothing locks, footwear types.
-- Alcohol dependence should count 24-hour periods, not calendar days.
 - Story ideas: a moral compass, secrets that can leak, callbacks to small early choices, several measures per relationship.
 - Relationships: on-shift moments, eight relationships not built, partner morale.
 - More lore and characters.
