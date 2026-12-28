@@ -113,6 +113,9 @@ import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadC
 import { createMonitor } from "../equipment/monitor.js";
 import { createPatientRuntime } from "../call/patientRuntime.js";
 import { createSceneUi } from "../call/sceneUi.js";
+import { createShiftSetup, gateByScope } from "../shift/shiftSetup.js";
+import { createStationSignOn } from "../shift/stationSignOn.js";
+import { LEVELS } from "../../scope.js";
 import { createTransportUi } from "../call/transportUi.js";
 import { capacity } from "../call/refusal.js";
 import { deathIndicated } from "../call/deathForm.js";
@@ -151,7 +154,7 @@ export async function startCall3d(opts) {
   }
 }
 
-async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null }, started) {
+async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, devBridge = false, look: playerLook = null, patientHost = null, shiftSetup = null }, started) {
 
   // A phone or tablet: on-screen controls, a list for the menu, and a lighter street.
   const touch = isTouchDevice();
@@ -356,12 +359,19 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The call's record: what the player measured, gave or saw, in order. The scene UI
   // writes it, the handoff and the debrief read it, and nothing else may.
   const callEvents = [];
+  // A Medical Education shift's certification and unit (../shift/shiftSetup.js). Story, test and dev
+  // calls pass none and are gated by nothing; ?setup=1 gives the dev pages one.
+  const shift = shiftSetup ?? (devBridge && qs.has("setup") ? createShiftSetup() : null);
+  const signedLevel = () => shift?.get().level;
+  // The shared call under the full controls grades and stocks at the same certification.
+  if (shift && patientRt) patientRt.state.level = signedLevel();
   // An assessment takes the time it takes (../call/examTime.js). On the sim clock, so it is priced
   // in the same seconds the patient is deteriorating in, and inside fineWork() below, so the player
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
     takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(),
+    ...(shift ? { maxLevel: () => LEVELS[signedLevel()].n } : {}),
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
@@ -854,7 +864,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function openInteraction(self, opts) {
     const ctx = interactionCtx(self);
     selected = ctx.self ? "self" : (ctx.mesh ? (controlNameOf(ctx.mesh) ?? ctx.mesh.name) : "nothing");
-    return menu.open(ctx, ctx.self ? "Yourself" : labelOfMesh(ctx.mesh), opts);
+    return menu.open(ctx, ctx.self ? "Yourself" : (signOn?.labelFor(ctx) ?? labelOfMesh(ctx.mesh)), opts);
   }
   // The patient's own actions are grouped the way a provider works a patient, and
   // the menu comes back where it was once the hands are free again (../ui/medicalMenu.js).
@@ -884,6 +894,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         reason: "Nothing is on.", run: () => controls.press("OFF") },
     ];
   });
+
+  // Signing on for the shift at the station: lockers and the ambulance (../shift/stationSignOn.js).
+  const signOn = shift && home ? createStationSignOn({ home, setup: shift, say,
+    eye: () => { const d = scene.activeCamera.getForwardRay(1).direction, p = foot.position;
+      return { x: p.x, z: p.z, up: EYE_M, dir: d }; },
+    open: () => (patientRt?.state.onSceneAt ?? null) == null && flat(chassis.position, { x: home.rig.x, z: home.rig.y }) < 3,
+    isTruck: (m) => !!m && isUnder(m, chassis) }) : null;
+  if (signOn) menu.addProvider((ctx) => signOn.actions(ctx));
 
   // Yourself and the seat you are in.
   menu.addProvider((ctx) => {
@@ -1139,7 +1157,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (monitor.where === "stowed") return monitorInReach() ? [{ id: "mon_up", label: "Take the monitor", run: monitorAction }] : [];
     if (monitor.where !== "down" || ctx.distance > 2.2) return [];
     const L = monitor.logic;
-    return [
+    const keys = [
       { id: "mon_up", label: "Pick up the monitor", run: monitorAction },
       { id: "mon_power", label: () => (L.on ? "Press the power key off" : "Press the power key"), run: () => monitorPress("power") },
       { id: "mon_silence", label: "Press the alarm silence key", disabled: () => !L.on, reason: "The screen is dark.", run: () => monitorPress("silence") },
@@ -1148,6 +1166,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         disabled: () => !L.on, reason: "The screen is dark.", run: () => monitorPress("cycle") },
       ...(ecg12?.entries() ?? []),
     ];
+    return shift ? gateByScope(keys, signedLevel()) : keys;
   });
 
   // Pushing the cot: it goes where you walk, ahead of your hands (equipment/cotPush.js).
@@ -1332,12 +1351,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // through: a new action must not be silently locked away in a bag nobody packed.
   function patientOwn() {
     const here = bagsHere();
-    return [...sceneUi.actions().filter((a) => !PATROL || PATROL_KIT.has(a.id)).map((a) => {
+    const own = [...sceneUi.actions().filter((a) => !PATROL || PATROL_KIT.has(a.id)).map((a) => {
       const miss = missingBagFor(a.id, here);
       return miss ? { ...a, children: undefined, disabled: true, reason: `That is in the ${bagName(miss).toLowerCase()}.` } : a;
     }), ...(!PATROL && trauma ? trauma.actions() : [])];
+    // What is above the certification signed on with stays on the ring, greyed out.
+    return shift ? gateByScope(own, signedLevel()) : own;
   }
-  const monitorGroup = () => (monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor", children: monitorEntries }] : []);
+  const monitorGroup = () => (monitor && monitor.where === "down" ? [{ id: "monitor", label: "Monitor",
+    children: shift ? () => gateByScope(monitorEntries(), signedLevel()) : monitorEntries }] : []);
   // The patient. The actions are the scene UI's own, so what the player did and
   // measured still goes on the one record the handoff and the debrief read.
   if (sceneUi) menu.addProvider((ctx) => {
@@ -2266,6 +2288,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   on("resize", () => engine.resize());
   // Dev bridge stub for automated checks (dev server only; this page is not in the production build inputs).
   if (devBridge) window.__proximate3d = { voiceCmd, settings, physics, apartment, fireView, incident, crowd, touchUi, patrol, pause, talk, voice, ai, scenario: sc, world, traffic, call, transport, cot, cotView, cotAction, partner, partnerMover: mover, partnerPerson, orderPartner, rearPoint, doors, kits, kit: kits.get("trauma") ?? null, kitAction, bagsDown, bagsHere, bagsOnMe, monitor, monitorAction, monitorPress, sensorToggle, ecg12, get lastMonitorFrame() { return lastMonitorFrame; }, holdCot, residents: places?.people, transportUi, callEvents, interior, get view() { return view; }, setView: (v) => { if (VIEWS.includes(v)) view = v; return view; }, togglePartnerDriving, get partnerDriver() { return partnerDriver; }, scenePeople, foot, third, toggleFoot, menu, medical, openInteraction, patientRt, sceneUi, get trauma() { return trauma; }, vehicle: veh, scene, clock, model, controls, look: (y, p) => { lookYaw = y; lookPitch = p; }, getLook: () => ({ lookYaw, lookPitch, freeLook }) };
+  if (devBridge) Object.assign(window.__proximate3d, { shift, signOn, homeStation: MAP.homeStation });
 
   function dispose() {
     ac.abort();

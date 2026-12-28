@@ -8,6 +8,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 ## 3D call
 
 - A shift starts on foot in EMS Station 1, picked from the city map: day room, bunks, the ambulance in the bay, and 90 seconds to look round before the tones drop.
+- Sign on in the station before a call: your lockers set your certification (EMR to Unlimited) and the ambulance sets your unit (BLS or ALS). Patient actions above your certification are greyed out.
 - One call from dispatch to chart: drive with lights and siren (or let the partner drive), walk in, assess, treat, carry the cot, transport, hand off, debrief.
 - Dispatch lines give what the caller saw or was told without naming the diagnosis (2D and 3D). Known conditions come out in the history.
 - 15 scenarios, including overdose, respiratory arrest, panic attack, fainting and a set of transfers.
