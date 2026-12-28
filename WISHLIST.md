@@ -35,7 +35,7 @@ Which list an item sits in is an estimate.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: the two-person lift of a patient from the floor onto the cot, the second rescuer at the foot bar of the stair chair and the player's own hands on it. They need reference video (the stair chair carry has it; a supine lift does not).
-- First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
+- First person hands and gear still need checking for clipping at the cot, the kit bags and against walls.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
 - Outfits still only drawn in 2D: police patrol, cropped EMS polo, both parkas, both raincoats, leather jacket, pencil skirt, T-shirt dress, sporty skirt, sports set, rave outfit, two ao dai, gothic dress, scrubs with hijab (needs hair hidden). Accessories and legwear have no 3D yet.

@@ -21,6 +21,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The walk-up has an armchair for the chair calls, and the swollen-leg call sits on the couch with the leg up.
 
 ### Hands-on care
+- Your own forearms come up from the bottom of the view at adult size, the cuffs cover the glove's edge, and the kneeling close-ups sit at a working distance.
 - Gloves, rouse, look, pupils, head tilt and jaw thrust.
 - Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.

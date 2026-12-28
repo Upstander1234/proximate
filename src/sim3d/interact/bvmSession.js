@@ -60,7 +60,7 @@ export function createBvmSession({ scene, canvas, patient, handsOn, sceneUi, hel
     before = scene.activeCamera;
     const f = face();
     // Kneeling above the head: the eye over the forehead, looking down the face toward the chin.
-    cam.position = f.center.add(f.up.scale(0.42)).add(f.out.scale(0.36));
+    cam.position = f.center.add(f.up.scale(0.52)).add(f.out.scale(0.45));
     cam.upVector = f.out;
     cam.setTarget(f.center.add(f.up.scale(-0.04)));
     scene.activeCamera = cam;
