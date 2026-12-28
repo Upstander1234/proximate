@@ -1733,7 +1733,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       streamAcc = 0;
       const p = foot.active ? foot.position : chassis.position;
       // On a call only the call address has an inside.
-      world.interiors.streamTo(p.x, p.z, { insides: !call || call.state.phase === "available" });
+      world.interiors.streamTo(p.x, p.z, { insides: !call || call.state.phase === "available", far: pause.farProps });
       world.setVisible(p.x, p.z, pause.distance);
       for (const c of scene.cameras) c.maxZ = pause.distance + 100;
     }

@@ -35,7 +35,7 @@ Which list an item sits in is an estimate.
 
 - The world still looks too empty.
 - Photoreal look: every object, the patient body, no placeholders.
-- Trees, lamps, parked cars and trim pop in about 150 m ahead. Measure frame rate on a real device first.
+- Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
 - More animations: lifts and carries copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
 - Patient postures on the wrong furniture.

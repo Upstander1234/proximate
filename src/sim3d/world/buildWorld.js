@@ -81,7 +81,7 @@ export function signalState(t, phaseOffset = 0) {
 /** Approach group of an edge arriving at a node: 0 for roughly north-south, 1 for east-west. */
 export const approachGroup = (from, node) => (Math.abs(node.y - from.y) >= Math.abs(node.x - from.x) ? 0 : 1);
 
-const MERGE_TILE = 120, COL_TILE = 60, COL_ON = 170, COL_OFF = 230, SIGN_ON = 130, SIGN_OFF = 170; // m
+const MERGE_TILE = 120, COL_TILE = 60, COL_ON = 170, COL_OFF = 230, SIGN_ON = 130, SIGN_OFF = 170, SIGN_FAR = 220; // m
 // The city is loaded in pieces: a CHUNK square's meshes are built when the player comes within
 // the render distance of it and thrown away GEO_DROP past it, so memory and draw calls follow
 // the view distance, not the size of the map. Two merge tiles to a chunk keep the merge intact.
@@ -765,7 +765,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   // within DETAIL_NOW are built at once, because their solid pieces (posts, pumps) must stand
   // before anyone reaches them; the rest a few per pass. [G] distances: the trim reads as texture
   // past about 150 m at the game's field of view.
-  const DETAIL_ON = 150, DETAIL_OFF = 220, DETAIL_NOW = 90, DETAIL_PER_PASS = 2;
+  // DETAIL_FAR: the reach on a computer with a long render distance, so trim does not pop in.
+  const DETAIL_ON = 150, DETAIL_OFF = 220, DETAIL_NOW = 90, DETAIL_PER_PASS = 2, DETAIL_FAR = 240;
   const dcells = new Map(); // "i,j" -> { i, j, meshes, cols, vertices }
   function buildDetail(i, j) {
     const batch = makeBatch((k) => k, tint), cols = [];
@@ -806,7 +807,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
 
   // ---- The street's own things (./streetscape.js): lamps, trees, poles, hydrants, benches and
   // parked cars, drawn near the player per planning cell, like the facade detail. ----
-  const STREET_ON = 160, STREET_OFF = 230, STREET_NOW = 90, STREET_PER_PASS = 2; // m, m, m, cells
+  const STREET_ON = 160, STREET_OFF = 230, STREET_NOW = 90, STREET_PER_PASS = 2, STREET_FAR = 280; // m, m, m, cells, m
   const STREET_COL_ON = 45, STREET_COL_OFF = 75; // m: solid only round the player, so bodies stay few
   // Places kept bare: where a call, a crew or a patient has to get in and out.
   let keepOut = null;
@@ -1204,14 +1205,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     signMats.set(text, m);
     return m;
   }
-  function streamSigns(x, z) {
+  function streamSigns(x, z, on = SIGN_ON) {
     for (const [id, m] of signs) {
       const rec = plans.get(id);
-      if (Math.hypot(rec.pos.x - x, rec.pos.y - z) > SIGN_OFF) { m.dispose(); signs.delete(id); }
+      if (Math.hypot(rec.pos.x - x, rec.pos.y - z) > on + (SIGN_OFF - SIGN_ON)) { m.dispose(); signs.delete(id); }
     }
-    for (const rec of plansNear(x, z, SIGN_ON)) {
+    for (const rec of plansNear(x, z, on)) {
       const id = rec.id;
-      if (!rec.sign || signs.has(id) || Math.hypot(rec.pos.x - x, rec.pos.y - z) >= SIGN_ON) continue;
+      if (!rec.sign || signs.has(id) || Math.hypot(rec.pos.x - x, rec.pos.y - z) >= on) continue;
       // In front of the door casing, hood and any shop fascia (./facades.js), over the door.
       const { X, Z, streetDoor: sd } = rec.layout, cos = Math.cos(rec.rotY), sin = Math.sin(rec.rotY);
       const along = sd.side === "px" || sd.side === "mx" ? Z : X, width = Math.min(along * 1.6, 4.5);
@@ -1230,13 +1231,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
    * Keep the fit-outs near (x, z) and drop the ones well behind. radius and drop
    * are apart so a building on the edge does not build and drop every few steps.
    * Loads the city's chunks first: a building's shell and colliders come with its chunk.
+   * far: reach further with signs, facade trim and street things (trees, lamps, parked cars).
    */
-  function streamTo(x, z, { radius = 60, drop = 95, insides = true } = {}) {
+  function streamTo(x, z, { radius = 60, drop = 95, insides = true, far = false } = {}) {
     streamGeometry(x, z);
     streamColliders(x, z);
-    streamSigns(x, z);
-    streamDetail(x, z);
-    streamStreet(x, z);
+    streamSigns(x, z, far ? SIGN_FAR : SIGN_ON);
+    streamDetail(x, z, far ? DETAIL_FAR : DETAIL_ON);
+    streamStreet(x, z, far ? STREET_FAR : STREET_ON);
     const edge = (rec) => Math.hypot(rec.pos.x - x, rec.pos.y - z) - Math.max(rec.fp.w, rec.fp.d) / 2;
     for (const id of [...built.keys()]) if (!pinned.has(id) && (!insides || edge(plans.get(id)) > drop)) releaseFitOut(id);
     for (const id of pinned) fitOut(id);
