@@ -54,7 +54,6 @@ Which list an item sits in is an estimate.
 ### Calls and places
 - Every case now runs in 3D. Children are shown adult size, and the pileup shows only one of its three patients.
 - A real beach call: no road reaches Northwood Beach, so the jellyfish sting happens on a sand lot near the coast.
-- 3D Medical Education Mode: pick scope and protocols.
 - 65 conditions have no group in the case builder, so neither the call board nor the 2D builder offers them (`data/conditionTaxonomy.js`; 36 of them also have no dispatch line in `data/customScenario.js`).
 
 ## 4. Everything else
@@ -68,7 +67,7 @@ Which list an item sits in is an estimate.
 - Multiple patients, child patients.
 - Exposure: cutting and removing clothes, shoes.
 - Child bodies.
-- Crew orders, rank and scope of practice as in 2D, and calling medical control.
+- Crew orders, rank and scope of practice as in 2D, and calling medical control. The 3D partner follows no protocol set yet.
 - The scope editor from the 2D settings.
 
 ### Radio, handoff and chart
