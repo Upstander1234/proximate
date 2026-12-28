@@ -1,8 +1,9 @@
 // customize.js: the character screen shown on first play. Its own small scene, the player model from
 // tools/blender (hair styles, outfits and body shape keys), and plain controls. The choice is saved in
 // this browser. Nothing here touches the physiology.
-import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, LoadAssetContainerAsync } from "@babylonjs/core";
+import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, LoadAssetContainerAsync, DynamicTexture } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
+import { tintEyes } from "../people/irisTint.js";
 import { createHairSwing } from "../people/hairSwing.js";
 import { createHairSlot } from "../people/playerHair.js";
 import { createOutfitSlot } from "../people/playerOutfit.js";
@@ -20,6 +21,8 @@ const HAIR = [["braid", "Side braid"], ["ponytail", "Ponytail"], ["highpony", "H
   ["halfup", "Half up"], ["bob", "Bob"], ["shaggy", "Shaggy"], ["pixie", "Pixie"], ["messybun", "Messy bun"], ["spacebuns", "Space buns"],
   ["twintails", "Twin tails"], ["twinbraids", "Twin braids"]];
 const HAIR_COLORS = ["#141012", "#3A261E", "#6B4330", "#A9562F", "#C9A46A", "#E58AA6", "#9A9A9C", "#3D4E7A"];
+// The model's own iris is green; the others are the game's eye colors (people/person.js EYE_COLORS, brown first for contrast).
+export const EYES = ["#4C8A6A", "#3F6FA8", "#6A4A2E", "#3A2A20", "#8A7A50", "#5A6A7A"];
 const SKIN = ["#FFFFFF", "#F3DCCB", "#E2BB9E", "#C4946F", "#9C6B4A", "#6E4A33"]; // tints over the skin texture
 export const OUTFITS = [["tshirtjeans", "T-shirt and jeans"], ["breton", "Striped top and chinos"], ["hoodie", "Hoodie and cargo pants"],
   ["tankcargoq", "Tank and cargo pants"], ["sweater", "Sweater"], ["bizcasual", "Shirt and pencil skirt"], ["pinkdress", "Pink wrap dress"],
@@ -43,7 +46,7 @@ function hideCovered(meshes, outfit) {
   }
 }
 const SHAPES = [["build", "Build"], ["waist", "Waist"], ["hips", "Hips"], ["chest", "Chest"], ["shoulders", "Shoulders"]];
-export const DEFAULT_LOOK = { body: "f", hair: "braid", hairColor: "#141012", skin: "#FFFFFF", outfit: "tshirtjeans", height: 1, shapes: {} };
+export const DEFAULT_LOOK = { body: "f", hair: "braid", hairColor: "#141012", skin: "#FFFFFF", outfit: "tshirtjeans", eyes: EYES[0], height: 1, shapes: {} };
 
 export function savedLook() {
   try { const v = JSON.parse(localStorage.getItem(KEY)); return v ? { ...DEFAULT_LOOK, ...v } : null; } catch { return null; }
@@ -64,6 +67,7 @@ export function applyLook(meshes, root, look, outfits = null) {
     const name = m.material?.name ?? "";
     if (/MH_Hair/.test(name)) m.material.albedoColor = Color3.FromHexString(look.hairColor).toLinearSpace();
     if (/MH_skin|MH_Lid$/.test(name)) m.material.albedoColor = Color3.FromHexString(look.skin).toLinearSpace();
+    if (/MH_eyes/.test(name) && look.eyes) tintEyes(m.material, look.eyes === EYES[0] ? null : look.eyes, { DynamicTexture });
     if (/MH_LidLine|MH_Lid$/.test(name)) m.isVisible = false; // eyes open
     const mm = m.morphTargetManager;
     for (let i = 0; i < (mm?.numTargets ?? 0); i++) { const t = mm.getTarget(i); t.influence = look.shapes[t.name] ?? 0; }
@@ -156,6 +160,7 @@ export function openCustomizer(parent = document.body, { look: start = null } = 
   choices("Skin", SKIN.map((v, i) => [v, `Tone ${i + 1}`]), "skin", (v) => (v === "#FFFFFF" ? "#F6E0D2" : v));
   choices("Hair", HAIR, "hair");
   choices("Hair color", HAIR_COLORS.map((v, i) => [v, `Color ${i + 1}`]), "hairColor", (v) => v);
+  choices("Eye color", EYES.map((v, i) => [v, `Color ${i + 1}`]), "eyes", (v) => v);
   choices("Outfit", OUTFITS, "outfit");
 
   engine.runRenderLoop(() => { swing?.update(engine.getDeltaTime() / 1000); scene.render(); });
