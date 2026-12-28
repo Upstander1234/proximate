@@ -83,9 +83,10 @@ const tryLoad = async (note) => {
 };
 const noPatient = await tryLoad("empty");
 check("an empty cot will not load, and says why", noPatient.site === "ground" && /Nobody is on the cot/.test(noPatient.said), noPatient.said);
-await pg.evaluate(() => { const d = window.__proximate3d, p = d.scenePeople.patient?.root.getAbsolutePosition(); if (p) d.cotView.place(p.x + 1, p.z); });
+// The cot is only worked by someone standing at it, so the player goes with it to the patient and back.
+await pg.evaluate(() => { const d = window.__proximate3d, p = d.scenePeople.patient?.root.getAbsolutePosition(); if (p) { d.cotView.place(p.x + 1, p.z); d.foot.camera.position.x = p.x + 1.8; d.foot.camera.position.z = p.z; } });
 await pg.evaluate(() => window.__proximate3d.cotAction("KeyG"));
-await pg.evaluate(() => { const d = window.__proximate3d, r = d.rearPoint(); d.cotView.place(r.x, r.z); });
+await pg.evaluate(() => { const d = window.__proximate3d, r = d.rearPoint(); d.cotView.place(r.x, r.z); d.foot.camera.position.x = r.x; d.foot.camera.position.z = r.z; });
 const noStraps = await tryLoad("unstrapped");
 check("an unstrapped patient will not load", noStraps.site === "ground" && /not strapped/.test(noStraps.said), noStraps.said);
 await pg.evaluate(() => { const d = window.__proximate3d; d.cotAction("KeyT"); d.cotAction("KeyR"); });   // strapped, rails down
@@ -121,6 +122,28 @@ check("loading starts with the cot already riding the truck", mid.parent === tru
 await pg.waitForFunction(() => window.__proximate3d.cot.state.site === "mount", null, { timeout: 30000 });
 check("it ends locked in the mount with the patient on it",
   await pg.evaluate(() => window.__proximate3d.cot.state.locked === true && !!window.__proximate3d.cot.state.patient));
+
+// Pushed by hand: roll it out again, take hold, and walk it at the back of the truck.
+await pg.evaluate(() => window.__proximate3d.cotAction("KeyU"));
+await pg.waitForFunction(() => window.__proximate3d.cot.state.site === "ground", null, { timeout: 30000 });
+await pg.evaluate(() => {
+  const d = window.__proximate3d, r = d.rearPoint(), t = d.scene.getMeshByName("chassis").position;
+  const out = Math.atan2(r.x - t.x, r.z - t.z);
+  d.cotView.place(t.x + Math.sin(out) * 7, t.z + Math.cos(out) * 7, out + Math.PI);
+  d.foot.camera.position.x = t.x + Math.sin(out) * 8.4; d.foot.camera.position.z = t.z + Math.cos(out) * 8.4;
+  d.foot.yaw = out + Math.PI;
+});
+await pg.waitForTimeout(300);
+await pg.keyboard.press("KeyE");
+await pg.keyboard.down("KeyW"); await pg.waitForTimeout(4000); await pg.keyboard.up("KeyW");
+const pushed = await pg.evaluate(() => {
+  const d = window.__proximate3d, t = d.scene.getMeshByName("chassis").position, c = d.cotView.host.position, r = d.rearPoint();
+  return { fromTruck: Math.hypot(c.x - t.x, c.z - t.z), fromRear: Math.hypot(c.x - r.x, c.z - r.z) };
+});
+// The truck is 3.5 m from middle to bumper and the cot about 1 m from middle to end.
+check("a pushed cot stops at the bumper, not inside the ambulance", pushed.fromTruck > 4.4 && pushed.fromTruck < 4.9, `${pushed.fromTruck.toFixed(2)} m from its middle`);
+check("and is close enough there to load", pushed.fromRear < 2, `${pushed.fromRear.toFixed(2)} m`);
+await pg.screenshot({ path: process.env.SHOT ?? "/tmp/cot-push.png" });
 
 check("no page errors", errs.length === 0, errs.slice(0, 3).join(" | "));
 console.log(refusals.join("\n"));

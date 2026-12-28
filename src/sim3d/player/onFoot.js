@@ -34,6 +34,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
   let yaw = 0, pitch = 0, active = false;
   let free = false, headYaw = 0, headPitch = 0;
   const viewPitch = () => clamp(pitch + headPitch, PITCH_MAX);
+  let pace = null;      // m/s cap while the hands are on something heavy, or null
   let groundAt = null;  // (x, z, feetY) -> height of a stair under the player, or null
   const keys = new Set();
   const stick = { x: 0, y: 0 }; // a touch stick (../ui/touchControls.js), y down the screen
@@ -96,6 +97,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
       f = -stick.y; r = stick.x; len = Math.hypot(f, r);
       speed = push >= STICK_HURRY ? HURRY_MPS : WALK_MPS * (push / STICK_HURRY);
     }
+    if (pace != null) speed = Math.min(speed, pace);
     const fx = Math.sin(yaw), fz = Math.cos(yaw);
     const mx = ((f * fx + r * fz) / len) * speed * dt, mz = ((f * fz - r * fx) / len) * speed * dt;
     // Horizontal move plus gravity, resolved against colliders in one call.
@@ -122,6 +124,8 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, inv
     /** Where the eyes point: the body's heading plus the head's turn. */
     get viewYaw() { return yaw + headYaw; },
     setGround(fn) { groundAt = fn; },
+    /** Cap the walking speed (m/s), or null for none. */
+    setPace(v) { pace = v; },
     // The listeners come off with the caller's AbortController; this releases the
     // pointer lock, which outlives the scene.
     dispose() { if (document.pointerLockElement === canvas) document.exitPointerLock(); },
