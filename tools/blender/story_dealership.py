@@ -45,6 +45,8 @@ def sedan(tag, x, y, yaw):
         objs.append(cyl(f"{tag}Rim{k}", wx, wy, 0.2, 0.45, 0.2, m["rim"], 12))
         objs[-1].rotation_euler = (0, math.radians(90), 0)
     car = join(f"{tag}Car", objs)
+    bpy.context.scene.cursor.location = (0, 0, 0)
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")   # join leaves the origin at the first part; pivot at the floor so z stays put
     car.rotation_euler = (0, 0, yaw)
     car.location = (x, y, 0)
     return car
