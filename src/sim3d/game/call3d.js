@@ -97,6 +97,7 @@ import { registerPatientSource } from "../../debug/physioDebug.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
 import { createImmersion } from "./immersion.js";
 import { createOnFoot, EYE_M } from "../player/onFoot.js";
+import { hangAwardsBoard } from "../shift/awardsBoard.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot } from "../equipment/kitBag.js";
 import { bagForAction, bagName, canCarry, missingBagFor } from "../../call/loadCarry.js";
@@ -225,6 +226,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (home) {
     world.interiors.keep(MAP.homeStation);
     world.interiors.streamTo(home.rig.x, home.rig.y);
+    hangAwardsBoard(scene, home, { signal: ac.signal });
   }
   const chassis = MeshBuilder.CreateBox("chassis", { width: 2.4, height: 2.6, depth: 7 }, scene);
   chassis.material = mat(0.92, 0.92, 0.9);
