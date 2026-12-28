@@ -208,7 +208,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   if (cotView) cotView.stow(model.host, COT_MOUNT);
 
   const cam = new UniversalCamera("cam", new Vector3(0, 5, -15), scene);
-  cam.minZ = 0.05; cam.fov = 1.0;
+  cam.minZ = 0.1; cam.fov = 1.0;
   const controls = model ? createEmergencyControls(model.materials) : null;
   // Partner in the passenger seat (curb side, +x in Babylon). Seat cushion top and
   // seat-back front edge per model, in the model's own frame (Blender y negated).
@@ -368,7 +368,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   function stepPeds(dt) {
     if (crowd) {
       const eye = scene.activeCamera?.globalPosition;
-      crowd.step(dt, eye ?? chassis.position);
+      crowd.step(dt, eye ?? chassis.position, scene.activeCamera?.getForwardRay(1).direction);
       crowd.walkers.forEach((w, i) => {
         const q = peds[i];
         q.p.root.setEnabled(!!w.road);
@@ -1468,8 +1468,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const p = foot.active ? foot.position : chassis.position;
       // On a call only the call address has an inside.
       world.interiors.streamTo(p.x, p.z, { insides: !call || call.state.phase === "available" });
-      const path = routePath();
-      world.setVisible(p.x, p.z, pause.distance, path.length > 1 ? [{ x: p.x, y: p.z }, ...path] : null);
+      world.setVisible(p.x, p.z, pause.distance);
       for (const c of scene.cameras) c.maxZ = pause.distance + 100;
     }
     if (traffic) {

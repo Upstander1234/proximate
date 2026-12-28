@@ -26,7 +26,7 @@ const onDuty = () => ({ ...(savedLook() ?? DEFAULT_LOOK), outfit: "emsuniform" }
 
 export function createThirdPerson(scene, foot, { signal, allowed = () => true, look: lookOf = onDuty, firstPersonBody = true } = {}) {
   const cam = new FreeCamera("thirdCam", new Vector3(0, EYE_M, 0), scene);
-  cam.minZ = 0.05;
+  cam.minZ = 0.1; // as onFoot.js
   cam.fov = foot.camera.fov;
   let on = false, person = null, loading = null, phase = 0, last = null, gone = false;
   let handsShown = () => false, bodyEye = null, mode = null;

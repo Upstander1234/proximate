@@ -22,6 +22,9 @@ export const STREET_DOOR_W = 1.0;
 export const COUNTER_H = 1.05;  // [A] US service counter
 export const HALF_WALL_H = 1.0;
 export const FLOOR_H = 3.2;      // [A] floor-to-floor height, residential and light commercial
+// Top of a floor finish above its storey. Feet stand at the storey's own height, so this is only
+// millimeters or soles sink into the floor.
+export const FLOOR_TOP = 0.006;
 export const SLAB_T = FLOOR_H - CEILING_H;  // floor structure plus ceiling finish between storeys
 
 /** A door gap of width w centered at s. */

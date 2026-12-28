@@ -13,7 +13,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
   scene.collisionsEnabled = true;
   scene.gravity = new Vector3(0, -9.81 / 60, 0); // per-frame units for camera gravity
   const cam = new UniversalCamera("footCam", new Vector3(0, EYE_M, 0), scene);
-  cam.minZ = 0.05; cam.fov = 1.05;
+  cam.minZ = 0.1; cam.fov = 1.05; // a nearer near plane makes far surfaces flicker; walls stop 0.25 m out
   // Ellipsoid radii: shoulder half-width 0.25 m; half of eye height so the bottom
   // touches the floor when the eye is at EYE_M.
   cam.ellipsoid = new Vector3(0.25, EYE_M / 2, 0.25);

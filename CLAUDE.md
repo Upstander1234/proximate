@@ -231,6 +231,9 @@ Fixed 2026-12-01 (A-AB batch); regression checks are
   its own batch with the full suite behind it, not a coefficient nudge.
 - **O.** AI-download pill overlaps other UI; the response-screen "Don PPE"
   button keeps moving. Not yet reproduced in a script.
+- **3D street things pop in close.** Trees, lamps, parked cars and facade trim appear about
+  150 m ahead (`STREET_ON`, `DETAIL_ON` in `world/buildWorld.js`) while buildings reach the
+  render distance. Drawing them farther costs frame rate; measure on a real GPU and a phone first.
 - Unrecognized esophageal intubation is scored as a plain failed attempt.
   (Gastric insufflation itself is modeled as of 2026-12-23, `src/physio/gastric.js`:
   over-bagging an unprotected airway fills the stomach, splints the diaphragm and

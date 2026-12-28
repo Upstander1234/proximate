@@ -15,7 +15,7 @@ import { VertexData, CreateBoxVertexData, MeshBuilder, Mesh, Vector3, Color3, Ph
 import { toonMaterial } from "../render/toon.js";
 import { worldUVs, surfaceTints } from "../render/surfaces.js";
 import { walkWorld, planDoor, sidePoint } from "./doors.js";
-import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
+import { interiorLayout, CEILING_H, WALL_T, FLOOR_H, FLOOR_TOP, SLAB_T, STAIR_STEPS, RISER, TREAD, STAIR_RUN, stairZ, stairHole, slabPieces, stairSurface } from "./interiors.js";
 import { buildWalkUp } from "./walkUp.js";
 import { planStreet, planYard, hasYard, propPieces, SOLID, CURB_Y } from "./streetscape.js";
 import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
@@ -25,6 +25,15 @@ import { PARK_W, parkingOn, CAR_SIZE } from "./streetRules.js";
 const DEFAULT_WIDTH = { highway: 22, freeway: 22, ramp: 7, arterial: 14, shoppingStreet: 8, lane: 5, local: 9, alley: 5 };
 const DEFAULT_LANES = { highway: 6, freeway: 6, ramp: 1, arterial: 4, local: 2, shoppingStreet: 2, lane: 1, alley: 1 };
 const SIDEWALK_W = 2.5, CURB_H = 0.15; // [A] typical US residential sidewalk and curb
+// Flat layers on the ground. People and wheels stand on the ground collider at y = 0, so these are
+// only millimeters proud of it or soles sink into them. Millimeters are less than the depth buffer
+// can tell apart past a few tens of meters, so each layer's material also carries a depth offset in
+// depth-buffer steps (LAYER_DEPTH), which keeps the order at any distance. Roads lie over land cover.
+const LAND_Y = 0.003, ROAD_Y = 0.006, PAD_Y = 0.007, MARK_H = 0.002;
+const LAYER_DEPTH = {
+  ground: 8, field: 4, fallow: 4, sand: 4, grass: 4, dirt: 4, plaza: 4,
+  asphalt: 0, apron: 0, intersection: -2, yellow: -4, white: -4,
+};
 // Default building footprints for map buildings that give only node + offset. [A]
 const BUILDING_DEFAULT = {
   house: { w: 12, d: 10, floors: 1 }, business: { w: 22, d: 16, floors: 1 },
@@ -96,7 +105,11 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   const nodeById = new Map(map.nodes.map((n) => [n.id, n]));
   const mats = new Map();
   const M = (key, h) => {
-    if (!mats.has(key)) mats.set(key, toonMaterial(scene, `w_${key}`, hex(h), { ...(lightDir ? { lightDir } : {}), alpha: key === "pane" ? 0.25 : 1 }));
+    if (!mats.has(key)) {
+      const m = toonMaterial(scene, `w_${key}`, hex(h), { ...(lightDir ? { lightDir } : {}), alpha: key === "pane" ? 0.25 : 1 });
+      m.zOffsetUnits = LAYER_DEPTH[key] ?? 0;
+      mats.set(key, m);
+    }
     return mats.get(key);
   };
   // Walls, roofs and facade pieces are colored per vertex: one material per surface (brick, stucco,
@@ -229,6 +242,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     return m;
   };
 
+  // A road is drawn in pieces, each loaded with the chunk and the collider tile round its own middle:
+  // a whole road hung on one midpoint vanished, sidewalk colliders and all, from the far end of a long one.
+  const ROAD_PIECE = 120; // m: half of it is well inside COL_ON
   for (const r of roads) {
     const { a, b, width } = r;
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
@@ -237,58 +253,63 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const ra = isJunction(a) ? nodeRadius(a) + 1 : 0, rb = isJunction(b) ? nodeRadius(b) + 1 : 0;
     const s0 = ra, s1 = L - rb, len = s1 - s0;
     if (len > 1) r.geom = { ux, uy, nx, ny, L, s0, s1, rotY };
-    later((a.x + b.x) / 2, (a.y + b.y) / 2, () => {
-    // A bridge deck stands clear of the water (whose surface is 0.15 m up) and carries its own
-    // collider, so wheels and feet ride on it; elsewhere the ground collider is the road.
-    const lift = r.e.bridge ? BRIDGE_LIFT : 0;
-    // Road surface, trimmed into the intersection pads so ends hide under them.
-    add(flatBox(`road_${r.e.id}`, (a.x + b.x) / 2, (a.y + b.y) / 2, L, width, 0, 0.02 + lift, rotY), "asphalt", PALETTE.asphalt);
-    if (lift) deferBox("deck", (a.x + b.x) / 2, (0.02 + lift) / 2, (a.y + b.y) / 2, width + 2 * SIDEWALK_W, 0.02 + lift, L, rotY);
-    if (len <= 1) return;
     const at = (s, off) => ({ x: a.x + ux * s + nx * off, y: a.y + uy * s + ny * off });
-    // Center line: double yellow on multi-lane two-way roads, dashed yellow on two-lane locals. [MUTCD]
-    if (r.lanes >= 4) {
-      for (const off of [-0.15, 0.15]) {
-        const p = at((s0 + s1) / 2, off);
-        add(flatBox("cl", p.x, p.y, len, 0.12, 0.02 + lift, 0.005, rotY), "yellow", PALETTE.yellow);
-      }
-      // Lane lines between same-direction lanes: 3 m dashes, 9 m gaps. [MUTCD]
-      const laneW = width / r.lanes;
-      for (const side of [-1, 1]) for (let k = 1; k < r.lanes / 2; k++) {
-        for (let s = s0 + 2; s + 3 < s1; s += 12) {
-          const p = at(s + 1.5, side * k * laneW);
-          add(flatBox("ll", p.x, p.y, 3, 0.12, 0.02 + lift, 0.005, rotY), "white", PALETTE.white);
+    const pieces = Math.max(1, Math.ceil(L / ROAD_PIECE));
+    for (let i = 0; i < pieces; i++) {
+      const p0 = (i * L) / pieces, p1 = ((i + 1) * L) / pieces, mid = at((p0 + p1) / 2, 0);
+      /** fn(middle, length) for the part of [from, to] along the road that falls in this piece. */
+      const span = (from, to, fn) => {
+        const lo = Math.max(from, p0), hi = Math.min(to, p1);
+        if (hi - lo > 0.01) fn((lo + hi) / 2, hi - lo);
+      };
+      /** fn(s) for each 3 m dash whose middle falls in this piece: 9 m gaps. [MUTCD] */
+      const dashes = (fn) => { for (let s = s0 + 2; s + 3 < s1; s += 12) if (s + 1.5 >= p0 && s + 1.5 < p1) fn(s + 1.5); };
+      later(mid.x, mid.y, () => {
+        // A bridge deck stands clear of the water (whose surface is 0.15 m up) and carries its own
+        // collider, so wheels and feet ride on it; elsewhere the ground collider is the road.
+        const lift = r.e.bridge ? BRIDGE_LIFT : 0;
+        // Road surface, trimmed into the intersection pads so ends hide under them.
+        add(flatBox(`road_${r.e.id}`, mid.x, mid.y, p1 - p0, width, 0, ROAD_Y + lift, rotY), "asphalt", PALETTE.asphalt);
+        if (lift) deferBox("deck", mid.x, (ROAD_Y + lift) / 2, mid.y, width + 2 * SIDEWALK_W, ROAD_Y + lift, p1 - p0, rotY);
+        if (len <= 1) return;
+        const line = (name, from, to, off, y, key, hex) => span(from, to, (s, length) => {
+          const p = at(s, off);
+          add(flatBox(name, p.x, p.y, length, name === "pl" ? 0.1 : 0.12, y, MARK_H, rotY), key, hex);
+        });
+        const dash = (name, off, key, hex) => dashes((s) => {
+          const p = at(s, off);
+          add(flatBox(name, p.x, p.y, 3, 0.12, ROAD_Y + lift, MARK_H, rotY), key, hex);
+        });
+        // Center line: double yellow on multi-lane two-way roads, dashed yellow on two-lane locals. [MUTCD]
+        if (r.lanes >= 4) {
+          for (const off of [-0.15, 0.15]) line("cl", s0, s1, off, ROAD_Y + lift, "yellow", PALETTE.yellow);
+          // Lane lines between same-direction lanes, dashed.
+          const laneW = width / r.lanes;
+          for (const side of [-1, 1]) for (let k = 1; k < r.lanes / 2; k++) dash("ll", side * k * laneW, "white", PALETTE.white);
+        } else if (r.lanes === 2 && width >= 8) dash("cl", 0, "yellow", PALETTE.yellow);
+        // The edge of the parking lane.
+        if (parkingOn(r.e.type, width, r.lanes, r.e.bridge)) for (const side of [-1, 1]) line("pl", s0, s1, side * (width / 2 - PARK_W), ROAD_Y, "white", PALETTE.white);
+        // Sidewalks with curbs, both sides, cut back at each end for the crossing.
+        for (const side of [-1, 1]) {
+          const off = side * (width / 2 + SIDEWALK_W / 2);
+          const c0 = s0 + (ra ? SIDEWALK_W : 0), c1 = s1 - (rb ? SIDEWALK_W : 0);
+          if (c1 - c0 < 1) continue;
+          span(c0, c1, (s, length) => {
+            const p = at(s, off);
+            add(flatBox("sw", p.x, p.y, length, SIDEWALK_W, 0, CURB_H + lift, rotY), "sidewalk", PALETTE.sidewalk);
+            const pc = at(s, side * (width / 2 + 0.08));
+            add(flatBox("curb", pc.x, pc.y, length, 0.16, 0, CURB_H + 0.01 + lift, rotY), "curb", PALETTE.curb);
+            deferBox("sw_col", p.x, (CURB_H + lift) / 2, p.y, SIDEWALK_W + 0.16, CURB_H + lift, length, rotY);
+            if (lift) {
+              // Bridge railing: a concrete barrier about 1.07 m high on the outer edge. [A: AASHTO 42 in]
+              const pr = at(s, side * (width / 2 + SIDEWALK_W + 0.15));
+              add(flatBox("railing", pr.x, pr.y, length, 0.3, lift, 1.07 + CURB_H, rotY), "curb", PALETTE.curb);
+              deferBox("rail_col", pr.x, lift + (1.07 + CURB_H) / 2, pr.y, 0.3, 1.07 + CURB_H, length, rotY);
+            }
+          });
         }
-      }
-    } else if (r.lanes === 2 && width >= 8) {
-      for (let s = s0 + 2; s + 3 < s1; s += 12) {
-        const p = at(s + 1.5, 0);
-        add(flatBox("cl", p.x, p.y, 3, 0.12, 0.02 + lift, 0.005, rotY), "yellow", PALETTE.yellow);
-      }
+      });
     }
-    // The edge of the parking lane.
-    if (parkingOn(r.e.type, width, r.lanes, r.e.bridge)) for (const side of [-1, 1]) {
-      const p = at((s0 + s1) / 2, side * (width / 2 - PARK_W));
-      add(flatBox("pl", p.x, p.y, len, 0.1, 0.02, 0.005, rotY), "white", PALETTE.white);
-    }
-    // Sidewalks with curbs, both sides, cut back at each end for the crossing.
-    for (const side of [-1, 1]) {
-      const off = side * (width / 2 + SIDEWALK_W / 2);
-      const c0 = s0 + (ra ? SIDEWALK_W : 0), c1 = s1 - (rb ? SIDEWALK_W : 0);
-      if (c1 - c0 < 1) continue;
-      const p = at((c0 + c1) / 2, off);
-      add(flatBox("sw", p.x, p.y, c1 - c0, SIDEWALK_W, 0, CURB_H + lift, rotY), "sidewalk", PALETTE.sidewalk);
-      const pc = at((c0 + c1) / 2, side * (width / 2 + 0.08));
-      add(flatBox("curb", pc.x, pc.y, c1 - c0, 0.16, 0, CURB_H + 0.01 + lift, rotY), "curb", PALETTE.curb);
-      deferBox("sw_col", p.x, (CURB_H + lift) / 2, p.y, SIDEWALK_W + 0.16, CURB_H + lift, c1 - c0, rotY);
-      if (lift) {
-        // Bridge railing: a concrete barrier about 1.07 m high on the outer edge. [A: AASHTO 42 in]
-        const pr = at((c0 + c1) / 2, side * (width / 2 + SIDEWALK_W + 0.15));
-        add(flatBox("railing", pr.x, pr.y, c1 - c0, 0.3, lift, 1.07 + CURB_H, rotY), "curb", PALETTE.curb);
-        deferBox("rail_col", pr.x, lift + (1.07 + CURB_H) / 2, pr.y, 0.3, 1.07 + CURB_H, c1 - c0, rotY);
-      }
-    }
-    });
   }
 
   // Intersection pads, stop lines, stop signs and signals.
@@ -313,8 +334,8 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     if (list.length < 2) continue;
     const rad = nodeRadius(n) + 1;
     later(n.x, n.y, () => {
-      const pad = MeshBuilder.CreateCylinder(`int_${n.id}`, { diameter: 2 * rad, height: 0.024, tessellation: 24 }, scene);
-      pad.position.set(n.x, 0.012, n.y);
+      const pad = MeshBuilder.CreateCylinder(`int_${n.id}`, { diameter: 2 * rad, height: PAD_Y, tessellation: 24 }, scene);
+      pad.position.set(n.x, PAD_Y / 2, n.y);
       add(pad, "intersection", PALETTE.intersection);
     });
     if (!n.control) continue;
@@ -329,7 +350,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       // Stop line across the approach lanes (right half), 0.45 m wide. [MUTCD 3B.16: 12-24 in]
       const sl = { x: n.x - ux * sStop + nx * half / 2, y: n.y - uy * sStop + ny * half / 2 };
       const curbPt = { x: n.x - ux * (sStop + 0.5) + nx * (half + 0.8), y: n.y - uy * (sStop + 0.5) + ny * (half + 0.8) };
-      later(n.x, n.y, () => add(flatBox("stopline", sl.x, sl.y, 0.45, half - 0.3, 0.02, 0.006, rotY), "white", PALETTE.white));
+      later(n.x, n.y, () => add(flatBox("stopline", sl.x, sl.y, 0.45, half - 0.3, ROAD_Y, MARK_H, rotY), "white", PALETTE.white));
       if (n.control === "stop") {
         // Stop sign: 30 in (0.75 m) octagon, bottom about 2.1 m up on a post. [MUTCD 2B.05, 2A.18]
         later(n.x, n.y, () => {
@@ -428,7 +449,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const w = turned ? fp.d : fp.w, d = turned ? fp.w : fp.d;
     const [mat, color] = bld.park === "plaza" ? ["plaza", PALETTE.sidewalk]
       : bld.park === "encampment" ? ["dirt", "#8A7D66"] : ["grass", "#6F8F55"];
-    add(flatBox(`park_${bld.id}`, pos.x, pos.y, d, w, 0.03, 0.01, 0), mat, color);
+    add(flatBox(`park_${bld.id}`, pos.x, pos.y, d, w, 0, LAND_Y, 0), mat, color);
     const scatter = () => ({ x: pos.x + (rnd() - 0.5) * (w - 4), z: pos.y + (rnd() - 0.5) * (d - 4) });
     if (bld.park === "encampment") {
       for (let i = 0; i < 14; i++) {
@@ -476,10 +497,10 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     const a = apronPlan(rec);
     if (!a) return;
     const c = a.at(a.room / 2, 0);
-    add(flatBox("apron", c.x, c.y, a.width, a.room, 0.004, 0.012, a.rot), "apron", PALETTE.asphalt);
+    add(flatBox("apron", c.x, c.y, a.width, a.room, 0, ROAD_Y, a.rot), "apron", PALETTE.asphalt);
     for (const z of a.stalls) {
       const p = a.at(Math.min(a.room, 5) / 2, z);
-      add(flatBox("stall", p.x, p.y, 0.1, Math.min(a.room, 5), 0.016, 0.004, a.rot), "white", PALETTE.white);
+      add(flatBox("stall", p.x, p.y, 0.1, Math.min(a.room, 5), ROAD_Y, MARK_H, a.rot), "white", PALETTE.white);
     }
   }
 
@@ -935,9 +956,9 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
     // tile or a stockroom slab laid over the main floor does not fight it.
     layout.floors.forEach((f, i) => {
       const w = f.x1 - f.x0, d = f.z1 - f.z0;
-      const m = MeshBuilder.CreateBox("floor", { width: Math.max(0.1, w - 0.08), height: 0.04, depth: Math.max(0.1, d - 0.08) }, scene);
+      const m = MeshBuilder.CreateBox("floor", { width: Math.max(0.1, w - 0.08), height: FLOOR_TOP + i * 0.0015, depth: Math.max(0.1, d - 0.08) }, scene);
       const c = toW((f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2);
-      m.position.set(c.x, 0.02 + i * 0.004, c.y); m.rotation.y = rotY;
+      m.position.set(c.x, (FLOOR_TOP + i * 0.0015) / 2, c.y); m.rotation.y = rotY;
       ctx.emit(m, `floor_${f.mat}`, FLOOR_MAT[f.mat] ?? PALETTE.interior);
     });
     // The call address is furnished by hand (furnish.js); every other building gets its plan's pieces.
@@ -1226,13 +1247,13 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         later((a + c) / 2, (b + d) / 2, () => fn(a, b, c, d, seeded(hashSeed(`${tag}${i},${j}`))));
       }
     };
-    // Thin surfaces sit a few centimeters up: at 1 cm the grass ground showed through them past a few meters.
+    // Land cover lies under the roads that cross it (LAYER_DEPTH keeps it from fighting the ground).
     const patch = (a, b, c, d, y, key, hex) => add(flatBox(key, (a + c) / 2, (b + d) / 2, d - b, c - a, 0, y, 0), key, hex);
-    for (const r of geo.beach ?? []) pieces(r, "beach", (a, b, c, d) => patch(a, b, c, d, 0.08, "sand", PALETTE.sand));
+    for (const r of geo.beach ?? []) pieces(r, "beach", (a, b, c, d) => patch(a, b, c, d, LAND_Y, "sand", PALETTE.sand));
     // Fields in strips about 60 m wide, alternating crop and fallow. [G]
     for (const r of geo.farmland ?? []) pieces(r, "farm", (a, b, c, d) => {
       for (let x = a, k = Math.floor(a / 60); x < c; x = Math.min(c, (k + 1) * 60), k++) {
-        patch(x, b, Math.min(c, (k + 1) * 60), d, 0.08, k % 2 ? "field" : "fallow", k % 2 ? PALETTE.field : PALETTE.fallow);
+        patch(x, b, Math.min(c, (k + 1) * 60), d, LAND_Y, k % 2 ? "field" : "fallow", k % 2 ? PALETTE.field : PALETTE.fallow);
       }
     });
     // Woodland: [G] about one tree to 500 m^2 (open oak woodland), at most 120 a chunk.
@@ -1240,7 +1261,7 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
       const n = Math.min(120, Math.round(((c - a) * (d - b)) / 500));
       for (let i = 0; i < n; i++) {
         const x = a + rnd() * (c - a), z = b + rnd() * (d - b);
-        if (isWater(x, z, 4)) continue;
+        if (isWater(x, z, 4) || roads.some((r) => distToSegment(x, z, r.a, r.b) < r.width / 2 + SIDEWALK_W + 3)) continue; // [G] 3 m: a crown's reach
         tree(x, z, rnd);
       }
     });
@@ -1261,15 +1282,14 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
         }
       }
     }
+    // A lake is wider than the view distance can be, so hung on one chunk it vanished from its own shore.
     for (const l of geo.lakes ?? []) {
-      later(l.c[0], l.c[1], () => {
-        const disc = MeshBuilder.CreateDisc(l.id, { radius: l.r, tessellation: 48, sideOrientation: Mesh.DOUBLESIDE }, scene);
-        disc.rotation.x = Math.PI / 2; disc.position.set(l.c[0], 0.15, l.c[1]);
-        add(disc, "water", PALETTE.water);
-        const shore = MeshBuilder.CreateDisc(`${l.id}_shore`, { radius: l.r + 12, tessellation: 48, sideOrientation: Mesh.DOUBLESIDE }, scene);
-        shore.rotation.x = Math.PI / 2; shore.position.set(l.c[0], 0.1, l.c[1]);
-        add(shore, "bank", PALETTE.bank);
-      });
+      for (const [id, r, y, key, hex] of [[l.id, l.r, 0.15, "water", PALETTE.water], [`${l.id}_shore`, l.r + 12, 0.1, "bank", PALETTE.bank]]) {
+        const disc = MeshBuilder.CreateDisc(id, { radius: r, tessellation: 48, sideOrientation: Mesh.DOUBLESIDE }, scene);
+        disc.rotation.x = Math.PI / 2; disc.position.set(l.c[0], y, l.c[1]);
+        disc.material = M(key, hex); disc.parent = root; disc.isPickable = false;
+        worldUVs(disc);
+      }
     }
   }
   function tree(x, z, rnd) {
@@ -1351,16 +1371,12 @@ export function buildWorld(scene, map, { lightDir, colliders = true, seed = 1, p
   }
 
   /**
-   * Draw only what matters: tiles within `dist` of (x, z) and, when a route to a call is
-   * given, only those near the player or along that route. Also loads and drops chunks.
+   * Draw the tiles within `dist` of (x, z), and load and drop chunks. Distance is the only
+   * test: hiding what was off a call's route made blocks blink in and out as it was driven.
    */
-  function setVisible(x, z, dist, path = null, near = 90, corridor = 60) {
+  function setVisible(x, z, dist) {
     streamGeometry(x, z, dist);
-    for (const c of live) for (const t of c.tiles) {
-      const d = Math.hypot(t.x - x, t.z - z) - t.r;
-      const on = d < dist && (!path || d < near || path.some((p, i) => i && distToSegment(t.x, t.z, path[i - 1], p) < corridor + t.r));
-      t.mesh.setEnabled(on);
-    }
+    for (const c of live) for (const t of c.tiles) t.mesh.setEnabled(Math.hypot(t.x - x, t.z - z) - t.r < dist);
     // The live lenses are outside the tiles, so they are hidden with them by distance.
     for (const s of signals) {
       const shown = Math.hypot(s.x - x, s.z - z) < dist;

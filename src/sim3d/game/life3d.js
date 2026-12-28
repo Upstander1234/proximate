@@ -315,7 +315,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
       streamAcc = 0;
       const p = foot.position;
       world.interiors.streamTo(p.x, p.z, { insides: true });
-      world.setVisible(p.x, p.z, pause.distance, null);
+      world.setVisible(p.x, p.z, pause.distance);
       for (const c of scene.cameras) c.maxZ = pause.distance + 100;
     }
     world.update(clock.simTime);
