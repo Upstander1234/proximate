@@ -1,6 +1,6 @@
 // verifyCotPush.mjs: how the cot follows the hands on it (equipment/cotPush.js).
 // Run: node src/scripts/verifyCotPush.mjs
-import { createCotPush, cotPace, corners, helperSpots, overlapsBox, roundCot, COT_LEN, HOLD_M } from "../sim3d/equipment/cotPush.js";
+import { createCotPush, cotPace, corners, gripSpots, helperSpots, offCot, overlapsBox, roundCot, COT_LEN, COT_WID, HOLD_M } from "../sim3d/equipment/cotPush.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -107,6 +107,30 @@ const held = (blocked = () => false, cot = { x: 0, z: HOLD_M, yaw: 0 }, player =
   check("from anywhere round it they get to the far end without crossing it", bad.length === 0, bad.join(" "));
   const clear = { x: 2, z: 5 };
   check("and straight there when it is not in the way", roundCot(cot, straight, clear) === clear);
+}
+
+{
+  // The hands on the frame: left then right, on the cot however it is turned, and beside it for gear.
+  const rightOf = (p, h) => h.x * Math.cos(p.yaw) - h.z * Math.sin(p.yaw);
+  let onFrame = true, uncrossed = true;
+  for (let i = 0; i < 8; i++) {
+    const yaw = (i * Math.PI) / 4 + 0.2, f = { x: Math.sin(yaw), z: Math.cos(yaw) };
+    const cot = { x: 0, z: 0, yaw }, player = { x: -f.x * HOLD_M, z: -f.z * HOLD_M, yaw };
+    const g = gripSpots(cot, player);
+    onFrame &&= g.rail === null && g.hands.every((h) => near(h.x * f.x + h.z * f.z, -COT_LEN / 2) && Math.abs(h.x * f.z - h.z * f.x) < COT_WID / 2);
+    uncrossed &&= rightOf(player, g.hands[0]) < rightOf(player, g.hands[1]);
+  }
+  check("the hands are on the near end of a cot turned any way", onFrame);
+  check("left hand on the left, right on the right", uncrossed);
+  const cot = { x: 0, z: 0, yaw: 0 };
+  const beside = gripSpots(cot, { x: 0.8, z: 0.1, yaw: -Math.PI / 2 });
+  check("from the side they take that rail", beside.rail === "L" && beside.hands.every((h) => near(h.x, COT_WID / 2))
+    && rightOf({ yaw: -Math.PI / 2 }, beside.hands[0]) < rightOf({ yaw: -Math.PI / 2 }, beside.hands[1]));
+  check("no hands on a cot behind your back", gripSpots(cot, { x: 0, z: -HOLD_M, yaw: Math.PI }) === null);
+  const moved = offCot(cot, { x: 0.1, z: 0.2 }, { x: -1, z: 0 });
+  check("gear put down on the cot goes beside it, on your side", moved.x <= -(COT_WID / 2 + 0.3) && near(moved.z, 0.2));
+  const free = { x: 1.5, z: 0 };
+  check("and stays where it is when clear", offCot(cot, free, { x: 2, z: 0 }) === free);
 }
 
 console.log(`${pass} passed, ${fail} failed`);

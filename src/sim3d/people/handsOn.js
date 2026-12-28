@@ -2,7 +2,7 @@
 // partner's job and its timer, the player's devices and keys, the call's event record, the kit
 // and the cot) and shows it: the partner's hands on the right part of the patient, the player's
 // own gloved hands, and the things held. It changes no timing and no outcome.
-import { Vector3, MeshBuilder, TransformNode, Color3, Quaternion } from "@babylonjs/core";
+import { Vector3, MeshBuilder, TransformNode, Color3, Quaternion, Ray } from "@babylonjs/core";
 import { toonMaterial } from "../render/toon.js";
 import { HAND_POSES } from "./handPoses.js";
 import { loadGlove, createGlove } from "./gloveHand.js";
@@ -186,14 +186,18 @@ export function createHandsOn({ scene, patient, skin }) {
     // the wrist; then the other hand. Off: pinched at the wrist and peeled off over the fingers.
     if (a?.name === "gloves" || a?.name === "ungloves") {
       const f = V(forward.x, 0, forward.z).normalize(), r = Vector3.Cross(UP, f).normalize();
-      const base = eye.add(f.scale(0.36)).addInPlace(V(0, -0.36, 0));
+      // Facing a wall the hands come in closer and pull across instead of forward, so they stay this side of it.
+      const wall = scene.pickWithRay(new Ray(eye.add(V(0, -0.36, 0)), f, 0.7), (m) => m.checkCollisions && m.isEnabled());
+      const free = wall?.hit ? wall.distance - 0.12 : 1; // 0.12: fingers past the point they are placed at
+      const ahead = Math.max(0.12, Math.min(0.36, free - 0.1)), room = Math.max(0, Math.min(1, (free - ahead) / 0.16));
+      const base = eye.add(f.scale(ahead)).addInPlace(V(0, -0.36, 0));
       const second = u >= 0.5, v = (u % 0.5) / 0.5, on = a.name === "gloves";
       const pull = on ? 0.09 - 0.17 * smooth(v / 0.85) : -0.08 + 0.24 * smooth(v / 0.85);
       const worn = (second ? "R" : "L"), puller = second ? "L" : "R";
       const at = base.add(r.scale(second ? 0.05 : -0.05));
       const w = { grip: 0.2 };
-      w[worn] = at.add(f.scale(0.02 * Math.sin(v * 20) * (on ? 1 : 0)));
-      w[puller] = at.add(f.scale(pull)).addInPlace(r.scale(second ? -0.025 : 0.025)).addInPlace(V(0, 0.03, 0));
+      w[worn] = at.add(f.scale(0.02 * Math.sin(v * 20) * (on ? 1 : 0) * room));
+      w[puller] = at.add(f.scale(pull * room)).addInPlace(r.scale((second ? -1 : 1) * (0.025 + Math.max(0, pull) * (1 - room)))).addInPlace(V(0, 0.03, 0));
       if (worn === "L") { w.poseL = "open"; w.pose = "pinch"; } else { w.pose = "open"; w.poseL = "pinch"; }
       return w;
     }
