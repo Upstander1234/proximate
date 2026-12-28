@@ -34,7 +34,7 @@ Which list an item sits in is an estimate.
 - The world still looks too empty.
 - Photoreal look: every object, the patient body, no placeholders.
 - Check frame rate on a real computer with the longer reach for trees, lamps and parked cars (render distance 600 m or more).
-- More animations: lifts and carries copied from reference video. The free (CC0) clips tried so far only fit walking, sitting and seated talking.
+- More animations: the two-person lift of a patient from the floor onto the cot, the second rescuer at the foot bar of the stair chair and the player's own hands on it. They need reference video (the stair chair carry has it; a supine lift does not).
 - First person hands and gear without clipping. Long-looking forearms. A large right hand in the kneeling view.
 - The ambulance bay has a canopy but no treatment room behind it: the hospital's bed and staff stand under the canopy, and there is no walkable ED room to wheel the patient into.
 - Airway labels mirrored or upside down, bag-mask ribs too regular (old reports, not rechecked).
@@ -47,7 +47,7 @@ Which list an item sits in is an estimate.
 ### Feel of a call
 - Let the player get the partner to help with the stretcher.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter.
-- Stair chair: it is built but not in the call. Needs straps, the two-person carry on the stairs, and a seated patient.
+- Stair chair: it is built but not in the call. Needs straps, the second rescuer on the stairs, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it (docs/design/animation_reference/stair_carry.md).
 - After one call is perfect, vary it: who is in the apartment and what they know.
 
 ### Phone and iPad

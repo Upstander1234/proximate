@@ -32,6 +32,9 @@ ap.add_argument("--crop", default="0,0,1,1")
 ap.add_argument("--width", type=int, default=720, help="decode width of the crop")
 ap.add_argument("--people", type=int, default=1)
 ap.add_argument("--pick", type=int, default=0, help="which detected person to keep, by detection order")
+ap.add_argument("--who", choices=["pick", "top", "bottom"], default="pick",
+                help="how to choose among the detected people: by detection order (--pick), or the one whose shoulders are "
+                     "highest / lowest in the frame (a standing carrier over a seated rider), kept to one person by continuity")
 ap.add_argument("--sheet", default=None)
 a = ap.parse_args()
 
@@ -55,6 +58,25 @@ opts = vision.PoseLandmarkerOptions(
 lm = vision.PoseLandmarker.create_from_options(opts)
 
 frames, shots, i = [], [], 0
+last, lost = None, 0   # shoulder midpoint of the person followed, and frames since it was seen (--who)
+
+def choose(people):
+    """Index of the person to keep, or None. Detection order is not stable between frames, so --who
+    follows one person: the first frame takes the highest (or lowest) shoulders, then whoever is
+    nearest where that person was, within 0.12 of the crop (0.5 s at the tracking rate is far less)."""
+    global last, lost
+    mids = [((L[11].x + L[12].x) / 2, (L[11].y + L[12].y) / 2) for L in people]
+    if a.who == "pick":
+        return a.pick if len(people) > a.pick else None
+    if last is None or lost > 12:
+        k = (min if a.who == "top" else max)(range(len(people)), key=lambda j: mids[j][1])
+    else:
+        k = min(range(len(people)), key=lambda j: (mids[j][0] - last[0]) ** 2 + (mids[j][1] - last[1]) ** 2)
+        if ((mids[k][0] - last[0]) ** 2 + (mids[k][1] - last[1]) ** 2) ** 0.5 > 0.12:
+            lost += 1
+            return None
+    last, lost = mids[k], 0
+    return k
 size = ow * oh * 3
 BONES = [(11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (11, 23), (12, 24), (23, 24), (23, 25),
          (25, 27), (24, 26), (26, 28), (27, 31), (28, 32), (0, 11), (0, 12)]
@@ -64,8 +86,8 @@ while True:
     img = np.frombuffer(buf, np.uint8).reshape(oh, ow, 3)
     t = a.t0 + i / a.fps
     res = lm.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=img), int(t * 1000))
-    if res.pose_landmarks and len(res.pose_landmarks) > a.pick:
-        k = a.pick
+    k = choose(res.pose_landmarks) if res.pose_landmarks else None
+    if k is not None:
         L, Wd = res.pose_landmarks[k], res.pose_world_landmarks[k]
         frames.append({"t": round(t, 3),
                        "img": [[round(p.x, 4), round(p.y, 4), round(p.visibility, 3)] for p in L],

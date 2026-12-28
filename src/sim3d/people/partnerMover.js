@@ -5,6 +5,7 @@ import { WALK_CYCLE_M, SIT_IDLE, SIT_TALK } from "./clipPose.js";
 import { Vector3, Ray } from "@babylonjs/core";
 import { basePose, kneelPose, kneelSpot, leanFor, lockedLean, inLeanedSpine, handsTo, torsoFrame, ARM_REACH_M, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M } from "./pose.js";
 import { CPR_ARM_STRAIGHT, CPR_MAX_LEAN } from "./cprStroke.js";
+import { descent, stairCarryPose } from "./stairCarry.js";
 
 const WALK = 1.5;     // m/s, ordinary walking pace
 const HURRY = 3.0;    // m/s, when left well behind
@@ -21,6 +22,7 @@ const FOLLOW_RATE = 30; // how tightly the body follows a kneel pose: a planted 
 // While compressing, the body has to follow a 5.5 cm push at 110 per minute: a first-order follow at
 // rate k keeps 1 / sqrt(1 + (2 pi f / k)^2) of it, 93 percent at 30 and 98 percent at 80.
 const STROKE_RATE = 80;
+const CARRY_RATE = 200;   // how fast the pose is followed on a flight: tight enough that a planted foot does not slide on its tread
 
 /**
  * @param {object} o.person   spawned person, already seated
@@ -59,6 +61,24 @@ export function createPartnerMover({ person, seat, door, ground }) {
     return handsTo(pose, inLeanedSpine(aim, spineAt.y, lean), w, stroke ? 0.005 : 0.02);
   }
   const pos = () => person.root.position;
+
+  /**
+   * Down a flight behind a stair chair (stairCarry.js). The caller owns where the flight is and how
+   * far down it the carry has got; this puts the body there and shows it stepping.
+   * @param {object} c  { origin: the first tread's middle on the pitch line, yaw: the way down, steps: how far
+   *   into the flight (fractional), rise, run, hands: the two world points the hands go to }
+   */
+  function carrying(c, dt) {
+    const d = descent(c.steps, c), dx = Math.sin(c.yaw), dz = Math.cos(c.yaw);
+    pos().set(c.origin.x + dx * d.root.fwd, c.origin.y + d.root.up, c.origin.z + dz * d.root.fwd);
+    person.root.rotation.set(0, c.yaw, 0);
+    person.root.computeWorldMatrix(true);
+    const into = person.root.getWorldMatrix().clone().invert();
+    const hands = c.hands?.map((h) => { const v = Vector3.TransformCoordinates(h, into); return [v.x, v.y, v.z]; }) ?? null;
+    mode = "carrying";
+    show(stairCarryPose(c.steps, { hands, rise: c.rise, run: c.run }).pose, dt, CARRY_RATE);
+    return true;
+  }
 
   function stepOut() {
     person.root.parent = null;
@@ -131,6 +151,7 @@ export function createPartnerMover({ person, seat, door, ground }) {
         return false;
       }
       if (mode === "seat") stepOut();
+      if (work?.carry) { spot = null; trail = []; return rise(dt) && carrying(work.carry, dt); }
       const last = trail[trail.length - 1];
       if (!last || Math.hypot(player.x - last.x, player.z - last.z) > SPACING) trail.push({ x: player.x, z: player.z });
       if (work?.walk) {
