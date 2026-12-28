@@ -208,6 +208,7 @@ Wrong today:
 
 To add:
 - Airway: cough and swallow, aspiration, tube position, laryngospasm.
+- Bag-mask jaw lift from draft PR 38 is not in PR 73 yet; add it later.
 - Heart and lungs: breathing rate affecting blood pressure, oxygen reserve in the lungs, collapse around intubation, two-phase bleeding response, trauma triad links, lung congestion.
 - Shock as one connected model.
 - Everyday calls: brain sugar supply, fainting, fluid loss, after-seizure state, belly pain, attention, injury mechanics.
