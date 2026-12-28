@@ -29,3 +29,4 @@ and falls back to the 2D picture when it returns null.
 | hospital_bay | hospital_bay.glb | first pass: covered bay with two ambulances, cots, glass wall, posts and doors |
 | lecture_hall | lecture_hall.glb | first pass: tiered rows of desks and seats, windows, stage with screen, lectern and projector |
 | dorm_room | dorm_room.glb | first pass: platform bed, window with sill, desk and chair, moving boxes |
+| rec_center | rec_center.glb | first pass: treadmills, power rack, track lane, glass CPR classroom with manikins |
