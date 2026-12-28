@@ -1384,7 +1384,9 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   settings.subscribe((v) => { if (v.graphicsQuality !== quality) look.setQuality((quality = v.graphicsQuality)); });
   settings.subscribe((v) => { controls?.setVolume(sirenGain(v)); ambient?.setVolume(ambientGain(v)); roomTone?.setVolume(ambientGain(v)); if (hud) scaleText(hud, v); });
   controls?.setVolume(sirenGain(settings.get()));
-  if (hud) scaleText(hud, settings.get());
+  // Any page's HUD box, the dev pages' included, so the touch layout (../ui/touchControls.js) can
+  // lift it off the stick and buttons.
+  if (hud) { hud.dataset.callHud = ""; scaleText(hud, settings.get()); }
   // What the call knows when it ends, for the shift's score (shift/shiftScore.js) or a life shift's
   // QA review. The leave from the pause menu passes nothing: that call was not finished.
   function callResult() {
