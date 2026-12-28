@@ -6,6 +6,7 @@ import { Vector3, MeshBuilder, TransformNode, Color3, Quaternion } from "@babylo
 import { toonMaterial } from "../render/toon.js";
 import { HAND_POSES } from "./handPoses.js";
 import { loadGlove, createGlove } from "./gloveHand.js";
+import { cprPush } from "./cprStroke.js";
 
 const V = (x, y, z) => new Vector3(x, y, z);
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -45,6 +46,12 @@ function taskHands(id, s, t, p, squeeze) {
   if (id === "vitals") id = p < 0.55 ? "attachBpCuff" : "attachPulseOx";
   if (id === "attachBpCuff") return { at: s.armL, hands: wrap(s.armL), key: "arm" };
   if (id === "attachPulseOx") return { at: s.fingerR, hands: [near(s.fingerR, 0, 0.04, 0), near(s.fingerR, 0.05, 0.02, 0.05)], key: "finger" };
+  if (id === "cpr") {
+    // Heel of one hand on the lower half of the sternum, the other hand on top of it, both pushed
+    // straight down by the stroke (see cprStroke.js). The patient lies on their back.
+    const c = s.chest.subtract(UP.scale(cprPush(t)));
+    return { at: s.chest, hands: [near(c, 0.012, 0, 0), near(c, -0.012, 0.025, 0)], key: "chest" };
+  }
   if (id === "assessPupils") {
     const eye = Math.sin(t * 2.2) > 0 ? s.eyeL : s.eyeR;
     return { at: s.eyeL, hands: [near(eye, 0, 0.11, 0), near(s.eyeR, 0, 0.045, -0.02)], key: "head", light: eye };

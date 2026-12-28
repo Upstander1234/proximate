@@ -1,5 +1,6 @@
 // verifyPeoplePose.mjs: the pure pose rules of the 3D people, with no browser.
 import { bodyState, patientPose, bystanderPose, kneelPose, kneelSpot, reach, armPoints, STAND_HIP, KNEEL_S, KNEEL_UP_S, KNEEL_LUNGE_M, KNEEL_AT } from "../sim3d/people/pose.js";
+import { cprPush, CPR_RATE_PER_MIN, CPR_DEPTH_M } from "../sim3d/people/cprStroke.js";
 import { legPoints } from "../sim3d/people/legs.js";
 
 let pass = 0, fail = 0;
