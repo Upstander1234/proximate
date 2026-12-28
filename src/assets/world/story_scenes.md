@@ -45,3 +45,4 @@ and falls back to the 2D picture when it returns null.
 | community_college | community_college.glb | first pass: window wall, rows of student desks and chairs, whiteboard, teaching desk, anatomy manikin |
 | volunteer_rescue | volunteer_rescue.glb | first pass: two-bay station and wing with glowing open bays, vans, flagpole, lamp post, trees |
 | station_dusk | station_dusk.glb | first pass: three-bay flat-roofed station with a glowing open bay, parked ambulance, wet street, lamp post and trees |
+| arrived_street | arrived_street.glb | first pass: two-story house with porch and gable roof, curb-side ambulance van, cot on the lawn, trees and fence |
