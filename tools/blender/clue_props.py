@@ -466,10 +466,293 @@ def dresser():
     return parts
 
 
+# ---- the kitchen wall cabinet and what is in it --------------------------------------------------
+# The cabinet is the one piece in the flat with an inside: a hollow case, two doors that are separate
+# files so world/walkUpProps.js can swing them, and one file of contents per kitchenCabinet line in
+# life/apartmentSearch.js (that row's `stock` names it). Each file is one vertex-colored draw call.
+# Wall at -Y, doors at +Y. Contents are built in the case's own frame (origin mid-footprint, z = 0 at
+# its underside), so they are never re-centered. Key things go on the LOWER shelf, which is about
+# level with a standing eye; anything flat on the upper one cannot be seen.
+
+CAB_W, CAB_D, CAB_H = 1.2, 0.33, 0.7
+CAB_T = 0.018                                    # 18 mm board [A]
+CAB_LOW, CAB_HIGH = CAB_T, 0.34 + CAB_T          # the two shelf surfaces
+CAB_FRONT = CAB_D / 2                            # the case fills the footprint; the doors overlay it
+
+
+def wall_cabinet():
+    """A 1.2 m two-door wall unit, 0.33 deep, 0.7 tall, doors off. [A, walkUpPlan.js's footprint]"""
+    case, inner = material("kc_case", "#C7BEAE"), material("kc_inner", "#D9D2C2")
+    hw, back, t = CAB_W / 2, -CAB_D / 2, CAB_T
+    parts = [
+        slab("back", -hw + t, hw - t, back, back + 0.008, t, CAB_H - t, inner),
+        slab("bottom", -hw, hw, back, CAB_FRONT, 0, t, case),
+        slab("top", -hw, hw, back, CAB_FRONT, CAB_H - t, CAB_H, case),
+        slab("sideA", -hw, -hw + t, back, CAB_FRONT, t, CAB_H - t, case),
+        slab("sideB", hw - t, hw, back, CAB_FRONT, t, CAB_H - t, case),
+        slab("middle", -t / 2, t / 2, back + 0.008, CAB_FRONT, t, CAB_H - t, case),
+        slab("shelfA", -hw + t, -t / 2, back + 0.008, CAB_FRONT - 0.01, CAB_HIGH - t, CAB_HIGH, inner),
+        slab("shelfB", t / 2, hw - t, back + 0.008, CAB_FRONT - 0.01, CAB_HIGH - t, CAB_HIGH, inner),
+    ]
+    return parts
+
+
+def cabinet_door(knob_x):
+    """One door, 598 by 696 by 18 mm, with a knob near its opening edge. Built round its own middle
+    (not re-centered, or the knob would pull it off). Blender +X is the game's -x, so knob_x +1 is
+    the door hinged on the game's +x side. [A]"""
+    wood, panel, knob = material("kc_door", "#C7BEAE"), material("kc_panel", "#BDB3A1"), material("kc_knob", "#6F7478")
+    return [
+        slab("door", -0.299, 0.299, -0.009, 0.009, 0.002, 0.698, wood, bevel=0.003),
+        slab("panel", -0.239, 0.239, 0.009, 0.011, 0.06, 0.64, panel),
+        cyl("knob", 0.014, 0.022, knob, (0.262 * knob_x, 0.022, 0.09), "y", verts=10),
+    ]
+
+
+def moved(parts, x, y, z, yaw=0.0, lean=0.0):
+    """Stand a group built round its own origin at a place, turned and leant back."""
+    from mathutils import Euler, Matrix
+    bpy.context.view_layer.update()
+    m = Matrix.Translation((x, y, z)) @ Euler((lean, 0, yaw)).to_matrix().to_4x4()
+    for o in parts:
+        o.matrix_world = m @ o.matrix_world
+    return parts
+
+
+def tin(x, y, z, color, r=0.037, h=0.11):
+    """A food can with its paper label. [A, a 400 g can is 74 by 110 mm]"""
+    steel, label = material("kc_steel", "#B8BCC0"), material("kc_tin", color)
+    return [cyl("can", r, h, steel, (x, y, z + h / 2), verts=14),
+            cyl("wrap", r + 0.0008, h * 0.72, label, (x, y, z + h / 2), verts=14)]
+
+
+def carton(x, y, z, w, d, h, color, band, yaw=0.0):
+    """A dry-goods box with a band across its face."""
+    a, b = material("kc_box", color), material("kc_band", band)
+    return moved([slab("box", -w / 2, w / 2, -d / 2, d / 2, 0, h, a),
+                  slab("face", -w / 2 + 0.008, w / 2 - 0.008, d / 2, d / 2 + 0.001, h * 0.45, h * 0.72, b)],
+                 x, y, z, yaw)
+
+
+def jar(x, y, z, r, h, body, lid, label="#F2EFE6"):
+    a, b, c = material("kc_jar", body), material("kc_lid", lid), material("kc_label", label)
+    return [cyl("jar", r, h, a, (x, y, z + h / 2), verts=14),
+            cyl("lid", r * 0.86, 0.018, b, (x, y, z + h + 0.009), verts=14),
+            cyl("paper", r + 0.0008, h * 0.45, c, (x, y, z + h * 0.48), verts=14)]
+
+
+def mug(x, y, z, color):
+    a, hollow = material("kc_mug", color), material("kc_mughole", "#3A2F28")
+    return [cyl("cup", 0.041, 0.095, a, (x, y, z + 0.0475), verts=14),
+            cyl("hole", 0.035, 0.002, hollow, (x, y, z + 0.0955), verts=14),
+            tube("ha", (x + 0.038, y, z + 0.072), (x + 0.062, y, z + 0.06), 0.006, a, verts=6),
+            tube("hb", (x + 0.062, y, z + 0.06), (x + 0.06, y, z + 0.034), 0.006, a, verts=6),
+            tube("hc", (x + 0.06, y, z + 0.034), (x + 0.038, y, z + 0.022), 0.006, a, verts=6)]
+
+
+def plates(x, y, z, n=4):
+    a, b = material("kc_plate", "#EFEDE6"), material("kc_rim", "#8FA3B8")
+    parts = []
+    for i in range(n):
+        parts.append(cyl(f"plate{i}", 0.105, 0.007, a, (x, y, z + 0.0035 + i * 0.012), verts=18))
+        parts.append(cyl(f"rim{i}", 0.1055, 0.002, b, (x, y, z + 0.006 + i * 0.012), verts=18))
+    return parts
+
+
+def tea_box(x, y, z, yaw=0.0):
+    """Half a box of tea: the flap up, one bag hanging over the edge by its string."""
+    green, leaf, paper, tag = material("kc_tea", "#3F7A55"), material("kc_leaf", "#D9C36A"), \
+        material("kc_bag", "#E5D7B5"), material("kc_tag", "#C83A3A")
+    flap = slab("flap", -0.065, 0.065, -0.002, 0.002, 0, 0.066, green)
+    flap.location, flap.rotation_euler = (0, -0.052, 0.098), (math.radians(20), 0, 0)
+    parts = [slab("body", -0.065, 0.065, -0.035, 0.035, 0, 0.08, green),
+             slab("face", -0.05, 0.05, 0.035, 0.036, 0.025, 0.06, leaf), flap,
+             slab("bagA", -0.045, -0.005, -0.012, -0.004, 0.06, 0.102, paper),
+             slab("bagB", -0.002, 0.038, 0.006, 0.014, 0.06, 0.094, paper),
+             tube("string", (0.042, 0.01, 0.082), (0.044, 0.04, 0.035), 0.0012, paper, verts=4),
+             slab("tag", 0.033, 0.055, 0.039, 0.041, 0.012, 0.036, tag)]
+    return moved(parts, x, y, z, yaw)
+
+
+def stock_cough_and_tea():
+    """"Cough syrup, a pack of antihistamines, half a box of tea. Nothing else.\""""
+    amber, label, white, blue = material("kc_syrup", "#7A3A14"), material("kc_syruplabel", "#D8574A"), \
+        material("kc_pack", "#EFEDE6"), material("kc_packblue", "#2C5FA8")
+    x, y, z = -0.2, 0.06, CAB_LOW
+    parts = [cyl("bottle", 0.031, 0.11, amber, (x, y, z + 0.055), verts=16),
+             cyl("neck", 0.013, 0.022, amber, (x, y, z + 0.121), verts=10),
+             cyl("cap", 0.017, 0.022, white, (x, y, z + 0.141), verts=10),
+             cyl("syruplabel", 0.0318, 0.055, label, (x, y, z + 0.052), verts=16)]
+    parts += moved([slab("pack", -0.055, 0.055, -0.014, 0.014, 0, 0.066, white),
+                    slab("stripe", -0.055, 0.055, 0.014, 0.015, 0.036, 0.056, blue)], -0.32, 0.07, z, 0.15)
+    parts += tea_box(0.25, 0.05, z, -0.2)
+    return parts
+
+
+def stock_salt_substitute():
+    """"A tub of salt substitute at the front of the shelf ... Three quarters gone.\""""
+    clear, salt, red, stripe = material("kc_clear", "#C9D3D8"), material("kc_salt", "#FBFAF5"), \
+        material("kc_saltcap", "#C8312B"), material("kc_saltband", "#2C5FA8")
+    x, y, z = -0.2, 0.095, CAB_LOW
+    parts = [cyl("fill", 0.044, 0.038, salt, (x, y, z + 0.019), verts=18),
+             cyl("empty", 0.0435, 0.114, clear, (x, y, z + 0.095), verts=18),
+             cyl("band", 0.0445, 0.034, stripe, (x, y, z + 0.11), verts=18),
+             cyl("cap", 0.041, 0.024, red, (x, y, z + 0.164), verts=18)]
+    parts += tin(-0.38, -0.05, z, "#8A3B36") + tin(-0.09, -0.07, z, "#4F6B47")
+    parts += jar(0.2, -0.03, z, 0.04, 0.12, "#6B4A2E", "#B8BCC0") + mug(0.36, 0.03, z, "#35586B")
+    parts += plates(-0.3, -0.02, CAB_HIGH) + mug(0.25, 0.02, CAB_HIGH, "#E8E6E0")
+    return parts
+
+
+def stock_empty_inhalers():
+    """"Three more inhalers pushed to the back of the shelf. All of them rattle empty.\""""
+    z = CAB_LOW
+    parts = []
+    # Turned side on, so the L of the actuator reads.
+    for x, yaw in ((-0.32, 1.35), (-0.23, 1.75), (-0.14, 1.2)):
+        parts += moved(inhaler(), x, -0.09, z, yaw)
+    parts += mug(-0.47, 0.04, z, "#C9B27C") + jar(0.22, -0.03, z, 0.04, 0.12, "#6B4A2E", "#4F6B47")
+    parts += carton(0.38, -0.04, z, 0.09, 0.05, 0.17, "#C9B27C", "#8A3B36")
+    parts += plates(0.28, -0.01, CAB_HIGH)
+    return parts
+
+
+def stock_tea_soup_crackers():
+    """"Tea, soup tins, a box of crackers.\""""
+    z = CAB_LOW
+    parts = tea_box(-0.4, 0.03, z, 0.2)
+    for i, x in enumerate((-0.24, -0.155, -0.07)):
+        parts += tin(x, 0.02 - 0.03 * (i % 2), z, "#B5452F")
+    parts += carton(0.2, -0.02, z, 0.17, 0.06, 0.22, "#D9A441", "#8A3B36", -0.1)
+    parts += mug(0.42, 0.04, CAB_HIGH, "#E8E6E0") + mug(0.3, -0.03, CAB_HIGH, "#35586B")
+    return parts
+
+
+def stock_tea_honey_lemon():
+    """"Tea, a jar of honey, a box of lemon sachets.\""""
+    z = CAB_LOW
+    lemon = material("kc_lemon", "#F2D13C")
+    parts = tea_box(-0.34, 0.04, z, 0.15) + jar(-0.14, 0.04, z, 0.038, 0.095, "#D08A1E", "#E3B23C")
+    parts += carton(0.2, 0.0, z, 0.1, 0.055, 0.14, "#EFEDE6", "#4F6B47", -0.15)
+    parts.append(cyl("lemon", 0.028, 0.002, lemon, (0.2, 0.031, z + 0.04), "y", verts=16))
+    parts += mug(0.38, 0.02, z, "#8A3B36")
+    return parts
+
+
+def stock_tins_flour_stock():
+    """"Tins, a bag of flour, a half-used box of stock cubes.\""""
+    z = CAB_LOW
+    paper, red, gold = material("kc_flour", "#E6DCC4"), material("kc_flourband", "#A8423A"), \
+        material("kc_cube", "#D8A531")
+    parts = []
+    for x, c in ((-0.45, "#4F6B47"), (-0.36, "#B5452F"), (-0.405, "#35586B")):
+        parts += tin(x, -0.02 if c != "#35586B" else 0.075, z, c)
+    parts += [slab("flour", -0.245, -0.125, -0.07, 0.03, z, z + 0.17, paper, bevel=0.015),
+              slab("fold", -0.235, -0.135, -0.045, 0.005, z + 0.165, z + 0.2, paper, bevel=0.006),
+              slab("flourband", -0.23, -0.14, 0.03, 0.031, z + 0.06, z + 0.11, red)]
+    # An open box of stock cubes: a floor, a back, two ends, a low front, and what is left.
+    yellow = material("kc_stockbox", "#E5C02E")
+    box_ = [slab("floor", -0.07, 0.07, -0.035, 0.035, 0, 0.004, yellow),
+            slab("rear", -0.07, 0.07, -0.035, -0.031, 0, 0.055, yellow),
+            slab("front", -0.07, 0.07, 0.031, 0.035, 0, 0.032, yellow),
+            slab("endA", -0.07, -0.066, -0.035, 0.035, 0, 0.055, yellow),
+            slab("endB", 0.066, 0.07, -0.035, 0.035, 0, 0.055, yellow),
+            slab("print", -0.05, 0.05, 0.035, 0.036, 0.007, 0.025, red)]
+    for i, (cx, cz) in enumerate([(-0.047, 0.004), (-0.015, 0.004), (0.017, 0.004), (-0.047, 0.03), (-0.015, 0.03)]):
+        box_.append(slab(f"cube{i}", cx - 0.0135, cx + 0.0135, -0.026, 0.02, cz, cz + 0.024, gold, bevel=0.003))
+    parts += moved(box_, 0.2, 0.06, z, -0.15)
+    for x, c in ((-0.3, "#8A3B36"), (-0.21, "#D9A441")):
+        parts += tin(x, -0.03, CAB_HIGH, c)
+    return parts
+
+
+def stock_tins_coffee():
+    """"Shelves of tins and a jar of coffee.\""""
+    colors = ("#B5452F", "#4F6B47", "#35586B", "#D9A441", "#8A3B36")
+    parts = jar(0.17, 0.05, CAB_LOW, 0.045, 0.13, "#3A2416", "#B5452F", "#D9A441")
+    for i, x in enumerate((-0.48, -0.39, -0.3, -0.21, -0.12, 0.3, 0.39, 0.48)):
+        parts += tin(x, -0.02 + 0.03 * (i % 2), CAB_LOW, colors[i % 5])
+    for i, x in enumerate((-0.45, -0.36, -0.27, 0.13, 0.22)):
+        parts += tin(x, 0.01, CAB_HIGH, colors[(i + 2) % 5])
+    return parts
+
+
+def stock_soup_crackers():
+    """"Tinned soup and crackers, most of it unopened.\""""
+    z = CAB_LOW
+    parts = []
+    for x in (-0.44, -0.355, -0.27, -0.185):
+        parts += tin(x, 0.02, z, "#B5452F") + tin(x, 0.02, z + 0.111, "#B5452F")
+    parts += carton(0.14, -0.01, z, 0.16, 0.06, 0.21, "#D9A441", "#35586B")
+    parts += carton(0.33, 0.0, z, 0.16, 0.06, 0.21, "#D9A441", "#35586B", 0.12)
+    return parts
+
+
+def stock_test_kits():
+    """"Three test kits on the shelf, two of them used and face up." The two used cassettes are
+    propped to face the room (flat at eye height they could not be seen), each with both lines."""
+    z = CAB_LOW
+    white, well, red = material("kc_cassette", "#F7F6F2"), material("kc_window", "#D3D0C8"), \
+        material("kc_line", "#B8263A")
+    parts = carton(-0.34, -0.03, z, 0.13, 0.06, 0.17, "#EFEDE6", "#2C5FA8", 0.1)   # the unused one
+    for x, yaw in ((-0.19, -0.1), (-0.11, 0.18)):
+        cassette = [slab("cass", -0.012, 0.012, -0.004, 0.004, 0, 0.085, white, bevel=0.002),
+                    slab("window", -0.006, 0.006, 0.004, 0.0046, 0.037, 0.07, well),
+                    slab("lineC", -0.006, 0.006, 0.0046, 0.0052, 0.058, 0.062, red),
+                    slab("lineT", -0.006, 0.006, 0.0046, 0.0052, 0.045, 0.049, red),
+                    cyl("sample", 0.0055, 0.001, well, (0, 0.0045, 0.018), "y", verts=10)]
+        parts += moved(cassette, x, 0.07, z + 0.002, yaw, math.radians(22))
+        # A small stand of tissue packet behind, which is what it is leaning on.
+        parts += carton(x, 0.028, z, 0.05, 0.03, 0.05, "#8FA3B8", "#EFEDE6", yaw)
+    parts += mug(0.22, 0.02, z, "#35586B") + plates(0.3, -0.01, CAB_HIGH)
+    return parts
+
+
+def stock_tins_rice():
+    """"Shelves of tins and a bag of rice.\""""
+    z = CAB_LOW
+    bag, band = material("kc_rice", "#F2EFE6"), material("kc_riceband", "#3C567C")
+    colors = ("#4F6B47", "#B5452F", "#D9A441", "#35586B")
+    parts = [slab("rice", 0.1, 0.26, -0.06, 0.05, z, z + 0.18, bag, bevel=0.025),
+             slab("neck", 0.13, 0.23, -0.025, 0.015, z + 0.175, z + 0.215, bag, bevel=0.008),
+             slab("riceband", 0.115, 0.245, 0.05, 0.051, z + 0.06, z + 0.12, band)]
+    for i, x in enumerate((-0.45, -0.36, -0.27, -0.18, 0.37, 0.46)):
+        parts += tin(x, 0.03 * (i % 2), z, colors[i % 4])
+    for i, x in enumerate((-0.42, -0.33, -0.24, 0.15, 0.24, 0.33)):
+        parts += tin(x, 0.0, CAB_HIGH, colors[(i + 1) % 4])
+    return parts
+
+
+def stock_plain():
+    """A call with nothing written about this cabinet: crockery, a cereal box, two tins."""
+    z = CAB_LOW
+    parts = mug(-0.42, 0.04, z, "#E8E6E0") + mug(-0.3, -0.01, z, "#35586B") + plates(-0.14, -0.01, z)
+    parts += carton(0.18, -0.03, z, 0.19, 0.07, 0.27, "#B5452F", "#F2EFE6", -0.08)
+    parts += tin(0.36, 0.03, z, "#4F6B47") + tin(0.45, -0.02, z, "#D9A441")
+    parts += plates(0.3, 0.0, CAB_HIGH, 2)
+    return parts
+
+
+# Built where they stand in the case, not centered on their own footprint.
+STOCK = {
+    "cabinet_coughAndTea": stock_cough_and_tea, "cabinet_saltSubstitute": stock_salt_substitute,
+    "cabinet_emptyInhalers": stock_empty_inhalers, "cabinet_teaSoupCrackers": stock_tea_soup_crackers,
+    "cabinet_teaHoneyLemon": stock_tea_honey_lemon, "cabinet_tinsFlourStock": stock_tins_flour_stock,
+    "cabinet_tinsCoffee": stock_tins_coffee, "cabinet_soupCrackers": stock_soup_crackers,
+    "cabinet_testKits": stock_test_kits, "cabinet_tinsRice": stock_tins_rice, "cabinet_plain": stock_plain,
+}
+
+
 FURNITURE = {
     "mailboxes": mailboxes, "stroller": stroller, "milkCrate": milk_crate, "dryingRack": drying_rack,
     "laundryBasket": laundry_basket, "mattress": bare_mattress, "bookshelf": bookshelf, "dresser": dresser,
+    "wallCabinet": wall_cabinet, "cabinetDoorL": lambda: cabinet_door(-1),
+    "cabinetDoorR": lambda: cabinet_door(1), **STOCK,
 }
+
+
+# Placed by the game in another piece's frame, so their own origin is kept.
+IN_PLACE = {*STOCK, "cabinetDoorL", "cabinetDoorR"}
 
 
 def bake_colors(obj):
@@ -518,8 +801,9 @@ def build(name, fn):
     lo = [min(v.co[i] for v in obj.data.vertices) for i in range(3)]
     hi = [max(v.co[i] for v in obj.data.vertices) for i in range(3)]
     shift = (-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2])
-    for v in obj.data.vertices:
-        v.co = (v.co[0] + shift[0], v.co[1] + shift[1], v.co[2] + shift[2])
+    if name not in IN_PLACE:
+        for v in obj.data.vertices:
+            v.co = (v.co[0] + shift[0], v.co[1] + shift[1], v.co[2] + shift[2])
     if name in FURNITURE:
         bake_colors(obj)
     os.makedirs(OUT, exist_ok=True)

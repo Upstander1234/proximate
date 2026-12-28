@@ -29,7 +29,6 @@ export const MODELS = {
   counter: ["library/furniture/kitchenSink", 90, 1],                // 22%  the tap end the look line stacks dishes at
   stove: ["library/furniture/kitchenStove", 90, 1],                 // 17%
   fridge: ["library/furniture/kitchenFridgeLarge", 0, 1],           // 18%
-  cabinet: ["library/furniture/kitchenCabinetUpper", 0, 2],         // 15%  a 1.2 m run of wall units, so two of them
   kitchenBin: ["library/furniture/trashcan", 0, 1],                 // 16%
   toilet: ["library/furniture/toilet", 0, 1],                       // 15%
   vanity: ["library/furniture/bathroomSink", 180, 1],               //  9%  a basin on a pedestal, tap to the wall
@@ -48,6 +47,7 @@ export const MODELS = {
   backpack: ["clues/backpack", 0, 1],             //  5%
   diningTable: ["clues/smallTable", 0, 1],        //  0%, built to the plan
   dresser: ["clues/dresser", 0, 1],               //  0%
+  cabinet: ["clues/wallCabinet", 0, 1],           //  0%, open-fronted; its doors are CABINET below
   mailboxes: ["clues/mailboxes", 0, 1],           //  0%
   strollerHall: ["clues/stroller", 0, 1],         //  0%
   crate: ["clues/milkCrate", 0, 1],               //  0%
@@ -56,6 +56,24 @@ export const MODELS = {
   mattress: ["clues/mattress", 0, 1],             //  0%
   shelf: ["clues/bookshelf", 0, 1],               //  0%
 };
+
+/**
+ * The kitchen wall cabinet's moving parts and its contents (./walkUpProps.js hangs them). It is the
+ * one piece with an inside. The doors overlay the front of the case, hinged at its outer edges; the
+ * one on the -x side already hangs open, as the piece's own look line says, and "Open it" swings
+ * both. Angles in degrees. What is on the shelves is the file named by this call's own
+ * kitchenCabinet row (`stock` in life/apartmentSearch.js), or plain crockery where there is none.
+ */
+export const CABINET = {
+  id: "cabinet",
+  doors: [
+    { file: "clues/cabinetDoorL", hinge: -1, ajar: 40, open: 105 },
+    { file: "clues/cabinetDoorR", hinge: 1, ajar: 0, open: 105 },
+  ],
+  doorW: 0.6, doorT: 0.018,
+  degPerSec: 260,
+};
+export const cabinetStockFile = (clue) => `clues/cabinet_${clue?.stock ?? "plain"}`;
 
 /**
  * The pieces that keep their box, and why. None does now; a new piece with nothing to draw it goes
@@ -86,9 +104,9 @@ export const BOXES = {};
  * `when` is what has to have happened before it can be seen:
  *   sight  in plain view from the moment the crew walk in
  *   found  only once that place has actually been gone through
- * There is no "while the door stands open": nothing in this flat has an interior you can see into,
- * so an object inside a cabinet would be inside solid geometry. What the crew find in a cabinet is
- * put down where a medic would put it, which is the piece below, and that is what `host` is for.
+ * There is no "while the door stands open" here: the kitchen cabinet's shelves are CABINET above,
+ * and the mirrored cabinet is still a shut case, so what the crew find in it is put down where a
+ * medic would put it, which is the piece below, and that is what `host` is for.
  * Nothing here reports a finding or writes to the record: the search rules own that, and these are
  * only the objects. They are not pickable either, so looking at a flat is unchanged.
  */

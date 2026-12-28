@@ -29,7 +29,7 @@
 // looks like and what keeps the distortion down.
 import { LoadAssetContainerAsync, TransformNode, Vector3 } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
-import { MODELS, CLUE_PROPS, clueShows } from "./walkUpPropModels.js";
+import { MODELS, CLUE_PROPS, CABINET, cabinetStockFile, clueShows } from "./walkUpPropModels.js";
 
 /**
  * Hang a model inside each mapped piece of walk-up furniture. `walkUp` is ./walkUp.js's own api,
@@ -150,9 +150,11 @@ export async function createClueProps(scene, walkUp) {
       nodes.push({ slot, when: row.when ?? "sight", node: holder, on: false });
     }
   }
+  const cabinet = await fitCabinet(scene, walkUp, load);
   /** Which places have been gone through, as the crew left them. */
   function update(apartment) {
     if (!apartment) return;
+    cabinet?.update(apartment);
     const searched = new Set(apartment.searched?.() ?? []);
     for (const n of nodes) {
       // Per slot AND per scenario: a prop belongs in this call only where this call's own clue row
@@ -161,6 +163,60 @@ export async function createClueProps(scene, walkUp) {
       if (want === n.on) continue;
       n.on = want;
       n.node.setEnabled(want);
+    }
+  }
+  return { update };
+}
+
+/**
+ * The kitchen cabinet's two doors and what is on its shelves, hung on the piece dressWalkUp has
+ * already drawn as an open case. The contents are one file, chosen by this call's own clue row and
+ * loaded the first time the call is known. All of it is pickable as the cabinet, so pointing at a
+ * door or a tin offers the same "Open it" the case does.
+ */
+async function fitCabinet(scene, walkUp, load) {
+  const q = walkUp.plan.props.find((p) => p.id === CABINET.id);
+  const host = walkUp.propMeshes.get(CABINET.id);
+  if (!q || !host) return null;
+  const hang = async (file, parent) => {
+    let container;
+    try { container = await load(file); } catch { return null; }
+    const m = container.instantiateModelsToScene((n) => `${n}_${CABINET.id}`, false).rootNodes[0];
+    if (!m) return null;
+    m.parent = parent;
+    for (const mesh of m.getChildMeshes()) {
+      mesh.isPickable = true;
+      mesh.metadata = { ...mesh.metadata, prop: CABINET.id, look: q.look ?? null };
+    }
+    return m;
+  };
+  const rad = Math.PI / 180;
+  const doors = [];
+  for (const d of CABINET.doors) {
+    const hinge = new TransformNode(`cabinetHinge_${d.hinge}`, scene);
+    hinge.parent = host;
+    hinge.position.set(d.hinge * q.w / 2, -q.h / 2, -q.d / 2);
+    const m = await hang(d.file, hinge);
+    if (!m) { hinge.dispose(); continue; }
+    m.position.set(-d.hinge * CABINET.doorW / 2, 0, -CABINET.doorT / 2);
+    hinge.rotation.y = -d.hinge * d.ajar * rad;
+    doors.push({ d, hinge });
+  }
+  let asked = false;
+  function update(apartment) {
+    if (!asked) {
+      asked = true;
+      const shelves = new TransformNode("cabinetStock", scene);
+      shelves.parent = host;
+      shelves.position.y = -q.h / 2;
+      hang(cabinetStockFile(apartment.clueAt?.(q.search?.slot)), shelves);
+    }
+    const open = !!apartment.isOpen?.(CABINET.id);
+    const step = CABINET.degPerSec * rad * Math.min(0.1, scene.getEngine().getDeltaTime() / 1000);
+    for (const { d, hinge } of doors) {
+      const want = -d.hinge * (open ? d.open : d.ajar) * rad;
+      const gap = want - hinge.rotation.y;
+      if (gap) hinge.rotation.y += Math.sign(gap) * Math.min(Math.abs(gap), step);
     }
   }
   return { update };
