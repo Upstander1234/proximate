@@ -22,8 +22,7 @@ async function freshCharacter(page) {
   await page.goto(BASE_URL);
   // A launcher picker ("Game" / "Education") sits in front of the app's own
   // boot screen in this environment — click through to the game first.
-  const playLink = page.getByText("Run a call", { exact: true }).first();
-  if (await playLink.count()) await playLink.click({ timeout: 10000 });
+  await page.getByText("Continue", { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => {});
   // First-run credits screen precedes boot on a fresh session.
   const creditsContinue = page.getByText("Continue", { exact: true }).first();
   if (await creditsContinue.count().catch(() => 0)) await creditsContinue.click({ timeout: 5000 }).catch(() => {});

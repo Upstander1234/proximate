@@ -63,7 +63,6 @@ async function main() {
     await page.goto(APP_URL, { waitUntil: "load" });
     await page.evaluate(() => localStorage.clear());
     await page.reload({ waitUntil: "load" });
-    await page.getByRole("button", { name: "Run a call", exact: true }).click();
     await page.waitForTimeout(400);
     await audit(page, "10-sim-credits");
     await clickText(page, "Continue");

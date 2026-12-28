@@ -46,7 +46,7 @@ await leaveBtn().click();
 await pg.getByRole("button", { name: "Yes, leave" }).click();
 await pg.waitForTimeout(500);
 check("leaving removes the scene", await pg.evaluate(() => !document.querySelector("canvas")));
-check("leaving returns to the home screen", await pg.getByRole("button", { name: "Run a call" }).isVisible());
+check("leaving returns to the menu", await pg.getByRole("button", { name: "Medical Education Mode" }).isVisible());
 check("the scene's panels are gone", await pg.evaluate(() => !/Loading the scene/.test(document.body.textContent ?? "")));
 check("no dev bridge in the app build", await pg.evaluate(() => typeof window.__proximate3d === "undefined"));
 
