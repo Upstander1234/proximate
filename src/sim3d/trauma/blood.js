@@ -26,7 +26,7 @@ export function createBlood({ scene, patient, wounds }) {
     const bead = MeshBuilder.CreateSphere("tr_bead", { diameter: 0.02, segments: 10 }, scene);
     bead.material = wet; bead.isPickable = false;
     const pool = LIMBS.includes(w.loc) ? disc("tr_pool", 0.2, wet) : null;
-    return { w, stain, bead, pool, spread: 0, pooled: 0, covered: false };
+    return { w, stain, bead, pool, spread: 0, pooled: 0, covered: false, stopped: false };
   });
   let t = 0;
 
@@ -36,7 +36,7 @@ export function createBlood({ scene, patient, wounds }) {
       const site = visible ? woundSite(patient, d.w) : null;
       for (const m of [...d.stain, d.bead, d.pool]) m?.setEnabled(!!site);
       if (!site) continue;
-      const flowing = bleeding > WELLING && !d.covered;
+      const flowing = bleeding > WELLING && !d.covered && !d.stopped;
       if (flowing) {
         d.spread = Math.min(1, d.spread + dt / STAIN_S);
         d.pooled = Math.min(1, d.pooled + dt / POOL_S);
@@ -68,6 +68,8 @@ export function createBlood({ scene, patient, wounds }) {
     update,
     /** A dressing is on this wound: nothing wells from under it. */
     cover(loc) { const d = drawn.find((x) => x.w.loc === loc); if (d) d.covered = true; },
+    /** Something is holding the blood back for now (a tourniquet being wound). */
+    stop(loc, on) { const d = drawn.find((x) => x.w.loc === loc); if (d) d.stopped = on; },
     dispose() { for (const d of drawn) for (const m of [...d.stain, d.bead, d.pool]) m?.dispose(); soaked.dispose(); wet.dispose(); },
   };
 }
