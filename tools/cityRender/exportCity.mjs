@@ -11,7 +11,6 @@ import fs from "node:fs";
 import { NullEngine, Scene, Vector3, Logger } from "@babylonjs/core";
 import { gameMap } from "../../src/sim3d/world/maps/gameMap.js";
 import { buildWorld } from "../../src/sim3d/world/buildWorld.js";
-import { CAR_SIZE } from "../../src/sim3d/world/streetRules.js";
 
 const args = Object.fromEntries(process.argv.slice(2).map((a) => { const [k, v] = a.replace(/^--/, "").split("="); return [k, v ?? true]; }));
 const [X, Z] = (args.at ?? "0,0").split(",").map(Number), DIST = Number(args.dist ?? 220), OUT = args.out ?? "/tmp/city.bin";
@@ -64,7 +63,7 @@ let v = 0, k = 0;
 for (const [p, nn, u, c, ii] of buffers) { P.set(p, v * 3); N.set(nn, v * 3); U.set(u, v * 2); C.set(c, v * 4); I.set(ii, k); v += p.length / 3; k += ii.length; }
 fs.writeFileSync(OUT, Buffer.concat([Buffer.from(P.buffer), Buffer.from(N.buffer), Buffer.from(U.buffer), Buffer.from(C.buffer), Buffer.from(I.buffer)]));
 // Parked cars are thin instances of model files; the renderer places the models itself.
-const cars = (world.street?.cars() ?? []).map((c) => ({ ...c, ...CAR_SIZE[c.kind] }));
+const cars = world.street?.cars() ?? [];
 fs.writeFileSync(`${OUT}.json`, JSON.stringify({ at: [X, Z], dist: DIST, vertices: vtx, indices: idx, parts, cars }));
 const mats = new Set(parts.map((p) => p.material));
 console.log(JSON.stringify({ buildMs: Math.round(ms), meshes: parts.length, materials: mats.size, vertices: vtx, triangles: tris, chunks: world.chunks.live,

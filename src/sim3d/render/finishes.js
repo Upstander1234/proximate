@@ -40,7 +40,8 @@ function paintMap(scene) {
 export function finishCarMaterial(m) {
   if (!(m instanceof PBRMaterial)) return;
   const n = m.name;
-  if (/colormap/i.test(n)) {
+  if (n === "nw_palette") m.environmentIntensity = 1.4; // street vehicles: roughness and metal are in their own map
+  else if (/colormap/i.test(n)) {
     m.metallicTexture = paintMap(m.getScene());
     m.useRoughnessFromMetallicTextureGreen = true;
     m.useRoughnessFromMetallicTextureAlpha = false;
