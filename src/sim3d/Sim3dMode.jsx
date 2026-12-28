@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { startCall3d } from "./game/call3d.js";
 import { PLAYABLE } from "./call/scenario3d.js";
+import { savedPartnerId } from "../call/partnerRoster.js";
 import { openCustomizer, savedLook } from "./ui/customize.js";
 import { createShiftPanel } from "./shift/shiftPanel.js";
 import { onSceneRequest } from "./call/onScene.js";
@@ -56,7 +57,7 @@ export default function Sim3dMode({ onExit, scen: picked = null }) {
     };
     // First play: the player makes their character before the call (not on the test shortcut).
     (onScene ? Promise.resolve() : ensureLook())
-      .then(() => (disposed ? null : startCall3d({ params, canvas: canvasRef.current, hud: hudRef.current, onLeave })))
+      .then(() => (disposed ? null : startCall3d({ params: { ...params, partner: savedPartnerId() }, canvas: canvasRef.current, hud: hudRef.current, onLeave })))
       .then((h) => {
         if (!h) return;
         // Unmounted while the models were still loading: throw the scene away.

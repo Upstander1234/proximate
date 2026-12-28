@@ -5,6 +5,9 @@ import { openStory, asStory } from "../sim3d/menu/storySlot.js";
 import { readFileSync } from "node:fs";
 import { newLifeGame, isLifeSave } from "../sim3d/life/lifeWorld.js";
 import { PATHS } from "../campaign/life.js";
+import { PARTNERS, partnerById, partnerNotes, savedPartnerId } from "../call/partnerRoster.js";
+import { partnerStats } from "../call/partnerTraits.js";
+import { mulberry32 } from "../mapGraph.js";
 
 let pass = 0, fail = 0;
 const ok = (c, name) => { if (c) pass++; else { fail++; console.log("FAIL", name); } };
@@ -80,6 +83,12 @@ ok(app.includes("onContinue3d={onOpen3d?(id)=>onOpen3d({saveId:id}):null}") && t
 ok(root.includes("startStory={story3d}") && root.includes("onOpen3d={show3d() ?"), "the home page passes the story to the 3D menu, only where 3D is shown");
 
 ok(DISCLAIMER_KEY === "proximate_disclaimer_seen", "the notice shares the 2D game's key, so it is accepted once per browser");
+
+// ── The partner picker ────────────────────────────────────────────────────
+ok(savedPartnerId() === "sam", "with nothing saved (or no storage) the partner is Sam");
+ok(partnerById("nobody") === null && partnerById(undefined) === null, "a call that picks nobody gets no roster partner");
+ok(JSON.stringify(partnerById("sam").person) === JSON.stringify(partnerStats(mulberry32(7 + 101))), "Sam keeps the traits the default seed drew before there was a choice");
+ok(new Set(PARTNERS.map((p) => partnerNotes(p).join())).size === PARTNERS.length, "no two partners read the same on the menu");
 
 console.log(`${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
