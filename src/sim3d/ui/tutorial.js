@@ -24,7 +24,7 @@ export function tutorialText(s) {
       : "Your patient is aboard. Drive to the hospital on the corner map, or press O and your partner drives.";
     default: break;
   }
-  if (s.call === "available") return "Your call is on its way. Esc pauses, and Keys there lists the driving and radio keys.";
+  if (s.call === "available") return "Your call is on its way. Esc pauses, and Keys there lists the controls.";
   if (!s.onFoot) {
     return s.call === "enroute"
       ? "Drive to the red dot on the corner map. W goes forward, S brakes and reverses, A and D steer, Space brakes. Hold Tab for lights and siren."

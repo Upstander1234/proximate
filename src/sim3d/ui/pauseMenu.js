@@ -52,7 +52,7 @@ export function createPauseMenu({ settings, ai, signal, onLeave, onPause, onDist
       "RT throttle or grip. LT brake and reverse. LB talk. RB radio.",
       "Press the right stick for the view. Start pauses."]
       .map((t) => Object.assign(document.createElement("div"), { className: "px-note", textContent: t }))] : []);
-  // The driving and radio keys (keyList.js). Only offered with a keyboard.
+  // The keys (keyList.js). Only offered with a keyboard.
   const keyRow = ([key, does]) => {
     const row = Object.assign(document.createElement("div"), { className: "px-row" });
     row.style.justifyContent = "flex-start";
