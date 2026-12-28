@@ -57,7 +57,6 @@ Which list an item sits in is an estimate.
 
 ### Calls and places
 - Every case now runs in 3D. Cases without hand staging still need places of their own (outdoor cases happen in the flat, children are shown adult size).
-- A care home, so the nursing home transfer call can be staged.
 - 3D Medical Education Mode: pick level, scope and protocols, and build your own case.
 
 ## 4. Everything else
@@ -65,7 +64,7 @@ Which list an item sits in is an estimate.
 ### Procedures not in 3D yet
 - Drugs (draw up and give), IV and IO, fluids.
 - Cardiac arrest: your own chest compressions, and a partner who keeps compressing between shocks. A pacer rate you can set (the engine only paces at 70).
-- 12-lead.
+- 12-lead follow-ups: send it to the hospital for a physician's read (2D has this), show swapped wires on the monitor's own trace, and a chest for women and children.
 - Trauma: tourniquet, splint, neck collar, chest seal, needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
@@ -75,7 +74,6 @@ Which list an item sits in is an estimate.
 - The scope editor from the 2D settings.
 
 ### Radio, handoff and chart
-- The patient report is one text box. Add times, mileage, crew and signatures, and a clock the chart can be checked against.
 - Radio claims are still judged by keywords. No real local model has been tried on them.
 
 ### People and dialogue
@@ -85,7 +83,6 @@ Which list an item sits in is an estimate.
 - A large library of prerecorded voice lines. Check the voices by ear.
 
 ### Scene safety and the crew
-- Police when a scene is unsafe.
 - Jolts that restart bleeding or dislodge a tube. Nothing in the game produces a jolt yet.
 - Which way a patient visibly rolls is reasoned in the code, not yet seen on screen.
 
@@ -102,7 +99,7 @@ Which list an item sits in is an estimate.
 
 ### Story mode (Zero-To-Hero) in 3D
 - Story screens as 3D scenes in place of the 2D ones shown over the city.
-- Chapters, story scenes and story minigames as 3D (they play on the 2D screens over the city today).
+- Story minigames as 3D (they play on the 2D boxes over the 3D rooms today). Chapter scenes still need staging: people sit, walk and hold what the line says, and their own faces and outfits rather than a draw from their name.
 - Home should follow the player's housing.
 - A screen opened from inside "Week and town" still shows its 2D panel, not the 3D one.
 - Chapter 1's outdoor frequent-flyer calls (the court, the wall by the campus store, the quad benches) staged outside. A PATROL shift swaps an indoor call in for them.
@@ -115,7 +112,7 @@ Which list an item sits in is an estimate.
 - Running two delegated code jobs at once can lose uncommitted changes (`tools/delegate`).
 
 ### Still borrowed from the 2D game (needed before 2D can be deleted)
-- Story screens with no 3D scene of their own run the 2D game over the city: the opening chapters, story scenes, most minigames, the phone, shops, job and course boards and the week and town panels, with their 2D art.
+- Story screens with no 3D scene of their own run the 2D game over the city: most minigames, the phone, shops, job and course boards and the week and town panels, with their 2D art.
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
 
 ### Only the 2D game has (open it with `?2d` on the web address)
@@ -123,7 +120,6 @@ Which list an item sits in is an estimate.
 - The custom scenario builder.
 - Choosing your level, department, vehicles, partners and bag loadout for a shift.
 - Saves for 2D shifts.
-- Voice commands.
 
 ### 2D game and classic story mode (being replaced by 3D)
 
@@ -159,7 +155,11 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 
 Detail and sources: `docs/physiology-expansion-plan.md`.
 
-Airway pull requests: 38 and 44 are closed (branches kept). 73 is a held draft and yours to finish. Claude sessions should not pick it up, because a safety check stopped that work. Left on it:
+Airway pull requests: 38, 44 and 73 are closed without merging (branches kept). The combined build is on branch `3d-airway-combined` and is yours to finish. Claude sessions should not pick it up, because a safety check stopped that work.
+
+Worth keeping from it (on that branch only): a throat that falls shut as consciousness drops, held open by position, your hands, an airway adjunct or the bag (`src/physio/airwayPatency.js`), with snoring that follows it, its checks (`verifyAirwayPatency.mjs`) and its write-up in `docs/design/3d.md`.
+
+Left on it:
 - The bag-mask jaw lift from 38.
 - The overdose patient reading more awake as gases worsen.
 - Bring over the arrest fix and settle its two failing checks.
@@ -169,8 +169,12 @@ Wrong today:
 - CPR produces no blood flow to the heart, whatever the quality.
 - Direct pressure or packing on one wound stops the bleeding from every wound, and it stays stopped when the hands come off.
 - A delivered shock stays on the patient and converts every later arrest too (2D and 3D).
+- A patient in untreated VF still breathes fast and reads an EtCO2 near 100, so the capnograph shows it.
 - Hyperventilating a head injury is rewarded.
 - The airway never closes again once opened.
+- With almost no breathing, CO2 climbs far too fast (noted in the airway pull requests, not rechecked).
+- The breathing controller has not settled by 60 seconds, so two tick sizes can disagree (same source).
+- An opioid-suppressed patient should not breathe faster as CO2 climbs (same source).
 - Lying a pregnant patient flat raises blood pressure instead of lowering it.
 - One needle cures a tension pneumothorax forever.
 - After a restart of the heart the patient runs "hot" instead of going into shock (recheck).
@@ -226,7 +230,7 @@ Rough names only; check the code before building, since some have shipped.
 ## World, fire, people and agencies
 
 ### World and physics
-- Gravity for every object: anything dropped, set down or knocked loose falls and rests on a real surface, nothing floats or sinks, through one physics module that all objects share.
+- Gravity still to reach: things finished with in the hands (gloves, sharps, drug cartons) vanish instead of dropping, the furniture in ordinary houses can be walked through, and the walk-up also gets a ranch house's furniture on its ground floor that should not be there.
 - Tipping and sliding: tall or top-heavy things fall over, and pushed things slide by their weight and the floor they are on.
 - Vehicle weight: what an ambulance hits, and how it handles, follows what it and the other thing weigh.
 - Sizes still off: the diner story room's booth seats are about 0.6 m high (real is about 0.46), the first-person eye height is the same for every body, and vehicle models nothing loads yet are not to scale (the golf cart is 80 m long).
@@ -297,4 +301,4 @@ If I were choosing only five to add right now:
 5. Persistent multi-agency incidents, because this is what could make Proximate feel like a genuinely interconnected emergency-services simulator.
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others. The shared state is built (`src/incident/`: roads, units, casualties); each new system adds its own file in `src/incident/domains/`.
-- Every Zero-To-Hero story screen now has a first-pass 3D room (`tools/blender/story_<id>.py`, `src/sim3d/life/storyScenes.js`). Still open: load them in the frame and check them in a browser, add detail and lighting, and shrink the heavy stocked scenes (grocery, library, lecture hall, 1 to 2.6 MB) for mobile. Every 3D asset should use real, realistic dimensions.
+- Every Zero-To-Hero story screen now has a first-pass 3D room (`tools/blender/story_<id>.py`, `src/sim3d/life/storyScenes.js`). Chapter scenes use them. Still open: add detail and lighting, and shrink the heavy stocked scenes (grocery, library, lecture hall, 1 to 2.6 MB) for mobile. Every 3D asset should use real, realistic dimensions.

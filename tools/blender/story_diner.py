@@ -8,7 +8,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell, window  # noqa: E402
 
 reset_scene()
 W, D, H = 9.0, 7.0, 3.0
@@ -44,12 +44,8 @@ for i in range(5):
 
 
 def stool(i, x, y):
-    s = [cyl(f"StoolSeat{i}", x, y, 0.68, 0.76, 0.19, m["darkwood"] if i == 1 else m["red"]), cyl(f"StoolHub{i}", x, y, 0.6, 0.68, 0.17, m["dark"])]
-    for k in range(4):
-        a = math.pi / 2 * k + math.pi / 4
-        s.append(box(f"StoolLeg{i}{k}", x + math.cos(a) * 0.15 - 0.015, x + math.cos(a) * 0.15 + 0.015, y + math.sin(a) * 0.15 - 0.015, y + math.sin(a) * 0.15 + 0.015, 0, 0.62, m["darkwood"], 0))
-    s.append(cyl(f"StoolRing{i}", x, y, 0.24, 0.27, 0.19, m["dark"]))
-    return s
+    polyhaven("bar_chair_round_01", x, y, yaw=math.pi, height=0.78)   # Poly Haven, CC0
+    return []
 
 
 for i, (x, y) in enumerate(((1.9, 4.6), (2.7, 4.6), (3.5, 4.6), (4.2, 4.6))):

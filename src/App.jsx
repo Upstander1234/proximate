@@ -4845,7 +4845,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.campusQuadNight}>
       <VNHeader title="NORTHWOOD UNIVERSITY: PATROL PROGRAM" onBack={()=>setG(s=>({...s,phase:"campaignCustomize"}))}/>
       <VNBox wide>
-        <img src={MODE_ART.zth} onError={onImgError} alt="" style={{width:"100%",maxHeight:140,objectFit:"cover",borderRadius:8,border:`1px solid ${C.line}`,marginBottom:14}}/>
+        <img data-vn-painting src={MODE_ART.zth} onError={onImgError} alt="" style={{width:"100%",maxHeight:140,objectFit:"cover",borderRadius:8,border:`1px solid ${C.line}`,marginBottom:14}}/>
         <div style={{fontSize:20,fontWeight:600}}>You're not EMS. Not yet.</div>
         <div style={{fontSize:14,color:"#C9BFA8",marginTop:12,lineHeight:1.8}}>
           PATROL, Northwood's trained-layperson campus response program, put you through a weekend of CPR, AED, and

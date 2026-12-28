@@ -1,0 +1,58 @@
+// types.js: the fictional Northwood dispatch tables: incident types, priorities, unit kinds and
+// the words for each status. Plain data, meant to be tuned by hand. [G] throughout.
+
+/** 1 is worked first. */
+export const PRIORITIES = {
+  1: { label: "Priority 1", note: "Immediate threat to life" },
+  2: { label: "Priority 2", note: "Emergent" },
+  3: { label: "Priority 3", note: "Urgent" },
+  4: { label: "Priority 4", note: "Non-urgent" },
+};
+
+/** needs: how many of each resource the type usually gets. The dispatcher may send anything. */
+export const INCIDENT_TYPES = {
+  cardiacArrest: { label: "Cardiac arrest", priority: 1, needs: { als: 1, engine: 1 } },
+  breathing: { label: "Breathing problem", priority: 1, needs: { als: 1 } },
+  unconscious: { label: "Unconscious person", priority: 1, needs: { als: 1, engine: 1 } },
+  overdose: { label: "Overdose or poisoning", priority: 1, needs: { als: 1, police: 1 } },
+  choking: { label: "Choking", priority: 1, needs: { als: 1, engine: 1 } },
+  allergic: { label: "Allergic reaction", priority: 1, needs: { als: 1 } },
+  chestPain: { label: "Chest pain", priority: 2, needs: { als: 1 } },
+  stroke: { label: "Stroke signs", priority: 2, needs: { als: 1 } },
+  seizure: { label: "Seizure", priority: 2, needs: { als: 1 } },
+  trauma: { label: "Traumatic injury", priority: 2, needs: { als: 1 } },
+  assault: { label: "Assault", priority: 2, needs: { bls: 1, police: 2 } },
+  mvc: { label: "Vehicle collision", priority: 2, needs: { als: 1, engine: 1, police: 1 } },
+  fire: { label: "Structure fire", priority: 1, needs: { engine: 2, rescue: 1, als: 1, police: 1 } },
+  behavioral: { label: "Behavioral emergency", priority: 3, needs: { bls: 1, police: 1 } },
+  fall: { label: "Fall", priority: 3, needs: { bls: 1 } },
+  sick: { label: "Sick person", priority: 3, needs: { bls: 1 } },
+  other: { label: "Unknown problem", priority: 2, needs: { als: 1 } },
+};
+
+/** The unit kinds the roster puts on the books, by the key a map station lists in `vehicles`. */
+export const UNIT_KINDS = {
+  ambALS: { name: "Medic", agency: "ems", level: "ALS", equipment: ["Cardiac monitor", "Advanced airway", "IV and medications", "Stretcher"] },
+  ambBLS: { name: "BLS", agency: "ems", level: "BLS", equipment: ["AED", "Bag mask", "Oxygen", "Stretcher"] },
+  engine: { name: "Engine", agency: "fire", level: "BLS", equipment: ["Water and hose", "AED", "Trauma bag"] },
+  truck: { name: "Truck", agency: "fire", level: "BLS", equipment: ["Aerial ladder", "Forcible entry", "AED"] },
+  rescue: { name: "Rescue", agency: "fire", level: "BLS", equipment: ["Extrication tools", "Rope rescue", "Trauma bag"] },
+  patrol: { name: "Patrol", agency: "police", level: null, equipment: ["Naloxone", "Trauma kit"] },
+  supervisor: { name: "Supervisor", agency: "ems", level: "ALS", equipment: ["Cardiac monitor", "Command kit"] },
+};
+
+/** What fills each need in INCIDENT_TYPES, best match first. */
+export const FILLS = { als: ["ambALS"], bls: ["ambBLS", "ambALS"], engine: ["engine", "truck"], rescue: ["rescue"], police: ["patrol"], supervisor: ["supervisor"] };
+export const NEED_LABELS = { als: "ALS ambulance", bls: "Ambulance", engine: "Fire engine", rescue: "Rescue", police: "Police", supervisor: "Supervisor" };
+
+export const UNIT_STATUS_LABELS = {
+  available: "Available", requested: "Requested", assigned: "Assigned", dispatched: "Dispatched",
+  enroute: "Responding", onscene: "On scene", patientContact: "Patient contact",
+  transporting: "Transporting", atHospital: "At hospital", clear: "Returning", unavailable: "Out of service",
+};
+
+export const INCIDENT_STATUS_LABELS = {
+  pending: "Waiting for a unit", assigned: "Assigned", dispatched: "Dispatched", responding: "Responding",
+  onscene: "On scene", patientContact: "Patient contact", transporting: "Transporting",
+  atHospital: "At hospital", cleared: "Cleared", closed: "Closed",
+};

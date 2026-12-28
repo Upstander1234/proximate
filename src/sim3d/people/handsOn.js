@@ -14,7 +14,7 @@ const UP = V(0, 1, 0);
 const GLOVE = "#6B54B4";
 // The skin texture's mean color (the patient models'), tinted the way customize.js tints the body.
 const SKIN_BASE = Color3.FromHexString("#D9A47E");
-const bareHex = (tint) => SKIN_BASE.multiply(Color3.FromHexString(tint ?? "#FFFFFF")).toHexString();
+export const bareHex = (tint) => SKIN_BASE.multiply(Color3.FromHexString(tint ?? "#FFFFFF")).toHexString();
 // Pulling on both gloves takes a few seconds (reference: one glove pulled on in about 2 s); off is quicker.
 const GLOVES_ON_S = 5, GLOVES_OFF_S = 3;
 const smooth = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };

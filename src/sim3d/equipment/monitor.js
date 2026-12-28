@@ -4,10 +4,13 @@
 // every frame from monitorLogic.js (what the sensors picked up), never from the physiology, and
 // its tones are synthesized here. Original design: no maker's layout, label or sound is copied.
 // Spec: src/assets/equipment/monitor.md.
-import { MeshBuilder, TransformNode, Color3, Vector3, DynamicTexture, StandardMaterial } from "@babylonjs/core";
-import { toonMaterial } from "../render/toon.js";
+import "@babylonjs/loaders/glTF";
+import { MeshBuilder, TransformNode, Color3, Vector3, DynamicTexture, StandardMaterial, ImportMeshAsync } from "@babylonjs/core";
+import { toonMaterial, applyToon } from "../render/toon.js";
+import { publicUrl } from "../../publicUrl.js";
 import { createMonitorLogic, ecgSample, plethSample, capnoSample, bagCapnoSample, pacedSample } from "./monitorLogic.js";
 import { CHARGE_S, PACE_RATE, hasRWave } from "./cardiacLogic.js";
+import { LOOSE, RELEASE_M } from "../../world/gravity.js";
 
 const STOWED = { x: -0.72, y: 0.86, z: 0.32 }; // on the curb-side shelf, aft of the jump bag
 const W = 512, H = 320;                          // screen texture, pixels
@@ -20,13 +23,14 @@ function buildModel(scene, root) {
   const charcoal = mat("case", "#2E3236"), bumper = mat("bumper", "#D9772B"), bezel = mat("bezel", "#4A5056");
   const black = mat("black", "#141618"), knobM = mat("knob", "#C9CDD1"), pouchM = mat("pouch", "#23282C");
   const red = mat("shock", "#B3261E"), green = mat("power", "#3E8E4E");
+  const shell = []; // the primitive case; replaced by public/models/monitor.glb when that loads (the screen and the ports stay)
   const box = (name, w, h, d, x, y, z, m) => {
     const b = MeshBuilder.CreateBox(`mon_${name}`, { width: w, height: h, depth: d }, scene);
-    b.parent = root; b.position.set(x, y, z); b.material = m; return b;
+    b.parent = root; b.position.set(x, y, z); b.material = m; shell.push(b); return b;
   };
   const cyl = (name, dia, h, x, y, z, m, rotX = Math.PI / 2) => {
     const c = MeshBuilder.CreateCylinder(`mon_${name}`, { diameter: dia, height: h, tessellation: 14 }, scene);
-    c.parent = root; c.position.set(x, y, z); c.rotation.x = rotX; c.material = m; return c;
+    c.parent = root; c.position.set(x, y, z); c.rotation.x = rotX; c.material = m; shell.push(c); return c;
   };
   // [A] a transport monitor/defibrillator is about 33 x 28 x 25 cm without pouches.
   box("body", 0.33, 0.25, 0.22, 0, 0.145, 0, charcoal);
@@ -67,10 +71,10 @@ function buildModel(scene, root) {
     pads: cyl("port_pads", 0.026, 0.012, 0.171, 0.2, -0.04, mat("port_pads", "#D9772B"), 0),
     capno: cyl("port_capno", 0.014, 0.012, 0.171, 0.15, -0.04, mat("port_capno", "#E0B63A"), 0),
   };
-  for (const p of Object.values(ports)) p.rotation.z = Math.PI / 2;
+  for (const p of Object.values(ports)) { p.rotation.z = Math.PI / 2; shell.splice(shell.indexOf(p), 1); } // the ports stay: cables start there
   // Printer slot on the top front edge.
   box("printer", 0.12, 0.006, 0.03, -0.035, 0.272, 0.085, black);
-  return { tex, keys, ports };
+  return { tex, keys, ports, shell };
 }
 
 /** Synthesized tones: one short tone per pulse, and the medium-priority alarm burst. */
@@ -110,14 +114,23 @@ function createTones({ getCtx, gain }) {
  * @param {TransformNode} host   the ambulance body it is stowed in
  * @param {object} o.audio       { getCtx: () => AudioContext|null, gain: () => 0..1 }
  */
-export function createMonitor(scene, host, { audio = null, rng = Math.random } = {}) {
+export function createMonitor(scene, host, { audio = null, rng = Math.random, physics = null } = {}) {
   const root = new TransformNode("monitor", scene);
-  const { tex, ports } = buildModel(scene, root);
+  const { tex, ports, shell } = buildModel(scene, root);
+  // The modeled case (tools/blender/monitor.py) takes over from the primitive one once it has loaded; if it cannot load the primitives stay.
+  ImportMeshAsync(publicUrl("/models/monitor.glb"), scene).then((res) => {
+    const m = res.meshes[0];
+    m.parent = root; m.position.set(0, 0, 0);
+    applyToon(m, scene);
+    for (const b of shell) b.setEnabled(false);
+  }).catch(() => {});
   const logic = createMonitorLogic({ rng });
   const tones = audio ? createTones(audio) : null;
   let where = "stowed", listener = null, wasCharging = false, wasReady = false;
 
-  function stow() { where = "stowed"; root.parent = host; root.position.set(STOWED.x, STOWED.y, STOWED.z); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); }
+  // Put down, it has weight: it drops the last bit and rests on whatever is there (world/physics.js).
+  const weight = physics?.item(root, LOOSE.monitor) ?? null;
+  function stow() { weight?.take(); where = "stowed"; root.parent = host; root.position.set(STOWED.x, STOWED.y, STOWED.z); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); }
   stow();
 
   // Cables: one tube per sensor from its port to where it is on the patient, sagging to the floor.
@@ -230,7 +243,7 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random } =
     }
     // Capnography band.
     if (sc.capno) {
-      c.fillStyle = "#E8D44A"; label("CO2", 6, 186);
+      c.fillStyle = "#E8D44A";
       trace(coBuf, 184, 56, "#E8D44A", 0.8, 52);
       label("EtCO2", 400, 188);
       label(String(sc.capno.live ? sc.capno.etco2 ?? "--" : "--"), 404, 202, 34);
@@ -285,14 +298,15 @@ export function createMonitor(scene, host, { audio = null, rng = Math.random } =
     root, logic,
     get where() { return where; },
     stow,
-    carry() { where = "carried"; root.parent = null; root.setEnabled(false); drawCables(); },
+    carry() { weight?.take(); where = "carried"; root.parent = null; root.setEnabled(false); drawCables(); },
     /** Carried by somebody whose body is `person` (the partner): it hangs from their right hand. */
-    carryBy(node) { where = "carried"; root.parent = node; root.position.set(0.28, 0.42, 0.05); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); },
+    carryBy(node) { weight?.take(); where = "carried"; root.parent = node; root.position.set(0.28, 0.42, 0.05); root.rotation.set(0, Math.PI / 2, 0); root.setEnabled(true); },
     /** On the floor at (x, z), its screen turned toward `face` (a world point). */
     setDown(x, z, y = 0, face = null) {
-      where = "down"; root.parent = null; root.position.set(x, y, z);
+      weight?.take(); where = "down"; root.parent = null; root.position.set(x, y + (weight ? RELEASE_M : 0), z);
       root.rotation.set(0, face ? Math.atan2(face.x - x, face.z - z) : 0, 0);
       root.setEnabled(true);
+      weight?.drop();
     },
     position() { root.computeWorldMatrix(true); return root.getAbsolutePosition(); },
     /** Where a sensor's far end is: a function returning a world point, or null. */

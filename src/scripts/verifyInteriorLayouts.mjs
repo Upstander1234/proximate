@@ -90,6 +90,7 @@ const CASES = [
   ["emsStation", { w: 30, d: 22 }], ["fireStation", { w: 34, d: 24 }],
   ["school", { w: 60, d: 40 }], ["police", { w: 26, d: 20 }], ["apartment", { w: 24, d: 18 }],
   ["quarters", { w: 24, d: 34 }],
+  ["careHome", { w: 30.9, d: 14.5 }],
 ];
 
 for (const [type, fp] of CASES) {

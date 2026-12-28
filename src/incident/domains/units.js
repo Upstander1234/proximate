@@ -1,7 +1,9 @@
 // Every responding unit of every agency, and what it is doing.
 
 export const AGENCIES = ["ems", "fire", "police"];
-export const UNIT_STATUSES = ["requested", "enroute", "onscene", "transporting", "atHospital", "clear", "unavailable"];
+// "clear" is done and returning to service, "available" is back in quarters or posted,
+// "unavailable" is out of service. "enroute" is responding.
+export const UNIT_STATUSES = ["available", "requested", "assigned", "dispatched", "enroute", "onscene", "patientContact", "transporting", "atHospital", "clear", "unavailable"];
 
 export const units = {
   name: "unit",

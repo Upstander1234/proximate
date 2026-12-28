@@ -26,8 +26,10 @@ const DEVICE_NAMES = {
   o2nc: "the nasal cannula", o2mask: "the face mask", o2nrb: "the non-rebreather mask",
   opa: "the oral airway", npa: "the nasal airway",
   monitor_ecg: "the ECG electrodes", monitor_spo2: "the monitor's SpO2 probe", monitor_nibp: "the monitor's blood pressure cuff",
+  monitor_pads: "the defib pads", monitor_capno: "the capnography line",
 };
-const DRUG_NAMES = { naloxone_in: "naloxone", naloxoneIN: "naloxone" };
+const DRUG_NAMES = { naloxone_in: "naloxone", naloxoneIN: "naloxone",
+  aedShock: "AED shock", defib: "defibrillation", cardiovert: "synchronized shock" };
 const ROOM_NAMES = { living: "living room" };
 
 const pronouns = (pr) => ({
@@ -55,6 +57,10 @@ function sentence(e, pr) {
       if (e.reason === "gagged") return `${subj} spat out ${device}.`;
       return e.id === "bvm" ? "You took the mask off." : `You took off ${device}.`;
     case "dose": {
+      const at = e.energy ? ` at ${e.energy} joules` : "";
+      if (e.id === "aedShock") return `You shocked ${obj} with the AED.`;
+      if (e.id === "defib") return `You defibrillated ${obj}${at}.`;
+      if (e.id === "cardiovert") return `You gave ${obj} a synchronized shock${at}.`;
       const name = DRUG_NAMES[e.id] ?? words(e.id);
       const amount = e.amount != null ? `${e.amount} mg of ` : "";
       return /naloxone_?in/i.test(e.id ?? "") ? `You gave ${amount}${name} up ${poss} nose.` : `You gave ${amount}${name}.`;
@@ -71,6 +77,8 @@ function sentence(e, pr) {
     }
     case "procedure":
       if (e.id === "ppe") return "You put on gloves and eye protection.";
+      if (e.id === "pacing") return `You paced ${obj} at ${e.mA} milliamps.`;
+      if (e.id === "shock") return `You shocked ${obj} at ${e.energy} joules.`;
       if (e.id === "opa" || e.id === "npa") {
         if (e.seated === false) return `You tried ${device}, but it would not pass and ${poss} nose bled.`;
         return e.opens === false ? `You put in ${device}, but the breathing did not change.` : `You put in ${device}.`;
@@ -91,9 +99,11 @@ function sentence(e, pr) {
       if (e.how === "logroll") return `You rolled ${obj} toward you to see ${poss} back.`;
       if (e.how === "rollBack") return `You rolled ${obj} back.`;
       return "";
+    case "safety": return `A ${e.id}.`;
     case "ppe": return e.on ? "You put gloves on." : "You took your gloves off.";
     case "hazard": return e.what === "needlestick" ? e.text ?? "You were stuck by a needle."
-      : e.what === "cut" || e.what === "splash" ? e.text ?? "" : "";
+      : e.what === "cut" || e.what === "splash" || e.what === "scene" ? e.text ?? "" : "";
+    case "police": return e.id === "requested" ? "You asked dispatch for police." : "Police took charge of the scene.";
     case "wash": return e.id === "eyes" ? "You rinsed your eyes under the tap." : "You washed your hands with soap and water.";
     case "reported": return `You reported the ${e.id}.`;
     case "reassure": return e.who === "patient" ? "You reassured the patient." : "You reassured the bystander.";

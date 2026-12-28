@@ -59,7 +59,7 @@ export function buildWalkUp(ctx, plan) {
     parts.get(key).push(m);
   };
   /** A box in the local frame, y from y0 to y1. */
-  const box = (name, x0, x1, z0, z1, y0, y1, key, hexColor, collides = false) => {
+  const box = (name, x0, x1, z0, z1, y0, y1, key, hexColor, collides = false, holds = false) => {
     const w = x1 - x0, d = z1 - z0, h = y1 - y0;
     if (w <= 0.001 || d <= 0.001 || h <= 0.001) return null;
     const m = MeshBuilder.CreateBox(name, { width: w, height: h, depth: d }, scene);
@@ -67,6 +67,8 @@ export function buildWalkUp(ctx, plan) {
     m.position.set(c.x, (y0 + y1) / 2, c.y); m.rotation.y = rotY;
     emit(m, key, hexColor);
     if (collides) { const col = collide(name, c.x, (y0 + y1) / 2, c.y, w, h, d, rotY); if (col) cols.push(col); }
+    // `holds`: walked on by its own surface, so not a wall to the walker, but what is dropped lands on it.
+    else if (holds) { const col = ctx.solid?.(name, c.x, (y0 + y1) / 2, c.y, w, h, d, rotY); if (col) cols.push(col); }
     return m;
   };
 
@@ -97,7 +99,12 @@ export function buildWalkUp(ctx, plan) {
     for (let i = 0; i < f.steps; i++) {
       const u0 = i * RUN, u1 = u0 + RUN;
       const a = f.xFoot + f.dir * u0, b = f.xFoot + f.dir * u1;
-      box("tread", Math.min(a, b), Math.max(a, b), f.z0, f.z1, f.base, f.base + flightHeight(u0 + RUN * 0.5), "stair_tread", C.stairTread, false);
+      const top = f.base + flightHeight(u0 + RUN * 0.5);
+      box("tread", Math.min(a, b), Math.max(a, b), f.z0, f.z1, f.base, top, "stair_tread", C.stairTread, false);
+      // Only the step itself holds things up: under the flight stays open.
+      const at = toW((a + b) / 2, (f.z0 + f.z1) / 2);
+      const col = ctx.solid?.("treadTop", at.x, top - RISE / 2, at.y, Math.abs(b - a), RISE, f.z1 - f.z0, rotY);
+      if (col) cols.push(col);
     }
     // The soffit under the flight, which is what gives the flight below its headroom. Its own
     // extent is the stringer's, so it is taken from the same knee-height line.
@@ -109,7 +116,7 @@ export function buildWalkUp(ctx, plan) {
   for (let f = 0; f < plan.storeys - 1; f++) {
     const y = f * FLOOR_TO_FLOOR + RISE * RISERS_PER_FLIGHT;
     const h = plan.half;
-    box("halfLanding", h.x0, h.x1, h.z0, h.z1, y - 0.12, y, "stair_tread", C.stairTread, false);
+    box("halfLanding", h.x0, h.x1, h.z0, h.z1, y - 0.12, y, "stair_tread", C.stairTread, false, true);
   }
   // The solid pieces of the stair, stringers and half-landing faces, drawn from the one list
   // walkUpPlan.js exports and verifyApartment.mjs walks a body against, so the stair a player is
@@ -189,7 +196,7 @@ export function buildWalkUp(ctx, plan) {
     m.metadata = { ...m.metadata, prop: q.id, look: q.look ?? null };
     propMeshes.set(q.id, m);
     keep.push(m);
-    if (!q.pass) { const col = collide(`prop_${q.id}`, c.x, y0 + q.h / 2, c.y, q.w, q.h, q.d, rotY); if (col) cols.push({ ...col, prop: q.id }); }
+    if (!q.pass) { const col = collide(`prop_${q.id}`, c.x, y0 + q.h / 2, c.y, q.w, q.h, q.d, rotY); if (col) { col.prop = q.id; cols.push(col); } }
   }
 
   // ---- door leaves ---------------------------------------------------------------------------------
@@ -273,10 +280,12 @@ export function buildWalkUp(ctx, plan) {
     if (!m) return;
     const c = toW(q.x, q.z);
     m.position.x = c.x; m.position.z = c.y;
-    // The invisible box the on-foot camera collides with travels with it. A shoved piece keeps its
-    // physics body where it was, which nothing on foot reads, so only the camera collider is moved.
+    // Its collider travels with it, both for the walker and for whatever was resting on it.
     const col = cols.find((k) => k.prop === q.id);
-    if (col?.mesh) { col.mesh.position.x = c.x; col.mesh.position.z = c.y; }
+    if (col?.mesh && (col.mesh.position.x !== c.x || col.mesh.position.z !== c.y)) {
+      col.mesh.position.x = c.x; col.mesh.position.z = c.y;
+      ctx.moved?.(col);
+    }
   }
 
   /** Half a second a swing, the same rate the street doors already use. */

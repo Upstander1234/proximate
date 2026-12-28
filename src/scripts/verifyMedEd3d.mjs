@@ -15,7 +15,7 @@ for (const key of CASES) {
   try {
     const before = engineErrors;
     const sc = loadScenario(key);
-    walkUpPosture(plan, sc.staging);
+    if (!sc.staging.place) walkUpPosture(plan, sc.staging); // a place's own are verifyPlaces3d.mjs's
     const missing = (sc.S.imps ?? []).filter((c) => !PI[c]);
     if (missing.length) throw new Error(`unknown impression ${missing}`);
     const rt = createPatientRuntime(sc);

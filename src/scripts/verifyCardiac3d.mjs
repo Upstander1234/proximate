@@ -4,6 +4,7 @@ import { createPatientRuntime } from "../sim3d/call/patientRuntime.js";
 import { createCardiac } from "../sim3d/call/cardiac.js";
 import { createMonitorLogic } from "../sim3d/equipment/monitorLogic.js";
 import { ANALYZE_S, CHARGE_S } from "../sim3d/equipment/cardiacLogic.js";
+import { callMoments } from "../sim3d/call/review.js";
 
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = "") => {
@@ -143,6 +144,17 @@ function rig(scen, { job = null } = {}) {
   ok("a bagged rate is the squeeze rate", r.logic.state.readings.RR.value === "10", r.logic.state.readings.RR.value);
   r.cardiac.capnoToggle();
   ok("disconnecting clears it", !r.logic.heardRecord().etco2);
+}
+
+// ---- the call review ------------------------------------------------------------------------------
+{
+  const moments = callMoments([
+    { t: 1, kind: "attach", id: "monitor_pads" }, { t: 2, kind: "dose", id: "aedShock" }, { t: 3, kind: "dose", id: "defib", energy: 200 },
+    { t: 4, kind: "procedure", id: "pacing", mA: 70 }, { t: 5, kind: "safety", id: "shock delivered while you touched the patient" },
+  ], { pr: { Subj: "She", obj: "her", poss: "her" } });
+  const text = moments.map((m) => m.text).join(" ");
+  ok("the review says what the monitor work was", /defib pads/.test(text) && /with the AED/.test(text) && /200 joules/.test(text)
+    && /70 milliamps/.test(text) && /while you touched/.test(text), text);
 }
 
 console.log(`${pass} passed, ${fail} failed`);
