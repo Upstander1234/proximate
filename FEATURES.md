@@ -142,6 +142,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The campus library scene's narration agrees with itself when your partner has no name ("they approach").
 - Putting on a dress takes off the coat or jacket too, and you can put it back on over the dress.
 - Alcohol dependence counts separate 24-hour periods with a drink, so one night that runs past midnight counts once.
+- The button on the gear-up screen stays where it is as you make your picks.
 
 ## Physiology engine
 

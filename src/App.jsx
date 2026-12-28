@@ -6455,8 +6455,9 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <button disabled={!ready} onClick={()=>setG(rollOut)} className="px-8 py-3 rounded mt-5"
         style={{background:ready?"#2A1418":C.panelHi,border:`1px solid ${ready?C.red:C.line}`,color:ready?C.red:C.faint,fontSize:14}}>
         ▲ {L!==0?`Roll - ${CODES[g.code]?.name||"pick a code"}`:"Head over"}</button>
-      {missing.length>0&&<div style={{fontSize:12,color:C.amber,marginTop:8,lineHeight:1.6}}>
-        {missing.map(m=><div key={m}>{m}</div>)}</div>}
+      {/* Always two lines tall: this is the last thing on the page, so letting it shrink pulled the button down under the pointer. */}
+      <div style={{fontSize:12,color:C.amber,marginTop:8,lineHeight:1.6,minHeight:"3.2em"}}>
+        {missing.map(m=><div key={m}>{m}</div>)}</div>
     </div></Shell>);
   }
 
