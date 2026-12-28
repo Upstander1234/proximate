@@ -31,14 +31,16 @@ const SHEET = `
 .px-touch input,.px-touch textarea{-webkit-user-select:text;user-select:text;font-size:16px!important}
 .px-touch [data-scene-feed]{top:max(8px,env(safe-area-inset-top))!important;bottom:auto!important;left:auto!important;
   right:max(8px,env(safe-area-inset-right))!important;max-width:min(46vw,420px)!important;font-size:12px!important;pointer-events:none}
-.px-touch [data-scene-ox],.px-touch [data-bp-gauge]{top:38%!important;bottom:auto!important;right:8px!important}
-.px-touch [data-scene-ox]{top:30%!important}
+.px-touch [data-scene-ox]{left:max(12px,env(safe-area-inset-left))!important;right:auto!important;bottom:200px!important}
+.px-touch [data-bp-gauge]{left:204px!important;right:auto!important;top:12px!important;bottom:auto!important;pointer-events:none}
 .px-touch [data-call-hud]{left:max(12px,env(safe-area-inset-left))!important;top:200px!important;bottom:auto!important;max-width:60vw}
 .px-touch [data-talk-box]{top:12px!important;bottom:auto!important;width:min(560px,94vw)!important}
 .px-touch [data-mic-sign]{bottom:auto!important;top:40%!important}
 @media (max-width:760px),(max-height:520px){
   .px-touch [data-minimap]{width:104px!important;height:104px!important;left:max(8px,env(safe-area-inset-left))!important;top:max(8px,env(safe-area-inset-top))!important}
   .px-touch [data-call-hud]{top:120px!important;font-size:11px!important}
+  .px-touch [data-bp-gauge]{left:124px!important;top:8px!important;width:130px!important}
+  .px-touch [data-bp-gauge] svg{width:130px;height:130px}
   .px-touch [data-life-hud]{left:124px!important;font-size:11px!important;gap:3px 8px!important;padding:5px 8px!important}
 }
 @media (orientation:portrait) and (max-width:760px){
