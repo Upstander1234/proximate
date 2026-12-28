@@ -17,6 +17,7 @@ export const STORY_SCENES = {
   hospital: "hospital.glb",
   hospital_bay: "hospital_bay.glb",
   lecture_hall: "lecture_hall.glb",
+  dorm_room: "dorm_room.glb",
 };
 
 /** { id, url, cam } for a place with a 3D room, else null. `cam` is the node the GLB names for the 2D screen's viewpoint. */
