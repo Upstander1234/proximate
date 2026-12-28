@@ -65,6 +65,12 @@ const SHEET = `
 .px-pill[data-on="1"]{background:${INK.vis};border-color:${INK.vis};color:${INK.visInk}}
 .px-pill[data-off="1"]{opacity:.5;cursor:default}
 .px-pill[data-branch="1"]::after{content:"";display:inline-block;margin-left:8px;border:4px solid transparent;border-left:5px solid currentColor;border-right:0;vertical-align:1px}
+/* High contrast (ui/settings.js): solid black, white text and edges, over the world and in the menus. */
+.px-contrast .px-panel,.px-contrast .px-glass,.px-contrast .px-field,.px-contrast .px-home-card,
+.px-contrast .px-btn:not(.px-go),.px-contrast .px-pill:not([data-on="1"]),
+.px-contrast [data-call-hud],.px-contrast [data-scene-feed]:not(:empty),.px-contrast [data-life-hud],.px-contrast [data-captions]>div{
+  background:#000!important;border-color:#fff!important;color:#fff!important}
+.px-contrast .px-label,.px-contrast .px-note,.px-contrast .px-num{color:#fff}
 `;
 
 let injected = null;

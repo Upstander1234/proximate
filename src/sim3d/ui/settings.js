@@ -6,20 +6,31 @@ import { isTouchDevice } from "./touchControls.js";
 
 export const SETTINGS_KEY = "proximate3d.settings";
 
+// The settings page shows these headings, with the rows of each in SPEC order.
+export const GROUPS = { graphics: "Graphics", audio: "Audio", controls: "Controls", access: "Accessibility" };
+
+// touch: only offered on a phone or tablet. keys: only offered with a keyboard.
 export const SPEC = {
-  masterVolume: { label: "Volume", min: 0, max: 1, step: 0.05, def: 0.8 },
-  sirenVolume: { label: "Siren volume", min: 0, max: 1, step: 0.05, def: 1 },
-  ambientVolume: { label: "Engine and street volume", min: 0, max: 1, step: 0.05, def: 0.8 },
-  monitorVolume: { label: "Monitor volume", min: 0, max: 1, step: 0.05, def: 0.8 },
-  // Off by default: the owner's notes have no score under a call (owner, 2026-12-21: music is a setting).
-  backgroundMusic: { label: "Background music", toggle: true, def: false },
-  musicVolume: { label: "Music volume", min: 0, max: 1, step: 0.05, def: 0.5 },
-  captions: { label: "Captions", toggle: true, def: true },
-  mouseSensitivity: { label: "Mouse sensitivity", min: 0.25, max: 3, step: 0.05, def: 1 },
-  textSize: { label: "Text size", min: 0.8, max: 1.6, step: 0.1, def: 1 },
-  reducedMotion: { label: "Reduced motion", toggle: true, def: false },
   // Lighting cost (render/photoreal.js QUALITY): shadows, ambient occlusion, antialiasing, bloom.
-  graphicsQuality: { label: "Graphics quality", choices: ["low", "medium", "high"], def: "medium" },
+  graphicsQuality: { group: "graphics", label: "Graphics quality", choices: ["low", "medium", "high"], def: "medium" },
+  fieldOfView: { group: "graphics", label: "Field of view", min: 50, max: 85, step: 5, def: 60, unit: "deg" },
+  brightness: { group: "graphics", label: "Brightness", min: 0.6, max: 1.8, step: 0.1, def: 1 },
+  masterVolume: { group: "audio", label: "Volume", min: 0, max: 1, step: 0.05, def: 0.8 },
+  sirenVolume: { group: "audio", label: "Siren volume", min: 0, max: 1, step: 0.05, def: 1 },
+  ambientVolume: { group: "audio", label: "Engine and street volume", min: 0, max: 1, step: 0.05, def: 0.8 },
+  monitorVolume: { group: "audio", label: "Monitor volume", min: 0, max: 1, step: 0.05, def: 0.8 },
+  // Off by default: the owner's notes have no score under a call (owner, 2026-12-21: music is a setting).
+  backgroundMusic: { group: "audio", label: "Background music", toggle: true, def: false },
+  musicVolume: { group: "audio", label: "Music volume", min: 0, max: 1, step: 0.05, def: 0.5 },
+  mouseSensitivity: { group: "controls", label: "Look sensitivity", min: 0.25, max: 3, step: 0.05, def: 1, unit: "x" },
+  invertLook: { group: "controls", label: "Invert looking up and down", toggle: true, def: false },
+  tapToHurry: { group: "controls", label: "Tap Shift to hurry, instead of holding it", toggle: true, def: false, keys: true },
+  leftHanded: { group: "controls", label: "Left-handed touch layout", toggle: true, def: false, touch: true },
+  buttonSize: { group: "controls", label: "Touch button size", min: 0.8, max: 1.4, step: 0.1, def: 1, touch: true },
+  captions: { group: "access", label: "Captions", toggle: true, def: true },
+  textSize: { group: "access", label: "Text size", min: 0.8, max: 1.6, step: 0.1, def: 1 },
+  highContrast: { group: "access", label: "High contrast", toggle: true, def: false },
+  reducedMotion: { group: "access", label: "Reduced motion", toggle: true, def: false },
 };
 
 const clean = (key, v) => {
@@ -31,12 +42,16 @@ const clean = (key, v) => {
 const systemReducedMotion = () => {
   try { return !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
 };
+const systemMoreContrast = () => {
+  try { return !!globalThis.matchMedia?.("(prefers-contrast: more)").matches; } catch { return false; }
+};
 const browserStorage = () => { try { return globalThis.localStorage ?? null; } catch { return null; } };
 
 /** The store. Only what the player changed is saved, so system defaults still apply to the rest. */
 export function createSettings({ storage = browserStorage(), prefersReducedMotion = systemReducedMotion() } = {}) {
   const defaults = Object.fromEntries(Object.entries(SPEC).map(([k, s]) => [k, s.def]));
   defaults.reducedMotion = prefersReducedMotion;
+  defaults.highContrast = systemMoreContrast();
   if (isTouchDevice()) defaults.graphicsQuality = "low"; // phone and tablet GPUs; the player can raise it
   let saved = {};
   try {
@@ -74,47 +89,80 @@ export const chaseLerp = (v) => (v.reducedMotion ? 1 : 0.08);
 // --px-zoom lets a stylesheet place a scaled box in screen pixels, since zoom scales offsets too.
 export function scaleText(el, v) { if (el) { el.style.zoom = String(v.textSize); el.style.setProperty?.("--px-zoom", String(v.textSize)); } }
 
-const format = (key, v) => (key === "mouseSensitivity" ? `${v.toFixed(2)}x` : `${Math.round(v * 100)}%`);
+/** A camera's vertical field of view in radians: its own base, widened or narrowed by the setting. */
+export const fovOf = (base, v) => base + ((v.fieldOfView - SPEC.fieldOfView.def) * Math.PI) / 180;
+/** The settings the panels and touch buttons read from the page itself (ui/look.js, ui/touchControls.js). */
+export function applyPageSettings(v, doc = globalThis.document) {
+  const root = doc?.documentElement;
+  if (!root?.classList) return;
+  root.classList.toggle("px-contrast", !!v.highContrast);
+  root.classList.toggle("px-lefty", !!v.leftHanded);
+  root.style.setProperty("--px-button", String(v.buttonSize));
+}
+/** Picture settings. cameras: [camera, base field of view] pairs. */
+export function applyViewSettings(v, scene, cameras) {
+  for (const [camera, base] of cameras) if (camera) camera.fov = fovOf(base, v);
+  if (scene.imageProcessingConfiguration) scene.imageProcessingConfiguration.exposure = v.brightness;
+  applyPageSettings(v);
+}
 
-/** DOM rows for a settings page: one labeled control per setting. Returns an array of elements. */
-export function settingsRows(store, doc = document) {
+const format = (key, v) => {
+  const { unit } = SPEC[key];
+  return unit === "x" ? `${v.toFixed(2)}x` : unit === "deg" ? `${v} deg` : `${Math.round(v * 100)}%`;
+};
+
+/** DOM rows for a settings page: a heading per group and one labeled control per setting. Returns an array of elements. */
+export function settingsRows(store, doc = document, touch = isTouchDevice()) {
   const v = store.get();
-  return Object.entries(SPEC).map(([key, s]) => {
-    const row = doc.createElement("label");
-    row.className = "px-row";
-    const name = doc.createElement("span");
-    name.textContent = s.label;
-    const input = doc.createElement("input");
-    input.dataset.setting = key;
-    if (s.choices) {
-      const sel = doc.createElement("select");
-      sel.dataset.setting = key;
-      for (const c of s.choices) {
-        const o = doc.createElement("option");
-        o.value = c; o.textContent = c[0].toUpperCase() + c.slice(1); o.selected = c === v[key];
-        sel.append(o);
-      }
-      sel.value = v[key];
-      sel.className = "px-field";
-      sel.onchange = () => store.set(key, sel.value);
-      row.append(name, sel);
-      return row;
+  const out = [];
+  for (const [group, title] of Object.entries(GROUPS)) {
+    const head = doc.createElement("div");
+    head.className = "px-label";
+    head.textContent = title;
+    out.push(head);
+    for (const [key, s] of Object.entries(SPEC)) {
+      if (s.group !== group || (s.touch && !touch) || (s.keys && touch)) continue;
+      out.push(settingRow(store, key, s, v, doc));
     }
-    if (s.toggle) {
-      input.type = "checkbox";
-      input.checked = v[key];
-      input.onchange = () => store.set(key, input.checked);
-      row.append(name, input);
-    } else {
-      input.type = "range";
-      input.min = String(s.min); input.max = String(s.max); input.step = String(s.step);
-      input.value = String(v[key]);
-      const out = doc.createElement("span");
-      out.textContent = format(key, v[key]);
-      out.className = "px-num";
-      input.oninput = () => { store.set(key, Number(input.value)); out.textContent = format(key, store.get()[key]); };
-      row.append(name, input, out);
+  }
+  return out;
+}
+
+function settingRow(store, key, s, v, doc) {
+  const row = doc.createElement("label");
+  row.className = "px-row";
+  const name = doc.createElement("span");
+  name.textContent = s.label;
+  const input = doc.createElement("input");
+  input.dataset.setting = key;
+  if (s.choices) {
+    const sel = doc.createElement("select");
+    sel.dataset.setting = key;
+    for (const c of s.choices) {
+      const o = doc.createElement("option");
+      o.value = c; o.textContent = c[0].toUpperCase() + c.slice(1); o.selected = c === v[key];
+      sel.append(o);
     }
+    sel.value = v[key];
+    sel.className = "px-field";
+    sel.onchange = () => store.set(key, sel.value);
+    row.append(name, sel);
     return row;
-  });
+  }
+  if (s.toggle) {
+    input.type = "checkbox";
+    input.checked = v[key];
+    input.onchange = () => store.set(key, input.checked);
+    row.append(name, input);
+  } else {
+    input.type = "range";
+    input.min = String(s.min); input.max = String(s.max); input.step = String(s.step);
+    input.value = String(v[key]);
+    const out = doc.createElement("span");
+    out.textContent = format(key, v[key]);
+    out.className = "px-num";
+    input.oninput = () => { store.set(key, Number(input.value)); out.textContent = format(key, store.get()[key]); };
+    row.append(name, input, out);
+  }
+  return row;
 }

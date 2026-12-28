@@ -50,6 +50,11 @@ const SHEET = `
   background:#121512cc;border:1px solid ${INK.ruleHi};color:${INK.text};font:600 16px/1.05 ${FONT.label};-webkit-tap-highlight-color:transparent}
 .px-touchbtn[data-primary="1"]{background:${INK.vis}e6;border-color:${INK.vis};color:${INK.visInk}}
 .px-touchbtn[data-down="1"]{background:${INK.vis};color:${INK.visInk}}
+.px-touchbtn{min-width:calc(64px * var(--px-button,1));min-height:calc(52px * var(--px-button,1));font-size:calc(16px * var(--px-button,1))}
+.px-contrast .px-touchbtn:not([data-primary="1"]):not([data-down="1"]){background:#000;border-color:#fff;color:#fff}
+.px-lefty [data-touch-stick]{left:auto!important;right:max(18px,env(safe-area-inset-right))!important}
+.px-lefty [data-touch-pad]{right:auto!important;left:max(10px,env(safe-area-inset-left))!important;flex-direction:row!important}
+.px-touch.px-lefty [data-scene-ox]{left:auto!important;right:max(12px,env(safe-area-inset-right))!important}
 `;
 
 let styled = null;
@@ -87,6 +92,7 @@ export function createTouchControls({ canvas, context, move, look, lookEnd = () 
   knob.style.cssText = "position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:#e8e6ddcc;pointer-events:none";
   base.append(knob);
   const pad = doc.createElement("div");
+  pad.dataset.touchPad = "1";
   pad.style.cssText = "position:absolute;right:max(10px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));"
     + "width:min(304px,calc(100vw - 172px));display:flex;flex-direction:row-reverse;flex-wrap:wrap-reverse;gap:8px;align-content:flex-start";
   wrap.append(base, pad);

@@ -21,7 +21,7 @@
 // letting go does the entry the mouse is on. That is how the warning lights and
 // the siren are worked. Browser shortcuts are held back (player/keyGuard.js).
 // Gamepad: right trigger throttle, left trigger brake, left stick steer.
-import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText } from "../ui/settings.js";
+import { createSettings, sirenGain, ambientGain, monitorGain, chaseLerp, scaleText, applyViewSettings } from "../ui/settings.js";
 import { WALK_CYCLE_M } from "../people/clipPose.js";
 import { createAmbient } from "../audio/ambient.js";
 import { createRoomTone } from "../audio/roomTone.js";
@@ -416,12 +416,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
 
   const keys = new Set();
   // On foot: F gets out at the driver's door, and back in when standing at it.
-  const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings?.get().mouseSensitivity ?? 1 });
+  const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
+    invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry });
   if (world) foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
   // C while on foot: see yourself from behind (player/thirdPerson.js).
   // look: the player body to show (a life save's own, in its work clothes); by default the browser's, on duty.
   // allowed: third person is for walking about, so every hands-on session at the face takes it away.
   const third = createThirdPerson(scene, foot, { signal: ac.signal, allowed: () => !fineWork(), ...(playerLook ? { look: () => playerLook } : {}) });
+  settings.subscribe((v) => applyViewSettings(v, scene, [[cam, 1.0], [foot.camera, 1.05], [third.camera, 1.05]]));
   chassis.checkCollisions = true;
   const doorPoint = () => Vector3.TransformCoordinates(new Vector3(-(veh.params.halfExtents.x + 0.7), 0, EYE[2]), chassis.getWorldMatrix());
   const vehYaw = () => { const f = Vector3.TransformNormal(new Vector3(0, 0, 1), chassis.getWorldMatrix()); return Math.atan2(f.x, f.z); };
@@ -524,7 +526,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // sensitivity is doubled to reach the full head range within the window.
     const k = (locked ? 0.0025 : 0.005) * settings.get().mouseSensitivity;
     lookYaw = Math.max(-2.4, Math.min(2.4, lookYaw + dx * k));
-    lookPitch = Math.max(-1.25, Math.min(0.6, lookPitch - dy * k));
+    lookPitch = Math.max(-1.25, Math.min(0.6, lookPitch - dy * k * (settings.get().invertLook ? -1 : 1)));
   });
 
   // The partner drives. O hands the wheel over along the road route to the
@@ -1457,7 +1459,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       if (foot.active) { foot.look(dx, dy); return; }
       const k = 0.0025 * settings.get().mouseSensitivity;
       lookYaw = Math.max(-2.4, Math.min(2.4, lookYaw + dx * k));
-      lookPitch = Math.max(-1.25, Math.min(0.6, lookPitch - dy * k));
+      lookPitch = Math.max(-1.25, Math.min(0.6, lookPitch - dy * k * (settings.get().invertLook ? -1 : 1)));
     },
     // At the wheel and rolling, lifting the finger brings the eyes back to the road.
     lookEnd: () => { if (!foot.active && view === "cab" && veh.speed() > 1.0) { lookYaw = 0; lookPitch = 0; } },

@@ -14,7 +14,7 @@ import { LEVELS } from "../scope.js";
 import { PROCS } from "../data/procedures.js";
 import { DRUGS } from "../data/drugs.js";
 import { getScope, effectiveLvl } from "../scopes/index.js";
-import { createSettings, settingsRows } from "./ui/settings.js";
+import { createSettings, settingsRows, applyPageSettings } from "./ui/settings.js";
 import { ensureLook } from "./ui/look.js";
 
 const Sim3dMode = lazy(() => import("./Sim3dMode.jsx"));
@@ -69,15 +69,19 @@ function Disclaimer({ onDone }) {
 }
 
 function Settings({ onBack }) {
-  const host = useRef(null);
+  const host = useRef(null), reset = useRef(null);
   useEffect(() => {
     ensureLook();
     const store = createSettings();
-    host.current?.replaceChildren(...settingsRows(store));
+    const draw = () => host.current?.replaceChildren(...settingsRows(store));
+    draw();
+    reset.current = () => { store.reset(); draw(); };
+    return store.subscribe(applyPageSettings);
   }, []);
   return (
     <Page title="Settings" onBack={onBack}>
       <div ref={host} className="px-home-card p-5 flex flex-col gap-3" />
+      <button className="px-home-link mt-4" onClick={() => reset.current?.()}>Reset to defaults</button>
       <p className="px-tag mt-4">Render distance and the voice and AI talk options are in the pause menu during play.</p>
     </Page>
   );

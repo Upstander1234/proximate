@@ -15,7 +15,7 @@ export const EYE_M = 1.63;
 const HEAD_YAW = 2.4, PITCH_MAX = 1.45;
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
 
-export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = {}) {
+export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1, invertY = () => false, tapToHurry = () => false } = {}) {
   scene.collisionsEnabled = true;
   scene.gravity = new Vector3(0, -9.81 / 60, 0); // per-frame units for camera gravity
   const cam = new UniversalCamera("footCam", new Vector3(0, EYE_M, 0), scene);
@@ -33,13 +33,27 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
   let groundAt = null;  // (x, z, feetY) -> height of a stair under the player, or null
   const keys = new Set();
   const stick = { x: 0, y: 0 }; // a touch stick (../ui/touchControls.js), y down the screen
-  const onKey = (e) => { if (!active) return; if (e.type === "keydown") keys.add(e.code); else keys.delete(e.code); };
+  // Tap to hurry: a Shift pressed and let go on its own switches the pace (Shift with another key does not).
+  let hurrying = false, lone = null;
+  const onKey = (e) => {
+    if (!active) return;
+    const shift = e.code === "ShiftLeft" || e.code === "ShiftRight";
+    if (e.type === "keydown") {
+      keys.add(e.code);
+      if (!e.repeat) lone = shift ? e.code : null;
+    } else {
+      keys.delete(e.code);
+      if (lone === e.code && tapToHurry()) hurrying = !hurrying;
+      if (lone === e.code) lone = null;
+    }
+  };
   addEventListener("keydown", onKey, { signal }); addEventListener("keyup", onKey, { signal });
-  onKeysLost(() => keys.clear(), { signal });
+  onKeysLost(() => { keys.clear(); lone = null; }, { signal });
   /** Turn by a mouse-sized movement, in pixels. */
   const turn = (dx, dy) => {
     if (!active) return;
     const k = 0.0025 * sensitivity();
+    if (invertY()) dy = -dy;
     if (free) {
       headYaw = clamp(headYaw + dx * k, HEAD_YAW);
       headPitch = viewPitch() - pitch - dy * k;
@@ -56,7 +70,7 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
   canvas.addEventListener("click", () => { if (active && document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); }, { signal });
 
   function enter(at, facingYaw) {
-    active = true; yaw = facingYaw; pitch = 0; headYaw = 0; headPitch = 0;
+    active = true; hurrying = false; lone = null; yaw = facingYaw; pitch = 0; headYaw = 0; headPitch = 0;
     // Place the ellipsoid center: eye at EYE_M above the ground under `at`.
     cam.position.set(at.x, EYE_M + 0.05, at.z);
     scene.activeCamera = cam;
@@ -69,7 +83,8 @@ export function createOnFoot(scene, canvas, { signal, sensitivity = () => 1 } = 
     if (!active) return;
     let f = (keys.has("KeyW") ? 1 : 0) - (keys.has("KeyS") ? 1 : 0);
     let r = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
-    let speed = keys.has("ShiftLeft") || keys.has("ShiftRight") ? HURRY_MPS : WALK_MPS;
+    const held = keys.has("ShiftLeft") || keys.has("ShiftRight");
+    let speed = (tapToHurry() ? hurrying : held) ? HURRY_MPS : WALK_MPS;
     let len = Math.hypot(f, r) || 1;
     // A stick part way over is a slow walk; pushed to its rim it is a hurried one.
     const push = Math.min(1, Math.hypot(stick.x, stick.y));

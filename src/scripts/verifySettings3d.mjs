@@ -1,6 +1,6 @@
 // verifySettings3d.mjs: the 3D settings store and rows, and the ambient sound's
 // logic (against a stand-in audio context; nothing here checks how it sounds).
-import { createSettings, settingsRows, SETTINGS_KEY, SPEC, sirenGain, chaseLerp, scaleText } from "../sim3d/ui/settings.js";
+import { createSettings, settingsRows, SETTINGS_KEY, SPEC, sirenGain, chaseLerp, scaleText, fovOf, applyViewSettings } from "../sim3d/ui/settings.js";
 import { createAmbient, engineRpm, firingHz, trafficLevel } from "../sim3d/audio/ambient.js";
 
 let pass = 0, fail = 0;
@@ -32,8 +32,14 @@ const el = { style: {} }; scaleText(el, { textSize: 1.3 }); scaleText(null, { te
 check("text scale", el.style.zoom === "1.3");
 
 const doc = { createElement: (tag) => ({ tag, style: {}, dataset: {}, children: [], append(...c2) { this.children.push(...c2); } }) };
-const rows = settingsRows(a, doc);
-check("one row per setting", rows.length === Object.keys(SPEC).length);
+const controls = (list) => list.filter((r) => r.className === "px-row");
+const rows = controls(settingsRows(a, doc, false));
+check("one row per setting a keyboard can use", rows.length === Object.values(SPEC).filter((s) => !s.touch).length);
+check("touch rows only on touch", controls(settingsRows(a, doc, true)).length === Object.values(SPEC).filter((s) => !s.keys).length);
+check("field of view widens from each camera's own base", fovOf(1.05, { fieldOfView: 60 }) === 1.05 && fovOf(1.0, { fieldOfView: 75 }) > 1.25);
+const cam = { fov: 0 }, scene = { imageProcessingConfiguration: { exposure: 1 } };
+applyViewSettings({ ...a.get(), brightness: 1.4, fieldOfView: 60 }, scene, [[cam, 1.0]]);
+check("picture settings reach the camera and exposure", cam.fov === 1.0 && scene.imageProcessingConfiguration.exposure === 1.4);
 const inputs = Object.fromEntries(rows.map((r) => [r.children[1].dataset.setting, r.children]));
 inputs.masterVolume[1].value = "0.3"; inputs.masterVolume[1].oninput();
 check("slider writes and shows", a.get().masterVolume === 0.3 && inputs.masterVolume[2].textContent === "30%");

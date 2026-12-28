@@ -30,8 +30,12 @@ export function createImmersion({ scene, look, world = null, third = null, setti
   });
   let mixer = null, music = null, radio = null;
   const offs = [];
+  // The buses whose level nothing else sets from the master volume (the street, engine, siren and monitor do).
+  const setVolumes = (v) => {
+    for (const bus of ["voice", "patient", "radio", "music", "worldMusic"]) mixer?.setLevel(bus, v.masterVolume ?? 1);
+  };
   if (settings) offs.push(settings.subscribe((v) => {
-    mixer?.setLevel("radio", v.masterVolume);
+    setVolumes(v);
     captions.setEnabled(v.captions !== false);
     captions.setScale(v.textSize ?? 1);
     music?.setBackground(!!v.backgroundMusic, v.musicVolume ?? 0.5);
@@ -49,8 +53,8 @@ export function createImmersion({ scene, look, world = null, third = null, setti
       music = createMusic(ctx, mixer, { blocked: acoustics.lineBlocked });
       radio = createRadio(ctx, mixer.bus("radio"));
       const v = settings?.get();
+      if (v) setVolumes(v);
       if (v) music.setBackground(!!v.backgroundMusic, v.musicVolume ?? 0.5);
-      if (v) mixer.setLevel("radio", v.masterVolume);
       return mixer;
     },
     /** Where the street bed and engine go, and where footsteps and doors go. */

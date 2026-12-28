@@ -62,7 +62,7 @@ Which list an item sits in is an estimate.
 - Lighter models and faster loading.
 - Hold-to-talk button.
 - Measure frame rate on a real phone and iPad.
-- Settings for graphics, audio, controls, graphic content and accessibility. Make the game very accessible overall.
+- A graphic content option in settings, once the game shows enough blood or vomit for it to change anything.
 
 ### Calls and places
 - More calls in 3D: 15 of 188 scenarios play today.

@@ -17,7 +17,7 @@
 import HavokPhysics from "@babylonjs/havok";
 import havokWasmUrl from "@babylonjs/havok/lib/esm/HavokPhysics.wasm?url";
 import { Engine, Scene, Vector3, HavokPlugin } from "@babylonjs/core";
-import { createSettings } from "../ui/settings.js";
+import { createSettings, applyViewSettings } from "../ui/settings.js";
 import { createAiConfig } from "../../dialogue/conversation/aiConfig.js";
 import { createPauseMenu } from "../ui/pauseMenu.js";
 import { createMinimap } from "../ui/minimap.js";
@@ -109,10 +109,12 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
   const homeRoom = world.rooms.get(homeId);
   await furnishApartment(scene, homeRoom);
 
-  const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity ?? 1 });
+  const foot = createOnFoot(scene, canvas, { signal: ac.signal, sensitivity: () => settings.get().mouseSensitivity,
+    invertY: () => settings.get().invertLook, tapToHurry: () => settings.get().tapToHurry });
   foot.setGround((x, z, feetY) => world.groundAt(x, z, feetY));
   bindFreeLook(canvas, { signal: ac.signal, onChange: (held) => foot.setFreeLook(held) });
   const third = createThirdPerson(scene, foot, { signal: ac.signal, look: lookNow });
+  settings.subscribe((v) => applyViewSettings(v, scene, [[foot.camera, 1.05], [third.camera, 1.05]]));
   let wearing = lookNow().outfit;
 
   // Stand at a place: at home, inside by the door; anywhere else, at its street spot
