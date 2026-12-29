@@ -97,6 +97,7 @@ import { knownContext } from "../call/partnerProtocol.js";
 import { closedEdges } from "../../incident/domains/roads.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
 import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
+import { attachBurns } from "../people/burns.js";
 import { spawnPlaceScene } from "../world/places/placeScene.js";
 import { PLACES, streetFrame } from "../world/places/registry.js";
 import { installPhotoreal } from "../render/photoreal.js";
@@ -381,6 +382,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     Object.assign(scenePeople, await spawnPlaceScene(scene, place, frame, sc, { rng, floorAt: (x, z) => world?.pavementAt(x, z) ?? 0 }));
     if (scenePeople.raisedAt) world?.addGround(scenePeople.raisedAt);
   } else if (house) Object.assign(scenePeople, await spawnCallScene(scene, house, sc, { rng }));
+  // A built burn case shows on the body.
+  if (scenePeople.patient && sc.S.patient?.burnTbsaFraction) attachBurns(scenePeople.patient, sc.S.patient.burnTbsaFraction);
   // Physiology for the call's patient: stepped from dispatch onward, never reset.
   const patientRt = call ? createPatientRuntime(sc, { host: patientHost, callerPast: peopleMemory?.about(`caller:${casualtyId}`) }) : null;
   if (patientRt) patientRt.hour = CALL_HOUR; // what the patient says when asked the time

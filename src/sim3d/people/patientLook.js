@@ -86,10 +86,11 @@ export function attachPatientLook(person) {
     }
     const blue = BLUE[signs.cyanosis];
     for (const b of body) {
-      b.colors.fill(1);
+      const burn = b.m.metadata?.burn; // burns.js: the blue goes on top of a burn
+      if (burn) b.colors.set(burn); else b.colors.fill(1);
       if (blue) {
-        for (const [i, k] of b.lips) for (let c = 0; c < 3; c++) b.colors[4 * i + c] = 1 + (blue[c] - 1) * Math.min(1, k * 2);
-        for (const i of b.tips) for (let c = 0; c < 3; c++) b.colors[4 * i + c] = blue[c];
+        for (const [i, k] of b.lips) for (let c = 0; c < 3; c++) b.colors[4 * i + c] *= 1 + (blue[c] - 1) * Math.min(1, k * 2);
+        for (const i of b.tips) for (let c = 0; c < 3; c++) b.colors[4 * i + c] *= blue[c];
       }
       b.m.updateVerticesData(VertexBuffer.ColorKind, b.colors);
     }
