@@ -40,7 +40,7 @@ import { CLOTH_LOCK, REGION_LABEL, lockedRegions, initialExposure, initialShoes 
 import { LIB, PROC_ACTS, bpMinigameSite, bpAttemptsKey, bpMinigamePat, manualBpResult, debriefVitalRows, shownSandboxBands,
   OVERVIEW_LOG_KINDS, zthMishap } from "./actions.js";
 import { ankleFindingVisible, iceOffered } from "./campaign/ankle.js";
-import { zthStart } from "./campaign/zthStart.js";
+import { zthStart, chooseLifePath } from "./campaign/zthStart.js";
 import { EXIT_PHASES } from "./sim3d/story/keys.js";
 import { MODES, genUnits, myVehicle, seatsFor, totalSeatsFor, topLevel, blsAmbulance, KINDS, VEHICLE_KIND_ORDER, DEFAULT_ALLOWED,
   DEPARTMENT_ORDER, DEPARTMENT_KINDS, DEFAULT_ALLOWED_DEPARTMENTS, effectiveAllowedKinds, toAllowedSet, KIND_LEVELS, KIND_MIN_LEVEL_N, bagsForVehicle,
@@ -4085,13 +4085,7 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   /* Zero-To-Hero life path, chosen before the save starts (campaign/life.js PATHS). All three
      start in the open week after character creation; the opening is a story event. */
   if(g.phase==="lifePathPick"){
-    const choose=(path)=>setG(s=>{
-      // Every path now starts in the open week with the life-sim opening (campaign/storyEvents.js), docs/life_sim_design.md.
-      const unit=path==="community"
-        ?{department:"Volunteer Agency",myVeh:{...KINDS.volunteer.vehicle,kind:"volunteer",name:KINDS.volunteer.label}}
-        :{department:"Volunteer Agency",myVeh:{key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"On foot"}};
-      return {...s,lifePath:path,...unit,mode:"suburban",phase:"campaignCustomize"};
-    });
+    const choose=(path)=>setG(s=>chooseLifePath(s,path));
     return (<Shell g={g} setG={setG} css={css}><VNScene bg={BACKGROUNDS.dormRoom}>
       <VNHeader title="AFTER HIGH SCHOOL" onBack={()=>setG(s=>({...s,phase:"gmodePick"}))}/>
       <VNBox wide>

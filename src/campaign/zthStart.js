@@ -12,3 +12,12 @@ export function zthStart(s){
     mode:"city",scopeOff:{},scopeOverride:{},phase:"lifePathPick",
     playerGender:"",playerPronouns:"",campaignAppearance:null};
 }
+
+// The opening's first choice (campaign/life.js PATHS), made before the character screen. All three start
+// in the open week; community college volunteers with the town squad, the others start on foot.
+export function chooseLifePath(s,path){
+  const unit=path==="community"
+    ?{department:"Volunteer Agency",myVeh:{...KINDS.volunteer.vehicle,kind:"volunteer",name:KINDS.volunteer.label}}
+    :{department:"Volunteer Agency",myVeh:{key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"On foot"}};
+  return {...s,lifePath:path,...unit,mode:"suburban",phase:"campaignCustomize"};
+}
