@@ -44,6 +44,7 @@ export async function furnishApartment(scene, room) {
     holder.position.set(w.x, FLOOR_TOP * 2, w.y);
     holder.rotation.y = room.rotY + model.yaw;
     for (const mesh of holder.getChildMeshes()) mesh.isPickable = false;
+    for (const [name, x, z, size] of model.solids) blockWalker(scene, root, name, size, room.toW(x, z), holder.rotation.y);
   }
   if (furniture) return root;
   const url = "/models/library/furniture/bookcaseClosedDoors.glb";
