@@ -27,7 +27,7 @@ export const KEY_LIST = [
   ] },
   { title: "Radio and talking", rows: [
     ["H", "Radio the hospital, on the way in with your patient"],
-    ["X", "Radio dispatch: your calls, status and reports"],
+    ["X", "Radio dispatch: your calls, status and reports. Medical control too"],
     ["V", "On foot, hold to speak (turn on Push to talk in Settings)"],
     ["Enter", "On foot, type to the person you are looking at"],
     ["Y / N", "Confirm or deny a spoken command"],

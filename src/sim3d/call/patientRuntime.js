@@ -282,8 +282,11 @@ export function createPatientRuntime(scenario = "od", { host = null, callerPast 
     return S.resolve({ findings: [], evidence: [], ...s, pi, patient: activePatient(s) }, now, critical(now, s));
   }
 
+  /** The case's own base hospital order (medicalControl.js), or null when it wrote none. */
+  const baseOrder = () => S.micn?.({ ...s, patient: activePatient(s) }, host ? latest() : physio(s)) ?? null;
+
   return {
-    scenario: sc, conclude,
+    scenario: sc, conclude, baseOrder,
     /** The crew is at the patient's side: scripted events start their clocks. */
     arrive() {
       if (!host) { s.onSceneAt ??= s.t; return; }

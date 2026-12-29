@@ -3,12 +3,14 @@
 // here is the game. It knows what the scenario's dispatch lines said and what comes over the air,
 // nothing else. No Babylon and no DOM; ./radioPanel.js draws it.
 //
-// createCallRadio({ map, incident, scen, scenario, address, state, startHour, police, backup, onLine }) ->
+// createCallRadio({ map, incident, scen, scenario, address, state, startHour, police, backup, medcon, onLine }) ->
 // null when the map has no such unit, else
 // { options(), send(id), say(text), step(t), log(), incidentId, dispose() }
 //   state()   -> { call: "available"|"enroute"|"onScene", transport: the transport's phase }
 //   police    the call's police response (../../sim3d/call/police.js), or null
 //   backup    { ambulance, engine } from ../../sim3d/call/backup.js, or none
+//   medcon    medical control (../../sim3d/call/medicalControl.js), or null. While it is on the
+//             line, what is sent and said goes to the physician and not to dispatch.
 //   onLine    hears every line dispatch puts on the air, to speak and show it
 import { createDispatch, CORE_STATIONS } from "../core/index.js";
 import { attachCrews } from "./index.js";
@@ -30,7 +32,7 @@ export function reportedIn(text) {
   return info;
 }
 
-export function createCallRadio({ map, incident, scen, scenario, address, state, startHour = 14, police = null, backup = {}, unit = "medic1", rng = Math.random, onLine = () => {} }) {
+export function createCallRadio({ map, incident, scen, scenario, address, state, startHour = 14, police = null, backup = {}, medcon = null, unit = "medic1", rng = Math.random, onLine = () => {} }) {
   // The dev maps have their own stations, not the city's.
   const stations = map.buildings.some((b) => b.vehicles && CORE_STATIONS.includes(b.id)) ? CORE_STATIONS : "all";
   const dispatch = createDispatch({ map, incident, stations });
@@ -65,10 +67,12 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
 
   const phase = () => state();
   const onScene = () => phase().call === "onScene" && ["scene", "loading"].includes(phase().transport);
+  const withPatient = () => onScene() || phase().transport === "transporting";
 
   /** What this crew can key up and say right now: [{ id, label }]. */
   function options() {
     if (!id) return [];
+    if (medcon?.open) return medcon.options();
     const p = phase(), out = [];
     const add = (oid, label) => { if (!sent.has(oid)) out.push({ id: oid, label }); };
     if (p.call === "enroute") add("copy", "Copy, responding");
@@ -83,11 +87,14 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     if (p.call !== "available" && p.transport !== "cleared") {
       for (const b of Object.values(backup)) if (b.state.phase === "none") out.push({ id: b.kind, label: b.spec.label });
     }
+    if (medcon?.available() && withPatient()) out.push({ id: "medcon", label: "Call medical control" });
     return out;
   }
 
   function send(oid) {
     if (!options().some((o) => o.id === oid)) return false;
+    if (oid === "medcon") return medcon.call(now);
+    if (oid.startsWith("mc_")) return medcon.send(oid, now);
     if (oid !== "police") sent.add(oid);
     const hospital = dispatch.incidentById(id)?.destination;
     if (oid === "copy") { me.enroute(); answer(`copy, responding at ${stamp()}.`); }
@@ -117,6 +124,7 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
   function say(text) {
     const words = String(text ?? "").trim();
     if (!id || !words) return false;
+    if (medcon?.open) return medcon.say(words, now);
     const has = (oid) => options().some((o) => o.id === oid);
     const q = words.toLowerCase();
     // Police, another ambulance, an engine: any of them asked for in the same breath.
@@ -144,6 +152,7 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
     if (!id && p.call !== "available") page();
     if (!id) return;
     if (p.call === "onScene") arrivedAt ??= t;
+    if (medcon?.open && !withPatient()) medcon.close();
     while (replies.length && replies[0].at <= t) dispatcher(replies.shift().text);
     if (!nagged && p.call === "enroute" && !sent.has("copy") && t - pagedAt > COPY_NAG_S) { nagged = true; dispatcher(`${callsign}, dispatch. Did you copy?`); }
     const reported = dispatch.radioLog(id).some((r) => r.from === unit && r.kind === "report");
@@ -153,8 +162,13 @@ export function createCallRadio({ map, incident, scen, scenario, address, state,
   return {
     options, send, say, step,
     get incidentId() { return id; },
+    /** Who is on the other end: "medcon" or "dispatch". */
+    get line() { return medcon?.open ? "medcon" : "dispatch"; },
     /** The incident's radio traffic, oldest first: [{ t, who, text }]. */
-    log: () => (id ? dispatch.radioLog(id).map((r) => ({ t: r.t, who: r.from === "dispatch" ? "Dispatch" : callsign, text: r.text })) : []),
+    log: () => (id ? [
+      ...dispatch.radioLog(id).map((r) => ({ t: r.t, who: r.from === "dispatch" ? "Dispatch" : callsign, text: r.text })),
+      ...(medcon?.log() ?? []),
+    ].sort((a, b) => a.t - b.t) : []),
     dispose() { offRadio(); crews.dispose(); },
   };
 }

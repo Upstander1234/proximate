@@ -62,11 +62,8 @@ export function challenge(action, { signs = null, pulse = null, ventilating = fa
   return null;
 }
 
-/**
- * The protocol's next steps that the 3D call can act on, in the file's own order.
- * @returns {{task: string, ruleId: string}[]}
- */
-export function protocolSteps({ state, observed = {}, signs = null, pulse = null, now = 0 }) {
+/** What the crew know, in the shape the protocol file reads: { v, s }, and the newest heart rate. */
+export function knownContext({ state, observed = {}, signs = null, pulse = null, now = 0 }) {
   const heart = knownHeartRate({ observed, vitals: state.vitals, pulse });
   // A chest that barely moves, or moves slowly, counts as inadequate breathing.
   const rr = !signs ? undefined : signs.breathing === "none" ? 1
@@ -90,6 +87,15 @@ export function protocolSteps({ state, observed = {}, signs = null, pulse = null
     vomited: signs?.noise === "gurgle",   // fluid they can hear now
     rolled: false,
   };
+  return { v, s, heart };
+}
+
+/**
+ * The protocol's next steps that the 3D call can act on, in the file's own order.
+ * @returns {{task: string, ruleId: string}[]}
+ */
+export function protocolSteps({ state, observed = {}, signs = null, pulse = null, now = 0 }) {
+  const { v, s, heart } = knownContext({ state, observed, signs, pulse, now });
   // Somebody is already doing it.
   const running = new Set((state.doses ?? []).map((d) => d.id).filter((id) => id === "bvm" || id === "cpr"));
   const seen = new Set();

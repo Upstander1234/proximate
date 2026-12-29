@@ -37,10 +37,14 @@ export function createRadioPanel({ radio, mic = null, micOn = () => false, canva
     if (!open) return;
     const lines = radio.log().slice(-SHOWN), options = radio.options();
     const canTalk = !!(mic && micOn() && radio.incidentId);
-    const now = JSON.stringify([lines, options, canTalk, !!radio.incidentId]);
+    const medcon = radio.line === "medcon";
+    const now = JSON.stringify([lines, options, canTalk, !!radio.incidentId, medcon]);
     if (now === drawn) return;
     drawn = now;
-    log.replaceChildren(...(lines.length ? lines.map((l) => make("div", { textContent: `${clock(l.t)} ${l.who}: ${l.text}` }, l.who === "Dispatch" ? "opacity:0.75" : "")) : [make("div", { textContent: "Nothing on the air." }, "opacity:0.6")]));
+    title.textContent = medcon ? "Medical control" : "Dispatch radio";
+    input.placeholder = `Say to ${medcon ? "medical control" : "dispatch"}, then Enter`;
+    input.setAttribute("aria-label", `Say to ${medcon ? "medical control" : "dispatch"}`);
+    log.replaceChildren(...(lines.length ? lines.map((l) => make("div", { textContent: `${clock(l.t)} ${l.who}: ${l.text}` }, l.who === "Dispatch" || l.who === "Medical control" ? "opacity:0.75" : "")) : [make("div", { textContent: "Nothing on the air." }, "opacity:0.6")]));
     keys.replaceChildren();
     for (const o of options) button(o.label, keys).addEventListener("click", () => { radio.send(o.id); update(); canvas?.focus(); });
     talk.style.display = canTalk ? "" : "none";
