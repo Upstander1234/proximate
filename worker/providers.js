@@ -11,8 +11,8 @@
 //   OPENROUTER_API_KEY  and OPENROUTER_MODEL
 //   MISTRAL_API_KEY     and MISTRAL_MODEL
 //   DEEPSEEK_API_KEY    and DEEPSEEK_MODEL
-//   CUSTOM1_URL, CUSTOM1_API_KEY, CUSTOM1_MODEL   (also CUSTOM2_, CUSTOM3_): any other
-//                                          OpenAI-compatible service, https address ending in /v1
+//   CUSTOM1_URL, CUSTOM1_API_KEY, CUSTOM1_MODEL   (also CUSTOM2_, CUSTOM3_, CUSTOM4_): any other
+//                                          OpenAI-compatible service, https base address with its version (…/v1, …/v4)
 import Anthropic from "@anthropic-ai/sdk";
 import { REPLY_SCHEMA } from "../src/dialogue/conversation/brain.js";
 
@@ -34,7 +34,7 @@ export function configured(env) {
     const key = env[`${id.toUpperCase()}_API_KEY`], model = env[`${id.toUpperCase()}_MODEL`];
     if (key && model) list.push({ id, url, key, model });
   }
-  for (const n of [1, 2, 3]) {
+  for (const n of [1, 2, 3, 4]) {
     const url = env[`CUSTOM${n}_URL`], key = env[`CUSTOM${n}_API_KEY`], model = env[`CUSTOM${n}_MODEL`];
     if (url?.startsWith("https://") && key && model) list.push({ id: `custom${n}`, url: url.replace(/\/+$/, ""), key, model });
   }
