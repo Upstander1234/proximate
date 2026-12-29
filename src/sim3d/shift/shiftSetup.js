@@ -148,6 +148,7 @@ export function gateByStock(actions, setup) {
 const ITEM = [
   [/^narcan$/, "naloxone_in"],
   [/^aspirin$/, "aspirin"],
+  [/^nitro$/, "nitro"],
   [/^trauma_collar$/, "cCollar"],
   [/^trauma_seal$/, "chestSeal"],
   [/^ox$|^mon_spo2$/, "pulseox"],

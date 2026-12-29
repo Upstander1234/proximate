@@ -26,7 +26,7 @@ const HANDS = {
   rollR: PAD.RB, more: PAD.RB, flowUp: PAD.RB, deep: PAD.RB,
   tipUp: PAD.UP, tipDown: PAD.DOWN,
   lastwire: PAD.LB, nextwire: PAD.RB, lean: PAD.Y,
-  lastbottle: PAD.LB, nextbottle: PAD.RB, putback: PAD.X, saychew: PAD.A,
+  lastbottle: PAD.LB, nextbottle: PAD.RB, putback: PAD.X, saychew: PAD.A, sayopen: PAD.X,
 };
 const CAB = [
   { id: "handbrake", code: "Space", hold: true },

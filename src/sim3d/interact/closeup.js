@@ -4,7 +4,7 @@
 //
 // The mouse moves whatever is in the hand, the left button grips, number keys pick a thing up,
 // Escape or the right button puts it all down. Nothing says what to do with any of it.
-import { Vector3, FreeCamera, MeshBuilder, PBRMaterial, Color3 } from "@babylonjs/core";
+import { Vector3, FreeCamera, MeshBuilder, PBRMaterial, Color3, DynamicTexture } from "@babylonjs/core";
 import { ensureLook, FONT, INK } from "../ui/look.js";
 
 export const V = (x, y, z) => new Vector3(x, y, z);
@@ -53,6 +53,29 @@ export function createCloseup({ scene, canvas, signal, name, onDown, onUp, onKey
     mesh.rotationQuaternion = null;
     mesh.rotation = Vector3.RotationFromAxis(x, y, z);
     mesh.position.copyFrom(at);
+  };
+
+  /**
+   * A printed label: a material drawn by `draw(line)` on a white card, `line(text, y, px, weight,
+   * color)` centering one line and shrinking it to fit. The bands are colored strips top and bottom.
+   */
+  const textures = [];
+  const print = (w, h, band, draw) => {
+    const tex = new DynamicTexture(`${name}_label`, { width: w, height: h }, scene, true);
+    const g = tex.getContext();
+    g.fillStyle = "#fbfaf5"; g.fillRect(0, 0, w, h);
+    g.fillStyle = band; g.fillRect(0, 0, w, Math.round(h * 0.18)); g.fillRect(0, h - Math.round(h * 0.08), w, Math.round(h * 0.08));
+    g.textAlign = "center"; g.textBaseline = "middle";
+    draw((text, y, px, weight = "bold", color = "#15181a") => {
+      let size = px;
+      do { g.font = `${weight} ${size}px sans-serif`; size -= 2; } while (g.measureText(text).width > w - 20 && size > 10);
+      g.fillStyle = color; g.fillText(text, w / 2, y);
+    });
+    tex.update();
+    textures.push(tex);
+    const m = mat("#ffffff");
+    m.albedoTexture = tex; m.emissiveTexture = tex; m.emissiveColor.set(0.35, 0.35, 0.35);
+    return m;
   };
 
   // ---- sound ----------------------------------------------------------------
@@ -146,9 +169,9 @@ export function createCloseup({ scene, canvas, signal, name, onDown, onUp, onKey
   }
 
   return {
-    cam, mat, skin, part, box, cyl, ball, node, aim, hiss, tone, showItems, keys, open, close,
+    cam, mat, skin, part, box, cyl, ball, node, aim, print, hiss, tone, showItems, keys, open, close,
     get live() { return live; },
-    dispose() { close(); hideItems(); for (const n of made) n.dispose(); for (const m of mats) m.dispose(); cam.dispose(); audio?.close?.(); },
+    dispose() { close(); hideItems(); for (const n of made) n.dispose(); for (const m of mats) m.dispose(); for (const t of textures) t.dispose(); cam.dispose(); audio?.close?.(); },
   };
 }
 
@@ -168,6 +191,15 @@ export function skinTone(patient) {
     }).catch(() => FALLBACK_SKIN));
   }
   return tones.get(texture);
+}
+
+/** The face in world space: the mouth, and which way is up the face and out of it. */
+export function faceFrame(patient) {
+  const head = patient.joints.Head; head.computeWorldMatrix(true);
+  const m = head.getWorldMatrix();
+  const [, ny, nz] = patient.face?.nose ?? [0, 0.034, 0.104];
+  const dir = (x, y, z) => Vector3.TransformNormal(V(x, y, z), m).normalize();
+  return { mouth: Vector3.TransformCoordinates(V(0, ny - 0.038, nz - 0.012), m), up: dir(0, 1, 0), out: dir(0, 0, 1) };
 }
 
 /** World position of one of the patient's joints. */

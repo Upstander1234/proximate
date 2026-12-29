@@ -62,6 +62,14 @@ function sentence(e, pr) {
       if (e.id === "aedShock") return `You shocked ${obj} with the AED.`;
       if (e.id === "defib") return `You defibrillated ${obj}${at}.`;
       if (e.id === "cardiovert") return `You gave ${obj} a synchronized shock${at}.`;
+      if (e.sprayed) {
+        // Nitroglycerin spray by hand (interact/nitroSession.js).
+        const bp = e.sbp == null ? " You had no blood pressure reading." : ` The last systolic pressure you had was ${e.sbp}.`;
+        const ed = e.askedEdDrugs ? "" : " You had not asked about erectile dysfunction drugs.";
+        const part = e.part ? " Only part of a dose came out." : "";
+        const shook = e.shaken ? " You had shaken the canister." : "";
+        return `You sprayed nitroglycerin under ${poss} tongue.${part}${shook}${bp}${ed}`;
+      }
       if (e.mg != null) {
         // Tablets by hand (interact/aspirinSession.js).
         const what = `${e.mg} mg of ${e.name ?? words(e.id)}`;
@@ -72,7 +80,9 @@ function sentence(e, pr) {
       const amount = e.amount != null ? `${e.amount} mg of ` : "";
       return /naloxone_?in/i.test(e.id ?? "") ? `You gave ${amount}${name} up ${poss} nose.` : `You gave ${amount}${name}.`;
     }
-    case "wasted": return `The naloxone spray ran down ${poss} face and was wasted.`;
+    case "wasted":
+      if (e.id === "nitro") return e.how === "self" ? "You sprayed nitroglycerin back at yourself." : e.how === "lips" ? `A spray of nitroglycerin wet ${poss} closed lips.` : "A spray of nitroglycerin missed the mouth.";
+      return `The naloxone spray ran down ${poss} face and was wasted.`;
     case "finding": {
       const what = e.what ?? "", text = e.text ?? "";
       if (!text) return "";

@@ -39,6 +39,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
 - Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
+- Nitroglycerin spray by hand with interaction circles on the canister: take the cap off or put it back, press the button, carry, tip and turn it, in any order. It sprays wherever it points: unprimed it gives part of a dose, tipped over nothing, and a shut mouth gets none. The call review says if you had no blood pressure or had not asked about erectile dysfunction drugs.
 - Aspirin by hand: read the labels on the drug box's bottles, twist the cap off, tip the tablets into your palm, give them to someone awake and tell them to chew. Wrong bottles, too few tablets and tablets swallowed whole all go on the record.
 - Bleeding control by hand on the wounds you can see: hold firm pressure without letting up, or pack a deep limb wound with gauze and then hold it. Blood wells and pools until the bleeding is controlled.
 - A windlass tourniquet by hand on a bleeding limb: wrap it between the wound and the body, pull the strap, wind the rod in circles and let go with it in its clip. A slack strap or the wrong place does not stop the bleeding.

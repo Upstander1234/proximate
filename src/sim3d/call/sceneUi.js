@@ -14,6 +14,10 @@ import { ROLLABLE, ROLL_S, rollBlocked, sideOf } from "../../call/position.js";
 import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
 import { engineDoses } from "../interact/aspirin.js";
+import { SPRAY_MG } from "../interact/nitro.js";
+
+// Questions about the erectile dysfunction drugs that drop the pressure with a nitrate.
+const ED_DRUG = /viagra|sildenafil|cialis|tadalafil|levitra|vardenafil|avanafil|erectile|\bED (meds?|pills?|drugs?)\b/i;
 import { interview } from "./interview.js";
 import { reassuresPatient } from "./refusal.js";
 import { orientationAsked, orientationAnswer } from "./refusalForm.js";
@@ -225,6 +229,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       // given until the tablets are in the patient's mouth.
       api.onPick?.("aspirin");
       api.pills3d?.start();
+    } },
+    { id: "nitro", label: "Nitroglycerin spray", run: () => {
+      // The canister goes into the player's hands (../interact/nitroSession.js); nothing is given
+      // until a primed spray lands in an open mouth.
+      api.onPick?.("nitro");
+      api.nitro3d?.start();
     } },
     // Gloves start off: nothing puts them on but the player.
     { id: "gloves", label: () => (ppe.gloves ? "Take your gloves off" : "Put on gloves"), run: () => {
@@ -558,6 +568,17 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
     note(`YOU: "${esc(q)}"`);
     if (/allerg/i.test(q)) askedAllergies = true;
+    // Before nitroglycerin: the drugs that must not meet it. No call's history names one, so an
+    // awake patient asked outright says no.
+    if (ED_DRUG.test(q) && !toBystander) {
+      askedEdDrugs = true;
+      if (runtime.vitals._cons === "awake") {
+        const heard = [{ say: `PATIENT: "No, nothing like that."` }];
+        note(heard[0].say);
+        talk?.say(heard, { toBystander });
+        return heard;
+      }
+    }
     // A6. The crew's own words are the only thing that settles either of them: no prompt says so,
     // no entry in the ring offers it, and nothing on screen shows how settled they are. Saying it
     // twice adds nothing, because each is already at its ceiling.
@@ -604,7 +625,26 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     return heard;
   }
   let talk = null;
-  let askedAllergies = false;
+  let askedAllergies = false, askedEdDrugs = false;
+  /** Nitroglycerin spray (../interact/nitroSession.js): asked to open up, then what each press did. */
+  function toldToOpen(awake) {
+    note(`YOU: "Open your mouth and lift your tongue for me."`);
+    note(awake ? `${Subj} open${pr.plural ? "" : "s"} ${poss} mouth and lift${pr.plural ? "" : "s"} ${poss} tongue.` : `${Subj} do${pr.plural ? "" : "es"} not respond.`);
+  }
+  function nitroSprayed({ what, mg, shaken }) {
+    if (what === "dry") { note("The button goes down and nothing comes out."); return; }
+    if (what === "air") { note("A spray goes into the air."); return; }
+    if (what !== "mouth") {
+      note(what === "self" ? "The spray comes back at you." : what === "lips" ? `The spray wets ${poss} closed lips.` : `The spray drifts past ${poss} face.`);
+      record("wasted", { id: "nitro", how: what });
+      return;
+    }
+    const sbp = measured.bp?.value?.sys ?? measured.bp?.value?.sbp ?? null;
+    // Part of a spray is part of a dose, which the engine scales for itself.
+    runtime.give("nitro", mg);
+    note(`${mg < SPRAY_MG ? "A thin puff" : "A spray"} lands under ${poss} tongue.`);
+    record("dose", { id: "nitro", sprayed: true, part: mg < SPRAY_MG, shaken: !!shaken, sbp, askedEdDrugs, askedAllergies });
+  }
   /** Tablets from the drug box (../interact/aspirinSession.js): handed over, then chewed or not. */
   function tabletsInMouth(t) { note(`${Subj} put${pr.plural ? "" : "s"} the ${t.count === 1 ? "tablet" : `${t.count} tablets`} in ${poss} mouth.`); }
   function tabletsRefused() { note(`${Subj} do${pr.plural ? "" : "es"} not open ${poss} mouth for them.`); }
@@ -630,7 +670,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
 
   const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, onPick: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
-    adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null,
+    adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null, nitro3d: null,
+    toldToOpen, nitroSprayed,
     tabletsInMouth, tabletsRefused, toldToChew, tabletsTaken,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,
     /** Both hands off the patient at once: "Clear!" (call/cardiac.js). */
