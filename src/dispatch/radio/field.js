@@ -3,9 +3,9 @@
 // learns nothing that was not sent.
 import { needLabel, minutes } from "./words.js";
 
-export function crewRadio(dispatch, unitId) {
+export function crewRadio(dispatch, unitId, on = null) {
   // The call this crew is working. Remembered, because going clear releases the unit first.
-  let last = null;
+  let last = on;
   const unit = () => dispatch.unit(unitId);
   const incident = () => (last = unit().incident ?? last);
   const place = (id) => dispatch.placeOf(id)?.name ?? "the address";

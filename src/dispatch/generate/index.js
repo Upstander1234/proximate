@@ -10,14 +10,15 @@ import { situationOf } from "./situation.js";
 
 const MAX_RINGING = 6; // [G] lines: past this nobody new gets through
 
-export function attachGenerator(dispatch, { rng = Math.random, pace = 4, firstAtS = 3 } = {}) {
+export function attachGenerator(dispatch, { rng = Math.random, pace = 4, firstAtS = 3, saved = null } = {}) {
   const map = dispatch.map;
   const seed = Math.floor(rng() * 2 ** 31);
   const own = mulberry32(seed + 1);
-  const source = createCallSource(map, { seed, pace, startS: firstAtS });
+  // A resumed shift draws its later calls afresh, starting from the time it was saved.
+  const source = createCallSource(map, { seed, pace, startS: saved?.first ? dispatch.time : firstAtS });
   const nodes = new Map(map.nodes.map((n) => [n.id, n]));
   const buildings = map.buildings.filter((b) => b.pos || nodes.has(b.node));
-  let first = false;
+  let first = saved?.first ?? false;
 
   // A call in the road is sent to the address nearest to it.
   function addressFor(call) {
@@ -70,6 +71,7 @@ export function attachGenerator(dispatch, { rng = Math.random, pace = 4, firstAt
 
   return {
     spawn,
+    save: () => ({ first }),
     step(t) {
       if (!first && t >= firstAtS) { first = true; spawn(t); }
       for (const call of source.poll(t, { hour: dispatch.hourAt(t), weather: dispatch.weather, openCalls: open() })) ring(call, t);

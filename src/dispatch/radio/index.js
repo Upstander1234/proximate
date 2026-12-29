@@ -8,6 +8,7 @@
 //   claim(unitId), unclaim(unitId) a person plays this unit: it is paged and updated, never driven
 //   crew(unitId)                   that unit's radio and status keys (./field.js), for the person
 //   step(t), dispose()
+//   save()                         plain data; { saved } in opts puts the crews back to work
 // }
 // opts: rng; pace multiplies every crew delay (below 1 hurries them); patients(truth) makes the
 // patient a crew will find (./findings.js).
@@ -27,21 +28,21 @@ const HAZARD_POLICE = /violen|weapon|assault|aggress|gun|knife|traffic/i;
 const HAZARD_FIRE = /fire|smoke|gas|wire|water|chemical|hazmat|fuel|entrap|extric/i;
 const FIRE_S = [600, 900];
 
-export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = patientFor } = {}) {
+export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = patientFor, saved = null } = {}) {
   const crews = new Map(); // unit id -> what that crew is doing
-  const calls = new Map(); // incident id -> { patient, made, taken, updates }
-  const queue = [];
-  let now = dispatch.time, seq = 0;
+  const calls = new Map(); // incident id -> { patient, made, madeAt, arrivedAt, taken, updates }
+  const queue = [];        // what is due: { at, seq, job, args, unit, gen } (names, so it can be saved)
+  let now = dispatch.time, seq = saved?.seq ?? 0;
 
   const between = ([a, b]) => a + rng() * (b - a);
-  const later = (s, fn) => queue.push({ at: now + s * pace, seq: ++seq, fn });
+  const later = (s, job, ...args) => queue.push({ at: now + s * pace, seq: ++seq, job, args });
   const crewOf = (id) => {
     let c = crews.get(id);
     if (!c) crews.set(id, (c = { id, radio: crewRadio(dispatch, id), gen: 0, stage: "idle", claimed: false, incident: null, address: null, hospital: null, found: null, told: {}, lastSaid: null, busy: false }));
     return c;
   };
-  /** Do fn after s seconds, unless the crew has been re-tasked in the meantime. */
-  const then = (c, s, fn) => { const gen = c.gen; later(s, () => { if (c.gen === gen && !c.claimed) fn(); }); };
+  /** Do a job (see jobs) after s seconds, unless the crew has been re-tasked in the meantime. */
+  const then = (c, s, job, ...args) => queue.push({ at: now + s * pace, seq: ++seq, job, args, unit: c.id, gen: c.gen });
   /** The crew's own status keys must not look to us like the dispatcher releasing them. */
   const own = (c, fn) => { c.busy = true; try { fn(); } finally { c.busy = false; } };
   const callOf = (id) => {
@@ -51,9 +52,11 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   };
   function patientOn(id) {
     const x = callOf(id);
-    if (!x.made) { x.made = true; x.patient = patients(dispatch.truth(id)); }
+    if (!x.made) { x.made = true; x.madeAt = now; x.patient = patients(dispatch.truth(id)); }
     return x.patient;
   }
+  /** The patient is found: from here their case's events run. */
+  function reach(x, rt) { x.arrivedAt ??= now; rt?.arrive(); }
   const inc = (id) => dispatch.incidentById(id);
   const onCall = (id) => dispatch.units().filter((u) => u.incident === id);
   const place = (id) => dispatch.placeOf(id)?.name ?? "the address";
@@ -72,10 +75,12 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     patientOn(call.id);
     if (c.claimed) return;
     dispatch.stop(unitId);
-    then(c, between(ACK_S), () => {
-      own(c, () => c.radio.copy(`Copy, priority ${inc(c.incident).priority}.`));
-      then(c, between(TURNOUT_S), () => respond(c));
-    });
+    then(c, between(ACK_S), "ack");
+  }
+
+  function ack(c) {
+    own(c, () => c.radio.copy(`Copy, priority ${inc(c.incident).priority}.`));
+    then(c, between(TURNOUT_S), "respond");
   }
 
   function respond(c) {
@@ -96,27 +101,32 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     const call = inc(c.incident), truth = dispatch.truth(c.incident), view = dispatch.unit(c.id);
     if (truth?.at && truth.at !== c.address) {
       c.stage = "searching";
-      then(c, between(EMPTY_S), () => own(c, () => c.radio.say("Nobody here needs us. Can you confirm the address?")));
+      then(c, between(EMPTY_S), "nobody");
       return;
     }
-    if (!isAmbulance(view)) return support(c, view, call);
+    if (!isAmbulance(view)) return support(c);
     const x = callOf(c.incident);
-    if (x.taken) return then(c, between(EMPTY_S), () => goClear(c, "Patient already transported. Clear and returning."));
+    if (x.taken) return then(c, between(EMPTY_S), "goClear", "Patient already transported. Clear and returning.");
     if (!patientOn(c.incident)) {
       // At a fire an ambulance stands by for whoever comes out.
       const fire = call.type === "fire";
-      return then(c, between(fire ? FIRE_S : EMPTY_S), () => goClear(c, fire ? "No patients from the fire. Clear and returning." : "No patient found. Clear and returning."));
+      return then(c, between(fire ? FIRE_S : EMPTY_S), "goClear", fire ? "No patients from the fire. Clear and returning." : "No patient found. Clear and returning.");
     }
-    then(c, between(CONTACT_S), () => {
-      c.stage = "contact";
-      x.patient?.arrive();
-      own(c, () => c.radio.contact());
-      then(c, between(ASSESS_S), () => {
-        report(c);
-        backup(c);
-        then(c, between(SCENE_S), () => decide(c));
-      });
-    });
+    then(c, between(CONTACT_S), "contact");
+  }
+
+  function contact(c) {
+    const x = callOf(c.incident);
+    c.stage = "contact";
+    reach(x, x.patient);
+    own(c, () => c.radio.contact());
+    then(c, between(ASSESS_S), "assess");
+  }
+
+  function assess(c) {
+    report(c);
+    backup(c);
+    then(c, between(SCENE_S), "decide");
   }
 
   function report(c) {
@@ -135,24 +145,25 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   }
 
   /** Engines, police and the supervisor: hold the scene, and call for what is missing. */
-  function support(c, view, call) {
-    then(c, between(CONTACT_S), () => {
-      c.stage = "holding";
-      const others = onCall(c.incident), x = callOf(c.incident);
-      const coming = x.taken || others.some(isAmbulance);
-      const rt = patientOn(c.incident);
-      if (rt && !coming && view.agency !== "police") {
-        rt.arrive();
-        report(c);
-      }
-      if (rt && !coming) own(c, () => c.radio.request("als", "we have a patient and no ambulance assigned"));
-      const hazards = (dispatch.truth(c.incident)?.hazards ?? []).join(" ");
-      if (HAZARD_POLICE.test(hazards) && view.agency !== "police" && !others.some((u) => u.agency === "police")) own(c, () => c.radio.request("police", "the scene is not safe"));
-      if (HAZARD_FIRE.test(hazards) && view.agency !== "fire" && !others.some((u) => u.agency === "fire")) own(c, () => c.radio.request("engine", "there is a hazard here"));
-      // Nothing to hold the scene for: an ambulance has already left, or there was never a patient.
-      if (call.type === "fire") then(c, between(FIRE_S), () => goClear(c));
-      else if (x.taken || !rt) then(c, between(SUPPORT_CLEAR_S), () => goClear(c));
-    });
+  function support(c) { then(c, between(CONTACT_S), "hold"); }
+
+  function hold(c) {
+    const view = dispatch.unit(c.id), call = inc(c.incident);
+    c.stage = "holding";
+    const others = onCall(c.incident), x = callOf(c.incident);
+    const coming = x.taken || others.some(isAmbulance);
+    const rt = patientOn(c.incident);
+    if (rt && !coming && view.agency !== "police") {
+      reach(x, rt);
+      report(c);
+    }
+    if (rt && !coming) own(c, () => c.radio.request("als", "we have a patient and no ambulance assigned"));
+    const hazards = (dispatch.truth(c.incident)?.hazards ?? []).join(" ");
+    if (HAZARD_POLICE.test(hazards) && view.agency !== "police" && !others.some((u) => u.agency === "police")) own(c, () => c.radio.request("police", "the scene is not safe"));
+    if (HAZARD_FIRE.test(hazards) && view.agency !== "fire" && !others.some((u) => u.agency === "fire")) own(c, () => c.radio.request("engine", "there is a hazard here"));
+    // Nothing to hold the scene for: an ambulance has already left, or there was never a patient.
+    if (call.type === "fire") then(c, between(FIRE_S), "goClear");
+    else if (x.taken || !rt) then(c, between(SUPPORT_CLEAR_S), "goClear");
   }
 
   /** The scene is worked: stay, go, or ask where. */
@@ -165,7 +176,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     if (set) return transport(c, set);
     c.stage = "asking";
     own(c, () => c.radio.askDestination());
-    then(c, DEST_WAIT_S, () => { if (c.stage === "asking") transport(c, pickHospital(c)); });
+    then(c, DEST_WAIT_S, "noAnswer");
   }
 
   /** With nothing from dispatch: the nearest hospital equipped for what the crew found. */
@@ -195,7 +206,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   /** Whoever is only holding the scene has nothing left to hold, unless it is still burning. */
   function release(id) {
     if (inc(id)?.type === "fire") return;
-    for (const o of crews.values()) if (o.incident === id && o.stage === "holding") then(o, between(SUPPORT_CLEAR_S), () => { if (o.stage === "holding") goClear(o); });
+    for (const o of crews.values()) if (o.incident === id && o.stage === "holding") then(o, between(SUPPORT_CLEAR_S), "leave");
   }
 
   // ---- Going home ----
@@ -218,7 +229,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     c.gen++;
     dispatch.stop(c.id);
     c.stage = "returning";
-    then(c, between(REPLY_S), () => { own(c, () => c.radio.copy("Copy, cancelled. Returning.")); home(c); });
+    then(c, between(REPLY_S), "turnBack");
   }
 
   // ---- What we hear ----
@@ -233,11 +244,11 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   const offArrive = dispatch.onArrive(({ unit, to }) => {
     const c = crews.get(unit);
     if (!c || c.claimed) return;
-    if (c.stage === "responding" && to === c.address) then(c, between(ON_SCENE_S), () => arrived(c));
+    if (c.stage === "responding" && to === c.address) then(c, between(ON_SCENE_S), "arrived");
     else if (c.stage === "transporting" && to === c.hospital) {
       c.stage = "atHospital";
       own(c, () => c.radio.atHospital(c.hospital));
-      then(c, between(TURNOVER_S), () => goClear(c));
+      then(c, between(TURNOVER_S), "goClear");
     } else if (c.stage === "returning" && to === dispatch.unit(unit).home) {
       c.stage = "idle";
       // Not if they have been given another call on the way back.
@@ -250,10 +261,8 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
   const offDestination = dispatch.on("dispatch.destination", (e) => {
     for (const c of crews.values()) {
       if (c.claimed || c.incident !== e.fact.incident || c.busy) continue;
-      if (c.stage === "asking") then(c, between(REPLY_S), () => { if (c.stage === "asking") transport(c, inc(c.incident).destination); });
-      else if (c.stage === "transporting" && c.hospital !== e.fact.hospital) {
-        then(c, between(REPLY_S), () => { const to = inc(c.incident).destination; if (c.stage === "transporting" && c.hospital !== to) transport(c, to); });
-      }
+      if (c.stage === "asking") then(c, between(REPLY_S), "told");
+      else if (c.stage === "transporting" && c.hospital !== e.fact.hospital) then(c, between(REPLY_S), "diverted");
     }
   });
 
@@ -264,7 +273,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     const x = callOf(incident);
     const fresh = !x.updates;
     x.updates = { ...x.updates, ...fields };
-    if (fresh) later(UPDATE_S, () => update(incident));
+    if (fresh) later(UPDATE_S, "update", incident);
   });
   function update(id) {
     const x = callOf(id), fields = x.updates, call = inc(id);
@@ -280,7 +289,7 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
       const moved = call.address && call.address !== c.address;
       if (moved && !c.claimed && (c.stage === "responding" || c.stage === "searching" || c.stage === "waiting")) {
         c.gen++;
-        then(c, between(REPLY_S), () => { own(c, () => c.radio.copy("Copy, new address.")); respond(c); });
+        then(c, between(REPLY_S), "reroute");
       }
     }
   }
@@ -328,8 +337,46 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     const c = unitId === "all" ? null : crewOf(unitId);
     const incident = c ? dispatch.unit(unitId).incident ?? c.incident : null;
     dispatch.radio({ from: "dispatch", to: unitId, unit: c ? unitId : null, kind: "info", text: words, incident }, t);
-    if (c && !c.claimed) later(between(REPLY_S), () => { if (!c.claimed) answer(c, words); });
+    if (c && !c.claimed) later(between(REPLY_S), "answer", unitId, words);
   }
+
+  // ---- What is due ----
+  const jobs = {
+    ack, respond, arrived, contact, assess, decide, hold, goClear, update,
+    nobody: (c) => own(c, () => c.radio.say("Nobody here needs us. Can you confirm the address?")),
+    noAnswer: (c) => { if (c.stage === "asking") transport(c, pickHospital(c)); },
+    leave: (c) => { if (c.stage === "holding") goClear(c); },
+    turnBack: (c) => { own(c, () => c.radio.copy("Copy, cancelled. Returning.")); home(c); },
+    told: (c) => { if (c.stage === "asking") transport(c, inc(c.incident).destination); },
+    diverted: (c) => { const to = inc(c.incident).destination; if (c.stage === "transporting" && c.hospital !== to) transport(c, to); },
+    reroute: (c) => { own(c, () => c.radio.copy("Copy, new address.")); respond(c); },
+    answer: (unitId, words) => { const c = crewOf(unitId); if (!c.claimed) answer(c, words); },
+  };
+  function run({ job, args, unit, gen }) {
+    if (!unit) return jobs[job](...args);
+    const c = crewOf(unit);
+    if (c.gen === gen && !c.claimed) jobs[job](c, ...args);
+  }
+
+  // ---- Saving ----
+  /** A saved patient, brought up to the present by living the same stretch of time again. */
+  function revive(id, x) {
+    const rt = patients(dispatch.truth(id));
+    const live = (s) => { for (let left = s; rt && left > 0; left -= 1) rt.update(Math.min(1, left)); };
+    live((x.arrivedAt ?? now) - x.madeAt);
+    if (x.arrivedAt != null) { rt?.arrive(); live(now - x.arrivedAt); }
+    return rt;
+  }
+  if (saved) {
+    queue.push(...structuredClone(saved.queue));
+    for (const [id, x] of saved.calls) calls.set(id, { ...structuredClone(x), patient: x.alive ? revive(id, x) : null });
+    for (const k of saved.crews) crews.set(k.id, { ...structuredClone(k), radio: crewRadio(dispatch, k.id, k.incident), busy: false });
+  }
+  const save = () => structuredClone({
+    seq, queue,
+    crews: [...crews.values()].map(({ radio: _radio, busy: _busy, ...c }) => c),
+    calls: [...calls].map(([id, { patient, ...x }]) => [id, { ...x, alive: !!patient }]),
+  });
 
   function step(t) {
     const dt = Math.max(0, t - now);
@@ -345,12 +392,12 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     for (;;) {
       queue.sort((a, b) => a.at - b.at || a.seq - b.seq);
       if (!queue.length || queue[0].at > now) break;
-      queue.shift().fn();
+      run(queue.shift());
     }
   }
 
   return {
-    say, step,
+    say, step, save,
     claim(unitId) { const c = crewOf(unitId); c.claimed = true; c.gen++; c.incident = dispatch.unit(unitId).incident; dispatch.stop(unitId); },
     unclaim(unitId) { const c = crewOf(unitId); c.claimed = false; c.gen++; c.stage = "idle"; },
     crew: (unitId) => crewOf(unitId).radio,

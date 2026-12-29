@@ -30,7 +30,8 @@ const copy = (x) => (x === undefined ? undefined : structuredClone(x));
 // Reported fields whose key is not the word a person would use.
 const FIELD_WORDS = { clue: "also said", sceneSafe: "scene safe", patientName: "patient", callerName: "caller", crossStreet: "cross street" };
 
-export function createDispatch({ map, incident = createIncident(), stations = CORE_STATIONS, startHour = 14, weather = "clear" } = {}) {
+// saved: an earlier save() from the same map; the shift picks up where it was.
+export function createDispatch({ map, saved = null, incident = createIncident({ saved: saved?.incident }), stations = CORE_STATIONS, startHour = saved?.startHour ?? 14, weather = saved?.weather ?? "clear" } = {}) {
   // The shift's clock and sky: what the traffic on the roads and the calls that come in go by.
   const hourAt = (t) => (startHour + t / 3600) % 24;
   const weatherNow = () => (typeof weather === "function" ? weather() : weather);
@@ -42,7 +43,7 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
   const data = () => incident.read("dispatch");
   const unitState = (id) => incident.read("unit").byId[id];
   const positions = new Map(), trips = new Map(), arriveListeners = new Set();
-  let now = 0;
+  let now = saved?.now ?? 0;
 
   const post = (fact, body, t = now) => incident.post(`dispatch.${fact}`, { ...body, t }, t);
   const need = (table, id, what) => { const x = table[id]; if (!x) throw new Error(`no such ${what}: ${id}`); return x; };
@@ -56,6 +57,8 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
     const home = geo.placeOf(unitState(u.id)?.at ?? u.home) ?? geo.placeOf(u.home);
     if (home) positions.set(u.id, { x: home.x, y: home.y });
   }
+  for (const [id, p] of saved?.positions ?? []) positions.set(id, { ...p });
+  for (const [id, trip] of saved?.trips ?? []) trips.set(id, copy(trip));
 
   // Whoever says a unit's status (this file, the 3D call's incidentLink.js, a crew), the incident
   // that unit is on hears it.
@@ -324,8 +327,11 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
     }));
   }
 
+  /** The shift as plain JSON-safe data: the incident state, the clock and where every unit is. */
+  const save = () => copy({ incident: incident.snapshot(), now, startHour, weather: weatherNow(), positions: [...positions], trips: [...trips] });
+
   return {
-    incident, map, geo,
+    incident, map, geo, save,
     get time() { return now; },
     get hour() { return hourAt(now); },
     get weather() { return weatherNow(); },
