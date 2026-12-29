@@ -233,28 +233,28 @@ Rough names only; check the code before building, since some have shipped.
 - Vehicles can collide with buildings, other vehicles, pedestrians and objects, with damage affecting vehicle handling and occupant injuries.
 - Doors, windows, gates, furniture and other objects should be physically interactable, movable and destructible where appropriate.
 - Objects can fall, tip, slide or become projectiles during collisions, explosions and structural failures.
-- Water, smoke, fire and hazardous materials should interact with the physical environment rather than being visual effects only.
+- Water, smoke, fire and hazardous materials should interact with the physical environment rather than being visual effects only. Includes spills (chemical, fuel, biological), radiation, oxygen-poor and explosive air, hazardous dust, contaminated floodwater and falling debris.
 - Buildings should have interiors that make physical sense, including connected rooms, doors, stairs, windows and accessible entry points.
-- Elevators, escalators, automatic doors and other building systems that can affect emergency response.
-- Power outages that affect streetlights, traffic signals, building lighting, elevators and medical equipment.
-- Weather that changes during a shift, settles on the ground, slows other traffic and affects patient exposure and scene safety (today it is one choice in settings).
+- Elevators, escalators, automatic doors and other building systems that can affect emergency response. Also fire alarms, sprinklers, standpipes, smoke detectors, fire doors, emergency lighting and exits, ventilation and HVAC faults, gas and water leaks, locked or blocked ways, occupancy, access control, building emergency plans and security staff.
+- Power outages that affect streetlights, traffic signals, building lighting, elevators and medical equipment. Also water, gas, sewer and phone failures, water main breaks, downed lines and poles, bridge and road collapse, hospital generators, repair and utility crews.
+- Weather that changes during a shift, settles on the ground, slows other traffic and affects patient exposure and scene safety (today it is one choice in settings). Also floods, snow and ice build-up, strong wind, extreme heat and cold, lightning, dust storms, and the calls, fires, rescues, flight limits, outages and damage each brings.
 
 ### Fire and rescue
-- Fire: spread room by room and from building to building (it now climbs floor to floor), wind that changes how it burns, fire crews that put water on it, and fires that break out during normal play.
+- Fire: spread room by room and from building to building (it now climbs floor to floor), wind that changes how it burns, fire crews that put water on it, and fires that break out during normal play. Kinds of fire: commercial, high-rise, warehouse, industrial, vehicle and electric vehicle, aircraft, rail, ship, wildland and interface, kitchen, chimney, attic, basement, tunnel and landfill.
 - Heat exposure and toxic smoke inhalation that affect both patients and responders (smoke already cuts visibility). Physiology work.
-- Firefighter PPE and SCBA with realistic air consumption, heat exposure and equipment limitations.
+- Firefighter PPE and SCBA with realistic air consumption, heat exposure and equipment limitations. Includes wildland gear, cylinder swaps, low-air and PASS alarms, thermal camera, radios and accountability tags, lights, halligan, axes, saws, forcible entry and hose tools, extinguishers.
 - Search-and-rescue mechanics, including room searches, victim location, evacuation and carrying patients.
-- Vehicle extrication with doors, windows, roofs and vehicle structures that can be cut or moved. Includes patients pinned or trapped.
-- Technical rescue incidents involving ropes, confined spaces, heights, machinery and unstable structures. Also water rescue, hazards, fire standby and mass casualty.
-- Fireground command, staging areas, accountability and crew assignments.
+- Vehicle extrication with doors, windows, roofs and vehicle structures that can be cut or moved. Includes patients pinned or trapped. Includes stabilizing, chocks and cribbing, spreaders, cutters, rams and battery tools, glass, dash and pedals, rollovers, several trapped, electric and hybrid hazards, fuel leaks and fire, packaging, buses and trucks.
+- Technical rescue incidents involving ropes, confined spaces, heights, machinery and unstable structures. Also water rescue, hazards, fire standby and mass casualty. Kinds: high and low angle, trench, collapse, machinery, elevator, escalator, tower, crane, mine, tunnel, cave, ice, flood, swiftwater, boat, shore, cliff, mountain and wilderness search with dogs. Gear: tripod, winches, rope and haul systems, harnesses, baskets, gas monitors, listening devices and search cameras, air supply, shoring and struts, lifting bags.
+- Fireground command, staging areas, accountability and crew assignments. Includes hot, warm and cold zones, sectors, attack, search, vent, exposure and water supply crews, check-ins, evacuation and withdrawal signals, Mayday and rapid intervention, rehab, safety officer, command transfer and status boards.
 
 ### People and AI
 - NPCs other than the caller remember previous interactions with the player too (partners, ED staff, patients seen again, neighbors).
-- Civilians should also react by helping, panicking, interfering or refusing assistance (passers-by already watch, film, walk off and jump clear). Family and bystanders have their own personalities, can include two who disagree, and can fetch things.
-- NPCs should have individual schedules, jobs, homes, relationships and daily routines.
+- Civilians should also react by helping, panicking, interfering or refusing assistance (passers-by already watch, film, walk off and jump clear). Family and bystanders have their own personalities, can include two who disagree, and can fetch things. Also doing CPR and first aid, fetching AEDs, moving patients, refusing to leave, arguing, directing or blocking vehicles, creating hazards, becoming casualties and reporting what they saw, rightly or wrongly.
+- NPCs should have individual schedules, jobs, homes, relationships and daily routines. Also personalities, first-aid knowledge, risk tolerance, trust in each service and responder, and recognizing familiar responders.
 - Patients should have different personalities, communication abilities, pain tolerance, cooperation and levels of awareness.
 - Patients can deteriorate, improve or develop complications while waiting for help, during treatment and during transport.
-- Responders should have individual skill levels, experience, fatigue, stress and procedural competence.
+- Responders should have individual skill levels, experience, fatigue, stress and procedural competence. Also certifications and specialties, morale, friendships and disagreements, injury and illness, and mistakes.
 - NPCs should be able to make mistakes, misunderstand instructions and communicate incomplete or inaccurate information.
 
 ### Dispatch center, still to do
@@ -263,16 +263,16 @@ Rough names only; check the code before building, since some have shipped.
 
 Your dispatch roadmap, in your priority order. Only what is not built is listed; the rest is under Dispatch in FEATURES.md. The aim: the dispatcher runs a whole emergency network, with several incidents, calls and radio traffic at once. Keep call-taking, incidents, resources, field operations and records as separate systems under the screen.
 
-1. Core: merge and reopen incidents, spot duplicates, track which dispatcher holds one; automatic aid from neighbors, mutual aid that can be refused; move-ups and standby posts to keep coverage; jurisdictions and cross-boundary dispatch.
-2. Crews: ask to confirm an address, report hazards and extra patients, ask for ALS intercepts, special equipment, another transport unit or a new destination, miss or misunderstand a transmission; experienced, green, busy and difficult crews (differences in talk and workflow, not in medical skill).
-2. Radio: several channels and switching, agency and mutual aid channels, unit-to-unit traffic, congestion, doubled and cut-off transmissions, dead zones, emergency traffic and Mayday, large-incident channel assignment.
-2. Callers: call priority on the lines, a callback queue, third-party and conflicting callers, language barriers, silent calls, wrong patient counts, business names, questions by incident type, scene safety instructions, patients getting worse mid-call during a shift.
+1. Core: merge and reopen incidents, spot duplicates, track which dispatcher holds one; automatic aid from neighbors, mutual aid that can be refused; move-ups and standby posts to keep coverage; jurisdictions and cross-boundary dispatch. Also pre-alerts, staging areas and incident sectors, and a backup dispatch center to move to.
+2. Crews: ask to confirm an address, report hazards and extra patients, ask for ALS intercepts, special equipment, another transport unit or a new destination, miss or misunderstand a transmission; experienced, green, busy and difficult crews (differences in talk and workflow, not in medical skill). Units that never acknowledge or drop out mid-response.
+2. Radio: several channels and switching, agency and mutual aid channels, unit-to-unit traffic, congestion, doubled and cut-off transmissions, dead zones, emergency traffic and Mayday, large-incident channel assignment. Also hospital and air medical channels, patches between agencies, emergency button, required acknowledgments, wrong unit numbers, interference, portable batteries, repeaters and outages, phonetic alphabet, recording and playback.
+2. Callers: call priority on the lines, a callback queue, third-party and conflicting callers, language barriers, silent calls, wrong patient counts, business names, questions by incident type, scene safety instructions, patients getting worse mid-call during a shift. Also callers who move, cannot speak or refuse to answer, false alarms, cancellations and calls that turn out to be something else, caller records and repeat callers, how much to believe a caller.
 2. Units: crew make-up and equipment that limit what a unit can do, fatigue and meal breaks, breakdowns, fuel and maintenance with out-of-service reasons, status that disagrees with the board.
 2. Hospitals: status board and diversion.
 2. Map: coverage heatmaps for ambulance, engine and ALS, more map layers, accidents, construction and floods closing roads, school, stadium and event traffic, hotspots by neighborhood, hard-to-reach areas.
-3. Workstation: resizable panels and layouts, incoming call queue order, incident and unit history and search, hospital and agency panels, drag and drop, make an incident from the map, keyboard shortcuts you can change, radio and alert sounds, notification priorities, dispatcher notes outside an incident, supervisor dashboard, workload meter.
+3. Workstation: resizable panels and layouts, incoming call queue order, incident and unit history and search, hospital and agency panels, drag and drop, make an incident from the map, keyboard shortcuts you can change, radio and alert sounds, notification priorities, dispatcher notes outside an incident, supervisor dashboard, workload meter. Reports: response times, calls by district and hour, unit use, missed and abandoned calls, shortages. Overlays for weather, hazards, closures, traffic and incident density.
 3. Sound: voiced callers, fuller radio audio.
-4. Play: shift length and start time, quiet and busy shifts, random major incidents and mass casualty, special events, multi-agency incident command, shift handover, performance grading, post-shift report and audit log, training mode, randomized staffing and fleets, supervisor over several dispatchers, scenario editor, multiplayer dispatch and field, AI crews that treat.
+4. Play: shift length and start time, quiet and busy shifts, random major incidents and mass casualty, special events, multi-agency incident command, shift handover, performance grading, post-shift report and audit log, training mode, randomized staffing and fleets, supervisor over several dispatchers, scenario editor, multiplayer dispatch and field, AI crews that treat. Dispatcher fatigue and mistakes.
 
 Stations (checked Dec 29):
 - No station needs vehicles added for coverage: from a sample of homes, the nearest ambulance is at most about 4 minutes' drive in clear afternoon traffic, the nearest engine about 5. The fire training academy has none, and Fire Stations 51 and 60 have no engine.
@@ -290,8 +290,8 @@ Stations (checked Dec 29):
 - Shared incident command across EMS, fire and police, with agencies able to request additional resources.
 - Mutual aid between neighboring jurisdictions when local resources are unavailable.
 - Units should have realistic staffing, equipment, availability, response priorities and station assignments.
-- Hospitals should have changing capacity, staffing, specialty availability, diversion status and treatment capabilities. More hospitals to choose from, with real differences in capability and drive time.
-- Emergency vehicles should be able to become unavailable due to damage, maintenance, fuel or equipment shortages.
+- Hospitals should have changing capacity, staffing, specialty availability, diversion status and treatment capabilities. More hospitals to choose from, with real differences in capability and drive time. Includes beds and treatment spaces, staff and specialty teams (trauma, stroke, STEMI, pediatric, neonatal), OR, ICU, blood, imaging and lab, closures, boarding, ambulance offload delays, transfers and critical care transport. Receiving: activation requests, nurse and bay assignment, refusing the wrong destination, belongings, crew release. Differences in burn, neonatal and psychiatric care, hours, ambulance doors, helipads and diversion rules.
+- Emergency vehicles should be able to become unavailable due to damage, maintenance, fuel or equipment shortages. Includes defect reports, fuel and refueling, service schedules, tires, breakdowns, battery, alternator and overheating, collision damage, cleaning and decontamination, spare rigs and towing.
 - Dispatch should dynamically prioritize calls based on severity, available resources and location. Real stations, units and travel time, and other agencies arriving.
 - Secondary incidents can develop from an existing emergency, such as traffic collisions caused by congestion around an incident.
 
@@ -299,21 +299,21 @@ Stations (checked Dec 29):
 - Patient positioning should affect breathing, circulation, comfort and treatment effectiveness.
 - Medical equipment should have functional limitations, battery life, consumables, faults and maintenance requirements. Monitor faults: poor waveform, misplaced leads, motion, skin tone.
 - Treatment should have realistic delays, preparation steps, contraindications and possible complications.
-- Patient movement should account for weight, body mechanics, number of rescuers, available space and obstacles. A move should refuse to count a partner who is busy or elsewhere as a second pair of hands.
+- Patient movement should account for weight, body mechanics, number of rescuers, available space and obstacles. A move should refuse to count a partner who is busy or elsewhere as a second pair of hands. Includes two and four person lifts and carries, tight spaces, narrow doors, furniture, stairs, elevators, rough ground, snow, sand and mud, spinal precautions, attached equipment, fatigue, choosing the device, and getting patients out of cars, water, heights and damaged buildings.
 - Responders should be able to reassess patients throughout an incident, with findings changing as physiology changes.
 - Communication barriers, hearing impairment, language differences and altered mental status should affect assessments and treatment. Includes an interpreter.
 - A patient's medical history, medications, allergies and baseline function should influence the presentation and treatment of an emergency.
 
 ### Game systems
-- A complete equipment inventory system, including restocking, missing supplies, expiration dates and equipment checks. Pack your own kit bags.
-- Vehicle inspections and station readiness checks before beginning a shift.
-- A persistent world where incidents, relationships, injuries and community events can have consequences across multiple shifts.
+- A complete equipment inventory system, including restocking, missing supplies, expiration dates and equipment checks. Pack your own kit bags. Kits per person, vehicle and station, with inspection, calibration, faults, damage, loss, cleaning, recalls, compatibility, borrowing, buying and delivery. Station supply orders and storage.
+- Vehicle inspections and station readiness checks before beginning a shift. Readiness boards, bay and locker assignments, station cleaning, repairs and day room activities.
+- A persistent world where incidents, relationships, injuries and community events can have consequences across multiple shifts. Closed roads and damage that stay until repaired, injuries and fatigue that carry over, staff leaving or transferring, changing hospital load and call volume, neighborhoods recovering, news coverage, investigations, commendations and discipline, a kept response history.
 - Player reputation should vary between patients, coworkers, supervisors, hospitals and the community.
 - Players should be able to observe and learn from other professions before choosing a career path.
-- A scenario editor that lets players create incidents using locations, patients, injuries, personnel, equipment and environmental conditions. Covers building a custom call.
-- Training scenarios should support instructor observation, playback, performance review and customized evaluation criteria.
+- A scenario editor that lets players create incidents using locations, patients, injuries, personnel, equipment and environmental conditions. Covers building a custom call. Also bystanders, witnesses, vehicles, responders, weather, time, traffic, closures, fire, caller lines, escalation, objectives, hospitals and endings, with sharing, import and export, ratings, difficulty and random variations.
+- Training scenarios should support instructor observation, playback, performance review and customized evaluation criteria. Also instructor voice and live control of patients, incidents and resources, skill, crew, dispatch, command, radio and paperwork assessments, grading criteria, history, repeats, comparisons and certificates.
 - An observer mode allowing someone to watch an entire response without controlling a character.
-- A spectator or instructor camera with free movement, replay controls and the ability to inspect events from different perspectives.
+- A spectator or instructor camera with free movement, replay controls and the ability to inspect events from different perspectives. Replay covers first and third person and the desk, unit movement, radio, patient state, equipment use, marked decisions, mistakes and delays, comments, export and sharing.
 
 ### My highest-priority additions
 If I were choosing only five to add right now:
@@ -326,3 +326,77 @@ If I were choosing only five to add right now:
 
 One architectural point I'd make explicit: the world simulation, medical simulation, and agency simulation should share the same underlying incident state. That way, a collapsing building can injure civilians, block roads, trigger fire and police responses, change ambulance access, and affect hospital demand without each system having to fake the others. The shared state is built (`src/incident/`: roads, units, casualties); each new system adds its own file in `src/incident/domains/`.
 - Every Zero-To-Hero story screen now has a first-pass 3D room (`tools/blender/story_<id>.py`, `src/sim3d/life/storyScenes.js`). Chapter scenes use them. Still open: add detail and lighting, and shrink the heavy stocked scenes (grocery, library, lecture hall, 1 to 2.6 MB) for mobile. Every 3D asset should use real, realistic dimensions.
+
+## Emergency services master list (added Dec 29)
+
+From your longer list. Only what is not built and not already on a line above (additions to those lines are written into them). Grouped, not broken into one task per idea.
+
+### Your order for this list
+1. Station coverage (every station is now on the dispatch board; move-ups are open).
+2. Incidents shared by several agencies.
+3. Dispatcher and field player multiplayer.
+4. Fireground operations.
+5. Vehicle extrication.
+6. Hospital operations.
+7. Civilian first aid and AED retrieval.
+8. Incident command.
+9. Secondary incidents.
+10. Police scene management.
+11. Equipment and vehicle maintenance.
+12. Search and technical rescue.
+13. Persistent people.
+14. Scenario editor.
+15. Replay and instructor tools.
+
+### EMS field work
+- Scene: size-up, safe working areas, several crews with patients assigned between them, treatment areas, triage, tags and reassessment in 3D, transfer of care, leaving against advice, patient walking off, witness interviews, photos, belongings, exposure reporting, scene decontamination and gear left behind.
+- Paperwork: medication, procedure and vital sign records in one chart, corrections, supervisor audits and quality review, matching the hospital chart, penalties for gaps, billing.
+
+### Fire suppression and apparatus
+- Hoses you lay and couple: length, friction loss, pressure, hydrants, tender shuttles, pump panel and gauges, several lines, advancing up stairs and round things, kinks and damage, nozzles and flow.
+- Tactics: interior and exterior attack, defensive work, protecting exposures, containment, overhaul, rekindle and fire watch.
+- Apparatus you work: engine, ladder, rescue, brush, tender, hazmat and airport roles (the trucks are only parked today), inspections and pump tests, tank and hose stock, staffing and driver qualifications, outriggers, aerial and ground ladders, parking for access, hydrants and fire conditions.
+
+### Police
+- Patrol: districts and shift changes, vehicle checks, traffic and pedestrian stops, welfare checks, suspicious activity, noise, domestic, missing person, alarm, theft and public assistance calls, crashes, crowds, community policing.
+- Scene work: perimeters, traffic diversion and roadblocks, crowd and bystander control, witnesses, evidence, evacuation and shelter orders, ambulance escorts, access routes, reopening.
+- Specialists: K9, traffic, motorcycle, air, marine, transit and airport units, search teams, crisis negotiation, tactical medical standby, bomb squad, custody transfers, hospital security, events.
+- Gear: car computer, radios, body and dash cameras, cones, flares, barricades, signs, evidence kits, first aid and AEDs, scene lights.
+
+### Hazardous materials
+- Detection and identification (placards, data sheets, inventories), isolation and protective distances, zones, air and leak monitoring, containment, diking and absorbents.
+- Decontaminating people and gear, PPE and breathing protection choice, exposure tracking (health effects are physiology work), team deployment and command, rail, highway, tanker, warehouse, industrial and unknown substance incidents.
+
+### Mass casualty, disasters and events
+- Mass casualty: collection, treatment and transport areas, patient tracking and spread across hospitals, ambulance staging and loading order, unified command, family reunification, missing and identified casualties, field hospitals, resource boards, objectives, demobilizing, after-action report.
+- Big scenes: highway pileup, school bus, train and aircraft crashes, explosions, collapses, floods, storms, earthquakes, wildfire evacuation, stadium, port, tunnel and airport emergencies, chemical releases, wide outages.
+- Emergency management: operations center and director, declarations and plans, evacuation orders and routes, shelters with staff and supplies, public alerts, damage assessment, restoring services, food and water, volunteers, state and federal help, long recovery.
+- Public events: medical, fire and police cover for stadiums, concerts, festivals, sport, marathons, parades, demonstrations and campuses, first aid posts, crowd density and crush, evacuation, weather, cancellation.
+
+### Air medical
+- Helicopter and fixed-wing dispatch, crews and pilots, availability, fuel and maintenance, weather limits, landing zones (pick, prepare, light, secure, talk down), loading and handoff, helipads, transfers, staging.
+- Air rescue, aerial search and aerial firefighting.
+
+### City, traffic and driving
+- Population: density by hour, weekends, seasons, events and tourists, commuter, school and work traffic, building occupancy, evacuations, gatherings, movement between districts.
+- Roads: freeway traffic, highway patrol and crashes, congestion causing more crashes, lane closures, construction and detours, damage, flooding, fallen trees, debris, broken-down cars, tow trucks, dead signals, signal priority for sirens, rail emergencies, parking enforcement.
+- Driving: per-vehicle braking and turning, weight and load, wet, snow and ice, skids and rollover, tire and suspension damage, more driver behaviors (stopping in junctions, following the ambulance; pulling over and not noticing exist), backing with a spotter, parking at scenes and the bay, hospital entrance crowding, driver training and grading.
+
+### Careers, management and community
+- Careers: EMT, paramedic, firefighter, officer, police and dispatcher paths, specialist, instructor and field training qualifications, continuing education, expiry and renewal, exams and skill checks, hiring, transfers, probation, ranks, schedules, leave, shortages, discipline, commendations, retirement, personal and department reputation.
+- Management: build, upgrade and move stations, buy vehicles and gear, hire and assign people, shifts, budgets and running costs, coverage and specialist units, mutual aid and agency contracts, inspections, accreditation and policy.
+- Community: CPR and first aid courses, public AEDs (map and upkeep), fire safety and school visits, smoke alarms, drills, health campaigns, complaints and feedback, recognition, news, social media and rumors, trust, public meetings, open houses.
+- Other agencies: search and rescue, volunteer fire, private and hospital ambulance services, emergency management, public works, utilities, towing, roadside help, animal control, park rangers, lifeguards, marine rescue, airport, rail and transit, environmental and public health teams, shelters, coroner and mortuary.
+
+### Multiplayer
+- Several players per crew and several crews, fire, police and rescue seats, supervisors, commanders and field training officers, shared patient, gear, vehicles, traffic, incident, dispatch and radio.
+- A player dispatcher who assigns real players, tracks them, takes their reports, calls mutual aid, names hospitals and sends alerts; several dispatchers and a supervisor.
+- Instructor, student and observer roles, group exercises, recording and grading, private and public servers, persistent worlds.
+
+### Modes, settings and mods
+- Modes: career, free play, firefighter, police, rescue, incident commander, hospital receiving, emergency management, challenge, major incident, volunteer, department management, sandbox, real-time and fast shifts.
+- Settings: key and controller rebinding, wheel and pedals, several monitors and ultrawide, sliders for crowds, traffic, call rate, difficulty, realism, shortages and AI independence, radio and control options, custom HUD and desk, interiors, uniforms and gear layouts, colorblind modes, audio description, cloud saves and backups, exportable histories, offline play, department protocols and agency setups.
+- Mods: vehicles and liveries, uniforms, gear, stations, buildings, maps, districts, hospitals, agencies, units, protocols, scenarios, caller lines, radio and sound packs, animations, people, careers and courses; a mod browser and manager with dependencies and compatibility, sharing and workshop, server mods, creator tools and docs.
+
+### Games to study
+- Flashing Lights (multi-agency co-op), 911 Operator and 112 Operator (calls, workload, resources), Rescue HQ (stations and budgets), Ambulance Life (patients, driving, career), Emergency Call 112 and Firefighting Simulator: The Squad (fireground), EMERGENCY 5 (incident command), Police Simulator (patrol), Contraband Police (inspections, evidence).
