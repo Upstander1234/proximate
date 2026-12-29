@@ -28,6 +28,8 @@ Which list an item sits in is an estimate.
 
 ## 1. Quick wins
 
+- A "copy bug report" button in the pause menu: the last error (`src/crashReporting.js` keeps it), the call, the device and recent actions, so a friend can paste it to you.
+- Hide the whole screen overlay with one key, for clean screenshots and clips.
 
 ## 2. Looks
 
@@ -45,6 +47,9 @@ Which list an item sits in is an estimate.
 - Every procedure: your own hands, sounds, no prompts, mistakes matter. (The procedures already done by hand in 3D now have sounds; a new one brings its own.)
 - Stair chair: it is built but not in the call. Needs straps, a seated patient, and a handle at the carrier's hands: at its own tilt rule the top handle is 0.8 m below where the measured carry holds it. The real chair sits about 17 degrees from vertical on a 37 degree flight with its tracks at the lower rear; the model hangs them from the top of the back frame, so the model's tracks and `TRACK_RAKE_DEG` need to change together (docs/design/animation_reference/stair_carry.md). Both rescuers' bodies are done (carrier and foot end).
 - After one call is perfect, vary it: who is in the apartment and what they know.
+- Save a 3D call in progress and resume it after a reload (dispatch shifts already do).
+- A skills room: practice one hands-on procedure outside a call.
+- A daily call that is the same for everyone, with a score to compare.
 
 ### Phone and iPad
 - Lighter models and faster loading.
@@ -147,6 +152,13 @@ Older reports (early to mid December). Many in the same batch are fixed; these w
 - A cleaner 2D base figure, arm poses that match, a masculine body.
 - 2D outfit pipeline: fix torn outlines, compare against the raw picture, rebuild 116 failing outfits.
 - Old browser test scripts need running and updating; several 3D ones have never run.
+
+### Open source and ready-made pieces (checked Dec 29, nothing added yet)
+
+- Model compression: `@gltf-transform` and `meshoptimizer` (both MIT). A trial on copies took all 466 files in `public/models` from 702 MB to 144 MB (WebP textures, meshopt geometry). Not viewed in the game. Needs: the meshopt decoder served from the game (about 30 KB), and a check of the code that reads or edits vertices (outfits, hair, burns, customizing), since compression changes how they are stored. WebP makes downloads smaller, not graphics memory. `player_m.glb` and `player_f.glb` are close to Cloudflare's 25 MiB per-file limit today.
+- Walking routes: `@babylonjs/addons` navigation (Apache 2.0) over `recast-navigation` (MIT, about 340 KB of WebAssembly). Would replace hand-written routes (`people/policeRoute.js`) as more call locations are built.
+- Not worth adding: Rapier (Havok is already in), SUMO (traffic already uses its own car-following model; SUMO is EPL 2.0 and runs outside the browser), Valhalla and OSRM (built for real map data, Northwood is fictional), MapLibre (same reason), FDS and CFAST (too heavy to run live; the fire model already uses published figures), Colyseus (look again when dispatcher and field multiplayer starts).
+- Ideas only: Resgrid (Apache 2.0) for unit, roster and mutual aid records. CrowdCAD (AGPL 3.0) and TicketsCAD (GPL 2.0): never copy their code.
 
 ### Physiology (all engine work)
 
@@ -351,6 +363,14 @@ From your longer list. Only what is not built and not already on a line above (a
 ### EMS field work
 - Scene: size-up, safe working areas, several crews with patients assigned between them, treatment areas, triage, tags and reassessment in 3D, transfer of care, leaving against advice, patient walking off, witness interviews, photos, belongings, exposure reporting, scene decontamination and gear left behind.
 - Paperwork: medication, procedure and vital sign records in one chart, corrections, supervisor audits and quality review, matching the hospital chart, penalties for gaps, billing.
+- End-of-life decisions: DNR and POLST forms and advance directives found on scene, obvious signs of death, stopping a resuscitation with medical control, telling the family.
+- Consent: minors, guardians, power of attorney, implied consent, protective holds, a patient who cannot decide.
+- Controlled medications: locked box, count at shift change, witnessed waste, seals, discrepancy report.
+- Infection control: fever and cough flagged at dispatch, N95 and gown, disinfecting the rig and stretcher afterwards.
+- Mandated reports: suspected neglect or violence, who must be told and what goes in the chart.
+- Everyday low-acuity work: lift assists, nobody found, frequent callers, community paramedic home visits.
+- After a call: hospital follow-up on what the patient turned out to have, a crew debrief and peer support after hard ones.
+- Protocol and drug cards you can open during a call, only when you choose to.
 
 ### Fire suppression and apparatus
 - Hoses you lay and couple: length, friction loss, pressure, hydrants, tender shuttles, pump panel and gauges, several lines, advancing up stairs and round things, kinks and damage, nozzles and flow.
@@ -397,6 +417,7 @@ From your longer list. Only what is not built and not already on a line above (a
 - Modes: career, free play, firefighter, police, rescue, incident commander, hospital receiving, emergency management, challenge, major incident, volunteer, department management, sandbox, real-time and fast shifts.
 - Settings: key and controller rebinding, wheel and pedals, several monitors and ultrawide, sliders for crowds, traffic, call rate, difficulty, realism, shortages and AI independence, radio and control options, custom HUD and desk, interiors, uniforms and gear layouts, colorblind modes, audio description, cloud saves and backups, exportable histories, offline play, department protocols and agency setups.
 - Mods: vehicles and liveries, uniforms, gear, stations, buildings, maps, districts, hospitals, agencies, units, protocols, scenarios, caller lines, radio and sound packs, animations, people, careers and courses; a mod browser and manager with dependencies and compatibility, sharing and workshop, server mods, creator tools and docs.
+- Photo mode (free camera, no overlay) and the game's own text in other languages.
 
 ### Games to study
 - Flashing Lights (multi-agency co-op), 911 Operator and 112 Operator (calls, workload, resources), Rescue HQ (stations and budgets), Ambulance Life (patients, driving, career), Emergency Call 112 and Firefighting Simulator: The Squad (fireground), EMERGENCY 5 (incident command), Police Simulator (patrol), Contraband Police (inspections, evidence).
