@@ -2,8 +2,9 @@
 // (twelveLeadElectrodes.js, twelveLead.js). Pure logic, runs in Node.
 //   node src/scripts/verifyTwelveLead3d.mjs
 import { twelveLead, LEAD_NAMES } from "../twelveLead.js";
+import { ecgSample } from "../sim3d/equipment/monitorLogic.js";
 import { physicianReply } from "../sim3d/interact/twelveLeadCall.js";
-import { STANDARD_LIMBS, V_SITES, CHEST_ELECTRODES, ribY, feelAt, electrodeRecipe, missingLimbs } from "../twelveLeadElectrodes.js";
+import { STANDARD_LIMBS, V_SITES, CHEST_ELECTRODES, ribY, feelAt, electrodeRecipe, missingLimbs, monitorGains } from "../twelveLeadElectrodes.js";
 
 let failed = 0;
 const check = (name, ok, extra = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${extra}`); if (!ok) failed++; };
@@ -39,6 +40,15 @@ const v = electrodeRecipe({ ...right, V1: right.V4, V4: right.V1 }).leads;
 check("chest wires swapped record from where they sit", v.V1[0][0] === "V4" && v.V4[0][0] === "V1");
 check("a sticker a little off still reads its own site", electrodeRecipe({ ...right, V4: { part: "torso", s: 0.104, y: -0.172 } }).leads.V4[0][0] === "V4");
 check("every lead prints for any placement", LEAD_NAMES.every((n) => twelveLead({ ...snap, electrodes: { ...right, V2: { part: "armL", s: 0.23, y: -0.2 } } }).leads[n].length === 625));
+
+// The monitor's own lead II trace follows the limb wires.
+const swapped = (a, b) => monitorGains({ ...right, [a]: STANDARD_LIMBS[b], [b]: STANDARD_LIMBS[a] });
+const beat = (gains) => Array.from({ length: 100 }, (_, i) => ecgSample("sinus", { phase: i / 100, hr: 75, gains }));
+const top = (pts) => pts.reduce((n, p) => (Math.abs(p) > Math.abs(n) ? p : n), 0);
+check("monitor: wires on their own limbs leave lead II alone", monitorGains(right) === null && swapped("RL", "LL") === null);
+check("monitor: arm wires swapped shows a smaller lead II", top(beat(swapped("RA", "LA"))) > 0.4 && top(beat(swapped("RA", "LA"))) < 0.7 * top(beat(null)), top(beat(swapped("RA", "LA"))).toFixed(2));
+check("monitor: right arm and left leg swapped turns lead II upside down", top(beat(swapped("RA", "LL"))) < -0.8, top(beat(swapped("RA", "LL"))).toFixed(2));
+check("monitor: right arm and right leg swapped is nearly flat", swing(beat(swapped("RA", "RL")).map((v, i) => [i, v])) < 0.1);
 
 // The chest under the fingers: a rib and a space alternate down both V4's line and the sternum's edge.
 for (const s of [0.03, 0.095]) {

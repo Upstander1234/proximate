@@ -62,7 +62,7 @@ Which list an item sits in is an estimate.
 ### Procedures not in 3D yet
 - Drugs (draw up and give) and fluids.
 - A pacer rate you can set (the engine only paces at 70).
-- 12-lead follow-ups: show swapped wires on the monitor's own trace, and a chest for women and children.
+- 12-lead follow-ups: a chest for women and children.
 - Trauma: needle decompression; cutting clothing open over a wound.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.

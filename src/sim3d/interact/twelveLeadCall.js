@@ -5,7 +5,7 @@
 // can be sent to the receiving hospital, where a physician reads it back as in the 2D game.
 import { createTwelveLeadSession } from "./twelveLeadSession.js";
 import { printoutVitals } from "../../displayRules.js";
-import { CHEST_ELECTRODES, electrodeRecipe } from "../../twelveLeadElectrodes.js";
+import { CHEST_ELECTRODES, electrodeRecipe, monitorGains } from "../../twelveLeadElectrodes.js";
 import { ecgLiveRead, TRANSMIT_READ_S } from "../../ecg.js";
 
 /** A standard 12-lead strip is ten seconds of signal. */
@@ -40,7 +40,10 @@ export function createTwelveLead({ scene, canvas, monitor, patientRt, patient, s
     if (patientRt) patientRt.state.devices.leads = on ? 1 : 0;
   }
   function hands() {
-    session ??= createTwelveLeadSession({ scene, canvas, patient: patient(), signal, onChange: () => setLeads(!session.missingLimbs().length) });
+    session ??= createTwelveLeadSession({ scene, canvas, patient: patient(), signal, onChange: () => {
+      monitor.setLimbGains(monitorGains(session.electrodes()));
+      setLeads(!session.missingLimbs().length);
+    } });
     return session;
   }
   function place() {

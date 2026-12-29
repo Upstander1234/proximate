@@ -213,28 +213,30 @@ const g = (x, mu, sd) => Math.exp(-((x - mu) * (x - mu)) / (2 * sd * sd));
  * One sample of lead II in millivolts. `phase` is the ventricular beat phase (0..1, QRS near 0.1),
  * `atrial` the free-running atrial phase (complete heart block), `t` seconds (for fibrillation),
  * `hr` beats a minute, `qrs` QRS width in seconds. Shapes are drawn from the rhythm the engine
- * reports; the device does not name it.
+ * reports; the device does not name it. `gains` scales the P, QRS and T waves when the limb wires
+ * are on the wrong limbs (twelveLeadElectrodes.js monitorGains).
  */
-export function ecgSample(rhythm, { phase = 0, atrial = 0, t = 0, hr = 75, qrs = 0.08, noise = 0 } = {}) {
+export function ecgSample(rhythm, { phase = 0, atrial = 0, t = 0, hr = 75, qrs = 0.08, noise = 0, gains = null } = {}) {
+  const { p: kp, qrs: kq, t: kt } = gains ?? { p: 1, qrs: 1, t: 1 };
   const rr = 60 / Math.max(hr, 1);           // seconds per beat
   const s = phase * rr;                       // seconds into this beat
   const w = Math.max(0.06, qrs);
-  const complex = (amp = 1) => amp * (-0.12 * g(s, 0.16 - w * 0.35, w * 0.12) + 1.1 * g(s, 0.16, w * 0.16) - 0.25 * g(s, 0.16 + w * 0.4, w * 0.14))
-    + 0.3 * g(s, 0.16 + 0.12 + w * 2.2, 0.045);
-  const pWave = (at) => 0.14 * g(s, at, 0.022);
+  const complex = (amp = 1) => kq * amp * (-0.12 * g(s, 0.16 - w * 0.35, w * 0.12) + 1.1 * g(s, 0.16, w * 0.16) - 0.25 * g(s, 0.16 + w * 0.4, w * 0.14))
+    + kt * 0.3 * g(s, 0.16 + 0.12 + w * 2.2, 0.045);
+  const pWave = (at) => kp * 0.14 * g(s, at, 0.022);
   const wander = 0.03 * Math.sin(t * 1.7) + noise;
   switch (rhythm) {
     case "asystole": return wander * 0.6;
     case "VF": case "vf": case "vfib":
-      return 0.35 * Math.sin(t * 31) + 0.22 * Math.sin(t * 23.7 + 1) + 0.12 * Math.sin(t * 41.3 + 2) * (0.6 + 0.4 * Math.sin(t * 2.1)) + wander;
-    case "VT": return 1.0 * Math.sin(phase * Math.PI * 2 - 1) * (0.7 + 0.3 * Math.cos(phase * Math.PI * 2)) + wander;
-    case "torsades": return Math.sin(phase * Math.PI * 2) * (0.25 + 0.75 * Math.abs(Math.sin(t * 0.9))) + wander;
-    case "afib": return complex() + 0.05 * Math.sin(t * 38) + 0.04 * Math.sin(t * 51 + 1) + wander;
-    case "flutter": return complex() + 0.12 * (((t * 5) % 1) * 2 - 1) + wander;
+      return kq * (0.35 * Math.sin(t * 31) + 0.22 * Math.sin(t * 23.7 + 1) + 0.12 * Math.sin(t * 41.3 + 2) * (0.6 + 0.4 * Math.sin(t * 2.1))) + wander;
+    case "VT": return kq * Math.sin(phase * Math.PI * 2 - 1) * (0.7 + 0.3 * Math.cos(phase * Math.PI * 2)) + wander;
+    case "torsades": return kq * Math.sin(phase * Math.PI * 2) * (0.25 + 0.75 * Math.abs(Math.sin(t * 0.9))) + wander;
+    case "afib": return complex() + kp * (0.05 * Math.sin(t * 38) + 0.04 * Math.sin(t * 51 + 1)) + wander;
+    case "flutter": return complex() + kp * 0.12 * (((t * 5) % 1) * 2 - 1) + wander;
     case "svt": case "junctional": return complex() + wander;
     case "chb": {
       const pa = atrial * 0.75; // seconds into the atrial cycle at 80 a minute
-      return complex() + 0.14 * g(pa, 0.05, 0.022) + wander;
+      return complex() + kp * 0.14 * g(pa, 0.05, 0.022) + wander;
     }
     default: return complex() + pWave(0.16 - 0.14) + wander; // P about 140 ms ahead of the QRS
   }

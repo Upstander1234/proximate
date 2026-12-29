@@ -91,6 +91,21 @@ function axesFor(leads) {
 }
 
 /**
+ * How much of each wave of a correct lead II the monitor's own lead II shows with the limb wires
+ * where they are: { p, qrs, t } as multipliers (negative is upside down, 0 is flat). null when
+ * lead II is as it should be, or a limb electrode is off (the monitor has no ECG then).
+ */
+export function monitorGains(electrodes) {
+  if (missingLimbs(electrodes).length) return null;
+  const terms = electrodeRecipe(electrodes).leads.II;
+  if (terms.length === 1 && terms[0][0] === "II" && terms[0][1] === 1) return null;
+  const at = (axis) => terms.reduce((n, [lead, k]) => n + k * Math.cos(((axis - ANGLE[lead]) * Math.PI) / 180), 0)
+    / Math.cos(((axis - ANGLE.II) * Math.PI) / 180);
+  const [p, qrs, t] = NORMAL_AXES.map(at);
+  return { p, qrs, t };
+}
+
+/**
  * For each printed lead, the mix of true leads it records: { leads: { name: [[lead, k]] }, axes }.
  * An empty list is a flat line. axes is null when the limb electrodes are where they belong.
  */
