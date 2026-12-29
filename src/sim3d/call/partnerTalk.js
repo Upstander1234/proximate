@@ -21,6 +21,8 @@ export const STEPS = [
   { id: "bvm", task: "bvm", label: "bagging", re: /\bbag (him|her|them|the patient)|\bbvm\b|start bagging|ventilat/i },
   { id: "leads", task: "leads", label: "the monitor leads", re: /\b(leads|electrodes|ecg|ekg|(12|twelve)[- ]?lead)\b|\bon(to)? the monitor\b/i },
   { id: "applyPads", task: "applyPads", label: "the pads", re: /\bpads\b/i },
+  // Not a question about it, not their oxygen at home, not taking it off, and not another device.
+  { id: "o2", task: "o2", label: "oxygen", re: /^(?!\s*(is|are|does|do|did|has|have|how|what)\b)(?!.*\b(off|remove|home|cannula|simple mask)\b).*(\b(oxygen(?! (sat|level))|o2(?! sat)|nrb|high[- ]?flow)\b|non.?rebreather)/i },
   { id: "attachThermo", task: "attachThermo", label: "a temperature", re: /\btemp(erature)?\b|thermometer/i },
   { id: "fetchMonitor", task: "fetchMonitor", label: "the monitor", re: /(get|grab|bring|fetch).*monitor/i },
   // No task: suction is the player's hands (interact/suction.js). The partner can see a mouth
@@ -107,6 +109,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
         : { text: rule === "vitalsAfterDrug" ? "Want a fresh set of vitals after that?" : "It's been a while. Want another set of vitals?", key: `${rule}@${vitalsAt}` }),
       leads: () => ({ text: "Want the monitor leads on?" }),
       applyPads: (rule) => ({ text: rule === "arrestPads" ? "No pulse. Want the pads on?" : "Want me to put the pads on?" }),
+      o2: () => ({ text: sat != null && sat < 94 ? `Sat's ${sat}. Want oxygen on?` : "Want oxygen on?", key: "o2" }),
       attachThermo: () => ({ text: "Want me to take a temperature?" }),
       glucoseCheck: (rule) => ({ text: rule === "glucoseRecheck" ? "Want me to check that sugar again?"
         : sg.awake === false ? `Can't get a word out of ${pr.obj}. Want me to check a sugar?` : "Want me to check a sugar?" }),

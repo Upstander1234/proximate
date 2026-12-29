@@ -16,13 +16,13 @@ import { effectiveLvl } from "../../scopes/engine.js";
 // (checking pupils) keeps the level its crew task carries in gear.js.
 const SCOPE_ITEM = {
   vitals: "manualBP", attachPulseOx: "pulseox", attachBpCuff: "manualBP",
-  applyPads: "pads", glucoseCheck: "glucometer", bvm: "bvm", cpr: "cpr", cspine: "cspine",
+  applyPads: "pads", o2: "o2nrb", glucoseCheck: "glucometer", bvm: "bvm", cpr: "cpr", cspine: "cspine",
 };
 /** The certification level a partner job needs under the Northwood scope. */
 export const jobLevel = (id, fallback) => effectiveLvl(SCOPE_ITEM[id], fallback, scope);
 
 // Protocol tasks the 3D call can act on. `suction` is the player's own hands: the partner only says it.
-const OFFERABLE = new Set(["suction", "cpr", "bvm", "attachPulseOx", "attachBpCuff", "vitals", "glucoseCheck", "leads", "attachThermo", "applyPads"]);
+const OFFERABLE = new Set(["suction", "cpr", "bvm", "attachPulseOx", "attachBpCuff", "vitals", "glucoseCheck", "leads", "attachThermo", "applyPads", "o2"]);
 
 /** The newest heart rate anybody has: a felt pulse (none = 0), a set of vitals or a device. */
 function knownHeartRate({ observed, vitals, pulse }) {
@@ -102,6 +102,7 @@ export function protocolSteps({ state, observed = {}, signs = null, pulse = null
   const steps = evaluateProtocol(northwood, { v, s }, running);
   // No pulse: pads go on to find out what the rhythm is, which the crew cannot know before them.
   if (heart?.hr === 0) steps.splice(steps.findLastIndex((r) => r.task === "cpr" || r.task === "bvm") + 1, 0, { task: "applyPads", ruleId: "arrestPads" });
-  const on = { leads: !!s.devices.leads, applyPads: !!(s.done.pads || s.devices.pads) };
+  const on = { leads: !!s.devices.leads, applyPads: !!(s.done.pads || s.devices.pads),
+    o2: !!s.doses?.some((d) => ["o2nc", "o2mask", "o2nrb"].includes(d.id)) };
   return steps.filter((r) => OFFERABLE.has(r.task) && !on[r.task] && !seen.has(r.task) && seen.add(r.task));
 }

@@ -1265,8 +1265,15 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (id === "ecg") ecg12?.leadsToggled(L.isAttached("ecg"));
     return true;
   }
-  /** Why the partner cannot put the monitor's leads or pads on now, or null. */
-  function monitorJobRefusal(id) {
+  /** Why the partner cannot put the monitor's leads or pads, or the oxygen, on now, or null. */
+  function sceneJobRefusal(id) {
+    if (id === "o2") {
+      if (!oxygen) return "The oxygen is not set up yet.";
+      if (oxygen.active) return "You have the oxygen in your hands.";
+      if (oxygen.onFace) return "The oxygen is already on.";
+      if (sceneUi.bagging || patientRt.state.doses.some((d) => d.id === "bvm")) return "Somebody is already bagging.";
+      return oxygen.cylinder.psi > oxygen.cylinder.residual && !oxygen.cylinder.changing ? null : "The oxygen cylinder needs changing.";
+    }
     const sensor = { leads: "ecg", applyPads: "pads" }[id];
     if (!sensor) return null;
     if (!monitorAtPatient()) return "The monitor is not beside the patient.";
@@ -1274,7 +1281,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     return null;
   }
   /** The partner's finished job, through the same steps as the player's own: the screen comes on with the leads. */
-  function partnerMonitorJob(id) {
+  function partnerSceneJob(id) {
+    if (id === "o2") return oxygen.place("nrb", 15);
     if (id === "applyPads") return cardiac?.padsOn("al", "partner");
     if (!monitor.logic.on) monitor.logic.power(true);
     return sensorToggle("ecg", "partner");
@@ -1785,7 +1793,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Nothing before the crew is on scene: they have not seen the patient.
     signs: () => (patientRt.state.onSceneAt == null ? null : signsInLight(patientRt.pres.signs, seesColor())), pr: sc.pr,
     pulse: () => sceneUi.events.findLast((e) => e.kind === "finding" && e.what === "pulse"), seated: () => mover?.mode === "seat", away: () => partnerAway(), cotEnd: (want) => cotEnd(want),
-    can: (id) => !monitorJobRefusal(id),
+    can: (id) => !sceneJobRefusal(id),
     order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
   function partnerSpeaks(lines) {
     for (const l of lines) {
@@ -1841,7 +1849,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     const miss = bagForAction(t.id);
     if (miss && !bagsHere().includes(miss)) return `That is in the ${bagName(miss).toLowerCase()}.`;
     if (t.id === "fetchMonitor" && (!monitor || monitor.where !== "stowed")) return "The monitor is not in the ambulance.";
-    return monitorJobRefusal(t.id) ?? partner.refusal(t.id);
+    return sceneJobRefusal(t.id) ?? partner.refusal(t.id);
   }
   // What the player picks goes past the partner, who may say something about it (partnerTalk.js).
   const partnerWeighsIn = (action) => {
@@ -2038,14 +2046,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (r?.started) callEvents.push({ t: clock.simTime, kind: "procedure", id: "cpr", by: "partner" });
     if (!r) return;
     // The monitor can be moved, or the player can beat them to it, while they work.
-    const late = r.failed ? null : monitorJobRefusal(r.taskId);
+    const late = r.failed ? null : sceneJobRefusal(r.taskId);
     if (late) { partnerSays({ say: `${partner.name.toUpperCase()}: "${late}"`, kind: "warn" }); return; }
     partnerSays(r);
     if (r.failed) return;
     const s = patientRt.state;
     if (r.taskId === "attachPulseOx" && s.devices.pulseox) sceneUi.deviceOn("pulseox");
     if (r.taskId === "attachBpCuff" && s.devices.bpcuff) sceneUi.deviceOn("bpcuff");
-    if (r.taskId === "leads" || r.taskId === "applyPads") partnerMonitorJob(r.taskId);
+    if (["leads", "applyPads", "o2"].includes(r.taskId)) partnerSceneJob(r.taskId);
     if (r.taskId === "attachThermo" && s.vitals.Temp) {
       callEvents.push({ t: clock.simTime, kind: "attach", id: "thermometer", by: "partner" });
       sceneUi.heard({ temp: s.vitals.Temp.value });
