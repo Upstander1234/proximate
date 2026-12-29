@@ -92,6 +92,8 @@ import { createPoliceResponse } from "../call/police.js";
 import { officerRoutes, hallRoutes } from "../people/policeRoute.js";
 import { createPoliceView, RESPONDERS } from "../people/policeView.js";
 import { createBackup } from "../call/backup.js";
+import { createMedicalControl } from "../call/medicalControl.js";
+import { knownContext } from "../call/partnerProtocol.js";
 import { closedEdges } from "../../incident/domains/roads.js";
 import { loadScenario, PLAYABLE } from "../call/scenario3d.js";
 import { spawnCallScene, ANIM_POSTURE } from "../call/callStage.js";
@@ -2092,8 +2094,28 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
 
   // The dispatch radio (../../dispatch/radio/): the page, the crew's own transmissions and what
   // dispatch says back, all filed with the call's incident. X, or "Radio dispatch" on your own ring.
+  // Medical control on the same radio (../call/medicalControl.js): the case's base hospital order,
+  // and requests the Northwood protocol and scope files judge.
+  const medcon = sceneUi ? createMedicalControl({
+    level: () => LEVELS[signedLevel() ?? "paramedic"].n, order: patientRt.baseOrder,
+    context: () => knownContext({ state: patientRt.state, observed: sceneUi.observed(), now: clock.simTime,
+      signs: patientRt.state.onSceneAt == null ? null : signsInLight(patientRt.pres.signs, seesColor()),
+      pulse: sceneUi.events.findLast((e) => e.kind === "finding" && e.what === "pulse") }),
+    // As in 2D, only the case's own findings count: its probes' evidence lines and its history.
+    evidence: () => callEvents.filter((e) => e.kind === "finding").flatMap((e) => {
+      if (String(e.what).startsWith("history:")) return [e.text];
+      const out = sc.S.probes?.[e.what]?.(patientRt.state);
+      return out?.evid ? [out.evid] : [];
+    }),
+    flag: (name) => { patientRt.state[name] = 1; },
+    record: (kind, extra) => callEvents.push({ t: clock.simTime, kind, ...extra }),
+    onLine: (line) => {
+      say(`Medical control: "${line.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);
+      voice?.speaker.say(line, voiceFor(sc.key, "hospital", "female"), { who: "Medical control", through: () => senses.radio?.transmission() ?? null });
+    },
+  }) : null;
   const fieldRadio = call && transport && !PATROL ? createCallRadio({
-    map: MAP, incident, scen: SCEN_KEY, scenario: sc.S, address: MAP.callAddress, police, backup, startHour: CALL_HOUR,
+    map: MAP, incident, scen: SCEN_KEY, scenario: sc.S, address: MAP.callAddress, police, backup, medcon, startHour: CALL_HOUR,
     state: () => ({ call: call.state.phase, transport: transport.state.phase }),
     onLine: (line) => {
       say(`Dispatch: "${line.replace(/&/g, "&amp;").replace(/</g, "&lt;")}"`);

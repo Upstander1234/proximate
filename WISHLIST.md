@@ -68,7 +68,7 @@ Which list an item sits in is an estimate.
 - Multiple patients, child patients.
 - Exposure: removing clothes and shoes, and cutting clothes anywhere but over a wound.
 - Child bodies.
-- Crew orders and rank as in 2D, scope of practice for your own hands, and calling medical control.
+- Crew orders and rank as in 2D, and scope of practice for your own hands.
 - The 3D partner cannot yet give oxygen.
 - The scope editor from the 2D settings.
 
