@@ -18,8 +18,7 @@ const down = tap("putdown", "Put down", "Escape");
 const SESSIONS = {
   trauma: [grip("Press"), down],
   naloxone: [grip(), tap("plunger", "Plunger", "Space"), down],
-  aspirin: [grip(), tap("lastbottle", "Bottle left", "KeyQ"), tap("nextbottle", "Bottle right", "KeyE"),
-    tap("putback", "Put one back", "KeyR"), tap("saychew", "Say chew", "Space"), down],
+  aspirin: [grip(), tap("saychew", "Say chew", "KeyT"), down],
   nitro: [grip(), held("rollL", "Turn left", "KeyQ"), held("rollR", "Turn right", "KeyE"),
     tap("sayopen", "Say open up", "KeyT"), down],
   epi: [grip(), tap("flip", "Turn over", "KeyQ"), down],

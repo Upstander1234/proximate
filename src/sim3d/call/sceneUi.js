@@ -13,7 +13,7 @@ import { airwayBlockReason } from "../../orderGates.js";
 import { ROLLABLE, ROLL_S, rollBlocked, sideOf } from "../../call/position.js";
 import { OPA_KEYS, NPA_KEYS } from "../interact/adjuncts.js";
 import { O2_DEVICES } from "../interact/oxygen.js";
-import { engineDoses } from "../interact/aspirin.js";
+import { createLedger } from "../interact/aspirin.js";
 import { SPRAY_MG } from "../interact/nitro.js";
 import { DOSE_MG } from "../interact/epi.js";
 
@@ -661,16 +661,22 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     note(`${mg < SPRAY_MG ? "A thin puff" : "A spray"} lands under ${poss} tongue.`);
     record("dose", { id: "nitro", sprayed: true, part: mg < SPRAY_MG, shaken: !!shaken, sbp, askedEdDrugs, askedAllergies });
   }
-  /** Tablets from the drug box (../interact/aspirinSession.js): handed over, then chewed or not. */
-  function tabletsInMouth(t) { note(`${Subj} put${pr.plural ? "" : "s"} the ${t.count === 1 ? "tablet" : `${t.count} tablets`} in ${poss} mouth.`); }
-  function tabletsRefused() { note(`${Subj} do${pr.plural ? "" : "es"} not open ${poss} mouth for them.`); }
+  /** Tablets from the drug box (../interact/aspirinSession.js): into the mouth, then down or not. */
+  const tablets = createLedger();
+  function tabletsInMouth(t, awake) {
+    const what = t.count === 1 ? "tablet" : `${t.count} tablets`;
+    if (awake) { note(`${Subj} take${pr.plural ? "" : "s"} the ${what} in ${poss} mouth.`); return; }
+    // Not awake: nothing is swallowed, so nothing is given.
+    note(`The ${what} sit${t.count === 1 ? "s" : ""} in ${poss} mouth. ${Subj} do${pr.plural ? "" : "es"} not swallow.`);
+    for (const [drug, mg] of Object.entries(t.mg)) record("dose", { id: "tablets", name: drug, mg, count: t.count, held: true });
+  }
+  function tabletsSpilled() { note("Tablets scatter on the floor."); }
   function toldToChew() { note(`YOU: "Chew these up. Don't swallow them whole."`); }
   function tabletsTaken(t) {
     note(t.chewed ? `${Subj} chew${pr.plural ? "" : "s"} them up and swallow${pr.plural ? "" : "s"}.` : `${Subj} swallow${pr.plural ? "" : "s"} them whole.`);
-    const doses = engineDoses(t);
+    const doses = tablets.swallow(t);
     for (const id of doses) runtime.give(id);
-    const got = Object.entries(t.mg);
-    for (const [drug, mg] of got) {
+    for (const [drug, mg] of Object.entries(t.mg)) {
       const id = drug === "aspirin" ? "aspirin" : "otcAnalgesic";
       record("dose", { id: doses.includes(id) ? id : "tablets", name: drug, mg, count: t.count, chewed: t.chewed, askedAllergies });
     }
@@ -689,7 +695,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null, pills3d: null, nitro3d: null, epi3d: null,
     epiFired, epiDud, epiThumb, epiOut,
     toldToOpen, nitroSprayed,
-    tabletsInMouth, tabletsRefused, toldToChew, tabletsTaken,
+    tabletsInMouth, tabletsSpilled, toldToChew, tabletsTaken,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,
     /** Both hands off the patient at once: "Clear!" (call/cardiac.js). */
     handsOff() { letGo(true); maskOff(); },

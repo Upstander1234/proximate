@@ -1,6 +1,6 @@
 // verifyAspirin.mjs: the drug box's tablets by hand (sim3d/interact/aspirin.js): the cap, the pour,
-// what a handful comes to and which of the engine's drugs it is.
-import { BOTTLES, POUR_DEG, RUSH_TABLETS, createBottle, tally, engineDoses } from "../sim3d/interact/aspirin.js";
+// what a handful comes to and which of the engine's drugs it is, in one mouthful or several.
+import { BOTTLES, POUR_DEG, RUSH_TABLETS, createBottle, tally, createLedger } from "../sim3d/interact/aspirin.js";
 import { DRUGS } from "../data/drugs.js";
 
 let pass = 0, fail = 0;
@@ -30,10 +30,16 @@ check("one jerk is one rush", j.tip(60, 0.02) === 0);
 
 const four = tally(["asa81", "asa81", "asa81", "asa81"]);
 check("four low dose tablets are 324 mg", four.mg.aspirin === 324 && !four.coated);
-check("324 mg is the engine's aspirin", engineDoses(four).join() === "aspirin");
-check("one tablet is under the loading dose", engineDoses(tally(["asa81"])).length === 0);
+check("324 mg is the engine's aspirin", createLedger().swallow(four).join() === "aspirin");
+const ledger = createLedger(), one = tally(["asa81"]);
+check("one tablet is under the loading dose", ledger.swallow(one).length === 0);
+check("a second one makes it", ledger.swallow(one).join() === "aspirin");
+check("and it counts once", ledger.swallow(one).length === 0);
 check("an enteric tablet is marked coated", tally(["asa325ec"]).coated);
-check("the other bottles are a pain reliever", engineDoses(tally(["apap325", "ibu200"])).join() === "otcAnalgesic");
+check("the other bottles are a pain reliever", createLedger().swallow(tally(["apap325", "ibu200"])).join() === "otcAnalgesic");
+const c = createBottle("asa81");
+c.twist(400); c.recap();
+check("the cap goes back on", c.state.capped && c.state.twist === 0);
 check("the engine knows both drugs", !!DRUGS.aspirin && !!DRUGS.otcAnalgesic);
 
 console.log(`${pass} passed, ${fail} failed`);

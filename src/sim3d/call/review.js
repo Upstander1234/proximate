@@ -75,6 +75,7 @@ function sentence(e, pr) {
         const shook = e.shaken ? " You had shaken the canister." : "";
         return `You sprayed nitroglycerin under ${poss} tongue.${part}${shook}${bp}${ed}`;
       }
+      if (e.held) return `You put ${e.mg} mg of ${e.name} in ${poss} mouth, and none of it went down.`;
       if (e.mg != null) {
         // Tablets by hand (interact/aspirinSession.js).
         const what = `${e.mg} mg of ${e.name ?? words(e.id)}`;
