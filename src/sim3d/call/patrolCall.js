@@ -22,7 +22,7 @@ import { extendToBay } from "./transport.js";
  * leaves gloves and the hands-only ones. No pulse oximeter, cuff, stethoscope, penlight,
  * bag-valve-mask or naloxone: none of them is in the backpack.
  */
-export const PATROL_KIT = new Set(["rouse", "gloves", "airway"]);
+export const PATROL_KIT = new Set(["rouse", "gloves", "airway", "cpr"]);
 
 // [G] The radio sends the foot team nearest the call: a walk of one or two blocks.
 const WALK_MIN_M = 60, WALK_MAX_M = 180;

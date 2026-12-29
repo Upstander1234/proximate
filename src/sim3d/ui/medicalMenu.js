@@ -44,7 +44,7 @@ export const MEDICAL_MENU = [
   // The cuff goes round the arm, then the bell into the crook of the elbow. SpO2
   // sits under breathing and the cuff under circulation because that is where each
   // belongs in the survey, not because of what the device looks like.
-  { id: "med_circulation", label: "Circulation", ids: ["carotid", "cuff", "steth", "iv", "io"] },
+  { id: "med_circulation", label: "Circulation", ids: ["carotid", "cpr", "cuff", "steth", "iv", "io"] },
   // The detailed exam comes after the primary survey, which is where it sits in
   // the menu: once airway, breathing and circulation have each been looked at. It
   // is loose rather than a group, because it already opens into its own regions

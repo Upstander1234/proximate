@@ -68,6 +68,7 @@ export function touchLayout(ctx = {}) {
       held("dump", "Dump cuff", "KeyV", { also: ["ShiftLeft"] }), tap("markbp", "Note BP", "KeyM"));
   }
   if (ctx.bag) buttons.push(held("squeeze", "Squeeze bag", "KeyB"));
+  if (ctx.compressing) buttons.push(held("push", "Push", "Space"));
   // The same key the keyboard holds to speak. Not with a cuff on, where that key is the valve.
   if (ctx.talk && !ctx.cuff) buttons.push(held("talk", "Hold to talk", "KeyV"));
   if (ctx.radio) buttons.push({ id: "radio", label: "Radio", action: "radio" });

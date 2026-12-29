@@ -9,6 +9,9 @@
 import { shockResultLine } from "../../displayRules.js";
 import { createCardiacLogic, ENERGIES, PACE_CAPTURE_MA, PACE_RATE, PACE_STEPS_MA } from "../equipment/cardiacLogic.js";
 
+/** How long the partner waits after "Clear!" with nothing charged. [A] AHA: pauses under 10 s. */
+const CLEAR_S = 8;
+
 export const PAD_PLACES = {
   al: "right chest and left side",
   ap: "front and back",
@@ -33,10 +36,23 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
     const h = sceneUi?.hands ?? {};
     const who = [];
     if (h.airway || h.rolling || (sceneUi?.bagging && !h.bagHelper) || h.bagHelper) who.push("you");
-    if ((partner?.job && !partner.job.task.fetch) || h.bagHelper) who.push(partner?.name ?? "your partner");
+    const theirs = partner?.job && !partner.job.task.fetch && (partner.job.task.id !== "cpr" || partner.compressing);
+    if (theirs || h.bagHelper) who.push(partner?.name ?? "your partner");
     return who;
   };
-  const moving = () => partner?.job?.task.id === "cpr" || !!sceneUi?.hands?.rolling;
+  // Compressions and rolling are motion an analysis cannot read through.
+  const moving = () => !!partner?.compressing || !!sceneUi?.cpr?.moving || !!sceneUi?.hands?.rolling;
+  // The partner stands clear for an analysis, an AED charge and "Clear!", and goes back on the
+  // chest by themselves after the shock, the "no shock advised", or CLEAR_S with nothing charged.
+  let clearedAt = null;
+  function partnerStands() {
+    const charge = device.state.charge;
+    if (clearedAt != null && !charge && !device.state.analysis && t() - clearedAt >= CLEAR_S) clearedAt = null;
+    const line = partner?.standClear?.(!!device.state.analysis || charge?.source === "aed" || clearedAt != null);
+    if (line) say(line.say);
+  }
+  /** Your hand is on the monitor, so it is not on their chest. */
+  const reach = () => sceneUi?.offChest?.();
 
   function syncDevices() {
     const d = runtime.state.devices ?? (runtime.state.devices = {});
@@ -49,6 +65,7 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
   // ---- sensors ------------------------------------------------------------------------------
   function padsOn(place) {
     if (!L || !atPatient() || has("pads") || !PAD_PLACES[place]) return false;
+    reach();
     L.attach("pads", t()); padPlace = place; syncDevices();
     runtime.state.done && (runtime.state.done.pads = 1);
     say(`You peel the backing off and press the pads on, ${PAD_PLACES[place]}.`);
@@ -79,18 +96,22 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
   // ---- keys ---------------------------------------------------------------------------------
   const dark = () => { if (L?.on) return false; say("The screen is dark."); return true; };
   function analyze() {
+    reach();
     if (dark()) return false;
     const why = device.analyze(t(), { pads: has("pads") });
     if (why) { say(`MONITOR: "${why}."`); return false; }
     say(`MONITOR: "Analyzing. Do not touch the patient."`);
+    partnerStands();
     return true;
   }
   function energy(j) {
+    reach();
     if (dark()) return false;
     device.setEnergy(j); say(`You turn the energy selector to ${j} joules.`);
     return true;
   }
   function charge() {
+    reach();
     if (dark()) return false;
     const why = device.charge(t());
     if (why) { say(`The monitor beeps. The screen reads ${why}.`); return false; }
@@ -98,11 +119,13 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
     return true;
   }
   function sync() {
+    reach();
     if (dark()) return false;
     say(device.toggleSync() ? "You press sync." : "You switch sync off.");
     return true;
   }
   function shock() {
+    reach();
     if (dark()) return false;
     const v = runtime.vitals;
     const r = device.shock({ pads: has("pads"), rhythm: v.rhythm });
@@ -120,13 +143,16 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
       const others = hands.filter((w) => w !== "you");
       say(hands.includes("you") ? "The shock runs up your own arms. Your hands jump off." : `${others[0]} snatches their hands back with a shout.`);
       record("safety", { id: `shock delivered while ${hands.join(" and ")} touched the patient` });
-      if (partner?.job && !partner.job.task.fetch) partner.cancel();
+      if (partner?.job && !partner.job.task.fetch && partner.job.task.id !== "cpr") partner.cancel();
       sceneUi?.handsOff?.();
     }
+    clearedAt = null;
+    partnerStands();
     if (oxygen) record("safety", { id: "shock delivered with oxygen flowing on the face" });
     return true;
   }
   function pace(ma) {
+    reach();
     if (dark()) return false;
     if (ma > 0 && !has("pads")) { say(`MONITOR: "CONNECT PADS."`); return false; }
     device.setPace(ma);
@@ -151,7 +177,12 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
   /** "Clear!": the partner takes their hands off and so do you. */
   function clear() {
     say(`YOU: "Clear!"`);
-    if (partner?.job && !partner.job.task.fetch) { partner.cancel(); say(`${partner.name} lifts both hands away.`); }
+    clearedAt = t();
+    if (partner?.job && !partner.job.task.fetch) {
+      if (partner.job.task.id !== "cpr") partner.cancel();
+      say(`${partner.name} lifts both hands away.`);
+    }
+    partnerStands();
     sceneUi?.handsOff?.();
     return true;
   }
@@ -199,6 +230,7 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
   function update() {
     if (!L) return {};
     if (!L.on) device.powerOff();
+    partnerStands();
     const v = runtime.vitals;
     const events_ = L.on ? device.tick(t(), { rhythm: v.rhythm, pads: has("pads"), motion: moving() }) : [];
     for (const e of events_) {
@@ -207,6 +239,7 @@ export function createCardiac({ monitor, runtime, sceneUi, partner = null, event
       if (e === "noAdvice") record("finding", { what: "aed", text: "AED: no shock advised." });
     }
     reconcilePacing();
+    if (events_.length) partnerStands();
     const h = sceneUi?.hands ?? {};
     return {
       bag: sceneUi?.bagging ? { squeezing: !!h.squeezing } : null,

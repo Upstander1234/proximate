@@ -6,9 +6,12 @@ import { TASKS } from "../gear.js";
 import { LEVELS } from "../scope.js";
 import { failChance, effectiveCrewMorale } from "../fleet.js";
 import { STANDARD_BAG_KEYS } from "../gear.js";
-import { physio } from "../physiology.js";
-import { createCrewTask, crewGateReason } from "./crewTask.js";
+import { physio, activePatient, giveDose } from "../physiology.js";
+import { createCrewTask, crewGateReason, conditionHas, scenOf } from "./crewTask.js";
 import { DEFAULT_PERSON, taskSecs } from "./partnerTraits.js";
+
+/** Compressions go on until told to stop; the dose is renewed this often while they push. */
+const CPR_REFRESH_S = 4;
 
 /**
  * The crew tasks the 3D scene can show today. Which bag each one needs is not stated here: it comes
@@ -51,6 +54,36 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
   let job = null;
   const say = (text, kind = "obs") => ({ say: `${name.toUpperCase()}: ${text}`, kind });
 
+  // ---- compressions: a job with no end. Standing clear (`held`) pauses the pushing, not the job. ----
+  const dropCpr = () => { state.doses = state.doses.filter((d) => d.id !== "cpr"); };
+  function push() {
+    giveDose(state, { id: "cpr", at: state.t });
+    const p = activePatient(state);
+    if (p) { p.cprQuality = 1; p._cprQualityAt = state.t; }
+    job.fresh = 0;
+  }
+  const endCpr = () => { dropCpr(); job = null; state.cBusy = {}; };
+  function compress(dt) {
+    if (job.held) return null;
+    if (job.pushing) {
+      job.fresh += dt;
+      if (job.fresh < CPR_REFRESH_S) return null;
+      const awake = ["awake", "confused"].includes(physio(state)._cons);
+      if (awake) { endCpr(); return { ...say('"Moving. I\'m stopping compressions."'), taskId: "cpr" }; }
+      push();
+      return null;
+    }
+    // An obstructed airway takes the task's own time before anything comes up.
+    job.left -= dt;
+    if (job.left > 0) return null;
+    // The crew task itself does the first round: the order gates, the dose and the record of it.
+    const result = run(c, job.task)(state, physio(state));
+    if (result?.kind === "warn") { job = null; state.cBusy = {}; return { ...result, taskId: "cpr", failed: true }; }
+    job.pushing = true;
+    push();
+    return result ? { ...result, taskId: "cpr", started: true } : null;
+  }
+
   /** Why this order cannot be given now, or null. */
   function refusal(id) {
     if (FETCH.has(id)) return job ? `${name} is busy: ${job.task.name.toLowerCase()}.` : null;
@@ -81,6 +114,12 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
       const task = TASKS.find((x) => x.id === id);
       // How long it takes in these hands, not the flat number off the task.
       const secs = taskSecs(task.dur, c);
+      if (id === "cpr") {
+        const choking = conditionHas(scenOf(state).condition, "fbao") && !state.cleared;
+        job = { task, left: choking ? secs : 0, pushing: false, held: false, fresh: 0 };
+        state.cBusy = { partner: { name, task: task.name, taskId: id } };
+        return say(task.readback);
+      }
       job = { task, left: secs };
       state.cBusy = { partner: { name, task: task.name, taskId: id, dur: secs, left: secs } };
       return say(READBACK[id] ?? task.readback ?? '"Copy."');
@@ -88,6 +127,7 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
     /** Returns the finished task's result once, otherwise null. */
     tick(dt, handsOn) {
       if (!job || !handsOn || job.task.fetch) return null;
+      if (job.task.id === "cpr") return compress(dt);
       job.left -= dt;
       if (job.left > 0) return null;
       const { task } = job;
@@ -97,7 +137,19 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
       const result = run(c, task)(state, physio(state));
       return result ? { ...result, taskId: task.id } : null;
     },
-    cancel() { job = null; state.cBusy = {}; },
+    cancel() { if (job?.task.id === "cpr") dropCpr(); job = null; state.cBusy = {}; },
+    /** Compressing right now: hands on the chest and not standing clear. */
+    get compressing() { return !!job?.pushing && !job.held; },
+    /** Hands off for a rhythm check or a shock, and back on. Returns what is said, or null. */
+    standClear(clear) {
+      if (job?.task.id !== "cpr" || job.held === !!clear) return null;
+      job.held = !!clear;
+      if (!job.pushing) return null;
+      // The dose stays: the engine lets the flow die away over the pause by itself.
+      if (clear) return say('"Off."');
+      push();
+      return say('"Back on the chest."');
+    },
     /** The scene reports that a fetch is done (the item is down beside the patient). */
     fetched() {
       if (!job?.task.fetch) return null;
