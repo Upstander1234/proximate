@@ -5,7 +5,7 @@
 // onPick({ key }) or onPick({ random }); Sim3dMode starts the call.
 import { Color3, DynamicTexture, MeshBuilder, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { CONDITION_META } from "../../data/customScenario.js";
-import { conditionGroups, customKey, clampAge } from "../call/customCase.js";
+import { conditionGroups, customKey, clampAge, clampBurn } from "../call/customCase.js";
 import { WALL_T } from "../world/interiors.js";
 
 // A standard 8 x 4 ft wall board, hung with its middle a little under eye height [A].
@@ -19,7 +19,7 @@ const PAPER = "#F3F4EF", INK = "#1B1F24", BLUE = "#1D4E9E", RED = "#B4282D", PEN
 const HAND = "'Barlow Condensed', 'Arial Narrow', sans-serif";
 
 // What was last written, kept for the next time the board is used (the scene is rebuilt per call).
-const written = { conditions: [], age: 40, gender: "female" };
+const written = { conditions: [], age: 40, gender: "female", burn: clampBurn() };
 
 /** The board in the room: a frame, a tray with two markers, and a face showing `lines`. */
 function hang(scene, home, lines) {
@@ -80,8 +80,8 @@ export function boardLines(next) {
   const head = [["CALL BOARD", RED, 72]];
   if (!next) return [...head, ["Next call: nothing up yet.", INK, 56], ["Build one, or draw one at random.", PENCIL, 44]];
   if (!next.custom) return [...head, ["Next call: drawn at random.", INK, 56]];
-  const { conditions, age, gender } = next.custom;
-  const shown = conditions.slice(0, 4).map((k) => [CONDITION_META[k].name, BLUE, 50]);
+  const { conditions, age, gender, burn } = next.custom;
+  const shown = conditions.slice(0, 4).map((k) => [CONDITION_META[k].name + (k === "thermalBurn" ? `, ${burn}%` : ""), BLUE, 50]);
   if (conditions.length > shown.length) shown.push([`and ${conditions.length - shown.length} more`, BLUE, 40]);
   return [...head, [`Next call: ${age} ${gender === "male" ? "M" : gender === "female" ? "F" : "patient"}`, INK, 56], ...shown];
 }
@@ -186,13 +186,21 @@ export function createCaseBoard({ scene, home, next = null, onPick, onToggle, si
       b.dataset.key = `gender-${k}`;
       return b;
     }));
+    const burnArea = [];
+    if (written.conditions.includes("thermalBurn")) {
+      const burn = make("input", { type: "number", min: 1, max: 100, value: written.burn, style: "width:6em" });
+      burn.setAttribute("aria-label", "Burned area, percent of body surface");
+      burn.oninput = () => { written.burn = burn.value; };
+      burn.onchange = () => { written.burn = clampBurn(burn.value); burn.value = written.burn; };
+      burnArea.push(make("h3", { textContent: "Burned area (% of body surface)" }), burn);
+    }
     const go = button("Take this call", () => pick({ key: customKey(written) }), { className: "px-board-go", disabled: !written.conditions.length });
     go.dataset.go = "1";
     const random = make("div", { className: "px-board-row" }, [["any", "Any"], ["medical", "Medical"], ["trauma", "Trauma"]]
       .map(([k, n]) => { const b = button(n, () => pick({ random: k })); b.dataset.random = k; return b; }));
     const test = button("Test patient", () => pick({ key: "baseline" }), { title: "A healthy adult, for trying any treatment or device" });
     return [
-      make("h3", { textContent: "This call" }), picked,
+      make("h3", { textContent: "This call" }), picked, ...burnArea,
       make("h3", { textContent: "Age" }), age,
       make("h3", { textContent: "Gender" }), genders,
       go,

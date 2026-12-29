@@ -117,7 +117,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - `?onscene` on the web address starts a 3D call already on scene, in the flat with the bags out (`&onscene=<call>` picks the call).
 - Medical Education Mode in 3D: pick any written case (grouped by body system, with search and random), or go on shift. Cases not staged by hand are placed in the flat from their own description. A picked case has the 2D controls over the 3D view (the Full controls button, or K) on the same patient, at the level you choose.
 - The call board on the day room wall of EMS Station 1 (Medical Education Mode): build a case from any conditions, age and gender as in the 2D builder, or draw a random, medical or trauma call, or a healthy test patient. On shift, the tones wait until you pick there. Checked in a headless browser only.
-- The case builder (call board and 2D) offers every condition it can run, grouped, each with a name and a dispatch line: 190 of 192.
+- The case builder (call board and 2D) offers every condition it can run, grouped, each with a name and a dispatch line: 191 of 192. The 3D call board sets the burned area of a thermal burn (the 2D builder uses 30%).
 - The Zero-To-Hero coffee shop story screen has a modeled 3D room (counter with espresso machine, grinders and brewers, menu boards, bar tables, chairs).
 - The Zero-To-Hero grocery story screen has a modeled 3D room (two aisle gondolas with stocked shelves, end shelving, a basket).
 - The Zero-To-Hero library story screen has a modeled 3D room (window wall, bookcases, lamp-lit study tables with chairs, computer desks).

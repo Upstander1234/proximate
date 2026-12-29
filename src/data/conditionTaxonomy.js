@@ -20,10 +20,8 @@
 // tachy-brady alternation as the acute complaint, not a silent baseline) are
 // called out inline rather than guessed at silently.
 //
-// Left out on purpose, because a built case cannot run them: `neonatalSepsis`
-// (the builder's youngest patient is 1 year old) and `thermalBurn` (the burned
-// area comes from a written scenario's `patient:` block, which a built case
-// does not have, so the patient would be uninjured).
+// Left out on purpose, because a built case cannot run it: `neonatalSepsis`
+// (the builder's youngest patient is 1 year old).
 export const TAXONOMY = {
   emergent: ["Diseases", "Injuries", "Cardiac Rhythms", "Physiologic States",
     "Toxicologic", "Environmental", "Obstetric", "Psychiatric"],
@@ -106,6 +104,7 @@ export const CONDITION_TAXONOMY = {
   rupturedOvarianCyst: {tier: E, category: "Diseases"},
 
   // ===== EMERGENT — Injuries =====
+  thermalBurn: {tier: E, category: "Injuries"},
   crushSyndrome: {tier: E, category: "Injuries"},
   minorSprain: {tier: E, category: "Injuries"},
   polytraumaFall: {tier: E, category: "Injuries"},

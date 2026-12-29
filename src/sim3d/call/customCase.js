@@ -1,23 +1,27 @@
 // customCase.js: a call made at the station's call board. A built case is the 2D game's "build your
 // own" (data/customScenario.js) carried as one string, so it goes anywhere a scenario key goes.
 import { SCEN } from "../../data/scenarios.js";
-import { CONDITION_LIST, CONDITION_META, buildCustomScenario } from "../../data/customScenario.js";
+import { CONDITION_LIST, CONDITION_META, buildCustomScenario, clampBurn } from "../../data/customScenario.js";
 import { CONDITION_TAXONOMY, TAXONOMY } from "../../data/conditionTaxonomy.js";
 
 const PREFIX = "custom:";
 export const GENDERS = ["female", "male", "other"];
+export { clampBurn };
 export const clampAge = (a) => Math.round(Math.max(1, Math.min(105, Number(a) || 40)));
 
-export function customKey({ conditions, age = 40, gender = "female" }) {
-  return `${PREFIX}${conditions.join("+")}|${clampAge(age)}|${GENDERS.includes(gender) ? gender : "female"}`;
+export function customKey({ conditions, age = 40, gender = "female", burn }) {
+  const area = conditions.includes("thermalBurn") ? `|${clampBurn(burn)}` : "";
+  return `${PREFIX}${conditions.join("+")}|${clampAge(age)}|${GENDERS.includes(gender) ? gender : "female"}${area}`;
 }
 
 /** The builder's choices out of a key, or null for a written case (or a key naming no condition). */
 export function customParams(key) {
   if (typeof key !== "string" || !key.startsWith(PREFIX)) return null;
-  const [list, age, gender] = key.slice(PREFIX.length).split("|");
+  const [list, age, gender, burn] = key.slice(PREFIX.length).split("|");
   const conditions = list.split("+").filter((k) => CONDITION_META[k]);
-  return conditions.length ? { conditions, age: clampAge(age), gender: GENDERS.includes(gender) ? gender : "female" } : null;
+  if (!conditions.length) return null;
+  return { conditions, age: clampAge(age), gender: GENDERS.includes(gender) ? gender : "female",
+    ...(conditions.includes("thermalBurn") && { burn: clampBurn(burn) }) };
 }
 
 export function scenarioFor(key) {
