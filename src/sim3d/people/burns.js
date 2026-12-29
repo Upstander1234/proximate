@@ -40,6 +40,29 @@ export function partOf(bone, front) {
   return front ? "abdo" : "back";
 }
 
+// What the eye reports: only the places attachBurns painted. "face" is split into the head and the
+// neck, which the survey looks at separately.
+const NAMES = { head: "face", neck: "neck", chest: "chest", abdo: "belly", armR: "right arm", armL: "left arm",
+  legR: "front of the right leg", legL: "front of the left leg", back: "back",
+  legRback: "back of the right leg", legLback: "back of the left leg" };
+// Survey region (call/exam.js) to the places it looks at; BEHIND only with the patient sat forward or rolled.
+const FRONT = { head: ["head"], neck: ["neck"], torso: ["chest"], abdo: ["abdo"], armR: ["armR"], armL: ["armL"], legR: ["legR"], legL: ["legL"] };
+const BEHIND = { torso: ["back"], legR: ["legRback"], legL: ["legLback"] };
+
+/**
+ * burn: what attachBurns returned. region: a survey region, or null for a look over the whole body.
+ * Returns { burned, text }.
+ */
+export function burnFinding({ parts, seen }, region = null, behind = false) {
+  const looked = (region ? [region] : Object.keys(FRONT))
+    .flatMap((r) => [...FRONT[r], ...(behind ? BEHIND[r] ?? [] : [])]);
+  const names = looked.filter((s) => seen.has(s))
+    .map((s) => `${parts[s === "head" || s === "neck" ? "face" : s] < 1 ? "part of " : ""}the ${NAMES[s]}`);
+  if (!names.length) return { burned: false, text: `No burns on the ${region ? NAMES[FRONT[region][0]] : "skin you can see"}.` };
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0];
+  return { burned: true, text: `Burns on ${list}.` };
+}
+
 // Smooth noise in space, 0 to 1, so the patches and their ragged edge are the same every time.
 const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 function noise(x, y, z) {
@@ -74,7 +97,7 @@ export function burnColor(depth, [x, y, z], cloth, face = false) {
 /**
  * person: a spawned skinned patient. fraction: the case's burned body surface, 0 to 1. Colors the
  * skin and clothes; each skin mesh keeps its colors in metadata.burn so patientLook.js can paint
- * cyanosis over them.
+ * cyanosis over them. Returns what was painted, for burnFinding.
  */
 export function attachBurns(person, fraction) {
   const parts = burnedParts(fraction);
@@ -86,12 +109,15 @@ export function attachBurns(person, fraction) {
     const ids = m.getVerticesData(VertexBuffer.MatricesIndicesKind), weights = m.getVerticesData(VertexBuffer.MatricesWeightsKind);
     if (!bones || !pos || !normals || !ids || !weights) return [];
     const byIndex = new Map(bones.map((b) => [b.getIndex(), b.name]));
+    const neck = [];
     const part = Array.from({ length: pos.length / 3 }, (_, v) => {
       let top = 4 * v;
       for (let i = 4 * v + 1; i < 4 * v + 4; i++) if (weights[i] > weights[top]) top = i;
-      return partOf(byIndex.get(ids[top]) ?? "Spine", normals[3 * v + 2] >= 0);
+      const bone = byIndex.get(ids[top]) ?? "Spine";
+      neck[v] = /Neck$/.test(bone);
+      return partOf(bone, normals[3 * v + 2] >= 0);
     });
-    return [{ m, cloth, pos, part }];
+    return [{ m, cloth, pos, part, neck }];
   });
 
   // Each part's extent along its own direction, over skin and clothes together, so they agree.
@@ -106,9 +132,12 @@ export function attachBurns(person, fraction) {
   }
 
   let painted = 0;
-  for (const { m, cloth, pos, part } of meshes) {
+  const count = {}; // place: [painted, all]
+  for (const { m, cloth, pos, part, neck } of meshes) {
     const colors = new Float32Array(part.length * 4).fill(1);
     part.forEach((id, v) => {
+      const tally = (count[id === "face" ? (neck[v] ? "neck" : "head") : id] ??= [0, 0]);
+      tally[1]++;
       if (!parts[id]) return;
       const [axis, sign] = order[id], [lo, hi] = reach[id];
       const p = [pos[3 * v], pos[3 * v + 1], pos[3 * v + 2]];
@@ -120,10 +149,13 @@ export function attachBurns(person, fraction) {
       const c = burnColor(depth, p, cloth, id === "face");
       colors.set(c, 4 * v);
       painted++;
+      tally[0]++;
     });
     m.makeGeometryUnique(); // instances share geometry; only this patient is burned
     m.setVerticesData(VertexBuffer.ColorKind, colors, true);
     if (!cloth) m.metadata = { ...m.metadata, burn: colors };
   }
-  return { painted };
+  // A few stray points past the ragged edge are not a burned place [G].
+  const seen = new Set(Object.keys(count).filter((s) => count[s][0] > 0.05 * count[s][1]));
+  return { painted, parts, seen };
 }

@@ -15,6 +15,7 @@ import { existsSync } from "node:fs";
 import { createStrokeCheck, strokeSigns, STEPS } from "../sim3d/call/strokeCheck.js";
 import { armsAt, mouthAt, showArms, ARMS_OUT } from "../sim3d/people/showPose.js";
 import { skinTint } from "../sim3d/people/patientLook.js";
+import { burnedParts, burnFinding } from "../sim3d/people/burns.js";
 
 let pass = 0, fail = 0;
 const check = (n, ok, info = "") => { ok ? pass++ : fail++; console.log(`${ok ? "PASS" : "FAIL"} ${n}${info ? "  " + info : ""}`); };
@@ -425,6 +426,30 @@ const loc = LIB.find((a) => a.id === "loc");
   check("pale lightens and flushed reddens the skin", skinTint({ pale: true })[0] > 1 && skinTint({ flushed: true })[1] < 1);
   check("the check is done at the head", groupOf("fast") === "area_head" && STEPS.length === 3);
   check("and is not offered twice", !regionActs("head", 1).some((a) => a.id === "strokeScreen"));
+}
+
+// ---- burns: the finding is what was painted, and nothing else ----------------
+{
+  const parts = burnedParts(0.3); // arms and chest whole, a third of the face
+  const burns = { parts, seen: new Set(["armR", "chest", "armL", "head"]) };
+  check("a burn over the body names what is painted", burnFinding(burns).text === "Burns on part of the face, the chest, the right arm and the left arm.", `"${burnFinding(burns).text}"`);
+  check("an unpainted region says so", burnFinding(burns, "legR").text === "No burns on the front of the right leg." && !burnFinding(burns, "neck").burned);
+  const back = { parts: burnedParts(0.8), seen: new Set(["chest", "back"]) };
+  check("the back is not reported from in front", !burnFinding(back, "torso").text.includes("back"));
+  check("and is once it can be seen", burnFinding(back, "torso", true).text.includes("back"), `"${burnFinding(back, "torso", true).text}"`);
+
+  const rt = createPatientRuntime("od");
+  rt.update(0.1);
+  const lines = [], events = [];
+  const exam = createExam({ runtime: rt, note: (t) => lines.push(t), record: (kind, e) => events.push({ kind, ...e }), burns });
+  const arm = exam.sweep().find((r) => r.id === "sweep_armR").children().find((a) => a.id === "sweep_skin_armR");
+  arm.run();
+  check("the arm's exam reports the burn and files it", lines[0] === "Burns on the right arm." && events[0]?.find === lines[0], `"${lines[0]}"`);
+  lines.length = 0;
+  exam.skin();
+  check("the skin check reports a burned face", lines.includes("Burns on part of the face."), lines.join(" | "));
+  const plain = at("od");
+  check("no burn case, no skin entry in the survey", plain.exam.sweep().every((r) => r.children().every((a) => !a.id.startsWith("sweep_skin_"))));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
