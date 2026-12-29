@@ -225,7 +225,7 @@ export default function DispatchCenter({ onExit }) {
             <div className="dx-col">
               <IncidentList view={view} incident={incident} onSelect={select} />
               <IncidentRecord view={view} incident={incident} call={call} nearest={nearestAddress(shift.dispatch, call?.ali)} dispatch={shift.dispatch} act={act} formRef={form} onSelect={select} onCallBack={callBack} />
-              <UnitRoster view={view} selected={picked} onSelect={select} />
+              <UnitRoster view={view} selected={picked} onSelect={select} dispatch={shift.dispatch} act={act} />
             </div>
           </div>
         </div>

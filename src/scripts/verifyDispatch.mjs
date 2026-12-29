@@ -106,5 +106,37 @@ const there = waiting(map.callAddress);
 check("the caller hangs up when the crew arrives", there.state === "ended" && there.endedBy === "caller" && there.lines.at(-1).text.startsWith("They're here"));
 check("not when the crew went to the wrong address", waiting(elsewhere).state === "active");
 
+// Out of service, and back.
+{
+  const d = createDispatch({ map });
+  const id = d.create(null, { type: "fall", address: map.callAddress }, 1);
+  check("a free unit can be taken out of service", d.outOfService("medic2", 2) && d.unit("medic2").status === "unavailable" && !d.outOfService("medic2", 2));
+  check("an out of service unit cannot be assigned or recommended", d.assign(id, "medic2", 3) === false && !d.recommend(id).needs.some((n) => n.options.some((o) => o.unit === "medic2")));
+  check("put back in quarters it is available", d.inService("medic2", 4) && d.unit("medic2").status === "available" && !d.inService("medic2", 4));
+  d.assign(id, "medic2", 5);
+  check("a unit on a call stays in service", d.outOfService("medic2", 6) === false && d.unit("medic2").status === "assigned");
+}
+{
+  const s = createDispatchSession({ map, rng: () => 0.5 }), d = s.dispatch;
+  const id = d.create(null, { type: "fall", address: map.callAddress }, 1);
+  d.assign(id, "medic2", 1);
+  d.send(id, 1);
+  let t = 1;
+  const until = (ok) => { while (!ok() && t < 3000) s.step(++t); return ok(); };
+  until(() => d.unit("medic2").status === "enroute");
+  for (let i = 0; i < 20; i++) s.step(++t);
+  d.unassign(id, "medic2", t);
+  for (let i = 0; i < 20; i++) s.step(++t);
+  d.outOfService("medic2", t);
+  d.inService("medic2", t);
+  check("put back while still out it is returning, not available", d.unit("medic2").status === "clear");
+  d.outOfService("medic2", t);
+  const home = d.unit("medic2").home;
+  until(() => d.unit("medic2").at === home && !d.tripOf("medic2"));
+  check("taken out on the way home it gets there and stays out", d.unit("medic2").status === "unavailable" && d.unit("medic2").at === home);
+  check("and is available once put back", d.inService("medic2", t) && d.unit("medic2").status === "available");
+  s.dispose();
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
