@@ -266,6 +266,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - The wardrobe's accessories and legwear show on the 3D body, fitted to it at real sizes: glasses, goggles, hair clips, the patrol cap, earrings, necklaces, scarf, lanyard, stethoscope, whistle, bracelets, watch, belts, fanny pack, navel ring, tights, fishnets, thigh highs, garter and bike shorts. Clothes cover them as they would, shop try-on shows them, and on shift only glasses, studs and the watch stay on.
 - The 3D bikini sits close to the body with clean edges and nothing from the underlayer showing through.
 - Your home is in the building of your story's housing: the one bedroom apartment from the opening, then a studio, dorm room, rented room, friend's couch or your parents' house after a move.
+- The one bedroom apartment is furnished: curtains on the street windows, a fitted kitchen with a kettle, pot, dishes and small appliances, bathroom things, lamps and ceiling lights. You can watch TV from the sofa and read your textbook at the table. On moving day the boxes are still packed; leave them and they stay until you unpack them.
 
 ## 2D game
 

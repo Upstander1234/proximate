@@ -42,6 +42,7 @@ export const HOMES = {
 // room anchors, furniture and the three things the player can use.
 //   wall: { u, v: [a, b], doors: [v...] } runs across; { v, u: [a, b], doors: [u...] } runs in.
 //   model.solids: [name, x0, x1, y0, y1, height], see homeLayout().
+//   dress, boxes: small things and moving boxes (./homeDressing.js).
 //   furniture: [model, u, v, facing, [width, height, depth], lift]; facing is "in", "out", "right"
 //   or "left", and the size is meters before the turn (../world/furnish.js).
 //   station: [u, v, reach, [u0, u1, v0, v1]] the rectangle it can be used from.
@@ -76,9 +77,62 @@ const SPECS = {
       ["toilet", 6.2, 2.5, "right", [0.4, 0.76, 0.7]],
       ["bathroomSink", 5.4, 3.65, "left", [0.55, 0.86, 0.45]],
       ["bathroomMirror", 5.4, 3.89, "left", [0.6, 0.75, 0.1], 1.1],
+      // living room
+      ["pillowBlue", 1.55, -3.62, "right", [0.45, 0.42, 0.16], 0.42],
+      ["pillowBlue", 3.05, -3.62, "right", [0.45, 0.42, 0.16], 0.42],
+      ["lampRoundFloor", 3.75, -3.65, "right", [0.4, 1.55, 0.4]],
+      ["pottedPlant", 0.45, -3.55, "in", [0.45, 0.9, 0.45]],
+      ["coatRackStanding", 0.4, 1.15, "in", [0.45, 1.75, 0.45]],
+      // kitchen: a second counter, wall cabinets, a hood and the small appliances
+      ["kitchenCabinetDrawer", 3.45, 3.65, "left", [0.9, 0.9, 0.6]],
+      ["kitchenCabinetUpper", 1.3, 3.76, "left", [0.6, 0.75, 0.33], 1.45],
+      ["kitchenCabinetUpper", 2.7, 3.76, "left", [0.6, 0.75, 0.33], 1.45],
+      ["kitchenCabinetUpperDouble", 3.45, 3.76, "left", [0.9, 0.75, 0.33], 1.45],
+      ["hoodModern", 2, 3.7, "left", [0.76, 0.55, 0.45], 1.65],
+      ["kitchenMicrowave", 1.3, 3.7, "left", [0.5, 0.3, 0.38], 0.9],
+      ["kitchenCoffeeMachine", 3.2, 3.72, "left", [0.2, 0.34, 0.26], 0.9],
+      ["toaster", 3.65, 3.72, "left", [0.29, 0.2, 0.18], 0.9],
+      ["trashcan", 4.33, 2.2, "out", [0.34, 0.65, 0.3]],
+      // bedroom and bath
+      ["pillow", 7.6, -2.66, "out", [0.62, 0.14, 0.42], 0.52],
+      ["pillow", 7.6, -1.94, "out", [0.62, 0.14, 0.42], 0.52],
+      ["lampRoundTable", 7.65, -1.15, "out", [0.28, 0.45, 0.28], 0.6],
+      ["rugRounded", 6.3, -0.65, "in", [0.9, 0.012, 1.4]],
+      ["rugDoormat", 6.85, 3, "out", [0.6, 0.012, 0.45]],
+    ],
+    // What the kit has no model for (./homeDressing.js): [kind, u, v, facing, height of what it sits on].
+    dress: [
+      ["pot", 1.82, 3.52, "left", 0.91], ["kettle", 2.2, 3.78, "left", 0.91],
+      ["dishTowel", 2, 3.3, "left", 0.74],
+      ["mug", 3.35, 3.48, "left", 0.9], ["mug", 3.52, 3.52, "right", 0.9, { color: "#D9D4C7" }],
+      ["paperTowels", 3.8, 3.75, "left", 0.9],
+      ["board", 1.3, 3.5, "left", 0.9],
+      ["plates", 3.7, 1.42, "in", 0.75], ["textbooks", 3.05, 1.35, "out", 0.75],
+      ["mug", 3.35, 1.62, "in", 0.75, { color: "#7A2E2E" }],
+      ["textbooks", 2.25, -2.6, "right", 0.42], ["remote", 2.4, -2.15, "right", 0.42],
+      ["suitcase", 6.45, -3.72, "right", 0],
+      ["towelRail", 5.1, 2.075, "right", 1.2], ["toiletRoll", 6.65, 2.075, "right", 0.7],
+      ["toiletries", 5.4, 3.7, "left", 0.775],
+      ["showerCurtain", 7.14, 3, "out", 2, { length: 1.82 }],
+      ["ceilingLight", 2.3, -1.8, "in", 0], ["ceilingLight", 2.1, 2.5, "in", 0],
+      ["ceilingLight", 6.3, -1.6, "in", 0], ["ceilingLight", 6, 3, "in", 0],
+    ],
+    // Moving day: [u, v, facing, [width, height, depth], standing on, marker label, open].
+    boxes: [
+      [0.75, -1.35, "in", [0.6, 0.45, 0.45], 0, "LIVING ROOM"],
+      [0.75, -1.3, "in", [0.46, 0.32, 0.38], 0.455, "BOOKS"],
+      [1.05, -2.15, "in", [0.46, 0.41, 0.46], 0, "MISC", true],
+      [0.42, 2.55, "in", [0.46, 0.41, 0.46], 0, "KITCHEN", true],
+      [5, -2.55, "in", [0.6, 0.45, 0.45], 0, "BEDROOM"],
+      [5.02, -2.55, "in", [0.46, 0.41, 0.4], 0.455, "WINTER"],
+      [5.05, -1.55, "in", [0.46, 0.41, 0.46], 0, "CLOTHES", true],
+      [4.95, 2.28, "in", [0.4, 0.3, 0.3], 0, "BATH"],
     ],
     stations: {
       bed: [6.9, -2.3, 1.7, [4.6, 8, -4, 0.8]],
+      sofa: [2.3, -3.5, 1.5, [0, 4.6, -4, -1.2]],
+      table: [3.4, 1.4, 1.2, [0, 4.6, 0, 3]],
+      boxes: [0.75, -1.35, 1.4, [0, 4.6, -4, 0]],
       stove: [2, 3.65, 1.4, [0, 4.6, 1.5, 4]],
       wardrobe: [5.6, -3.65, 1.4, [4.6, 8, -4, 0.8]],
     },
@@ -286,6 +340,11 @@ export function homeLayout(name, X, Z, door = null) {
       return [name, p.x, p.z, [x1 - x0, h, y1 - y0]];
     }),
   } : null;
+  const dress = (s.dress ?? []).map(([kind, u, v, facing, y, opts]) => ({ kind, ...P(u, v), yaw: yaw(facing), y, opts }));
+  const boxes = (s.boxes ?? []).map(([u, v, facing, size, y, text, open]) => ({ ...P(u, v), yaw: yaw(facing), size, y, text, open }));
+  // The unit's stretch of the street wall, along that wall, for what hangs at its windows.
+  const ends = [P(0, s.v0), P(0, s.v1)].map((p) => (alongX ? p.z : p.x));
+  const front = s.dress ? { X, Z, side, at, walls, span: [Math.min(...ends), Math.max(...ends)] } : null;
   const spawn = { ...P(1.1, 0), yaw: yaw("in") };
-  return { walls, floors, rooms, noStair: true, local: { stations, furniture, model, spawn } };
+  return { walls, floors, rooms, noStair: true, local: { stations, furniture, model, spawn, dress, boxes, front } };
 }

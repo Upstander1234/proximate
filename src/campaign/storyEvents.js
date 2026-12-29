@@ -62,7 +62,7 @@ const CORE = [
     ],
     choices: [
       { text: "Unpack properly", reply: [{ who: "", text: "By noon it looks like someone lives here." }], effects: { mood: 4, fatigue: 6 } },
-      { text: "Leave the boxes and go see the town", reply: [{ who: "", text: "The boxes can wait. The town can't." }], effects: { mood: 2, ambition: 0.5 } },
+      { text: "Leave the boxes and go see the town", reply: [{ who: "", text: "The boxes can wait. The town can't." }], effects: { mood: 2, ambition: 0.5 }, flags: { boxesPacked: true } },
     ],
   },
   {

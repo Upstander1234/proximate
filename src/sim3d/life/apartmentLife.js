@@ -1,13 +1,13 @@
-// apartmentLife.js: sleeping, eating and dressing at home, as interaction-ring
+// apartmentLife.js: sleeping, eating, dressing, unpacking, TV and study at home, as interaction-ring
 // entries (../ui/interact.js). Every rule is the campaign's own: blockedReason and
 // doActivity (campaign/life.js) and toggleWorn (campaign/clothing.js). This file
 // only decides what is within reach.
-import { ACTIVITIES, blockedReason, doActivity } from "../../campaign/life.js";
+import { ACTIVITIES, blockedReason, boxesPacked, doActivity, unpackBoxes } from "../../campaign/life.js";
 import { toggleWorn } from "../../campaign/clothing.js";
 import { isInside, stationsInReach } from "./apartmentPlan.js";
 
 const act = (id) => ACTIVITIES.find((a) => a.id === id);
-const AT_STATION = { bed: ["sleep", "nap"], stove: ["cook"] };
+const AT_STATION = { bed: ["sleep", "nap"], stove: ["cook"], sofa: ["tv"], table: ["readText"] };
 
 /**
  * room: world.rooms.get(apartmentId). getG / setG(next): the game state.
@@ -70,7 +70,11 @@ export function createApartmentLife({ room, getG, setG, position, items = () => 
     update();
     const out = [];
     for (const station of reach()) {
-      if (station === "wardrobe") {
+      if (station === "boxes") {
+        const g = getG();
+        if (boxesPacked(g)) out.push({ id: "home_unpack", label: "Unpack the boxes", disabled: !!g.life.onShift, reason: g.life.onShift ? "You're on shift" : "",
+          run: () => { const next = unpackBoxes(getG()); if (next !== getG()) { setG(next); say("Unpacked. It looks like someone lives here."); } } });
+      } else if (station === "wardrobe") {
         const why = canDress(getG());
         if (why) out.push({ id: "home_dress", label: "Open the wardrobe", disabled: true, reason: why });
         else if (wardrobeOpen) out.push(...wardrobeNodes());

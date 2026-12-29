@@ -43,7 +43,7 @@ import { ambientGain } from "../ui/settings.js";
 const MUSIC_PLACES = ["mall", "grocery", "thrift", "giftShop", "petStore", "hardwareStore", "bikeshop", "coffee", "cafe", "bakery",
   "diner", "venueDiner", "venueCafe", "noodleHouse", "taqueria", "mapleDeli", "saffronCorner", "fastFood", "bistro", "bar", "campusBar", "neonClub"];
 import { createSimClock } from "../../call/simClock.js";
-import { LOCATIONS, GEO_ALL, JOBS } from "../../campaign/life.js";
+import { LOCATIONS, GEO_ALL, JOBS, boxesPacked } from "../../campaign/life.js";
 import { resolveEvent } from "../../campaign/storyEvents.js";
 import { clothingItems } from "../../campaign/clothing.js";
 import { assignPlaces, placeMap, placeIndex, applyCityGeo, moveHome, labelHomes } from "../life/places3d.js";
@@ -390,6 +390,7 @@ export async function startLife3d({ canvas, save = null, onSave = () => {}, onCa
     if (!moving && homeKind(g) !== housing) moveIn(homeKind(g)).catch((e) => console.error("Could not move home:", e));
     track();
     apartment.update();
+    furnished.metadata?.showBoxes(boxesPacked(g));
     // The campaign's clock: hours pass while you walk and stand.
     set(lifeClock.tick(g, n / 60));
     set(firePage(g));
