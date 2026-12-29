@@ -8,9 +8,10 @@ import { createTourniquetTool } from "./tourniquet.js";
 import { createSplintTool } from "./splint.js";
 import { createCollarTool } from "./collar.js";
 import { createSealTool } from "./seal.js";
+import { createShearsTool } from "./shears.js";
 import { giveDose } from "../../physiology.js";
-import { remeasure } from "./sites.js";
-import { bleedingWounds, packable, splintable, sealable, collarIndicated, COLLAR_HEIGHTS, LIMBS, SITE_NAME } from "./rules.js";
+import { remeasure, woundSite, surfaceHits } from "./sites.js";
+import { bleedingWounds, packable, splintable, sealable, cuttable, collarIndicated, COLLAR_HEIGHTS, LIMBS, SITE_NAME } from "./rules.js";
 
 /**
  * gate(item): why the thing cannot be done for want of its bag, or null (call/loadCarry.js ids).
@@ -28,6 +29,9 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   // Which collar setting this neck takes, drawn as in the 2D procedure.
   const neckSize = Math.floor(Math.random() * COLLAR_HEIGHTS.length);
   let headMoved = false;
+  // Clothes are only cut off a patient known to be an adult.
+  const adult = runtime.scenario?.age >= 18;
+  const underCloth = new Map(); // loc -> whether cloth lies over that wound, looked for once
 
   /** Both hands are needed: let go of the head and set the mask down. */
   function freeHands() {
@@ -73,6 +77,35 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     runtime.state.done.chestSeal = 1;
     sceneUi.record("procedure", { id: "chestSeal" });
     blood.cover("torso");
+  }
+
+  /** Whether the model wears something over this wound: a short sleeve leaves the arm bare. */
+  function clothed(wound) {
+    if (!underCloth.has(wound.loc)) {
+      const site = patient.root.isEnabled() ? woundSite(patient, wound) : null;
+      const hit = site && surfaceHits(patient, [site.core], [site.n])[0];
+      if (!hit) return false;
+      underCloth.set(wound.loc, !/skin/i.test(hit.mesh.material?.name ?? ""));
+    }
+    return underCloth.get(wound.loc);
+  }
+
+  /** The cloth is open round the wound: the 2D game's own exposure of that region. */
+  function cutOpen(wound) {
+    done.add(`cut:${wound.loc}`);
+    const region = wound.loc === "abdo" ? "torso" : wound.loc;
+    runtime.state.exposed = { ...runtime.state.exposed, [region]: 1 };
+    runtime.state.done[`expose@${region}`] = { at: runtime.state.t };
+    sceneUi.record("procedure", { id: "shears", site: SITE_NAME[wound.loc] });
+    sceneUi.note(`The cloth falls open around the ${SITE_NAME[wound.loc]} wound.`);
+  }
+
+  function cuts() {
+    if (!adult) return [];
+    return wounds.filter((w) => cuttable(w) && !done.has(`cut:${w.loc}`) && !done.has(`seal:${w.loc}`)
+      && !done.has(`pack:${w.loc}`) && clothed(w)).map((w) => ({
+      id: `trauma_cut_${w.loc}`, label: `Cut the clothing open over the ${SITE_NAME[w.loc]} wound`, run: () => open("cut", w),
+    }));
   }
 
   function seals() {
@@ -125,6 +158,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
     if (!tool) {
       tool = kind === "collar" ? createCollarTool({ scene, patient, handsOn, need: neckSize, onWrap: collarRound, onHold: collared, say: sceneUi.note })
         : kind === "seal" ? createSealTool({ scene, patient, handsOn, runtime, wound, onSeal: sealedOn, say: sceneUi.note })
+        : kind === "cut" ? createShearsTool({ scene, patient, handsOn, wound, onCut: () => cutOpen(wound) })
         : kind === "tq" ? createTourniquetTool({ scene, patient, handsOn, wound, onClip: () => tourniquetOn(wound) })
         : kind === "splint" ? createSplintTool({ scene, patient, handsOn, wound, onHold: () => splinted(wound), say: sceneUi.note })
         : createPressureTool({ scene, patient, handsOn, runtime, wound, pack: kind === "pack", onDone: () => finish(kind, wound) });
@@ -144,7 +178,7 @@ export function createTrauma({ scene, canvas, patient, handsOn, runtime, sceneUi
   }
 
   function entries() {
-    return [...bleeds(), ...seals(), ...splints(), ...collars()];
+    return [...cuts(), ...bleeds(), ...seals(), ...splints(), ...collars()];
   }
 
   function bleeds() {

@@ -28,6 +28,30 @@ export function bleedingWounds(conditions = []) {
 export const packable = (w) => (LIMBS.includes(w.loc) || w.loc === "neck")
   && (w.type === "puncture" || (w.type === "deformity" && w.severity === "open") || (w.type === "laceration" && w.severity === "major"));
 
+/** A wound that clothes can lie over. A scalp and a neck are bare already. */
+export const cuttable = (w) => LIMBS.includes(w.loc) || w.loc === "torso" || w.loc === "abdo";
+
+// How far past the end of the cut the blades can be and still be in the slit, and how far to the
+// side of the line they can wander, meters. Feel settings with no anchor.
+const BITE_M = 0.035, ASTRAY_M = 0.035;
+
+/** Trauma shears run up a line of cloth `length` meters long, from 0. */
+export function createCut(length) {
+  let cut = 0;
+  return {
+    /** The blades are `s` meters up the line and `off` meters to the side. Returns how much was cut. */
+    push(s, off = 0) {
+      if (s <= cut || s > cut + BITE_M || Math.abs(off) > ASTRAY_M) return 0;
+      const gain = Math.min(s, length) - cut;
+      cut += gain;
+      return gain;
+    },
+    get length() { return length; },
+    get at() { return cut; },
+    get done() { return cut >= length - 1e-6; },
+  };
+}
+
 // How hard is "firm": a share of the most the hand can press. A feel setting with no anchor.
 export const FIRM = 0.6;
 // How far from the middle of a wound a hand still covers it, meters: about half a palm. [A]

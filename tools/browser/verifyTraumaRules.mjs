@@ -1,7 +1,7 @@
 // verifyTraumaRules.mjs: the hands-on trauma rules (src/sim3d/trauma/rules.js) in plain node, and
 // that the procedures they lead to still stop the bleeding on a real case.
 //   node tools/browser/verifyTraumaRules.mjs
-import { bleedingWounds, packable, createHold, createPacking, pushesToFill, createTourniquet, splintable, createSplint, createSeal, sealable, FIRM } from "../../src/sim3d/trauma/rules.js";
+import { bleedingWounds, packable, createHold, createPacking, pushesToFill, createTourniquet, splintable, createSplint, createSeal, sealable, createCut, cuttable, FIRM } from "../../src/sim3d/trauma/rules.js";
 import { giveDose } from "../../src/physiology.js";
 import { createPatientRuntime } from "../../src/sim3d/call/patientRuntime.js";
 
@@ -88,5 +88,11 @@ check("laid on a breath in it traps air", lay(0.3, 0.01, false) === "air");
 chest.give("chestSeal");
 for (let i = 0; i < 100; i++) chest.update(0.1);
 check("the 2D procedure seals the chest", chest.patient.chestSealApplied === true);
+const snipped = (spots) => { const c = createCut(0.2); for (const [at_, off] of spots) c.push(at_, off); return c; };
+const run = Array.from({ length: 12 }, (_, i) => [(i + 1) * 0.02, 0]);
+check("shears pushed up the line cut it through", snipped(run).done);
+check("jumping ahead of the slit cuts nothing", snipped([[0.15, 0]]).at === 0);
+check("wandering off the line cuts nothing", snipped(run.map(([a]) => [a, 0.08])).at === 0);
+check("a chest and a thigh can be cut open, a scalp cannot", cuttable(at("torso")) && cuttable(at("legR")) && !cuttable(at("head")));
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

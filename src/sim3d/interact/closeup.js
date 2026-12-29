@@ -155,7 +155,7 @@ export function createCloseup({ scene, canvas, signal, name, onDown, onUp, onKey
 const FALLBACK_SKIN = "#D9A684";
 const tones = new WeakMap();
 /** The middle color of the patient's skin texture (their skin is a picture, not one color). */
-function skinTone(patient) {
+export function skinTone(patient) {
   const texture = patient.root?.getChildMeshes?.(false)?.find((x) => /skin$/i.test(x.material?.name ?? ""))?.material?.albedoTexture;
   if (!texture?.readPixels) return Promise.resolve(FALLBACK_SKIN);
   if (!tones.has(texture)) {
