@@ -89,7 +89,7 @@ function sentence(e, pr) {
     case "wasted":
       if (e.id === "epiAuto") return "You fired the epinephrine auto-injector into your own thumb.";
       if (e.id === "nitro") return e.how === "self" ? "You sprayed nitroglycerin back at yourself." : e.how === "lips" ? `A spray of nitroglycerin wet ${poss} closed lips.` : "A spray of nitroglycerin missed the mouth.";
-      return `The naloxone spray ran down ${poss} face and was wasted.`;
+      return e.how === "air" ? "A naloxone spray went off in the air and was wasted." : `The naloxone spray ran down ${poss} face and was wasted.`;
     case "finding": {
       const what = e.what ?? "", text = e.text ?? "";
       if (!text) return "";

@@ -10,7 +10,7 @@
 // Nothing says which bottle, how many tablets, to ask about allergies or to say chew. The labels are
 // on the bottles, the tablets are in the palm, and the patient does what they are told.
 import { MeshBuilder, Vector3 } from "@babylonjs/core";
-import { createCloseup, faceFrame, clamp } from "./closeup.js";
+import { createCloseup, faceFrame, readNose, clamp } from "./closeup.js";
 import { createCircles } from "./circles.js";
 import { BOTTLES, SWALLOW_S, CHEW_S, OVER_PALM_M, createBottle, tally } from "./aspirin.js";
 import { playHand } from "../audio/handSounds.js";
@@ -214,6 +214,7 @@ export function createAspirinSession({ scene, canvas, patient, handsOn, runtime,
     bottles ??= BOTTLES.map((b, i) => ({ rules: createBottle(b.id), pos: { x: ROW_X[i], y: ROW_Y }, cap: null }));
     held = null; palm = []; loose = null; falling = []; spilling = false;
     palmAt = { ...PALM_REST };
+    readNose(patient);
     const f = faceFrame(patient), cam = hands.cam;
     cam.position = f.mouth.add(f.out.scale(0.56)).add(f.up.scale(-0.2));
     cam.upVector = f.up;

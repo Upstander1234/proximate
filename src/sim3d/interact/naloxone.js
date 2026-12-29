@@ -1,21 +1,49 @@
-// naloxone.js: intranasal naloxone as moves. The steps are those of the nasal spray label
-// (peel, lift out, nozzle in one nostril, press once; do not prime or test) [A], after the carton. Order of the
-// hands follows the reference footage (docs/design/3d.md, pyA4JlbwUXM). Distances in pixels
-// and speeds are feel settings with no anchor. Nostril geometry is approximate adult anatomy.
-export const NALOXONE = {
-  id: "naloxone_in", doseMg: 4, yank: 2600,
-  start: [0.03, -0.05],   // the device starts below and beside the nose (meters on the face)
-  moves: [
-    // The carton first, as in the footage: one hand holds it, the other lifts the end flap and draws
-    // the blister card out.
-    { id: "open", kind: "pull", dir: [0, -1], travel: 140, yank: 2600, slip: 0.3 },
-    { id: "out", kind: "pull", dir: [0, -1], travel: 260, yank: 2600, slip: 0.25 },
-    { id: "peel", kind: "pull", dir: [0.6, 0.8], travel: 300, yank: 2600, slip: 0.25 },
-    { id: "lift", kind: "pull", dir: [0, -1], travel: 170, yank: 2600, slip: 0.4 },
-    { id: "place", kind: "seat", metersPerPixel: 0.00022, range: 0.08, tolerance: 0.006, pushPerSecond: 1.6, seated: 0.75, yank: 3000,
-      targets: [{ id: "right", x: -0.009, y: 0 }, { id: "left", x: 0.009, y: 0 }] },
-  ],
-};
+// naloxone.js: a two-spray carton of intranasal naloxone as state, not as steps. What can be done
+// follows from the thing itself: a closed flap hides the cards, a sealed card holds its sprayer in,
+// one plunger press empties a sprayer wherever its nozzle happens to be. Nothing here orders the
+// actions. The facts that matter (foil peeled, nozzle in one nostril, one press, no priming) are
+// those of the nasal spray label [A]. Distances are feel settings with no anchor [G].
+export const NALOXONE = { id: "naloxone_in", doseMg: 4, sprays: 2 };
+export const FLAP_M = 0.03;   // hand travel that swings the flap from shut to open
+export const PEEL_M = 0.05;   // hand travel that takes the foil right off
+export const IN_M = 0.007;    // the nozzle this close to a nostril goes into it
+export const OUT_M = 0.022;   // and has to be drawn this far to come out again
 
-/** Milligrams that reach the nasal lining: the label dose if fired seated in a nostril, else none. */
-export const delivered = (fired) => (fired?.inside ? NALOXONE.doseMg : 0);
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+export function createCarton() {
+  const unit = () => ({ where: "box", peel: 0, spent: false, in: null }); // where: box, card, free, gone
+  const state = { flap: 0, units: Array.from({ length: NALOXONE.sprays }, unit) };
+  const open = () => state.flap >= 0.6;
+  const at = (i, where) => (state.units[i]?.where === where ? state.units[i] : null);
+  return {
+    state,
+    get open() { return open(); },
+    /** Meters of pull on the flap: positive opens, negative shuts. */
+    swing(m) { state.flap = clamp01(state.flap + m / FLAP_M); },
+    take(i) { const u = at(i, "box"); if (!u || !open()) return false; u.where = "card"; return true; },
+    /** A card goes back as it is: foil once peeled stays peeled. */
+    putBack(i) { const u = at(i, "card"); if (!u || !open()) return false; u.where = "box"; return true; },
+    peel(i, m) { const u = at(i, "card"); if (u && m > 0) u.peel = clamp01(u.peel + m / PEEL_M); return state.units[i].peel; },
+    lift(i) { const u = at(i, "card"); if (!u || u.peel < 1) return false; u.where = "free"; return true; },
+    /** `away` is how far the nozzle's tip is from each nostril, meters: { right, left }. */
+    aim(i, away) {
+      const u = at(i, "free");
+      if (!u) return null;
+      if (u.in && away[u.in] > OUT_M) u.in = null;
+      u.in ??= ["right", "left"].find((n) => away[n] <= IN_M) ?? null;
+      return u.in;
+    },
+    /** The thumb on the plunger. Null when there is no loaded sprayer in the hand to press. */
+    press(i) {
+      const u = at(i, "free");
+      if (!u || u.spent) return null;
+      u.spent = true;
+      return { inside: !!u.in, target: u.in, mg: u.in ? NALOXONE.doseMg : 0 };
+    },
+    /** A sprayer that has been fired can be let go of for good. */
+    discard(i) { const u = at(i, "free"); if (!u?.spent) return false; u.where = "gone"; u.in = null; return true; },
+    get boxEmpty() { return state.units.every((u) => u.where !== "box"); },
+    get used() { return state.units.every((u) => u.where === "gone"); },
+  };
+}

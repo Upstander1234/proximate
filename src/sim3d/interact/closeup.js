@@ -193,13 +193,41 @@ export function skinTone(patient) {
   return tones.get(texture);
 }
 
+const noses = new WeakMap();
+/**
+ * Where the drawn nose tip is, in the head's own frame. The posed skin can sit a couple of
+ * centimeters off the head joint, so it is read off the skin's vertices: once as a close-up opens,
+ * and kept for faceFrame. The model's measured point if there is no skin to read.
+ */
+export function readNose(patient) {
+  const head = patient.joints.Head; head.computeWorldMatrix(true);
+  const [, ny, nz] = patient.face?.nose ?? [0, 0.034, 0.104];
+  const inverse = head.getWorldMatrix().clone().invert(), world = new Vector3(), local = new Vector3();
+  let tip = null;
+  for (const mesh of patient.root?.getChildMeshes?.(false) ?? []) {
+    if (!mesh.isEnabled() || !/skin/i.test(mesh.material?.name ?? "")) continue;
+    const data = mesh.getPositionData?.(true, true);
+    if (!data) continue;
+    const m = mesh.computeWorldMatrix(true);
+    for (let i = 0; i < data.length; i += 3) {
+      Vector3.TransformCoordinatesFromFloatsToRef(data[i], data[i + 1], data[i + 2], m, world);
+      Vector3.TransformCoordinatesToRef(world, inverse, local);
+      if (Math.abs(local.x) > 0.04 || Math.abs(local.y - ny) > 0.025 || local.z < nz - 0.03 || local.z > nz + 0.02) continue;
+      if (!tip || local.z > tip[2]) tip = [local.x, local.y, local.z];
+    }
+  }
+  tip ??= [0, ny, nz];
+  noses.set(patient, tip);
+  return tip;
+}
+
 /** The face in world space: the mouth, and which way is up the face and out of it. */
 export function faceFrame(patient) {
   const head = patient.joints.Head; head.computeWorldMatrix(true);
   const m = head.getWorldMatrix();
-  const [, ny, nz] = patient.face?.nose ?? [0, 0.034, 0.104];
-  const dir = (x, y, z) => Vector3.TransformNormal(V(x, y, z), m).normalize();
-  return { mouth: Vector3.TransformCoordinates(V(0, ny - 0.038, nz - 0.012), m), up: dir(0, 1, 0), out: dir(0, 0, 1) };
+  const [x, y, z] = noses.get(patient) ?? [0, ...(patient.face?.nose ?? [0, 0.034, 0.104]).slice(1)];
+  const dir = (dx, dy, dz) => Vector3.TransformNormal(V(dx, dy, dz), m).normalize();
+  return { mouth: Vector3.TransformCoordinates(V(x, y - 0.038, z - 0.012), m), up: dir(0, 1, 0), out: dir(0, 0, 1) };
 }
 
 /** World position of one of the patient's joints. */

@@ -38,7 +38,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Gloves, rouse, look, pupils, head tilt and jaw thrust.
 - Bag-mask with a held seal and a second rescuer. Over-bagging fills the stomach.
 - Suction, airway adjuncts (with lubricating the nasal one), oxygen with a spare cylinder and the one in the ambulance.
-- Intranasal naloxone worked by hand, manual blood pressure, fingerstick glucose.
+- Intranasal naloxone by hand with interaction circles, in any order: open or shut the carton, take out either of its two sprays, peel the foil (a sealed card holds its sprayer in), bring the nozzle to either nostril or miss, and press the plunger at any time it is out. A spray fired anywhere else is wasted.
+- Manual blood pressure and fingerstick glucose by hand.
 - Epinephrine auto-injector by hand with interaction circles: pull the blue cap, turn it either way up, jab it into the outer thigh or put a thumb on the orange end, in any order. Cap on or wrong end down it does not fire, a thumb on the end takes the dose, and pulling out early gives part of it.
 - Nitroglycerin spray by hand with interaction circles on the canister: take the cap off or put it back, press the button, carry, tip and turn it, in any order. It sprays wherever it points: unprimed it gives part of a dose, tipped over nothing, and a shut mouth gets none. The call review says if you had no blood pressure or had not asked about erectile dysfunction drugs.
 - Aspirin by hand with interaction circles on the drug box's bottles: twist a cap off or put it back, carry and tip a bottle, carry the handful or one tablet to the mouth, in any order. Tablets poured beside your palm are spilled, someone not awake does not swallow, and telling them to chew counts before or after. Wrong bottles, too few tablets and tablets swallowed whole go on the record.
