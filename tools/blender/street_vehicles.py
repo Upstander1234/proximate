@@ -1,4 +1,4 @@
-# Street vehicles at real size: four civilian cars, the patrol car, the pumper, the aerial,
+# Street vehicles at real size: four civilian cars, two more for the dealer's floor, the patrol car, the pumper, the aerial,
 # the heavy rescue, the water tender, the hazmat unit and the brush truck.
 # Spec: src/assets/vehicles/street_vehicles.md
 #   python3 tools/blender/street_vehicles.py [name ...] [--preview DIR]     (pip bpy)
@@ -280,6 +280,36 @@ def pickup_spec():
         "cabin": [(-1.28, 0.0, 0.85), (-0.72, 1.86, 0.75), (0.2, 1.90, 0.76), (0.72, 1.86, 0.76), (0.86, 0.0, 0.84)],
         "pillars": [-0.14], "doors": (-1.20, -0.18, 0.72), "bed": (0.98, 2.68), "tail_h": 0.40, "spokes": 6,
     }
+
+
+def hatch_spec():
+    """A 2009 small five-door hatchback: the dealer's cheap used car."""
+    return {
+        "len": 4.1, "w": 1.7, "wheel_r": 0.31, "axles": (-1.28, 1.26),
+        "floor": [(-2.05, 0.30), (-1.7, 0.18), (1.7, 0.18), (2.05, 0.36)],
+        "top": [(-2.05, 0.66), (-1.9, 0.77), (-1.35, 0.88), (-0.85, 0.95), (0.4, 0.98), (1.6, 1.02), (2.05, 0.98)],
+        "plan": [(-2.05, 0.80), (-1.85, 0.92), (-1.4, 0.99), (0.0, 1.0), (1.6, 0.98), (2.05, 0.88)],
+        "cabin": [(-0.90, 0.0, 0.80), (-0.22, 1.45, 0.70), (0.5, 1.52, 0.72), (1.55, 1.46, 0.70), (2.0, 0.0, 0.80)],
+        "pillars": [0.2, 1.1], "doors": (-0.85, 0.15, 1.05),
+    }
+
+
+def crossover_spec():
+    """A new compact crossover, the dealer's new car."""
+    return {
+        "len": 4.4, "w": 1.82, "wheel_r": 0.35, "axles": (-1.36, 1.32), "rocker": "trim", "flare": 0.05,
+        "floor": [(-2.2, 0.36), (-1.8, 0.23), (1.8, 0.23), (2.2, 0.42)],
+        "top": [(-2.2, 0.76), (-2.04, 0.89), (-1.45, 0.99), (-0.9, 1.06), (0.4, 1.08), (1.7, 1.10), (2.2, 1.05)],
+        "plan": [(-2.2, 0.83), (-2.0, 0.93), (-1.5, 0.99), (0.0, 1.0), (1.7, 0.98), (2.2, 0.90)],
+        "cabin": [(-0.90, 0.0, 0.82), (-0.26, 1.54, 0.72), (0.6, 1.60, 0.73), (1.66, 1.53, 0.70), (2.14, 0.0, 0.80)],
+        "pillars": [0.18, 1.2], "doors": (-0.85, 0.14, 1.1), "spokes": 6,
+    }
+
+
+def painted(color, spec):
+    """A civilian car in its own body color (materials() resets the paint for the next model)."""
+    M["paint"] = material("Paint_Color", color, rough=0.22, metal=0.3)
+    return build_car(spec)
 
 
 def police_interior(floor):
@@ -1028,6 +1058,8 @@ VEHICLES = {
     "suv": lambda: build_car(suv_spec()),
     "suv2": lambda: build_car(van_spec()),
     "truck": lambda: build_car(pickup_spec()),
+    "hatch": lambda: painted("#8E342E", hatch_spec()),
+    "crossover": lambda: painted("#2F5F92", crossover_spec()),
     "police": police_parts,
     "engine": engine_parts,
     "ladder": ladder_parts,

@@ -77,7 +77,7 @@ export async function buildGarage(stage) {
         }
         const spec = SHOWROOM_CARS[id];
         if (!spec) return null;
-        const car = await model(`/models/vehicles/${spec.file}.glb`, [CAR_X, 0, CAR_Z], spec.size, { recolor: spec.recolor });
+        const car = await model(`/models/vehicles/${spec.file}.glb`, [CAR_X, 0, CAR_Z], null);
         return car && pickable(car, "car");
       })());
     }

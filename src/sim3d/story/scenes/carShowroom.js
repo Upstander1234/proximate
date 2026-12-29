@@ -5,11 +5,11 @@ import { DynamicTexture, MeshBuilder, MirrorTexture, Plane, StandardMaterial, Te
 import { VEHICLES } from "../../../campaign/transport.js";
 
 const W = 18, D = 13, H = 4.5;
-// Width, height, length in meters: a 2009 small hatchback, a compact sedan, a new compact crossover.
+// nw_* models (tools/blender/street_vehicles.py), built to real size so they load unscaled.
 export const SHOWROOM_CARS = {
-  beater: { file: "suv", size: [1.7, 1.52, 4.1], x: -4.1 },
-  sedan: { file: "sedan", size: [1.78, 1.46, 4.63], x: 0 },
-  compact: { file: "suv2", size: [1.82, 1.55, 4.4], x: 4.1, recolor: { "body dark purple": "#4f7fb0" } },
+  beater: { file: "nw_hatch", x: -4.1 },
+  sedan: { file: "nw_sedan", x: 0 },
+  compact: { file: "nw_crossover", x: 4.1 },
 };
 const CAR_Z = 0.6, CAR_YAW = Math.PI * 0.82;
 const OVERVIEW = { target: [0, 0.8, 1], beta: 1.3, radius: 10.4 };
@@ -79,7 +79,7 @@ export async function buildShowroom(stage) {
 
   const stands = {};
   const cars = Object.entries(SHOWROOM_CARS).map(async ([id, spec]) => {
-    const car = await model(`/models/vehicles/${spec.file}.glb`, [spec.x, 0, CAR_Z], spec.size, { rotY: CAR_YAW, recolor: spec.recolor });
+    const car = await model(`/models/vehicles/${spec.file}.glb`, [spec.x, 0, CAR_Z], null, { rotY: CAR_YAW });
     if (!car) return;
     pickable(car, id);
     mirror.renderList.push(...car.getChildMeshes());

@@ -1,6 +1,6 @@
 # Zero-To-Hero story scene: the car dealership showroom (2D screen public/assets/backgrounds/life/dealership.jpg).
 #   blender -b -P tools/blender/story_dealership.py -- [--preview out.png]
-# Writes public/models/story/dealership.glb. Real dimensions: sedans 4.8 x 1.85 x 1.45 m on 0.65 m wheels, showroom 14 x 10 x 4.2 m,
+# Writes public/models/story/dealership.glb. Real dimensions: the nw_sedan and nw_crossover street models, showroom 14 x 10 x 4.2 m,
 # glass wall 3.5 m, sales desk 1.6 m long at 1.05 m, balloons 0.3 m.
 import math
 import os
@@ -9,7 +9,7 @@ import sys
 import bpy
 
 sys.path.insert(0, os.path.dirname(__file__))
-from story_common import PREVIEW, polyhaven, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, ring, shell  # noqa: E402
+from story_common import PREVIEW, polyhaven, box, cam_marker, cyl, export, join, mats, out_path, preview, reset_scene, shell  # noqa: E402
 
 reset_scene()
 W, D, H = 14.0, 10.0, 4.2
@@ -30,31 +30,18 @@ parts.append(box("WallLeftTop", -W / 2 - 0.1, -W / 2, 0, D, 3.6, H, m["wall"], 0
 parts.append(box("WallLeftNear", -W / 2 - 0.1, -W / 2, 0, 0.5, 0, H, m["wall"], 0))
 
 
-def sedan(tag, x, y, yaw):
-    """Body 4.8 m along the car's own y axis, cabin, glass, four 0.65 m wheels; the whole car rotated by yaw about z at (x, y)."""
-    objs = []
-    def b(name, x0, x1, y0, y1, z0, z1, mat, bev=0.05):
-        objs.append(box(f"{tag}{name}", x0, x1, y0, y1, z0, z1, mat, bev))
-    b("Body", -0.8, 0.8, -2.4, 2.4, 0.45, 0.98, m["pearl"], 0.12)
-    b("Cabin", -0.7, 0.7, -1.2, 0.9, 0.98, 1.45, m["pearl"], 0.15)
-    b("Glass", -0.72, 0.72, -1.0, 0.75, 1.02, 1.4, m["wglass"], 0.1)
-    b("Bumper", -0.88, 0.88, 2.3, 2.46, 0.3, 0.6, m["dark"], 0.04)
-    b("BumperB", -0.88, 0.88, -2.46, -2.3, 0.3, 0.6, m["dark"], 0.04)
-    for k, (wx, wy) in enumerate(((-0.88, -1.55), (0.88, -1.55), (-0.88, 1.55), (0.88, 1.55))):
-        objs.append(ring(f"{tag}Tire{k}", wx, wy, 0.325, 0.28, 0.1, m["tire"]))
-        objs.append(cyl(f"{tag}Rim{k}", wx, wy, 0.2, 0.45, 0.2, m["rim"], 12))
-        objs[-1].rotation_euler = (0, math.radians(90), 0)
-    car = join(f"{tag}Car", objs)
-    bpy.context.scene.cursor.location = (0, 0, 0)
-    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")   # join leaves the origin at the first part; pivot at the floor so z stays put
+def parked(tag, name, x, y, yaw):
+    """A real-size street car (public/models/vehicles/nw_<name>.glb) turned by yaw about z at (x, y)."""
+    bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(__file__), "..", "..", "public", "models", "vehicles", f"nw_{name}.glb"))
+    car = bpy.context.selected_objects[0]
+    car.name = f"{tag}Car"
+    car.rotation_mode = "XYZ"
     car.rotation_euler = (0, 0, yaw)
     car.location = (x, y, 0)
     return car
 
 
-
-# the cars stay our own blockout until the vehicle thread's realistic sedan lands in public/models/vehicles (the Kenney sedan there is a stylized toy next to this room)
-cars = [sedan("CarA", -3.8, 4.6, math.radians(-25)), sedan("CarB", 1.2, 5.4, math.radians(205 - 180 + 20))]
+cars = [parked("CarA", "sedan", -3.8, 4.6, math.radians(-25)), parked("CarB", "crossover", 1.2, 5.4, math.radians(45))]
 # sales desk with monitor and plant on the right wall, a counter beyond
 parts.append(box("DeskBody", 3.5, 5.1, 8.0, 8.6, 0, 1.05, m["wood"], 0.01))
 parts.append(box("DeskTop", 3.45, 5.15, 7.95, 8.65, 1.05, 1.08, m["frame"], 0))
