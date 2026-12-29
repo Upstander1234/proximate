@@ -16,13 +16,6 @@ const embedRequest = () => {
 };
 const EMBED = embedRequest();
 
-// The site is the 3D game. `?2d` on the web address opens the old 2D game, for what 3D
-// does not have yet (WISHLIST.md).
-const classicRequest = () => {
-  try { return new URLSearchParams(location.search).has("2d"); } catch { return false; }
-};
-const CLASSIC = classicRequest();
-
 export default function RootApp() {
   return EMBED ? <App call3d={EMBED} /> : <Root />;
 }
@@ -30,8 +23,7 @@ export default function RootApp() {
 function Root() {
   // ?onscene (a test shortcut, sim3d/call/onScene.js) goes straight to a 3D call. Leaving 3D ends it.
   const [onScene, setOnScene] = useState(() => new URLSearchParams(location.search).has("onscene"));
-  const [mode, setMode] = useState(CLASSIC && !onScene ? "game" : "3d"); // "game" (2D) | "education" | "3d"
-  const [story3d, setStory3d] = useState(null); // a 2D story handed to 3D ("Continue in 3D")
+  const [mode, setMode] = useState("3d"); // "education" | "3d"
   const [user, setUser] = useState(null);
   const [showAuth, setShowAuth] = useState(false);
 
@@ -41,16 +33,12 @@ function Root() {
     return () => unsub();
   }, []);
 
-  const leave3d = (next) => { setStory3d(null); setOnScene(false); setMode(next); };
-  if (mode === "game") {
-    return <App onHome={() => setMode("3d")}
-      onOpen3d={(story) => { setStory3d(story); setMode("3d"); }} />;
-  }
+  const leave3d = (next) => { setOnScene(false); setMode(next); };
   if (mode === "education") return <EducationApp onExit={() => setMode("3d")} />;
   if (showAuth) return <SignIn onDone={() => setShowAuth(false)} />;
   return (
     <Suspense fallback={<div className="px-home min-h-screen p-8"><p className="px-tag">Loading...</p></div>}>
-      <StartMenu3d startStory={story3d} startShift={onScene}
+      <StartMenu3d startShift={onScene}
         account={<AccountBar user={user} onShowAuth={() => setShowAuth(true)} />}
         onStudy={() => leave3d("education")} />
     </Suspense>

@@ -24,7 +24,7 @@ Which list an item sits in is an estimate.
 ## First: finish the move to 3D
 
 Ahead of everything else: every 2D element is replaced by 3D and then removed. What is still
-2D is listed under "Still borrowed from the 2D game" and "Only the 2D game has" below.
+2D is listed under "Still borrowed from the 2D game" below.
 
 ## Already lined up
 
@@ -127,9 +127,6 @@ Ahead of everything else: every 2D element is replaced by 3D and then removed. W
 ### Still borrowed from the 2D game (needed before 2D can be deleted)
 - Story screens with no 3D scene of their own run the 2D game over the city: most minigames, shops, job and course boards and the week and town panels. No flat art of people or places shows there in 3D, but the maps, the blood pressure cuff minigame and the equipment pictures on a 2D call screen are still drawn flat.
 - "Full controls" (K) on a picked Medical Education Mode case is the 2D game in a frame, and it owns the patient and steps the physiology.
-
-### Only the 2D game has (open it with `?2d` on the web address)
-- Saves for 2D shifts.
 
 ### 2D game and classic story mode (being replaced by 3D)
 

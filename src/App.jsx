@@ -16,7 +16,6 @@ import { STOCK_ITEMS, CONSUMES_STOCK, STOCK_CATEGORIES, CATEGORY_LABEL, maxCapac
 import { DRUG_CATEGORIES, PROC_CATEGORIES, drugCategoryOf, procCategoryOf } from "./data/categories.js";
 import { SCEN } from "./data/scenarios.js";
 import LifeHub from "./campaign/LifeHub.jsx";
-import StoryTitle from "./campaign/StoryTitle.jsx";
 import DifficultyPick from "./campaign/DifficultyPick.jsx";
 import { setDifficulty as setLifeDifficulty0 } from "./campaign/content/difficulty.js";
 import { newLife, finishCallShift, finishLifeCall, JOBS as LIFE_JOBS, PATHS as LIFE_PATHS } from "./campaign/life.js";
@@ -40,14 +39,14 @@ import { CLOTH_LOCK, REGION_LABEL, lockedRegions, initialExposure, initialShoes 
 import { LIB, PROC_ACTS, bpMinigameSite, bpAttemptsKey, bpMinigamePat, manualBpResult, debriefVitalRows, shownSandboxBands,
   OVERVIEW_LOG_KINDS, zthMishap } from "./actions.js";
 import { ankleFindingVisible, iceOffered } from "./campaign/ankle.js";
-import { zthStart, chooseLifePath, beginReflection, answerReflection, beginOpenWeek } from "./campaign/zthStart.js";
+import { chooseLifePath, beginReflection, answerReflection, beginOpenWeek } from "./campaign/zthStart.js";
 import { EXIT_PHASES } from "./sim3d/story/keys.js";
 import { MODES, genUnits, myVehicle, seatsFor, totalSeatsFor, topLevel, blsAmbulance, KINDS, VEHICLE_KIND_ORDER, DEFAULT_ALLOWED,
   DEPARTMENT_ORDER, DEPARTMENT_KINDS, DEFAULT_ALLOWED_DEPARTMENTS, effectiveAllowedKinds, toAllowedSet, KIND_LEVELS, KIND_MIN_LEVEL_N, bagsForVehicle,
   failChance, effectiveCrewMorale, randRange,
   rollSceneRank,
-  RECRUIT_BUDGET, recruitCost, genCandidatePool, genHospitalStaff, genPersonStats } from "./fleet.js";
-import { listSaves, newSaveId, writeSave, loadSave, deleteSave, exportSave, importSaveText } from "./saves.js";
+  RECRUIT_BUDGET, recruitCost, genPersonStats } from "./fleet.js";
+import { writeSave } from "./saves.js";
 import { BACKGROUNDS, portraitFor, onImgError, AUDIO, vehicleArt, MODE_ART, EVENT_ART,
   playerPortraitLayers, jasonSpritePath, ICON_ART, realArt } from "./assets.js";
 import { DOWNTIME_EVENTS, rollDowntimeEvent } from "./downtimeEvents.js";
@@ -110,18 +109,9 @@ import { MAPS, mapFor } from "./data/maps.js";
 import { mulberry32, pickIncidentBuilding, pickPointOnStreet, shortestPath, nearestStation, describeIncidentLocation } from "./mapGraph.js";
 import CityMap from "./components/CityMap.jsx";
 import DispatchUpdate from "./components/DispatchUpdate.jsx";
-import { useCoop, randomRoomCode, COOP_MAX_PEERS } from "./coop.js";
 
-// Baked in at build time for an itch.io (or any static-hosted) build via a
-// .env file's VITE_COOP_RELAY_URL — see docs/itch_deploy.md. Falls back to
-// the same-machine relay default so local `npm run dev` + `npm run
-// coop-server` still works unconfigured, exactly as before.
-const DEFAULT_COOP_URL = import.meta.env.VITE_COOP_RELAY_URL || "ws://localhost:8787";
 
 import Shell from "./components/Shell.jsx";
-import BootScreen from "./components/BootScreen.jsx";
-import CreditsScreen from "./components/CreditsScreen.jsx";
-import { CREDITS_SEEN_KEY } from "./credits.js";
 import AccessMinigame from "./components/AccessMinigame.jsx";
 import AirwayMinigame from "./components/AirwayMinigame.jsx";
 import CricMinigame from "./components/CricMinigame.jsx";
@@ -1355,7 +1345,7 @@ const call3dState=({level,scen})=>{const k=LEVELS[level]?level:"paramedic";
     exposed:initialExposure(sc.clothing),shoesOff:initialShoes(sc.clothing)});};
 
 // `embed`: the 3D story's screens (sim3d/story/StoryScreens.jsx) run this component on their own save.
-export default function App({onHome,onOpen3d,embed,call3d=null}={}){
+export default function App({embed,call3d=null}={}){
   useAvatarVersion(); // engine avatars swap in when their GPU render finishes
   const [g,setG]=useState(()=>call3d?call3dState(call3d):embed?{...blank(),...embed.state}:blank());
   useEffect(()=>{embed?.onState(g);if(embed&&EXIT_PHASES.has(g.phase)) embed.onExit();},[g]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1417,7 +1407,6 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     return ()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};
   },[audioUnlocked]);
   useBackgroundMusic(g.phase,g.muted,(g.musicVolume??1)*0.5,audioUnlocked);
-  useCoop(g.coop,g,setG);
   // F4: the between-call skill-check minigame. UI-only local state (position
   // of the moving marker and whether it's running) — the OUTCOME (the speed
   // boost) is what persists, onto g.speedBoost, not this.
@@ -1442,9 +1431,6 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
   const [mapView,setMapView]=useState(false);
   // Free Explore (temporary, dev-facing) — which map id the player picked
   // to walk around; UI-only, same footing as mapView, no save/CARRY needed.
-  // Credits are the very first screen of a fresh session, once; afterwards they
-  // live behind the title screen's Credits button (phase "credits").
-  const [firstCredits,setFirstCredits]=useState(()=>{try{return !call3d&&!embed&&!localStorage.getItem(CREDITS_SEEN_KEY);}catch{return true;}});
   // Tester-gate password field — UI-only, never persisted.
     // Which case is currently highlighted in each organ system's dropdown on
   // the Sandbox case-picker (g.phase==="cat") — keyed by system name, reset
@@ -1541,20 +1527,8 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
     });
     return [...seen.values()].map(toks=>toks.join("/"));
   };
-  // F4: the FIRST time this browser ever clicks "Go on shift," show the
-  // liability disclaimer before proceeding — a flag in localStorage (not a
-  // save field) since it's about the person at the keyboard having seen it
-  // once, not about any one save profile.
+  // The liability notice a story shows, under the same key as the 3D menu's (sim3d/menu/frontDoor.js).
   const DISCLAIMER_KEY="proximate_disclaimer_seen";
-  const goOnShiftPhase=()=>{try{if(localStorage.getItem(DISCLAIMER_KEY)) return "saves";}catch{/* storage unavailable */} return "disclaimer";};
-  // 2026-12-01: the tester password gate and the Master of Your Scope mode were removed. Career starts
-  // Zero-To-Hero for a new save; a save that already has a learning mode (old Master of Your Scope saves
-  // included) goes on to its own setup as before.
-  const goGmode=(mode)=>setG(s=>{
-    if(mode==="coop") return {...s,phase:"coopSetup"};
-    if(mode!=="career") return s;
-    return s.learningMode?{...s,gmode:"career",phase:"level"}:zthStart(s);
-  });
   // F3: continuous monitoring cannot come from thin air — a crew member can
   // only run the LIVE "Monitor vitals" task once at least one device that
   // actually produces a continuous reading (pulse ox, BP cuff, ECG leads) is
@@ -3794,56 +3768,9 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
      progress bar, and how the AI panel's progress is genuinely wired to
      LocalLLMProvider via dialogueManager's getLocalAiState()/
      subscribeLocalAiProgress()/preloadLocalAi(). ═══ */
-  if(g.phase==="boot"&&firstCredits) return <CreditsScreen firstRun onDone={()=>{try{localStorage.setItem(CREDITS_SEEN_KEY,"1");}catch{/* storage unavailable */} setFirstCredits(false);}}/>;
-  if(g.phase==="credits") return <CreditsScreen onDone={()=>setG(s=>({...s,phase:"title"}))}/>;
-  if(g.phase==="boot") return <BootScreen g={g} setG={setG}/>;
-
-  /* ═══ TITLE ═══ */
-  if(g.phase==="title") return (<Shell g={g} setG={setG} css={css}>
-    <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",textAlign:"center",minHeight:"calc(100dvh - 48px)",
-        position:"relative",backgroundImage:`linear-gradient(${C.bg}ee, ${C.bg}ee), url(${BACKGROUNDS.stationDusk})`,
-        backgroundSize:"cover",backgroundPosition:"center",borderRadius:8}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:"clamp(24px,7.5vw,46px)",letterSpacing:".44em",paddingLeft:".44em"}}>PROXIMATE</div>
-      <div className="f2" style={{width:130,height:1,background:C.line,margin:"24px 0"}}/>
-      <div className="f2" style={{fontSize:14.5,color:C.dim,maxWidth:470,lineHeight:1.85}}>
-        Nobody is going to tell you what is wrong.<br/>
-        Everything you want to know costs time you do not have.<br/>
-        And when the physician gives you the wrong order,<br/>
-        you can only refuse it with what you went and found.
-      </div>
-      <div className="f3" style={{fontFamily:MONO,fontSize:10,letterSpacing:".2em",color:C.faint,marginTop:32}}>
-        A PREHOSPITAL REASONING SIMULATOR
-      </div>
-      <div className="f4" style={{display:"flex",gap:12,marginTop:40,flexWrap:"wrap",justifyContent:"center"}}>
-        <button onClick={()=>setG(s=>({...s,phase:"credits"}))} className="px-7 py-3 rounded"
-          style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.text,fontSize:14}}>Credits</button>
-        <button onClick={()=>setG(s=>({...s,phase:goOnShiftPhase()}))} className="px-7 py-3 rounded"
-          style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>▲ Go on shift</button>
-        <button onClick={()=>setG(s=>({...s,phase:"storyTitle"}))} className="px-7 py-3 rounded"
-          style={{background:"#1A1510",border:`1px solid ${C.amber}`,color:C.amber,fontSize:14}}>★ Story Mode: Zero-To-Hero</button>
-      </div>
-      {onHome&&<button onClick={onHome} className="mt-3"
-        style={{background:"none",border:"none",color:C.faint,fontSize:11,fontFamily:MONO,letterSpacing:".08em",cursor:"pointer"}}>
-        ← Back to main menu</button>}
-    </div></Shell>);
-
-  /* ═══ STORY TITLE — Zero-To-Hero's own main menu (campaign/StoryTitle.jsx). New Story makes a save and goes
-     straight into the campaign (liability notice, then the life-path choice); Continue resumes a saved story. ═══ */
-  if(g.phase==="storyTitle"){
-    const onNew=()=>{
-      const id=newSaveId();
-      const fresh=zthStart({...blank(),saveId:id,saveName:"Zero-To-Hero",playerFirst:"",playerLast:"",
-        candidatePool:genCandidatePool(),hospitalStaff:genHospitalStaff()});
-      const st={...fresh,phase:goOnShiftPhase()==="saves"?"lifePathPick":"disclaimer",afterDisclaimer:"lifePathPick"};
-      writeSave(id,st,{name:st.saveName,gmode:"career",level:st.level,careerIdx:0});
-      setG(()=>st);};
-    const onContinue=(id)=>{const st=loadSave(id); if(!st){alert("Couldn't read that save.");return;}
-      const merged={...blank(),...st};
-      const gone=["learningMode","testerGate","faq","tut"].includes(merged.phase);   // removed screens
-      const resume=merged.phase==="shiftSummary"?"shiftSummary":merged.life?"life":gone?"gmodePick":(MENU_PHASES.has(merged.phase)||/^(campaign|lifePath)/.test(merged.phase||"")?merged.phase:"station");
-      setG(()=>({...merged,phase:resume}));};
-    return (<Shell g={g} setG={setG} css={css}><StoryTitle onNew={onNew} onContinue={onContinue} onContinue3d={onOpen3d?(id)=>onOpen3d({saveId:id}):null} onBack={()=>setG(s=>({...s,phase:"title"}))}/></Shell>);
-  }
+  // The menus are the 3D start menu's (sim3d/StartMenu3d.jsx). A story screen that asks for one of
+  // these phases is leaving the story: the effect above calls embed.onExit().
+  if(EXIT_PHASES.has(g.phase)) return null;
 
   /* ═══ LIABILITY DISCLAIMER — shown before the very first shift this browser
      has ever run, AND every time a new save is created (F18: it was previously
@@ -3865,219 +3792,6 @@ export default function App({onHome,onOpen3d,embed,call3d=null}={}){
       <button onClick={()=>{try{localStorage.setItem(DISCLAIMER_KEY,"1");}catch{/* storage unavailable */} setG(s=>({...s,phase:s.afterDisclaimer||"saves",afterDisclaimer:null}));}}
         className="px-7 py-3 rounded mt-6" style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>
         I understand, continue</button>
-    </div></Shell>);
-  }
-
-  /* ═══ SAVES — slot select, load, delete, export/import ═══ */
-  if(g.phase==="saves"){
-    const saves=listSaves();
-    const doImport=(e)=>{const f=e.target.files?.[0]; if(!f) return;
-      const r=new FileReader();
-      r.onload=()=>{const id=importSaveText(String(r.result||""));
-        if(!id) alert("That file isn't a Proximate save."); else setG(s=>({...s}));};
-      r.readAsText(f); e.target.value="";};
-    const doContinue=(id)=>{const st=loadSave(id); if(!st){alert("Couldn't read that save.");return;}
-      const merged={...blank(),...st};
-      const setupDone=!!(merged.level&&merged.myVeh&&merged.department&&merged.gmode);
-      if(!setupDone){setG(()=>merged);return;}
-      // A Zero-To-Hero life save resumes in the open week at LifeHub, where
-      // any started shift (startableShift) still awaits — never at the
-      // career station screen, which a life save has no use for.
-      // A career shift that had already run its full queue of calls (its
-      // last autosave landed on shiftSummary) must NOT be dumped back into
-      // "station" — station's "Get the call" would then index past the end
-      // of an exhausted career queue and crash. Send it back to the
-      // shift-summary screen instead; anything else resumes at the station.
-      const exhausted=merged.gmode==="career"&&merged.career&&merged.career.idx>=(merged.career.queue?.length??0);
-      setG(()=>({...merged,phase:merged.life?"life":exhausted?"shiftSummary":"station"}));};
-    const doDelete=(id)=>{if(!window.confirm("Delete this save? This cannot be undone.")) return;
-      deleteSave(id); setG(s=>({...s}));};
-    return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:680,margin:"0 auto",paddingTop:24}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        SAVES<BackBtn toPhase="title" setG={setG}/></div>
-      <div className="f1" style={{fontSize:12.5,color:C.faint,marginTop:8,lineHeight:1.6}}>
-        Saved to this browser. Autosaves before and after every call. Export a save if you want a copy that survives clearing your browser data.</div>
-      <div className="f2 flex gap-2 flex-wrap mt-4">
-        <button onClick={()=>setG(s=>({...s,phase:goOnShiftPhase()==="saves"?"namesave":"disclaimer",afterDisclaimer:"namesave",saveName:"",playerFirst:"",playerLast:"",playerGender:"",playerPronouns:""}))} className="px-5 py-3 rounded"
-          style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13.5}}>+ New save</button>
-        <label className="px-5 py-3 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:13.5,cursor:"pointer"}}>
-          Import save…<input type="file" accept="application/json" onChange={doImport} style={{display:"none"}}/></label>
-      </div>
-      <div className="f2 flex flex-col gap-2 mt-6">
-        {saves.length===0&&<div style={{fontSize:13,color:C.faint,padding:"18px 0"}}>No saves yet. Start a new one above.</div>}
-        {saves.map(sv=>(<div key={sv.id} className="p-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`}}>
-          <div className="flex justify-between items-baseline flex-wrap gap-2">
-            <div>
-              <div style={{fontSize:14.5,fontWeight:600}}>{sv.name||"Unnamed save"}</div>
-              <div style={{fontFamily:MONO,fontSize:10,color:C.dim,marginTop:2}}>
-                {/* F17 step 3 randomized shift length to 3-7 calls (shiftLen) — the
-                    saves list's "/5" was left over from when every shift was exactly
-                    5 calls, and is now just wrong for any save with a different length. */}
-                {sv.gmode==="career"?`CAREER · call ${(sv.careerIdx??0)+1}`:sv.gmode==="sandbox"?"SANDBOX":"NOT STARTED"}
-                {sv.level!=null&&LEVELS[sv.level]?` · ${LEVELS[sv.level].name}`:""}
-                {" · "}{new Date(sv.updatedAt).toLocaleString()}</div>
-            </div>
-            <div className="flex gap-2">
-              <button onClick={()=>doContinue(sv.id)} className="px-3 py-1.5 rounded"
-                style={{background:"#101C18",border:`1px solid ${C.hr}`,color:C.hr,fontSize:12}}>Continue</button>
-              <button onClick={()=>exportSave(sv.id)} className="px-3 py-1.5 rounded"
-                style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:12}}>Export</button>
-              <button onClick={()=>doDelete(sv.id)} className="px-3 py-1.5 rounded"
-                style={{background:"transparent",border:`1px solid ${C.faint}`,color:C.faint,fontSize:12}}>Delete</button>
-            </div>
-          </div>
-        </div>))}
-      </div>
-    </div></Shell>);
-  }
-
-  if(g.phase==="namesave"){
-    const nm=g.saveName||"";
-    const pfirst=g.playerFirst??"", plast=g.playerLast??"";
-    const fullName=`${pfirst} ${plast}`.trim();
-    const begin=()=>{const id=newSaveId();
-      // candidatePool/hospitalStaff used to be rolled by the "loading" phase's
-      // own effect via setG (a synchronous setState-in-effect, flagged by
-      // react-hooks/set-state-in-effect) — seeded directly here instead, at
-      // the one place a fresh save is actually created, since both generators
-      // take no arguments and need nothing from a later phase.
-      const fresh={...blank(),saveId:id,saveName:nm||(fullName||"New save"),
-        playerFirst:pfirst.trim()||"John",playerLast:plast.trim()||"Doe",
-        candidatePool:genCandidatePool(),hospitalStaff:genHospitalStaff(),
-        phase:"loading"};
-      writeSave(id,fresh,{name:fresh.saveName,gmode:null,level:null,careerIdx:0});
-      setG(()=>fresh);};
-    // Gender and pronouns are not asked here: nothing outside the story reads them, and the story asks on its
-    // own character screen (campaignCustomize).
-    const lbl=(t)=>(<div style={{fontFamily:MONO,fontSize:10,letterSpacing:".18em",color:C.dim,marginBottom:6,marginTop:18}}>{t}</div>);
-    const fieldStyle={background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:15,outline:"none"};
-    return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:520,margin:"0 auto",paddingTop:44}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        NEW SAVE<BackBtn toPhase="saves" setG={setG}/></div>
-
-      {lbl("YOUR NAME")}
-      <div style={{display:"flex",gap:8}}>
-        <input autoFocus value={pfirst} onChange={(e)=>setG(s=>({...s,playerFirst:e.target.value}))}
-          placeholder="First" maxLength={24}
-          className="f1 px-4 py-3 rounded" style={{...fieldStyle,flex:1}}/>
-        <input value={plast} onChange={(e)=>setG(s=>({...s,playerLast:e.target.value}))}
-          placeholder="Last" maxLength={24}
-          className="f1 px-4 py-3 rounded" style={{...fieldStyle,flex:1}}/>
-      </div>
-
-      {lbl("SAVE LABEL (OPTIONAL)")}
-      <input value={nm} onChange={(e)=>setG(s=>({...s,saveName:e.target.value}))}
-        placeholder={`e.g. Medic 12, ${pfirst.trim()||"Alex"}`} maxLength={40}
-        onKeyDown={(e)=>{if(e.key==="Enter") begin();}}
-        className="f1 w-full px-4 py-3 rounded" style={{...fieldStyle,fontSize:14}}/>
-
-      <button onClick={begin} className="f2 px-7 py-3 rounded mt-6"
-        style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>
-        ▲ Start</button>
-    </div></Shell>);
-  }
-
-  /* ═══ LOADING — brief, cosmetic beat while "the world" stands up ═══ */
-  if(g.phase==="loading"){
-    return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:480,margin:"0 auto",paddingTop:130,textAlign:"center"}}>
-      <div style={{fontFamily:MONO,fontSize:11,letterSpacing:".3em",color:C.dim}}>STANDING UP THE WORLD</div>
-      <div style={{fontSize:15,color:C.dim,marginTop:16,lineHeight:1.8}}>
-        Hiring crews. Staffing rigs. Handing out radios.</div>
-      <div style={{fontFamily:MONO,fontSize:24,color:C.amber,marginTop:20}}>···</div>
-    </div></Shell>);
-  }
-
-  /* ═══ SHIFT TYPE — asked right after the save is created ═══ */
-  if(g.phase==="gmodePick"){
-    return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:680,margin:"0 auto",paddingTop:40}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        HOW DO YOU WANT TO WORK<BackBtn toPhase="namesave" setG={setG}/></div>
-      <div className="f2 flex flex-col gap-3 mt-6">
-        <button onClick={()=>setG(s=>({...s,gmode:"sandbox",phase:"level"}))} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`}}>
-          <div style={{fontSize:17,fontWeight:600}}>Medical Education Mode <span style={{fontFamily:MONO,fontSize:10,color:C.faint,fontWeight:400}}>SANDBOX</span></div>
-          <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
-            Run any written scenario on demand, or build your own (pick the condition, the age, the gender) and drop straight into it. No fixed length, no shift summary.</div></button>
-        <button onClick={()=>goGmode("coop")} className="text-left px-5 py-4 rounded" style={{background:C.panelHi,border:`1px solid ${C.line}`}}>
-          <div style={{fontSize:17,fontWeight:600}}>Co-op <span style={{fontFamily:MONO,fontSize:10,color:C.faint}}>UP TO {COOP_MAX_PEERS} PLAYERS</span></div>
-          <div style={{fontSize:12.5,color:C.dim,marginTop:4,lineHeight:1.6}}>
-            Share one call with up to {COOP_MAX_PEERS-1} other people, on your Wi-Fi/LAN or anywhere online, by connecting to the same relay and room code.</div></button>
-      </div>
-    </div></Shell>);
-  }
-
-  /* ═══ CO-OP SETUP — up to COOP_MAX_PEERS players. See src/coop.js and
-     server/coopServer.mjs for the full sync model and its honest limits
-     (whole-state broadcast, last-write-wins with a timestamp-based staleness
-     guard — a shared whiteboard, not a lockstep sim). Once connected, every
-     connected browser mirrors the same `g` (phase included), so whichever
-     one finishes the setup wizard below carries the rest along automatically
-     — no separate "wait for everyone" step needed beyond that.
-     DEFAULT_COOP_URL is baked in at build time (VITE_COOP_RELAY_URL) so an
-     itch.io build can ship pre-pointed at a real, publicly-hosted relay —
-     see docs/itch_deploy.md — while local dev still defaults to the
-     same-machine relay unconfigured. ═══ */
-  if(g.phase==="coopSetup"){
-    const url=g.coop?.url??DEFAULT_COOP_URL;
-    const room=g.coop?.room??randomRoomCode();
-    const name=g.coop?.name??(g.playerFirst||"Player");
-    const status=g.coop?.status;
-    const setField=(k,v)=>setG(s=>({...s,coop:{...(s.coop||{url,room,name}),[k]:v}}));
-    const connect=()=>setG(s=>({...s,coop:{url:s.coop?.url||url,room:s.coop?.room||room,name:s.coop?.name||name,status:"connecting"}}));
-    const disconnect=()=>setG(s=>({...s,coop:null}));
-    const players=g.coop?.players||[];
-    return (<Shell g={g} setG={setG} css={css}><div style={{maxWidth:620,margin:"0 auto",paddingTop:40}}>
-      <div className="f1" style={{fontFamily:MONO,fontSize:11,letterSpacing:".26em",color:C.dim,display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        CO-OP: UP TO {COOP_MAX_PEERS} PLAYERS<button onClick={()=>{disconnect();setG(s=>({...s,phase:"gmodePick"}));}}
-          style={{background:C.panelHi,border:`1px solid ${C.line}`,color:C.dim,fontSize:12,padding:"6px 12px",borderRadius:6,cursor:"pointer",whiteSpace:"nowrap"}}>← Back</button></div>
-      <div style={{fontSize:12.5,color:C.dim,marginTop:12,lineHeight:1.75}}>
-        Everyone connects to the SAME relay address and SAME room code: up to {COOP_MAX_PEERS} people sharing one call.
-        On the same Wi-Fi/LAN, one of you (the host) runs the relay from the project folder: {" "}
-        <code style={{color:C.text}}>npm run coop-server</code>: which prints its own LAN address to use below (NOT
-        "localhost": everyone else's browser needs to reach it over Wi-Fi/LAN).
-        <span style={{display:"block",marginTop:8,color:C.faint}}>Playing from an itch.io page (or anywhere not on the
-        same network) instead needs a relay hosted somewhere with a public address: the field below defaults to
-        whatever this build was configured with. Same-network players also still need to load THIS PAGE from the
-        host's machine: the host should be running <code style={{color:C.text}}>npm run dev</code> and share the
-        "Network:" URL it prints (not the "Local:" one).</span>
-      </div>
-      <div className="f2 mt-6" style={{display:"flex",flexDirection:"column",gap:12}}>
-        <div>
-          <div style={{fontSize:11.5,color:C.dim,marginBottom:6}}>YOUR NAME</div>
-          <input value={name} onChange={(e)=>setField("name",e.target.value)} placeholder="Player" maxLength={24}
-            className="w-full px-4 py-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:14}}/>
-        </div>
-        <div>
-          <div style={{fontSize:11.5,color:C.dim,marginBottom:6}}>RELAY ADDRESS</div>
-          <input value={url} onChange={(e)=>setField("url",e.target.value)} placeholder="wss://your-relay.example.com"
-            className="w-full px-4 py-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:14}}/>
-        </div>
-        <div>
-          <div style={{fontSize:11.5,color:C.dim,marginBottom:6}}>ROOM CODE</div>
-          <input value={room} onChange={(e)=>setField("room",e.target.value.toUpperCase())} placeholder="ECHO42"
-            className="w-full px-4 py-3 rounded" style={{background:C.panel,border:`1px solid ${C.line}`,color:C.text,fontSize:14,letterSpacing:".1em"}}/>
-        </div>
-      </div>
-      {!status&&<button onClick={connect} className="px-8 py-3 rounded mt-6"
-        style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:14}}>▲ Connect</button>}
-      {status&&<div className="mt-6 p-4 rounded" style={{background:C.panel,border:`1px solid ${status==="connected"?C.hr:status==="error"||status==="full"?C.red:C.line}`}}>
-        <div style={{fontFamily:MONO,fontSize:11,color:status==="connected"?C.hr:status==="error"||status==="full"?C.red:C.dim,letterSpacing:".14em"}}>
-          {status==="connecting"?"CONNECTING…":status==="connected"?`CONNECTED: ${g.coop.peers||1} OF ${COOP_MAX_PEERS} IN THE ROOM`
-            :status==="full"?`ROOM FULL: MAX ${COOP_MAX_PEERS} PLAYERS`:status==="disconnected"?"DISCONNECTED":"COULD NOT CONNECT"}</div>
-        {status==="full"&&<div style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.6}}>
-          Try a different room code, or wait for a seat to open up.</div>}
-        {status==="connected"&&<>
-          {players.length>0&&<div style={{fontSize:12.5,color:C.text,marginTop:8,lineHeight:1.6}}>
-            {players.map(p=>p.name).join(", ")}</div>}
-          <div style={{fontSize:12.5,color:C.dim,marginTop:8,lineHeight:1.6}}>
-            Whoever finishes "Who are you today" first, everyone else will follow into the same call automatically.</div>
-        </>}
-        <div className="flex gap-2 mt-4">
-          {status==="connected"&&<button onClick={()=>setG(s=>({...s,gmode:"sandbox",phase:"level"}))} className="px-6 py-2.5 rounded"
-            style={{background:"#16241C",border:`1px solid ${C.hr}`,color:C.hr,fontSize:13}}>Continue →</button>}
-          <button onClick={disconnect} className="px-5 py-2.5 rounded" style={{background:"transparent",border:`1px solid ${C.line}`,color:C.dim,fontSize:13}}>
-            Disconnect</button>
-        </div>
-      </div>}
     </div></Shell>);
   }
 
