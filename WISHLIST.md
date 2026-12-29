@@ -55,7 +55,7 @@ Which list an item sits in is an estimate.
 - Every case now runs in 3D. Children are shown adult size.
 - The pileup's back-seat passenger and second driver can be spoken to and looked over, but not treated or moved, and no second ambulance is drawn taking them.
 - A real beach call: no road reaches Northwood Beach, so the jellyfish sting happens on a sand lot near the coast.
-- Two conditions are still not offered by the case builder: `neonatalSepsis` needs a newborn (the builder's youngest age is 1) and `thermalBurn` needs a way to set the burned area.
+- The case builder still does not offer `neonatalSepsis`, which needs a newborn (the builder's youngest age is 1). A built thermal burn shows no burn on the patient's body.
 
 ## 4. Everything else
 

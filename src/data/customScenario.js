@@ -58,6 +58,8 @@ const DEFAULT_CLOTHING = {top: "short", bottom: "pants", shoes: true};
 // dedicated scenario to backfill them from (see SCENARIO_FIELDS_BY_CONDITION
 // above) — everything else derives them automatically.
 const HAND = {
+  thermalBurn: {name: "Thermal burn", correct: "TRMA", dispatch: "Burn injury.",
+    imps: ["TRMA"], clothing: DEFAULT_CLOTHING},
   aorticDissection: {name: "Aortic dissection", correct: "CPSC", dispatch: "Chest/back pain, breathlessness."},
   chf: {name: "CHF / pulmonary edema", correct: "CHFF", dispatch: "Difficulty breathing."},
   ami: {name: "Acute myocardial infarction", correct: "CPMI", dispatch: "Chest pain, possible cardiac."},
@@ -370,7 +372,13 @@ const GENDER_NOUN = {male: "Male", female: "Female", other: "Patient"};
 // Patient (see its own header comment), so this just passes the whole
 // selection through as `condition` instead of a single string, unchanged
 // from how the single-condition case already worked.
-export function buildCustomScenario({conditions, age, gender}) {
+// Burned area of a built thermalBurn case, in percent of total body surface. The engine takes it as
+// patient.burnTbsaFraction. No clinical anchor for the default: it is just past the 20% at which
+// thermalBurn starts its capillary leak, so a case nobody adjusted still behaves like a major burn.
+export const BURN_DEFAULT = 30;
+export const clampBurn = (p) => Math.round(Math.max(1, Math.min(100, Number(p) || BURN_DEFAULT)));
+
+export function buildCustomScenario({conditions, age, gender, burn}) {
   const keys = (Array.isArray(conditions) ? conditions : [conditions]).filter((k) => CONDITION_META[k]);
   if (!keys.length) return null;
   const metas = keys.map((k) => ({key: k, ...CONDITION_META[k], tier: CONDITION_TAXONOMY[k]?.tier}));
@@ -405,7 +413,7 @@ export function buildCustomScenario({conditions, age, gender}) {
     impression: "You'll have to work this one from scratch: nobody wrote you a script for this presentation.",
     imps,
     condition: keys,
-    patient: {age: a, gender},
+    patient: {age: a, gender, ...(keys.includes("thermalBurn") && {burnTbsaFraction: clampBurn(burn) / 100})},
     // No safe way to merge clothing rules across several conditions (one
     // might imply a dress, another pants+shoes) — the primary condition's
     // own clothing wins, same as everything else primary-driven above.
@@ -420,7 +428,8 @@ export function buildCustomScenario({conditions, age, gender}) {
       const died = !!arr, cause = arr?.story || "";
       const notes = [];
       if (!died && s.evidence.length === 0) notes.push("No findings recorded before you committed to a plan. Custom cases grade on the same standard as everything else: a reason has to exist before the action does.");
-      const truth = metas.map((m) => m.key === primary.key ? m.name : `${m.name} (comorbidity)`).join("; ");
+      const named = (m) => m.key === "thermalBurn" ? `${m.name} (${clampBurn(burn)}% of body surface)` : m.name;
+      const truth = metas.map((m) => m.key === primary.key ? named(m) : `${named(m)} (comorbidity)`).join("; ");
       return {died, cause, notes, correct: correctCodes.has(s.pi), truth};
     },
   };
