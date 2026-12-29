@@ -111,7 +111,7 @@ import { PI } from "../../gear.js";
 import { registerPatientSource } from "../../debug/physioDebug.js";
 import { createThirdPerson } from "../player/thirdPerson.js";
 import { createImmersion } from "./immersion.js";
-import { createOnFoot, EYE_M } from "../player/onFoot.js";
+import { createOnFoot } from "../player/onFoot.js";
 import { hangAwardsBoard } from "../shift/awardsBoard.js";
 import { createDoors } from "../vehicle/doors.js";
 import { createKitBag, clearSpot, BAG_LOOK } from "../equipment/kitBag.js";
@@ -909,7 +909,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     // Where the player's hands are: their own shoulders on foot, the seat they
     // are sitting in otherwise.
     // Shoulder height above the floor the player stands on (foot.position is the eye), so a patient upstairs is in reach.
-    const hands = foot.active ? new Vector3(foot.position.x, foot.position.y - EYE_M + 1.4, foot.position.z) : cam.position;
+    const hands = foot.active ? new Vector3(foot.position.x, foot.position.y - foot.eyeM + 1.4, foot.position.z) : cam.position;
     return { self: !!self, mesh: hit?.pickedMesh ?? null, point, onFoot: foot.active, view,
       distance: point ? Vector3.Distance(point, hands) : Infinity };
   }
@@ -959,7 +959,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   };
   const signOn = shift && home ? createStationSignOn({ home, setup: shift, say, openShelves: () => shelves.show(),
     eye: () => { const d = scene.activeCamera.getForwardRay(1).direction, p = foot.position;
-      return { x: p.x, z: p.z, up: EYE_M, dir: d }; },
+      return { x: p.x, z: p.z, up: foot.eyeM, dir: d }; },
     open: () => (patientRt?.state.onSceneAt ?? null) == null && flat(chassis.position, { x: home.rig.x, z: home.rig.y }) < 3,
     isTruck: (m) => !!m && isUnder(m, chassis) }) : null;
   if (signOn) menu.addProvider((ctx) => signOn.actions(ctx));
@@ -1043,7 +1043,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!ppe.gloved) out.push({ id: "ppe_don", label: "Pull on gloves and eye protection",
       run: () => { const r = ppe.donPpe(); if (r.why) say(r.why); } });
     const l = toLocal(foot.position.x, foot.position.z);
-    const floor = switchFloorOfY(foot.position.y - EYE_M);
+    const floor = switchFloorOfY(foot.position.y - foot.eyeM);
     const room = apartment ? apartment.nameOfPoint(l, floor) : null;
     const lamp = lampForRoom(room, floor);
     if (lamp && interiorLights?.ids().includes(lamp)) {
@@ -1097,7 +1097,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (!bag || !foot.active) return false;
     if (bag.where === "carried") {
       const f = foot.yaw, p = foot.position;
-      const floor = world ? world.groundAt(p.x, p.z, p.y - 1.63) ?? 0 : 0;
+      const floor = world ? world.groundAt(p.x, p.z, p.y - foot.eyeM) ?? 0 : 0;
       const want = besideCot({ x: p.x + Math.sin(f) * 0.8, z: p.z + Math.cos(f) * 0.8 }, p);
       const at = clearSpot(scene, p, want.x, want.z, floor);
       bag.setDown(at.x, at.z, floor, f); // long side across the way you face
@@ -1146,7 +1146,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // and only what its own sensors pick up reaches its screen (equipment/monitor.js).
   const monitor = model ? createMonitor(scene, model.host, {
     physics, audio: { getCtx: () => audioOn(), gain: () => monitorGain(settings.get()) * (monitor?.distanceGain() ?? 1) } }) : null;
-  const floorUnder = (p) => (world ? world.groundAt(p.x, p.z, p.y - 1.63) ?? 0 : 0);
+  const floorUnder = (p) => (world ? world.groundAt(p.x, p.z, p.y - foot.eyeM) ?? 0 : 0);
   const monitorInReach = () => {
     if (!monitor) return false;
     if (monitor.where === "down") return flat(monitor.position(), foot.position) < 2.2;
@@ -1269,7 +1269,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     halfLen: veh.params.halfExtents.z, halfWid: veh.params.halfExtents.x });
   /** What could be in the way within reach of `p`: kept for the rays this frame. */
   function lookAround(p) {
-    cotFloor = p.y - EYE_M;
+    cotFloor = p.y - foot.eyeM;
     solidNear = scene.meshes.filter((m) => {
       if (!m.checkCollisions || m === chassis || !m.isEnabled()) return false;
       const { minimumWorld: lo, maximumWorld: hi } = m.getBoundingInfo().boundingBox;
@@ -1366,7 +1366,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (cot && !holdingCot && cot.state.site === "ground" && !cotView.host.parent) out.push(footprint("cot", cotView.host, COT_WID, COT_LEN, false));
     for (const [k, b] of kits) if (b.where === "down") out.push(footprint(k, b.root, BAG_LOOK[k].body.width, BAG_LOOK[k].body.depth, true));
     if (monitor?.where === "down") out.push(footprint("monitor", monitor.root, 0.35, 0.24, true)); // the case's foot ring (equipment/monitor.js)
-    const feet = foot.position.y - EYE_M; // another storey's kit is not in the way
+    const feet = foot.position.y - foot.eyeM; // another storey's kit is not in the way
     return out.filter((b) => Math.abs(b.y - feet) < 0.8);
   }
   foot.setKeepOut((from, to, dt) => keepOut(from, to, floorSolids(), dt));
@@ -1747,7 +1747,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const at = patientSpine(), p = foot.position;
       // From the attendant's seat the whole of them on the cot is in reach, as it is on the ring.
       const seated = !foot.active && view === "back" && !!cot?.state.patient && !onBay;
-      if (!seated && (!foot.active || !at || Math.hypot(at.x - p.x, at.z - p.z) > sceneUi.reach || Math.abs(at.y - (p.y - EYE_M)) > 2)) return "You are not beside the patient.";
+      if (!seated && (!foot.active || !at || Math.hypot(at.x - p.x, at.z - p.z) > sceneUi.reach || Math.abs(at.y - (p.y - foot.eyeM)) > 2)) return "You are not beside the patient.";
       return fineWork() ? "Your hands are busy." : null;
     },
   }) : null;
@@ -2074,7 +2074,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
         walkUp.setDoor(d.id, true); apartment.setDoor?.(d.id, true);
       }
       world.doors.openBuilding(MAP.callAddress);
-      // On foot, facing the patient and looking down at them (eyes at 1.63 m).
+      // On foot, facing the patient and looking down at them.
       foot.enter({ x: me.x, y: me.y, z: me.z }, Math.atan2(pt.x - me.x, pt.z - me.z));
       foot.pitch = -Math.atan2(1.4, Math.hypot(pt.x - me.x, pt.z - me.z));
       foot.aim();
@@ -2088,7 +2088,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
       const { patient: pt, player: me, partner: mate, monitor: mine, bags, lookY } = scenePeople.crew;
       world.doors.openBuilding(MAP.callAddress);
       foot.enter({ x: me.x, y: me.y, z: me.z }, Math.atan2(pt.x - me.x, pt.z - me.z));
-      foot.pitch = -Math.atan2(me.y + 1.63 - lookY, Math.hypot(pt.x - me.x, pt.z - me.z));
+      foot.pitch = -Math.atan2(me.y + foot.eyeM - lookY, Math.hypot(pt.x - me.x, pt.z - me.z));
       foot.aim();
       monitor?.setDown(mine.x, mine.z, mine.y, pt);
       let i = 0;
@@ -2268,7 +2268,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     }
   }
   let last = performance.now(), streamAcc = 1, monitorHeardAcc = 0, callOver = false, fedLen = call?.log.length ?? 0;
-  coopSeat?.attach({ veh, chassis, foot, eyeM: EYE_M, partnerPerson, seatPartner, doors, walkUp, apartment, world, call, patientRt });
+  coopSeat?.attach({ veh, chassis, foot, eyeM: foot.eyeM, partnerPerson, seatPartner, doors, walkUp, apartment, world, call, patientRt });
   ac.signal.addEventListener("abort", () => coopSeat?.dispose());
   if (board && qs.get("board") === "wait") say("No call yet. The next one goes up on the call board.");
   engine.runRenderLoop(() => {
@@ -2449,7 +2449,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     controls?.update(frameS); padLast = now;
     const eyes = scene.activeCamera;
     const heard = senses.update(frameS, foot.active ? foot.position : eyes?.globalPosition,
-      { vehicle: earsIn ? (view === "back" ? "box" : "cab") : null, forward: eyes?.getDirection(Vector3.Forward()) });
+      { feet: foot.active ? foot.position.y - foot.eyeM : null, vehicle: earsIn ? (view === "back" ? "box" : "cab") : null, forward: eyes?.getDirection(Vector3.Forward()) });
     // Other units on the air. Held off while the player is on the radio or the mic, or anyone is speaking.
     senses.radio?.update(frameS, { quiet: !!transportUi?.screen || !!mic?.recording || !!senses.mixer?.talking,
       near: !foot.active, level: settings.get().ambientVolume });
