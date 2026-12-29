@@ -52,6 +52,8 @@ for (const [type, width] of [["local", 11], ["arterial", 22]]) {
   ok("a fire station parks its rescue truck, under either name", ["rescue", "heavyRescue"].every((k) => stationKinds("fireStation", { engine: 1, [k]: 1 }).join() === "engine,rescue"));
   ok("a fire station parks its water tender and two brush trucks", stationKinds("fireStation", { brush: 2, waterTender: 1 }).join() === "tender,brush,brush");
   ok("a fire station parks its hazmat unit beside the engine", stationKinds("fireStation", { engine: 1, hazmat: 1 }).join() === "engine,hazmat");
+  ok("the airfield station parks two crash tenders", stationKinds("fireStation", { arff: 2 }).join() === "arff,arff");
+  ok("the lifeguard headquarters parks its two trucks, not its boat", stationKinds("fireStation", { rescueBoat: 1, lifeguardTruck: 2 }).join() === "lifeguard,lifeguard");
   ok("a police station parks two cars at most", stationKinds("policeStation", { patrol: 4 }).length === 2);
 }
 ok("a space is long enough for the longest car", Object.values(CAR_SIZE).every((s) => s.len < PARK_SPACE - 0.4));

@@ -34,7 +34,7 @@ export const CAR_SIZE = {
 /** Every parked or driving model's size, m: the civilian cars, the patrol car and the fire
  * apparatus (tools/blender/street_vehicles.py builds them to these). [A: typical US police
  * sedan, pumper, rear-mount aerial, walk-around heavy rescue, tandem-axle water tender, walk-in
- * hazmat unit and type 6 brush truck] */
+ * hazmat unit, type 6 brush truck, 6x6 airport crash tender and 4x4 beach lifeguard pickup] */
 export const VEHICLE_SIZE = {
   ...CAR_SIZE,
   police: { len: 5.1, w: 1.9, h: 1.5 },
@@ -44,4 +44,6 @@ export const VEHICLE_SIZE = {
   tender: { len: 9.6, w: 2.5, h: 3.0 },
   hazmat: { len: 10.0, w: 2.5, h: 3.4 },
   brush: { len: 6.6, w: 2.4, h: 2.5 },
+  arff: { len: 12.2, w: 3.05, h: 3.6 },
+  lifeguard: { len: 5.9, w: 2.03, h: 2.3 },
 };
