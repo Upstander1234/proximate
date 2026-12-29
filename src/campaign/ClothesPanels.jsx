@@ -1,6 +1,8 @@
 // Life-sim clothing screens (2026-11-30): the dresser at home and the clothes shop (thrift store, mall, online). Rules
 // live in clothing.js; this draws them. Full-screen panels like LifeHub's job board, or docked beside the 3D fitting
 // room (sim3d/story/scenes/Clothes.jsx), where the player's own body shows the clothes.
+import { useContext } from "react";
+import { VnViewContext } from "../components/vnView.js";
 import { C } from "../theme.js";
 import { avatarSrc } from "../avatar/index.js";
 import { WARDROBE } from "../avatar/sprite.js";
@@ -44,6 +46,7 @@ function Summary({ g }) {
 const isFem = (g) => (g.avatar?.sprite ?? "medic") === "medic";
 
 export function Dresser({ g, set, onClose, docked = false, onWear = null }) {
+  const inRoom = !!useContext(VnViewContext);   // the 3D story draws no flat picture of you
   const ready = useClothing();
   const closet = g.life.closet || {};
   const worn = g.avatar?.wardrobe || {};
@@ -56,7 +59,7 @@ export function Dresser({ g, set, onClose, docked = false, onWear = null }) {
     });
     onWear?.(it);
   };
-  const pic = !docked && ready && avatarSrc(g.avatar, { expression: "neutral" });
+  const pic = !docked && !inRoom && ready && avatarSrc(g.avatar, { expression: "neutral" });
   return (
     <div style={docked ? side : full}>
       <div style={docked ? undefined : { maxWidth: 980, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0,220px) minmax(0,1fr)", gap: 24 }}>

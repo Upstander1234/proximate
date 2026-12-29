@@ -1,8 +1,9 @@
 // cast.js: who stands in a 3D story scene. Pure (no Babylon, no DOM). Entries are what the screen
 // reports: { speakers, current } from its dialogue box and { sprite } from each character picture.
+// A screen that knows its speakers (the week screen's events) adds known: { name: { gender, role } }.
 
-// Voices with no body in the room: the radio, a video on the laptop, the player.
-const UNSEEN = /^(you|me|radio|dispatch|dispatcher|phone|text|pa|announcer|video|patient)$|^jason \(|\bradio\b/i;
+// Voices with no body in the room: the radio, a video on the laptop, the player. Rook is a dog (no model).
+const UNSEEN = /^(you|me|rook|radio|dispatch|dispatcher|phone|text|pa|announcer|video|patient)$|^jason \(|\bradio\b/i;
 // Roles that are at work when the story meets them, so they wear the uniform.
 const UNIFORMED = /patrol|supervisor|partner|crew|captain|chief|officer|emr\b|emt\b|paramedic|preceptor/i;
 export const MAX_PEOPLE = 3;
@@ -40,7 +41,8 @@ export function castFor(entries, save) {
   const cast = speakers.length
     ? speakers.map((name) => {
         const rel = relationshipFor(save, name);
-        return person(name, name, rel?.gender ?? (hash(name) % 2 ? "female" : "male"), rel?.role ?? name);
+        const known = entries.find((e) => e.known?.[name])?.known[name];
+        return person(name, name, rel?.gender ?? known?.gender ?? (hash(name) % 2 ? "female" : "male"), rel?.role ?? known?.role ?? name);
       })
     : sprites.map((s, i) => person(`${s.role}_${s.gender}_${i}`, null, s.gender, s.role));
   return cast.slice(0, MAX_PEOPLE).map((p) => ({ ...p, talking: p.name != null && p.name === talking }));

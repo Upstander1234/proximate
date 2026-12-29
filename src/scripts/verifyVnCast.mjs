@@ -23,6 +23,8 @@ const sprite = "/assets/characters/portraits/campus_emr_female_02.png";
 check(fromPortrait(sprite)?.gender === "female" && fromPortrait(sprite)?.role === "campus emr", "a portrait path reads");
 check(castFor([{ sprite }], save).length === 1, "a portrait with no lines is still a person");
 check(castFor([{ sprite }, { speakers: ["Priya"] }], save).length === 1, "lines win over portraits");
+const sal = castFor([{ speakers: ["Sal", "Rook"], current: "Sal", known: { Sal: { gender: "male", role: "Cook" } } }], {});
+check(sal.length === 1 && sal[0].gender === "male" && sal[0].talking, "a week screen speaker keeps their gender, and the dog has no person");
 
 // Every look the cast can draw has its files.
 const models = new URL("../../public/models/", import.meta.url);

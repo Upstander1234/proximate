@@ -8,12 +8,15 @@
 // g.relationships:{} forever, so the trigger button simply never renders.
 // Never shows romance (relationships.js's own rule: "a hidden sub-stat...
 // nothing in the UI ever renders it, only friendship's tier label").
+import { useContext } from "react";
+import { VnViewContext } from "./vnView.js";
 import { C, MONO } from "../theme.js";
 import { friendshipTier } from "../relationships.js";
 import { firstName } from "../names.js";
 import { portraitFor, onImgError } from "../assets.js";
 
 export default function RelationshipsOverlay({ g, setG }) {
+  const inRoom = !!useContext(VnViewContext);   // the 3D story draws no flat portraits: the initial stands in
   if (!g || !setG) return null;
   if (g.learningMode !== "zth") return null;
   const rels = Object.entries(g.relationships || {}).filter(([, r]) => r?.met);
@@ -40,7 +43,7 @@ export default function RelationshipsOverlay({ g, setG }) {
         </div>
         <div className="flex flex-col gap-2">
           {rels.map(([id, r]) => {
-            const src = portraitFor({ role: r.role, gender: r.gender, name: r.name });
+            const src = inRoom ? null : portraitFor({ role: r.role, gender: r.gender, name: r.name });
             const tier = friendshipTier(r.friendship);
             return (<div key={id} className="flex items-center gap-3 p-3 rounded" style={{ background: C.panelHi, border: `1px solid ${C.line}` }}>
               {src ? <img src={src} onError={onImgError} alt="" style={{ width: 44, height: 44, borderRadius: 8, objectFit: "cover", border: `1px solid ${C.line}` }} />
