@@ -890,6 +890,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (isConsole(m)) return "Light and siren head";
     if (monitor && isUnder(m, monitor.root)) return "The monitor";
     if (scenePeople.patient && isUnder(m, scenePeople.patient.root)) return "The patient";
+    const other = scenePeople.casualties?.of(m);
+    if (other) return other.name[0].toUpperCase() + other.name.slice(1);
     if (m === board?.mesh) return "The call board";
     if (underCot(m)) return "The cot";
     if (partnerPerson && isUnder(m, partnerPerson.root)) return PATROL ? "The county crew" : "Your partner";
@@ -1543,6 +1545,25 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const talkEntries = (to, distance) => [{ id: `talk_${to.id}`, label: `Talk to ${to.name}`,
     ...(distance > HEARING_M ? { disabled: true, reason: "Too far to talk." } : {}), run: () => talk.show(to) }];
   const bystander = { id: "bystander", name: `the ${staging.bystander.label}` };
+  // The other patients at a call with more than one (../people/casualties.js): spoken to and looked
+  // over with the scenario's own words for them.
+  if (sceneUi) menu.addProvider((ctx) => {
+    const who = !ctx.self && ctx.onFoot && ctx.mesh ? scenePeople.casualties?.of(ctx.mesh) : null;
+    if (!who) return [];
+    const Who = who.name[0].toUpperCase() + who.name.slice(1);
+    const ask = (id, probe) => {
+      const heard = sc.S.probes?.[probe]?.({ ...patientRt.state, activePatientId: who.id });
+      if (!heard?.say) return;
+      say(`${Who}: ${heard.say}`);
+      callEvents.push({ t: clock.simTime, kind: "casualty", id, who: who.name, text: heard.say });
+    };
+    const near = (distance, reason) => (ctx.distance > distance ? { disabled: true, reason } : {});
+    return [
+      { id: `casualty_talk_${who.id}`, label: `Talk to ${who.name}`, ...near(HEARING_M, "Too far to talk."), run: () => ask("talk", "history") },
+      { id: `casualty_history_${who.id}`, label: "Ask about allergies and medicines", ...near(HEARING_M, "Too far to talk."), run: () => ask("history", "sample") },
+      { id: `casualty_look_${who.id}`, label: `Look ${who.name} over`, ...near(sceneUi.reach, "Step up to them first."), run: () => ask("look", "skin") },
+    ];
+  });
   menu.addProvider((ctx) => {
     const by = scenePeople.bystander;
     return ctx.self || !talk || !ctx.onFoot || !by || !ctx.mesh || !isUnder(ctx.mesh, by.root) ? [] : talkEntries(bystander, ctx.distance);

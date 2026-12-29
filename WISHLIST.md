@@ -52,7 +52,9 @@ Which list an item sits in is an estimate.
 - A graphic content option in settings, once the game shows enough blood or vomit for it to change anything.
 
 ### Calls and places
-- Every case now runs in 3D. Children are shown adult size, and the pileup shows only one of its three patients.
+- Every case now runs in 3D. Children are shown adult size.
+- The pileup's back-seat passenger and second driver can be spoken to and looked over, but not treated or moved, and no second ambulance is drawn taking them.
+- On outdoor calls the patient and bystander are placed before the sidewalk there is built, so they stand or sit about 15 cm into the pavement (seen on the pileup).
 - A real beach call: no road reaches Northwood Beach, so the jellyfish sting happens on a sand lot near the coast.
 - Two conditions are still not offered by the case builder: `neonatalSepsis` needs a newborn (the builder's youngest age is 1) and `thermalBurn` needs a way to set the burned area.
 
