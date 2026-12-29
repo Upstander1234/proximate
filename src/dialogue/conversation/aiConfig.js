@@ -2,7 +2,7 @@
 // browser only: it can hold the player's API key, so it is never part of a save, a cloud sync or a log.
 export const AI_KEY = "proximate.ai";
 
-export const PROVIDERS = [["off", "Scripted only"], ["browser", "Model in this browser"], ["anthropic", "Claude, with my API key"], ["server", "My own server or provider"]];
+export const PROVIDERS = [["off", "Scripted only"], ["cloud", "Cloud AI, built into the game"], ["browser", "Model in this browser"], ["anthropic", "Claude, with my API key"], ["server", "My own server or provider"]];
 export const BROWSER_MODELS = [
   ["auto", "Strongest this computer can run"],
   ["Qwen3-4B-q4f16_1-MLC", "Qwen3 4B, strong (about 2.3 GB, 3.4 GB of graphics memory)"],
@@ -15,6 +15,7 @@ export const DEFAULTS = {
   claudeModel: "claude-opus-5-5", claudeKey: "",
   serverUrl: "http://localhost:11434/v1", serverModel: "", serverKey: "",
   browserModel: "auto",
+  backupModel: false, // cloud: the player said yes to downloading a model to stand in
   voice: true, voiceVolume: 1, voiceGpu: false, mic: true,
 };
 

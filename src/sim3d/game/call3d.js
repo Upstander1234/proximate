@@ -1655,7 +1655,7 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const voice = sceneUi ? createTalkVoice({ scenario: sc, runtime: patientRt, config: ai, distanceTo,
     output: senses.voiceOutput, onLine: senses.onLine, onSpeak: senses.onSpeak }) : null;
   if (voice) { sceneUi.setTalk(voice); voice.prefetch(); }
-  const offAi = ai.subscribe((_, k) => { if (k === "provider" || k === "browserModel" || k === "voice") voice?.prefetch(); });
+  const offAi = ai.subscribe((_, k) => { if (k === "provider" || k === "browserModel" || k === "backupModel" || k === "voice") voice?.prefetch(); });
   const mic = sceneUi && globalThis.navigator?.mediaDevices ? createMic() : null;
   const micSign = document.createElement("div");
   micSign.dataset.micSign = "1";

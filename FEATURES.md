@@ -76,6 +76,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - A family member who gives history, has fears, asks questions and crowds you if ignored.
 - When you reach them, the family member tells you what they saw change while you drove (breathing, waking or passing out, shaking, being sick, color), or that nothing has that they can tell.
 - History by typing or voice, scripted first with an optional AI model that never adds clinical facts.
+- Optional cloud AI for what people say (Settings, Talking with people, off until picked). The owner's provider keys stay in the Cloudflare Worker (`worker/`), which takes turns between providers and skips one that is down. If none answers, a backup model the player chose to download answers, otherwise the script. Test: `src/scripts/verifyCloudTalk.mjs`.
 - The procedures you do by hand on a 3D call make their own sounds: compressions, tourniquet, chest seal, shears, collar, pressure and packing, splint, IV, IO, finger stick and 12-lead stickers (synthesized, no recordings).
 - Voice commands on the 3D call with hold to talk: order your partner by name ("Sam, check a sugar"), or say what your own hands should do ("give naloxone") and then "confirm" or "deny" (Y or N).
 - Hands-free voice commands, off by default (Settings, Controls): the same commands off an open microphone, in browsers with speech recognition.

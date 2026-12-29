@@ -37,7 +37,27 @@ export function buildPrompt(sheet, question, { restate = null, recent = [] } = {
     `Clinician: ${question}`,
     ...(restate ? ["", `Your answer is: ${restate}`, "Say exactly that in your own words. Keep every detail, add none."] : []),
   ].join("\n");
-  return { system, user };
+  // The same request as fields, for the game's cloud route, which builds the prompt itself.
+  const cloud = {
+    kind: "patient",
+    sheet: { name: sheet.name, age: sheet.age, sex: sheet.sex, speaker: sheet.speaker, toBystander: sheet.toBystander, manner: { breathless: !!sheet.manner.breathless }, facts: sheet.facts.map(({ id, text }) => ({ id, text })) },
+    question: String(question).slice(0, 400), restate, recent: recent.slice(-6).map((r) => String(r).slice(0, 400)),
+  };
+  return { system, user, cloud };
+}
+
+export function buildPartnerPrompt({ partner, readings, plan, seated, jobs, text }) {
+  const system = [
+    `You are ${partner}, an EMT partner on an ambulance call. Answer your partner in one or two short spoken sentences, like a coworker.`,
+    "Never name or guess a diagnosis, never give a drug or a dose, never state a reading that is not listed.",
+    `Readings: ${readings}.`,
+    `Plan: ${plan}.`,
+    ...(seated ? ["You are both in the ambulance cab. Do not offer to do anything for the patient."] : []),
+    `Jobs that exist: ${jobs.join(", ")}.`,
+    'Reply with JSON only: {"reply": "what you say", "facts": ["ids of jobs you are proposing, if any"]}.',
+  ].join("\n");
+  const cloud = { kind: "partner", partner, readings: readings.slice(0, 800), plan: plan.slice(0, 800), seated: !!seated, jobs, text: String(text).slice(0, 400) };
+  return { system, user: text, cloud };
 }
 
 export function parseReply(raw) {

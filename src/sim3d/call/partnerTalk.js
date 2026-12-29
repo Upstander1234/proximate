@@ -2,7 +2,7 @@
 // and a shared plan. The partner knows only what has been measured, asked or seen, offers what an EMT
 // would offer, and never names a diagnosis. A model, if the player chose one, only handles talk the
 // rules below cannot place, and can only propose from the same list of jobs.
-import { parseReply } from "../../dialogue/conversation/brain.js";
+import { parseReply, buildPartnerPrompt } from "../../dialogue/conversation/brain.js";
 import { askModel } from "../../dialogue/conversation/providers.js";
 import { volunteerGapS } from "../../call/partnerTraits.js";
 import { protocolSteps, jobLevel, challenge } from "./partnerProtocol.js";
@@ -159,17 +159,9 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     const c = config?.get();
     if (!c || c.provider === "off") return [line("Say again?")];
     const readings = Object.entries(observed()).map(([k, v]) => `${k} ${shown(v.value)}, ${mins(now() - v.at)} ago`).join("; ") || "nothing measured yet";
-    const system = [
-      `You are ${partner.name}, an EMT partner on an ambulance call. Answer your partner in one or two short spoken sentences, like a coworker.`,
-      "Never name or guess a diagnosis, never give a drug or a dose, never state a reading that is not listed.",
-      `Readings: ${readings}.`,
-      `Plan: ${plan.length ? describe() : "none"}.`,
-      ...(seated() ? ["You are both in the ambulance cab. Do not offer to do anything for the patient."] : []),
-      `Jobs that exist: ${STEPS.map((s) => s.id).join(", ")}.`,
-      'Reply with JSON only: {"reply": "what you say", "facts": ["ids of jobs you are proposing, if any"]}.',
-    ].join("\n");
+    const prompt = buildPartnerPrompt({ partner: partner.name, readings, plan: plan.length ? describe() : "none", seated: seated(), jobs: STEPS.map((x) => x.id), text });
     try {
-      const out = parseReply(await ask({ system, user: text }, c));
+      const out = parseReply(await ask(prompt, c));
       const known = `${readings} ${describe()}`.match(/\d+/g) ?? [];
       if (!out?.reply || out.reply.length > 240 || (out.reply.match(/\d+/g) ?? []).some((n) => !known.includes(n))) return [line("Say again?")];
       const ids = seated() ? [] : out.facts.filter(step);

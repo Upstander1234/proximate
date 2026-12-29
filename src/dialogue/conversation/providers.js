@@ -1,4 +1,4 @@
-// providers.js: one call, three places a model can live. Each takes {system, user} and returns the raw
+// providers.js: one call, four places a model can live. Each takes {system, user} and returns the raw
 // text of the reply. All are optional and loaded only when the player picks them.
 import { REPLY_SCHEMA } from "./brain.js";
 import { resolveModel, loadEngine, readyEngine, noThinking } from "../localEngine.js";
@@ -60,7 +60,29 @@ async function browser({ system, user }, c) {
   return out.choices?.[0]?.message?.content ?? "";
 }
 
+// The game's own route (worker/index.js), which takes turns between cloud models. It gets the
+// request as fields (prompt.cloud), not as a prompt.
+const CLOUD_TIMEOUT_MS = 11000;
+export async function askCloud(body, { signal } = {}) {
+  const res = await fetch("/api/talk", {
+    method: "POST", signal: AbortSignal.any([AbortSignal.timeout(CLOUD_TIMEOUT_MS), ...(signal ? [signal] : [])]),
+    headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(res.status === 429 ? "Too many requests, wait a minute" : "Cloud AI is not available");
+  return res.text();
+}
+
+/** Cloud first. If it fails, a backup model the player downloaded answers, once it is loaded. */
+async function cloud(prompt, c, signal) {
+  try {
+    return await askCloud(prompt.cloud, { signal });
+  } catch (e) {
+    if (!c.backupModel || !readyEngine(await resolveModel(c.browserModel))) throw e;
+    return browser(prompt, c);
+  }
+}
+
 export function askModel(prompt, config, { signal } = {}) {
-  const run = { anthropic: claude, server, browser }[config.provider];
+  const run = { cloud, anthropic: claude, server, browser }[config.provider];
   return run ? run(prompt, config, signal) : Promise.reject(new Error("No model selected"));
 }

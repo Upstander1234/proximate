@@ -80,6 +80,7 @@ Which list an item sits in is an estimate.
 - Realism left on people: no children or elderly bodies.
 - Callers who describe only what they could see, with different skill and panic levels.
 - Better local AI dialogue. Never let it invent history or findings.
+- Cloud AI: add the provider secrets in Cloudflare (names in `worker/providers.js`), deploy, and try real models. Only fake ones have been tried.
 - A large library of prerecorded voice lines. Check the voices by ear.
 
 ### Scene safety and the crew
