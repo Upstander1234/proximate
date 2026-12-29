@@ -1,6 +1,6 @@
 // sites.js: where a wound is on the patient's body, in the world, however they are lying or
 // sitting. Offsets and limb thickness are approximate adult anatomy.
-import { Vector3, Ray } from "@babylonjs/core";
+import { Vector3, Ray, VertexBuffer } from "@babylonjs/core";
 
 const V = (x, y, z) => new Vector3(x, y, z);
 const UP = V(0, 1, 0);
@@ -22,9 +22,15 @@ const TRUNK = {
 const DEEPEST_M = 0.22;
 export const surfaceDepth = (patient, from, n) => surfaceDepths(patient, [from], n)[0];
 /** The same along parallel lines, posing the model once for all of them. */
-export function surfaceDepths(patient, froms, n) {
+export const surfaceDepths = (patient, froms, n) => surfaceHits(patient, froms, froms.map(() => n)).map((h) => h && h.distance);
+
+/**
+ * What each line from `froms[k]` along `dirs[k]` last crosses: { distance, mesh, uv } or null. The
+ * uv is where on that mesh's picture the crossing is (null for a mesh with none).
+ */
+export function surfaceHits(patient, froms, dirs) {
   const best = froms.map(() => null);
-  const rays = froms.map((from) => new Ray(from, n, DEEPEST_M)), a = new Vector3(), b = new Vector3(), c = new Vector3();
+  const rays = froms.map((from, k) => new Ray(from, dirs[k], DEEPEST_M)), a = new Vector3(), b = new Vector3(), c = new Vector3();
   for (const m of patient.root.getChildMeshes(false)) {
     if (!m.isEnabled() || !m.isVisible || !m.getTotalVertices?.()) continue;
     const pos = m.getPositionData?.(true, true), idx = m.getIndices?.();
@@ -38,9 +44,15 @@ export function surfaceDepths(patient, froms, n) {
       Vector3.FromArrayToRef(at, idx[i] * 3, a); Vector3.FromArrayToRef(at, idx[i + 1] * 3, b); Vector3.FromArrayToRef(at, idx[i + 2] * 3, c);
       for (let k = 0; k < rays.length; k++) {
         const hit = rays[k].intersectsTriangle(a, b, c);
-        if (hit && hit.distance <= DEEPEST_M && (best[k] == null || hit.distance > best[k])) best[k] = hit.distance;
+        if (hit && hit.distance <= DEEPEST_M && (best[k] == null || hit.distance > best[k].distance))
+          best[k] = { distance: hit.distance, mesh: m, tri: i, bu: hit.bu, bv: hit.bv };
       }
     }
+  }
+  for (const h of best) {
+    if (!h) continue;
+    const uv = h.mesh.getVerticesData(VertexBuffer.UVKind), idx = h.mesh.getIndices();
+    h.uv = uv ? [0, 1].map((j) => (1 - h.bu - h.bv) * uv[2 * idx[h.tri] + j] + h.bu * uv[2 * idx[h.tri + 1] + j] + h.bv * uv[2 * idx[h.tri + 2] + j]) : null;
   }
   return best;
 }
@@ -52,7 +64,15 @@ function depthFor(patient, wound, from, n, guess) {
   if (!seen) measured.set(patient, seen = new Map());
   const key = `${wound.loc}:${wound.side}`;
   if (!seen.has(key)) seen.set(key, surfaceDepth(patient, from, n) ?? guess);
-  return seen.get(key);
+  return seen.get(key) + raisedBy(patient, wound);
+}
+
+// Skin drawn over the clothes where they are cut open: everything worked at that wound goes on top of it.
+const raised = new WeakMap();
+export const raisedBy = (patient, wound) => raised.get(patient)?.get(wound.loc) ?? 0;
+export function raise(patient, wound, meters) {
+  if (!raised.has(patient)) raised.set(patient, new Map());
+  raised.get(patient).set(wound.loc, meters);
 }
 
 /** The body has moved (rolled, sat up, lifted): measure again. */

@@ -63,10 +63,10 @@ Which list an item sits in is an estimate.
 - Drugs (draw up and give) and fluids.
 - A pacer rate you can set (the engine only paces at 70).
 - 12-lead follow-ups: a chest for women and children.
-- Trauma: needle decompression; cutting clothing open over a wound.
+- Trauma: needle decompression.
 - Advanced airway: intubation, supraglottic airway, surgical airway, CPAP, ventilator.
 - Multiple patients, child patients.
-- Exposure: cutting and removing clothes, shoes.
+- Exposure: removing clothes and shoes, and cutting clothes anywhere but over a wound.
 - Child bodies.
 - Crew orders, rank and scope of practice as in 2D, and calling medical control. The 3D partner follows no protocol set yet.
 - The scope editor from the 2D settings.
