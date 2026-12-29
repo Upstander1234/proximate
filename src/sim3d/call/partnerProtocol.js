@@ -35,6 +35,34 @@ function knownHeartRate({ observed, vitals, pulse }) {
 }
 
 /**
+ * What the partner says about something the player has just picked that the protocol file has no
+ * place for on what has been found, or null. It never stops the player: these are only words.
+ * A few clear cases (the `cpr`, `vent` and `opioidNaloxone` rules). `job` is what the partner
+ * offers to do instead.
+ * @param {"cpr"|"naloxone"} action
+ * @returns {{key: string, text: string, job?: string} | null}
+ */
+export function challenge(action, { signs = null, pulse = null, ventilating = false, compressing = false, free = true }) {
+  if (!signs) return null;
+  const breathingWell = (signs.breathing === "normal" || signs.breathing === "deep") && signs.rate !== "slow";
+  if (action === "cpr") {
+    if (pulse?.present) return { key: "cprPulse", text: "You felt a pulse. Check it again before compressions?" };
+    if (!pulse && breathingWell) return { key: "cprBreathing", text: "They're breathing. Check for a pulse before compressions?" };
+  }
+  if (action === "naloxone") {
+    if (pulse && !pulse.present) {
+      return { key: "narcanNoPulse", text: "No pulse. That's compressions, not Narcan.", ...(free && !compressing ? { job: "cpr" } : {}) };
+    }
+    if (breathingWell) return { key: "narcanBreathing", text: "They're breathing fine on their own. Sure about the Narcan?" };
+    if (!ventilating) {
+      return { key: "narcanNoAir", ...(free ? { text: "Breathing comes first. Want me to bag while you get that?", job: "bvm" }
+        : { text: "Breathing comes first. Get some air in them." }) };
+    }
+  }
+  return null;
+}
+
+/**
  * The protocol's next steps that the 3D call can act on, in the file's own order.
  * @returns {{task: string, ruleId: string}[]}
  */

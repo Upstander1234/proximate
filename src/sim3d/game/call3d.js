@@ -1841,9 +1841,14 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
     if (t.id === "fetchMonitor" && (!monitor || monitor.where !== "stowed")) return "The monitor is not in the ambulance.";
     return monitorJobRefusal(t.id) ?? partner.refusal(t.id);
   }
+  // What the player picks goes past the partner, who may say something about it (partnerTalk.js).
+  const partnerWeighsIn = (action) => {
+    if (partnerTalk) partnerSpeaks(partnerTalk.picked(action, { ventilating: sceneUi.bagging }));
+  };
+  if (sceneUi) sceneUi.onPick = partnerWeighsIn;
   // Your own compressions take the chest over from the partner.
   if (sceneUi) sceneUi.cpr.onStart = () => {
-    if (partner?.job?.task.id !== "cpr") return;
+    if (partner?.job?.task.id !== "cpr") { partnerWeighsIn("cpr"); return; }
     partner.cancel();
     partnerSpeaks([{ say: `${partner.name.toUpperCase()}: "Your chest."` }]);
   };

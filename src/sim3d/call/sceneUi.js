@@ -215,6 +215,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     { id: "narcan", label: "Naloxone 4 mg intranasal", run: () => {
       // The package goes into the player's hands (../interact/session.js); nothing is given
       // until the plunger is pressed with the nozzle in a nostril.
+      api.onPick?.("naloxone");
       api.hands3d?.start();
     } },
     // Gloves start off: nothing puts them on but the player.
@@ -602,7 +603,7 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
     record("dose", { id: "naloxone_in", amount: mg, route: "IN" });
   }
 
-  const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
+  const api = { ask, update, note, record, add, freeHands: () => letGo(true), events, setTalk: (t) => { talk = t; }, sprayed, hands3d: null, onPick: null, run: (id) => ACTIONS.find((a) => a.id === id)?.run(),
     // The hands-on airway sessions (../interact/), set by the scene, and what they report back.
     adjunct3d: null, suction3d: null, oxygen3d: null, fingerstick3d: null,
     adjunctPlaced, suctioned, suctionOff, lanced, fingerstickRead, fingerstickOff, oxygenPlaced, oxygenRemoved,

@@ -79,7 +79,6 @@ Which list an item sits in is an estimate.
 
 - Realism left on people: no children or elderly bodies.
 - Callers who describe only what they could see, with different skill and panic levels.
-- Partner challenges a bad call.
 - Better local AI dialogue. Never let it invent history or findings.
 - A large library of prerecorded voice lines. Check the voices by ear.
 
