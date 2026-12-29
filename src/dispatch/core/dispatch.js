@@ -148,6 +148,21 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
     for (const u of on) { trips.delete(u); setStatus(u, "clear", { t }); }
     return true;
   }
+  /** Off the board for now. Only a unit that is not on a call; one on its way home still gets there. */
+  function outOfService(unit, t = now) {
+    need(data().roster, unit, "unit");
+    if (data().assigned[unit] || unitState(unit).status === "unavailable") return false;
+    setStatus(unit, "unavailable", { t });
+    return true;
+  }
+  /** Back on the board: available if it is in quarters, otherwise returning until it gets there. */
+  function inService(unit, t = now) {
+    const u = need(data().roster, unit, "unit"), s = unitState(unit);
+    if (s.status !== "unavailable") return false;
+    const home = s.at === u.home && !trips.has(unit);
+    setStatus(unit, home ? "available" : "clear", { t });
+    return true;
+  }
   /** A unit from outside the city, a long way out. kind: a UNIT_KINDS key. */
   function mutualAid(kind = "ambALS", t = now) {
     if (!UNIT_KINDS[kind]) throw new Error(`unknown unit kind: ${kind}`);
@@ -318,7 +333,7 @@ export function createDispatch({ map, incident = createIncident(), stations = CO
     on: (type, fn) => incident.on(type, fn),
     ring, answer, hold, hangUp, line, heard,
     create, link, report, note, destination, close,
-    assign, unassign, send, status: setStatus, mutualAid, released: (s) => RELEASED.includes(s),
+    assign, unassign, send, status: setStatus, outOfService, inService, mutualAid, released: (s) => RELEASED.includes(s),
     radio,
     position, place, drive, stop, eta, tripOf, step, onArrive,
     units, unit: unitView, call, calls, incidents, incidentById, radioLog, recommend: recommendFor,

@@ -262,7 +262,6 @@ Rough names only; check the code before building, since some have shipped.
 - A dispatcher and a field crew as two players in co-op.
 - Save and resume a shift (the incident state restores from a snapshot, the screen never saves one).
 - Hear it: voiced callers and radio, and talking to the caller instead of typing.
-- Take a unit out of service and put it back from the roster.
 - AI crews assess and transport but do not treat.
 - The workstation on a phone or iPad, and a pass on a real graphics card and speakers.
 

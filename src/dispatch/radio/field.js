@@ -10,7 +10,8 @@ export function crewRadio(dispatch, unitId) {
   const incident = () => (last = unit().incident ?? last);
   const place = (id) => dispatch.placeOf(id)?.name ?? "the address";
   const send = (kind, text, info = null, on = incident()) => dispatch.radio({ from: unitId, kind, text, info, incident: on });
-  const board = (status, at) => { incident(); dispatch.status(unitId, status, { at }); };
+  // Only the dispatcher puts an out of service unit back, so a crew's keys leave it where it is.
+  const board = (status, at) => { incident(); if (unit().status !== "unavailable") dispatch.status(unitId, status, { at }); };
 
   return {
     incident,

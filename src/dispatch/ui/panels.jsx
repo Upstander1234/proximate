@@ -1,6 +1,6 @@
 // panels.jsx: the panels of the dispatcher's workstation. Each one draws the view (view.js) and
 // asks for changes through `act`, which calls the dispatch core and shows what it refused.
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { INCIDENT_TYPES, PRIORITIES, NEED_LABELS } from "../core/types.js";
 import { PRIORITY_COLORS, UNIT_COLORS } from "./mapView.js";
 import { clockText, elapsed, reportedText } from "./view.js";
@@ -306,14 +306,17 @@ export function IncidentRecord({ view, incident, call, nearest, dispatch, act, f
   );
 }
 
-export function UnitRoster({ view, selected, onSelect }) {
+export function UnitRoster({ view, selected, onSelect, dispatch, act }) {
   const free = view.units.filter((u) => u.status === "available" && !u.incident).length;
   return (
     <Section title="Units" right={`${free} of ${view.units.length} free`} grow={3}>
       {view.units.map((u) => {
         const on = selected?.kind === "unit" && selected.id === u.id;
+        const out = u.status === "unavailable";
+        const toggle = () => act(() => { if (!(out ? dispatch.inService(u.id) : dispatch.outOfService(u.id))) throw new Error(`${u.callsign} could not be changed.`); });
         return (
-          <button type="button" key={u.id} className={`dx-row ${on ? "dx-sel" : ""}`} style={{ gridTemplateColumns: "88px minmax(0,1fr) auto" }}
+          <Fragment key={u.id}>
+          <button type="button" className={`dx-row ${on ? "dx-sel" : ""}`} style={{ gridTemplateColumns: "88px minmax(0,1fr) auto" }}
             onClick={() => onSelect({ kind: "unit", id: u.id })}>
             <b className="dx-mono">{u.callsign}</b>
             <span style={{ color: UNIT_COLORS[u.status] }}>{u.label}{u.incident ? `, ${u.incident}` : ""}{u.etaS != null ? ` ${elapsed(u.etaS)}` : ""}</span>
@@ -325,6 +328,12 @@ export function UnitRoster({ view, selected, onSelect }) {
               </span>
             ) : null}
           </button>
+          {on ? (
+            <div className="dx-pad dx-sel">
+              <button type="button" className="dx-btn" disabled={!!u.incident} title={u.incident ? "This unit is on a call" : undefined} onClick={toggle}>{out ? "Put back in service" : "Take out of service"}</button>
+            </div>
+          ) : null}
+          </Fragment>
         );
       })}
     </Section>

@@ -241,7 +241,9 @@ export function attachCrews(dispatch, { rng = Math.random, pace = 1, patients = 
     } else if (c.stage === "returning" && to === dispatch.unit(unit).home) {
       c.stage = "idle";
       // Not if they have been given another call on the way back.
-      if (dispatch.unit(unit).status === "clear") own(c, () => c.radio.available());
+      const status = dispatch.unit(unit).status;
+      if (status === "clear") own(c, () => c.radio.available());
+      else if (status === "unavailable") dispatch.status(unit, status, { at: to }); // in quarters, still off the board
     }
   });
 
