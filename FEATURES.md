@@ -180,6 +180,7 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - One shared incident state for the world, medical and agency sides (`src/incident/`): closed roads, every agency's units and the casualties bound for each hospital. The 3D call records its unit and patient there, and its GPS and a driving partner go round closed roads (nothing closes a road yet).
 - A city of about 100 square kilometers with districts, roads, bridges, rail, rivers, parks and hospitals.
 - Bags and the monitor have weight: set down, they drop the last bit and rest on the floor or the stairs, fall if what held them is moved, and can be stacked. The stretcher stays on the ground under its wheels and drops off a curb.
+- On foot on a call, what your hands are finished with no longer vanishes: peeled gloves, the naloxone carton and the fired spray fall to the floor beside you, and used needles and lancets go into a sharps container set down there. None of it blocks walking.
 - Street things give way: an ambulance that drives into a sidewalk sign, banner, bin, news box or vendor cart knocks it off its spot, and it tumbles and lies where it lands. A bag or the monitor in the road is knocked by the ambulance or by traffic.
 - One scale everywhere: one unit is one meter. House kitchens and bathrooms, camp tents and the hospital's ambulance bay canopy stand at real sizes.
 - Numbered street names with correct endings (1st, 2nd, 3rd, 11th).

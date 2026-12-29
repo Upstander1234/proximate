@@ -10,7 +10,7 @@ import { mixPose } from "../people/handsOn.js";
 
 const V = (x, y, z) => new Vector3(x, y, z);
 
-export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal, onFired, onEnd }) {
+export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal, onFired, onEnd, onSpent }) {
   const made = [], mats = [];
   const mat = (hex, alpha = 1, glow = 0) => {
     const m = new StandardMaterial("nx", scene); m.diffuseColor = Color3.FromHexString(hex);
@@ -99,6 +99,7 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     locked = false;
     for (const n of [device, tray, carton, ...mist, ...nostril]) show(n, false);
     handsOn.hold(null);
+    if (moves.state.spent) onSpent?.("sprayer");
     onEnd?.();
   }
 
@@ -131,6 +132,7 @@ export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal,
     since += dt; spray = Math.max(0, spray - dt); pressed = Math.max(0, pressed - dt);
     moves.tick(dt);
     for (const e of moves.take()) {
+      if (e.type === "done" && e.step === "out") onSpent?.("carton"); // the card is out: the box is finished with
       if (e.type === "done") hiss(0.18, 0.25, e.step === "peel" ? 4200 : e.step === "open" ? 900 : 1500);
       if (e.type === "slip") hiss(0.08, 0.2, 3000);
     }

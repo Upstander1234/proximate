@@ -58,7 +58,7 @@ export function ioGeometry(patient, site) {
   return { axis: frame.axis, n: frame.n, right: frame.right, skin, land, bump, radius, origin, reach: { u: 0.07, v: radius }, from: -medial };
 }
 
-export function createIoSession({ scene, canvas, patient, handsOn, runtime, signal, note, onPlaced, onFailed, onEnd }) {
+export function createIoSession({ scene, canvas, patient, handsOn, runtime, signal, note, onPlaced, onFailed, onEnd, onSpent }) {
   let site = "tibiaR", geo = null, drive = null, held = "4", u = 0, v = 0, gripping = false;
   let standing = false, flush = 0, swell = 0, done = false, since = 0, buzz = 0, pull = 0, wet = [], said = new Set();
   const kit = createCloseup({ scene, canvas, signal, name: "io", onDown: down, onUp: up, onKey: key, onMove: move, onEnd: finish });
@@ -150,6 +150,7 @@ export function createIoSession({ scene, canvas, patient, handsOn, runtime, sign
     if (held === "4") {
       if (!standing) return;
       note("You twist the needle back out.");
+      onSpent?.("sharp");
       drive = null; standing = false;
       return;
     }
@@ -199,6 +200,7 @@ export function createIoSession({ scene, canvas, patient, handsOn, runtime, sign
       onPlaced({ site });
     } else {
       note("You take the needle out and hold pressure.");
+      onSpent?.("sharp");
       onFailed({ site, why: result });
     }
   }

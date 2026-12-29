@@ -60,7 +60,7 @@ export function limbGeometry(patient, limb) {
   return { ...frame, axisAt, radius, skin, top: frame.len + UPPER_M };
 }
 
-export function createIvSession({ scene, canvas, patient, handsOn, runtime, signal, note, onPlaced, onFailed, onEnd }) {
+export function createIvSession({ scene, canvas, patient, handsOn, runtime, signal, note, onPlaced, onFailed, onEnd, onSpent }) {
   let limb = "armR", gauge = 18, geo = null, stick = null, held = "5";
   let along = 0, off = 0, angle = 32, gripping = false;
   let band = null, bandCarried = false, needleOut = false, flush = 0, swell = 0, done = false, resisted = false;
@@ -191,12 +191,14 @@ export function createIvSession({ scene, canvas, patient, handsOn, runtime, sign
     if (stick.marked) onFailed({ limb, mark: stick.marked, why: stick.state.latched ?? "out" });
     if (stick.state.flash === "artery") note("You pull the needle out and hold pressure on the spot.");
     else if (stick.state.maxDepth > 0.2) note("You draw the needle back out.");
+    onSpent?.("sharp");
     stick = null; gripping = false;
   }
   function withdrawNeedle() {
     if (needleOut) return;
     needleOut = true; gripping = false; kit.tone(1900, 0.03, 0.04);
     note("You draw the needle out of the catheter and drop it in the sharps box.");
+    onSpent?.("sharp");
     held = "4";
   }
 
@@ -353,6 +355,7 @@ export function createIvSession({ scene, canvas, patient, handsOn, runtime, sign
     if (stick && !done) {
       if (stick.state.depth > 0.05) note("You pull the needle out and put everything down.");
       onFailed({ limb, mark: stick.marked, why: "left" });
+      if (!needleOut && stick.state.maxDepth > 0) onSpent?.("sharp");
     }
     stick = null;
     for (const m of all()) m?.setEnabled(false);

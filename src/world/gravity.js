@@ -20,6 +20,14 @@ export const LOOSE = {
   monitor: { w: 0.44, h: 0.3, d: 0.25, mass: 7 },
 };
 
+/** What the hands are finished with, at real size (world/spentItems.js). [A] */
+export const SPENT = {
+  gloves: { w: 0.09, h: 0.035, d: 0.07, mass: 0.015 },  // a pair peeled off inside out, balled up
+  carton: { w: 0.084, h: 0.13, d: 0.03, mass: 0.04 },  // the naloxone carton (interact/session.js)
+  sprayer: { w: 0.05, h: 0.07, d: 0.02, mass: 0.02 },  // the fired nasal spray
+  sharps: { w: 0.18, h: 0.2, d: 0.1, mass: 0.4 },      // a portable sharps container, about 1.4 quarts
+};
+
 /**
  * Light things on the sidewalk that a vehicle knocks over where they stand: size [w, h, d], mass,
  * and how far the middle of that box sits along x from the prop's own origin (streetscape.js). [A]
