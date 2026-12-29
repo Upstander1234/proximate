@@ -6,7 +6,6 @@ import { createElement, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import App from "../../App.jsx";
 import { startShift3d } from "../life/lifeWorld.js";
-import { PLAYABLE } from "../call/scenario3d.js";
 import { EXIT_PHASES, isOpenWeek, handsOnDue, screenKey } from "./keys.js";
 import { sceneFor } from "./scenes/index.js";
 import CprChest3d, { CprCourse3d } from "./cpr/CprChest3d.jsx";
@@ -17,7 +16,7 @@ import { createVnStore } from "./vn/store.js";
 
 const CPR_VIEWS = { diner: CprChest3d, course: CprCourse3d };
 
-export default function StoryScreens({ state, panel = null, onState, onClose, onExit }) {
+export default function StoryScreens({ state, panel = null, callResult = null, onState, onClose, onExit, onCall }) {
   const [g, setG] = useState(state);
   useEffect(() => { onState(g); }, [g, onState]);
   // A chapter, a shift or the opening that ends back in the open week returns to the city.
@@ -32,12 +31,11 @@ export default function StoryScreens({ state, panel = null, onState, onClose, on
     panel, onExit,
     onState: (next) => { if (!EXIT_PHASES.has(next.phase)) setG(next); },   // a menu screen is never where the story is
     startShift: startShift3d,
-    // A call the 3D game can play goes back to the city; any other is run on the 2D screens.
-    runIn3d: (s) => {
-      if (!PLAYABLE.includes(s.life?.pendingCall?.scen)) return false;
-      onClose();
-      return true;
-    },
+    // Calls are played in 3D: one waiting in the open week goes back to the city, and a chapter's
+    // call is handed to StoryMode3d, whose result comes back here.
+    runIn3d: () => onClose(),
+    storyCall: (s) => onCall(s),
+    callResult,
     close: () => onClose(),
   }));
 
@@ -50,8 +48,7 @@ export default function StoryScreens({ state, panel = null, onState, onClose, on
   const [inner, setInner] = useState(null);
   const onPanel = useCallback((p) => { if (p && sceneFor(p)) setInner(p); }, []);
 
-  const call = g.life?.pendingCall;
-  const canClose = week && !handsOnDue(g) && !(call && !PLAYABLE.includes(call.scen));
+  const canClose = week && !handsOnDue(g);
   const key = inner ?? screenKey(g, panel);
   const scene = sceneFor(key);
   const closeScene = inner ? () => setInner(null) : onClose;

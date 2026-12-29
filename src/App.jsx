@@ -18,7 +18,7 @@ import { SCEN } from "./data/scenarios.js";
 import LifeHub from "./campaign/LifeHub.jsx";
 import DifficultyPick from "./campaign/DifficultyPick.jsx";
 import { setDifficulty as setLifeDifficulty0 } from "./campaign/content/difficulty.js";
-import { newLife, finishCallShift, finishLifeCall, JOBS as LIFE_JOBS, PATHS as LIFE_PATHS } from "./campaign/life.js";
+import { newLife, finishCallShift, finishLifeCall, PATHS as LIFE_PATHS } from "./campaign/life.js";
 import AvatarMaker from "./avatar/AvatarMaker.jsx";
 import { avatarSrc, newAvatar } from "./avatar/index.js";
 import { useAvatarVersion } from "./avatar/useAvatarVersion.js";
@@ -1498,6 +1498,105 @@ export default function App({embed,call3d=null}={}){
     const to=setTimeout(()=>setG(s=>s.phase==="loading"?{...s,phase:"gmodePick"}:s),1400);
     return ()=>clearTimeout(to);
   },[g.phase]);
+  // One career call done: pay, reputation and the shift's next step. The 2D debrief's button and a
+  // story call played in 3D (`embed.callResult`) both come through here.
+  const advanceCareer=(g,result)=>{
+              const idx=g.career.idx+1, results=[...g.career.results,result];
+              const money=(g.money||0)+result.pay;
+              // §1.5.2/§1.5.3: this whole branch is gmode==="career" already
+              // (the ternary above), so both scalars always move here — no
+              // extra gate needed. scopeViolated reads g.oosUsed at the
+              // moment THIS call ended (it resets to {} on every new call,
+              // so it's this call's violations only, not cumulative).
+              const outcomeDeltas=callOutcomeDeltas(result,Object.keys(g.oosUsed||{}).length>0);
+              // Limited-items: rolling into the next call without
+              // decontaminating/restocking a meaningfully-depleted rig costs
+              // reputation — the real risk CLAUDE.md's own ask names (not
+              // having enough items next time, and it reflecting on you).
+              // No penalty if nothing was actually used (short.length===0) —
+              // skipping a no-op restock isn't negligence.
+              const wentOutShort=limitedItemsActive(g)&&!g.restockedThisCall&&g.supplyStock&&
+                Object.entries(g.supplyStock).some(([id,qty])=>qty<(g.loadoutSelection?.carried?.[id]||0));
+              // F30 follow-up: escalating, not flat. -2 the first time, one
+              // point worse per additional CONSECUTIVE skip, capped at -5 —
+              // "your rig has a reputation for showing up unprepared,"
+              // rather than the same -2 no matter how many times in a row.
+              // A real restock (restockLoadout) resets the streak to 0, so
+              // one clean call fully clears the escalation.
+              const restockPenalty=wentOutShort?-(2+Math.min(3,g.skippedRestockStreak||0)):0;
+              const skippedRestockStreak=wentOutShort?(g.skippedRestockStreak||0)+1:0;
+              const reputation=clampReputation((g.reputation||0)+outcomeDeltas.reputationDelta+restockPenalty);
+              const morale=clampMorale((g.morale??50)+outcomeDeltas.moraleDelta);
+              if(idx>=g.career.queue.length){
+                // F15: perfect_shift is a shift-level (not call-level) achievement —
+                // credited here, at the one place a shift's full `results` list is
+                // complete, rather than in an effect.
+                const prevStats=g.lifetimeStats||blank().lifetimeStats;
+                const perfect=shiftScore(results).perfect;
+                const stats=perfect?{...prevStats,perfectShifts:(prevStats.perfectShifts||0)+1}:prevStats;
+                const unlocked=perfect?newlyUnlocked(stats,g.achievements||[]):[];
+                const achievements=unlocked.length?[...(g.achievements||[]),...unlocked]:g.achievements;
+                const log=unlocked.length?[...g.log,...unlocked.map(id=>({t:g.t,kind:"good",
+                  text:`🏆 Achievement unlocked: ${ACHIEVEMENTS.find(a=>a.id===id)?.name||id}.`}))]:g.log;
+                // F7: same toast queue creditOutcome writes to — this is the other
+                // achievement-credit site (shift-level, not call-level).
+                const toastQueue=unlocked.length?[...(g.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:g.toastQueue;
+                // §1.5.1: the flat end-of-shift accrual, ON TOP OF the existing
+                // per-action fatigue mechanic — zth-only, matching every other
+                // way g.fatigue moves (a plain Career save never had fatigue
+                // behavior before this, and doesn't gain any here).
+                const fatigue=g.learningMode==="zth"
+                  ?clampFatigue((g.fatigue||0)+endOfShiftFatigueGain(results.length,results.some(r=>r.died)))
+                  :g.fatigue;
+                // §2.7.5's own post-call ending (option A/B/C, "A Shift to
+                // Remember," the supervisor/partner epilogue text messages)
+                // is a real scripted beat this exact 3-call queue owes —
+                // everything else about `done` (money/fatigue/morale/
+                // reputation/achievements/career.results) is unchanged;
+                // campaignTutorialFinale only reads it and, once the player
+                // clicks through, moves phase on to the real shiftSummary.
+                const done={...g,money,fatigue,morale,reputation,skippedRestockStreak,lifetimeStats:stats,achievements,log,toastQueue,career:{...g.career,idx,results},
+                  phase:isTutorialShift(g)?"campaignTutorialFinale":"shiftSummary"};
+                writeSave(done.saveId,done,{name:done.saveName,gmode:"career",level:done.level,careerIdx:idx});
+                setG(()=>done);
+              }else{
+                // F17 step 2: same downtime-event roll as the shift's first
+                // "Begin" — the station is where these beats happen either
+                // way. Suppressed during Scene 6's tutorial shift, which has
+                // its own two scripted interludes instead (below).
+                const ev=!isTutorialShift(g)&&Math.random()<0.4?rollDowntimeEvent(null,g.learningMode==="zth",morale):null;
+                // Design doc §1.3.3: fitness governs how fast fatigue recovers
+                // between calls — a short breather, not full rest (see OFF_DUTY
+                // below for the bigger, dedicated recovery). Inert for every
+                // non-campaign save (fatigue sits at 0 there, so this is a no-op).
+                const next={...blank(),...carry(g),money,morale,reputation,skippedRestockStreak,career:{...g.career,idx,results},phase:"station",pendingDowntimeEvent:ev?ev.id:null,
+                  fatigue:clampFatigue((g.fatigue||0)-betweenCallRecovery(g.fitness)),
+                  // supplyStock/truckReserve are in CARRY, so a skipped
+                  // restock genuinely carries its depletion into the next
+                  // call — this line is just telling the player why.
+                  log:wentOutShort?[{t:0,kind:"warn",text:"You rolled out without decontaminating and restocking: the rig is still short on whatever you used last call."}]:[]};
+                writeSave(next.saveId,next,{name:next.saveName,gmode:"career",level:next.level,careerIdx:idx});
+                setG(()=>next);
+              }
+  };
+  // In the 3D story every call is played in 3D (sim3d/StoryMode3d.jsx): a career call that reaches
+  // its kit screen is handed over, and its result comes back as `embed.callResult`.
+  const handedRef=useRef(false);
+  useEffect(()=>{
+    if(!embed?.storyCall||handedRef.current||g.phase!=="kit"||g.gmode!=="career"||!g.career) return undefined;
+    const to=setTimeout(()=>{
+      handedRef.current=true;
+      const r=embed.callResult;
+      if(!r){embed.storyCall(g);return;}
+      embed.callResult=null;
+      handedRef.current=false;
+      const evidence=r.measured?.length??0, died=!!r.died;
+      advanceCareer(g,{title:r.title,truth:r.truth,correct:!!r.correct,died,lucky:!died&&evidence<2,
+        declared:!!r.impression,evidence,notes:0,base:!!r.highAcuity,
+        pay:shiftPay(g,{correct:!!r.correct,died}),secs:(r.minutes||0)*60});
+    },0);
+    return ()=>clearTimeout(to);
+  },[g.phase,g.career?.idx]); // eslint-disable-line react-hooks/exhaustive-deps
   const has=(b)=>!b||g.phase==="transport"||g.bags.includes(b);
   const pk=(p)=>!p||g.pockets.includes(p);
   const ok=(id)=>!g.scopeOff[id];
@@ -5967,6 +6066,7 @@ export default function App({embed,call3d=null}={}){
       </div></Shell>);
   }
 
+  if(g.phase==="kit"&&embed?.storyCall&&g.gmode==="career") return null;
   if(g.phase==="kit"){
     const hands=g.bags.filter(b=>BAGS[b].carry==="hand").length, back=g.bags.filter(b=>BAGS[b].carry==="back").length;
     // F2: some rigs (police patrol cars, a campus PSO's bike/golf cart) don't
@@ -6706,83 +6806,7 @@ export default function App({embed,call3d=null}={}){
             ?<button onClick={()=>{const pay=shiftPay(g,{correct:!!o.correct,died:!!o.died});
               const result={title:SC.title,truth:o.truth,correct:!!o.correct,died:!!o.died,
                 lucky,declared:!!g.pi,evidence:g.evidence.length,notes:o.notes.length,base:!!g.base,pay,secs:g.t};
-              const idx=g.career.idx+1, results=[...g.career.results,result];
-              const money=(g.money||0)+pay;
-              // §1.5.2/§1.5.3: this whole branch is gmode==="career" already
-              // (the ternary above), so both scalars always move here — no
-              // extra gate needed. scopeViolated reads g.oosUsed at the
-              // moment THIS call ended (it resets to {} on every new call,
-              // so it's this call's violations only, not cumulative).
-              const outcomeDeltas=callOutcomeDeltas(result,Object.keys(g.oosUsed||{}).length>0);
-              // Limited-items: rolling into the next call without
-              // decontaminating/restocking a meaningfully-depleted rig costs
-              // reputation — the real risk CLAUDE.md's own ask names (not
-              // having enough items next time, and it reflecting on you).
-              // No penalty if nothing was actually used (short.length===0) —
-              // skipping a no-op restock isn't negligence.
-              const wentOutShort=limitedItemsActive(g)&&!g.restockedThisCall&&g.supplyStock&&
-                Object.entries(g.supplyStock).some(([id,qty])=>qty<(g.loadoutSelection?.carried?.[id]||0));
-              // F30 follow-up: escalating, not flat. -2 the first time, one
-              // point worse per additional CONSECUTIVE skip, capped at -5 —
-              // "your rig has a reputation for showing up unprepared,"
-              // rather than the same -2 no matter how many times in a row.
-              // A real restock (restockLoadout) resets the streak to 0, so
-              // one clean call fully clears the escalation.
-              const restockPenalty=wentOutShort?-(2+Math.min(3,g.skippedRestockStreak||0)):0;
-              const skippedRestockStreak=wentOutShort?(g.skippedRestockStreak||0)+1:0;
-              const reputation=clampReputation((g.reputation||0)+outcomeDeltas.reputationDelta+restockPenalty);
-              const morale=clampMorale((g.morale??50)+outcomeDeltas.moraleDelta);
-              if(idx>=g.career.queue.length){
-                // F15: perfect_shift is a shift-level (not call-level) achievement —
-                // credited here, at the one place a shift's full `results` list is
-                // complete, rather than in an effect.
-                const prevStats=g.lifetimeStats||blank().lifetimeStats;
-                const perfect=shiftScore(results).perfect;
-                const stats=perfect?{...prevStats,perfectShifts:(prevStats.perfectShifts||0)+1}:prevStats;
-                const unlocked=perfect?newlyUnlocked(stats,g.achievements||[]):[];
-                const achievements=unlocked.length?[...(g.achievements||[]),...unlocked]:g.achievements;
-                const log=unlocked.length?[...g.log,...unlocked.map(id=>({t:g.t,kind:"good",
-                  text:`🏆 Achievement unlocked: ${ACHIEVEMENTS.find(a=>a.id===id)?.name||id}.`}))]:g.log;
-                // F7: same toast queue creditOutcome writes to — this is the other
-                // achievement-credit site (shift-level, not call-level).
-                const toastQueue=unlocked.length?[...(g.toastQueue||[]),...unlocked.map(id=>({id,at:Date.now()}))]:g.toastQueue;
-                // §1.5.1: the flat end-of-shift accrual, ON TOP OF the existing
-                // per-action fatigue mechanic — zth-only, matching every other
-                // way g.fatigue moves (a plain Career save never had fatigue
-                // behavior before this, and doesn't gain any here).
-                const fatigue=g.learningMode==="zth"
-                  ?clampFatigue((g.fatigue||0)+endOfShiftFatigueGain(results.length,results.some(r=>r.died)))
-                  :g.fatigue;
-                // §2.7.5's own post-call ending (option A/B/C, "A Shift to
-                // Remember," the supervisor/partner epilogue text messages)
-                // is a real scripted beat this exact 3-call queue owes —
-                // everything else about `done` (money/fatigue/morale/
-                // reputation/achievements/career.results) is unchanged;
-                // campaignTutorialFinale only reads it and, once the player
-                // clicks through, moves phase on to the real shiftSummary.
-                const done={...g,money,fatigue,morale,reputation,skippedRestockStreak,lifetimeStats:stats,achievements,log,toastQueue,career:{...g.career,idx,results},
-                  phase:isTutorialShift(g)?"campaignTutorialFinale":"shiftSummary"};
-                writeSave(done.saveId,done,{name:done.saveName,gmode:"career",level:done.level,careerIdx:idx});
-                setG(()=>done);
-              }else{
-                // F17 step 2: same downtime-event roll as the shift's first
-                // "Begin" — the station is where these beats happen either
-                // way. Suppressed during Scene 6's tutorial shift, which has
-                // its own two scripted interludes instead (below).
-                const ev=!isTutorialShift(g)&&Math.random()<0.4?rollDowntimeEvent(null,g.learningMode==="zth",morale):null;
-                // Design doc §1.3.3: fitness governs how fast fatigue recovers
-                // between calls — a short breather, not full rest (see OFF_DUTY
-                // below for the bigger, dedicated recovery). Inert for every
-                // non-campaign save (fatigue sits at 0 there, so this is a no-op).
-                const next={...blank(),...carry(g),money,morale,reputation,skippedRestockStreak,career:{...g.career,idx,results},phase:"station",pendingDowntimeEvent:ev?ev.id:null,
-                  fatigue:clampFatigue((g.fatigue||0)-betweenCallRecovery(g.fitness)),
-                  // supplyStock/truckReserve are in CARRY, so a skipped
-                  // restock genuinely carries its depletion into the next
-                  // call — this line is just telling the player why.
-                  log:wentOutShort?[{t:0,kind:"warn",text:"You rolled out without decontaminating and restocking: the rig is still short on whatever you used last call."}]:[]};
-                writeSave(next.saveId,next,{name:next.saveName,gmode:"career",level:next.level,careerIdx:idx});
-                setG(()=>next);
-              }}}
+              advanceCareer(g,result);}}
               className="px-5 py-3 rounded" style={{background:"#2A1418",border:`1px solid ${C.red}`,color:C.red,fontSize:13}}>
               {g.lifeCallActive?"Done →":g.career.idx+1>=g.career.queue.length?"Finish shift →":"Next call"}</button>
             :<button onClick={()=>{const next={...blank(),...carry(g),phase:"station"};
@@ -6885,46 +6909,16 @@ export default function App({embed,call3d=null}={}){
   // Zero-To-Hero open week. campaignArrivalPrompt is also where chapter scenes hand
   // control back between shifts; with a life clock running that means "back to the
   // week", and a shift only starts from the hub's Start button (lifeShiftReady).
-  // Build the unit (department, roster, myVeh) for a life job that runs calls.
-  const buildLifeUnit=(jobId)=>({
-    kind: {eventMedic:"none",volunteerRescue:"volunteer",ift:"ambBLS",ems911:"ambBLS",medic911:"ambALS"}[jobId]||"ambBLS",
-    employer: LIFE_JOBS[jobId].employer,
-  });
   // Only Chapter 1's PATROL shift comes through here; every other call job is a paged shift started by LifeHub
-  // (startPagedShift) and its calls are run by runLifeCall below.
+  // (startPagedShift) and its calls are played in 3D.
   const startCallShift=(jobId)=>setG(s=>{
     const life={...s.life,worked:{...s.life.worked,[jobId]:s.life.day}};
     return {...s,life,lifeJob:jobId,lifeShiftReady:1,phase:"campaignArrivalPrompt"};
   });
-  // Run a life call (shift or bystander) from the pending call in s.life.
-  const runLifeCall=()=>setG(s=>{
-    const pending=s.life?.pendingCall;
-    if(!pending) return s;
-    const {scen, source, jobId}=pending;
-    const life=s.life;   // startPagedShift already marked the shift worked; a bystander call has no jobId
-    let unit, lifeJobVal;
-    if(source==="shift"){
-      const {kind, employer}=buildLifeUnit(jobId);
-      const K=KINDS[kind];
-      unit=kind==="none"
-        ?{department:"EventMed",roster:[],myVeh:{key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"First-aid post"}}
-        :(()=>{const partner=(K.crewFn({key:s.mode||"suburban",emrBias:0})||[]).find(p=>!p.pilot);
-          return {department:employer,roster:partner?[{...partner,id:"life_partner"}]:[],myVeh:{...K.vehicle,kind,name:K.label}};})();
-      lifeJobVal=jobId;
-    }else{
-      unit={department:"Off duty",roster:[],myVeh:{key:"none",kind:"none",type:"none",normalSeats:1,totalSeats:1,transport:false,name:"On foot"}};
-      lifeJobVal="bystander";
-    }
-    return enterKit({...s,life,lifeJob:lifeJobVal,lifeCallActive:1,lifeUnitSaved:{department:s.department,roster:s.roster,myVeh:s.myVeh},...unit,
-      career:{queue:[scen],idx:0,results:[]},scopeLocked:1,
-      loadoutSelection:null,supplyStock:null,truckReserve:null,callsSinceLoadoutRefresh:0,
-      scen,phase:"kit",...SCEN[scen].seed(),
-      exposed:initialExposure(SCEN[scen].clothing),shoesOff:initialShoes(SCEN[scen].clothing)},s.level?LEVELS[s.level].n:0);
-  });
   if(g.phase==="life"||(g.phase==="campaignArrivalPrompt"&&g.life&&!g.lifeShiftReady)){
     // In the 3D story, a shift after Chapter 1 is paged in the city, and a call the city can play runs there.
     const startShift=embed&&g.ch1Done?(jobId)=>setG(s=>embed.startShift(s,jobId)):startCallShift;
-    const runCall=()=>{if(!embed?.runIn3d(g)) runLifeCall();};
+    const runCall=()=>embed?.runIn3d(g);
     return (<Shell g={g} setG={setG} css={css}><LifeHub g={g} setG={setG} onStartCallShift={startShift} onRunCall={runCall}
       initialPanel={embed?.panel??null} onPanelsClosed={embed?.close} onPanel={embed?.onPanel}/></Shell>);
   }

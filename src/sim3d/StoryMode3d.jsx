@@ -19,7 +19,6 @@ import { savedLook, DEFAULT_LOOK } from "./ui/customize.js";
 import { writeSave, setSaveRenderMode } from "../saves.js";
 import StoryScreens from "./story/StoryScreens.jsx";
 import { isOpenWeek, handsOnDue } from "./story/keys.js";
-import { PLAYABLE } from "./call/scenario3d.js";
 
 export default function StoryMode3d({ saveId = null, path = "university", difficulty = null, opening = false, onExit }) {
   const canvasRef = useRef(null);
@@ -54,6 +53,47 @@ export default function StoryMode3d({ saveId = null, path = "university", diffic
   }, []);
   const exit = useCallback(() => leave.current?.(), []);
 
+  // A chapter's call (the story screens' own shift, outside the open week): the city makes way for
+  // it, and its result goes back to the story screens.
+  const [chapter, setChapter] = useState(null);
+  const startChapterCall = useCallback((state) => {
+    keep(state);
+    screenUp.current = null;
+    setScreen(null);
+    setEntered(false);
+    setInCall(true);
+    setChapter(state);
+  }, [keep]);
+  useEffect(() => {
+    if (!chapter) return undefined;
+    let disposed = false, call = null;
+    // Chapter 1's shifts are PATROL's, on campus.
+    const patrol = chapter.learningMode === "zth" && !chapter.ch1Done;
+    const params = { scen: chapter.scen, level: chapter.level, ...(patrol ? { unit: "patrol", site: (chapter.career?.idx ?? 0) * 397 } : {}) };
+    const look = lifeLook(chapter, savedLook() ?? DEFAULT_LOOK);
+    // No result means the player left from the pause menu: the call was not finished, so the
+    // shift does not move on and the station offers it again.
+    const done = (result) => {
+      const c = call; call = null;
+      setTimeout(() => c?.dispose(), 0);
+      setInCall(false);
+      setReady(false);
+      if (result) showAchievements(recordCall(result));
+      const state = result ? { ...save.current, ...creditCall(save.current, result) } : { ...save.current, phase: "station" };
+      keep(state);
+      setChapter(null);
+      screenUp.current = { panel: null, state, callResult: result };
+      setScreen(screenUp.current);
+    };
+    (async () => {
+      const c = await startCall3d({ canvas: canvasRef.current, params, look, onLeave: done });
+      if (disposed) { c.dispose(); return; }
+      call = c;
+      setReady(true);
+    })().catch((e) => { if (!disposed) setError(e?.message ?? String(e)); });
+    return () => { disposed = true; call?.dispose(); };
+  }, [chapter, keep]);
+
   useEffect(() => {
     if (!entered) return undefined;
     let disposed = false, call = null;
@@ -69,8 +109,6 @@ export default function StoryMode3d({ saveId = null, path = "university", diffic
         // A page: the call takes the canvas; when the player leaves the call, the life resumes.
         onCall: (state, pending) => {
           keep(state);
-          // A call with no 3D staging is run on the story screens.
-          if (!PLAYABLE.includes(pending.scen)) { city.current?.openScreen(); return; }
           setInCall(true);
           setTimeout(async () => {
             const h = city.current; city.current = null; h?.dispose();
@@ -136,7 +174,7 @@ export default function StoryMode3d({ saveId = null, path = "university", diffic
           Back to the menu
         </button>
       ) : null}
-      {screen ? <StoryScreens state={screen.state} panel={screen.panel} onState={keep} onClose={closeScreen} onExit={exit} /> : null}
+      {screen ? <StoryScreens state={screen.state} panel={screen.panel} callResult={screen.callResult} onState={keep} onClose={closeScreen} onExit={exit} onCall={startChapterCall} /> : null}
     </div>
   );
 }

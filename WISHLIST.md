@@ -133,6 +133,7 @@ in this order:
 - Easy porting: game mods and other platforms.
 
 ### Story mode (Zero-To-Hero) in 3D
+- Chapter 1's calls in 3D have none of the old coaching cards or the more senior crew's scripted takeover line.
 - The player walks from place to place instead of being teleported.
 - Next in opening order: the diner collapse, the flyer and the first aid course as fully staged scenes.
 - Story screens as 3D scenes in place of the 2D ones shown over the city.

@@ -396,19 +396,21 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   // The call's record: what the player measured, gave or saw, in order. The scene UI
   // writes it, the handoff and the debrief read it, and nothing else may.
   const callEvents = [];
-  // A Medical Education shift's certification and unit (../shift/shiftSetup.js). Story, test and dev
-  // calls pass none and are gated by nothing; ?setup=1 gives the dev pages one.
+  // A Medical Education shift's certification and unit (../shift/shiftSetup.js). A story chapter's
+  // call passes its certification alone (params.level); life, test and dev calls pass neither and are
+  // gated by nothing. ?setup=1 gives the dev pages one.
   const shift = shiftSetup ?? (devBridge && qs.has("setup") ? createShiftSetup() : null);
-  const signedLevel = () => shift?.get().level;
+  const storyLevel = LEVELS[params.level] ? params.level : null;
+  const signedLevel = () => shift?.get().level ?? storyLevel;
   // The shared call under the full controls grades and stocks at the same certification.
-  if (shift && patientRt) patientRt.state.level = signedLevel();
+  if (signedLevel() && patientRt) patientRt.state.level = signedLevel();
   // An assessment takes the time it takes (../call/examTime.js). On the sim clock, so it is priced
   // in the same seconds the patient is deteriorating in, and inside fineWork() below, so the player
   // cannot walk off or start a second act with their hands on the first.
   const examHands = createExamTimer({ now: () => clock.simTime });
   const sceneUi = patientRt ? createSceneUi({ runtime: patientRt, log: call.log, now: () => clock.simTime, events: callEvents, signal: ac.signal,
     takes: (id, fn) => examHands.takes(id, fn), seesColor: () => seesColor(), burns,
-    ...(shift ? { maxLevel: () => LEVELS[signedLevel()].n } : {}),
+    ...(signedLevel() ? { maxLevel: () => LEVELS[signedLevel()].n } : {}),
     // The stethoscope's sound (../call/auscultate3d.js): as loud as the game, and lifted on walking off.
     volume: () => settings.get().masterVolume, where: () => (foot.active ? [foot.position.x, foot.position.z] : null) }) : null;
   // A line in the call's feed. `call.log` is the array sliceCall.js keeps, so it is pushed to, never called.
