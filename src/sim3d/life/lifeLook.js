@@ -67,3 +67,18 @@ export function lifeLook(g, fallback) {
 export function withLook3d(g, look, newAvatar = () => ({})) {
   return { ...g, avatar: { ...(g.avatar ?? newAvatar()), look3d: look } };
 }
+
+/**
+ * The save's avatar for a character made in 3D: the look itself, and a 2D portrait that goes with the
+ * body chosen (the illustrated screens still draw it). The wardrobe belongs to the first body's
+ * drawings only (avatar/index.js newAvatar), so it comes and goes with it.
+ */
+export function characterAvatar(avatar, look, { familyForBody, starterWardrobe }) {
+  const masc = look.body === "m";
+  const base = masc ? "masculine" : "standard";
+  const sprite = familyForBody(base);
+  const next = { ...avatar, body: { ...avatar.body, base }, sprite, look3d: look };
+  if (sprite === "medic") next.wardrobe = avatar.wardrobe ?? starterWardrobe();
+  else delete next.wardrobe;
+  return next;
+}

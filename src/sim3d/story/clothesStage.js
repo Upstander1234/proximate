@@ -6,12 +6,7 @@
 import { Engine, Scene, ArcRotateCamera, HemisphericLight, DirectionalLight, Vector3, Color3, Color4, MeshBuilder,
   PBRMaterial, TransformNode, Mesh, VertexData, PointerEventTypes, LoadAssetContainerAsync } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
-import { spawnPerson } from "../people/person.js";
-import { applyLook, bodyMeshOf } from "../ui/customize.js";
-import { createOutfitSlot } from "../people/playerOutfit.js";
-import { createHairSlot } from "../people/playerHair.js";
-import { createHairSwing } from "../people/hairSwing.js";
-import { applyToon } from "../render/toon.js";
+import { createFittingBody } from "./fittingBody.js";
 import { storyScene } from "../life/storyScenes.js";
 import { garmentParts } from "./garmentShapes.js";
 
@@ -236,51 +231,11 @@ export function createClothesStage(canvas, { place = "home", room = "home", onPi
   });
 
   // ── The player ──────────────────────────────────────────────────────────
-  let person = null, outfits = null, hair = null, swing = null, built = null, wanted = null, busy = null, turn = 0;
-  const toned = new WeakSet();
-
-  function unload() {
-    hair?.dispose(); outfits?.dispose(); person?.dispose();
-    person = outfits = hair = swing = null; built = null;
-  }
-  async function dressBody() {
-    while (wanted && !scene.isDisposed) {
-      const look = wanted; wanted = null;
-      if (look.body !== built) {
-        unload();
-        person = await spawnPerson(scene, { model: `player_${look.body}` }, { name: "fitting" });
-        if (scene.isDisposed) return;
-        const meshes = person.root.getChildMeshes(false);
-        for (const m of meshes) m.isPickable = false;
-        outfits = createOutfitSlot(scene, bodyMeshOf(meshes), { prefix: "fitting_" });
-        hair = createHairSlot(scene, person.joints.Head);
-        built = look.body;
-      }
-      const meshes = person.root.getChildMeshes(false).filter((m) => !outfits.meshes.includes(m));
-      const worn = await applyLook(meshes, person.root, look, outfits);
-      if (scene.isDisposed) return;
-      for (const m of worn) { if (!toned.has(m)) { applyToon({ getChildMeshes: () => [m] }, scene); toned.add(m); } m.isPickable = false; }
-      const strands = await hair.wear(look.body, look.hair, look.hairColor);
-      if (scene.isDisposed) return;
-      swing = createHairSwing(strands, person.joints.Head);
-      face();
-    }
-  }
-  function face() {
-    if (!person) return;
-    person.root.rotationQuaternion = null;
-    person.root.rotation.set(0, Math.PI + turn, 0);
-  }
-  /** Put a look (ui/customize.js shape) on the body; the latest call wins. */
-  function setLook(look) {
-    wanted = look;
-    busy ??= dressBody().catch((e) => console.warn("fitting body:", e)).finally(() => { busy = null; });
-    return busy;
-  }
+  const body = createFittingBody(scene, { facing: Math.PI }); // toward the camera, at +z
 
   engine.runRenderLoop(() => {
     const dt = engine.getDeltaTime() / 1000;
-    swing?.update(dt);
+    body.update(dt);
     if (cut) cam.minZ = Math.max(0.05, cam.radius - cut);
     scene.render();
   });
@@ -288,12 +243,12 @@ export function createClothesStage(canvas, { place = "home", room = "home", onPi
   resize.observe(canvas);
 
   const stage = {
-    scene, camera: cam, setRack, setLook, highlight,
+    scene, camera: cam, setRack, setLook: body.setLook, highlight,
     /** Turn around in front of the mirror (a quarter turn at a time). */
-    turn() { turn = (turn + Math.PI / 2) % (Math.PI * 2); face(); },
+    turn: body.turn,
     get hung() { return [...hung.keys()]; },
-    get person() { return person; },
-    dispose() { resize.disconnect(); engine.stopRenderLoop(); unload(); scene.dispose(); engine.dispose(); },
+    get person() { return body.person; },
+    dispose() { resize.disconnect(); engine.stopRenderLoop(); body.dispose(); scene.dispose(); engine.dispose(); },
   };
   if (navigator.webdriver) window.__proximateClothes = stage; // browser checks
   return stage;
