@@ -1,224 +1,325 @@
-// session.js: intranasal naloxone in the scene. The player kneels at the face and works the
-// package and device with their own hands: the mouse moves what is held, the left button
-// grips and pushes, Space is the thumb on the plunger, Escape or right click puts it down.
-// No prompts and no targets are drawn. The dose that counts is what reaches a nostril.
-import { Vector3, FreeCamera, MeshBuilder, StandardMaterial, Color3 } from "@babylonjs/core";
-import { createMoves } from "./moves.js";
-import { NALOXONE, delivered } from "./naloxone.js";
+// session.js: intranasal naloxone in the player's own hands (the carton's rules are in naloxone.js,
+// the circles in circles.js). The player kneels at the face with the carton. Circles sit on its
+// flap, on each card inside it, on a card's foil tab and blister, and on a freed sprayer's body and
+// plunger. Holding the button on one takes hold of that part. A sealed blister moves as one piece;
+// a peeled one gives up its sprayer. The nozzle goes into whichever nostril it is brought to, or
+// none, and the plunger (its circle, or Space) fires wherever the nozzle then is. A fired sprayer
+// carried down and let go is set aside. Escape or the right button puts everything down.
+//
+// Nothing says what to do next, and no nostril is marked.
+import { MeshBuilder, Vector3 } from "@babylonjs/core";
+import { createCloseup, readNose, clamp } from "./closeup.js";
+import { createCircles } from "./circles.js";
+import { createCarton } from "./naloxone.js";
 import { HAND_POSES } from "../people/handPoses.js";
 import { mixPose } from "../people/handsOn.js";
+import { playHand } from "../audio/handSounds.js";
+import { onKeysLost } from "../player/keyGuard.js";
 
-const V = (x, y, z) => new Vector3(x, y, z);
+// Positions are meters across and up the view from the nose.
+const BOX = { x: 0.175, y: -0.1 }, BOX_W = 0.084, BOX_H = 0.13, BOX_TOP = BOX.y + BOX_H / 2;
+const CARD_REST = [{ x: 0.008, y: -0.13 }, { x: 0.092, y: -0.13 }];
+const SET_DOWN_Y = -0.165;  // a fired sprayer let go below this is set aside
+const TIP_M = 0.041;        // from the sprayer's grips to the end of its nozzle
+const PLUNGER_M = 0.036;
+const NEAR = 0.86;          // held things are drawn this far along the sight line, clear of the face
+const NOSTRIL_X = 0.009;
 
 export function createNaloxoneSession({ scene, canvas, patient, handsOn, signal, onFired, onEnd, onSpent }) {
-  const made = [], mats = [];
-  const mat = (hex, alpha = 1, glow = 0) => {
-    const m = new StandardMaterial("nx", scene); m.diffuseColor = Color3.FromHexString(hex);
-    m.specularColor = new Color3(0.15, 0.15, 0.15); m.emissiveColor = m.diffuseColor.scale(glow); m.alpha = alpha; mats.push(m); return m;
-  };
-  const part = (mesh, material, parent, x = 0, y = 0, z = 0) => { mesh.material = material; mesh.parent = parent; mesh.position.set(x, y, z); mesh.isPickable = false; made.push(mesh); return mesh; };
-  const box = (w, h, d) => MeshBuilder.CreateBox("nx", { width: w, height: h, depth: d }, scene);
-  const tube = (height, top, bottom = top) => MeshBuilder.CreateCylinder("nx", { height, diameterTop: top, diameterBottom: bottom, tessellation: 16 }, scene);
-  const node = () => { const n = MeshBuilder.CreateBox("nx", { size: 0.001 }, scene); n.isVisible = false; n.isPickable = false; made.push(n); return n; };
+  let carton = null, boxDropped = false, frame = null, last = 0, pressed = 0, spray = 0, sprayed = null;
+  let cards = CARD_REST.map((p) => ({ ...p })), sprayers = CARD_REST.map((p) => ({ ...p }));
+  let drawn = null; // how far the hand has drawn on a peeled blister before the sprayer comes free
 
+  const hands = createCloseup({
+    scene, canvas, signal, name: "kneel",
+    onDown: () => ring.down(),
+    onUp: () => ring.up(),
+    onKey: (code) => { if (code === "Space") press(); },
+    onMove: (dx, dy, dt) => ring.move(dx, dy, dt),
+    onEnd: putAway,
+  });
+  onKeysLost(() => { ring.up(); hands.keys.clear(); }, { signal });
+
+  // ---- meshes -----------------------------------------------------------------
   // Our own device design, to the size of a single-dose nasal spray: nozzle up (+y).
-  const white = mat("#ECEAE4"), red = mat("#B4303A"), foil = mat("#C9CDD2");
-  const device = node();
-  part(box(0.05, 0.012, 0.018), white, device, 0, 0.003, 0);           // top of the inverted U
-  for (const side of [-1, 1]) {
-    part(box(0.01, 0.026, 0.018), white, device, side * 0.02, -0.016, 0); // its legs
-    for (let i = 0; i < 4; i++) part(box(0.0022, 0.0014, 0.017), white, device, side * (0.01 + i * 0.0038), 0.0097, 0); // finger ridges
-  }
-  part(tube(0.032, 0.0095, 0.012), white, device, 0, 0.025, 0);         // nozzle
-  part(MeshBuilder.CreateSphere("nx", { diameter: 0.0095, segments: 10 }, scene), white, device, 0, 0.041, 0);
-  const plunger = part(tube(0.028, 0.011), red, device, 0, -0.018, 0);  // plunger, between the legs
-  const tray = node();
-  part(box(0.072, 0.092, 0.002), foil, tray, 0, 0, 0.012);              // silver blister card
-  part(box(0.058, 0.082, 0.014), mat("#E6F0F4", 0.22), tray, 0, 0, 0.001); // the clear dome over the device
-  // The carton: a plain white box about twice the device's height, end flap hinged at its back edge.
-  const carton = node(), board = mat("#F1F0EC"), band = mat("#5A6E8C");
-  part(box(0.084, 0.13, 0.03), board, carton, 0, 0, 0);
-  part(box(0.085, 0.03, 0.031), band, carton, 0, -0.03, 0);               // a printed band, no words
-  const flap = node(); flap.parent = carton; flap.position.set(0, 0.065, 0.015);
-  part(box(0.084, 0.0012, 0.03), board, flap, 0, 0, -0.015);             // closed, it lies across the top
-  const film = node(); film.parent = tray;
-  part(box(0.06, 0.09, 0.0008), foil, film, -0.03, 0, 0);              // hinged along its right edge
-  film.position.set(0.03, 0, -0.012);
-  const mist = [];
-  for (let i = 0; i < 9; i++) mist.push(part(MeshBuilder.CreateSphere("nx", { diameter: 0.004, segments: 6 }, scene), mat("#DCEBF5", 0.55, 0.4), null));
-  const nostril = [-1, 1].map(() => part(MeshBuilder.CreateSphere("nx", { diameter: 0.008, segments: 8 }, scene), mat("#3A1F1C"), null));
-  const show = (n, on) => { n.setEnabled(on); };
+  const white = hands.mat("#ECEAE4"), red = hands.mat("#B4303A"), foil = hands.mat("#9AA1A8"), board = hands.mat("#F1F0EC");
+  const dome = hands.mat("#E6F0F4", { alpha: 0.22 }), mistMat = hands.mat("#DCEBF5", { alpha: 0.55, glow: 0.4 });
+  const sticker = (name, w, h, material, parent, z, y = 0) => hands.part(MeshBuilder.CreatePlane(name, { width: w, height: h }, scene), material, parent, 0, y, z);
 
-  // Sound: the foil, the click of the plunger and the spray, made here (no recordings).
-  let audio = null, noise = null;
-  function hiss(seconds, gain, band) {
-    try {
-      audio ??= new AudioContext();
-      noise ??= (() => { const b = audio.createBuffer(1, audio.sampleRate, audio.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();
-      const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), t = audio.currentTime;
-      src.buffer = noise; f.type = "bandpass"; f.frequency.value = band;
-      g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
-      src.connect(f).connect(g).connect(audio.destination); src.start(t, Math.random() * 0.5, seconds);
-    } catch { /* no audio device */ }
-  }
+  const box = hands.node();
+  hands.box(BOX_W, BOX_H, 0.03, board, box, 0, 0, 0);
+  sticker("nx_label", 0.07, 0.1, hands.print(384, 548, "#5A6E8C", (line) => {
+    line("NALOXONE HCl", 180, 46);
+    line("nasal spray", 240, 38, "normal");
+    line("4 mg", 330, 84);
+    line("two single-dose sprays", 440, 30, "normal");
+  }), box, -0.0156);
+  const flap = hands.node(); flap.parent = box; flap.position.set(0, BOX_H / 2, 0.015);
+  hands.box(BOX_W, 0.0012, 0.03, board, flap, 0, 0, -0.015); // shut, it lies across the top
 
-  let moves = null, live = false, before = null, locked = false, since = 0, spray = 0, pressed = 0, rustle = 0;
-  const cam = new FreeCamera("kneel", V(0, 1, 0), scene);
-  cam.minZ = 0.02; cam.fov = 0.85;
+  const backing = hands.print(288, 368, "#5A6E8C", (line) => { line("naloxone", 170, 44); line("4 mg", 230, 52); });
+  const packs = [0, 1].map(() => {
+    const card = hands.node();
+    hands.box(0.072, 0.092, 0.002, foil, card, 0, 0, 0.012);
+    hands.box(0.058, 0.082, 0.014, dome, card, 0, 0, 0.001);
+    const film = hands.node(); film.parent = card; film.position.set(0.033, 0, -0.012);
+    hands.box(0.066, 0.09, 0.0008, foil, film, -0.033, 0, 0); // hinged along its right edge
+    sticker("nx_foil", 0.05, 0.062, backing, film, -0.0006).position.x = -0.033;
+    return { card, film };
+  });
+  const devices = [0, 1].map(() => {
+    const d = hands.node();
+    hands.box(0.05, 0.012, 0.018, white, d, 0, 0.003, 0);              // top of the inverted U
+    for (const side of [-1, 1]) {
+      hands.box(0.01, 0.026, 0.018, white, d, side * 0.02, -0.016, 0); // its legs
+      for (let i = 0; i < 4; i++) hands.box(0.0022, 0.0014, 0.017, white, d, side * (0.01 + i * 0.0038), 0.0097, 0);
+    }
+    hands.cyl(0.032, 0.0095, 0.012, white, d, 0, 0.025, 0);            // nozzle
+    hands.ball(0.0095, white, d, 0, TIP_M, 0);
+    const plunger = hands.cyl(0.028, 0.011, 0.011, red, d, 0, -0.018, 0);
+    return { device: d, plunger };
+  });
+  const mist = Array.from({ length: 9 }, () => hands.ball(0.004, mistMat, null));
+  const nostrils = [-1, 1].map(() => hands.ball(0.008, hands.mat("#3A1F1C"), null));
+  const all = (node) => [node, ...node.getChildMeshes()];
+  const show = (node, on) => { for (const m of all(node)) m.setEnabled(on); };
+  function hideAll() { for (const n of [box, ...packs.map((p) => p.card), ...devices.map((d) => d.device), ...mist, ...nostrils]) show(n, false); }
+  hideAll();
 
+  // ---- where things are ---------------------------------------------------------
   /** The face in world space: where the nostrils are and which way is up the face and out of it. */
   function face() {
+    const [nx, ny, nz] = readNose(patient);
     const head = patient.joints.Head; head.computeWorldMatrix(true);
-    const m = head.getWorldMatrix(), at = (x, y, z) => Vector3.TransformCoordinates(V(x, y, z), m);
-    const [, ny, nz] = patient.face?.nose ?? [0, 0.034, 0.104];
-    const nose = at(0, ny - 0.008, nz - 0.008); // the nostrils, just under and behind the nose tip
-    const dir = (x, y, z) => Vector3.TransformNormal(V(x, y, z), m).normalize();
-    return { nose, side: dir(1, 0, 0), up: dir(0, 1, 0), out: dir(0, 0, 1) };
+    const m = head.getWorldMatrix(), at = (x, y, z) => Vector3.TransformCoordinates(new Vector3(x, y, z), m);
+    const dir = (x, y, z) => Vector3.TransformNormal(new Vector3(x, y, z), m).normalize();
+    return { nose: at(nx, ny - 0.008, nz - 0.008), side: dir(1, 0, 0), up: dir(0, 1, 0), out: dir(0, 0, 1) };
+  }
+  /** A point of the view plane, pulled a little toward the eye so nothing held sinks into the face. */
+  const inView = (x, y, near = NEAR) => {
+    const p = frame.f.nose.add(frame.right.scale(x)).add(frame.top.scale(y));
+    return Vector3.Lerp(hands.cam.position, p, near);
+  };
+  /** Where a world point falls on the view plane. */
+  function onPlane(p) {
+    const eye = hands.cam.position, ray = p.subtract(eye);
+    const q = eye.add(ray.scale(Vector3.Dot(frame.f.nose.subtract(eye), frame.fwd) / Vector3.Dot(ray, frame.fwd))).subtract(frame.f.nose);
+    return { x: Vector3.Dot(q, frame.right), y: Vector3.Dot(q, frame.top) };
+  }
+  const nostrilAt = (side) => frame.f.nose.add(frame.f.side.scale(side === "left" ? NOSTRIL_X : -NOSTRIL_X));
+  const tipOf = (i) => onPlane(inView(sprayers[i].x, sprayers[i].y).add(frame.axis.scale(TIP_M)));
+  /** How far the nozzle's tip is from each nostril, as they look on the screen. */
+  function away(i) {
+    const tip = tipOf(i);
+    const to = (side) => { const n = onPlane(nostrilAt(side)); return Math.hypot(tip.x - n.x, tip.y - n.y); };
+    return { right: to("right"), left: to("left") };
+  }
+  const onDevice = (i, y) => {
+    const d = devices[i].device; d.computeWorldMatrix(true);
+    return Vector3.TransformCoordinates(new Vector3(0, y, -0.01), d.getWorldMatrix());
+  };
+  const tabAt = (i) => { const k = carton.state.units[i].peel; return { x: cards[i].x - 0.028 + 0.045 * k, y: cards[i].y + 0.038 - 0.05 * k }; };
+  const inBoxAt = (i) => ({ x: BOX.x - 0.014 + 0.038 * i, y: BOX_TOP + 0.012 });
+
+  function list() {
+    const c = [];
+    if (!boxDropped) {
+      const lid = { x: BOX.x - 0.036, y: BOX_TOP + 0.028 * carton.state.flap };
+      c.push({ id: "flap", part: "box flap", at: inView(lid.x, lid.y) });
+    }
+    carton.state.units.forEach((u, i) => {
+      if (u.where === "box" && carton.open) { const p = inBoxAt(i); c.push({ id: `inbox${i}`, part: "card", at: inView(p.x, p.y) }); }
+      if (u.where === "card") {
+        c.push({ id: `blister${i}`, part: u.peel < 1 ? "blister pack" : "sprayer", at: inView(cards[i].x, cards[i].y - 0.008) });
+        if (u.peel < 1) { const t = tabAt(i); c.push({ id: `tab${i}`, part: "foil tab", at: inView(t.x, t.y) }); }
+      }
+      if (u.where === "free") {
+        c.push({ id: `sprayer${i}`, part: "sprayer", at: onDevice(i, 0) });
+        c.push({ id: `plunger${i}`, part: "plunger", at: onDevice(i, -PLUNGER_M) });
+      }
+    });
+    return c;
+  }
+
+  // ---- the hands ----------------------------------------------------------------
+  const ring = createCircles({ scene, canvas, cam: hands.cam, circles: list, onGrab: grab, onDrag: drag, onDrop: drop });
+  const parts = (id) => { const m = /^([a-z]+)(\d?)$/.exec(id); return { what: m[1], i: Number(m[2] || 0) }; };
+  const perPixel = () => (2 * Vector3.Distance(hands.cam.position, frame.f.nose) * Math.tan(hands.cam.fov / 2)) / Math.max(1, canvas.getBoundingClientRect().height);
+  const keepIn = (p) => { p.x = clamp(p.x, -0.21, 0.21); p.y = clamp(p.y, -0.2, 0.1); };
+
+  function grab(id) {
+    const { what, i } = parts(id);
+    drawn = 0;
+    if (what === "inbox" && carton.take(i)) {
+      cards[i] = inBoxAt(i); cards[i].y -= 0.03;
+      playHand("strap");
+      if (carton.boxEmpty) show(box, true);
+    } else if (what === "plunger") { last = i; press(); }
+    else if (what === "sprayer") last = i;
+  }
+  function drag(id, dx, dy) {
+    const { what, i } = parts(id), k = perPixel(), mx = dx * k, my = -dy * k;
+    if (what === "flap") {
+      const was = carton.open;
+      carton.swing(my);
+      if (was !== carton.open) playHand("click", 0.5);
+    } else if (what === "tab") {
+      // The foil comes away toward the far corner; pushing it back does not reseal it.
+      const before = carton.state.units[i].peel;
+      if (carton.peel(i, (mx * 0.67 - my * 0.74)) !== before) playHand("peel", 0.6);
+    } else if (what === "inbox" || what === "blister") {
+      const u = carton.state.units[i];
+      if (u.where === "card" && (what === "inbox" || u.peel < 1)) { cards[i].x += mx; cards[i].y += my; keepIn(cards[i]); return; }
+      if (u.where === "card") {
+        drawn += Math.hypot(mx, my);
+        if (drawn > 0.012 && carton.lift(i)) {
+          sprayers[i] = { x: cards[i].x + mx, y: cards[i].y + my }; last = i;
+          playHand("strap"); onSpent?.("wrapper"); // the emptied card
+        }
+      } else if (u.where === "free") move(i, mx, my);
+    } else if (what === "sprayer") move(i, mx, my);
+  }
+  function move(i, mx, my) {
+    sprayers[i].x += mx; sprayers[i].y += my; keepIn(sprayers[i]);
+    carton.aim(i, away(i));
+  }
+  function drop(id) {
+    const { what, i } = parts(id), u = carton.state.units[i];
+    if (what === "flap") return;
+    if (u?.where === "card" && !boxDropped && Math.abs(cards[i].x - BOX.x) < 0.05 && cards[i].y < BOX_TOP + 0.05 && carton.putBack(i)) { playHand("strap", 0.5); return; }
+    if (u?.where === "free" && (what === "sprayer" || what === "blister" || what === "inbox") && sprayers[i].y < SET_DOWN_Y && carton.discard(i)) onSpent?.("sprayer");
+    if (u?.where === "card" && what === "inbox" && Math.abs(cards[i].x - BOX.x) < 0.05) cards[i] = { ...CARD_REST[i] }; // drawn out, not carried off
+  }
+
+  /** The thumb on the plunger of the sprayer last handled, or any other loaded one. */
+  function press() {
+    if (!hands.live || !carton) return;
+    const units = carton.state.units, ready = (i) => units[i].where === "free" && !units[i].spent;
+    const i = units[last]?.where === "free" ? last : units.findIndex((_, k) => ready(k));
+    if (i < 0) return;
+    last = i; pressed = 0.5;
+    const tip = tipOf(i);
+    const fired = carton.press(i);
+    if (!fired) { playHand("press", 0.4); return; } // already spent
+    spray = 0.6; sprayed = { i, inside: fired.inside };
+    playHand("click"); playHand("spray");
+    onFired?.({ ...fired, where: fired.inside || Math.hypot(tip.x, tip.y) < 0.07 ? "face" : "air" });
   }
 
   function start() {
-    if (live) return;
-    if (!moves || moves.state.spent) moves = createMoves(NALOXONE);
-    live = true; since = 0; spray = 0; pressed = 0;
-    before = scene.activeCamera;
-    const f = face();
+    if (!hands.open()) return;
+    if (!carton || carton.used) {
+      carton = createCarton(); boxDropped = false; last = 0;
+      cards = CARD_REST.map((p) => ({ ...p })); sprayers = CARD_REST.map((p) => ({ ...p }));
+    }
+    pressed = 0; spray = 0; drawn = 0;
+    const f = face(), cam = hands.cam;
     // Kneeling at the chest side of the face: looking down onto the nostrils.
-    cam.position = f.nose.add(f.out.scale(0.5)).add(f.up.scale(-0.27));
+    cam.position = f.nose.add(f.out.scale(0.38)).add(f.up.scale(-0.14));
     cam.upVector = f.up;
-    cam.setTarget(f.nose.add(f.up.scale(-0.03)));
-    scene.activeCamera = cam;
-    canvas.requestPointerLock?.()?.catch?.(() => {});
-    for (const n of nostril) show(n, !patient.face); // the simple doll has no nostrils of its own
+    cam.setTarget(f.nose.add(f.up.scale(-0.05)));
+    cam.computeWorldMatrix(true);
+    const fwd = cam.getForwardRay(1).direction.normalize();
+    const right = Vector3.Cross(f.up, fwd).normalize();
+    // Nozzle up into the nose from below: along the face and slightly in.
+    frame = { f, fwd, right, top: Vector3.Cross(fwd, right).normalize(), axis: f.up.scale(0.82).add(f.out.scale(-0.57)).normalize() };
+    ring.reset();
+    place();
   }
+  const end = () => hands.close();
 
-  function end() {
-    if (!live) return;
-    live = false; moves.grip(false);
-    scene.activeCamera = before;
-    if (document.pointerLockElement === canvas) document.exitPointerLock();
-    locked = false;
-    for (const n of [device, tray, carton, ...mist, ...nostril]) show(n, false);
+  function putAway() {
+    ring.hide();
+    carton?.state.units.forEach((u, i) => {
+      if (u.where !== "free") return;
+      u.in = null; sprayers[i] = { ...CARD_REST[i] };
+      if (carton.discard(i)) onSpent?.("sprayer");
+    });
+    if (carton?.boxEmpty && !boxDropped) { boxDropped = true; onSpent?.("carton"); }
+    hideAll();
     handsOn.hold(null);
-    if (moves.state.spent) onSpent?.("sprayer");
     onEnd?.();
   }
 
-  function press() {
-    const fired = moves.trigger();
-    pressed = 0.5;
-    if (!fired) return;
-    spray = 0.6;
-    hiss(0.05, 0.5, 2500); hiss(0.35, 0.18, 6500);
-    onFired?.({ ...fired, mg: delivered(fired) });
+  function orient(node, x, y, z) { node.rotationQuaternion = null; node.rotation = Vector3.RotationFromAxis(x, y, z); }
+
+  function place() {
+    const { f, right, top, fwd, axis } = frame;
+    nostrils.forEach((n, i) => { n.setEnabled(!patient.face); n.position.copyFrom(nostrilAt(i ? "left" : "right").add(f.out.scale(-0.001))); });
+    show(box, !boxDropped);
+    box.position.copyFrom(inView(BOX.x, BOX.y)); orient(box, right, top, fwd);
+    flap.rotation.x = -carton.state.flap * 2.2;
+    carton.state.units.forEach((u, i) => {
+      const { card, film } = packs[i], { device, plunger } = devices[i];
+      const stowed = u.where === "box" && carton.open && !boxDropped;
+      show(card, u.where === "card" || stowed);
+      show(device, u.where === "card" || u.where === "free");
+      film.rotation.y = u.peel * 2.6;
+      if (stowed) {
+        // Standing in the open carton, their top edges showing.
+        const p = inBoxAt(i);
+        card.position.copyFrom(inView(p.x, BOX_TOP - 0.03).add(fwd.scale(0.006 * i - 0.003))); orient(card, right, top, fwd);
+      } else if (u.where === "card") {
+        card.position.copyFrom(inView(cards[i].x, cards[i].y)); orient(card, right, top, fwd);
+        device.position.copyFrom(card.position.add(fwd.scale(-0.004))); orient(device, right, top, fwd);
+        plunger.position.y = -0.018;
+      } else if (u.where === "free") {
+        const nose = u.in ? nostrilAt(u.in).add(axis.scale(0.004)) : null;
+        device.position.copyFrom(nose ? nose.subtract(axis.scale(TIP_M)) : inView(sprayers[i].x, sprayers[i].y));
+        const z = Vector3.Cross(right, axis).normalize();
+        orient(device, Vector3.Cross(axis, z).normalize(), axis, z);
+        plunger.position.y = u.spent ? -0.008 : -0.018 + (pressed > 0 && last === i ? 0.006 : 0);
+      }
+    });
   }
 
-  // Captured first, so walking, the ring and the pause menu do not also act on these.
-  const listen = (type, fn) => addEventListener(type, (e) => { if (!live) return; e.stopImmediatePropagation(); e.preventDefault(); fn(e); }, { capture: true, signal });
-  listen("mousemove", (e) => { moves.drag(e.movementX, e.movementY, Math.max(1 / 240, (e.timeStamp - (rustle || e.timeStamp - 16)) / 1000)); rustle = e.timeStamp; });
-  listen("mousedown", (e) => { if (e.button === 0) moves.grip(true); else end(); });
-  listen("mouseup", () => moves.grip(false));
-  listen("contextmenu", () => {});
-  listen("click", () => { if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.()?.catch?.(() => {}); });
-  listen("keydown", (e) => { if (e.code === "Space" && !e.repeat) press(); else if (e.code === "Escape") end(); });
-  // Key releases are not swallowed: a key held when the close-up opened (W, Shift) must
-  // still come up for the feet, or the player walks off on their own afterward.
-  addEventListener("pointerlockchange", () => {
-    if (document.pointerLockElement === canvas) locked = true; else if (live && locked) end();
-  }, { signal });
+  function pose() {
+    const held = ring.held ? parts(ring.held) : null, units = carton.state.units;
+    const i = units[last]?.where === "free" ? last : units.findIndex((u) => u.where === "free");
+    const side = boxDropped ? undefined : inView(BOX.x + 0.045, BOX.y - 0.02);
+    const loose = mixPose(HAND_POSES.pinch, HAND_POSES.open, 0.45);
+    if (held?.what === "flap") return { L: side, poseL: "packet", R: inView(BOX.x - 0.03, BOX_TOP + 0.028 * carton.state.flap + 0.006), pose: "pinch", grip: 1 };
+    if (held && units[held.i].where === "card") {
+      const at = held.what === "tab" ? tabAt(held.i) : cards[held.i];
+      return { L: inView(cards[held.i].x - 0.035, cards[held.i].y - 0.035), poseL: "packet", R: inView(at.x, at.y), pose: "pinch", grip: 1 };
+    }
+    if (i < 0) return { L: side, poseL: "packet", R: inView(0.09, -0.2), pose: loose, grip: 1 };
+    const d = devices[i].device, { axis, right, f } = frame;
+    // Thumb under the plunger, fingers either side of the nozzle; the other hand steadies the head.
+    return {
+      R: d.position.add(axis.scale(-0.012)).add(right.scale(0.012)),
+      pose: mixPose(HAND_POSES.syringe, HAND_POSES.wrap, pressed > 0 ? 0.45 : 0), grip: 1,
+      L: units[i].in ? f.nose.add(f.up.scale(0.06)).add(right.scale(-0.115)).add(f.out.scale(-0.085)) : side,
+      poseL: units[i].in ? "cradle" : "packet",
+    };
+  }
 
   function update(dt) {
-    for (const n of nostril) if (!live) show(n, false);
-    if (!live) return;
-    since += dt; spray = Math.max(0, spray - dt); pressed = Math.max(0, pressed - dt);
-    moves.tick(dt);
-    for (const e of moves.take()) {
-      if (e.type === "done" && e.step === "out") onSpent?.("carton"); // the card is out: the box is finished with
-      if (e.type === "done" && e.step === "lift") onSpent?.("wrapper"); // and the blister with the spray out of it
-      if (e.type === "done") hiss(0.18, 0.25, e.step === "peel" ? 4200 : e.step === "open" ? 900 : 1500);
-      if (e.type === "slip") hiss(0.08, 0.2, 3000);
-    }
-    const s = moves.state, f = face();
-    nostril.forEach((n, i) => n.position.copyFrom(f.nose.add(f.side.scale(i ? 0.009 : -0.009)).add(f.out.scale(-0.001))));
-    const eye = cam.position, fwd = cam.getForwardRay(1).direction;
-    const right = Vector3.Cross(f.up, fwd).normalize(), top = Vector3.Cross(fwd, right).normalize();
-    // d + 0.12: what is held sits at a working distance, about 40 cm, not up against the eyes.
-    const inView = (x, y, d) => eye.add(fwd.scale(d + 0.12)).add(right.scale(x)).add(top.scale(y));
-    const shake = s.rush > 0.6 ? (s.rush - 0.6) * 0.012 * Math.sin(since * 40) : 0;
-    const orient = (n) => { n.rotationQuaternion = null; n.rotation = Vector3.RotationFromAxis(right, top, fwd); };
-
-    let want;
-    const kind = moves.step;
-    show(carton, kind === "open" || kind === "out");
-    if (kind === "open" || kind === "out") {
-      // The left hand holds the carton upright; the right lifts the flap, then draws the card up out of it.
-      const boxAt = inView(-0.03 + shake, -0.075, 0.28);
-      carton.position.copyFrom(boxAt); orient(carton);
-      flap.rotation.x = kind === "open" ? -s.progress * 2.2 : -2.2;
-      const out = kind === "out" ? s.progress : 0;
-      show(tray, true); show(device, true);
-      tray.position.copyFrom(boxAt.add(top.scale(0.02 + out * 0.1))); orient(tray);
-      film.rotation.y = 0;
-      device.position.copyFrom(tray.position.add(fwd.scale(-0.004))); orient(device);
-      const grab = kind === "open" ? boxAt.add(top.scale(0.066 + s.progress * 0.02)).add(fwd.scale(-0.012)) : tray.position.add(top.scale(0.046));
-      want = {
-        L: boxAt.add(right.scale(-0.045)).add(top.scale(-0.02)), poseL: "packet",
-        R: grab, pose: s.grip ? "pinch" : mixPose(HAND_POSES.pinch, HAND_POSES.open, 0.45), grip: 1,
-      };
-    } else if (kind === "peel" || kind === "lift") {
-      const trayAt = inView(-0.035 + shake, -0.045, 0.27);
-      const k = kind === "peel" ? s.progress : 1;
-      show(tray, true); tray.position.copyFrom(trayAt); orient(tray);
-      film.rotation.y = k * 2.6;                                       // the backing folds away from the loose corner
-      const rise = kind === "lift" ? s.progress * 0.07 : 0;
-      show(device, true);
-      device.position.copyFrom(trayAt.add(top.scale(rise)).add(fwd.scale(-0.004)));
-      orient(device);
-      const corner = inView(-0.06 + 0.07 * (kind === "peel" ? k : 0.6) + shake, -0.005 - 0.075 * (kind === "peel" ? k : 0.5), 0.26);
-      want = {
-        L: trayAt.add(right.scale(-0.035)).add(top.scale(-0.035)), poseL: "packet",
-        R: kind === "peel" ? corner : device.position.add(right.scale(0.022)).add(top.scale(-0.01)),
-        pose: s.grip ? "pinch" : mixPose(HAND_POSES.pinch, HAND_POSES.open, 0.45),
-        grip: 1,
-      };
-    } else {
-      show(tray, false); show(device, true);
-      // Nozzle up into the nose from below: along the face and slightly in.
-      const axis = f.up.scale(0.82).add(f.out.scale(-0.57)).normalize();
-      const tip = f.nose.add(f.side.scale(s.x + shake)).add(f.up.scale(s.y)).add(axis.scale(-0.03 * (1 - s.depth)));
-      device.position.copyFrom(tip.subtract(axis.scale(0.034)));
-      device.rotationQuaternion = null;
-      const z = Vector3.Cross(f.side, axis).normalize(), x = Vector3.Cross(axis, z).normalize();
-      device.rotation = Vector3.RotationFromAxis(x, axis, z);
-      plunger.position.y = s.spent ? -0.008 : -0.018 + (pressed > 0 ? 0.006 : 0);
-      // Thumb under the plunger, fingers either side of the nozzle; the other hand steadies the forehead.
-      want = {
-        R: device.position.add(axis.scale(-0.012)).add(right.scale(0.012)),
-        pose: mixPose(HAND_POSES.syringe, HAND_POSES.wrap, pressed > 0 ? 0.45 : 0), grip: 1,
-        // Beside and under the head, clear of the face and of the view of the nostrils.
-        L: f.nose.add(f.up.scale(0.06)).add(right.scale(-0.115)).add(f.out.scale(-0.085)), poseL: "cradle",
-      };
-    }
-    handsOn.hold(want);
-
-    for (const [i, d] of mist.entries()) {
-      const on = spray > 0; show(d, on);
+    if (!hands.live) return;
+    spray = Math.max(0, spray - dt); pressed = Math.max(0, pressed - dt);
+    place();
+    handsOn.hold(pose());
+    const d = sprayed && devices[sprayed.i].device;
+    for (const [n, m] of mist.entries()) {
+      const on = spray > 0 && !!d; m.setEnabled(on);
       if (!on) continue;
-      const a = i * 2.4, k = 1 - spray / 0.6;
-      // Seated, only a trace shows at the nostril; otherwise it fans out over the face.
-      const reach = moves.state.depth >= 0.75 && moves.lined ? 0.004 : 0.035;
-      const from = device.position.add(f.up.scale(0.034));
-      d.position.copyFrom(from.add(f.side.scale(Math.cos(a) * reach * k)).add(f.up.scale(0.6 * reach * k)).add(f.out.scale(Math.sin(a) * reach * k * 0.5)));
-      d.scaling.setAll(1 + k * 1.5);
+      const a = n * 2.4, k = 1 - spray / 0.6, { axis, right, fwd } = frame;
+      // In the nostril only a trace shows; otherwise it fans out from the tip.
+      const reach = sprayed.inside ? 0.004 : 0.035;
+      m.position.copyFrom(d.position.add(axis.scale(TIP_M + 0.6 * reach * k)).add(right.scale(Math.cos(a) * reach * k)).add(fwd.scale(Math.sin(a) * reach * k * 0.5)));
+      m.scaling.setAll(1 + k * 1.5);
     }
+    ring.draw();
   }
-
-  for (const n of [device, tray, carton, ...mist, ...nostril]) show(n, false);
 
   return {
     start, end, update, press,
-    get active() { return live; },
-    /** For checks only: the rules, and the same inputs the mouse makes. */
-    get moves() { return moves; },
-    dispose() { end(); for (const n of made) n.dispose(); for (const m of mats) m.dispose(); cam.dispose(); audio?.close(); },
+    get active() { return hands.live; },
+    /** For checks only. */
+    get carton() { return carton; },
+    get circles() { return ring; },
+    /** For checks only: where things are on the view plane, and meters for one screen pixel. */
+    where: () => ({ cards, sprayers, perPixel: perPixel(), nostrils: ["right", "left"].map((n) => onPlane(nostrilAt(n))), tips: [0, 1].map(tipOf), away: (i) => away(i) }),
+    dispose() { hands.dispose(); ring.hide(); },
   };
 }

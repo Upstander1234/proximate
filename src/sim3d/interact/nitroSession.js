@@ -8,7 +8,7 @@
 // Nothing says what order, to take a pressure first, to ask about erectile dysfunction drugs or to
 // prime it.
 import { MeshBuilder, Vector3 } from "@babylonjs/core";
-import { createCloseup, faceFrame } from "./closeup.js";
+import { createCloseup, faceFrame, readNose } from "./closeup.js";
 import { createCircles } from "./circles.js";
 import { createSpray, reachOf } from "./nitro.js";
 import { playHand } from "../audio/handSounds.js";
@@ -123,6 +123,7 @@ export function createNitroSession({ scene, canvas, patient, handsOn, runtime, s
     // The same canister for the whole call: what has been primed, turned or left uncapped stays so.
     spray ??= createSpray();
     puff = 0;
+    readNose(patient);
     const f = faceFrame(patient), cam = hands.cam;
     cam.position = f.mouth.add(f.out.scale(0.5)).add(f.up.scale(-0.12));
     cam.upVector = f.up;

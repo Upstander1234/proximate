@@ -59,14 +59,12 @@ const act = async (id) => {
 };
 await act("rouse"); await act("pupils"); await act("ox");
 await until(() => !!window.__proximate3d.sceneUi.observed().spo2);
-// Naloxone is worked by hand: the same moves the mouse makes (verifyNaloxone3d does it with a real
-// mouse): open the carton, draw the card out, peel it, lift the device, seat it and press.
+// Naloxone is worked by hand: the same changes the circles make (verifyNaloxone3d does it with mouse
+// events): open the carton, take a card, peel it, lift the sprayer, seat it and press.
 await pg.evaluate(() => {
   const s = window.__proximate3d.sceneUi; s.run("narcan");
-  const h = s.hands3d, m = h.moves;
-  const pull = (dx, dy, n) => { m.grip(true); for (let i = 0; i < n; i++) m.drag(dx, dy, 1 / 60); m.grip(false); };
-  pull(0, -8, 20); pull(0, -9, 32); pull(6, 8, 60); pull(0, -9, 24);
-  m.drag((-0.009 - m.state.x) / 0.00022, m.state.y / 0.00022, 1); m.grip(true); for (let i = 0; i < 80; i++) m.tick(1 / 60); h.press(); h.end();
+  const h = s.hands3d, c = h.carton;
+  c.swing(1); c.take(0); c.peel(0, 1); c.lift(0); c.aim(0, { right: 0, left: 1 }); h.press(); h.end();
 });
 const rec = await pg.evaluate(() => ({
   kinds: window.__proximate3d.callEvents.map((e) => e.kind),

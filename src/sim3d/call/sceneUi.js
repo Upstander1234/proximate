@@ -220,8 +220,8 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       api.bvm3d?.start();
     } },
     { id: "narcan", label: "Naloxone 4 mg intranasal", run: () => {
-      // The package goes into the player's hands (../interact/session.js); nothing is given
-      // until the plunger is pressed with the nozzle in a nostril.
+      // The carton goes into the player's hands (../interact/session.js); nothing is given
+      // until a plunger is pressed with the nozzle in a nostril.
       api.onPick?.("naloxone");
       api.hands3d?.start();
     } },
@@ -683,8 +683,12 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
   }
   /** The end of a hands-on naloxone device: what reached the nose, if anything.
    *  One 4 mg/0.1 mL device per dose; repeat every 2-3 min as needed (nasal spray label). [A] */
-  function sprayed({ mg, target }) {
-    if (!mg) { note("You press the plunger. The spray runs down the face."); record("wasted", { id: "naloxone_in" }); return; }
+  function sprayed({ mg, target, where }) {
+    if (!mg) {
+      note(where === "air" ? "You press the plunger. The spray goes into the air." : "You press the plunger. The spray runs down the face.");
+      record("wasted", { id: "naloxone_in", how: where });
+      return;
+    }
     runtime.give("naloxone_in", mg);
     note(`Naloxone ${mg} mg into the ${target} nostril.`);
     record("dose", { id: "naloxone_in", amount: mg, route: "IN" });
