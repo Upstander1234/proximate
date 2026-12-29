@@ -250,7 +250,8 @@ automated tests or still renders, not yet played in a browser or on a phone.
 - Jobs, courses, travel, home, wardrobe and paged shifts that run as 3D calls.
 - One save shared with the 2D game, and a written review after a shift.
 - The phone is a 3D handset held in your hand over the city, with the same apps and save as before. P opens it; P or Esc puts it away.
-- Shops, car dealer, garage, job and course boards and story minigames open over the 3D city on the same save (the 2D screens for now).
+- A screen with a 3D version (wardrobe, clothes shops, phone, bank, dealers, garage) shows in 3D when opened from inside "Week and town" too.
+- Job and course boards and most story minigames open over the 3D city on the same save (the 2D screens for now).
 - Story screens at the diner, coffee shop, grocery and library show a modeled 3D room behind them.
 - A new story can start at the opening chapters from the 3D menu, and a story saved partway through them continues there.
 - Getting dressed and clothes shopping are 3D: your own body in the bedroom, the thrift store or the mall, clothes on rails that you click to put on or try on, then buy. Shopping online keeps the same room with its order list.
