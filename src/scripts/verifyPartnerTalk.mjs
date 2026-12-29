@@ -199,5 +199,15 @@ ok("nothing from a partner who is not with the patient", !pick("cpr", { signs: (
 talk = make({ signs: () => fine });
 ok("said once, not twice", talk.picked("cpr").length === 1 && !talk.picked("cpr").length);
 
+// Oxygen: an order puts it on the partner's list, a question or taking it off does not.
+for (const [words, yes] of [["get him on oxygen", true], ["Put a non-rebreather on", true], ["can you give high flow O2?", true],
+  ["is he on oxygen at home?", false], ["take the oxygen off", false], ["put a nasal cannula on for oxygen", false]]) {
+  partner.job = null; given.length = 0; await make().hear(words);
+  ok(`"${words}" ${yes ? "orders" : "does not order"} oxygen`, given.includes("o2") === yes, given.join());
+}
+for (const k of Object.keys(seen)) delete seen[k];
+seen.spo2 = { value: 86, at: 0 }; state.doses = []; state.done = {}; state.devices = { pulseox: 1 };
+ok("a low sat gets oxygen offered", /Sat's 86\. Want oxygen on/.test(offerAfter({ signs: () => ({ awake: true, breathing: "normal", rate: "normal" }) })));
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

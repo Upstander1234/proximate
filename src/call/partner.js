@@ -32,6 +32,7 @@ export const PARTNER_TASKS = [
   // `scene`: the scene does the work when the timer ends, the way the player's own action does it.
   { id: "leads", label: "Put the monitor leads on" },
   { id: "applyPads", label: "Put the pads on" },
+  { id: "o2", label: "Put oxygen on" },
   // Not a 2D crew task: the scene walks the partner to the ambulance and back, then calls fetched().
   { id: "fetchMonitor", label: "Bring the monitor in", fetch: true },
 ];
@@ -40,10 +41,11 @@ const FETCH = new Map([["fetchMonitor", { name: "Bringing the monitor", readback
 // Said back when the order is given, so the player hears what was understood. The 2D readbacks for
 // these two ("Cuff on.") sound like the job is already done.
 const READBACK = { attachPulseOx: '"Pulse ox, copy."', attachBpCuff: '"BP cuff, copy."', leads: '"Leads, copy."', applyPads: '"Pads, copy."' };
-// Jobs on the monitor: its own sensors live in the scene (equipment/monitor.js), so no 2D record is
-// written here. The scene attaches them on the finished result.
+// Jobs on equipment that lives in the scene (equipment/monitor.js, interact/oxygenSession.js): no 2D
+// record is written here. The scene attaches them on the finished result.
 // `name` is what they are busy with: the crew task's own names a 12-lead, which the player acquires.
-const SCENE_JOBS = { leads: { name: "Putting the leads on", done: '"Leads are on."' }, applyPads: { name: "Putting the pads on", done: '"Pads are on."' } };
+const SCENE_JOBS = { leads: { name: "Putting the leads on", done: '"Leads are on."' }, applyPads: { name: "Putting the pads on", done: '"Pads are on."' },
+  o2: { name: "Putting the oxygen on", done: '"Non-rebreather on, fifteen liters."' } };
 
 /** `state` is the patient runtime's own call state, so crew work and player work land in one place. */
 export function createPartner({ state, name = "Sam", level = "emt", rng = Math.random,

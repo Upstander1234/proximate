@@ -100,6 +100,31 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
 
   const props = () => (device === "cannula" ? cannulaNode : maskNode);
 
+  /** The device and the cylinder follow the face. */
+  function seat(node, at, f) {
+    node.position.copyFrom(at);
+    node.rotationQuaternion = null;
+    node.rotation = Vector3.RotationFromAxis(Vector3.Cross(f.up, f.out).normalize(), f.up, f.out);
+  }
+
+  /** The partner's job: valve open, dial set, the bag filled, then on the face. */
+  function place(which, lpm) {
+    if (device && device !== which) { props().setParent(null); props().setEnabled(false); }
+    device = which;
+    res = createReservoir(O2_DEVICES[device].reservoirL);
+    res.level = res.capacityL;
+    const c = supply.inUse;
+    c.open = true;
+    turnFlow(c, FLOW_STEPS.indexOf(lpm) - c.step);
+    onFace = true; x = 0; y = 0; lastFio2 = -1; lastRe = -1;
+    const node = props(), f = face();
+    node.setParent(null);
+    node.setEnabled(true);
+    seat(node, (device === "cannula" ? f.nose : f.mouth).add(f.out.scale(0.004)), f);
+    node.setParent(patient.joints.Head);
+    sceneUi.oxygenPlaced?.({ device, flowLpm: c.flowLpm, by: "partner" });
+  }
+
   function start(which) {
     if (live) return;
     if (which && which !== device) {
@@ -228,9 +253,7 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
     const at = anchor.add(right.scale(x)).add(top.scale(y)).add(f.out.scale(lift));
     const node = props();
     node.setEnabled(true);
-    node.position.copyFrom(at);
-    node.rotationQuaternion = null;
-    node.rotation = Vector3.RotationFromAxis(Vector3.Cross(f.up, f.out).normalize(), f.up, f.out);
+    seat(node, at, f);
     // The cylinder stands beside the patient's head, within reach of the hand on the dial.
     tank.position.copyFrom(f.mouth.add(right.scale(-0.3)).add(top.scale(-0.26)).add(f.out.scale(-0.1)));
     tank.rotationQuaternion = null;
@@ -244,7 +267,7 @@ export function createOxygenSession({ scene, canvas, patient, handsOn, runtime, 
   }
 
   return {
-    start, end, update, takeOff,
+    start, end, update, takeOff, place,
     get active() { return live; },
     get device() { return device; },
     get onFace() { return onFace; },

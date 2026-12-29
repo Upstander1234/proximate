@@ -72,7 +72,7 @@ export const BAG_FOR_ACTION = Object.freeze({
   // airway: "O2, BVM, OPA/NPA, SGA, suction"
   bvm: "airway", bvmHelper: "airway", mouthMask: "airway",
   adjunct: "airway", adjunct_out: "airway", opa: "airway", npa: "airway", sga: "airway",
-  suction: "airway", oxygen: "airway", o2_off: "airway",
+  suction: "airway", oxygen: "airway", o2_off: "airway", o2: "airway",
   o2nrb: "airway", o2nc: "airway", o2mask: "airway", vent: "airway", cpap: "airway",
   // drug: "IV/IO kit, fluids, formulary"
   narcan: "drug", naloxone_in: "drug", naloxone_iv: "drug", iv: "drug", io: "drug",

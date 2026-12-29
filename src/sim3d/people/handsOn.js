@@ -61,6 +61,8 @@ export function taskHands(id, s, t, p, squeeze) {
   // Electrodes and pads go on the chest; a temperature is taken at the head.
   if (id === "leads" || id === "applyPads") return { at: s.chest, hands: [near(s.chest, 0.09, 0.02, 0.03), near(s.chest, -0.09, 0.02, -0.03)], key: "chest" };
   if (id === "attachThermo") return { at: s.forehead, hands: [near(s.forehead, 0.05, 0.02, 0.02), near(s.forehead, -0.07, -0.02, 0)], key: "head" };
+  // Settling a mask on the face, both hands at the sides of it.
+  if (id === "o2") return { at: s.mouth, hands: [near(s.mouth, 0.06, 0.05, 0), near(s.mouth, -0.06, 0.05, 0)], key: "head" };
   // Holding the head in line: from the top end, a hand over each ear, well clear of the neck.
   if (id === "cspine") return { at: s.crown, hands: [s.earL, s.earR], key: "head" };
   // Bag and mask: one hand seals the mask, the other works the bag above it.

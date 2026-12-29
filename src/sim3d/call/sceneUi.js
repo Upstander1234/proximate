@@ -381,10 +381,10 @@ export function createSceneUi({ runtime, log, now, events = [], signal, takes = 
       milked: !!r.technique?.milked, wet: !!r.technique?.wet, firstDrop: !!r.technique?.firstDrop });
   }
   function fingerstickOff(r) { note(r?.shown ? "You put the meter down." : "You put the meter down without a reading."); }
-  function oxygenPlaced({ device, flowLpm }) {
+  function oxygenPlaced({ device, flowLpm, by }) {
     const d = O2_DEVICES[device];
-    note(`${d.name} on ${poss} face at ${flowLpm} liters a minute.`);
-    record("attach", { id: d.proc, flowLpm });
+    if (!by) note(`${d.name} on ${poss} face at ${flowLpm} liters a minute.`); // the partner says their own
+    record("attach", { id: d.proc, flowLpm, ...(by && { by }) });
   }
   function oxygenRemoved({ device, id }) {
     note(`You take the ${O2_DEVICES[device].name.toLowerCase()} off.`);
