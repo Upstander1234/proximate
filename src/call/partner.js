@@ -9,6 +9,7 @@ import { STANDARD_BAG_KEYS } from "../gear.js";
 import { physio, activePatient, giveDose } from "../physiology.js";
 import { createCrewTask, crewGateReason, conditionHas, scenOf } from "./crewTask.js";
 import { DEFAULT_PERSON, taskSecs } from "./partnerTraits.js";
+import { jobLevel } from "../sim3d/call/partnerProtocol.js";
 
 /** Compressions go on until told to stop; the dose is renewed this often while they push. */
 const CPR_REFRESH_S = 4;
@@ -90,7 +91,7 @@ export function createPartner({ state, name = "Sam", level = "emt", rng = Math.r
     const t = TASKS.find((x) => x.id === id);
     if (!t) return "No such task.";
     if (job) return `${name} is busy: ${job.task.name.toLowerCase()}.`;
-    if (LEVELS[c.level].n < t.lvl) return `That is above ${name}'s level.`;
+    if (LEVELS[c.level].n < jobLevel(id, t.lvl)) return `That is above ${name}'s level.`;
     if (id === "bvm" && state.doses.some((d) => d.id === "bvm")) return "Somebody is already bagging.";
     return crewGateReason(state, physio(state), id);
   }

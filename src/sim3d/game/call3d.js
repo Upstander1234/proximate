@@ -1713,7 +1713,8 @@ async function buildCall3d({ canvas, hud = null, onLeave = null, params = {}, de
   const partnerTalk = partner && !coop ? createPartnerTalk({ partner, state: patientRt.state, config: ai, observed: () => sceneUi.observed(),
     // What the partner can see of the patient, which is what the family sees: call/patientSigns.js.
     // Nothing before the crew is on scene: they have not seen the patient.
-    signs: () => (patientRt.state.onSceneAt == null ? null : signsInLight(patientRt.pres.signs, seesColor())), pr: sc.pr, seated: () => mover?.mode === "seat", away: () => partnerAway(), cotEnd: (want) => cotEnd(want),
+    signs: () => (patientRt.state.onSceneAt == null ? null : signsInLight(patientRt.pres.signs, seesColor())), pr: sc.pr,
+    pulse: () => sceneUi.events.findLast((e) => e.kind === "finding" && e.what === "pulse"), seated: () => mover?.mode === "seat", away: () => partnerAway(), cotEnd: (want) => cotEnd(want),
     order: (id) => { const why = partnerRefusal(PARTNER_TASKS.find((t) => t.id === id) ?? { id }); return why ? { say: why, kind: "warn" } : partner.order(id); } }) : null;
   function partnerSpeaks(lines) {
     for (const l of lines) {

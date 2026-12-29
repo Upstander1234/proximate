@@ -5,6 +5,9 @@
 import { parseReply } from "../../dialogue/conversation/brain.js";
 import { askModel } from "../../dialogue/conversation/providers.js";
 import { volunteerGapS } from "../../call/partnerTraits.js";
+import { protocolSteps, jobLevel } from "./partnerProtocol.js";
+import { TASKS } from "../../gear.js";
+import { LEVELS } from "../../scope.js";
 
 // What can go in a plan. `task` is a job the partner can do with their hands (call/partner.js).
 export const STEPS = [
@@ -13,6 +16,8 @@ export const STEPS = [
   { id: "attachBpCuff", task: "attachBpCuff", label: "the BP cuff", re: /cuff|blood pressure on|take (a |the |his |her )?(bp|pressure)/i },
   { id: "assessPupils", task: "assessPupils", label: "pupils", re: /pupil/i },
   { id: "glucoseCheck", task: "glucoseCheck", label: "a blood sugar", re: /\bsugar\b|glucose|\bbgl\b|\bcbg\b|finger ?stick|\bdextro/i },
+  // Taken up from an offer only: the words that order it are voiceCommands.js's own.
+  { id: "cpr", task: "cpr", label: "compressions", re: /(?!)/ },
   { id: "bvm", task: "bvm", label: "bagging", re: /\bbag (him|her|them|the patient)|\bbvm\b|start bagging|ventilat/i },
   { id: "fetchMonitor", task: "fetchMonitor", label: "the monitor", re: /(get|grab|bring|fetch).*monitor/i },
   // No task: suction is the player's hands (interact/suction.js). The partner can see a mouth
@@ -44,7 +49,7 @@ const shown = (v) => (v && typeof v === "object" ? `${v.sys ?? v.sbp ?? "?"} ove
  * @param {function} p.away     true while the partner cannot reach the patient: a planned job waits
  */
 export function createPartnerTalk({ partner, order, state, observed = () => ({}), now = () => state.t ?? 0,
-  signs = () => null, seated = () => false, away = () => false, cotEnd = () => null,
+  signs = () => null, pulse = () => null, seated = () => false, away = () => false, cotEnd = () => null,
   pr = { subj: "he", obj: "him", poss: "his" }, config, ask = askModel }) {
   let plan = [], offer = null, lastVolunteer = 0, start = null;
   const offered = new Set();
@@ -71,39 +76,46 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
   }
 
   /**
-   * What the partner offers when nobody has asked. The first rungs are what they can SEE, in the
-   * order a crew works a patient: the airway, then breathing, then the rest. Before this the ladder
-   * was fixed and started at vitals, so a partner standing over a patient who was barely moving air
-   * offered to take a blood pressure, and three of the jobs they can do (a sugar, the pupils,
-   * bagging) were never offered at all.
+   * What the partner offers when nobody has asked. The jobs on the patient come from the Northwood
+   * protocol, in its order and within the partner's scope (partnerProtocol.js). Pupils, history and
+   * the cot are not crew tasks in that file, so they follow.
    *
-   * It reads call/patientSigns.js, which is the same thing the family reads: what a person in the
-   * room can see or hear, never a number off the monitor. So an offer here can be wrong about the
-   * cause and never wrong about the patient, and it names no diagnosis.
+   * It reads only what has been measured or felt and call/patientSigns.js, which is the same thing
+   * the family reads: what a person in the room can see or hear, never a number off the monitor. So
+   * an offer here can be wrong about the cause and never wrong about the patient, and it names no
+   * diagnosis.
    */
   function suggestion() {
     const o = observed(), has = (k) => o[k] != null;
     const sat = o.spo2?.value, sys = o.bp?.value?.sys ?? o.bp?.value?.sbp;
     const sg = signs() ?? {};
-    const winded = sg.breathing === "none" || sg.breathing === "shallow" || sg.rate === "slow";
-    const blue = sg.cyanosis === "mild" || sg.cyanosis === "severe";
+    const level = LEVELS[partner.person?.level ?? "emt"].n;
+    const vitalsAt = state.vitals?.HR?.at ?? o.pr?.at;
+    const offers = {
+      suction: () => ({ text: "There's fluid in there. You want to suction that?" }),
+      cpr: () => ({ text: "No pulse. Want me on compressions?" }),
+      bvm: () => ({ text: `${sg.breathing === "none" ? "Not breathing" : "Barely moving air"}. Want me on the bag?` }),
+      attachPulseOx: () => ({ text: sg.cyanosis === "mild" || sg.cyanosis === "severe" ? "Lips are going. Want the pulse ox on?" : "Want the pulse ox on?" }),
+      attachBpCuff: () => ({ text: "No pressure yet. Want the cuff on?" }),
+      // A repeat is offered again for each new set, so it is keyed by the set it follows.
+      vitals: (rule) => (rule === "vitals" ? { text: "Want me to get a set of vitals?" }
+        : { text: rule === "vitalsAfterDrug" ? "Want a fresh set of vitals after that?" : "It's been a while. Want another set of vitals?", key: `${rule}@${vitalsAt}` }),
+      glucoseCheck: (rule) => ({ text: rule === "glucoseRecheck" ? "Want me to check that sugar again?"
+        : sg.awake === false ? `Can't get a word out of ${pr.obj}. Want me to check a sugar?` : "Want me to check a sugar?" }),
+    };
     const options = [
-      sg.noise === "gurgle" && { id: "suction", text: "There's fluid in there. You want to suction that?" },
-      winded && { id: "bvm", text: "Barely moving air. Want me on the bag?" },
-      blue && !has("spo2") && { id: "attachPulseOx", text: "Lips are going. Want the pulse ox on?" },
-      sg.awake === false && !has("glu") && { id: "glucoseCheck", text: `Can't get a word out of ${pr.obj}. Want me to check a sugar?` },
+      ...protocolSteps({ state, observed: o, signs: signs(), pulse: pulse(), now: now() })
+        .filter((r) => jobLevel(r.task, TASKS.find((t) => t.id === r.task)?.lvl ?? 0) <= level)
+        .map((r) => ({ id: r.task, ...offers[r.task](r.ruleId) })),
       sg.awake === false && { id: "assessPupils", text: "Want me to look at the pupils?" },
-      !has("bp") && !has("spo2") && { id: "vitals", text: "Want me to get a set of vitals?" },
       !state.sampleAsked && { id: "history", text: "Have we asked about meds and allergies yet? You talk, I'll listen." },
       ((sat != null && sat < 90) || (sys != null && sys < 90)) && { id: "load", text: `${sat != null && sat < 90 ? `Sat's ${sat}.` : `Pressure's ${sys}.`} I'd get them on the cot and get moving.` },
-      !has("bp") && { id: "attachBpCuff", text: "No pressure yet. Want the cuff on?" },
-      !has("spo2") && { id: "attachPulseOx", text: "Want the pulse ox on?" },
       !state.opqrstAsked && { id: "history", text: "Do we know when this started?" },
       { id: "load", text: "I think we've got what we can here. Cot?" },
     ].filter(Boolean);
-    return options.find((x) => !offered.has(x.text)) ?? options.at(-1);
+    return options.find((x) => !offered.has(x.key ?? x.text)) ?? options.at(-1);
   }
-  function make(s) { offer = s; offered.add(s.text); return line(s.text); }
+  function make(s) { offer = s; offered.add(s.key ?? s.text); return line(s.text); }
   const fromSeat = () => line(state.onSceneAt == null ? "Let's get there first." : "Can't do much for them from up front.");
 
   /** A plan out of "vitals, then the cot" or "you get a pressure and I'll do the history". */
@@ -204,7 +216,7 @@ export function createPartnerTalk({ partner, order, state, observed = () => ({})
     if (seated() || partner.job || offer || plan.some((s) => !done(s))
       || now() - Math.max(start, lastVolunteer) < volunteerGapS(partner.person)) return [];
     const s = suggestion();
-    if (offered.has(s.text)) return [];
+    if (offered.has(s.key ?? s.text)) return [];
     lastVolunteer = now();
     return [make(s)];
   }

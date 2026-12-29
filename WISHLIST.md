@@ -68,7 +68,8 @@ Which list an item sits in is an estimate.
 - Multiple patients, child patients.
 - Exposure: removing clothes and shoes, and cutting clothes anywhere but over a wound.
 - Child bodies.
-- Crew orders, rank and scope of practice as in 2D, and calling medical control. The 3D partner follows no protocol set yet.
+- Crew orders and rank as in 2D, scope of practice for your own hands, and calling medical control.
+- The 3D partner cannot yet do several protocol steps (oxygen, monitor and leads, temperature, pads).
 - The scope editor from the 2D settings.
 
 ### Radio, handoff and chart
