@@ -62,7 +62,7 @@ async function browser({ system, user }, c) {
 
 // The game's own route (worker/index.js), which takes turns between cloud models. It gets the
 // request as fields (prompt.cloud), not as a prompt.
-const CLOUD_TIMEOUT_MS = 11000;
+const CLOUD_TIMEOUT_MS = 13000; // a second more than the route allows its providers
 export async function askCloud(body, { signal } = {}) {
   const res = await fetch("/api/talk", {
     method: "POST", signal: AbortSignal.any([AbortSignal.timeout(CLOUD_TIMEOUT_MS), ...(signal ? [signal] : [])]),

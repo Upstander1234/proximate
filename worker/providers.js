@@ -16,6 +16,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { REPLY_SCHEMA } from "../src/dialogue/conversation/brain.js";
 
+// Times for one request (index.js). The game itself waits a second longer than totalMs.
+export const timing = {
+  hedgeMs: 2500,  // no answer yet: ask the next provider too, keeping this one
+  tryMs: 8000,    // one provider gets this long
+  totalMs: 12000, // and all of them together this long
+};
+
 const DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-6";
 const HAS_FALLBACK = /^claude-(opus-5|opus-5-[56]|sonnet-5-[56]|fable-5-[12])$/;
 const OPENAI_LIKE = {
@@ -55,6 +62,15 @@ async function anthropic(p, { system, user }, signal) {
   return response.content.filter((b) => b.type === "text").map((b) => b.text).join("");
 }
 
+// These services' models think before they answer unless told not to, which takes far longer than
+// a spoken line should. Each has its own switch.
+function noThinking(url) {
+  const host = new URL(url).hostname;
+  if (host === "api.z.ai" || host === "open.bigmodel.cn") return { thinking: { type: "disabled" } };
+  if (host === "integrate.api.nvidia.com") return { chat_template_kwargs: { enable_thinking: false } };
+  return {};
+}
+
 async function openaiLike(p, { system, user }, signal) {
   const body = {
     model: p.model,
@@ -68,8 +84,11 @@ async function openaiLike(p, { system, user }, signal) {
     headers: { "content-type": "application/json", authorization: `Bearer ${p.key}` },
     body: JSON.stringify({ ...body, ...extra }),
   });
-  let res = await send({ response_format: { type: "json_object" } });
-  if (res.status === 400) res = await send({}); // not every service takes response_format
+  const format = { response_format: { type: "json_object" } }, quiet = noThinking(p.url);
+  let res = await send({ ...format, ...quiet });
+  // Not every service (or model) takes these: drop response_format first, then the thinking switch.
+  if (res.status === 400 && Object.keys(quiet).length) res = await send(quiet);
+  if (res.status === 400) res = await send({});
   if (!res.ok) throw Object.assign(new Error("provider error"), { status: res.status });
   return (await res.json()).choices?.[0]?.message?.content ?? "";
 }
