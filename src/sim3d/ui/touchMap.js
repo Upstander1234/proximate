@@ -22,6 +22,7 @@ const SESSIONS = {
     tap("putback", "Put one back", "KeyR"), tap("saychew", "Say chew", "Space"), down],
   nitro: [grip(), held("rollL", "Turn left", "KeyQ"), held("rollR", "Turn right", "KeyE"),
     tap("sayopen", "Say open up", "KeyT"), down],
+  epi: [grip(), tap("flip", "Turn over", "KeyQ"), down],
   bvm: [grip("Seal mask"), held("squeeze", "Squeeze bag", "KeyB"), tap("twohands", "Partner on bag", "KeyR"), down],
   adjunct: [grip(), held("rollL", "Roll left", "KeyQ"), held("rollR", "Roll right", "KeyE"),
     held("tipUp", "Tip up", "KeyW"), held("tipDown", "Tip down", "KeyS"),

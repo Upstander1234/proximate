@@ -149,6 +149,7 @@ const ITEM = [
   [/^narcan$/, "naloxone_in"],
   [/^aspirin$/, "aspirin"],
   [/^nitro$/, "nitro"],
+  [/^epiAuto$/, "epiAuto"],
   [/^trauma_collar$/, "cCollar"],
   [/^trauma_seal$/, "chestSeal"],
   [/^ox$|^mon_spo2$/, "pulseox"],
